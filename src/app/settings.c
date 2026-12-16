@@ -26,7 +26,7 @@ static void usage(const char *exe)
             "  --high-contrast       high-contrast palette\n"
             "  --no-audio            no sound\n"
             "  --no-save             do not read or write saved preferences\n"
-            "  --scene boot|desk     first scene (default boot)\n"
+            "  --scene boot|desk|studio  first scene (default boot)\n"
             "  --boot-time SECONDS   start the boot sequence this far in\n"
             "  --frames N            quit after N frames (fixed 60 fps clock)\n"
             "  --screenshot FILE     save the last frame as PNG (with --frames)\n",
@@ -52,7 +52,9 @@ bool settings_parse_args(int argc, char **argv, Settings *settings, SmokeOptions
         } else if (strcmp(arg, "--no-audio") == 0) {
             settings->audio = false;
         } else if (strcmp(arg, "--scene") == 0 && next != NULL) {
-            smoke->start_scene = strcmp(next, "desk") == 0 ? SCENE_DESK : SCENE_BOOT;
+            smoke->start_scene = strcmp(next, "desk") == 0     ? SCENE_DESK
+                               : strcmp(next, "studio") == 0 ? SCENE_STUDIO
+                                                             : SCENE_BOOT;
             i++;
         } else if (strcmp(arg, "--boot-time") == 0 && next != NULL) {
             smoke->boot_time = atof(next);

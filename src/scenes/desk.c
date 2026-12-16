@@ -108,6 +108,7 @@ static void term_run(App *app, const char *line)
         term_add(tr(S_HELP_4), PAL_PHOSPHOR);
         term_add(tr(S_HELP_5), PAL_PHOSPHOR);
         term_add(tr(S_HELP_6), PAL_PHOSPHOR);
+        term_add(tr(S_HELP_7), PAL_PHOSPHOR);
     } else if (is_cmd(cmd, "limpar", "clear")) {
         term.count = 0;
     } else if (is_cmd(cmd, "idioma", "lang")) {
@@ -120,6 +121,8 @@ static void term_run(App *app, const char *line)
         app->next_scene = SCENE_BOOT;
     } else if (is_cmd(cmd, "sair", "exit")) {
         app->quit = true;
+    } else if (is_cmd(cmd, "estudio", "studio")) {
+        app->next_scene = SCENE_STUDIO;
     } else if (is_cmd(cmd, "sobre", "about")) {
         term_add(tr(S_TERM_ABOUT), PAL_PHOSPHOR);
     } else if (strcmp(cmd, "cc") == 0 || strcmp(cmd, "gcc") == 0 || is_cmd(cmd, "compilar", "compile")) {

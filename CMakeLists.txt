@@ -76,6 +76,7 @@ add_executable(ratos
   src/scenes/boot.c
   src/scenes/desk.c
   src/scenes/art.c
+  src/scenes/studio.c
 )
 target_link_libraries(ratos PRIVATE ratos_core raylib)
 ratos_warnings(ratos)

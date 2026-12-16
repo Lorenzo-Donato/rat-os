@@ -13,6 +13,10 @@ void desk_enter(App *app);
 void desk_update(App *app, double dt);
 void desk_draw(App *app);
 
+void studio_enter(App *app);
+void studio_update(App *app, double dt);
+void studio_draw(App *app);
+
 /* Shared art */
 void art_logo(Grid *grid, int x, int y, Style style);
 int art_logo_width(void);

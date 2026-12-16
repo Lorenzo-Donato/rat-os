@@ -29,10 +29,16 @@ static void enter_scene(App *app, SceneId scene, double boot_time)
 {
     app->scene = scene;
     app->next_scene = scene;
-    if (scene == SCENE_BOOT) {
+    switch (scene) {
+    case SCENE_BOOT:
         boot_enter(app, boot_time);
-    } else {
+        break;
+    case SCENE_DESK:
         desk_enter(app);
+        break;
+    case SCENE_STUDIO:
+        studio_enter(app);
+        break;
     }
 }
 
@@ -159,18 +165,18 @@ int main(int argc, char **argv)
         handle_global_keys(&app);
         app.beeper.enabled = app.settings.audio;
 
-        if (app.scene == SCENE_BOOT) {
-            boot_update(&app, dt);
-        } else {
-            desk_update(&app, dt);
+        switch (app.scene) {
+        case SCENE_BOOT: boot_update(&app, dt); break;
+        case SCENE_DESK: desk_update(&app, dt); break;
+        case SCENE_STUDIO: studio_update(&app, dt); break;
         }
         if (app.next_scene != app.scene) {
             enter_scene(&app, app.next_scene, 0.0);
         }
-        if (app.scene == SCENE_BOOT) {
-            boot_draw(&app);
-        } else {
-            desk_draw(&app);
+        switch (app.scene) {
+        case SCENE_BOOT: boot_draw(&app); break;
+        case SCENE_DESK: desk_draw(&app); break;
+        case SCENE_STUDIO: studio_draw(&app); break;
         }
 
         RenderOptions options = {app.time, app.settings.high_contrast, app.settings.reduce_motion};
