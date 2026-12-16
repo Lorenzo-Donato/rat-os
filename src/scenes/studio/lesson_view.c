@@ -1,5 +1,6 @@
 #include <stdio.h>
 
+#include "core/difficulty.h"
 #include "core/teaching.h"
 #include "scenes/studio/pen.h"
 #include "scenes/studio/views.h"
@@ -37,7 +38,7 @@ static void draw_mistake(Pen *pen, const PanelData *d, const Teaching *t)
 {
     Lang lang = i18n_lang();
     const MissionReport *rep = d->report;
-    HelpLevel level = brain_help(d->brain, d->mission);
+    HelpLevel level = level_help(level_now(), brain_help(d->brain, d->mission));
     char text[400];
     char in[200];
     title(pen, S_LS_PAPER, PAL_AMBER);
@@ -45,6 +46,10 @@ static void draw_mistake(Pen *pen, const PanelData *d, const Teaching *t)
     if (in[0] != 0) {
         snprintf(text, sizeof text, tr(S_MI_INPUTS), in);
         pen_text(pen, 3, text, PAL_PHOSPHOR);
+    }
+    if (level_now() == LEVEL_PURIST) { /* the case that failed, and no more */
+        draw_story(pen, rep, PAL_FAULT);
+        return;
     }
     t->explain(&rep->input, text, sizeof text);
     pen_text(pen, 6, text, PAL_SIGNAL);

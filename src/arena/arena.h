@@ -26,14 +26,18 @@
  * A battle puts two colonies on the same map under the same rules, each
  * with its own nest, stock, fog and program. It adds construction,
  * recruiting, research and upkeep (colony.c) and, if asked for, the
- * consequences of a program's faults (faults.c). */
+ * consequences of a program's faults (faults.c). It is played in rounds:
+ * when one turns, something happens to the map, to both sides alike
+ * (rounds.c), and a new contract is posted (contracts.c). Rats standing
+ * in a pattern can cast a spell, which always costs something too
+ * (spells.c). */
 
 #define ARENA_MAX_W 64
 #define ARENA_MAX_H 64
 #define ARENA_MAX_UNITS 64
 #define ARENA_MAX_BUILDINGS 64
 #define ARENA_MAX_POPULATION 24 /* of one colony */
-#define ARENA_SHARED 32         /* ints a colony's rats share */
+#define ARENA_SHARED 256        /* ints a colony's rats share */
 #define ARENA_MEMORY 8        /* ints each rat keeps between turns */
 #define ARENA_MAX_EVENTS 256
 #define ARENA_MAX_SPAWNS 4
@@ -44,7 +48,7 @@ typedef enum { TILE_UNKNOWN = -1, TILE_FLOOR = 0, TILE_WALL, TILE_CRUMBS, TILE_N
 typedef enum { DIR_NORTH, DIR_EAST, DIR_SOUTH, DIR_WEST, DIR_COUNT } Dir;
 typedef enum { SIDE_COLONY, SIDE_RIVAL, SIDE_BUGS } Side; /* the first two index Arena.colony */
 #define COLONIES 2
-typedef enum { ACT_NONE, ACT_MOVE, ACT_GATHER, ACT_DROP, ACT_ATTACK, ACT_BUILD, ACT_REPAIR } ActionKind;
+typedef enum { ACT_NONE, ACT_MOVE, ACT_GATHER, ACT_DROP, ACT_ATTACK, ACT_BUILD, ACT_REPAIR, ACT_DIG } ActionKind;
 typedef enum { OUTCOME_RUNNING, OUTCOME_WON, OUTCOME_LOST_TIME, OUTCOME_LOST_COLONY,
                OUTCOME_LOST_RIVAL, OUTCOME_DRAW } Outcome;
 
@@ -61,12 +65,62 @@ typedef enum {
 typedef enum {
     KIND_NONE,
     BUILD_STORE, BUILD_FARM, BUILD_TOWER, BUILD_BARRACKS, BUILD_LAB, BUILD_RADAR, BUILD_FENCE,
+    BUILD_INN, BUILD_PIPE,
     BUILD_END,
     UNIT_WORKER = BUILD_END, UNIT_SCOUT, UNIT_SOLDIER, UNIT_ENGINEER, UNIT_CARRIER, UNIT_MEDIC,
     KIND_END
 } Kind;
 
 typedef enum { TECH_MAP, TECH_CHEEKS, TECH_TEETH, TECH_CLOCK, TECH_COUNT } Tech;
+
+/* What a round brings. The same happens to both halves of the map. */
+typedef enum {
+    ROUND_CALM,
+    ROUND_CAVE_IN,    /* floor becomes wall */
+    ROUND_OPENING,    /* wall becomes floor */
+    ROUND_FEAST,      /* new deposits */
+    ROUND_DROUGHT,    /* farms give nothing */
+    ROUND_BLACKOUT,   /* few steps to think */
+    ROUND_JAMMING,    /* nearest and route do not answer */
+    ROUND_COLD,       /* upkeep doubles; inns help */
+    ROUND_SWARM,      /* bugs come out */
+    ROUND_SALE,       /* one kind of building at half price */
+    ROUND_KINDS
+} RoundKind;
+
+/* Cast by rats standing in a pattern, for a while or at once. Each one
+ * helps with something and gets in the way of something else. */
+typedef enum {
+    SPELL_NONE,
+    SPELL_FLOW,       /* three in a line: gathers double, hurts more */
+    SPELL_RUSH,       /* three in a diagonal: bites harder, does not gather */
+    SPELL_SHIELD,     /* three in a corner: takes less damage, does not attack */
+    SPELL_SWEEP,      /* four in a square: cleans everything, and the colony stops */
+    SPELL_FORK,       /* a T of four: one more rat, and double upkeep */
+    SPELL_COUNT
+} Spell;
+
+/* A problem posted in a round: a list of numbers and a question about it. */
+typedef enum {
+    CONTRACT_NONE,
+    CONTRACT_VALVES,    /* the first valve that closes wrong */
+    CONTRACT_COUNTER,   /* who is served last, one byte at a time */
+    CONTRACT_LABELS,    /* the label that shows up twice */
+    CONTRACT_PIPELINE,  /* how many pipes the water goes through */
+    CONTRACT_TUNNELS,   /* how deep the tunnels go */
+    CONTRACT_TRIAGE,    /* the k-th largest */
+    CONTRACT_KINDS
+} ContractKind;
+#define CONTRACT_ITEMS 32
+
+typedef struct {
+    ContractKind kind;
+    int count;
+    int32_t item[CONTRACT_ITEMS];
+    int key;            /* CONTRACT_TRIAGE: k */
+    int32_t answer;
+    int par;            /* answered within these steps, it pays double */
+} Contract;
 
 typedef struct {
     ActionKind kind;
@@ -126,6 +180,12 @@ typedef enum {
     EV_FAULT,            /* other: FaultEffect */
     EV_CORRUPTED,        /* x, y: the cell */
     EV_CLEANED,          /* x, y: the cell */
+    EV_DUG,              /* x, y: the wall that became floor */
+    EV_HEALED,           /* at an inn */
+    EV_ROUND,            /* a round turned; value: its RoundKind */
+    EV_CAST,             /* value: the Spell */
+    EV_CONTRACT,         /* value: bytes paid, or 0 for a wrong answer; other: 1 if within par */
+    EV_STUMBLED,         /* the rival's operator broke the build: value turns lost */
 } EventKind;
 
 /* What a fault of the program does to the colony. */
@@ -156,6 +216,10 @@ typedef enum {
     REFUSE_KNOWN,         /* researched already */
     REFUSE_STUNNED,
     REFUSE_BAD_KIND,
+    REFUSE_SPELL,         /* the colony's own spell forbids it */
+    REFUSE_NO_PATTERN,    /* nobody stands in the spell's pattern */
+    REFUSE_NO_CHARGE,
+    REFUSE_NO_WALL,       /* nothing to dig there */
 } ArenaRefusal;
 
 typedef struct {
@@ -190,6 +254,8 @@ typedef struct {
     int lost, beaten;      /* units */
     int steps;             /* of the RatVM */
     int faults;
+    int casts, answers, fast;  /* spells; contracts answered right, and within par */
+    unsigned repertoire;       /* one bit for each thing done at least once: see arena_repertoire */
 } ColonyStats;
 
 typedef struct {
@@ -203,6 +269,11 @@ typedef struct {
     int born;              /* rats so far */
     int debt;              /* 0 to 90: percent of the steps lost to leaks */
     int32_t shared[ARENA_SHARED]; /* what its rats tell each other */
+    int charge;            /* pays for spells */
+    Spell spell;           /* in force, for spell_left turns */
+    int spell_left;
+    int casts[SPELL_COUNT];
+    bool answered;         /* this round's contract */
     ColonyStats stats;
 } Colony;
 
@@ -227,6 +298,13 @@ typedef struct {
     int target_x, target_y; /* GOAL_REACH: the marked cell; -1 without one */
     int defeated;      /* bugs */
     int eaten;
+    bool forecast[COLONIES];
+    int round;         /* rounds gone by, from 0 */
+    int round_every;   /* turns in each; 0: the map stays as it is */
+    RoundKind now, next;
+    Kind on_sale;      /* ROUND_SALE: of this kind */
+    int crumbs;        /* deposits the map started with */
+    Contract contract;
     uint32_t seed;
     uint32_t rng;
     Outcome outcome;
@@ -270,6 +348,11 @@ typedef struct {
     int recruit;        /* a Kind, 0 for nobody */
     int research;       /* a Tech + 1, 0 for nothing */
     int line;
+    int cast;           /* a Spell */
+    bool answered;      /* the contract, with answer, after so many steps */
+    int32_t answer;
+    int answer_steps;
+    bool idle;          /* its program left most of its steps unused */
 } ColonyOrder;
 
 /* Everything that decides a turn. The same inputs from the same start
@@ -277,6 +360,7 @@ typedef struct {
 typedef struct {
     Intent intents[ARENA_MAX_UNITS];
     ColonyOrder orders[COLONIES];
+    int stumbled;             /* the rival's rewrite did not build: stopped for so many turns */
     uint8_t faults[ARENA_MAX_UNITS]; /* FaultEffect + 1 */
     uint8_t leaks[ARENA_MAX_UNITS];  /* blocks lost this turn */
 } TurnInput;
@@ -291,12 +375,24 @@ typedef enum { TERRAIN_PLAIN, TERRAIN_CAVES, TERRAIN_RUINS, TERRAIN_COUNT } Terr
 typedef struct {
     int bytes;            /* besides those everyone starts with */
     unsigned techs;       /* bit t: it already knows Tech t */
+    bool forecast;        /* it is told what the next round brings, even without a radar */
 } HeadStart;
+
+/* How often whoever runs the rival's program gets it wrong. */
+typedef struct {
+    int wrong;            /* in a hundred orders given to its rats */
+    int broken;           /* in a hundred rounds: a rewrite that does not build */
+    int turns;            /* stopped, then */
+} RivalSlips;
+
+/* How often the map changes by itself. */
+typedef enum { PACE_STILL, PACE_CALM, PACE_NORMAL, PACE_WILD, PACE_COUNT } Pace;
 
 typedef struct {
     int size;             /* 12, 32 or 64 */
     Terrain terrain;
     bool faults;
+    Pace pace;
     HeadStart start[COLONIES]; /* all zero: the same for both */
 } BattleSetup;
 
@@ -324,6 +420,10 @@ int arena_count(const Arena *a, Side side, Kind kind);     /* alive or finished 
 int arena_population(const Arena *a, Side side);
 int arena_population_max(const Arena *a, Side side);
 int arena_upkeep(const Arena *a, Side side);               /* bytes each time it is due */
+int arena_price(const Arena *a, Kind kind);                /* now: see ROUND_SALE */
+/* A pipe at (x, y) joined to the side's nest or to a store by others. */
+bool arena_piped(const Arena *a, Side side, int x, int y);
+int arena_deliver_toll(const Arena *a, int x, int y);      /* bytes a pipe keeps of each load */
 #define UPKEEP_EVERY 20
 #define TOWER_RANGE 3
 /* Stock plus the price of everything standing: who leads a battle. */
@@ -331,6 +431,31 @@ int arena_score(const Arena *a, Side side);
 /* The first step of a shortest way over cells the colony knows, to stand
  * beside (or on) a cell. -1 if there is none. */
 int arena_route(const Arena *a, Side side, int x, int y, int tx, int ty);
+
+/* --- rounds, spells and contracts --- */
+
+/* The next round's kind, if the side may know it: -1 if not. */
+int arena_forecast(const Arena *a, Side side);
+int arena_round_left(const Arena *a);                      /* turns until it changes; 0 without rounds */
+const char *round_name(RoundKind k);
+const char *round_advice(RoundKind k);                     /* what it changes, and what to look at */
+
+#define CHARGE_MAX 20
+int spell_price(const Arena *a, Side side, Spell s);       /* goes up each time it is cast */
+int spell_length(Spell s);                                 /* in turns; 0: it happens at once */
+/* True if rats of the side stand in the spell's pattern now. */
+bool arena_formed(const Arena *a, Side side, Spell s);
+const char *spell_name(Spell s);
+
+/* The problem of a round, the same for both sides. */
+void contract_make(uint32_t seed, int round, Contract *out);
+const char *contract_name(ContractKind k);
+int contract_pay(const Arena *a, bool fast);               /* bytes */
+
+/* How many different things a colony has done: buildings finished,
+ * spells, contracts solved. Each new one gives a charge. */
+int arena_repertoire(const ColonyStats *s);
+#define REPERTOIRE_MOST (BUILD_END - 1 + SPELL_COUNT - 1 + CONTRACT_KINDS - 1)
 
 /* A fingerprint of the whole state, to compare runs. */
 uint32_t arena_hash(const Arena *a);
@@ -355,6 +480,7 @@ enum {
     STOP_DEPLETED = 1 << 4,  /* a deposit ran dry */
     STOP_DELIVERED = 1 << 5, /* bytes reached the nest */
     STOP_END = 1 << 6,       /* the match ended */
+    STOP_ROUND = 1 << 7,     /* the map changed: a new round */
 };
 
 /* The STOP_* flags that the events of one turn raise. Only events of

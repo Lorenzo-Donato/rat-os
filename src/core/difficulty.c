@@ -1,0 +1,59 @@
+#include "core/difficulty.h"
+
+#include "core/i18n.h"
+#include "core/saves.h"
+
+static const LevelRules rules[LEVEL_COUNT] = {
+    [LEVEL_BEGINNER] = {.slips = {.wrong = 25, .broken = 50, .turns = 5}, .bytes = 8, .forecast = true, .advice = true,
+                        .structure = true, .hints = true, .most_help = HELP_HINT, .sooner = 1},
+    [LEVEL_INTERMEDIATE] = {.slips = {.wrong = 10, .broken = 25, .turns = 3}, .advice = true, .structure = true,
+                            .hints = true, .most_help = HELP_HINT},
+    [LEVEL_ADVANCED] = {.slips = {.wrong = 2, .broken = 8, .turns = 2}, .advice = true, .most_help = HELP_QUESTION},
+    [LEVEL_PURIST] = {.most_help = HELP_NONE},
+};
+
+static Level sound(Level l)
+{
+    return l >= LEVEL_BEGINNER && l < LEVEL_COUNT ? l : LEVEL_INTERMEDIATE;
+}
+
+const LevelRules *level_rules(Level l)
+{
+    return &rules[sound(l)];
+}
+
+const char *level_name(Level l)
+{
+    static const StrId names[LEVEL_COUNT] = {S_LV_BEGINNER, S_LV_INTERMEDIATE, S_LV_ADVANCED, S_LV_PURIST};
+    return tr(names[sound(l)]);
+}
+
+const char *level_about(Level l)
+{
+    static const StrId about[LEVEL_COUNT] = {S_LV_BEGINNER_IS, S_LV_INTERMEDIATE_IS, S_LV_ADVANCED_IS, S_LV_PURIST_IS};
+    return tr(about[sound(l)]);
+}
+
+Level level_now(void)
+{
+    return sound((Level)saves_info()->level);
+}
+
+void level_set(Level l)
+{
+    saves_info()->level = (int)sound(l);
+}
+
+HelpLevel level_help(Level l, HelpLevel help)
+{
+    const LevelRules *r = level_rules(l);
+    int much = help == HELP_NONE ? HELP_NONE : (int)help + r->sooner;
+    return much > (int)r->most_help ? r->most_help : (HelpLevel)much;
+}
+
+void level_setup(Level l, BattleSetup *setup)
+{
+    const LevelRules *r = level_rules(l);
+    setup->start[SIDE_COLONY].bytes += r->bytes;
+    setup->start[SIDE_COLONY].forecast = r->forecast;
+}

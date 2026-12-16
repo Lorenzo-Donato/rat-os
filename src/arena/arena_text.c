@@ -19,7 +19,8 @@ const char *kind_name(Kind kind)
     static const StrId names[KIND_END] = {
         [KIND_NONE] = S_KIND_NEST, [BUILD_STORE] = S_KIND_STORE, [BUILD_FARM] = S_KIND_FARM,
         [BUILD_TOWER] = S_KIND_TOWER, [BUILD_BARRACKS] = S_KIND_BARRACKS, [BUILD_LAB] = S_KIND_LAB,
-        [BUILD_RADAR] = S_KIND_RADAR, [BUILD_FENCE] = S_KIND_FENCE, [UNIT_WORKER] = S_KIND_WORKER,
+        [BUILD_RADAR] = S_KIND_RADAR, [BUILD_FENCE] = S_KIND_FENCE,
+        [BUILD_INN] = S_KIND_INN, [BUILD_PIPE] = S_KIND_PIPE, [UNIT_WORKER] = S_KIND_WORKER,
         [UNIT_SCOUT] = S_KIND_SCOUT, [UNIT_SOLDIER] = S_KIND_SOLDIER, [UNIT_ENGINEER] = S_KIND_ENGINEER,
         [UNIT_CARRIER] = S_KIND_CARRIER, [UNIT_MEDIC] = S_KIND_MEDIC,
     };
@@ -30,6 +31,32 @@ const char *tech_name(Tech t)
 {
     static const StrId names[TECH_COUNT] = {S_TECH_MAP, S_TECH_CHEEKS, S_TECH_TEETH, S_TECH_CLOCK};
     return t >= 0 && t < TECH_COUNT ? tr(names[t]) : "?";
+}
+
+const char *round_name(RoundKind k)
+{
+    static const StrId names[ROUND_KINDS] = {S_RO_CALM, S_RO_CAVE_IN, S_RO_OPENING, S_RO_FEAST, S_RO_DROUGHT,
+                                             S_RO_BLACKOUT, S_RO_JAMMING, S_RO_COLD, S_RO_SWARM, S_RO_SALE};
+    return k >= ROUND_CALM && k < ROUND_KINDS ? tr(names[k]) : "?";
+}
+
+const char *round_advice(RoundKind k)
+{
+    static const StrId advice[ROUND_KINDS] = {S_RA_CALM, S_RA_CAVE_IN, S_RA_OPENING, S_RA_FEAST, S_RA_DROUGHT,
+                                              S_RA_BLACKOUT, S_RA_JAMMING, S_RA_COLD, S_RA_SWARM, S_RA_SALE};
+    return k >= ROUND_CALM && k < ROUND_KINDS ? tr(advice[k]) : "";
+}
+
+const char *spell_name(Spell s)
+{
+    static const StrId names[SPELL_COUNT] = {S_SP_NONE, S_SP_FLOW, S_SP_RUSH, S_SP_SHIELD, S_SP_SWEEP, S_SP_FORK};
+    return s >= SPELL_NONE && s < SPELL_COUNT ? tr(names[s]) : "?";
+}
+
+const char *contract_name(ContractKind k)
+{
+    static const StrId names[CONTRACT_KINDS] = {S_CT_NONE, S_CT_VALVES, S_CT_COUNTER, S_CT_LABELS, S_CT_PIPELINE, S_CT_TUNNELS, S_CT_TRIAGE};
+    return k >= CONTRACT_NONE && k < CONTRACT_KINDS ? tr(names[k]) : "?";
 }
 
 /* Refusals that need no place or number. */
@@ -47,6 +74,9 @@ static const char *plain_refusal(ArenaRefusal why)
     case REFUSE_KNOWN: return tr(S_REF_KNOWN);
     case REFUSE_STUNNED: return tr(S_REF_STUNNED);
     case REFUSE_BAD_KIND: return tr(S_REF_BAD_KIND);
+    case REFUSE_SPELL: return tr(S_REF_SPELL);
+    case REFUSE_NO_PATTERN: return tr(S_REF_NO_PATTERN);
+    case REFUSE_NO_CHARGE: return tr(S_REF_NO_CHARGE);
     default: return "?";
     }
 }
@@ -68,9 +98,40 @@ void arena_refusal_text(const Arena *a, const ArenaEvent *ev, char *out, size_t 
     case REFUSE_FRIENDLY: snprintf(out, size, "%s", tr(S_REF_FRIENDLY)); break;
     case REFUSE_INTO_THING: snprintf(out, size, tr(S_REF_INTO_THING), ev->x, ev->y); break;
     case REFUSE_OCCUPIED: snprintf(out, size, tr(S_REF_OCCUPIED), ev->x, ev->y); break;
+    case REFUSE_NO_WALL: snprintf(out, size, tr(S_REF_NO_WALL), ev->x, ev->y); break;
     case REFUSE_NOTHING_BROKEN: snprintf(out, size, tr(S_REF_NOTHING_BROKEN), ev->x, ev->y); break;
     default: snprintf(out, size, "%s", plain_refusal((ArenaRefusal)ev->value)); break;
     }
+}
+
+/* What an order asked for: they share one numbering. */
+static const char *order_name(int what)
+{
+    return what < KIND_END ? kind_name((Kind)what)
+         : what < KIND_END + TECH_COUNT ? tech_name((Tech)(what - KIND_END))
+                                        : spell_name((Spell)(what - KIND_END - TECH_COUNT));
+}
+
+/* Rounds, spells and contracts. */
+static bool round_event_text(const ArenaEvent *ev, const char *who, char *out, size_t size)
+{
+    const char *side = tr(ev->side == SIDE_RIVAL ? S_UNIT_FOES : S_UNIT_COLONY);
+    switch (ev->kind) {
+    case EV_DUG: snprintf(out, size, tr(S_EV_DUG), who, ev->x, ev->y); break;
+    case EV_HEALED: snprintf(out, size, tr(S_EV_HEALED), who, ev->value); break;
+    case EV_ROUND: snprintf(out, size, tr(S_EV_ROUND), round_name((RoundKind)ev->value)); break;
+    case EV_CAST: snprintf(out, size, tr(S_EV_CAST), side, spell_name((Spell)ev->value)); break;
+    case EV_CONTRACT:
+        if (ev->value > 0) {
+            snprintf(out, size, tr(ev->other > 0 ? S_EV_CONTRACT_FAST : S_EV_CONTRACT), ev->value);
+        } else {
+            snprintf(out, size, tr(S_EV_CONTRACT_WRONG), ev->line);
+        }
+        break;
+    case EV_STUMBLED: snprintf(out, size, tr(S_EV_STUMBLED), ev->value); break;
+    default: return false;
+    }
+    return true;
 }
 
 /* What a colony did as a whole, or what happened to it. Returns false if
@@ -89,13 +150,13 @@ static bool colony_event_text(const ArenaEvent *ev, const char *who, char *out, 
     case EV_RESEARCHED: snprintf(out, size, tr(S_EV_RESEARCHED), tech_name((Tech)ev->other)); break;
     case EV_ORDER_REFUSED:
         snprintf(out, size, tr(S_EV_ORDER_REFUSED), ev->line,
-                 ev->other >= KIND_END ? tech_name((Tech)(ev->other - KIND_END)) : kind, plain_refusal((ArenaRefusal)ev->value));
+                 order_name(ev->other), plain_refusal((ArenaRefusal)ev->value));
         break;
     case EV_HUNGRY: snprintf(out, size, tr(S_EV_HUNGRY), ev->value); break;
     case EV_FAULT: snprintf(out, size, tr(faults[ev->other % FAULT_EFFECTS]), who, ev->value); break;
     case EV_CORRUPTED: snprintf(out, size, tr(S_EV_CORRUPTED), ev->x, ev->y); break;
     case EV_CLEANED: snprintf(out, size, tr(S_EV_CLEANED), who, ev->x, ev->y); break;
-    default: return false;
+    default: return round_event_text(ev, who, out, size);
     }
     return true;
 }

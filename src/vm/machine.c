@@ -48,6 +48,11 @@ int vm_host_line(void)
     return host_call != NULL ? host_call->line : 0;
 }
 
+int vm_host_steps(void)
+{
+    return host_call != NULL ? steps : 0;
+}
+
 int vm_host_file(void)
 {
     return host_call != NULL ? host_call->file : -1;

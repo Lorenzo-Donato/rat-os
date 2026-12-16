@@ -3,6 +3,7 @@
 #include <time.h>
 
 #include "app/keys.h"
+#include "core/difficulty.h"
 #include "core/files.h"
 #include "core/progress.h"
 #include "core/trail.h"
@@ -291,7 +292,7 @@ void studio_enter(App *app)
 const char *studio_hint(void)
 {
     bool open = studio.ready && progress()->missions[studio.mission].passes == 0;
-    return open ? mission_at(studio.mission)->hint[i18n_lang()] : NULL;
+    return open && level_rules(level_now())->hints ? mission_at(studio.mission)->hint[i18n_lang()] : NULL;
 }
 
 /* Only writes down what to open: the scene may not exist yet. */

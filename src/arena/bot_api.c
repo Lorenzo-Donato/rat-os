@@ -176,12 +176,18 @@ static bool nearest_cell(const BotCtx *c, int what, int *fx, int *fy)
     return best < ARENA_MAX_W + ARENA_MAX_H;
 }
 
+/* This round nothing answers "where is it": see ROUND_JAMMING. */
+static bool jammed(const void *ctx)
+{
+    return ((const BotCtx *)ctx)->arena->now == ROUND_JAMMING;
+}
+
 static int32_t api_nearest_x(void *ctx, const int32_t *args, int argc)
 {
     (void)argc;
     int x = -1;
     int y = -1;
-    return nearest_cell(ctx, args[0], &x, &y) ? x : -1;
+    return !jammed(ctx) && nearest_cell(ctx, args[0], &x, &y) ? x : -1;
 }
 
 static int32_t api_nearest_y(void *ctx, const int32_t *args, int argc)
@@ -189,7 +195,7 @@ static int32_t api_nearest_y(void *ctx, const int32_t *args, int argc)
     (void)argc;
     int x = -1;
     int y = -1;
-    return nearest_cell(ctx, args[0], &x, &y) ? y : -1;
+    return !jammed(ctx) && nearest_cell(ctx, args[0], &x, &y) ? y : -1;
 }
 
 /* The nearest enemy in sight, or NULL. */
@@ -254,8 +260,8 @@ static int32_t api_count(void *ctx, const int32_t *args, int argc)
 
 static int32_t api_price(void *ctx, const int32_t *args, int argc)
 {
-    (void)ctx; (void)argc;
-    return kind_facts((Kind)args[0])->cost;
+    (void)argc;
+    return arena_price(((BotCtx *)ctx)->arena, (Kind)args[0]);
 }
 
 static int32_t api_population(void *ctx, const int32_t *args, int argc)
@@ -296,7 +302,7 @@ static int32_t api_route(void *ctx, const int32_t *args, int argc)
     (void)argc;
     const BotCtx *c = ctx;
     const Unit *u = me(c);
-    return ours(c)->tech[TECH_MAP] ? arena_route(c->arena, c->side, u->x, u->y, args[0], args[1]) : -1;
+    return ours(c)->tech[TECH_MAP] && !jammed(c) ? arena_route(c->arena, c->side, u->x, u->y, args[0], args[1]) : -1;
 }
 
 static void check_shared(int32_t slot, const char *fn)
@@ -343,6 +349,123 @@ static int32_t api_research(void *ctx, const int32_t *args, int argc)
         o->line = vm_host_line();
     }
     return 0;
+}
+
+/* --- rounds, spells and contracts ------------------------------------------------- */
+
+static int32_t api_event(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    return (int32_t)((BotCtx *)ctx)->arena->now;
+}
+
+static int32_t api_next_event(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    return arena_forecast(((BotCtx *)ctx)->arena, ((BotCtx *)ctx)->side);
+}
+
+static int32_t api_round_left(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    return arena_round_left(((BotCtx *)ctx)->arena);
+}
+
+static int32_t api_charge(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    return ours(ctx)->charge;
+}
+
+static int32_t api_spell(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    return (int32_t)ours(ctx)->spell;
+}
+
+static int32_t api_rival_spell(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    const BotCtx *c = ctx;
+    return (int32_t)c->arena->colony[c->side == SIDE_COLONY ? SIDE_RIVAL : SIDE_COLONY].spell;
+}
+
+static int32_t api_spell_price(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    return spell_price(((BotCtx *)ctx)->arena, ((BotCtx *)ctx)->side, (Spell)args[0]);
+}
+
+static int32_t api_formed(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    return arena_formed(((BotCtx *)ctx)->arena, ((BotCtx *)ctx)->side, (Spell)args[0]);
+}
+
+static int32_t api_cast(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    ColonyOrder *o = ((BotCtx *)ctx)->order;
+    if (o->cast == 0) {
+        o->cast = args[0];
+        o->line = vm_host_line();
+    }
+    return 0;
+}
+
+/* What is still open to this colony. */
+static const Contract *open_contract(const BotCtx *c)
+{
+    return ours(c)->answered ? NULL : &c->arena->contract;
+}
+
+static int32_t api_contract(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    const Contract *k = open_contract(ctx);
+    return k != NULL ? (int32_t)k->kind : CONTRACT_NONE;
+}
+
+static int32_t api_contract_size(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    return ((BotCtx *)ctx)->arena->contract.count;
+}
+
+static int32_t api_contract_item(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    const Contract *k = &((BotCtx *)ctx)->arena->contract;
+    if (args[0] < 0 || args[0] >= k->count) {
+        vm_host_fail("contract_item(%d): o contrato tem %d números, de 0 a %d", args[0], k->count, k->count - 1);
+    }
+    return k->item[args[0]];
+}
+
+static int32_t api_contract_key(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    return ((BotCtx *)ctx)->arena->contract.key;
+}
+
+/* The first answer counts, with the steps thought so far this turn. */
+static int32_t api_answer(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    BotCtx *c = ctx;
+    if (!c->order->answered) {
+        c->order->answered = true;
+        c->order->answer = args[0];
+        c->order->answer_steps = c->report->steps + vm_host_steps();
+        c->order->line = vm_host_line();
+    }
+    return 0;
+}
+
+static int32_t api_piped(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    return arena_piped(((BotCtx *)ctx)->arena, ((BotCtx *)ctx)->side, args[0], args[1]);
 }
 
 /* --- acting ------------------------------------------------------------------ */
@@ -414,6 +537,12 @@ static int32_t api_repair(void *ctx, const int32_t *args, int argc)
 {
     (void)argc;
     return act(ctx, ACT_REPAIR, args[0]);
+}
+
+static int32_t api_dig(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    return act(ctx, ACT_DIG, args[0]);
 }
 
 static int32_t api_move(void *ctx, const int32_t *args, int argc)
@@ -512,6 +641,22 @@ static const VmHostFunc api[] = {
     {"repair", 1, true, api_repair},
     {"recruit", 1, true, api_recruit},
     {"research", 1, true, api_research},
+    {"dig", 1, true, api_dig},
+    {"piped", 2, false, api_piped},
+    {"event", 0, false, api_event},
+    {"next_event", 0, false, api_next_event},
+    {"round_left", 0, false, api_round_left},
+    {"charge", 0, false, api_charge},
+    {"spell", 0, false, api_spell},
+    {"rival_spell", 0, false, api_rival_spell},
+    {"spell_price", 1, false, api_spell_price},
+    {"formed", 1, false, api_formed},
+    {"cast", 1, true, api_cast},
+    {"contract", 0, false, api_contract},
+    {"contract_size", 0, false, api_contract_size},
+    {"contract_item", 1, false, api_contract_item},
+    {"contract_key", 0, false, api_contract_key},
+    {"answer", 1, true, api_answer},
 };
 
 static const VmConst consts[] = {
@@ -526,6 +671,13 @@ static const VmConst consts[] = {
     {"WORKER", UNIT_WORKER}, {"SCOUT", UNIT_SCOUT}, {"SOLDIER", UNIT_SOLDIER}, {"ENGINEER", UNIT_ENGINEER},
     {"CARRIER", UNIT_CARRIER}, {"MEDIC", UNIT_MEDIC},
     {"CARTOGRAPHY", TECH_MAP}, {"BIG_CHEEKS", TECH_CHEEKS}, {"SHARP_TEETH", TECH_TEETH}, {"FAST_CLOCK", TECH_CLOCK},
+    {"INN", BUILD_INN}, {"PIPE", BUILD_PIPE},
+    {"CALM", ROUND_CALM}, {"CAVE_IN", ROUND_CAVE_IN}, {"OPENING", ROUND_OPENING}, {"FEAST", ROUND_FEAST},
+    {"DROUGHT", ROUND_DROUGHT}, {"BLACKOUT", ROUND_BLACKOUT}, {"JAMMING", ROUND_JAMMING}, {"COLD", ROUND_COLD},
+    {"SWARM", ROUND_SWARM}, {"SALE", ROUND_SALE},
+    {"FLOW", SPELL_FLOW}, {"RUSH", SPELL_RUSH}, {"SHIELD", SPELL_SHIELD}, {"SWEEP", SPELL_SWEEP}, {"FORK", SPELL_FORK},
+    {"VALVES", CONTRACT_VALVES}, {"COUNTER", CONTRACT_COUNTER}, {"LABELS", CONTRACT_LABELS},
+    {"PIPELINE", CONTRACT_PIPELINE}, {"TUNNELS", CONTRACT_TUNNELS}, {"TRIAGE", CONTRACT_TRIAGE},
 };
 
 #define API_COUNT ((int)(sizeof api / sizeof api[0]))
@@ -552,7 +704,14 @@ const KnownWord *bot_words(int *count)
         {"nest_hp", "nest_hp()", HL_API}, {"debt", "debt()", HL_API}, {"knows", "knows(tech)", HL_API}, {"route", "route(x, y)", HL_API},
         {"shared", "shared(i)", HL_API}, {"share", "share(i, value)", HL_API},
         {"build", "build(dir, kind)", HL_CARGO}, {"repair", "repair(dir)", HL_CARGO},
-        {"recruit", "recruit(kind)", HL_CARGO}, {"research", "research(tech)", HL_CARGO}, {"NORTH", NULL, HL_API}, {"EAST", NULL, HL_API},
+        {"recruit", "recruit(kind)", HL_CARGO}, {"research", "research(tech)", HL_CARGO},
+        {"dig", "dig(dir)", HL_MOVE}, {"piped", "piped(x, y)", HL_API}, {"event", "event()", HL_API},
+        {"next_event", "next_event()", HL_API}, {"round_left", "round_left()", HL_API}, {"charge", "charge()", HL_API},
+        {"spell", "spell()", HL_API}, {"rival_spell", "rival_spell()", HL_API},
+        {"spell_price", "spell_price(spell)", HL_API}, {"formed", "formed(spell)", HL_API},
+        {"cast", "cast(spell)", HL_FIGHT}, {"contract", "contract()", HL_API},
+        {"contract_size", "contract_size()", HL_API}, {"contract_item", "contract_item(i)", HL_API},
+        {"contract_key", "contract_key()", HL_API}, {"answer", "answer(value)", HL_CARGO}, {"NORTH", NULL, HL_API}, {"EAST", NULL, HL_API},
         {"SOUTH", NULL, HL_API}, {"WEST", NULL, HL_API}, {"UNKNOWN", NULL, HL_API}, {"FLOOR", NULL, HL_API},
         {"WALL", NULL, HL_API}, {"CRUMBS", NULL, HL_API}, {"NEST", NULL, HL_API}, {"NOBODY", NULL, HL_API},
         {"ALLY", NULL, HL_API}, {"ENEMY", NULL, HL_API}, {"MEMORY_SLOTS", NULL, HL_API},
@@ -562,10 +721,17 @@ const KnownWord *bot_words(int *count)
         {"SCOUT", NULL, HL_API}, {"SOLDIER", NULL, HL_API}, {"ENGINEER", NULL, HL_API},
         {"CARRIER", NULL, HL_API}, {"MEDIC", NULL, HL_API}, {"CARTOGRAPHY", NULL, HL_API},
         {"BIG_CHEEKS", NULL, HL_API}, {"SHARP_TEETH", NULL, HL_API}, {"FAST_CLOCK", NULL, HL_API},
+        {"INN", NULL, HL_API}, {"PIPE", NULL, HL_API}, {"CALM", NULL, HL_API}, {"CAVE_IN", NULL, HL_API},
+        {"OPENING", NULL, HL_API}, {"FEAST", NULL, HL_API}, {"DROUGHT", NULL, HL_API}, {"BLACKOUT", NULL, HL_API},
+        {"JAMMING", NULL, HL_API}, {"COLD", NULL, HL_API}, {"SWARM", NULL, HL_API}, {"SALE", NULL, HL_API},
+        {"FLOW", NULL, HL_API}, {"RUSH", NULL, HL_API}, {"SHIELD", NULL, HL_API}, {"SWEEP", NULL, HL_API},
+        {"FORK", NULL, HL_API}, {"VALVES", NULL, HL_API}, {"COUNTER", NULL, HL_API}, {"LABELS", NULL, HL_API},
+        {"PIPELINE", NULL, HL_API}, {"TUNNELS", NULL, HL_API}, {"TRIAGE", NULL, HL_API},
         {"on_enemy_detected", NULL, HL_API}, {"on_resource_depleted", NULL, HL_API},
         {"on_unit_damaged", NULL, HL_API}, {"on_route_blocked", NULL, HL_API},
         {"on_inventory_full", NULL, HL_API}, {"on_turn_started", NULL, HL_API},
         {"on_turn_ended", NULL, HL_API}, {"on_colony_turn", NULL, HL_API},
+        {"on_round_started", NULL, HL_API},
     };
     *count = (int)(sizeof words / sizeof words[0]);
     return words;

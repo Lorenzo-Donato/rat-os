@@ -745,10 +745,10 @@ static const HandbookPage pages[] = {
     {"batalha", {"Batalha de colônias", "Colony battles"},
      {"Digite batalha na mesa, ou tecle B na Arena. Sua colônia contra outra, cada uma com um programa.\n"
       "# Os primeiros passos\n"
-      "1. Escolha mapa, terreno e adversário com as setas. Comece pela Distraída, em 32 x 32. Enter começa.\n"
-      "2. M até o modo autônomo, Espaço, e + para acelerar.\n"
-      "3. No fim, leia o relatório: a coluna vermelha diz onde o rival foi melhor.\n"
-      "4. F2 abre o programa. Mude uma coisa, F5, e Espaço joga de novo no mesmo mapa.\n"
+      "1. Escolha mapa, terreno e adversário com as setas. Comece pela Distraída, em 12 x 12 ou 32 x 32. Enter começa.\n"
+      "2. Tecle M uma vez: no semiautomático, Espaço joga até a próxima rodada, ou até um susto. + acelera.\n"
+      "3. Quando a rodada vira, leia o painel. F6 leva à linha do seu código que sente a mudança. Reescreva, e Espaço segue.\n"
+      "4. No fim, leia o relatório: a coluna vermelha diz onde o rival foi melhor. Mude uma coisa, e Espaço joga de novo no mesmo mapa.\n"
       "# Boas primeiras mudanças\n"
       "- build(dir, FARM) quando stored() passar do preço: bytes sem andar.\n"
       "- recruit(WORKER) em on_colony_turn enquanto population() for menor que population_max().\n"
@@ -756,7 +756,7 @@ static const HandbookPage pages[] = {
       "- share e shared para dois ratos não buscarem o mesmo depósito.\n"
       "# No mapa\n"
       "Z zoom, F10 ou Ctrl+0 mapa na tela toda, V visões, Tab outro rato, H replay.\n"
-      "Suas letras são claras e as do rival, vermelhas: r trabalhador, b batedor, s soldado, e engenheiro, c carregador, m médico. Instalações: A armazém, F fazenda, T torre, Q quartel, L laboratório, R radar, com o nível ao lado; ~ é obra.\n"
+      "Suas letras são claras e as do rival, vermelhas: r trabalhador, b batedor, s soldado, e engenheiro, c carregador, m médico. Instalações: A armazém, F fazenda, T torre, Q quartel, L laboratório, R radar, E estalagem, com o nível ao lado; == cano, ## cerca, ~ obra.\n"
       "# Conquista, aliado e liga\n"
       "Em Partida, a conquista são oito setores em fila: a colônia leva adiante o que pesquisou e parte dos bytes. Perder não tira nada.\n"
       "Em Aliado, outro programa dirige metade dos seus ratos. Combinem com share e shared.\n"
@@ -766,10 +766,10 @@ static const HandbookPage pages[] = {
       "F4 tem todas as funções e preços.",
       "Type battle at the desk, or press B in the Arena. Your colony against another, each with a program.\n"
       "# First steps\n"
-      "1. Choose map, terrain and opponent with the arrows. Start with the Scatterbrain, at 32 x 32. Enter starts.\n"
-      "2. M until the autonomous mode, Space, and + to speed up.\n"
-      "3. At the end, read the report: red numbers say where the rival did better.\n"
-      "4. F2 opens the program. Change one thing, F5, and Space plays again on the same map.\n"
+      "1. Choose map, terrain and opponent with the arrows. Start with the Scatterbrain, at 12 x 12 or 32 x 32. Enter starts.\n"
+      "2. Press M once: in the semi-automatic mode, Space plays until the next round, or a scare. + speeds up.\n"
+      "3. When the round turns, read the panel. F6 goes to the line of your code that feels the change. Rewrite, and Space goes on.\n"
+      "4. At the end, read the report: red numbers say where the rival did better. Change one thing, and Space plays again on the same map.\n"
       "# Good first changes\n"
       "- build(dir, FARM) when stored() goes past the price: bytes without walking.\n"
       "- recruit(WORKER) in on_colony_turn while population() is below population_max().\n"
@@ -777,7 +777,7 @@ static const HandbookPage pages[] = {
       "- share and shared so two rats do not go for the same deposit.\n"
       "# On the map\n"
       "Z zoom, F10 or Ctrl+0 the map on the whole screen, V views, Tab another rat, H replay.\n"
-      "Your letters are bright and the rival's are red: r worker, b scout, s soldier, e engineer, c carrier, m medic. Buildings: A store, F farm, T tower, Q barracks, L lab, R radar, with the level beside; ~ is being built.\n"
+      "Your letters are bright and the rival's are red: r worker, b scout, s soldier, e engineer, c carrier, m medic. Buildings: A store, F farm, T tower, Q barracks, L lab, R radar, E inn, with the level beside; == pipe, ## fence, ~ being built.\n"
       "# Conquest, ally and league\n"
       "In Match, the conquest is eight sectors in a row: the colony takes along what it researched and part of the bytes. Losing takes nothing away.\n"
       "In Ally, another program runs half of your rats. Agree through share and shared.\n"
@@ -802,20 +802,26 @@ static const HandbookPage pages[] = {
      false},
 };
 
+#define OWN_PAGES ((int)(sizeof pages / sizeof pages[0]))
+#define AFTER_BATTLES (OWN_PAGES - 1)   /* the last one stays the last */
+
 int handbook_count(void)
 {
-    return (int)(sizeof pages / sizeof pages[0]);
+    return OWN_PAGES + HANDBOOK_BATTLE_PAGES;
 }
 
 const HandbookPage *handbook_page(int i)
 {
-    return &pages[i];
+    if (i < AFTER_BATTLES) {
+        return &pages[i];
+    }
+    return i < AFTER_BATTLES + HANDBOOK_BATTLE_PAGES ? &handbook_battle_pages[i - AFTER_BATTLES] : &pages[i - HANDBOOK_BATTLE_PAGES];
 }
 
 int handbook_index(const char *id)
 {
     for (int i = 0; i < handbook_count(); i++) {
-        if (strcmp(pages[i].id, id) == 0) {
+        if (strcmp(handbook_page(i)->id, id) == 0) {
             return i;
         }
     }
@@ -866,8 +872,8 @@ int handbook_find(const char *query, Lang lang, int *out)
     int n = 0;
     for (int pass = 0; pass < 2; pass++) { /* titles, then bodies */
         for (int i = 0; i < handbook_count(); i++) {
-            bool in_title = mentions(pages[i].title[lang], query);
-            if (pass == 0 ? in_title : !in_title && mentions(pages[i].body[lang], query)) {
+            bool in_title = mentions(handbook_page(i)->title[lang], query);
+            if (pass == 0 ? in_title : !in_title && mentions(handbook_page(i)->body[lang], query)) {
                 out[n++] = i;
             }
         }

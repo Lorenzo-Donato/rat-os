@@ -14,6 +14,7 @@
 #define SAVE_SLOTS 6
 #define SAVE_PATH_BYTES 700
 #define SAVE_NAME_BYTES 48
+#define SAVE_LEVEL 1         /* the Level of a save that does not say one */
 #define SAVE_NAME_MAX 16     /* characters the player may type */
 
 typedef struct {
@@ -22,6 +23,7 @@ typedef struct {
     long long created;       /* unix seconds */
     long long played_at;     /* last time it was open */
     double seconds;          /* time played */
+    int level;               /* a Level, see difficulty.h */
 } SaveInfo;
 
 /* Reads the slots under dir. Files left there by versions without saves

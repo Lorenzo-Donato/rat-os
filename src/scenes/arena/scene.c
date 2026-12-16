@@ -174,6 +174,11 @@ static void shared_keys(App *app)
         beeper_play(&app->beeper, built ? BEEP_TICK : BEEP_FAULT);
         tutorial_event(&app->tutorial, built ? TE_NEVER : TE_BUILD_FAIL);
     }
+    if (key_f(6) && open_ws == WS_OPS) {
+        open_ws = WS_CODE;
+        code_go_to_error(&session);
+        return;
+    }
     if (key_f(7)) {
         code_show_board(); /* a turn is worth watching */
         session_step(&session, app);

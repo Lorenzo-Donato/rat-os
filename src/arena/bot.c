@@ -8,7 +8,7 @@
 
 static const char *const callback_names[CB_COUNT] = {
     "on_enemy_detected", "on_resource_depleted", "on_unit_damaged", "on_route_blocked",
-    "on_inventory_full", "on_turn_started", "on_turn_ended", "on_colony_turn",
+    "on_inventory_full", "on_turn_started", "on_turn_ended", "on_colony_turn", "on_round_started",
 };
 
 const char *bot_callback_name(Callback cb)
@@ -190,6 +190,7 @@ int bot_budget(const Arena *a, Side side)
     int steps = a->w > 24 ? 2 * BOT_STEP_BUDGET : BOT_STEP_BUDGET;
     const Colony *c = &a->colony[side];
     steps += c->tech[TECH_CLOCK] ? steps / 2 : 0;
+    steps /= a->now == ROUND_BLACKOUT ? BLACKOUT_SHARE : 1;
     return steps - steps * c->debt / 100;
 }
 
@@ -317,11 +318,16 @@ static void plan_colony(BotProgram *p, Arena *a, TurnInput *in, BotReport *mind)
     bot_current.report = mind;
     bot_current.may_act = false;
     if (a->goal_kind == GOAL_RIVAL) {
+        if (a->round_every > 0 && a->turn % a->round_every == 0) {
+            int32_t now = (int32_t)a->now;
+            call(p, mind, CB_ROUND_STARTED, &now, 1);
+        }
         call(p, mind, CB_COLONY_TURN, NULL, 0);
     }
     if (mind->failed) {
-        in->orders[bot_current.side].recruit = in->orders[bot_current.side].research = 0;
+        memset(&in->orders[bot_current.side], 0, sizeof in->orders[bot_current.side]);
     }
+    a->colony[bot_current.side].stats.steps += mind->steps;
 }
 
 static void plan_rat(BotProgram *p, const Arena *a, int i, const ArenaLog *last, TurnInput *in, BotReport *rep)
@@ -376,12 +382,26 @@ void bot_plan(BotProgram *p, Arena *a, Side side, int pilot, const ArenaLog *las
     bot_current.arena = NULL;
 }
 
+void bot_note_thrift(const Arena *a, Side side, const BotReport reports[ARENA_MAX_UNITS], const BotReport *mind, TurnInput *in)
+{
+    int steps = mind->steps;
+    int rats = 0;
+    for (int i = 0; i < a->unit_count; i++) {
+        if (a->units[i].side == side && a->units[i].alive) {
+            steps += reports[i].steps;
+            rats += reports[i].ran;
+        }
+    }
+    in->orders[side].idle = rats > 0 && steps < BOT_THRIFTY * rats;
+}
+
 void bot_turn_ended(BotProgram *p, Arena *a, Side side, int pilot, BotReport reports[ARENA_MAX_UNITS])
 {
     if (!p->has[CB_TURN_ENDED] || !ensure_program(p)) {
         return;
     }
-    ColonyOrder none = {0, 0, 0};
+    ColonyOrder none;
+    memset(&none, 0, sizeof none);
     for (int i = 0; i < a->unit_count; i++) {
         Unit *u = &a->units[i];
         if (!runs(u, side, pilot) || !u->alive) {

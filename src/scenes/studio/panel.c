@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "core/difficulty.h"
 #include "core/teaching.h"
 #include "core/trail.h"
 #include "scenes/studio/pen.h"
@@ -138,7 +139,7 @@ static void draw_help(Pen *pen, const PanelData *d)
     };
     char line[500];
     Lang lang = i18n_lang();
-    HelpLevel level = brain_help(d->brain, d->mission);
+    HelpLevel level = level_help(level_now(), brain_help(d->brain, d->mission));
     const Slip *slip = d->report != NULL ? d->report->slip : NULL;
     Mistake kind = d->report != NULL ? mission_mistake(d->report) : MISTAKE_NONE;
     if (level == HELP_HINT || (level == HELP_TELL && slip == NULL)) {

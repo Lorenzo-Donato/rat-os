@@ -7,6 +7,7 @@
 #include "core/trail.h"
 #include "scenes/arena/board.h"
 #include "scenes/arena/report.h"
+#include "scenes/arena/round_view.h"
 #include "scenes/arena/setup.h"
 #include "scenes/arena/ui.h"
 #include "scenes/game.h"
@@ -198,7 +199,7 @@ void ops_input(ArenaSession *s, App *app)
 
 /* --- drawing ---------------------------------------------------------------- */
 
-enum { SIDE_X = BOARD_W, SIDE_W = SCREEN_COLS - BOARD_W, GOAL_H = 7, LENS_H = 7 };
+enum { SIDE_X = BOARD_W, SIDE_W = SCREEN_COLS - BOARD_W, GOAL_H = 7, STATE_H = 8, LENS_H = 7 };
 
 static void unit_label(const Unit *u, char *out, size_t size)
 {
@@ -300,7 +301,7 @@ static void draw_control(const ArenaSession *s, Grid *g)
     int y0 = BOARD_Y + BOARD_H + 6;
     int h = SCREEN_ROWS - 2 - y0;
     grid_window(g, BOARD_X, y0, BOARD_W, h, tr(S_AR_WIN_CONTROL), BOX_SINGLE, st[ST_FRAME]);
-    const StrId modes[] = {S_AR_MODE_MANUAL, S_AR_MODE_SEMI, S_AR_MODE_AUTO};
+    const StrId modes[] = {S_AR_MODE_MANUAL, s->match.arena.round_every > 0 ? S_AR_MODE_SEMI_ROUNDS : S_AR_MODE_SEMI, S_AR_MODE_AUTO};
     int y = y0 + 1;
     y += grid_print_wrapped(g, BOARD_X + 2, y, BOARD_W - 4, 2, tr(modes[s->play.mode]), st[ST_TEXT]);
     if (s->play.mode == MODE_SEMI) {
@@ -375,7 +376,7 @@ static void draw_rat_row(const ArenaSession *s, Grid *g, int i, int y)
  * leaves the fallen out. Returns the height it took. */
 static int draw_colony(const ArenaSession *s, Grid *g)
 {
-    enum { MOST_ROWS = 6 };
+    const int most = session_battle(s) ? 5 : 6;
     const Arena *a = &s->match.arena;
     const Style *st = arena_styles();
     int shown[ARENA_MAX_UNITS];
@@ -387,7 +388,7 @@ static int draw_colony(const ArenaSession *s, Grid *g)
             shown[count++] = i;
         }
     }
-    int rows = count < MOST_ROWS ? count : MOST_ROWS;
+    int rows = count < most ? count : most;
     int first = at >= rows ? at - rows + 1 : 0;
     int h = 3 + rows;
     char title[120];
@@ -411,6 +412,9 @@ static Style event_style(EventKind kind)
         return st[ST_FAULT];
     case EV_DELIVERED:
     case EV_OUTCOME:
+    case EV_ROUND:
+    case EV_CAST:
+    case EV_CONTRACT:
         return st[ST_WARM];
     case EV_MOVED:
         return st[ST_DIM];
@@ -452,12 +456,13 @@ static void draw_wide(const ArenaSession *s, Grid *g)
     const int side = 28;
     const int x = SCREEN_COLS - side;
     board_draw_in(s, g, &ops.look, 0, 1, x, SCREEN_ROWS - 3);
-    board_draw_minimap(s, g, &ops.look, x, 1, side, 14);
-    draw_cell_info(s, g, x, 15, side);
+    const int below = session_battle(s) ? 20 : 21;
+    board_draw_minimap(s, g, &ops.look, x, 1, side, below - 7);
+    draw_cell_info(s, g, x, below - 6, side);
     if (session_battle(s)) {
-        battle_small_draw(s, g, x, 21, side, SCREEN_ROWS - 2 - 21);
+        battle_small_draw(s, g, x, below, side, SCREEN_ROWS - 2 - below);
     } else {
-        objective_draw(s, g, x, 21, side, SCREEN_ROWS - 2 - 21);
+        objective_draw(s, g, x, below, side, SCREEN_ROWS - 2 - below);
     }
 }
 
@@ -472,12 +477,18 @@ static void draw_panels(ArenaSession *s, Grid *g)
         return;
     }
     if (session_battle(s)) {
-        battle_state_draw(s, g, SIDE_X, y, SIDE_W, GOAL_H);
+        battle_state_draw(s, g, SIDE_X, y, SIDE_W, STATE_H);
+        y += STATE_H;
     } else {
         objective_draw(s, g, SIDE_X, y, SIDE_W, GOAL_H);
+        y += GOAL_H;
     }
-    lens_draw(s, g, SIDE_X, y + GOAL_H, SIDE_W, LENS_H);
-    draw_events(&s->match, g, y + GOAL_H + LENS_H);
+    if (round_is_new(s)) {
+        round_draw(s, g, SIDE_X, y, SIDE_W, SCREEN_ROWS - 2 - y);
+        return;
+    }
+    lens_draw(s, g, SIDE_X, y, SIDE_W, LENS_H);
+    draw_events(&s->match, g, y + LENS_H);
 }
 
 void ops_draw(ArenaSession *s, Grid *g)

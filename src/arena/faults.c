@@ -61,9 +61,6 @@ void faults_apply(Arena *a, const TurnInput *in, ArenaLog *log)
 {
     for (int i = 0; i < a->unit_count; i++) {
         Unit *u = &a->units[i];
-        if (u->stunned > 0) {
-            u->stunned--;
-        }
         if (!u->alive || !side_is_colony(u->side)) {
             continue;
         }

@@ -39,6 +39,29 @@ void works_strike(Arena *a, const Unit *u, int x, int y, int line, ArenaLog *log
 void works_economy(Arena *a, ArenaLog *log);
 void works_orders(Arena *a, const ColonyOrder orders[COLONIES], ArenaLog *log);
 
+bool works_free_beside(const Arena *a, int x, int y, int *fx, int *fy);
+void works_refusal(Arena *a, Side side, int what, ArenaRefusal why, int line, ArenaLog *log);
+
+/* mapgen.c: cells reachable on foot from the player's nest, and how many. */
+int arena_flood(const Arena *a, bool reached[ARENA_MAX_H][ARENA_MAX_W]);
+
+/* rounds.c */
+void rounds_begin(Arena *a, Pace pace);
+void rounds_advance(Arena *a, ArenaLog *log);
+
+/* spells.c */
+void spells_orders(Arena *a, const ColonyOrder orders[COLONIES], ArenaLog *log);
+void spells_pass(Arena *a);      /* one turn less of each, and the idle steps saved */
+bool spell_on(const Arena *a, Side side, Spell s);
+int spell_attack(const Arena *a, const Unit *u);
+int spell_damage(const Arena *a, Side side, int damage); /* what gets through to a side */
+void repertoire_add(Arena *a, Side side, int what);      /* a bit, see spells.c */
+void charge_add(Arena *a, Side side, int amount);
+enum { REPERTOIRE_BUILD = 0, REPERTOIRE_SPELL = BUILD_END, REPERTOIRE_CONTRACT = BUILD_END + SPELL_COUNT };
+
+/* contracts.c */
+void contracts_orders(Arena *a, const ColonyOrder orders[COLONIES], ArenaLog *log);
+
 /* faults.c */
 void faults_apply(Arena *a, const TurnInput *in, ArenaLog *log);
 void faults_spread(Arena *a, ArenaLog *log);

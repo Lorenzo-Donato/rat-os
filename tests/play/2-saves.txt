@@ -58,6 +58,8 @@ key Down
 key Down
 key Enter
 expect Teclas mostradas
+expect Dificuldade
+key Down
 key Down
 key Enter
 expect Ctrl+1 .. Ctrl+9

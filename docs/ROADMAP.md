@@ -138,6 +138,24 @@ Parcial ou adiado:
 - [x] Equilíbrio entre os cantos medido com o mesmo programa dos dois lados
 - [ ] Playtest de uma batalha completa
 
+## Rodadas e dificuldade: checklist
+
+Implementado e coberto por testes automáticos:
+
+- [x] Eventos que mudam o mapa dos dois lados, em três ritmos, sem fechar caminhos
+- [x] Estalagem, tubulação e `dig`
+- [x] Cinco feitiços por formação, com preço, efeito ruim e resposta da rival
+- [x] Seis contratos (pilha, fila, hash, lista, árvore, heap), pagos pela resposta e pelos passos
+- [x] Editor que mostra o que a rodada derrubou ou favoreceu; F6 leva à linha
+- [x] Quatro dificuldades, na Arena e na RatStudio, guardadas no save
+- [x] Manual: rodadas, feitiços, contratos, estruturas de dados e cinco padrões GoF; os exemplos compilam nos testes
+
+Falta:
+
+- [ ] Playtest do ritmo das rodadas e dos preços
+- [ ] Missões da RatStudio sobre as estruturas de dados
+- [ ] Padrões de projeto como desafio, não só no manual
+
 ## P2, linguagem e ferramentas: checklist
 
 - [x] RatVM v3 (ver F4), conferida contra o gcc e com programas estragados de propósito

@@ -416,6 +416,7 @@ int main(void)
     test_player();
     test_trail();
     test_battle();
+    test_rounds();
     test_versions();
     test_vm();
     test_first_mission();

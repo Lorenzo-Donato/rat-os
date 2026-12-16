@@ -89,9 +89,14 @@ add_library(ratos_core STATIC
   src/arena/bugs.c
   src/arena/colony.c
   src/arena/faults.c
+  src/arena/rounds.c
+  src/arena/round_words.c
+  src/arena/spells.c
+  src/arena/contracts.c
   src/arena/mapgen.c
   src/arena/route.c
   src/arena/rivals.c
+  src/arena/rival_parts.c
   src/arena/bot.c
   src/arena/bot_api.c
   src/arena/bot_tests.c
@@ -104,6 +109,7 @@ add_library(ratos_core STATIC
   src/core/saves.c
   src/core/tutorial.c
   src/core/handbook.c
+  src/core/handbook_battle.c
   src/core/trail.c
   src/core/progress.c
   src/arena/fields.c
@@ -112,6 +118,7 @@ add_library(ratos_core STATIC
   src/shell/versions.c
   src/core/history.c
   src/core/conquest.c
+  src/core/difficulty.c
   src/core/league.c
   src/core/line_diff.c
 )
@@ -157,6 +164,7 @@ add_executable(ratos
   src/scenes/arena/setup.c
   src/scenes/arena/league_view.c
   src/scenes/arena/report.c
+  src/scenes/arena/round_view.c
   src/scenes/code_line.c
   src/scenes/arena/code.c
   src/scenes/arena/diag.c
@@ -177,7 +185,8 @@ if(RATOS_BUILD_TESTS)
   enable_testing()
   add_executable(ratos_tests tests/test_main.c tests/test_messages.c tests/test_vm_project.c tests/test_worktree.c tests/test_arena.c
     tests/test_match.c tests/test_vm_memory.c tests/test_vm_types.c tests/test_shell.c tests/test_versions.c tests/test_campaign.c tests/test_teaching.c tests/test_editor.c tests/test_player.c tests/test_trail.c
-    tests/test_battle.c)
+    tests/test_battle.c
+    tests/test_rounds.c)
   target_link_libraries(ratos_tests PRIVATE ratos_core)
   target_compile_definitions(ratos_tests PRIVATE RATOS_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
   if(UNIX)

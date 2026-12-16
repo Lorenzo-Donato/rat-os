@@ -129,11 +129,18 @@ static void draw_list(Grid *g)
         x += grid_print(g, x, TOP + 1, view.query, ink(PAL_SIGNAL));
     }
     grid_put(g, x, TOP + 1, 0x2588, style_of(PAL_SIGNAL, PAL_BG, ATTR_BLINK));
+    int at = 0;
     for (int i = 0; i < view.found_count; i++) {
+        at = view.found[i] == view.page ? i : at;
+    }
+    const int rows = HEIGHT - 4; /* the chosen page stays near the middle of a long list */
+    const int most = view.found_count > rows ? view.found_count - rows : 0;
+    const int top = at - rows / 2 < 0 ? 0 : at - rows / 2 < most ? at - rows / 2 : most;
+    for (int i = top; i < view.found_count && i < top + rows; i++) {
         bool chosen = view.found[i] == view.page;
         Style st = chosen ? style_of(PAL_BG, PAL_SIGNAL, ATTR_NONE) : ink(PAL_PHOSPHOR);
-        grid_hline(g, 1, TOP + 3 + i, LIST_W - 2, ' ', st);
-        grid_print_n(g, 2, TOP + 3 + i, handbook_page(view.found[i])->title[i18n_lang()], LIST_W - 4, st);
+        grid_hline(g, 1, TOP + 3 + i - top, LIST_W - 2, ' ', st);
+        grid_print_n(g, 2, TOP + 3 + i - top, handbook_page(view.found[i])->title[i18n_lang()], LIST_W - 4, st);
     }
     if (view.found_count == 0) {
         grid_print_wrapped(g, 2, TOP + 3, LIST_W - 4, 4, tr(S_HB_NONE), ink(PAL_AMBER));

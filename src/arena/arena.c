@@ -267,7 +267,7 @@ bool arena_load(Arena *a, const ArenaScenario *sc, uint32_t seed)
 
 /* --- checking ------------------------------------------------------------------ */
 
-static ArenaRefusal check_gather(const Unit *u, int tile)
+static ArenaRefusal check_gather(const Arena *a, const Unit *u, int tile)
 {
     if (tile != TILE_CRUMBS) {
         return REFUSE_NOT_DEPOSIT;
@@ -275,17 +275,22 @@ static ArenaRefusal check_gather(const Unit *u, int tile)
     if (u->cargo_max == 0 || u->kind == UNIT_CARRIER) {
         return REFUSE_CLASS;
     }
+    if (spell_on(a, u->side, SPELL_RUSH)) {
+        return REFUSE_SPELL;
+    }
     return u->cargo >= u->cargo_max ? REFUSE_CARGO_FULL : REFUSE_NONE;
 }
 
-/* Its own nest, a finished store, or an ally with room. */
+/* Its own nest, a finished store, a pipe that leads to one, or an ally
+ * with room. */
 static ArenaRefusal check_drop(const Arena *a, const Unit *u, int x, int y)
 {
     int b = arena_building_at(a, x, y);
     int o = arena_unit_at(a, x, y);
     bool store = b >= 0 && a->buildings[b].side == u->side && a->buildings[b].kind == BUILD_STORE && a->buildings[b].work == 0;
+    bool piped = b >= 0 && arena_piped(a, u->side, x, y);
     bool ally = o >= 0 && a->goal_kind == GOAL_RIVAL && a->units[o].side == u->side;
-    if (arena_nest_at(a, x, y) != (int)u->side && !store && !ally) {
+    if (arena_nest_at(a, x, y) != (int)u->side && !store && !piped && !ally) {
         return REFUSE_NOT_NEST;
     }
     if (u->cargo == 0) {
@@ -301,6 +306,9 @@ static ArenaRefusal check_attack(const Arena *a, const Unit *u, int x, int y)
     int o = arena_unit_at(a, x, y);
     if (u->attack == 0) {
         return REFUSE_CLASS;
+    }
+    if (spell_on(a, u->side, SPELL_SHIELD)) {
+        return REFUSE_SPELL;
     }
     if (u->side == SIDE_BUGS && (nest < COLONIES || b >= 0)) {
         return REFUSE_NONE; /* bugs gnaw at anything */
@@ -334,7 +342,7 @@ ArenaRefusal arena_check(const Arena *a, int index, const Intent *in)
     int t = a->tile[y][x];
     switch (in->kind) {
     case ACT_MOVE: return t == TILE_FLOOR ? REFUSE_NONE : t == TILE_WALL ? REFUSE_WALL : REFUSE_INTO_THING;
-    case ACT_GATHER: return check_gather(u, t);
+    case ACT_GATHER: return check_gather(a, u, t);
     case ACT_DROP: return check_drop(a, u, x, y);
     case ACT_ATTACK: return check_attack(a, u, x, y);
     default: return works_check(a, index, in, x, y);
@@ -509,10 +517,12 @@ static void resolve_gathering(Arena *a, Intent *acts, ArenaLog *log)
                 emit(log, EV_CONTESTED, u, -1, x, y, 0, acts[j].line);
                 continue;
             }
-            a->amount[y][x]--;
-            u->cargo++;
-            u->gathered++;
-            a->colony[u->side].stats.gathered++;
+            bool twice = spell_on(a, u->side, SPELL_FLOW) && a->amount[y][x] > 1 && u->cargo + 1 < u->cargo_max;
+            int taken = twice ? 2 : 1;
+            a->amount[y][x] = (uint8_t)(a->amount[y][x] - taken);
+            u->cargo += taken;
+            u->gathered += taken;
+            a->colony[u->side].stats.gathered += taken;
             emit(log, EV_GATHERED, u, -1, x, y, u->cargo, acts[j].line);
             if (u->cargo == u->cargo_max) {
                 emit(log, EV_INVENTORY_FULL, u, -1, u->x, u->y, u->cargo, 0);
@@ -609,8 +619,9 @@ static void resolve_bites(Arena *a, Intent *acts, bool *gnaw, ArenaLog *log)
         int y = u->y + dir_dy(acts[i].dir);
         int o = arena_unit_at(a, x, y);
         if (o >= 0) {
-            damage[o] += u->attack;
-            emit(log, EV_BITE, u, a->units[o].id, x, y, u->attack, acts[i].line);
+            int hit = spell_damage(a, a->units[o].side, spell_attack(a, u));
+            damage[o] += hit;
+            emit(log, EV_BITE, u, a->units[o].id, x, y, hit, acts[i].line);
         } else if (u->side == SIDE_BUGS && arena_nest_at(a, x, y) < COLONIES) {
             gnaw[i] = true;
         } else {
@@ -633,9 +644,10 @@ static void deliver(Arena *a, Unit *u, const Intent *act, ArenaLog *log)
     int y = u->y + dir_dy(act->dir);
     bool nest = arena_nest_at(a, x, y) == (int)u->side;
     if (nest || arena_building_at(a, x, y) >= 0) {
-        a->colony[u->side].stored += u->cargo;
-        u->delivered += u->cargo;
-        emit(log, EV_DELIVERED, u, -1, x, y, u->cargo, act->line);
+        int kept = u->cargo - arena_deliver_toll(a, x, y);
+        a->colony[u->side].stored += kept;
+        u->delivered += kept;
+        emit(log, EV_DELIVERED, u, -1, x, y, kept, act->line);
         u->cargo = 0;
         return;
     }
@@ -738,6 +750,14 @@ static void decide_outcome(Arena *a, ArenaLog *log)
     }
 }
 
+/* Whoever was stopped is a turn nearer to going on. */
+static void recover(Arena *a)
+{
+    for (int i = 0; i < a->unit_count; i++) {
+        a->units[i].stunned -= a->units[i].stunned > 0;
+    }
+}
+
 void arena_resolve(Arena *a, const Intent intents[ARENA_MAX_UNITS], ArenaLog *log)
 {
     TurnInput in;
@@ -760,6 +780,7 @@ void arena_resolve_turn(Arena *a, const TurnInput *in, ArenaLog *log)
     memcpy(acts, in->intents, sizeof acts);
 
     refuse_impossible(a, acts, log);
+    recover(a);
     if (a->faults) {
         faults_apply(a, in, log);
     }
@@ -768,9 +789,16 @@ void arena_resolve_turn(Arena *a, const TurnInput *in, ArenaLog *log)
     resolve_gathering(a, acts, log);
     resolve_nest(a, acts, gnaw, log);
     if (battle) {
+        if (in->stumbled > 0) {
+            arena_emit(log, (ArenaEvent){.kind = EV_STUMBLED, .unit = -1, .other = -1, .x = -1, .y = -1, .value = in->stumbled, .side = SIDE_RIVAL});
+        }
         works_resolve(a, acts, log);
         works_economy(a, log);
         works_orders(a, in->orders, log);
+        contracts_orders(a, in->orders, log);
+        spells_orders(a, in->orders, log);
+        spells_pass(a);
+        rounds_advance(a, log);
     }
     if (a->faults) {
         faults_spread(a, log);
@@ -797,9 +825,12 @@ uint32_t arena_hash(const Arena *a)
     h = fnv(h, &a->turn, sizeof a->turn);
     for (int c = 0; c < COLONIES; c++) {
         const Colony *o = &a->colony[c];
-        int fields[] = {o->stored, o->nest_hp, o->debt, o->tech[0], o->tech[1], o->tech[2], o->tech[3]};
+        int fields[] = {o->stored, o->nest_hp, o->debt, o->tech[0], o->tech[1], o->tech[2], o->tech[3],
+                        o->charge, (int)o->spell, o->spell_left, o->answered};
         h = fnv(h, fields, sizeof fields);
     }
+    int round[] = {a->round, (int)a->now, (int)a->next, (int)a->on_sale};
+    h = fnv(h, round, sizeof round);
     for (int i = 0; i < a->building_count; i++) {
         const Building *b = &a->buildings[i];
         int fields[] = {(int)b->kind, (int)b->side, b->x, b->y, b->hp, b->level, b->work};
@@ -837,6 +868,7 @@ unsigned arena_log_triggers(const Arena *a, const ArenaLog *log)
         case EV_DEPLETED: if (a->colony[SIDE_COLONY].visible[ev->y][ev->x]) flags |= STOP_DEPLETED; break;
         case EV_DELIVERED: if (ours) flags |= STOP_DELIVERED; break;
         case EV_OUTCOME: flags |= STOP_END; break;
+        case EV_ROUND: flags |= STOP_ROUND; break;
         default: break;
         }
     }
