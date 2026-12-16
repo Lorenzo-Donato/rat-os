@@ -110,7 +110,10 @@ void arena_reset(void)
 static bool may_leave_field(App *app, int field)
 {
     static int insisted = -1;
-    if (!ready || session_save(&session, true) || insisted == field) {
+    /* from outside, the tabs are already in the project, and the terminal
+     * may have changed it since: writing them again would undo that */
+    bool tabs_rule = app->scene == SCENE_ARENA || session.unsaved;
+    if (!ready || (tabs_rule ? session_save(&session, true) : project_save(session.project)) || insisted == field) {
         insisted = -1;
         return true;
     }
