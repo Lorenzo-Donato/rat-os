@@ -27,6 +27,7 @@ jobs:
           xvfb-run -a -s "-screen 0 1920x1080x24" ./build/ratos --no-audio --no-save --boot-time 9.5 --frames 2 --screenshot shots/boot-logo.png
           xvfb-run -a -s "-screen 0 1920x1080x24" ./build/ratos --no-audio --no-save --scene desk --frames 300 --screenshot shots/desk-crt.png
           xvfb-run -a -s "-screen 0 1920x1080x24" ./build/ratos --no-audio --no-save --scene desk --frames 300 --no-crt --lang en --screenshot shots/desk-plain-en.png
+          xvfb-run -a -s "-screen 0 1920x1080x24" ./build/ratos --no-audio --no-save --scene studio --frames 300 --screenshot shots/studio.png
           ls -la shots
       - uses: actions/upload-artifact@v4
         with:

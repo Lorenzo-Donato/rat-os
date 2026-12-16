@@ -16,6 +16,7 @@
 typedef enum {
     SCENE_BOOT,
     SCENE_DESK,
+    SCENE_STUDIO,
 } SceneId;
 
 typedef struct {

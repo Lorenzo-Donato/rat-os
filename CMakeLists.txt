@@ -55,6 +55,10 @@ add_library(ratos_core STATIC
   src/term/font.c
   src/term/palette.c
   src/core/prefs.c
+  src/core/buffer.c
+  src/vm/vm.c
+  src/core/mission.c
+  src/core/farm.c
 )
 target_include_directories(ratos_core PUBLIC src)
 ratos_warnings(ratos_core)
@@ -72,6 +76,7 @@ add_executable(ratos
   src/scenes/boot.c
   src/scenes/desk.c
   src/scenes/art.c
+  src/scenes/studio.c
 )
 target_link_libraries(ratos PRIVATE ratos_core raylib)
 ratos_warnings(ratos)

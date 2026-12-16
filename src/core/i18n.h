@@ -37,6 +37,20 @@ typedef enum {
     X(S_WIN_TERMINAL, "TERMINAL", "TERMINAL") \
     X(S_WIN_MEMORY, "MEMÓRIA · SETOR 7", "MEMORY · SECTOR 7") \
     X(S_WIN_CORRIDOR, "CORREDOR DE DADOS", "DATA CORRIDOR") \
+    X(S_WIN_STUDIO, "RATSTUDIO", "RATSTUDIO") \
+    X(S_WIN_EDITOR, "CÓDIGO · missao1.c", "CODE · missao1.c") \
+    X(S_WIN_MISSION, "MISSÃO", "MISSION") \
+    X(S_WIN_OUTPUT, "SAÍDA", "OUTPUT") \
+    X(S_STUDIO_HELP, "F5 rodar missão  Ctrl+S salvar  Ctrl+Z desfazer  ESC voltar", \
+                     "F5 run mission  Ctrl+S save  Ctrl+Z undo  ESC back") \
+    X(S_STUDIO_READY, "Pronto. F5 roda a missão.", "Ready. F5 runs the mission.") \
+    X(S_STUDIO_SAVED, "Salvo em missao1.c.", "Saved to missao1.c.") \
+    X(S_STUDIO_SAVE_FAIL, "Não consegui salvar o arquivo.", "Could not save the file.") \
+    X(S_STUDIO_PASS, "Missão concluída. A fazenda produziu.", "Mission complete. The farm produced.") \
+    X(S_STUDIO_FAIL, "Ainda não. Veja o retorno ao lado.", "Not yet. See the feedback on the side.") \
+    X(S_FARM_LINE, "Fazenda: %d unidades · %d rodadas", "Farm: %d units · %d runs") \
+    X(S_HELP_7, "  estudio  abre a RatStudio: editor e primeira missão", \
+                "  studio   opens RatStudio: editor and the first mission") \
     X(S_HELPBAR, "F1 idioma  F2 CRT  F3 movimento  F4 contraste  F11 tela cheia  ESC sair", \
                  "F1 language  F2 CRT  F3 motion  F4 contrast  F11 fullscreen  ESC quit") \
     X(S_TERM_WELCOME1, "RatOS 0.1 · shell provisório do operador", "RatOS 0.1 · provisional operator shell") \

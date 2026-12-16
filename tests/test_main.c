@@ -3,8 +3,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "core/buffer.h"
 #include "core/i18n.h"
 #include "core/prefs.h"
+#include "core/farm.h"
+#include "core/mission.h"
+#include "vm/vm.h"
 #include "term/font.h"
 #include "term/grid.h"
 #include "term/palette.h"
@@ -171,6 +175,196 @@ static void test_prefs(void)
     remove(path);
 }
 
+static void test_buffer(void)
+{
+    Buffer b;
+    CHECK(buffer_init(&b));
+    CHECK(buffer_line_count(&b) == 1);
+
+    /* typing, including accented letters */
+    CHECK(buffer_insert_codepoint(&b, 'i'));
+    CHECK(buffer_insert_codepoint(&b, 0xE3));
+    CHECK(buffer_line_length(&b, 0) == 2);
+    CHECK(strcmp(buffer_line(&b, 0), "i\xc3\xa3") == 0);
+    buffer_move_home(&b);
+    CHECK(buffer_insert_codepoint(&b, 'x'));
+    CHECK(strcmp(buffer_line(&b, 0), "xi\xc3\xa3") == 0);
+
+    /* newline keeps indentation */
+    buffer_set_text(&b, "  int a;");
+    buffer_move_end(&b);
+    CHECK(buffer_newline(&b));
+    CHECK(buffer_line_count(&b) == 2);
+    CHECK(strcmp(buffer_line(&b, 1), "  ") == 0);
+    CHECK(b.row == 1 && b.col == 2);
+
+    /* backspace at column 0 joins with the line above */
+    buffer_set_text(&b, "int a;");
+    buffer_move_end(&b);
+    CHECK(buffer_newline(&b));
+    CHECK(buffer_line_count(&b) == 2);
+    CHECK(buffer_backspace(&b));
+    CHECK(buffer_line_count(&b) == 1);
+    CHECK(strcmp(buffer_line(&b, 0), "int a;") == 0);
+
+    /* delete at the end of a line joins the next one */
+    buffer_set_text(&b, "ab\ncd");
+    buffer_move_end(&b);
+    CHECK(buffer_delete(&b));
+    CHECK(buffer_line_count(&b) == 1);
+    CHECK(strcmp(buffer_line(&b, 0), "abcd") == 0);
+
+    /* delete inside a line removes one codepoint, not one byte */
+    buffer_set_text(&b, "a\xc3\xa3z");
+    buffer_move_right(&b);
+    CHECK(buffer_delete(&b));
+    CHECK(strcmp(buffer_line(&b, 0), "az") == 0);
+
+    /* undo walks back through the edits */
+    buffer_set_text(&b, "abc");
+    buffer_move_end(&b);
+    CHECK(buffer_insert_codepoint(&b, 'd'));
+    CHECK(buffer_insert_codepoint(&b, 'e'));
+    CHECK(strcmp(buffer_line(&b, 0), "abcde") == 0);
+    CHECK(buffer_undo(&b));
+    CHECK(strcmp(buffer_line(&b, 0), "abcd") == 0);
+    CHECK(buffer_undo(&b));
+    CHECK(strcmp(buffer_line(&b, 0), "abc") == 0);
+    CHECK(b.col == 3);
+
+    /* round trip through text */
+    buffer_set_text(&b, "int main(void)\r\n{\n    return 0;\n}\n");
+    CHECK(buffer_line_count(&b) == 5);
+    char out[256];
+    size_t n = buffer_get_text(&b, out, sizeof out);
+    CHECK(n == strlen(out));
+    CHECK(strcmp(out, "int main(void)\n{\n    return 0;\n}\n") == 0);
+
+    /* cursor stays inside the text */
+    buffer_move_up(&b);
+    buffer_move_up(&b);
+    buffer_move_up(&b);
+    CHECK(b.row == 0);
+    buffer_move_left(&b);
+    CHECK(b.col == 0);
+
+    buffer_free(&b);
+}
+
+static bool vm_prints(const char *src, const char *expected)
+{
+    VmResult r;
+    vm_run(src, &r);
+    return r.ok && strcmp(r.output, expected) == 0;
+}
+
+static bool vm_fails(const char *src, const char *msg_part, int line)
+{
+    VmResult r;
+    vm_run(src, &r);
+    if (r.ok || r.diag.line != line) {
+        return false;
+    }
+    return strstr(r.diag.msg, msg_part) != NULL;
+}
+
+static void test_vm(void)
+{
+    /* arithmetic, precedence, variables, printf */
+    CHECK(vm_prints("int main(void) {\n  int ratos = 2 + 2;\n  printf(\"%d\\n\", ratos * 3 - 4 / 2);\n  return 0;\n}\n", "10\n"));
+    CHECK(vm_prints("int main(void) { printf(\"%d %d %%\\n\", 7 % 4, -7 / 2); return 0; }", "3 -3 %\n"));
+
+    /* control flow */
+    CHECK(vm_prints("int main(void) {\n int i;\n for (i = 0; i < 3; i = i + 1) { printf(\"%d\", i); }\n printf(\"\\n\");\n return 0;\n}", "012\n"));
+    CHECK(vm_prints("int main(void) { int n = 5; int s = 0; while (n > 0) { s = s + n; n = n - 1; } printf(\"%d\\n\", s); return 0; }", "15\n"));
+    CHECK(vm_prints("int main(void) { if (1 == 2) printf(\"a\"); else printf(\"b\"); return 0; }", "b"));
+    CHECK(vm_prints("int main(void) { return 7; }", ""));
+
+    /* short-circuit: the right side is not evaluated when the left decides */
+    CHECK(vm_prints("int main(void) { int x = 0; if (x != 0 && 10 / x > 1) printf(\"sim\"); else printf(\"nao\"); return 0; }", "nao"));
+
+    /* scope: a block's variable does not leak out */
+    CHECK(vm_fails("int main(void) { { int a = 1; } printf(\"%d\", a); return 0; }", "não foi declarado", 1));
+
+    /* includes are accepted and ignored */
+    CHECK(vm_prints("#include <stdio.h>\nint main(void) { printf(\"ok\\n\"); return 0; }", "ok\n"));
+
+    /* gcc-style diagnostics with the position of the problem */
+    CHECK(vm_fails("int main(void) {\n  int x = 1\n  return 0;\n}", "esperado ';' antes de 'return'", 3));
+    CHECK(vm_fails("int main(void) {\n  printf(\"%d\", 1, 2);\n}", "printf tem 1 especificador(es) %d e 2 argumento(s)", 2));
+    CHECK(vm_fails("int main(void) {\n  printf(\"%x\", 1);\n}", "especificador de formato não suportado", 2));
+    CHECK(vm_fails("int main(void) {\n  int a = 1 / 0;\n}", "divisão por zero", 2));
+    CHECK(vm_fails("int main(void) {\n  int x;\n  int x;\n}", "redeclaração de 'x'", 3));
+    CHECK(vm_fails("int main(void) {\n  x = 3;\n}", "'x' não foi declarado", 2));
+    CHECK(vm_fails("int main(void) {\n  while (1) { }\n}", "passou de", 2));
+    CHECK(vm_fails("int main(void) {\n  \"abc\n}", "string sem fechamento", 2));
+    CHECK(vm_fails("int main(void) {\n  int a = 3000000000;\n}", "grande demais", 2));
+    CHECK(vm_fails("int main(void) {\n  a + 1;\n}", "não foi declarado", 2));
+    CHECK(vm_fails("int main(void) {\n  int a = 1;\n  a + 1;\n}", "expressão sem efeito", 3));
+    CHECK(vm_fails("void main(void) { }", "precisa começar com 'int main(void)'", 1));
+    CHECK(vm_fails("int main(void) { } int x;", "código depois do fim de main", 1));
+
+    /* wrap-around is defined, as the machine model says */
+    CHECK(vm_prints("int main(void) { int a = 2147483647; printf(\"%d\", a + 1); return 0; }", "-2147483648"));
+
+    /* the result records how many steps ran, for the farm's efficiency */
+    VmResult r;
+    vm_run("int main(void) { int i; for (i = 0; i < 10; i = i + 1) { } return 0; }", &r);
+    CHECK(r.ok && r.steps > 10 && r.steps < 60);
+}
+
+static void test_mission_and_farm(void)
+{
+    MissionReport rep;
+
+    /* the starter code runs, but does not pass */
+    mission_check(&mission_acordar, mission_acordar.starter, &rep);
+    CHECK(rep.status == MISSION_WRONG_OUTPUT);
+
+    /* a correct program with variables passes */
+    const char *good =
+        "#include <stdio.h>\n"
+        "int main(void) {\n"
+        "  int duplas = 2;\n"
+        "  int ratos = duplas * 2;\n"
+        "  printf(\"Terminal restaurado: %d ratos.\\n\", ratos);\n"
+        "  return 0;\n"
+        "}\n";
+    mission_check(&mission_acordar, good, &rep);
+    CHECK(rep.status == MISSION_PASSED);
+
+    /* typing the answer is refused, even though the output is right */
+    const char *cheat =
+        "int main(void) {\n"
+        "  printf(\"Terminal restaurado: 4 ratos.\\n\");\n"
+        "  return 0;\n"
+        "}\n";
+    mission_check(&mission_acordar, cheat, &rep);
+    CHECK(rep.status == MISSION_HARDCODED);
+
+    /* a compile-style error is reported with its position */
+    mission_check(&mission_acordar, "int main(void) {\n  int ratos = 4\n  return 0;\n}", &rep);
+    CHECK(rep.status == MISSION_VM_ERROR);
+    CHECK(strstr(rep.feedback, "missao.c:3:") != NULL);
+
+    /* the farm yields more for efficient runs and keeps the best time */
+    CHECK(farm_yield_for_steps(10) == 3);
+    CHECK(farm_yield_for_steps(40) == 2);
+    CHECK(farm_yield_for_steps(500) == 1);
+    Farm farm = {0, 0, 0};
+    farm_record(&farm, 40);
+    farm_record(&farm, 12);
+    CHECK(farm.units == 5 && farm.runs == 2 && farm.best_steps == 12);
+
+    /* saving and loading round-trip */
+    const char *path = "ratos_test_farm.dat";
+    CHECK(farm_save(path, &farm));
+    Farm loaded = {0, 0, 0};
+    CHECK(farm_load(path, &loaded));
+    CHECK(loaded.units == 5 && loaded.runs == 2 && loaded.best_steps == 12);
+    remove(path);
+}
+
 int main(void)
 {
     test_utf8();
@@ -179,6 +373,9 @@ int main(void)
     test_strings_in_font();
     test_palette();
     test_prefs();
+    test_buffer();
+    test_vm();
+    test_mission_and_farm();
     printf("%d checks, %d failures\n", checks, failures);
     return failures == 0 ? 0 : 1;
 }

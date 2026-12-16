@@ -87,6 +87,11 @@ static bool make_dir(const char *dir)
 
 bool prefs_default_path(char *buf, size_t size)
 {
+    return data_file_path("settings.ini", buf, size);
+}
+
+bool data_file_path(const char *name, char *buf, size_t size)
+{
 #ifdef _WIN32
     const char *base = getenv("APPDATA");
     if (base == NULL || base[0] == 0) {
@@ -97,7 +102,7 @@ bool prefs_default_path(char *buf, size_t size)
     if (!make_dir(dir)) {
         return false;
     }
-    snprintf(buf, size, "%s\\settings.ini", dir);
+    snprintf(buf, size, "%s\\%s", dir, name);
 #else
     const char *xdg = getenv("XDG_CONFIG_HOME");
     const char *home = getenv("HOME");
@@ -114,7 +119,7 @@ bool prefs_default_path(char *buf, size_t size)
     if (!make_dir(dir)) {
         return false;
     }
-    snprintf(buf, size, "%s/settings.ini", dir);
+    snprintf(buf, size, "%s/%s", dir, name);
 #endif
     return true;
 }
