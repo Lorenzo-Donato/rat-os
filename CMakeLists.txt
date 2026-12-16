@@ -66,6 +66,11 @@ add_library(ratos_core STATIC
   src/vm/lexer.c
   src/vm/symbols.c
   src/vm/expr.c
+  src/vm/types.c
+  src/vm/decl.c
+  src/vm/print.c
+  src/vm/lib.c
+  src/vm/facts.c
   src/vm/parser.c
   src/vm/memory.c
   src/vm/machine.c
@@ -161,7 +166,7 @@ endif()
 if(RATOS_BUILD_TESTS)
   enable_testing()
   add_executable(ratos_tests tests/test_main.c tests/test_messages.c tests/test_vm_project.c tests/test_worktree.c tests/test_arena.c
-    tests/test_match.c tests/test_vm_memory.c tests/test_shell.c tests/test_campaign.c tests/test_teaching.c tests/test_editor.c tests/test_player.c tests/test_trail.c
+    tests/test_match.c tests/test_vm_memory.c tests/test_vm_types.c tests/test_shell.c tests/test_campaign.c tests/test_teaching.c tests/test_editor.c tests/test_player.c tests/test_trail.c
     tests/test_battle.c)
   target_link_libraries(ratos_tests PRIVATE ratos_core)
   target_compile_definitions(ratos_tests PRIVATE RATOS_SOURCE_DIR="${CMAKE_SOURCE_DIR}")

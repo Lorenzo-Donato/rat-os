@@ -383,7 +383,7 @@ static void note_variables(const VmSnapshot *m, char *out, size_t size)
     out[0] = 0;
     for (int i = m->object_count - 1; i >= 0; i--) {
         const VmObject *o = &m->objects[i];
-        bool plain = !o->heap && !o->pointers && o->cells == 1 && o->shown == 1;
+        bool plain = !o->heap && !o->pointers && !o->record && o->cells == 1 && o->shown == 1;
         if (!plain || !m->written[o->first] || named_after(m, i)) {
             continue;
         }

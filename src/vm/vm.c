@@ -9,10 +9,11 @@
 
 VmProgram vm_prog;
 
-int vm_lookup_func(const char *name)
+int vm_lookup_func(const char *name, int unit)
 {
     for (int i = 0; i < vm_prog.func_count; i++) {
-        if (strcmp(vm_prog.funcs[i].name, name) == 0) {
+        const FuncEntry *fn = &vm_prog.funcs[i];
+        if ((fn->unit < 0 || fn->unit == unit) && strcmp(fn->name, name) == 0) {
             return i;
         }
     }
@@ -53,6 +54,12 @@ static int compile(const VmFile *files, int count, const VmHost *with_host, bool
     program_id = 0;
     vm_prog.node_count = 0;
     vm_prog.func_count = 0;
+    vm_prog.struct_count = 0;
+    vm_prog.global_count = 0;
+    vm_prog.global_cells = 0;
+    vm_prog.text_count = 0;
+    vm_prog.text_cells = 0;
+    vm_prog.text_bytes = 0;
     vm_prog.warning_count = 0;
     vm_prog.host = with_host;
     vm_src.count = 0;
@@ -92,7 +99,7 @@ bool vm_has_function(int program, const char *name)
     if (program == 0 || program != program_id) {
         return false;
     }
-    int f = vm_lookup_func(name);
+    int f = vm_lookup_func(name, -1);
     return f >= 0 && vm_prog.funcs[f].body >= 0;
 }
 
@@ -110,7 +117,7 @@ void vm_call(int program, const char *name, const int32_t *args, int argc, int l
     if (program == 0 || program != program_id) {
         vm_fail_in(-1, 0, 0, "o programa foi recompilado ou não compilou");
     }
-    int f = vm_lookup_func(name);
+    int f = vm_lookup_func(name, -1);
     if (f < 0 || vm_prog.funcs[f].body < 0) {
         vm_fail_in(-1, 0, 0, "referência indefinida para '%s'", name);
     }

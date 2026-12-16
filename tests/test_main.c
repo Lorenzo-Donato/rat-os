@@ -345,7 +345,7 @@ static void test_vm(void)
     /* gcc-style diagnostics with the position of the problem */
     CHECK(vm_fails("int main(void) {\n  int x = 1\n  return 0;\n}", "esperado ';' antes de 'return'", 3));
     CHECK(vm_fails("int main(void) {\n  printf(\"%d\", 1, 2);\n}", "printf tem 1 especificador(es) %d e 2 argumento(s)", 2));
-    CHECK(vm_fails("int main(void) {\n  printf(\"%x\", 1);\n}", "especificador de formato não suportado", 2));
+    CHECK(vm_fails("int main(void) {\n  printf(\"%f\", 1);\n}", "especificador de formato não suportado", 2));
     CHECK(vm_fails("int main(void) {\n  int a = 1 / 0;\n}", "divisão por zero", 2));
     CHECK(vm_fails("int main(void) {\n  int x;\n  int x;\n}", "redeclaração de 'x'", 3));
     CHECK(vm_fails("int main(void) {\n  x = 3;\n}", "'x' não foi declarado", 2));
@@ -355,7 +355,7 @@ static void test_vm(void)
     CHECK(vm_fails("int main(void) {\n  a + 1;\n}", "não foi declarado", 2));
     CHECK(vm_fails("int main(void) {\n  int a = 1;\n  a + 1;\n}", "expressão sem efeito", 3));
     CHECK(vm_fails("void main(void) { }", "precisa começar com 'int main(void)'", 1));
-    CHECK(vm_fails("int main(void) { } int x;", "variáveis globais ainda não existem", 1));
+    CHECK(vm_fails("int main(void) { } float x;", "esperava uma função", 1));
 
     /* wrap-around is defined, as the machine model says */
     CHECK(vm_prints("int main(void) { int a = 2147483647; printf(\"%d\", a + 1); return 0; }", "-2147483648"));
@@ -428,6 +428,7 @@ int main(void)
     test_brain_repetition();
     test_vm_project();
     test_vm_memory();
+    test_vm_types();
     test_worktree();
     test_arena();
     test_match();

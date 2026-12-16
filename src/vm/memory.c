@@ -11,9 +11,11 @@
 typedef struct {
     char name[VM_NAME_BYTES]; /* empty for heap blocks */
     int first;                /* cell */
-    int cells;
-    int bytes;                /* asked for; heap only */
+    int cells;                /* that hold it */
+    int bytes;                /* its size, as the program declared it */
+    int unit;                 /* bytes of one element, as messages count them */
     bool pointers;
+    bool record;              /* a struct, or several */
     bool freed;
     int file, line;           /* declared or allocated */
     int free_line;
@@ -24,23 +26,36 @@ typedef struct {
     int32_t base;
     int size;
     int32_t *cell;
-    bool *written;
+    uint8_t *written;         /* a bit for each byte */
     int16_t *owner;
     Object *objects;
     int object_count;
+    int used;                 /* cells that need cleaning */
 } Region;
 
+enum { ALL_WRITTEN = 0xF };
+
 static int32_t stack_cell[VM_STACK_SLOTS];
-static bool stack_written[VM_STACK_SLOTS];
+static uint8_t stack_written[VM_STACK_SLOTS];
 static int16_t stack_owner[VM_STACK_SLOTS];
 static Object stack_objects[STACK_OBJECTS];
 static int32_t heap_cell[VM_HEAP_CELLS];
-static bool heap_written[VM_HEAP_CELLS];
+static uint8_t heap_written[VM_HEAP_CELLS];
 static int16_t heap_owner[VM_HEAP_CELLS];
 static Object heap_objects[VM_HEAP_BLOCKS];
+static int32_t global_cell[VM_GLOBAL_CELLS];
+static uint8_t global_written[VM_GLOBAL_CELLS];
+static int16_t global_owner[VM_GLOBAL_CELLS];
+static Object global_objects[VM_MAX_GLOBALS];
+static int32_t text_cell[VM_TEXT_CELLS];
+static uint8_t text_written[VM_TEXT_CELLS];
+static int16_t text_owner[VM_TEXT_CELLS];
+static Object text_objects[VM_MAX_TEXTS];
 
-static Region stack = {VM_STACK_BASE, VM_STACK_SLOTS, stack_cell, stack_written, stack_owner, stack_objects, 0};
-static Region heap = {VM_HEAP_BASE, VM_HEAP_CELLS, heap_cell, heap_written, heap_owner, heap_objects, 0};
+static Region stack = {VM_STACK_BASE, VM_STACK_SLOTS, stack_cell, stack_written, stack_owner, stack_objects, 0, VM_STACK_SLOTS};
+static Region heap = {VM_HEAP_BASE, VM_HEAP_CELLS, heap_cell, heap_written, heap_owner, heap_objects, 0, VM_HEAP_CELLS};
+static Region globals = {VM_GLOBAL_BASE, VM_GLOBAL_CELLS, global_cell, global_written, global_owner, global_objects, 0, VM_GLOBAL_CELLS};
+static Region texts = {VM_TEXT_BASE, VM_TEXT_CELLS, text_cell, text_written, text_owner, text_objects, 0, VM_TEXT_CELLS};
 
 /* The calls on the stack: where each frame starts and what it owns. */
 typedef struct {
@@ -59,18 +74,21 @@ static int shown_count;
 
 static void region_reset(Region *r)
 {
-    memset(r->cell, 0, sizeof(int32_t) * (size_t)r->size);
-    memset(r->written, 0, sizeof(bool) * (size_t)r->size);
-    for (int i = 0; i < r->size; i++) {
+    memset(r->cell, 0, sizeof(int32_t) * (size_t)r->used);
+    memset(r->written, 0, (size_t)r->used);
+    for (int i = 0; i < r->used; i++) {
         r->owner[i] = NO_OWNER;
     }
     r->object_count = 0;
+    r->used = 0;
 }
 
 void mem_reset(void)
 {
     region_reset(&stack);
     region_reset(&heap);
+    region_reset(&globals);
+    region_reset(&texts);
     depth = 0;
     stack_top = 0;
     heap_top = 0;
@@ -93,9 +111,10 @@ static void claim(Region *r, int index, bool written)
     const Object *o = &r->objects[index];
     for (int i = o->first; i < o->first + o->cells; i++) {
         r->cell[i] = 0;
-        r->written[i] = written;
+        r->written[i] = written ? ALL_WRITTEN : 0;
         r->owner[i] = (int16_t)index;
     }
+    r->used = o->first + o->cells > r->used ? o->first + o->cells : r->used;
 }
 
 static int32_t address_of(const Region *r, int cell)
@@ -103,23 +122,29 @@ static int32_t address_of(const Region *r, int cell)
     return r->base + cell * 4;
 }
 
-/* An address taken apart. cell may be one past the object's last. */
+/* An address taken apart. byte counts from the object's start, and may be
+ * its size: one past the end. */
 typedef struct {
     Region *region;
-    int cell;
+    int byte;
     Object *object;
 } Place;
 
 static Region *region_of(int32_t addr)
 {
-    Region *both[] = {&stack, &heap};
-    for (int i = 0; i < 2; i++) {
-        Region *r = both[i];
+    Region *const all[] = {&stack, &heap, &globals, &texts};
+    for (size_t i = 0; i < sizeof all / sizeof all[0]; i++) {
+        Region *r = all[i];
         if (addr >= r->base && addr < r->base + r->size * 4) {
             return r;
         }
     }
     return NULL;
+}
+
+static RATOS_NORETURN void no_owner(int32_t addr, const Node *at)
+{
+    fault(FAULT_WILD, at, "o endereço 0x%X não é de nenhuma variável nem bloco", (unsigned)addr);
 }
 
 /* Finds what an address points to. Stops the program if it is nothing a
@@ -129,37 +154,40 @@ static Place locate(int32_t addr, const Node *at)
     if (addr == 0) {
         fault(FAULT_NULL, at, "acesso pelo endereço NULL: este ponteiro não aponta para nada");
     }
-    Place p = {region_of(addr), 0, NULL};
-    if (p.region == NULL || addr % 4 != 0) {
-        fault(FAULT_WILD, at, "o endereço 0x%X não é de nenhuma variável nem bloco", (unsigned)addr);
+    Region *r = region_of(addr);
+    if (r == NULL) {
+        no_owner(addr, at);
     }
-    p.cell = (addr - p.region->base) / 4;
-    if (p.region == &stack && p.cell >= stack_top) {
+    int cell = (addr - r->base) / 4;
+    if (r == &stack && cell >= stack_top) {
         fault(FAULT_DEAD_FRAME, at, "este ponteiro guarda o endereço de uma variável que morreu quando a função dela terminou");
     }
-    int owner = p.region->owner[p.cell];
-    if (owner == NO_OWNER && p.cell > 0) {
-        owner = p.region->owner[p.cell - 1]; /* one past the end */
+    int owner = r->owner[cell];
+    if (owner == NO_OWNER && cell > 0) {
+        owner = r->owner[cell - 1]; /* one past the end */
     }
     if (owner == NO_OWNER) {
-        fault(FAULT_WILD, at, "o endereço 0x%X não é de nenhuma variável nem bloco", (unsigned)addr);
+        no_owner(addr, at);
     }
-    p.object = &p.region->objects[owner];
-    return p;
+    Object *o = &r->objects[owner];
+    return (Place){r, addr - address_of(r, o->first), o};
 }
 
-static RATOS_NORETURN void out_of_bounds(const Object *o, int64_t index, const Node *at)
+/* index and count in elements of bytes bytes, the way the access saw it. */
+static RATOS_NORETURN void out_of_bounds(const Object *o, int64_t byte, int bytes, const Node *at)
 {
-    if (o->cells == 0) {
+    int count = o->bytes / bytes;
+    int64_t index = byte < 0 ? (byte - bytes + 1) / bytes : byte / bytes;
+    if (count == 0) {
         fault(FAULT_OUT_OF_BOUNDS, at, "o bloco da linha %d tem %d byte(s), menos que um int: faltou '* sizeof(int)' no malloc?",
               o->line, o->bytes);
     }
     if (o->name[0] == 0) {
         fault(FAULT_OUT_OF_BOUNDS, at, "acesso fora do limite: o bloco da linha %d tem %d elemento(s), índices 0 a %d, e o índice usado foi %lld",
-              o->line, o->cells, o->cells - 1, (long long)index);
+              o->line, count, count - 1, (long long)index);
     }
     fault(FAULT_OUT_OF_BOUNDS, at, "acesso fora do limite: '%s' tem %d elemento(s), índices 0 a %d, e o índice usado foi %lld",
-          o->name, o->cells, o->cells - 1, (long long)index);
+          o->name, count, count - 1, (long long)index);
 }
 
 static void check_alive(const Object *o, const Node *at)
@@ -169,57 +197,144 @@ static void check_alive(const Object *o, const Node *at)
     }
 }
 
-/* A place that can be read or written. */
-static Place access_at(int32_t addr, const Node *at)
+/* A place where bytes bytes can be read or written. */
+static Place access_at(int32_t addr, int bytes, const Node *at)
 {
     Place p = locate(addr, at);
     check_alive(p.object, at);
-    if (p.cell >= p.object->first + p.object->cells) {
-        out_of_bounds(p.object, p.cell - p.object->first, at);
+    if (p.byte + bytes > p.object->bytes) {
+        out_of_bounds(p.object, p.byte, bytes, at);
+    }
+    if (bytes >= 4 && addr % 4 != 0) {
+        fault(FAULT_WILD, at, "o endereço 0x%X não serve para um int: não é múltiplo de 4", (unsigned)addr);
+    }
+    if (p.region == &heap && bytes == 1) {
+        p.object->unit = 1; /* malloc does not say what a block is for; its use does */
     }
     return p;
 }
 
-int32_t mem_load(int32_t addr, const Node *at)
+static RATOS_NORETURN void garbage(const Object *o, int byte, int bytes, const Node *at)
 {
-    Place p = access_at(addr, at);
-    if (!p.region->written[p.cell]) {
-        int index = p.cell - p.object->first;
-        if (p.object->name[0] != 0) {
-            fault(FAULT_UNWRITTEN, at, "leitura de lixo: '%s[%d]' ainda não recebeu nenhum valor", p.object->name, index);
-        }
-        fault(FAULT_UNWRITTEN, at, "leitura de lixo: o elemento %d do bloco da linha %d ainda não recebeu nenhum valor",
-              index, p.object->line);
+    if (o->record) {
+        fault(FAULT_UNWRITTEN, at, "leitura de lixo: este campo de '%s' ainda não recebeu nenhum valor", o->name);
     }
-    return p.region->cell[p.cell];
+    if (o->name[0] != 0) {
+        fault(FAULT_UNWRITTEN, at, "leitura de lixo: '%s[%d]' ainda não recebeu nenhum valor", o->name, byte / bytes);
+    }
+    fault(FAULT_UNWRITTEN, at, "leitura de lixo: o elemento %d do bloco da linha %d ainda não recebeu nenhum valor",
+          byte / bytes, o->line);
 }
 
-void mem_store(int32_t addr, int32_t value, const Node *at)
+static int8_t byte_of(int32_t cell, int byte)
 {
-    Place p = access_at(addr, at);
-    p.region->cell[p.cell] = value;
-    p.region->written[p.cell] = true;
+    return (int8_t)(uint8_t)((uint32_t)cell >> (8 * byte));
 }
 
-int32_t mem_offset(int32_t addr, int64_t elements, const Node *at)
+static void set_byte(int32_t *cell, int byte, int32_t value)
+{
+    uint32_t mask = 0xFFu << (8 * byte);
+    *cell = (int32_t)(((uint32_t)*cell & ~mask) | (((uint32_t)value & 0xFFu) << (8 * byte)));
+}
+
+int32_t mem_load(int32_t addr, int bytes, const Node *at)
+{
+    Place p = access_at(addr, bytes, at);
+    int cell = p.object->first + p.byte / 4;
+    int byte = p.byte % 4;
+    int needed = bytes == 1 ? 1 << byte : ALL_WRITTEN;
+    if ((p.region->written[cell] & needed) != needed) {
+        garbage(p.object, p.byte, bytes, at);
+    }
+    return bytes == 1 ? byte_of(p.region->cell[cell], byte) : p.region->cell[cell];
+}
+
+static void check_writable(const Place *p, const Node *at)
+{
+    if (p->region == &texts) {
+        fault(FAULT_READ_ONLY, at, "um texto entre aspas não pode ser mudado: copie para um vetor, como em char s[] = \"...\"");
+    }
+}
+
+void mem_store(int32_t addr, int32_t value, int bytes, const Node *at)
+{
+    Place p = access_at(addr, bytes, at);
+    check_writable(&p, at);
+    int cell = p.object->first + p.byte / 4;
+    if (bytes == 1) {
+        set_byte(&p.region->cell[cell], p.byte % 4, value);
+        p.region->written[cell] = (uint8_t)(p.region->written[cell] | 1 << p.byte % 4);
+    } else {
+        p.region->cell[cell] = value;
+        p.region->written[cell] = ALL_WRITTEN;
+    }
+}
+
+/* Bytes never written stay so in the copy, as C allows. */
+void mem_copy(int32_t to, int32_t from, int bytes, const Node *at)
+{
+    if (bytes <= 0) {
+        return;
+    }
+    Place d = locate(to, at);
+    Place s = locate(from, at);
+    check_alive(d.object, at);
+    check_alive(s.object, at);
+    check_writable(&d, at);
+    if (d.byte + bytes > d.object->bytes || s.byte + bytes > s.object->bytes) {
+        const Place *p = d.byte + bytes > d.object->bytes ? &d : &s;
+        out_of_bounds(p->object, p->object->bytes, p->object->unit, at);
+    }
+    for (int i = 0; i < bytes; i++) {
+        int a = d.object->first * 4 + d.byte + i;
+        int b = s.object->first * 4 + s.byte + i;
+        set_byte(&d.region->cell[a / 4], a % 4, byte_of(s.region->cell[b / 4], b % 4));
+        int known = s.region->written[b / 4] >> (b % 4) & 1;
+        d.region->written[a / 4] = (uint8_t)((d.region->written[a / 4] & ~(1 << a % 4)) | known << a % 4);
+    }
+}
+
+int32_t mem_offset(int32_t addr, int64_t elements, int bytes, const Node *at)
 {
     Place p = locate(addr, at);
     check_alive(p.object, at);
-    int64_t index = (int64_t)p.cell - p.object->first + elements;
-    if (index < 0 || index > p.object->cells) {
-        out_of_bounds(p.object, index, at);
+    int64_t byte = p.byte + elements * bytes;
+    if (byte < 0 || byte > p.object->bytes) {
+        out_of_bounds(p.object, byte, bytes, at);
     }
-    return address_of(p.region, p.object->first + (int)index);
+    return address_of(p.region, p.object->first) + (int32_t)byte;
 }
 
-int32_t mem_distance(int32_t a, int32_t b, const Node *at)
+int32_t mem_distance(int32_t a, int32_t b, int bytes, const Node *at)
 {
     Place pa = locate(a, at);
     Place pb = locate(b, at);
     if (pa.object != pb.object) {
         fault(FAULT_WILD, at, "a distância entre ponteiros só existe dentro do mesmo vetor ou bloco");
     }
-    return pa.cell - pb.cell;
+    return (pa.byte - pb.byte) / bytes;
+}
+
+int32_t mem_field(int32_t addr, int offset, int bytes, const Node *at)
+{
+    Place p = locate(addr, at);
+    check_alive(p.object, at);
+    if (p.object->bytes < bytes) {
+        fault(FAULT_OUT_OF_BOUNDS, at, "o bloco da linha %d tem %d byte(s), e esta struct ocupa %d: use malloc(sizeof(...))",
+              p.object->line, p.object->bytes, bytes);
+    }
+    if (p.byte + bytes > p.object->bytes) {
+        out_of_bounds(p.object, p.byte, bytes, at);
+    }
+    return addr + offset;
+}
+
+void mem_check_index(int64_t index, int limit, bool strict, const Node *at)
+{
+    if (index < 0 || index > limit || (strict && index == limit)) {
+        fault(FAULT_OUT_OF_BOUNDS, at, "acesso fora do limite: são %d elemento(s), índices 0 a %d, e o índice usado foi %lld",
+              limit, limit - 1, (long long)index);
+    }
 }
 
 /* --- stack -------------------------------------------------------------------- */
@@ -232,10 +347,11 @@ bool mem_push_frame(int cells)
     frames[depth++] = (Frame){stack_top, stack.object_count};
     for (int i = stack_top; i < stack_top + cells; i++) {
         stack.cell[i] = 0;
-        stack.written[i] = true;
+        stack.written[i] = ALL_WRITTEN;
         stack.owner[i] = NO_OWNER;
     }
     stack_top += cells;
+    stack.used = stack_top > stack.used ? stack_top : stack.used;
     return true;
 }
 
@@ -276,16 +392,28 @@ static int slot_object(int cell)
     return stack.object_count < STACK_OBJECTS ? stack.object_count++ : STACK_OBJECTS - 1;
 }
 
-static void declare(const char *name, int slot, int cells, bool pointers, bool written)
+static int cells_for(int bytes)
+{
+    return (bytes + 3) / 4;
+}
+
+static void describe(Object *o, const char *name, VmType type, int first, int bytes)
+{
+    memset(o, 0, sizeof *o);
+    vm_copy_name(o->name, name);
+    o->first = first;
+    o->bytes = bytes;
+    o->cells = cells_for(bytes);
+    o->unit = type == T_CHAR ? 1 : 4;
+    o->pointers = vm_is_pointer(type);
+    o->record = vm_is_struct(type);
+}
+
+static void declare(const char *name, VmType type, int slot, int bytes, bool written)
 {
     int cell = frame_cell(slot);
     int index = slot_object(cell);
-    Object *o = &stack.objects[index];
-    memset(o, 0, sizeof *o);
-    vm_copy_name(o->name, name);
-    o->first = cell;
-    o->cells = cells;
-    o->pointers = pointers;
+    describe(&stack.objects[index], name, type, cell, bytes);
     claim(&stack, index, written);
     if (shown_count < STACK_OBJECTS) {
         shown[shown_count++] = index;
@@ -294,13 +422,32 @@ static void declare(const char *name, int slot, int cells, bool pointers, bool w
 
 void mem_declare(const Node *decl, bool written)
 {
-    declare(decl->name, decl->slot, decl->cells, vm_is_pointer(decl->type), written);
+    declare(decl->name, decl->type, decl->slot, decl->bytes, written);
 }
 
 void mem_declare_param(const Param *param, int slot, int32_t value)
 {
-    declare(param->name, slot, 1, vm_is_pointer(param->type), true);
+    declare(param->name, param->type, slot, param->type == T_CHAR ? 1 : 4, true);
     mem_set_slot(slot, value);
+}
+
+/* Both run before the program starts, in order. */
+void mem_declare_global(const VmGlobal *g)
+{
+    int index = globals.object_count++;
+    describe(&globals.objects[index], g->name, g->type, (g->address - VM_GLOBAL_BASE) / 4, g->bytes);
+    claim(&globals, index, true); /* C starts them at zero */
+}
+
+void mem_declare_text(const VmText *t, const char *text)
+{
+    int index = texts.object_count++;
+    int first = (t->address - VM_TEXT_BASE) / 4;
+    describe(&texts.objects[index], "\"...\"", T_CHAR, first, t->bytes);
+    claim(&texts, index, true);
+    for (int i = 0; i < t->bytes; i++) {
+        set_byte(&texts.cell[first + i / 4], i % 4, text[i]);
+    }
 }
 
 int mem_scope_mark(void)
@@ -332,7 +479,7 @@ int32_t mem_alloc(int64_t bytes, bool zeroed, const Node *at)
     if (bytes < 0 || bytes > VM_HEAP_CELLS * 4) {
         return 0;
     }
-    int cells = (int)(bytes / 4);
+    int cells = cells_for((int)bytes);
     int index;
     int first;
     if (heap.object_count < VM_HEAP_BLOCKS && heap_top + cells + 2 <= VM_HEAP_CELLS) {
@@ -354,11 +501,13 @@ int32_t mem_alloc(int64_t bytes, bool zeroed, const Node *at)
     o->first = first;
     o->cells = cells;
     o->bytes = (int)bytes;
+    o->unit = 4;
     o->file = at->file;
     o->line = at->line;
     claim(&heap, index, zeroed);
     if (cells == 0) {
         heap.owner[first] = (int16_t)index; /* no cells, but free still finds it */
+        heap.used = first + 1 > heap.used ? first + 1 : heap.used;
     }
     return address_of(&heap, first);
 }
@@ -370,13 +519,14 @@ void mem_free(int32_t addr, const Node *at)
     }
     Place p = locate(addr, at);
     if (p.region != &heap) {
-        fault(FAULT_BAD_FREE, at, "free de '%s', que é da pilha: só se libera o que veio do malloc", p.object->name);
+        fault(FAULT_BAD_FREE, at, p.region == &stack ? "free de '%s', que é da pilha: só se libera o que veio do malloc"
+                                                     : "free de %s, que não veio do malloc", p.object->name);
     }
     if (p.object->freed) {
         fault(FAULT_DOUBLE_FREE, at, "free duas vezes: o bloco da linha %d já foi liberado na linha %d",
               p.object->line, p.object->free_line);
     }
-    if (p.cell != p.object->first) {
+    if (p.byte != 0) {
         fault(FAULT_BAD_FREE, at, "free no meio do bloco da linha %d: passe o endereço que o malloc devolveu", p.object->line);
     }
     p.object->freed = true;
@@ -406,20 +556,39 @@ int mem_leaks(VmDiag *first)
 
 /* --- snapshot ----------------------------------------------------------------- */
 
+static bool is_single(const Object *o)
+{
+    return o->bytes == o->unit && !o->record;
+}
+
+static int32_t element(const Region *r, const Object *o, int i)
+{
+    int byte = i * o->unit;
+    int32_t cell = r->cell[o->first + byte / 4];
+    return o->unit == 1 ? byte_of(cell, byte % 4) : cell;
+}
+
+static bool element_written(const Region *r, const Object *o, int i)
+{
+    int byte = i * o->unit;
+    int needed = o->unit == 1 ? 1 << byte % 4 : ALL_WRITTEN;
+    return (r->written[o->first + byte / 4] & needed) == needed;
+}
+
 /* The innermost single variables, for the one-line view. */
 static void snapshot_values(VmSnapshot *snap)
 {
     int skip = -VM_TRACE_VARS;
     for (int i = 0; i < shown_count; i++) {
-        skip += stack.objects[shown[i]].cells == 1;
+        skip += is_single(&stack.objects[shown[i]]);
     }
     for (int i = 0; i < shown_count; i++) {
         const Object *o = &stack.objects[shown[i]];
-        if (o->cells != 1 || skip-- > 0) {
+        if (!is_single(o) || skip-- > 0) {
             continue;
         }
         vm_copy_name(snap->names[snap->var_count], o->name);
-        snap->values[snap->var_count++] = stack.cell[o->first];
+        snap->values[snap->var_count++] = element(&stack, o, 0);
     }
 }
 
@@ -433,14 +602,17 @@ static void snapshot_object(VmSnapshot *snap, const Region *r, const Object *o)
     size_t len = strlen(o->name);
     memcpy(out->name, o->name, len < sizeof out->name ? len : sizeof out->name - 1);
     out->addr = address_of(r, o->first);
-    out->cells = (int16_t)o->cells;
+    int count = o->bytes / o->unit;
+    out->cells = (int16_t)count;
+    out->unit = (uint8_t)o->unit;
+    out->record = o->record;
     out->heap = r == &heap;
     out->freed = o->freed;
     out->pointers = o->pointers;
     out->first = (int16_t)snap->cell_count;
-    for (int i = 0; i < o->cells && snap->cell_count < VM_TRACE_CELLS; i++) {
-        snap->cells[snap->cell_count] = r->cell[o->first + i];
-        snap->written[snap->cell_count++] = r->written[o->first + i];
+    for (int i = 0; i < count && snap->cell_count < VM_TRACE_CELLS; i++) {
+        snap->cells[snap->cell_count] = element(r, o, i);
+        snap->written[snap->cell_count++] = element_written(r, o, i);
         out->shown++;
     }
 }
@@ -448,9 +620,13 @@ static void snapshot_object(VmSnapshot *snap, const Region *r, const Object *o)
 void mem_snapshot(VmSnapshot *snap)
 {
     snapshot_values(snap);
-    /* newest first, leaving a third of the room to the heap */
+    /* newest first, leaving room to the heap and to the first globals */
     int heap_shown = heap.object_count < VM_TRACE_OBJECTS / 3 ? heap.object_count : VM_TRACE_OBJECTS / 3;
-    int room = VM_TRACE_OBJECTS - heap_shown;
+    int globals_shown = globals.object_count < VM_TRACE_OBJECTS / 4 ? globals.object_count : VM_TRACE_OBJECTS / 4;
+    for (int i = 0; i < globals_shown; i++) {
+        snapshot_object(snap, &globals, &globals.objects[i]);
+    }
+    int room = VM_TRACE_OBJECTS - heap_shown - globals_shown;
     int first = shown_count > room ? shown_count - room : 0;
     for (int i = first; i < shown_count; i++) {
         snapshot_object(snap, &stack, &stack.objects[shown[i]]);

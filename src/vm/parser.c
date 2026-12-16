@@ -3,7 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "vm/expr.h"
+#include "vm/decl.h"
+#include "vm/print.h"
 
 static Node *at(int node)
 {
@@ -16,140 +17,13 @@ static int parse_condition(void)
     int line = vm_tok.line;
     int col = vm_tok.col;
     int e = parse_expr();
-    if (at(e)->type == T_VOID) {
-        vm_fail_at(line, col, "a condição precisa de um valor, e isto é void");
+    if (at(e)->type == T_VOID || vm_is_struct(at(e)->type)) {
+        vm_fail_at(line, col, "a condição precisa de um valor, e isto é %s", type_name(at(e)->type));
     }
     if ((at(e)->kind == N_SET || at(e)->kind == N_PUT) && at(e)->op == OP_NONE && !at(e)->listed) {
         parse_warn(line, col, "'=' guarda um valor; para comparar, use '=='");
     }
     return e;
-}
-
-/* --- declarations ------------------------------------------------------------- */
-
-/* "[4]" or "[]" after a name. Returns the length, 0 for "[]". */
-static int parse_length(void)
-{
-    tok_expect("[");
-    if (tok_accept("]")) {
-        return 0;
-    }
-    int line = vm_tok.line;
-    int col = vm_tok.col;
-    int k = vm_tok.kind == TK_IDENT ? sym_host_const(vm_tok.text) : -1;
-    if (vm_tok.kind != TK_NUM && k < 0) {
-        vm_fail_at(line, col, "o tamanho do vetor precisa ser um número, como em int v[8]");
-    }
-    int length = k >= 0 ? vm_prog.host->consts[k].value : vm_tok.num;
-    if (length < 1 || length > VM_MAX_ARRAY) {
-        vm_fail_at(line, col, "um vetor da RatVM tem de 1 a %d elementos", VM_MAX_ARRAY);
-    }
-    vm_next_token();
-    tok_expect("]");
-    return length;
-}
-
-/* "{1, 2, 3}". Returns the first expression; counts them. */
-static int parse_elements(VmType type, int *count)
-{
-    NodeList list = {-1, -1};
-    *count = 0;
-    tok_expect("{");
-    while (!tok_is("}")) {
-        int line = vm_tok.line;
-        int col = vm_tok.col;
-        int e = parse_expr();
-        check_assignable(type, e, line, col, "o elemento do vetor");
-        node_append(&list, e);
-        (*count)++;
-        if (!tok_accept(",")) {
-            break;
-        }
-    }
-    tok_expect("}");
-    return list.first;
-}
-
-static int parse_array_decl(VmType type, const char *name, int line, int col)
-{
-    int length = parse_length();
-    int n = node_new(S_DECL, line, col);
-    if (tok_accept("=")) {
-        int count = 0;
-        at(n)->b = parse_elements(type, &count);
-        at(n)->listed = true;
-        if (length == 0) {
-            length = count;
-        }
-        if (count > length) {
-            vm_fail_at(line, col, "'%s' tem %d elemento(s) e recebeu %d valores", name, length, count);
-        }
-    }
-    if (length == 0) {
-        vm_fail_at(line, col, "falta o tamanho de '%s': int %s[8]", name, name);
-    }
-    if (length > VM_MAX_ARRAY) {
-        vm_fail_at(line, col, "um vetor da RatVM tem de 1 a %d elementos", VM_MAX_ARRAY);
-    }
-    VarEntry *v = sym_declare(name, type, length, line, col);
-    v->assigned = true; /* each element is checked while running */
-    at(n)->slot = v->slot;
-    at(n)->cells = length;
-    at(n)->array = true;
-    return n;
-}
-
-/* The variable is visible only after its initializer, as in C. */
-static int parse_single_decl(VmType type, const char *name, int line, int col)
-{
-    int init = -1;
-    if (tok_accept("=")) {
-        init = parse_expr();
-        char what[VM_NAME_BYTES + 4];
-        snprintf(what, sizeof what, "'%s'", name);
-        check_assignable(type, init, line, col, what);
-    }
-    VarEntry *v = sym_declare(name, type, 0, line, col);
-    v->assigned = init >= 0;
-    int n = node_new(S_DECL, line, col);
-    at(n)->slot = v->slot;
-    at(n)->cells = 1;
-    at(n)->a = init;
-    return n;
-}
-
-/* "int a = 1, *p = &a, v[3]", without its ';'. */
-static int parse_decl(void)
-{
-    int first = -1;
-    int last = -1;
-    VmType type = parse_type();
-    for (;;) {
-        if (type == T_VOID || type == T_VOID_PTR) {
-            vm_fail_at(vm_tok.line, vm_tok.col, "uma variável é 'int', 'int *' ou 'int **', não '%s'", type_name(type));
-        }
-        if (vm_tok.kind != TK_IDENT) {
-            vm_fail_at(vm_tok.line, vm_tok.col, "esperado um nome de variável antes de '%s'", tok_desc());
-        }
-        char name[32];
-        snprintf(name, sizeof name, "%s", vm_tok.text);
-        int line = vm_tok.line;
-        int col = vm_tok.col;
-        vm_next_token();
-        int n = tok_is("[") ? parse_array_decl(type, name, line, col) : parse_single_decl(type, name, line, col);
-        at(n)->type = type;
-        vm_copy_name(at(n)->name, name);
-        if (first < 0) {
-            first = n;
-        } else {
-            at(last)->d = n;
-        }
-        last = n;
-        if (!tok_accept(",")) {
-            return first;
-        }
-        type = tok_accept("*") ? (tok_accept("*") ? T_INT_PTR2 : T_INT_PTR) : T_INT;
-    }
 }
 
 /* --- assignments -------------------------------------------------------------- */
@@ -158,6 +32,9 @@ static int assign_variable(VarEntry *v, int line, int col)
 {
     char what[VM_NAME_BYTES + 4];
     snprintf(what, sizeof what, "'%s'", v->name);
+    if (v->constant) {
+        vm_fail_at(line, col, "%s é const: só recebe valor na declaração", what);
+    }
     if (v->length > 0) {
         vm_fail_at(line, col, "%s é um vetor: mude um elemento de cada vez, como em %s[0] = ...", what, v->name);
     }
@@ -179,7 +56,18 @@ static int assign_variable(VarEntry *v, int line, int col)
     return n;
 }
 
-/* *p = e, v[i] = e */
+/* "a = b" between structs: every byte. */
+static int copy_struct(int place, int value, int line, int col)
+{
+    int n = node_new(S_COPY, line, col);
+    at(n)->type = at(place)->type;
+    at(n)->value = type_bytes(at(place)->type);
+    at(n)->a = at(place)->a;
+    at(n)->b = value;
+    return n;
+}
+
+/* *p = e, v[i] = e, s.x = e */
 static int assign_place(int place, int line, int col)
 {
     if (at(place)->kind != N_LOAD) {
@@ -191,6 +79,9 @@ static int assign_place(int place, int line, int col)
         vm_fail_at(line, col, "expressão sem efeito: o valor lido nunca é usado");
     }
     check_new_value(at(place)->type, op, value, line, col, "o destino");
+    if (vm_is_struct(at(place)->type)) {
+        return copy_struct(place, value, line, col);
+    }
     int n = node_new(S_STORE, line, col);
     at(n)->type = at(place)->type;
     at(n)->op = op;
@@ -232,14 +123,22 @@ static int parse_assign(void)
         vm_fail_at(line, col, "'%s' não foi declarado neste escopo", vm_tok.text);
     }
     vm_next_token();
-    if (!tok_is("[")) {
+    bool postfix = tok_is("[") || tok_is(".") || tok_is("->");
+    if (!postfix && v->address == 0 && !vm_is_struct(v->type)) {
         return assign_variable(v, line, col);
     }
-    int base = node_new(v->length > 0 ? N_ADDR : N_VAR, line, col);
-    at(base)->slot = v->slot;
-    at(base)->type = v->length == 0 ? v->type : v->type == T_INT ? T_INT_PTR : T_INT_PTR2;
+    if (v->length > 0 && !postfix) {
+        return assign_variable(v, line, col); /* says why not */
+    }
+    if (v->constant) {
+        vm_fail_at(line, col, "'%s' é const: só recebe valor na declaração", v->name);
+    }
+    if (!v->assigned) {
+        parse_warn(line, col, "'%s' pode não ter sido inicializada", v->name);
+    }
+    v->assigned = true;
     v->read = true;
-    return assign_place(parse_index(base), line, col);
+    return assign_place(parse_index(variable_node(v, line, col)), line, col);
 }
 
 /* --- statements --------------------------------------------------------------- */
@@ -247,6 +146,7 @@ static int parse_assign(void)
 static int parse_statement(void);
 
 static int loops_open;   /* around the statement being parsed */
+static int switches_open;
 
 static int parse_loop_body(void)
 {
@@ -272,102 +172,6 @@ static int parse_block(void)
     vm_next_token();
     at(block)->b = body.first;
     return block;
-}
-
-/* Checks a printf argument against its specifier, 'd' or 'p'. */
-static void check_printf_arg(char spec, int arg, int line, int col)
-{
-    VmType t = at(arg)->type;
-    if (spec == 'd' && t != T_INT) {
-        vm_fail_at(line, col, "%%d mostra um int, e o argumento é '%s' (para um endereço, use %%p)", type_name(t));
-    }
-    if (spec == 'p' && !vm_is_pointer(t)) {
-        vm_fail_at(line, col, "%%p mostra um endereço, e o argumento é '%s'", type_name(t));
-    }
-}
-
-/* Collects the specifiers of a printf format, refusing unknown ones. */
-static int read_format(const char *fmt, char *specs, int max, int line, int col)
-{
-    int count = 0;
-    for (const char *p = fmt; *p != 0; p++) {
-        if (*p != '%') {
-            continue;
-        }
-        p++;
-        if (*p == '%') {
-            continue;
-        }
-        if (*p != 'd' && *p != 'p') {
-            vm_fail_at(line, col, "especificador de formato não suportado: '%%%c' (a RatVM conhece %%d, %%p e %%%%)", *p ? *p : '?');
-        }
-        if (count < max) {
-            specs[count] = *p;
-        }
-        count++;
-    }
-    return count;
-}
-
-static int parse_printf(void)
-{
-    int line = vm_tok.line;
-    int col = vm_tok.col;
-    vm_next_token();
-    tok_expect("(");
-    if (vm_tok.kind != TK_STR) {
-        vm_fail_at(vm_tok.line, vm_tok.col, "printf espera um texto entre aspas como primeiro argumento");
-    }
-    int n = node_new(S_PRINTF, line, col);
-    snprintf(at(n)->fmt, sizeof at(n)->fmt, "%s", vm_tok.str);
-    char specs[128];
-    int spec_count = read_format(vm_tok.str, specs, (int)sizeof specs, vm_tok.line, vm_tok.col);
-    vm_next_token();
-    NodeList args = {-1, -1};
-    int argc = 0;
-    while (tok_accept(",")) {
-        int e = parse_expr();
-        if (argc < spec_count) {
-            check_printf_arg(specs[argc], e, line, col);
-        }
-        node_append(&args, e);
-        argc++;
-    }
-    if (argc != spec_count) {
-        vm_fail_at(line, col, "printf tem %d especificador(es) %%d e %d argumento(s)", spec_count, argc);
-    }
-    at(n)->b = args.first;
-    at(n)->argc = argc;
-    tok_expect(")");
-    tok_expect(";");
-    return n;
-}
-
-/* 'puts("ok");' is a printf of the text and a line break. */
-static int parse_puts(void)
-{
-    int n = node_new(S_PRINTF, vm_tok.line, vm_tok.col);
-    vm_next_token();
-    tok_expect("(");
-    if (vm_tok.kind != TK_STR) {
-        vm_fail_at(vm_tok.line, vm_tok.col, "puts espera um texto entre aspas");
-    }
-    char *fmt = at(n)->fmt;
-    size_t used = 0;
-    for (const char *p = vm_tok.str; *p != 0; p++) {
-        if (used + 4 > sizeof at(n)->fmt) {
-            vm_fail_at(vm_tok.line, vm_tok.col, "string longa demais (limite de %d bytes)", (int)used);
-        }
-        if (*p == '%') {
-            fmt[used++] = '%'; /* puts prints it as it is */
-        }
-        fmt[used++] = *p;
-    }
-    fmt[used] = '\n';
-    vm_next_token();
-    tok_expect(")");
-    tok_expect(";");
-    return n;
 }
 
 static int parse_if(void)
@@ -416,11 +220,77 @@ static int parse_do(void)
 static int parse_jump(void)
 {
     int n = node_new(tok_word("break") ? S_BREAK : S_CONTINUE, vm_tok.line, vm_tok.col);
-    if (loops_open == 0) {
+    if (loops_open == 0 && (switches_open == 0 || tok_word("continue"))) {
         vm_fail_at(vm_tok.line, vm_tok.col, "'%s' só existe dentro de um laço", vm_tok.text);
     }
     vm_next_token();
     tok_expect(";");
+    return n;
+}
+
+/* "case 3:" or "default:". Two with the same value are an error. */
+static int parse_case(int first)
+{
+    int n = node_new(S_CASE, vm_tok.line, vm_tok.col);
+    int line = vm_tok.line;
+    int col = vm_tok.col;
+    at(n)->listed = tok_word("default");
+    vm_next_token();
+    if (!at(n)->listed) {
+        at(n)->value = parse_constant();
+    }
+    for (int s = first; s >= 0; s = at(s)->next) {
+        if (at(s)->kind == S_CASE && at(s)->listed == at(n)->listed && at(s)->value == at(n)->value) {
+            vm_fail_at(line, col, "este caso já existe na linha %d", at(s)->line);
+        }
+    }
+    tok_expect(":");
+    return n;
+}
+
+static int parse_switch(void)
+{
+    int n = node_new(S_SWITCH, vm_tok.line, vm_tok.col);
+    NodeList body = {-1, -1};
+    int line = vm_tok.line;
+    int col = vm_tok.col;
+    vm_next_token();
+    tok_expect("(");
+    at(n)->a = parse_condition();
+    if (!vm_is_number(at(at(n)->a)->type)) {
+        vm_fail_at(line, col, "switch escolhe por um int, e recebeu '%s'", type_name(at(at(n)->a)->type));
+    }
+    tok_expect(")");
+    tok_expect("{");
+    sym_scope_enter();
+    switches_open++;
+    while (!tok_is("}")) {
+        if (vm_tok.kind == TK_EOF) {
+            vm_fail_at(vm_tok.line, vm_tok.col, "bloco sem fechamento: falta '}'");
+        }
+        bool label = tok_word("case") || tok_word("default");
+        if (!label && body.first < 0) {
+            vm_fail_at(vm_tok.line, vm_tok.col, "um switch começa com case ou default");
+        }
+        node_append(&body, label ? parse_case(body.first) : parse_statement());
+    }
+    switches_open--;
+    sym_scope_exit();
+    vm_next_token();
+    at(n)->b = body.first;
+    return n;
+}
+
+static int parse_stray_case(void)
+{
+    vm_fail_at(vm_tok.line, vm_tok.col, "'%s' só existe direto dentro de um switch", vm_tok.text);
+}
+
+static int parse_local_typedef(void)
+{
+    int n = node_new(S_BLOCK, vm_tok.line, vm_tok.col);
+    vm_next_token();
+    parse_typedef();
     return n;
 }
 
@@ -453,7 +323,7 @@ static int parse_for(void)
     vm_next_token();
     tok_expect("(");
     sym_scope_enter();
-    if (tok_word("int")) {
+    if (at_type()) {
         at(n)->a = parse_decl();
     } else if (!tok_is(";")) {
         at(n)->a = parse_assign_list();
@@ -499,7 +369,7 @@ static int parse_call_statement(void)
     snprintf(name, sizeof name, "%s", vm_tok.text);
     vm_next_token();
     if (vm_tok.kind == TK_IDENT) {
-        vm_fail_at(line, col, "tipo desconhecido '%s': a RatVM conhece só int", name);
+        vm_fail_at(line, col, "tipo desconhecido '%s': a RatVM conhece int, char, struct e enum", name);
     }
     if (!tok_is("(")) {
         vm_fail_at(line, col, "'%s' não foi declarado neste escopo (use: int %s = ...;)", name, name);
@@ -526,7 +396,8 @@ static int parse_statement(void)
         {"printf", parse_printf}, {"if", parse_if}, {"while", parse_while},
         {"for", parse_for}, {"return", parse_return},
         {"do", parse_do}, {"break", parse_jump}, {"continue", parse_jump}, {"puts", parse_puts},
-        {"switch", parse_missing_word}, {"goto", parse_missing_word},
+        {"putchar", parse_putchar}, {"switch", parse_switch}, {"typedef", parse_local_typedef},
+        {"case", parse_stray_case}, {"default", parse_stray_case}, {"goto", parse_missing_word},
     };
     for (size_t i = 0; i < sizeof by_word / sizeof by_word[0]; i++) {
         if (tok_word(by_word[i].word)) {
@@ -543,10 +414,11 @@ static int parse_statement(void)
     if (vm_tok.kind != TK_IDENT && !place) {
         vm_fail_at(vm_tok.line, vm_tok.col, "instrução não reconhecida antes de '%s'", tok_desc());
     }
-    if (!at_type() && starts_call()) {
+    bool declares = at_type() || tok_word("static");
+    if (!declares && starts_call()) {
         return parse_call_statement();
     }
-    int s = at_type() ? parse_decl() : parse_assign();
+    int s = declares ? parse_decl() : parse_assign();
     tok_expect(";");
     return s;
 }
@@ -558,6 +430,7 @@ typedef struct {
     char name[VM_NAME_BYTES];
     VmType returns;
     int line, col;
+    bool is_static;
     Param params[VM_MAX_PARAMS];
     int param_lines[VM_MAX_PARAMS];
     int param_cols[VM_MAX_PARAMS];
@@ -586,8 +459,12 @@ static void parse_param(Signature *sig)
     sig->param_cols[i] = vm_tok.col;
     vm_next_token();
     if (tok_is("[")) {
-        parse_length();
-        type = type == T_INT ? T_INT_PTR : T_INT_PTR2;
+        int length;
+        parse_dimensions(&length, &sig->params[i].row);
+        type = pointer_to(type, vm_tok.line, vm_tok.col);
+    }
+    if (vm_is_struct(type)) {
+        vm_fail_at(sig->param_lines[i], sig->param_cols[i], "a RatVM passa struct por endereço: use '%s *%s'", type_name(type), sig->params[i].name);
     }
     sig->params[i].type = type;
 }
@@ -607,19 +484,8 @@ static void parse_params(Signature *sig)
 
 static void parse_signature(Signature *sig)
 {
-    if (!at_type()) {
-        vm_fail_at(vm_tok.line, vm_tok.col, "esperava uma função, como 'int main(void) { ... }', antes de '%s'", tok_desc());
-    }
-    sig->returns = parse_type();
-    if (vm_tok.kind != TK_IDENT) {
-        vm_fail_at(vm_tok.line, vm_tok.col, "esperado o nome da função antes de '%s'", tok_desc());
-    }
-    vm_copy_name(sig->name, vm_tok.text);
-    sig->line = vm_tok.line;
-    sig->col = vm_tok.col;
-    vm_next_token();
-    if (!tok_is("(")) {
-        vm_fail_at(sig->line, sig->col, "variáveis globais ainda não existem na RatVM: declare '%s' dentro de uma função", sig->name);
+    if (vm_is_struct(sig->returns)) {
+        vm_fail_at(sig->line, sig->col, "a RatVM não devolve struct por valor: receba o endereço de uma e preencha");
     }
     if (strcmp(sig->name, "main") == 0 && sig->returns != T_INT) {
         vm_fail_at(sig->line, sig->col, "o programa precisa começar com 'int main(void)': main devolve int");
@@ -636,7 +502,7 @@ static bool same_signature(const FuncEntry *fn, const Signature *sig)
         return false;
     }
     for (int i = 0; i < sig->param_count; i++) {
-        if (fn->params[i].type != sig->params[i].type) {
+        if (fn->params[i].type != sig->params[i].type || fn->params[i].row != sig->params[i].row) {
             return false;
         }
     }
@@ -647,7 +513,7 @@ static bool same_signature(const FuncEntry *fn, const Signature *sig)
  * with an earlier one. Returns its index. */
 static int declare_function(const Signature *sig)
 {
-    int f = vm_lookup_func(sig->name);
+    int f = vm_lookup_func(sig->name, sym_unit());
     if (f >= 0) {
         const FuncEntry *fn = &vm_prog.funcs[f];
         if (!same_signature(fn, sig)) {
@@ -666,6 +532,7 @@ static int declare_function(const Signature *sig)
     fn->returns = sig->returns;
     fn->param_count = sig->param_count;
     fn->body = -1;
+    fn->unit = sig->is_static ? sym_unit() : -1;
     fn->file = vm_tok.file;
     fn->line = sig->line;
     fn->col = sig->col;
@@ -685,98 +552,90 @@ static void parse_body(int f, const Signature *sig)
     fn->col = sig->col;
     sym_function_begin(f);
     loops_open = 0;
+    switches_open = 0;
     sym_scope_enter();
     for (int i = 0; i < sig->param_count; i++) {
-        VarEntry *v = sym_declare(sig->params[i].name, sig->params[i].type, 0, sig->param_lines[i], sig->param_cols[i]);
+        VarEntry *v = sym_declare(sig->params[i].name, sig->params[i].type, 0, 0, sig->param_lines[i], sig->param_cols[i]);
+        v->row = sig->params[i].row;
         v->assigned = true;
         v->read = true; /* an unused parameter is not worth a warning */
     }
     fn->body = parse_block();
     sym_scope_exit();
     fn->cells = sym_function_cells();
+    sym_function_end();
 }
 
-static void parse_function(void)
+/* After a type and a name, at '('. Returns true if it had a body. */
+static bool parse_function(Signature *sig)
 {
-    Signature sig;
-    memset(&sig, 0, sizeof sig);
-    parse_signature(&sig);
-    int f = declare_function(&sig);
+    parse_signature(sig);
+    int f = declare_function(sig);
     sym_set_visible(f);
-    if (!tok_accept(";")) {
-        parse_body(f, &sig);
+    if (!tok_is("{")) {
+        return false;
     }
+    parse_body(f, sig);
+    return true;
+}
+
+static Storage parse_storage(void)
+{
+    Storage how = {false, false, false};
+    while (tok_word("static") || tok_word("extern")) {
+        how.is_static = how.is_static || tok_word("static");
+        how.is_extern = how.is_extern || tok_word("extern");
+        vm_next_token();
+    }
+    how.is_const = tok_word("const");
+    return how;
+}
+
+/* Anything outside functions: a function, variables, a type. */
+static void parse_outside(void)
+{
+    if (tok_word("typedef")) {
+        vm_next_token();
+        parse_typedef();
+        return;
+    }
+    Storage how = parse_storage();
+    if (!at_type()) {
+        vm_fail_at(vm_tok.line, vm_tok.col, "esperava uma função, como 'int main(void) { ... }', antes de '%s'", tok_desc());
+    }
+    VmType base = parse_base();
+    if (tok_accept(";")) {
+        return; /* only a struct or an enum */
+    }
+    do {
+        Signature sig;
+        memset(&sig, 0, sizeof sig);
+        sig.returns = parse_stars(base);
+        sig.is_static = how.is_static;
+        if (vm_tok.kind != TK_IDENT) {
+            vm_fail_at(vm_tok.line, vm_tok.col, "esperado o nome da função antes de '%s'", tok_desc());
+        }
+        vm_copy_name(sig.name, vm_tok.text);
+        sig.line = vm_tok.line;
+        sig.col = vm_tok.col;
+        vm_next_token();
+        if (!tok_is("(")) {
+            parse_global(sig.returns, sig.name, how, sig.line, sig.col);
+        } else if (parse_function(&sig)) {
+            return;
+        }
+    } while (tok_accept(","));
+    tok_expect(";");
 }
 
 void vm_parse_unit(int file)
 {
     vm_lex_start(file);
-    sym_unit_begin();
+    sym_unit_begin(file);
+    types_unit_begin();
     vm_next_token();
     while (vm_tok.kind != TK_EOF) {
-        parse_function();
-    }
-}
-
-static bool is_reading(const Node *n)
-{
-    return n->kind == N_VAR || n->kind == N_LOAD || n->kind == N_SET || n->kind == N_PUT;
-}
-
-/* True if the expression, or a part of it, reads a variable. */
-static bool reads_variable(int e)
-{
-    if (e < 0) {
-        return false;
-    }
-    const Node *n = at(e);
-    if (is_reading(n)) {
-        return true;
-    }
-    if (n->kind == N_CALL || n->kind == N_HOST) {
-        for (int arg = n->b; arg >= 0; arg = at(arg)->next) {
-            if (reads_variable(arg)) {
-                return true;
-            }
-        }
-        return false;
-    }
-    return reads_variable(n->a) || reads_variable(n->b) || reads_variable(n->c);
-}
-
-static uint32_t add_shape(uint32_t h, const Node *n)
-{
-    const int parts[] = {(int)n->kind, (int)n->type, (int)n->op, n->value, n->slot, n->cells, n->argc};
-    for (size_t i = 0; i < sizeof parts / sizeof parts[0]; i++) {
-        h = (h ^ (uint32_t)parts[i]) * 16777619u;
-    }
-    for (const char *p = n->fmt; *p != 0; p++) {
-        h = (h ^ (unsigned char)*p) * 16777619u;
-    }
-    return h;
-}
-
-void vm_facts(int file, VmFacts *out)
-{
-    memset(out, 0, sizeof *out);
-    if (file < 0 || file >= vm_src.count) {
-        return;
-    }
-    out->includes = vm_src.included[file];
-    out->shape = 2166136261u;
-    for (int i = 0; i < vm_prog.node_count; i++) {
-        const Node *n = at(i);
-        if (n->file != file) {
-            continue;
-        }
-        out->shape = add_shape(out->shape, n);
-        out->variables += n->kind == S_DECL;
-        out->loops += n->kind == S_FOR || n->kind == S_WHILE || n->kind == S_DO;
-        out->branches += n->kind == S_IF || n->kind == N_COND;
-        out->allocations += n->kind == N_ALLOC;
-        for (int arg = n->kind == S_PRINTF ? n->b : -1; arg >= 0; arg = at(arg)->next) {
-            out->prints_variable = out->prints_variable || reads_variable(arg);
-        }
+        parse_outside();
     }
 }
 
@@ -790,4 +649,5 @@ void vm_link_program(void)
                        "referência indefinida para '%s' (declarada, mas nenhum arquivo a define)", fn->name);
         }
     }
+    link_globals();
 }

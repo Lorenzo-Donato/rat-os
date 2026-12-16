@@ -58,7 +58,7 @@ static void test_arrays(void)
     CHECK(refuses("int main(void) { int v[2] = {1, 2, 3}; return 0; }", "recebeu 3 valores"));
     CHECK(refuses("int main(void) { int v[2]; v = 0; return 0; }", "é um vetor"));
     CHECK(refuses("int main(void) { int v[]; return 0; }", "falta o tamanho"));
-    CHECK(refuses("int main(void) { int v[300]; return 0; }", "de 1 a 256"));
+    CHECK(refuses("int main(void) { int v[3000]; return 0; }", "de 1 a 1024"));
 }
 
 static void test_pointers(void)

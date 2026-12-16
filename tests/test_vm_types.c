@@ -1,0 +1,163 @@
+#include "test.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "vm/vm.h"
+
+/* char, texts, struct, enum, globals, matrices and the preprocessor.
+ * What these print in a correct program is checked against gcc by
+ * tests/c; here are the mistakes and what is refused. */
+
+static VmResult r; /* large */
+
+static bool faults(const char *src, VmFault fault, int line, const char *says)
+{
+    vm_run(src, &r);
+    bool ok = !r.ok && r.diag.fault == fault && r.diag.line == line && strstr(r.diag.msg, says) != NULL;
+    if (!ok) {
+        fprintf(stderr, "  got ok=%d fault=%d line=%d: %s\n", r.ok, r.diag.fault, r.diag.line, r.diag.msg);
+    }
+    return ok;
+}
+
+static bool refuses(const char *src, const char *says)
+{
+    vm_run(src, &r);
+    bool ok = !r.ok && r.diag.kind == VM_ERR_COMPILE && strstr(r.diag.msg, says) != NULL;
+    if (!ok) {
+        fprintf(stderr, "  got ok=%d '%s': %s\n", r.ok, r.output, r.diag.msg);
+    }
+    return ok;
+}
+
+static bool prints(const char *src, const char *wanted)
+{
+    vm_run(src, &r);
+    bool ok = r.ok && strcmp(r.output, wanted) == 0;
+    if (!ok) {
+        fprintf(stderr, "  got ok=%d '%s' / %d: %s\n", r.ok, r.output, r.diag.line, r.diag.msg);
+    }
+    return ok;
+}
+
+static bool warns(const char *src, const char *says)
+{
+    vm_run(src, &r);
+    for (int i = 0; i < r.warning_count; i++) {
+        if (strstr(r.warnings[i].msg, says) != NULL) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void test_texts(void)
+{
+    /* the classic: no room for the \0 */
+    CHECK(faults("int main(void) {\n char s[4] = {'r', 'a', 't', 'o'};\n return strlen(s); }", FAULT_OUT_OF_BOUNDS, 3, "'s' tem 4"));
+    CHECK(faults("int main(void) {\n char s[4];\n strcpy(s, \"rato\");\n return 0; }", FAULT_OUT_OF_BOUNDS, 3, "'s' tem 4"));
+    CHECK(refuses("int main(void) { char s[4] = \"rato\"; return 0; }", "precisa de 5"));
+    CHECK(faults("int main(void) {\n char *s = \"rato\";\n s[0] = 'R';\n return 0; }", FAULT_READ_ONLY, 3, "não pode ser mudado"));
+    CHECK(faults("int main(void) {\n char *s = malloc(4);\n strcpy(s, \"rato\");\n return 0; }", FAULT_OUT_OF_BOUNDS, 3, "linha 2 tem 4"));
+    CHECK(faults("int main(void) {\n char s[8];\n s[0] = 'a';\n return strlen(s); }", FAULT_UNWRITTEN, 4, "'s[1]'"));
+    CHECK(faults("int main(void) {\n char *s = NULL;\n printf(\"%s\", s);\n return 0; }", FAULT_NULL, 3, "NULL"));
+    CHECK(warns("int main(void) { char s[] = \"a\"; if (s == \"a\") { return 1; } return 0; }", "strcmp"));
+    CHECK(refuses("int main(void) { char c = \"a\"; return c; }", "recebeu 'char *'"));
+    CHECK(refuses("int main(void) { char c = 'ab'; return c; }", "aspas duplas"));
+    CHECK(refuses("int main(void) { char c = 'ã'; return c; }", "mais de um"));
+    CHECK(refuses("int main(void) { int n = 1; printf(\"%s\", n); return 0; }", "%s mostra um texto"));
+    CHECK(refuses("int main(void) { return 1.5; }", "números inteiros"));
+    /* a char moves a pointer by one byte, an int by four */
+    CHECK(prints("int main(void) { char s[3] = \"ab\"; int v[2] = {1, 2}; printf(\"%d %d\", (char *)&s[1] - s, &v[1] - v); return 0; }", "1 1"));
+    CHECK(prints("int main(void) { int x = 258; char *p = (char *)&x; printf(\"%d %d\", p[0], p[1]); return 0; }", "2 1"));
+    /* a program may have its own strlen */
+    CHECK(prints("int strlen(char *s) { return 9; }\nint main(void) { printf(\"%d\", strlen(\"a\")); return 0; }", "9"));
+}
+
+static void test_structs(void)
+{
+    CHECK(refuses("struct P { int x; };\nint main(void) { struct P p; p.y = 1; return 0; }", "não tem um campo 'y'"));
+    CHECK(refuses("struct P { int x; };\nint main(void) { struct P p; p->x = 1; return 0; }", "use '.'"));
+    CHECK(refuses("struct P { int x; };\nint f(struct P *p) { return p.x; }\nint main(void) { return 0; }", "use '->'"));
+    CHECK(refuses("struct P { int x; };\nint f(struct P p) { return p.x; }\nint main(void) { return 0; }", "por endereço"));
+    CHECK(refuses("struct P { int x; };\nint main(void) { struct P p = {1}; return p; }", "tipos incompatíveis"));
+    CHECK(refuses("struct P { int x; };\nint main(void) { struct P p = {1}; if (p) { return 1; } return 0; }", "precisa de um valor"));
+    CHECK(refuses("int main(void) { struct Q q; return 0; }", "ainda não tem campos"));
+    CHECK(refuses("struct P { int x; };\nint main(void) { struct P p = {1, 2}; return p.x; }", "valores a mais"));
+    CHECK(faults("struct P { int x; int y; };\nint main(void) {\n struct P p;\n p.x = 1;\n return p.y; }", FAULT_UNWRITTEN, 5, "campo de 'p'"));
+    CHECK(faults("struct P { int x; int y; };\nint main(void) {\n struct P *p = malloc(4);\n p->x = 1;\n return 0; }", FAULT_OUT_OF_BOUNDS, 4, "sizeof"));
+    CHECK(faults("struct P { int x; };\nint main(void) {\n struct P *p = NULL;\n return p->x; }", FAULT_NULL, 4, "NULL"));
+    /* inside the struct, but past the field's own array */
+    CHECK(faults("struct P { int v[2]; int x; };\nint main(void) {\n struct P p = {{1, 2}, 3};\n int i = 2;\n return p.v[i]; }", FAULT_OUT_OF_BOUNDS, 5, "são 2"));
+    CHECK(refuses("enum { A, B, A };\nint main(void) { return 0; }", "redeclaração de 'A'"));
+}
+
+static void test_globals(void)
+{
+    CHECK(prints("int n;\nvoid mais(void) { n++; }\nint main(void) { mais(); mais(); printf(\"%d\", n); return 0; }", "2"));
+    CHECK(refuses("int f(void) { return 1; }\nint n = f();\nint main(void) { return n; }", "começa com uma constante"));
+    CHECK(refuses("int n;\nint main(void) { const int k = 2; k = 3; return k; }", "é const"));
+    CHECK(refuses("const int k = 2;\nint main(void) { k++; return k; }", "é const"));
+    CHECK(faults("int m[2][3];\nint main(void) {\n int j = 3;\n return m[0][j]; }", FAULT_OUT_OF_BOUNDS, 4, "são 3"));
+    CHECK(faults("int v[2];\nint main(void) {\n return v[2]; }", FAULT_OUT_OF_BOUNDS, 3, "'v' tem 2"));
+    CHECK(refuses("int m[2][3];\nint main(void) { m[0] = 1; return 0; }", "expressão sem efeito"));
+    CHECK(refuses("int f(int m[][4]) { return m[0][0]; }\nint m[2][3];\nint main(void) { return f(m); }", "linhas de 4"));
+    CHECK(refuses("int main(void) { case 1: return 0; }", "dentro de um switch"));
+    CHECK(refuses("int main(void) { switch (1) { case 1: case 1: return 0; } return 0; }", "já existe"));
+    CHECK(faults("int main(void) {\n int n = 40;\n return 1 << n; }", FAULT_NONE, 3, "32 bits"));
+    /* each run starts over */
+    VmFile file = {"a.c", "int n = 5;\nint f(void) { return n++; }"};
+    int p = vm_compile(&file, 1, NULL, &r);
+    vm_call(p, "f", NULL, 0, 0, &r);
+    vm_call(p, "f", NULL, 0, 0, &r);
+    CHECK(r.ok && r.exit_code == 5);
+}
+
+static bool builds(const VmFile *files, int count, const char *says)
+{
+    int p = vm_compile(files, count, NULL, &r);
+    if (says == NULL) {
+        vm_call(p, "main", NULL, 0, 0, &r);
+    }
+    bool ok = says == NULL ? r.ok : !r.ok && strstr(r.diag.msg, says) != NULL;
+    if (!ok) {
+        fprintf(stderr, "  got ok=%d %s:%d: %s\n", r.ok, r.diag.file, r.diag.line, r.diag.msg);
+    }
+    return ok;
+}
+
+static void test_files(void)
+{
+    static const char header[] = "#ifndef RATO_H\n#define RATO_H\n#define VIDA 5\ntypedef struct { int hp; } Rato;\n"
+                                 "extern int total;\nvoid cria(Rato *r);\n#endif\n";
+    VmFile files[] = {
+        {"rato.h", header},
+        {"rato.c", "#include \"rato.h\"\nint total;\nstatic int dobro(int n) { return 2 * n; }\n"
+                   "void cria(Rato *r) { r->hp = dobro(VIDA); total++; }\n"},
+        {"main.c", "#include \"rato.h\"\n#include \"rato.h\"\nstatic int dobro(int n) { return n + n; }\n"
+                   "int main(void) { Rato r; cria(&r); printf(\"%d %d %d\", r.hp, total, dobro(1)); return 0; }\n"},
+    };
+    CHECK(builds(files, 3, NULL) && strcmp(r.output, "10 1 2") == 0);
+    files[1].text = "#include \"rato.h\"\nvoid cria(Rato *r) { r->hp = 1; }\n";
+    CHECK(builds(files, 3, "referência indefinida para 'total'"));
+    files[0].text = "#pragma once\ntypedef struct { int hp; } Rato;\nint total;\nvoid cria(Rato *r);\n";
+    CHECK(builds(files, 3, "use extern"));
+    files[0].text = "typedef struct { int hp; } Rato;\nextern int total;\nvoid cria(Rato *r);\n";
+    CHECK(builds(files, 3, "já foi definida"));
+    CHECK(refuses("#define DOBRO(x) x\nint main(void) { return 0; }", "com parâmetros"));
+    CHECK(refuses("#ifdef A\nint main(void) { return 0; }", "sem o #endif"));
+    CHECK(prints("#define N 3\n#ifdef N\n#define M (N + 1)\n#else\n#define M 0\n#endif\nint main(void) { int v[M] = {N}; printf(\"%d %d\", v[0], M * 2); return 0; }", "3 8"));
+    /* an error inside a macro points where it is used */
+    vm_run("#define X (1 / 0)\nint main(void) {\n return X; }", &r);
+    CHECK(!r.ok && r.diag.line == 3);
+    CHECK(prints("#define A A\nint main(void) { int A = 2; printf(\"%d\", A); return 0; }", "2"));
+}
+
+void test_vm_types(void)
+{
+    test_texts();
+    test_structs();
+    test_globals();
+    test_files();
+}

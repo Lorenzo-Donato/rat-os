@@ -3,8 +3,9 @@
 
 #include "vm/program.h"
 
-/* Internal to the RatVM: the memory of a running program. Stack and heap
- * are cells of 4 bytes with addresses. Each variable, array and block is
+/* Internal to the RatVM: the memory of a running program. Stack, globals,
+ * heap and quoted texts are cells of 4 bytes, and every byte has its
+ * address: an int takes a whole cell, a char one byte of it. Each variable, array and block is
  * an object, with an empty cell after it, so an address always tells
  * which object it belongs to, or "one past the end" of which.
  *
@@ -25,16 +26,24 @@ int32_t mem_slot_address(int slot);
  * no value yet, and reading one is an error. */
 void mem_declare(const Node *decl, bool written);
 void mem_declare_param(const Param *param, int slot, int32_t value);
+void mem_declare_global(const VmGlobal *g);
+void mem_declare_text(const VmText *t, const char *text);
 
 /* Variables stop being shown when their block ends. */
 int mem_scope_mark(void);
 void mem_scope_end(int mark);
 
 /* --- addresses --- */
-int32_t mem_load(int32_t addr, const Node *at);
-void mem_store(int32_t addr, int32_t value, const Node *at);
-int32_t mem_offset(int32_t addr, int64_t elements, const Node *at);
-int32_t mem_distance(int32_t a, int32_t b, const Node *at);
+/* bytes is the size of what is read, written or stepped over. */
+int32_t mem_load(int32_t addr, int bytes, const Node *at);
+void mem_store(int32_t addr, int32_t value, int bytes, const Node *at);
+void mem_copy(int32_t to, int32_t from, int bytes, const Node *at);
+int32_t mem_offset(int32_t addr, int64_t elements, int bytes, const Node *at);
+int32_t mem_distance(int32_t a, int32_t b, int bytes, const Node *at);
+/* The address of a field: the whole struct must be there. */
+int32_t mem_field(int32_t addr, int offset, int bytes, const Node *at);
+/* An index into an array that is part of something larger. */
+void mem_check_index(int64_t index, int limit, bool strict, const Node *at);
 
 /* --- heap --- */
 int32_t mem_alloc(int64_t bytes, bool zeroed, const Node *at); /* 0 when full */
