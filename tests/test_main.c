@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "core/buffer.h"
 #include "core/i18n.h"
 #include "core/prefs.h"
 #include "term/font.h"
@@ -171,6 +172,82 @@ static void test_prefs(void)
     remove(path);
 }
 
+static void test_buffer(void)
+{
+    Buffer b;
+    CHECK(buffer_init(&b));
+    CHECK(buffer_line_count(&b) == 1);
+
+    /* typing, including accented letters */
+    CHECK(buffer_insert_codepoint(&b, 'i'));
+    CHECK(buffer_insert_codepoint(&b, 0xE3));
+    CHECK(buffer_line_length(&b, 0) == 2);
+    CHECK(strcmp(buffer_line(&b, 0), "i\xc3\xa3") == 0);
+    buffer_move_home(&b);
+    CHECK(buffer_insert_codepoint(&b, 'x'));
+    CHECK(strcmp(buffer_line(&b, 0), "xi\xc3\xa3") == 0);
+
+    /* newline keeps indentation */
+    buffer_set_text(&b, "  int a;");
+    buffer_move_end(&b);
+    CHECK(buffer_newline(&b));
+    CHECK(buffer_line_count(&b) == 2);
+    CHECK(strcmp(buffer_line(&b, 1), "  ") == 0);
+    CHECK(b.row == 1 && b.col == 2);
+
+    /* backspace at column 0 joins with the line above */
+    buffer_set_text(&b, "int a;");
+    buffer_move_end(&b);
+    CHECK(buffer_newline(&b));
+    CHECK(buffer_line_count(&b) == 2);
+    CHECK(buffer_backspace(&b));
+    CHECK(buffer_line_count(&b) == 1);
+    CHECK(strcmp(buffer_line(&b, 0), "int a;") == 0);
+
+    /* delete at the end of a line joins the next one */
+    buffer_set_text(&b, "ab\ncd");
+    buffer_move_end(&b);
+    CHECK(buffer_delete(&b));
+    CHECK(buffer_line_count(&b) == 1);
+    CHECK(strcmp(buffer_line(&b, 0), "abcd") == 0);
+
+    /* delete inside a line removes one codepoint, not one byte */
+    buffer_set_text(&b, "a\xc3\xa3z");
+    buffer_move_right(&b);
+    CHECK(buffer_delete(&b));
+    CHECK(strcmp(buffer_line(&b, 0), "az") == 0);
+
+    /* undo walks back through the edits */
+    buffer_set_text(&b, "abc");
+    buffer_move_end(&b);
+    CHECK(buffer_insert_codepoint(&b, 'd'));
+    CHECK(buffer_insert_codepoint(&b, 'e'));
+    CHECK(strcmp(buffer_line(&b, 0), "abcde") == 0);
+    CHECK(buffer_undo(&b));
+    CHECK(strcmp(buffer_line(&b, 0), "abcd") == 0);
+    CHECK(buffer_undo(&b));
+    CHECK(strcmp(buffer_line(&b, 0), "abc") == 0);
+    CHECK(b.col == 3);
+
+    /* round trip through text */
+    buffer_set_text(&b, "int main(void)\r\n{\n    return 0;\n}\n");
+    CHECK(buffer_line_count(&b) == 5);
+    char out[256];
+    size_t n = buffer_get_text(&b, out, sizeof out);
+    CHECK(n == strlen(out));
+    CHECK(strcmp(out, "int main(void)\n{\n    return 0;\n}\n") == 0);
+
+    /* cursor stays inside the text */
+    buffer_move_up(&b);
+    buffer_move_up(&b);
+    buffer_move_up(&b);
+    CHECK(b.row == 0);
+    buffer_move_left(&b);
+    CHECK(b.col == 0);
+
+    buffer_free(&b);
+}
+
 int main(void)
 {
     test_utf8();
@@ -179,6 +256,7 @@ int main(void)
     test_strings_in_font();
     test_palette();
     test_prefs();
+    test_buffer();
     printf("%d checks, %d failures\n", checks, failures);
     return failures == 0 ? 0 : 1;
 }
