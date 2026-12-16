@@ -46,7 +46,7 @@ Conquest *conquest(void)
     }
     loaded = true;
     memset(&state, 0, sizeof state);
-    Conquest c;
+    Conquest c = {0};
     if (save_file_path(FILE_NAME, path, sizeof path) && file_read_record(path, text, sizeof text)) {
         const char *line = strstr(text, "colony ");
         bool sound = line != NULL && sscanf(line, "colony %d %d %u %d %d", &c.held, &c.bytes, &c.techs, &c.battles, &c.wins) == 5 &&
