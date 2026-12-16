@@ -4,60 +4,68 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define FARM_UNIT_CAP 9999
-#define FARM_AWAY_CAP_SECONDS (7LL * 24 * 60 * 60)
+#include "core/mission.h"
 
-int farm_yield_for_steps(int steps)
+#define AWAY_CAP_SECONDS (7LL * 24 * 60 * 60)
+#define DAY_SECONDS (24LL * 60 * 60)
+#define BEST_YIELD 3
+
+int farm_yield(int steps, int par)
 {
-    if (steps <= 20) {
-        return 3;
-    }
-    if (steps <= 60) {
-        return 2;
-    }
-    return 1;
+    return steps <= par ? BEST_YIELD : steps <= par * 3 ? 2 : 1;
 }
 
-void farm_record(Farm *farm, int steps)
+/* Adds units up to the cap. Returns how many fit. */
+static int add_units(Farm *farm, long long gained)
 {
+    long long room = FARM_UNIT_CAP - farm->units;
+    int added = (int)(gained < room ? gained : room);
+    farm->units += added;
+    return added;
+}
+
+int farm_record(Farm *farm, int plot, int yield, long long now)
+{
+    long long day = now / DAY_SECONDS;
+    if (day > farm->day) { /* a clock set back does not start a new day */
+        farm->day = day;
+        memset(farm->today, 0, sizeof farm->today);
+    }
     farm->runs++;
-    farm->units += farm_yield_for_steps(steps);
-    if (farm->units > FARM_UNIT_CAP) {
-        farm->units = FARM_UNIT_CAP;
+    if (yield > farm->level[plot]) {
+        farm->level[plot] = yield;
     }
-    if (farm->best_steps == 0 || steps < farm->best_steps) {
-        farm->best_steps = steps;
+    if (farm->today[plot] >= FARM_DAILY_RUNS) {
+        return 0;
     }
+    farm->today[plot]++;
+    return add_units(farm, yield);
 }
 
 int farm_auto_rate(const Farm *farm)
 {
-    if (farm->runs == 0 || farm->best_steps <= 0) {
-        return 0;
+    int rate = 0;
+    for (int i = 0; i < FARM_PLOTS; i++) {
+        rate += farm->level[i];
     }
-    return farm_yield_for_steps(farm->best_steps);
+    return rate;
 }
 
 int farm_collect(Farm *farm, long long now)
 {
-    if (farm->last_seen == 0 || now <= farm->last_seen) {
-        farm->last_seen = now;
+    long long elapsed = now - farm->last_seen;
+    bool counts = farm->last_seen != 0 && elapsed > 0;
+    farm->last_seen = now;
+    if (!counts) {
         return 0;
     }
-    long long elapsed = now - farm->last_seen;
-    if (elapsed > FARM_AWAY_CAP_SECONDS) {
-        elapsed = FARM_AWAY_CAP_SECONDS;
+    if (elapsed > AWAY_CAP_SECONDS) {
+        elapsed = AWAY_CAP_SECONDS;
     }
-    long long gained = (elapsed / 60) * farm_auto_rate(farm);
-    long long units = (long long)farm->units + gained;
-    if (units > FARM_UNIT_CAP) {
-        units = FARM_UNIT_CAP;
-    }
-    int added = (int)(units - farm->units);
-    farm->units = (int)units;
-    farm->last_seen = now;
-    return added;
+    return add_units(farm, (elapsed / 60) * farm_auto_rate(farm));
 }
+
+/* --- file --------------------------------------------------------------------- */
 
 bool farm_save(const char *path, const Farm *farm)
 {
@@ -68,29 +76,52 @@ bool farm_save(const char *path, const Farm *farm)
     fprintf(f, "# RatOS farm\n");
     fprintf(f, "units=%d\n", farm->units);
     fprintf(f, "runs=%d\n", farm->runs);
-    fprintf(f, "best_steps=%d\n", farm->best_steps);
     fprintf(f, "last_seen=%lld\n", farm->last_seen);
+    fprintf(f, "day=%lld\n", farm->day);
+    for (int i = 0; i < mission_count(); i++) {
+        fprintf(f, "plot.%s=%d %d\n", mission_at(i)->id, farm->level[i], farm->today[i]);
+    }
     return fclose(f) == 0;
 }
 
-static long long read_ll(const char *value, long long fallback, long long min)
+static long long read_number(const char *value, long long fallback, long long min, long long max)
 {
     char *end = NULL;
     long long v = strtoll(value, &end, 10);
-    if (end == value || v < min) {
-        return fallback;
-    }
-    return v;
+    return end == value || v < min || v > max ? fallback : v;
 }
 
-static int read_int(const char *value, int fallback, int min, int max)
+static void load_plot(const char *id, const char *value, Farm *farm)
 {
-    char *end = NULL;
-    long v = strtol(value, &end, 10);
-    if (end == value || v < min || v > max) {
-        return fallback;
+    int i = mission_find(id);
+    const char *second = strchr(value, ' ');
+    if (i < 0 || second == NULL) {
+        return;
     }
-    return (int)v;
+    farm->level[i] = (int)read_number(value, 0, 0, BEST_YIELD);
+    farm->today[i] = (int)read_number(second + 1, 0, 0, FARM_DAILY_RUNS);
+}
+
+static void load_entry(const char *key, const char *value, Farm *farm)
+{
+    const long long forever = 1LL << 53;
+    if (strcmp(key, "units") == 0) {
+        farm->units = (int)read_number(value, farm->units, 0, FARM_UNIT_CAP);
+    } else if (strcmp(key, "runs") == 0) {
+        farm->runs = (int)read_number(value, farm->runs, 0, 1000000);
+    } else if (strcmp(key, "last_seen") == 0) {
+        farm->last_seen = read_number(value, farm->last_seen, 0, forever);
+    } else if (strcmp(key, "day") == 0) {
+        farm->day = read_number(value, farm->day, 0, forever);
+    } else if (strcmp(key, "best_steps") == 0) {
+        /* a farm from before the campaign: it only had the first mission */
+        int steps = (int)read_number(value, 0, 0, 1000000);
+        if (steps > 0) {
+            farm->level[0] = farm_yield(steps, mission_at(0)->par);
+        }
+    } else if (strncmp(key, "plot.", 5) == 0) {
+        load_plot(key + 5, value, farm);
+    }
 }
 
 bool farm_load(const char *path, Farm *farm)
@@ -102,19 +133,9 @@ bool farm_load(const char *path, Farm *farm)
     char line[128];
     while (fgets(line, sizeof line, f) != NULL) {
         char *eq = strchr(line, '=');
-        if (eq == NULL || line[0] == '#') {
-            continue;
-        }
-        *eq = 0;
-        const char *value = eq + 1;
-        if (strcmp(line, "units") == 0) {
-            farm->units = read_int(value, farm->units, 0, FARM_UNIT_CAP);
-        } else if (strcmp(line, "runs") == 0) {
-            farm->runs = read_int(value, farm->runs, 0, 1000000);
-        } else if (strcmp(line, "best_steps") == 0) {
-            farm->best_steps = read_int(value, farm->best_steps, 0, 1000000);
-        } else if (strcmp(line, "last_seen") == 0) {
-            farm->last_seen = read_ll(value, farm->last_seen, 0);
+        if (eq != NULL && line[0] != '#') {
+            *eq = 0;
+            load_entry(line, eq + 1, farm);
         }
     }
     fclose(f);

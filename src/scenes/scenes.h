@@ -5,7 +5,7 @@
 
 /* Each scene redraws the whole grid every frame from its own state. */
 
-void boot_enter(App *app);   /* starts at app->boot_time, once */
+void boot_enter(App *app);   /* starts at app->start.boot_time, once */
 void boot_update(App *app, double dt);
 void boot_draw(App *app);
 

@@ -22,5 +22,8 @@ void test_arena(void);
 void test_match(void);
 void test_vm_memory(void);
 void test_shell(void);
+void test_campaign(void);
+void test_farm(void);
+void test_brain(void);
 
 #endif

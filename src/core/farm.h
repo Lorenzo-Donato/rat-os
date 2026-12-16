@@ -3,25 +3,33 @@
 
 #include <stdbool.h>
 
-/* The first farm: every validated program yields units. Efficient code
- * (fewer RatVM steps) yields more, so the quality of the code changes
- * what the colony gets. The farm is saved between sessions. */
+/* The farm: one plot per mission. A validated program yields units, more
+ * if it takes fewer RatVM steps, and then keeps its plot producing by
+ * itself, even while the player is away. Running the same solution over
+ * and over stops paying: each plot rewards FARM_DAILY_RUNS runs a day. */
+
+#define FARM_PLOTS 64       /* like mission_at */
+#define FARM_DAILY_RUNS 3
+#define FARM_UNIT_CAP 999999
 
 typedef struct {
-    int units;          /* produced so far, capped */
-    int runs;           /* validated runs */
-    int best_steps;     /* fewest steps of any validated run, 0 if none */
-    long long last_seen; /* unix seconds of the last visit, 0 if never */
+    int units;              /* produced so far, capped */
+    int runs;               /* validated runs */
+    int level[FARM_PLOTS];  /* best yield of each plot, 0 if never validated */
+    long long last_seen;    /* unix seconds of the last visit, 0 if never */
+    long long day;          /* the day today[] counts */
+    int today[FARM_PLOTS];  /* runs rewarded that day */
 } Farm;
 
-/* 3 units for up to 20 steps, 2 up to 60, 1 beyond that. */
-int farm_yield_for_steps(int steps);
+/* 3 units for a program as short as the par, 2 up to three times that,
+ * 1 beyond. */
+int farm_yield(int steps, int par);
 
-void farm_record(Farm *farm, int steps);
+/* A validated run. Returns the units gained: 0 once the plot gave all it
+ * gives in a day. A better program still raises the plot's level. */
+int farm_record(Farm *farm, int plot, int yield, long long now);
 
-/* Automation: once a program passes, the farm keeps producing by itself
- * at the rate of its best program, even while the player is away. */
-int farm_auto_rate(const Farm *farm);      /* units per minute */
+int farm_auto_rate(const Farm *farm);      /* units per minute, all plots */
 
 /* Adds what the automation produced since last_seen, then moves
  * last_seen to now. Returns the units added. Time going backwards or

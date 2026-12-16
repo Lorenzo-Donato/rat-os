@@ -119,7 +119,7 @@ static void term_run(App *app, const char *line)
     if (len == 0) {
         return;
     }
-    if (shell_run(&shell, project_arena(app->persist), cmd)) {
+    if (shell_run(&shell, project_arena(!app->start.no_save), cmd)) {
         return;
     }
     if (is_cmd(cmd, "ajuda", "help")) {

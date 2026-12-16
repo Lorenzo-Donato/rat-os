@@ -38,12 +38,12 @@ static double since_save;
 
 static void first_visit(App *app)
 {
-    session_init(&session, app->persist);
+    session_init(&session, !app->start.no_save);
     code_open(&session, "bot.c");
-    open_ws = app->arena_workspace;
+    open_ws = app->start.arena_workspace;
     session_build(&session);
     session_say(&session, "%s", tr(session.project->from_backup ? S_AR_RECOVERED : S_AR_R07_INTRO));
-    for (int t = 0; t < app->arena_turns; t++) {
+    for (int t = 0; t < app->start.arena_turns; t++) {
         session_play_turn(&session, app);
     }
     ready = true;

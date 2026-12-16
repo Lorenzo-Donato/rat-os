@@ -38,23 +38,84 @@ typedef enum {
     X(S_WIN_MEMORY, "MEMÓRIA · SETOR 7", "MEMORY · SECTOR 7") \
     X(S_WIN_CORRIDOR, "CORREDOR DE DADOS", "DATA CORRIDOR") \
     X(S_WIN_STUDIO, "RATSTUDIO", "RATSTUDIO") \
-    X(S_WIN_EDITOR, "CÓDIGO · missao1.c", "CODE · missao1.c") \
+    X(S_WIN_EDITOR, "CÓDIGO · %s", "CODE · %s") \
     X(S_WIN_MISSION, "MISSÃO", "MISSION") \
     X(S_WIN_OUTPUT, "SAÍDA", "OUTPUT") \
-    X(S_STUDIO_HELP, "F5 rodar missão  Ctrl+S salvar  Ctrl+Z desfazer  ESC voltar", \
-                     "F5 run mission  Ctrl+S save  Ctrl+Z undo  ESC back") \
-    X(S_STUDIO_READY, "Pronto. F5 roda a missão.", "Ready. F5 runs the mission.") \
-    X(S_STUDIO_SAVED, "Salvo em missao1.c.", "Saved to missao1.c.") \
+    X(S_STUDIO_HELP, "F5 rodar  F6 missões  F7 memória  PgUp/PgDn passo  Ctrl+S salvar  Ctrl+Z desfazer  ESC voltar", \
+                     "F5 run  F6 missions  F7 memory  PgUp/PgDn step  Ctrl+S save  Ctrl+Z undo  ESC back") \
+    X(S_STUDIO_HELP_LIST, "Setas escolhem  Enter abre  ESC ou F6 fecha", "Arrows choose  Enter opens  ESC or F6 closes") \
+    X(S_STUDIO_ACT, "Ato %d · %s · missão %d/%d", "Act %d · %s · mission %d/%d") \
+    X(S_STUDIO_HINT, "Dica: %s", "Hint: %s") \
+    X(S_STUDIO_WARNINGS, "AVISOS", "WARNINGS") \
+    X(S_STUDIO_MORE_WARNINGS, "e mais %d aviso(s)", "and %d more warning(s)") \
+    X(S_STUDIO_OPENED, "Missão %d: %s", "Mission %d: %s") \
+    X(S_STUDIO_DAILY, "Missão concluída. Esta parcela já rendeu o máximo de hoje.", "Mission complete. This plot already gave its best today.") \
+    X(S_MI_CALL, "Em %s: ", "On %s: ") \
+    X(S_MI_INPUTS, "Com as leituras %s: ", "With the readings %s: ") \
+    X(S_MI_WRONG, "%sesperava \"%s\", recebi \"%s\".", "%sexpected \"%s\", got \"%s\".") \
+    X(S_MI_NOTHING, "(nada)", "(nothing)") \
+    X(S_MI_FIX, "Corrija o erro e rode de novo.", "Fix the error and run again.") \
+    X(S_MI_MUST_USE, "O código precisa usar %s: é o que esta missão treina.", "The code must use %s: it is what this mission trains.") \
+    X(S_MI_HARDCODED, "O resultado foi escrito direto no texto. Calcule com variáveis e deixe o printf mostrar o valor.", \
+                      "The result was typed into the text. Compute it with variables and let printf show the value.") \
+    X(S_MI_PASSED, "Passou em %d caso(s), com %d passos em média.", "Passed %d case(s), %d steps on average.") \
+    X(S_CONCEPT_VARIABLES, "variáveis", "variables") \
+    X(S_CONCEPT_CONDITIONS, "condições", "conditions") \
+    X(S_CONCEPT_LOOPS, "repetição", "loops") \
+    X(S_CONCEPT_FUNCTIONS, "funções", "functions") \
+    X(S_CONCEPT_ARRAYS, "vetores", "arrays") \
+    X(S_CONCEPT_POINTERS, "ponteiros", "pointers") \
+    X(S_CONCEPT_HEAP, "heap", "heap") \
+    X(S_WIN_CAMPAIGN, "CAMPANHA", "CAMPAIGN") \
+    X(S_WIN_BRAIN, "RATBRAIN", "RATBRAIN") \
+    X(S_BR_NEXT, "Siga com \"%s\".", "Go on with \"%s\".") \
+    X(S_BR_REVIEW, "\"%s\" está dura. Refaça \"%s\": ela treina %s, que esta missão usa.", \
+                   "\"%s\" is tough. Redo \"%s\": it trains %s, which this mission uses.") \
+    X(S_BR_DONE, "Campanha completa. Cada missão ainda aceita um programa mais curto em passos.", \
+                 "Campaign complete. Every mission still welcomes a program with fewer steps.") \
+    X(S_BR_HABIT, "Seu erro mais comum", "Your most common mistake") \
+    X(S_HABIT_SYNTAX, "sintaxe: leia o primeiro erro; os outros costumam vir dele.", "syntax: read the first error; the others often come from it.") \
+    X(S_HABIT_OUTPUT, "saída diferente: teste à mão o caso que o retorno mostra.", "different output: work out by hand the case the feedback shows.") \
+    X(S_HABIT_LOOP, "laço sem fim: confira o que muda a cada volta.", "endless loop: check what changes on each turn.") \
+    X(S_HABIT_MEMORY, "memória: F7 mostra para onde cada endereço aponta.", "memory: F7 shows where each address points.") \
+    X(S_HABIT_RUNTIME, "parou no meio: divisão por zero ou leitura a mais.", "stopped midway: division by zero or one reading too many.") \
+    X(S_WIN_MEMVIEW, "VISÃO DE MEMÓRIA", "MEMORY VISION") \
+    X(S_MV_STEP, "Passo %d/%d · linha %d", "Step %d/%d · line %d") \
+    X(S_MV_END, "Fim da execução · linha %d", "End of the run · line %d") \
+    X(S_MV_STACK, "Pilha de chamadas:", "Call stack:") \
+    X(S_MV_HEAP, "HEAP", "HEAP") \
+    X(S_MV_FREED, "liberado", "freed") \
+    X(S_MV_LOST, "(sem dono)", "(no owner)") \
+    X(S_MV_EMPTY, "F5 roda o programa. Depois, PgUp e PgDn andam passo a passo: cada variável aparece com o endereço, e cada ponteiro com o alvo.", \
+                  "F5 runs the program. Then PgUp and PgDn step through it: each variable shows its address, and each pointer its target.") \
+    X(S_MV_INPUTS, "Leituras: %s", "Readings: %s") \
+    X(S_FAULT_NULL, "NULL é o endereço de lugar nenhum. Antes de usar *p, teste se p não é NULL.", \
+                    "NULL is the address of nowhere. Before using *p, check that p is not NULL.") \
+    X(S_FAULT_OUT_OF_BOUNDS, "Um vetor de n elementos vai de 0 a n - 1. Em C, passar disso pega a memória do vizinho sem avisar.", \
+                             "An array of n elements goes from 0 to n - 1. In C, going past it touches the neighbor's memory without a word.") \
+    X(S_FAULT_DEAD_FRAME, "As variáveis de uma função somem quando ela termina. O endereço sobrou, mas não há mais ninguém lá.", \
+                          "A function's variables vanish when it ends. The address remained, but nobody lives there anymore.") \
+    X(S_FAULT_FREED, "Depois do free, o bloco não é mais seu. Guarde o que precisa antes, e ponha o ponteiro em NULL.", \
+                     "After free, the block is no longer yours. Keep what you need first, and set the pointer to NULL.") \
+    X(S_FAULT_DOUBLE_FREE, "Cada malloc aceita um free só. Pôr o ponteiro em NULL depois do free evita o segundo.", \
+                           "Each malloc takes only one free. Setting the pointer to NULL after free avoids the second.") \
+    X(S_FAULT_BAD_FREE, "free só recebe o endereço exato que o malloc devolveu.", "free only takes the exact address malloc returned.") \
+    X(S_FAULT_UNWRITTEN, "A memória nova vem com lixo. Escreva em cada posição antes de ler.", \
+                         "New memory comes with garbage. Write each position before reading it.") \
+    X(S_FAULT_WILD, "Este endereço não pertence a nada do programa.", "This address belongs to nothing in the program.") \
+    X(S_FAULT_LEAK, "Ninguém devolveu este bloco. Num programa que roda sempre, a memória acaba.", \
+                    "Nobody gave this block back. In a program that runs forever, memory runs out.") \
+    X(S_STUDIO_READY, "Pronto. F5 roda a missão; F6 mostra a campanha.", "Ready. F5 runs the mission; F6 shows the campaign.") \
+    X(S_STUDIO_SAVED, "Salvo em %s.", "Saved to %s.") \
     X(S_STUDIO_SAVE_FAIL, "Não consegui salvar o arquivo.", "Could not save the file.") \
     X(S_STUDIO_PASS, "Missão concluída. A fazenda produziu.", "Mission complete. The farm produced.") \
     X(S_STUDIO_FAIL, "Ainda não. Veja o retorno ao lado.", "Not yet. See the feedback on the side.") \
-    X(S_FARM_LINE, "Fazenda: %d unidades · %d rodadas", "Farm: %d units · %d runs") \
+    X(S_FARM_LINE, "Fazenda: %d unidades · %d por minuto", "Farm: %d units · %d a minute") \
     X(S_FARM_IDLE, "Enquanto você estava fora, a fazenda produziu %d unidades.", "While you were away, the farm produced %d units.") \
-    X(S_MEM_HEADER, "Memória %d/%d · linha %d", "Memory %d/%d · line %d") \
     X(S_MEM_NONE, "(nenhuma variável viva)", "(no live variables)") \
     X(S_MEM_EMPTY, "Memória: F5 roda e PgUp/PgDn anda", "Memory: F5 runs, PgUp/PgDn steps") \
-    X(S_HELP_7, "  estudio  abre a RatStudio: editor e primeira missão", \
-                "  studio   opens RatStudio: editor and the first mission") \
+    X(S_HELP_7, "  estudio  abre a RatStudio: editor e campanha", \
+                "  studio   opens RatStudio: editor and campaign") \
     X(S_HELPBAR, "F1 idioma  F2 CRT  F3 movimento  F4 contraste  F11 tela cheia  ESC sair", \
                  "F1 language  F2 CRT  F3 motion  F4 contrast  F11 fullscreen  ESC quit") \
     X(S_TERM_WELCOME1, "RatOS 0.1 · shell provisório do operador", "RatOS 0.1 · provisional operator shell") \

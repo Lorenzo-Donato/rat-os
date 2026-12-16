@@ -132,9 +132,10 @@ static bool has_flag(int argc, char **argv, const char *flag)
 }
 
 /* Saved preferences first, so command-line flags can still override them. */
-static bool configure(App *app, SmokeOptions *smoke, Saved *saved, int argc, char **argv)
+static bool configure(App *app, Saved *saved, int argc, char **argv)
 {
     app->settings = settings_default();
+    app->start.studio_step = -1;
     saved->prefs = (Preferences){app->settings, LANG_PT};
     saved->path[0] = 0;
     if (!has_flag(argc, argv, "--no-save") && prefs_default_path(saved->path, sizeof saved->path)) {
@@ -142,13 +143,9 @@ static bool configure(App *app, SmokeOptions *smoke, Saved *saved, int argc, cha
         app->settings = saved->prefs.settings;
         i18n_set_lang(saved->prefs.lang);
     }
-    if (!settings_parse_args(argc, argv, &app->settings, smoke)) {
+    if (!settings_parse_args(argc, argv, &app->settings, &app->start)) {
         return false;
     }
-    app->persist = !smoke->no_save;
-    app->boot_time = smoke->boot_time;
-    app->arena_workspace = smoke->arena_workspace;
-    app->arena_turns = smoke->arena_turns;
     return true;
 }
 
@@ -168,16 +165,16 @@ typedef struct {
     Crt crt;
 } Display;
 
-static bool open_window(const SmokeOptions *smoke)
+static bool open_window(const StartOptions *start)
 {
-    SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT | (smoke->dump_grid != NULL ? FLAG_WINDOW_HIDDEN : 0));
+    SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT | (start->dump_grid != NULL ? FLAG_WINDOW_HIDDEN : 0));
     SetTraceLogLevel(LOG_WARNING);
     InitWindow(LOGICAL_W * 2, LOGICAL_H * 2, "RatOS");
     if (!IsWindowReady()) {
         fprintf(stderr, "RatOS: could not open a window\n");
         return false;
     }
-    if (smoke->frames == 0) {
+    if (start->frames == 0) {
         choose_window_size();
     }
     SetWindowMinSize(LOGICAL_W, LOGICAL_H);
@@ -255,18 +252,19 @@ static void update(App *app, double dt)
     }
 }
 
-static void run(App *app, Display *display, const SmokeOptions *smoke)
+static void run(App *app, Display *display)
 {
-    bool fixed_clock = smoke->frames > 0;
-    enter_scene(app, smoke->start_scene);
+    const StartOptions *start = &app->start;
+    bool fixed_clock = start->frames > 0;
+    enter_scene(app, start->scene);
     for (int frame = 0; !app->quit; frame++) {
         double dt = fixed_clock ? 1.0 / 60.0 : fmin((double)GetFrameTime(), MAX_FRAME_SECONDS);
-        bool last = fixed_clock && frame + 1 >= smoke->frames;
+        bool last = fixed_clock && frame + 1 >= start->frames;
         update(app, dt);
         scenes[app->scene].draw(app);
-        display_draw(display, app, last ? smoke->screenshot : NULL);
-        if (last && smoke->dump_grid != NULL && !grid_dump(&app->grid, smoke->dump_grid)) {
-            fprintf(stderr, "RatOS: could not write %s\n", smoke->dump_grid);
+        display_draw(display, app, last ? start->screenshot : NULL);
+        if (last && start->dump_grid != NULL && !grid_dump(&app->grid, start->dump_grid)) {
+            fprintf(stderr, "RatOS: could not write %s\n", start->dump_grid);
         }
         app->quit = app->quit || last;
     }
@@ -278,11 +276,10 @@ int main(int argc, char **argv)
     static App app;
     static Display display;
     static Saved saved;
-    SmokeOptions smoke = {0};
-    if (!configure(&app, &smoke, &saved, argc, argv)) {
+    if (!configure(&app, &saved, argc, argv)) {
         return 2;
     }
-    if (!open_window(&smoke)) {
+    if (!open_window(&app.start)) {
         return 1;
     }
     if (!grid_init(&app.grid, SCREEN_COLS, SCREEN_ROWS)) {
@@ -297,7 +294,7 @@ int main(int argc, char **argv)
     }
     beeper_init(&app.beeper, app.settings.audio);
 
-    run(&app, &display, &smoke);
+    run(&app, &display);
 
     save_preferences(&app, &saved);
     beeper_free(&app.beeper);

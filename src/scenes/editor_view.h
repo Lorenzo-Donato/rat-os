@@ -14,6 +14,7 @@ typedef struct {
     Buffer buf;
     int top;    /* first visible line */
     int left;   /* first visible column */
+    int mark;   /* line (from 1) marked as running, 0 for none */
     bool ready;
 } EditorView;
 

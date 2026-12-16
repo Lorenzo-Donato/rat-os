@@ -20,16 +20,20 @@ typedef enum {
     SCENE_ARENA,
 } SceneId;
 
+/* Command-line choices for tests, screenshots and demonstrations. */
 typedef struct {
     int frames;              /* stop after this many frames (0 = run until closed) */
     const char *screenshot;  /* save the last frame to this PNG */
     const char *dump_grid;   /* write the last frame's cells here; the window stays hidden */
-    SceneId start_scene;
+    SceneId scene;           /* the first one */
     double boot_time;        /* start the boot sequence at this many seconds */
-    bool no_save;            /* do not read or write saved preferences */
+    bool no_save;            /* do not read or write saved data */
     int arena_workspace;     /* 0-3: the Arena opens on F1..F4 */
     int arena_turns;         /* turns the Arena plays when it opens */
-} SmokeOptions;
+    const char *mission;     /* RatStudio opens this mission, or NULL */
+    int studio_view;         /* 0 mission, 1 memory, 2 campaign */
+    int studio_step;         /* run the mission and show this step; -1 does not run */
+} StartOptions;
 
 typedef struct {
     Grid grid;
@@ -39,15 +43,12 @@ typedef struct {
     SceneId scene;
     SceneId next_scene;  /* set by a scene to request a switch */
     bool quit;
-    bool persist;        /* read and write saved data (off with --no-save) */
-    double boot_time;    /* from SmokeOptions, for screenshots: */
-    int arena_workspace;
-    int arena_turns;
+    StartOptions start;
 } App;
 
 Settings settings_default(void);
 
 /* Parses command-line flags. Returns false (after printing usage) on a bad flag. */
-bool settings_parse_args(int argc, char **argv, Settings *settings, SmokeOptions *smoke);
+bool settings_parse_args(int argc, char **argv, Settings *settings, StartOptions *start);
 
 #endif

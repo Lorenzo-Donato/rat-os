@@ -65,6 +65,8 @@ add_library(ratos_core STATIC
   src/vm/memory.c
   src/vm/machine.c
   src/core/mission.c
+  src/core/campaign.c
+  src/core/brain.c
   src/core/farm.c
   src/core/worktree.c
   src/arena/arena.c
@@ -90,7 +92,10 @@ add_executable(ratos
   src/scenes/boot.c
   src/scenes/desk.c
   src/scenes/art.c
-  src/scenes/studio.c
+  src/scenes/studio/scene.c
+  src/scenes/studio/panel.c
+  src/scenes/studio/memory_view.c
+  src/scenes/studio/campaign_view.c
   src/scenes/editor_view.c
   src/scenes/arena/scene.c
   src/scenes/arena/session.c
@@ -115,7 +120,7 @@ endif()
 if(RATOS_BUILD_TESTS)
   enable_testing()
   add_executable(ratos_tests tests/test_main.c tests/test_vm_project.c tests/test_worktree.c tests/test_arena.c
-    tests/test_match.c tests/test_vm_memory.c tests/test_shell.c)
+    tests/test_match.c tests/test_vm_memory.c tests/test_shell.c tests/test_campaign.c)
   target_link_libraries(ratos_tests PRIVATE ratos_core)
   ratos_warnings(ratos_tests)
   add_test(NAME unit COMMAND ratos_tests)

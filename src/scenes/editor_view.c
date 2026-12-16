@@ -228,7 +228,11 @@ void editor_view_draw(const EditorView *ev, Grid *g, int x, int y, int w, int h,
         int row_y = y + 1 + i;
         char num[16];
         snprintf(num, sizeof num, "%3d ", line + 1);
-        grid_print(g, x + 1, row_y, num, number);
+        bool marked = line + 1 == ev->mark;
+        grid_print(g, x + 1, row_y, num, marked ? style_of(PAL_AMBER, PAL_BG, ATTR_NONE) : number);
+        if (marked) {
+            grid_put(g, x + EDITOR_GUTTER, row_y, 0x25BA, style_of(PAL_AMBER, PAL_BG, ATTR_NONE));
+        }
 
         const char *s = buffer_line(b, line);
         memset(kinds, 0, sizeof kinds);

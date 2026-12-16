@@ -6,7 +6,6 @@
 #include "core/buffer.h"
 #include "core/i18n.h"
 #include "core/prefs.h"
-#include "core/farm.h"
 #include "core/mission.h"
 #include "vm/vm.h"
 #include "term/font.h"
@@ -246,14 +245,14 @@ static void test_buffer(void)
 
 static bool vm_prints(const char *src, const char *expected)
 {
-    VmResult r;
+    static VmResult r;
     vm_run(src, &r);
     return r.ok && strcmp(r.output, expected) == 0;
 }
 
 static bool vm_fails(const char *src, const char *msg_part, int line)
 {
-    VmResult r;
+    static VmResult r;
     vm_run(src, &r);
     if (r.ok || r.diag.line != line) {
         return false;
@@ -277,7 +276,7 @@ static void test_vm(void)
     CHECK(vm_prints("int main(void) { int x = 0; if (x != 0 && 10 / x > 1) printf(\"sim\"); else printf(\"nao\"); return 0; }", "nao"));
 
     /* warnings: gcc-style, found while compiling, and the program still runs */
-    VmResult tr;
+    static VmResult tr;
     vm_run("int main(void) {\n  int a;\n  int b = 2;\n  printf(\"%d\", a + b);\n  int c = 1;\n  return 0;\n}", &tr);
     CHECK(tr.ok && tr.warning_count == 2);
     CHECK(strstr(tr.output, "2") != NULL);
@@ -334,14 +333,16 @@ static void test_vm(void)
     CHECK(vm_prints("int main(void) { int a = 2147483647; printf(\"%d\", a + 1); return 0; }", "-2147483648"));
 
     /* the result records how many steps ran, for the farm's efficiency */
-    VmResult r;
+    static VmResult r;
     vm_run("int main(void) { int i; for (i = 0; i < 10; i = i + 1) { } return 0; }", &r);
     CHECK(r.ok && r.steps > 10 && r.steps < 60);
 }
 
-static void test_mission_and_farm(void)
+#define mission_acordar (*mission_at(0))
+
+static void test_first_mission(void)
 {
-    MissionReport rep;
+    static MissionReport rep; /* large */
 
     /* the starter code runs, but does not pass */
     mission_check(&mission_acordar, mission_acordar.starter, &rep);
@@ -372,58 +373,6 @@ static void test_mission_and_farm(void)
     mission_check(&mission_acordar, "int main(void) {\n  int ratos = 4\n  return 0;\n}", &rep);
     CHECK(rep.status == MISSION_VM_ERROR);
     CHECK(strstr(rep.feedback, "missao.c:3:") != NULL);
-
-    /* the farm yields more for efficient runs and keeps the best time */
-    CHECK(farm_yield_for_steps(10) == 3);
-    CHECK(farm_yield_for_steps(40) == 2);
-    CHECK(farm_yield_for_steps(500) == 1);
-    Farm farm = {0, 0, 0, 0};
-    farm_record(&farm, 40);
-    farm_record(&farm, 12);
-    CHECK(farm.units == 5 && farm.runs == 2 && farm.best_steps == 12);
-
-    /* saving and loading round-trip */
-    const char *path = "ratos_test_farm.dat";
-    CHECK(farm_save(path, &farm));
-    Farm loaded = {0, 0, 0, 0};
-    CHECK(farm_load(path, &loaded));
-    CHECK(loaded.units == 5 && loaded.runs == 2 && loaded.best_steps == 12);
-    remove(path);
-
-    /* automation: no program means no production */
-    Farm idle = {0, 0, 0, 0};
-    CHECK(farm_auto_rate(&idle) == 0);
-    idle.last_seen = 1000;
-    CHECK(farm_collect(&idle, 1000 + 3600) == 0 && idle.units == 0);
-
-    /* the best program sets the rate: 3 units a minute for 20 steps */
-    Farm auto_farm = {0, 0, 0, 0};
-    farm_record(&auto_farm, 12);
-    CHECK(farm_auto_rate(&auto_farm) == 3);
-    auto_farm.units = 0;
-    auto_farm.last_seen = 10000;
-    CHECK(farm_collect(&auto_farm, 10000 + 125) == 6);   /* 2 full minutes */
-    CHECK(auto_farm.units == 6 && auto_farm.last_seen == 10125);
-    CHECK(farm_collect(&auto_farm, 10125) == 0);          /* no time passed */
-
-    /* clocks going backwards add nothing and reset the mark */
-    CHECK(farm_collect(&auto_farm, 500) == 0 && auto_farm.last_seen == 500);
-
-    /* away time is capped at a week and units at the farm cap */
-    Farm long_away = {0, 1, 500, 1};
-    CHECK(farm_auto_rate(&long_away) == 1);
-    CHECK(farm_collect(&long_away, 1 + 3LL * 24 * 60 * 60) == 4320);
-    Farm month_away = {0, 1, 500, 1};
-    CHECK(farm_collect(&month_away, 1 + 30LL * 24 * 60 * 60) == 9999);  /* 7 days, then the unit cap */
-    Farm full = {9998, 1, 5, 1};
-    CHECK(farm_collect(&full, 1 + 3600) == 1 && full.units == 9999);
-
-    /* last_seen survives a save and load */
-    CHECK(farm_save(path, &auto_farm));
-    Farm back = {0, 0, 0, 0};
-    CHECK(farm_load(path, &back));
-    CHECK(back.last_seen == 500 && back.units == 6);
-    remove(path);
 }
 
 int main(void)
@@ -436,7 +385,10 @@ int main(void)
     test_prefs();
     test_buffer();
     test_vm();
-    test_mission_and_farm();
+    test_first_mission();
+    test_campaign();
+    test_farm();
+    test_brain();
     test_vm_project();
     test_vm_memory();
     test_worktree();
