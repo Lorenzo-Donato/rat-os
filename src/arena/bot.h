@@ -37,6 +37,16 @@ typedef enum {
     CB_COUNT
 } Callback;
 
+/* One step of a rat's turn: the line about to run, and the variables
+ * just before it. */
+#define BOT_TRAIL 150
+
+typedef struct {
+    int16_t file;            /* see bot_source_at */
+    int16_t line;
+    char vars[60];           /* "n=7  d=1" */
+} BotStep;
+
 typedef struct {
     int unit_id;
     bool ran;
@@ -50,6 +60,8 @@ typedef struct {
     int ignored;             /* actions after the first */
     int ignored_line;
     VmCoverage lines;        /* the path the program took */
+    BotStep trail[BOT_TRAIL]; /* the first steps of the turn, in order */
+    int trail_count;
     char seen[96];           /* "d=2  dist=5": the variables when it asked for the action */
 } BotReport;
 
@@ -85,6 +97,10 @@ void bot_plan(BotProgram *p, Arena *a, const ArenaLog *last, Intent intents[AREN
 /* The text of a file as it was built, and its index in the coverage of
  * the reports; NULL if the build does not have it. */
 const char *bot_source(const BotProgram *p, const char *path, int *index);
+
+/* The other way round: the text of the source file at an index, and its
+ * path; NULL if there is none. */
+const char *bot_source_at(const BotProgram *p, int index, const char **path);
 
 /* Calls on_turn_ended for every rat still standing. */
 void bot_turn_ended(BotProgram *p, Arena *a, BotReport reports[ARENA_MAX_UNITS]);

@@ -7,7 +7,14 @@
 #include "core/i18n.h"
 #include "scenes/arena/ui.h"
 
-enum { LIST_W = 30, LIST_H = 10, DETAIL_H = 17, MATCH_Y = 18, MATCH_W = 58, MATCH_H = SCREEN_ROWS - 2 - MATCH_Y };
+/* The step shown of the chosen rat's turn, and whose it is. */
+static struct {
+    int step;
+    int turn;
+    int rat;
+} walk;
+
+enum { STEP_H = 4, LIST_W = 30, LIST_H = 10, DETAIL_H = 17, MATCH_Y = 18, MATCH_W = 58, MATCH_H = SCREEN_ROWS - 2 - MATCH_Y };
 
 /* --- input ------------------------------------------------------------------ */
 
@@ -28,6 +35,15 @@ void diag_input(ArenaSession *s, App *app)
     const Arena *a = &s->match.arena;
     if (key_hit(KEY_UP)) s->rat = neighbor_rat(a, s->rat, -1);
     if (key_hit(KEY_DOWN)) s->rat = neighbor_rat(a, s->rat, 1);
+    if (walk.turn != a->turn || walk.rat != s->rat) {
+        walk.step = 0; /* another turn, or another rat */
+        walk.turn = a->turn;
+        walk.rat = s->rat;
+    }
+    int last = s->match.reports[s->rat].trail_count - 1;
+    int next = walk.step + key_page();
+    next = next > last ? last : next;
+    walk.step = next < 0 ? 0 : next;
     key_discard_text();
 }
 
@@ -118,7 +134,42 @@ static void draw_unit_state(const Unit *u, DetailPen *pen)
     put(pen, line, st[ST_TEXT]);
 }
 
-static void draw_detail(const Match *m, int chosen, Grid *g)
+/* Copies line n of text (from 1), without its indentation. */
+static void copy_line(const char *text, int n, char *out, size_t size)
+{
+    for (; n > 1 && *text != 0; n--) {
+        text += strcspn(text, "\n");
+        text += *text == '\n';
+    }
+    text += strspn(text, " \t");
+    snprintf(out, size, "%.*s", (int)strcspn(text, "\r\n"), text);
+}
+
+/* The turn from the inside: the line of one step and the variables just
+ * before it. PgUp and PgDn walk. */
+static void draw_step(const BotProgram *bot, const BotReport *r, DetailPen *pen)
+{
+    const Style *st = arena_styles();
+    char line[300];
+    if (r->trail_count == 0) {
+        put(pen, tr(S_AR_D_NO_STEP), st[ST_DIM]);
+        return;
+    }
+    const BotStep *s = &r->trail[walk.step < r->trail_count ? walk.step : 0];
+    const char *path = "?";
+    const char *text = bot_source_at(bot, s->file, &path);
+    char code[160] = "";
+    if (text != NULL) {
+        copy_line(text, s->line, code, sizeof code);
+    }
+    snprintf(line, sizeof line, tr(r->steps > r->trail_count ? S_AR_D_STEP_MORE : S_AR_D_STEP), walk.step + 1, r->trail_count, r->steps);
+    put(pen, line, st[ST_DIM]);
+    snprintf(line, sizeof line, "%s:%d  %s", path, s->line, code);
+    put(pen, line, st[r->intent.kind != ACT_NONE && r->intent.line == s->line ? ST_WARM : ST_TEXT]);
+    put(pen, s->vars[0] != 0 ? s->vars : tr(S_MEM_NONE), st[ST_TEXT]);
+}
+
+static void draw_detail(const Match *m, const BotProgram *bot, int chosen, Grid *g)
 {
     const Style *st = arena_styles();
     const Unit *u = chosen < m->arena.unit_count ? &m->arena.units[chosen] : NULL;
@@ -133,7 +184,9 @@ static void draw_detail(const Match *m, int chosen, Grid *g)
     draw_decision(r, &pen);
     draw_unit_state(u, &pen);
     put(&pen, tr(S_AR_D_OUTPUT), st[ST_DIM]);
-    grid_print_wrapped(g, DETAIL_X, pen.y, DETAIL_TEXT_W, DETAIL_H - pen.y, r->output[0] != 0 ? r->output : "-", st[ST_TEXT]);
+    grid_print_wrapped(g, DETAIL_X, pen.y, DETAIL_TEXT_W, DETAIL_H - STEP_H - pen.y, r->output[0] != 0 ? r->output : "-", st[ST_TEXT]);
+    pen.y = DETAIL_H - STEP_H + 1;
+    draw_step(bot, r, &pen);
 }
 
 static void draw_match_row(Grid *g, int y, const char *label, const MatchSummary *m, Style st)
@@ -196,7 +249,7 @@ static void draw_turns(const Match *m, Grid *g)
 void diag_draw(ArenaSession *s, Grid *g)
 {
     draw_rats(&s->match, s->rat, g);
-    draw_detail(&s->match, s->rat, g);
+    draw_detail(&s->match, &s->bot, s->rat, g);
     arena_draw_build(s, g, 0, 1 + LIST_H, LIST_W, DETAIL_H - LIST_H);
     draw_comparison(s, g);
     draw_turns(&s->match, g);

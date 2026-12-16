@@ -14,3 +14,19 @@ key F3
 wait 2
 expect Nessa hora: n=7  d=
 expect F fim
+# and the turn from the inside, step by step
+expect Passo a passo: 1 de
+key PgDn
+key PgDn
+key PgDn
+key PgDn
+expect Passo a passo: 5 de
+expect bot.c:1  void on_turn_started
+expect n=0  d=1
+key PgDn
+key PgDn
+expect n=1  d=1
+key Up
+key F7
+wait 2
+expect Passo a passo: 1 de

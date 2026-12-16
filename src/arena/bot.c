@@ -161,24 +161,33 @@ static bool named_after(const VmSnapshot *m, int i)
 
 /* Writes the plain variables alive now, innermost first. One hidden by
  * another of the same name is left out, and so is one without a value. */
-static void note_variables(char *out, size_t size)
+static void note_variables(const VmSnapshot *m, char *out, size_t size)
 {
-    VmSnapshot m;
-    vm_host_memory(&m);
     out[0] = 0;
-    for (int i = m.object_count - 1; i >= 0; i--) {
-        const VmObject *o = &m.objects[i];
+    for (int i = m->object_count - 1; i >= 0; i--) {
+        const VmObject *o = &m->objects[i];
         bool plain = !o->heap && !o->pointers && o->cells == 1 && o->shown == 1;
-        if (!plain || !m.written[o->first] || named_after(&m, i)) {
+        if (!plain || !m->written[o->first] || named_after(m, i)) {
             continue;
         }
         char item[VM_LABEL_BYTES + 16];
-        int n = snprintf(item, sizeof item, "%s%s=%d", out[0] != 0 ? "  " : "", o->name, (int)m.cells[o->first]);
+        int n = snprintf(item, sizeof item, "%s%s=%d", out[0] != 0 ? "  " : "", o->name, (int)m->cells[o->first]);
         size_t used = strlen(out);
         if (used + (size_t)n + 1 > size) {
             return;
         }
         memcpy(out + used, item, (size_t)n + 1);
+    }
+}
+
+/* Adds the steps of a call to the rat's turn, while they fit. */
+static void note_trail(BotReport *rep, const VmResult *run)
+{
+    for (int i = 0; i < run->trace_count && rep->trail_count < BOT_TRAIL; i++) {
+        BotStep *s = &rep->trail[rep->trail_count++];
+        s->file = (int16_t)run->trace[i].file;
+        s->line = (int16_t)run->trace[i].line;
+        note_variables(&run->trace[i], s->vars, sizeof s->vars);
     }
 }
 
@@ -195,7 +204,9 @@ static int32_t act(void *ctx, ActionKind kind, int dir)
     c->intent->kind = kind;
     c->intent->dir = dir;
     c->intent->line = vm_host_line();
-    note_variables(c->report->seen, sizeof c->report->seen);
+    VmSnapshot now;
+    vm_host_memory(&now);
+    note_variables(&now, c->report->seen, sizeof c->report->seen);
     return 0;
 }
 
@@ -399,6 +410,18 @@ const char *bot_source(const BotProgram *p, const char *path, int *index)
     return NULL;
 }
 
+const char *bot_source_at(const BotProgram *p, int index, const char **path)
+{
+    for (int i = 0; i < p->build.count; i++) {
+        const WtNode *n = &p->build.nodes[i];
+        if (is_source(n) && index-- == 0) {
+            *path = n->path;
+            return n->text;
+        }
+    }
+    return NULL;
+}
+
 /* A build that fails before the compiler has a line to point at. */
 static bool refuse(BotProgram *p, const char *why)
 {
@@ -495,6 +518,7 @@ static bool call(BotProgram *p, BotReport *rep, Callback cb, const int32_t *args
     rep->ran = true;
     rep->calls++;
     rep->steps += run.steps;
+    note_trail(rep, &run);
     if (rep->called[0] != 0) {
         append(rep->called, sizeof rep->called, " ");
     }
