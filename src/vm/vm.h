@@ -20,6 +20,17 @@
 #define VM_OUTPUT_BYTES 4096
 #define VM_STEP_LIMIT 100000
 #define VM_MSG_BYTES 192
+#define VM_TRACE_STEPS 64   /* snapshots kept from the start of the run */
+#define VM_TRACE_VARS 8     /* variables shown per snapshot */
+#define VM_NAME_BYTES 32
+
+/* The variables visible just before one step runs. */
+typedef struct {
+    int line;
+    int var_count;
+    char names[VM_TRACE_VARS][VM_NAME_BYTES];
+    int32_t values[VM_TRACE_VARS];
+} VmSnapshot;
 
 typedef struct {
     int line;
@@ -33,6 +44,9 @@ typedef struct {
     char output[VM_OUTPUT_BYTES];
     int exit_code;      /* value returned by main */
     int steps;          /* statements and loop turns executed */
+    VmSnapshot trace[VM_TRACE_STEPS];
+    int trace_count;    /* snapshots stored in trace */
+    bool trace_truncated; /* the run had more steps than trace holds */
 } VmResult;
 
 void vm_run(const char *source, VmResult *out);
