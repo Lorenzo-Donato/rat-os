@@ -3,6 +3,7 @@
 #include <time.h>
 
 #include "app/keys.h"
+#include "core/difficulty.h"
 #include "core/farm.h"
 #include "core/saves.h"
 #include "core/trail.h"
@@ -22,6 +23,7 @@ static bool confirming;             /* asking whether to delete chosen */
 
 static int new_slot;
 static char new_name[SAVE_NAME_BYTES];
+static Level new_level = LEVEL_INTERMEDIATE;
 
 /* --- slots ----------------------------------------------------------------------- */
 
@@ -112,7 +114,8 @@ static void draw_slot(Grid *g, int slot)
     int y = PAGE_Y + 2 + slot * 3;
     char line[200];
     grid_fill(g, PAGE_X + 2, y, PAGE_W - 4, 2, ' ', st);
-    snprintf(line, sizeof line, "%d  %s", slot + 1, s->used ? s->name : tr(S_SV_EMPTY));
+    snprintf(line, sizeof line, "%d  %s%s%s", slot + 1, s->used ? s->name : tr(S_SV_EMPTY), s->used ? " · " : "",
+             s->used ? level_name((Level)s->level) : "");
     grid_print_n(g, PAGE_X + 4, y, line, 40, st);
     if (!s->used) {
         return;
@@ -169,6 +172,8 @@ static void start(App *app)
         title_say(tr(S_SV_FAILED));
         return;
     }
+    level_set(new_level);
+    saves_write((long long)time(NULL));
     beeper_play(&app->beeper, BEEP_BOOT);
     game_begin(app);
 }
@@ -194,6 +199,8 @@ void new_game_input(App *app)
             beeper_play(&app->beeper, BEEP_KEY);
         }
     }
+    int step = (key_hit(KEY_RIGHT) ? 1 : 0) - (key_hit(KEY_LEFT) ? 1 : 0);
+    new_level = (Level)(((int)new_level + step + LEVEL_COUNT) % LEVEL_COUNT);
     if (IsKeyPressed(KEY_ESCAPE)) {
         title_go(PAGE_MENU);
     } else if (key_enter()) {
@@ -207,12 +214,16 @@ void new_game_draw(App *app)
     Style signal = style_of(PAL_SIGNAL, PAL_BG, ATTR_NONE);
     int x = PAGE_X + 4;
     int w = PAGE_W - 8;
-    grid_window(g, PAGE_X, 8, PAGE_W, 12, tr(S_TT_NEW), BOX_SINGLE, style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
-    grid_print_wrapped(g, x, 10, w, 2, tr(S_NEW_ASK), style_of(PAL_AMBER, PAL_BG, ATTR_NONE));
-    int at = x + grid_print(g, x, 13, tr(S_NEW_NAME), style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
-    at += grid_print(g, at, 13, new_name, signal);
-    grid_put(g, at, 13, 0x2588, style_of(PAL_SIGNAL, PAL_BG, ATTR_BLINK));
+    grid_window(g, PAGE_X, 6, PAGE_W, 17, tr(S_TT_NEW), BOX_SINGLE, style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
+    grid_print_wrapped(g, x, 8, w, 2, tr(S_NEW_ASK), style_of(PAL_AMBER, PAL_BG, ATTR_NONE));
+    int at = x + grid_print(g, x, 11, tr(S_NEW_NAME), style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
+    at += grid_print(g, at, 11, new_name, signal);
+    grid_put(g, at, 11, 0x2588, style_of(PAL_SIGNAL, PAL_BG, ATTR_BLINK));
+    char level[80];
+    snprintf(level, sizeof level, "%s: < %s >", tr(S_LV_LABEL), level_name(new_level));
+    grid_print(g, x, 13, level, signal);
+    grid_print_wrapped(g, x, 14, w, 4, level_about(new_level), style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
     char hint[200];
     snprintf(hint, sizeof hint, tr(S_NEW_HINT), tr(S_NEW_DEFAULT));
-    grid_print_wrapped(g, x, 16, w, 3, hint, style_of(PAL_DIM, PAL_BG, ATTR_NONE));
+    grid_print_wrapped(g, x, 19, w, 3, hint, style_of(PAL_DIM, PAL_BG, ATTR_NONE));
 }

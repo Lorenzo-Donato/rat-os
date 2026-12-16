@@ -1,8 +1,12 @@
+#include <time.h>
+
 #include "app/keys.h"
 #include "app/window.h"
+#include "core/difficulty.h"
+#include "core/saves.h"
 #include "scenes/title/title.h"
 
-typedef enum { OPT_LANG, OPT_KEYS, OPT_CRT, OPT_MOTION, OPT_CONTRAST, OPT_AUDIO, OPT_SIZE, OPT_FULLSCREEN, OPT_COUNT } Option;
+typedef enum { OPT_LANG, OPT_LEVEL, OPT_KEYS, OPT_CRT, OPT_MOTION, OPT_CONTRAST, OPT_AUDIO, OPT_SIZE, OPT_FULLSCREEN, OPT_COUNT } Option;
 
 static int chosen;
 
@@ -24,11 +28,26 @@ static void turn_size(Settings *s, int step)
     window_set_scale(s->window_scale);
 }
 
+/* The level belongs to a save: without one open there is nothing to set. */
+static bool has_level(void)
+{
+    return saves_current() >= 0 || !saves_enabled();
+}
+
+static void turn_level(int step)
+{
+    if (has_level()) {
+        level_set((Level)(((int)level_now() + step + LEVEL_COUNT) % LEVEL_COUNT));
+        saves_write((long long)time(NULL));
+    }
+}
+
 static void change(App *app, Option option, int step)
 {
     Settings *s = &app->settings;
     switch (option) {
     case OPT_LANG: i18n_set_lang(i18n_lang() == LANG_PT ? LANG_EN : LANG_PT); break;
+    case OPT_LEVEL: turn_level(step); break;
     case OPT_KEYS: s->ctrl_keys = !s->ctrl_keys; break;
     case OPT_CRT: turn_crt(s, step); break;
     case OPT_MOTION: s->reduce_motion = !s->reduce_motion; break;
@@ -46,6 +65,7 @@ static const char *value_of(const App *app, Option option)
     const Settings *s = &app->settings;
     switch (option) {
     case OPT_LANG: return tr(S_OPT_LANG_NAME);
+    case OPT_LEVEL: return has_level() ? level_name(level_now()) : tr(S_LV_NO_SAVE);
     case OPT_KEYS: return s->ctrl_keys ? "Ctrl+1 .. Ctrl+9" : "F1 .. F9";
     case OPT_CRT: return tr(s->crt ? levels[s->crt_level - 1] : S_OFF);
     case OPT_MOTION: return tr(s->reduce_motion ? S_ON : S_OFF);
@@ -71,7 +91,7 @@ void options_input(App *app)
 void options_draw(App *app)
 {
     static const StrId labels[OPT_COUNT] = {
-        S_OPT_LANG, S_OPT_KEYS, S_OPT_CRT, S_OPT_MOTION, S_OPT_CONTRAST, S_OPT_AUDIO,
+        S_OPT_LANG, S_LV_LABEL, S_OPT_KEYS, S_OPT_CRT, S_OPT_MOTION, S_OPT_CONTRAST, S_OPT_AUDIO,
         S_OPT_SIZE, S_OPT_FULLSCREEN,
     };
     Grid *g = &app->grid;
@@ -84,6 +104,6 @@ void options_draw(App *app)
         grid_print(g, PAGE_X + 4, y, tr(labels[i]), st);
         grid_print(g, PAGE_X + 40, y, value_of(app, (Option)i), st);
     }
-    grid_print_wrapped(g, PAGE_X + 4, PAGE_Y + 19, PAGE_W - 8, 2, tr(S_OPT_KEYS_NOTE),
+    grid_print_wrapped(g, PAGE_X + 4, PAGE_Y + 19, PAGE_W - 8, 2, chosen == OPT_LEVEL ? tr(S_LV_NOTE) : tr(S_OPT_KEYS_NOTE),
                        style_of(PAL_DIM, PAL_BG, ATTR_NONE));
 }
