@@ -116,6 +116,7 @@ add_library(ratos_core STATIC
   src/shell/versions.c
   src/core/history.c
   src/core/conquest.c
+  src/core/difficulty.c
   src/core/league.c
   src/core/line_diff.c
 )

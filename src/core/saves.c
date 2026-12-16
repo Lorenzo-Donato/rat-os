@@ -12,7 +12,7 @@
 
 static char root[ROOT_BYTES];        /* empty while saving is off */
 static SaveInfo slots[SAVE_SLOTS];
-static SaveInfo scratch;             /* stands for the save when none is open */
+static SaveInfo scratch = {.level = SAVE_LEVEL}; /* stands for the save when none is open */
 static int current = -1;
 
 /* --- paths ---------------------------------------------------------------------- */
@@ -85,6 +85,8 @@ static void read_entry(SaveInfo *info, const char *key, const char *value)
         info->played_at = number;
     } else if (strcmp(key, "seconds") == 0) {
         info->seconds = (double)number;
+    } else if (strcmp(key, "level") == 0) {
+        info->level = (int)(number % 16);
     }
 }
 
@@ -93,8 +95,8 @@ static bool write_info(int slot)
     const SaveInfo *s = &slots[slot];
     char path[ROOT_BYTES + 64];
     char text[512];
-    snprintf(text, sizeof text, "# RatOS save\nname=%s\ncreated=%lld\nplayed_at=%lld\nseconds=%lld\n",
-             s->name, s->created, s->played_at, (long long)s->seconds);
+    snprintf(text, sizeof text, "# RatOS save\nname=%s\ncreated=%lld\nplayed_at=%lld\nseconds=%lld\nlevel=%d\n",
+             s->name, s->created, s->played_at, (long long)s->seconds, s->level);
     return saves_slot_path(slot, "save.ini", path, sizeof path) && file_write(path, text);
 }
 
@@ -106,6 +108,7 @@ static void read_slot(int slot)
     char path[ROOT_BYTES + 128];
     SaveInfo *info = &slots[slot];
     memset(info, 0, sizeof *info);
+    info->level = SAVE_LEVEL;
     for (int i = 0; !info->used && known_file(i, name, sizeof name); i++) {
         info->used = has_file(slot, name);
     }
@@ -156,12 +159,18 @@ static void adopt_legacy(const char *name)
     }
 }
 
+static void forget_scratch(void)
+{
+    memset(&scratch, 0, sizeof scratch);
+    scratch.level = SAVE_LEVEL;
+}
+
 bool saves_init(const char *dir, const char *legacy_name)
 {
     char path[ROOT_BYTES + 16];
     current = -1;
     memset(slots, 0, sizeof slots);
-    memset(&scratch, 0, sizeof scratch);
+    forget_scratch();
     root[0] = 0;
     if (dir == NULL || strlen(dir) >= sizeof root) {
         return false;
@@ -222,7 +231,7 @@ bool saves_create(int slot, const char *name, long long now)
     if (root[0] == 0 || slot < 0 || slot >= SAVE_SLOTS || slots[slot].used || !make_slot_dir(slot)) {
         return false;
     }
-    SaveInfo fresh = {.used = true, .created = now, .played_at = now};
+    SaveInfo fresh = {.used = true, .created = now, .played_at = now, .level = SAVE_LEVEL};
     slots[slot] = fresh;
     set_name(&slots[slot], name);
     if (!write_info(slot)) {
@@ -245,7 +254,7 @@ bool saves_open(int slot, long long now)
 void saves_close(void)
 {
     current = -1;
-    memset(&scratch, 0, sizeof scratch);
+    forget_scratch();
 }
 
 bool saves_delete(int slot)
