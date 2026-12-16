@@ -115,7 +115,122 @@ typedef enum {
     X(S_REF_NO_TARGET, "não há ninguém em (%d,%d) para morder", "nobody is at (%d,%d) to bite") \
     X(S_REF_FRIENDLY, "não se morde um rato da própria colônia", "rats do not bite their own colony") \
     X(S_REF_INTO_THING, "(%d,%d) é um depósito ou o ninho: não dá para andar por cima", \
-                        "(%d,%d) is a deposit or the nest: you cannot walk onto it")
+                        "(%d,%d) is a deposit or the nest: you cannot walk onto it") \
+    X(S_HELP_8, "  arena    abre Rats: Arena (ls, cd, tree, cat, mkdir, touch, rm, mv, build)", \
+                "  arena    opens Rats: Arena (ls, cd, tree, cat, mkdir, touch, rm, mv, build)") \
+    X(S_AR_TITLE, "RATS: ARENA", "RATS: ARENA") \
+    X(S_AR_WS_OPS, "F1 Operações", "F1 Operations") \
+    X(S_AR_WS_CODE, "F2 Worktree", "F2 Worktree") \
+    X(S_AR_WS_DIAG, "F3 Diagnóstico", "F3 Diagnostics") \
+    X(S_AR_WS_DOCS, "F4 Documentação", "F4 Docs") \
+    X(S_AR_TOPLINE, "turno %d/%d · bytes %d/%d · ratos %d", "turn %d/%d · bytes %d/%d · rats %d") \
+    X(S_AR_HELP_OPS, "Espaço turno/rodar  M modo  +/- velocidade  V visão  R reiniciar  N seed  F5 compilar  ESC sair", \
+                     "Space turn/run  M mode  +/- speed  V view  R restart  N seed  F5 build  ESC leave") \
+    X(S_AR_HELP_CODE, "Ctrl+T árvore  Ctrl+S salvar  F5 compilar  F6 erro  Ctrl+F/G buscar  Ctrl+Tab aba  Ctrl+W fechar", \
+                      "Ctrl+T tree  Ctrl+S save  F5 build  F6 error  Ctrl+F/G find  Ctrl+Tab tab  Ctrl+W close") \
+    X(S_AR_HELP_TREE, "Enter abrir  N arquivo  D pasta  R renomear/mover  Del apagar  Ctrl+T editor  ESC sair", \
+                      "Enter open  N file  D folder  R rename/move  Del delete  Ctrl+T editor  ESC leave") \
+    X(S_AR_HELP_DIAG, "↑↓ escolher rato  F5 compilar  Ctrl+F1..F4 opções da tela  ESC sair", \
+                      "↑↓ pick a rat  F5 build  Ctrl+F1..F4 display options  ESC leave") \
+    X(S_AR_HELP_DOCS, "↑↓ página  PgUp/PgDn rolar  ESC sair", "↑↓ page  PgUp/PgDn scroll  ESC leave") \
+    X(S_AR_WIN_BOARD, "SETOR 7 · %s", "SECTOR 7 · %s") \
+    X(S_AR_VIEW_MAP, "mapa", "map") \
+    X(S_AR_VIEW_API, "o que o código vê: look()", "what the code sees: look()") \
+    X(S_AR_VIEW_RES, "bytes nos depósitos", "bytes in deposits") \
+    X(S_AR_WIN_CELL, "CÉLULA", "CELL") \
+    X(S_AR_WIN_CONTROL, "CONTROLE", "CONTROL") \
+    X(S_AR_WIN_COLONY, "COLÔNIA · turno %d/%d · bytes %d/%d · ratos %d", "COLONY · turn %d/%d · bytes %d/%d · rats %d") \
+    X(S_AR_WIN_EVENTS, "ACONTECIMENTOS", "EVENTS") \
+    X(S_AR_MODE_MANUAL, "manual: Espaço resolve um turno", "manual: Space resolves one turn") \
+    X(S_AR_MODE_SEMI, "semiautomático: para quando algo acontece", "semi-automatic: stops when something happens") \
+    X(S_AR_MODE_AUTO, "autônomo: vai até o fim da partida", "autonomous: runs to the end of the match") \
+    X(S_AR_RUNNING, "rodando · %d turno(s)/s", "running · %d turn(s)/s") \
+    X(S_AR_PAUSED, "parado · %d turno(s)/s", "paused · %d turn(s)/s") \
+    X(S_AR_STOPS, "Para em: mordida, inimigo, erro, fim", "Stops on: bite, enemy, error, end") \
+    X(S_AR_SEED, "seed %u · semente fixa, partida reproduzível", "seed %u · fixed, the match replays exactly") \
+    X(S_AR_BUILD_NONE, "não compilado (F5)", "not built (F5)") \
+    X(S_AR_BUILD_OK, "Build %d ok · %d arquivo(s) · %d aviso(s)", "Build %d ok · %d file(s) · %d warning(s)") \
+    X(S_AR_BUILD_FAIL, "build com erro: F2, F6", "build failed: F2, F6") \
+    X(S_AR_BUILD_SHORT, "build %d ok · %d aviso(s)", "build %d ok · %d warning(s)") \
+    X(S_AR_TILE_UNKNOWN, "nunca visto", "never seen") \
+    X(S_AR_TILE_FLOOR, "chão", "floor") \
+    X(S_AR_TILE_WALL, "parede", "wall") \
+    X(S_AR_TILE_CRUMBS, "migalhas: %d byte(s)", "crumbs: %d byte(s)") \
+    X(S_AR_TILE_NEST, "ninho: %d byte(s) guardados", "nest: %d byte(s) stored") \
+    X(S_AR_CELL_POS, "(%d,%d)  look(%d, %d) = %d", "(%d,%d)  look(%d, %d) = %d") \
+    X(S_AR_UNIT_LINE, "%s vida %d/%d carga %d/%d", "%s health %d/%d cargo %d/%d") \
+    X(S_AR_NOBODY, "ninguém aqui", "nobody here") \
+    X(S_AR_HIDDEN, "fora da vista: o código não sabe", "out of sight: the code does not know") \
+    X(S_AR_COL_HEADER, "rato   vida  carga  pos      última ação        passos", \
+                       "rat    hp    cargo  pos      last action        steps") \
+    X(S_AR_FALLEN, "caído", "fallen") \
+    X(S_AR_WHY_DAMAGE, "um rato foi mordido", "a rat was bitten") \
+    X(S_AR_WHY_ENEMY, "um inseto apareceu", "a bug came into view") \
+    X(S_AR_WHY_ERROR, "um programa falhou", "a program failed") \
+    X(S_AR_WHY_END, "a partida terminou", "the match ended") \
+    X(S_AR_PAUSED_BY, "Pausado no turno %d: %s.", "Paused at turn %d: %s.") \
+    X(S_AR_RESTARTED, "Partida reiniciada com a seed %u.", "Match restarted with seed %u.") \
+    X(S_AR_NEW_BUILD, "Build %d vale a partir do turno %d. R reinicia para comparar do zero.", \
+                      "Build %d applies from turn %d. R restarts to compare from scratch.") \
+    X(S_AR_SAVED, "Projeto salvo.", "Project saved.") \
+    X(S_AR_SAVE_FAIL, "Não consegui salvar o projeto.", "Could not save the project.") \
+    X(S_AR_RECOVERED, "O arquivo do projeto estava danificado; abri a cópia de segurança.", \
+                      "The project file was damaged; the backup copy was opened.") \
+    X(S_AR_R07_INTRO, "R-07: Estes ratos obedecem a código, não a gritos. Espaço roda um turno; F2 abre o programa.", \
+                      "R-07: These rats obey code, not shouting. Space runs a turn; F2 opens the program.") \
+    X(S_AR_R07_WON, "R-07: A despensa está cheia. Nunca vi esses ratos tão organizados.", \
+                    "R-07: The pantry is full. I have never seen these rats so organised.") \
+    X(S_AR_R07_LOST, "R-07: Não deu desta vez. O F3 mostra o que cada rato decidiu e por quê.", \
+                     "R-07: Not this time. F3 shows what each rat decided and why.") \
+    X(S_AR_WIN_TREE, "ARENA/", "ARENA/") \
+    X(S_AR_WIN_BUILD, "COMPILAÇÃO", "BUILD") \
+    X(S_AR_NO_FILE, "Nenhum arquivo aberto. Ctrl+T vai à árvore; Enter abre.", "No file open. Ctrl+T goes to the tree; Enter opens.") \
+    X(S_AR_PROMPT_NEW_FILE, "novo arquivo: ", "new file: ") \
+    X(S_AR_PROMPT_NEW_DIR, "nova pasta: ", "new folder: ") \
+    X(S_AR_PROMPT_MOVE, "mover ou renomear para: ", "move or rename to: ") \
+    X(S_AR_PROMPT_FIND, "buscar: ", "find: ") \
+    X(S_AR_CONFIRM_DELETE, "apagar %s? (s/n)", "delete %s? (y/n)") \
+    X(S_AR_TABS_FULL, "Quatro abas abertas: feche uma com Ctrl+W.", "Four tabs open: close one with Ctrl+W.") \
+    X(S_AR_NOT_FOUND, "Não encontrado: %s", "Not found: %s") \
+    X(S_AR_NO_ERROR, "A última build não tem erro para mostrar.", "The last build has no error to show.") \
+    X(S_WT_BAD_PATH, "caminho inválido: use letras, números, . _ - e no máximo 4 pastas, dentro do projeto", \
+                     "invalid path: use letters, digits, . _ - and at most 4 folders, inside the project") \
+    X(S_WT_EXISTS, "já existe", "already exists") \
+    X(S_WT_NOT_FOUND, "não existe", "does not exist") \
+    X(S_WT_NO_PARENT, "a pasta de destino não existe (crie com mkdir)", "the target folder does not exist (create it with mkdir)") \
+    X(S_WT_NOT_DIR, "não é uma pasta", "is not a folder") \
+    X(S_WT_IS_DIR, "é uma pasta", "is a folder") \
+    X(S_WT_NOT_EMPTY, "a pasta não está vazia (use rm -r)", "the folder is not empty (use rm -r)") \
+    X(S_WT_FULL, "o projeto está cheio (64 itens ou 128 KiB)", "the project is full (64 items or 128 KiB)") \
+    X(S_WT_TOO_BIG, "arquivo grande demais (16 KiB)", "file too big (16 KiB)") \
+    X(S_WT_INTO_ITSELF, "uma pasta não cabe dentro dela mesma", "a folder cannot go inside itself") \
+    X(S_AR_WIN_UNITS, "RATOS", "RATS") \
+    X(S_AR_WIN_DETAIL, "RATO %d · ÚLTIMO TURNO", "RAT %d · LAST TURN") \
+    X(S_AR_WIN_MATCH, "PARTIDA · ANTES E DEPOIS", "MATCH · BEFORE AND AFTER") \
+    X(S_AR_WIN_HISTORY, "TURNOS", "TURNS") \
+    X(S_AR_D_CALLED, "Chamadas: %s", "Calls: %s") \
+    X(S_AR_D_STEPS, "Passos: %d de %d", "Steps: %d of %d") \
+    X(S_AR_D_IGNORED, "Ações ignoradas: %d (a primeira na linha %d): um rato faz uma ação por turno", \
+                      "Ignored actions: %d (the first at line %d): a rat does one action per turn") \
+    X(S_AR_D_INTENT, "Intenção: %s (linha %d)", "Intent: %s (line %d)") \
+    X(S_AR_D_NO_INTENT, "Intenção: nenhuma: o rato ficou parado", "Intent: none: the rat stood still") \
+    X(S_AR_D_OUTPUT, "printf:", "printf:") \
+    X(S_AR_D_MEMORY, "Memória (recall 0-7):", "Memory (recall 0-7):") \
+    X(S_AR_D_TOTALS, "Pegou %d · entregou %d · recusas %d · bloqueios %d · dano %d", \
+                     "Took %d · delivered %d · refused %d · blocked %d · damage %d") \
+    X(S_AR_D_TABLE, "            build  turno  bytes   passos  recusas", \
+                    "            build   turn  bytes    steps  refused") \
+    X(S_AR_D_THIS, "esta", "this") \
+    X(S_AR_D_BEFORE, "anterior", "previous") \
+    X(S_AR_D_NO_BEFORE, "Sem partida anterior. Mude o código, F5 e R para comparar.", \
+                        "No previous match. Change the code, F5 and R to compare.") \
+    X(S_AR_D_HIST_HEAD, "turno bytes eventos passos sinais", "turn  bytes events  steps  signals") \
+    X(S_AR_D_LEGEND, "m mordida i inseto r recusa X erro d esgotou b entrega F fim", \
+                     "m bite i bug r refused X error d dry b delivery F end") \
+    X(S_AR_WIN_DOCS, "DOCUMENTAÇÃO", "DOCUMENTATION") \
+    X(S_AR_ERR, "erro", "error") \
+    X(S_AR_ERR_AT, "erro l.%d", "error l.%d") \
+    X(S_AR_DIAG_ROW, "r%d  %-7s %4d passos", "r%d  %-7s %4d steps")
 
 typedef enum {
 #define RATOS_STRING_ID(id, pt, en) id,

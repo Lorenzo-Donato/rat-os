@@ -63,6 +63,10 @@ int grid_print(Grid *grid, int x, int y, const char *utf8, Style style);
 /* Like grid_print, but writes at most max_cols codepoints. */
 int grid_print_n(Grid *grid, int x, int y, const char *utf8, int max_cols, Style style);
 
+/* Word-wraps text into width columns from (x, y), using at most
+ * max_lines rows; '\n' starts a new line. Returns the rows used. */
+int grid_print_wrapped(Grid *grid, int x, int y, int width, int max_lines, const char *text, Style style);
+
 void grid_fill(Grid *grid, int x, int y, int w, int h, uint32_t cp, Style style);
 void grid_hline(Grid *grid, int x, int y, int w, uint32_t cp, Style style);
 void grid_box(Grid *grid, int x, int y, int w, int h, BoxStyle box, Style style);

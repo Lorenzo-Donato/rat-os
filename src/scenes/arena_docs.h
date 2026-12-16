@@ -1,0 +1,12 @@
+#ifndef RATOS_ARENA_DOCS_H
+#define RATOS_ARENA_DOCS_H
+
+/* The Arena's documentation (F4): the API, the rules and the concepts
+ * the sector asks for, in Portuguese and English. Pages explain the
+ * problem and the tools; they never hand over a finished strategy. */
+
+int arena_doc_count(void);
+const char *arena_doc_title(int page);
+const char *arena_doc_body(int page);
+
+#endif

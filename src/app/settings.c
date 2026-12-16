@@ -26,8 +26,10 @@ static void usage(const char *exe)
             "  --high-contrast       high-contrast palette\n"
             "  --no-audio            no sound\n"
             "  --no-save             do not read or write saved preferences\n"
-            "  --scene boot|desk|studio  first scene (default boot)\n"
+            "  --scene boot|desk|studio|arena  first scene (default boot)\n"
             "  --boot-time SECONDS   start the boot sequence this far in\n"
+            "  --workspace ops|code|diag|docs  the Arena opens on this workspace\n"
+            "  --turns N             the Arena plays N turns when it opens\n"
             "  --frames N            quit after N frames (fixed 60 fps clock)\n"
             "  --screenshot FILE     save the last frame as PNG (with --frames)\n",
             exe);
@@ -54,10 +56,18 @@ bool settings_parse_args(int argc, char **argv, Settings *settings, SmokeOptions
         } else if (strcmp(arg, "--scene") == 0 && next != NULL) {
             smoke->start_scene = strcmp(next, "desk") == 0     ? SCENE_DESK
                                : strcmp(next, "studio") == 0 ? SCENE_STUDIO
+                               : strcmp(next, "arena") == 0  ? SCENE_ARENA
                                                              : SCENE_BOOT;
             i++;
         } else if (strcmp(arg, "--boot-time") == 0 && next != NULL) {
             smoke->boot_time = atof(next);
+            i++;
+        } else if (strcmp(arg, "--workspace") == 0 && next != NULL) {
+            smoke->arena_workspace = strcmp(next, "code") == 0 ? 1 : strcmp(next, "diag") == 0 ? 2
+                                   : strcmp(next, "docs") == 0 ? 3 : 0;
+            i++;
+        } else if (strcmp(arg, "--turns") == 0 && next != NULL) {
+            smoke->arena_turns = atoi(next);
             i++;
         } else if (strcmp(arg, "--frames") == 0 && next != NULL) {
             smoke->frames = atoi(next);
