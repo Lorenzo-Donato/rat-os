@@ -1,0 +1,234 @@
+#include <stdio.h>
+#include <string.h>
+
+#include "scenes/studio/views.h"
+
+enum { X = PANEL_X + 2, W = PANEL_W - 4, BOTTOM = STUDIO_Y + STUDIO_H - 2, BARS_H = 6, VALUES_X = X + 14 };
+
+static Style ink(PaletteIndex color)
+{
+    return style_of(color, PAL_BG, ATTR_NONE);
+}
+
+/* --- steps -------------------------------------------------------------------- */
+
+int memory_steps(const MissionReport *report)
+{
+    if (report == NULL || report->vm.trace_count == 0) {
+        return 0;
+    }
+    /* a program that ended well leaves nothing to see after its last step */
+    bool left = report->vm.last.depth > 0 || report->vm.last.object_count > 0;
+    return report->vm.trace_count + (left ? 1 : 0);
+}
+
+const VmSnapshot *memory_snapshot(const MissionReport *report, int step)
+{
+    if (step < 0 || step >= memory_steps(report)) {
+        return NULL;
+    }
+    return step < report->vm.trace_count ? &report->vm.trace[step] : &report->vm.last;
+}
+
+void memory_line(const MissionReport *report, int step, char *out, size_t size)
+{
+    const VmSnapshot *snap = memory_snapshot(report, step);
+    if (snap == NULL) {
+        snprintf(out, size, "%s", tr(S_MEM_EMPTY));
+    } else if (step == report->vm.trace_count) {
+        snprintf(out, size, tr(S_MV_END), snap->line);
+    } else {
+        snprintf(out, size, tr(S_MV_STEP), step + 1, report->vm.trace_count, snap->line);
+    }
+}
+
+/* --- objects ------------------------------------------------------------------ */
+
+static const VmObject *object_at(const VmSnapshot *s, int32_t addr)
+{
+    for (int i = 0; i < s->object_count; i++) {
+        const VmObject *o = &s->objects[i];
+        if (addr >= o->addr && addr <= o->addr + o->cells * 4) { /* one past the end counts */
+            return o;
+        }
+    }
+    return NULL;
+}
+
+/* "v[2]", "x", "0x8000[1]": what an address points to. */
+static void target_text(const VmSnapshot *s, int32_t addr, char *out, size_t size)
+{
+    const VmObject *o = object_at(s, addr);
+    if (addr == 0) {
+        snprintf(out, size, "NULL");
+        return;
+    }
+    if (o == NULL) {
+        snprintf(out, size, "0x%X %s", (unsigned)addr, tr(S_MV_LOST));
+        return;
+    }
+    char name[VM_LABEL_BYTES + 4];
+    if (o->name[0] != 0) {
+        snprintf(name, sizeof name, "%s", o->name);
+    } else {
+        snprintf(name, sizeof name, "0x%X", (unsigned)o->addr);
+    }
+    int index = (addr - o->addr) / 4;
+    const char *freed = o->freed ? tr(S_MV_FREED) : "";
+    if (o->cells == 1 && index == 0) {
+        snprintf(out, size, "%s %s", name, freed);
+    } else {
+        snprintf(out, size, "%s[%d] %s", name, index, freed);
+    }
+}
+
+/* True if a cell has another value than in the step before. */
+static bool changed(const VmSnapshot *now, const VmSnapshot *before, const VmObject *o, int cell)
+{
+    if (before == NULL) {
+        return false;
+    }
+    for (int i = 0; i < before->object_count; i++) {
+        const VmObject *old = &before->objects[i];
+        if (old->addr == o->addr && cell < old->shown) {
+            return before->cells[old->first + cell] != now->cells[o->first + cell] ||
+                   before->written[old->first + cell] != now->written[o->first + cell];
+        }
+    }
+    return true; /* it did not exist */
+}
+
+static void draw_object(Grid *g, int y, const VmSnapshot *s, const VmSnapshot *before, const VmObject *o)
+{
+    char text[80];
+    snprintf(text, sizeof text, "%04X %s", (unsigned)o->addr, o->heap ? "" : o->name);
+    grid_print_n(g, X, y, text, 13, ink(o->freed ? PAL_DIM : PAL_PHOSPHOR));
+    int x = VALUES_X;
+    int end = X + W;
+    for (int i = 0; i < o->shown && x < end; i++) {
+        int32_t v = s->cells[o->first + i];
+        if (!s->written[o->first + i]) {
+            snprintf(text, sizeof text, "? ");
+        } else if (o->pointers) {
+            char target[60];
+            target_text(s, v, target, sizeof target);
+            snprintf(text, sizeof text, "\xe2\x86\x92 %s ", target);
+        } else {
+            snprintf(text, sizeof text, "%d ", (int)v);
+        }
+        PaletteIndex color = o->freed ? PAL_DIM : changed(s, before, o, i) ? PAL_AMBER : PAL_SIGNAL;
+        x += grid_print_n(g, x, y, text, end - x, ink(color));
+    }
+    if (o->freed) {
+        grid_print_n(g, x, y, tr(S_MV_FREED), end - x, ink(PAL_FAULT));
+    } else if (o->shown < o->cells && x < end) {
+        grid_print_n(g, x, y, "...", end - x, ink(PAL_DIM));
+    }
+}
+
+/* --- algorithm vision --------------------------------------------------------- */
+
+/* The array worth drawing as bars: the longest one with numbers. */
+static const VmObject *longest_array(const VmSnapshot *s)
+{
+    const VmObject *best = NULL;
+    for (int i = 0; i < s->object_count; i++) {
+        const VmObject *o = &s->objects[i];
+        bool fits = o->shown >= 3 && !o->pointers && !o->freed;
+        if (fits && (best == NULL || o->shown > best->shown)) {
+            best = o;
+        }
+    }
+    return best;
+}
+
+/* One bar per element, so a sort can be seen happening. */
+static void draw_bars(Grid *g, int y, const VmSnapshot *s, const VmSnapshot *before, const VmObject *o)
+{
+    const int32_t *v = &s->cells[o->first];
+    const bool *written = &s->written[o->first];
+    int64_t min = 0;
+    int64_t max = 1;
+    bool any = false;
+    for (int i = 0; i < o->shown; i++) {
+        if (written[i]) {
+            min = !any || v[i] < min ? v[i] : min;
+            max = !any || v[i] > max ? v[i] : max;
+            any = true;
+        }
+    }
+    if (!any) {
+        return;
+    }
+    int width = o->shown * 2 <= W ? 2 : 1;
+    for (int i = 0; i < o->shown && i * width < W; i++) {
+        if (!written[i]) {
+            continue;
+        }
+        int height = max == min ? 1 : 1 + (int)(((int64_t)v[i] - min) * (BARS_H - 1) / (max - min));
+        Style st = ink(changed(s, before, o, i) ? PAL_AMBER : PAL_PHOSPHOR);
+        for (int h = 0; h < height; h++) {
+            grid_put(g, X + i * width, y + BARS_H - 1 - h, 0x2588, st);
+        }
+    }
+}
+
+/* --- view --------------------------------------------------------------------- */
+
+static void frames_text(const VmSnapshot *s, char *out, size_t size)
+{
+    size_t used = (size_t)snprintf(out, size, "%s", tr(S_MV_STACK));
+    int named = s->depth < VM_TRACE_FRAMES ? s->depth : VM_TRACE_FRAMES;
+    for (int i = named - 1; i >= 0 && used < size; i--) {
+        used += (size_t)snprintf(out + used, size - used, " %s%s", s->frames[i], i > 0 ? " >" : "");
+    }
+    if (s->depth > named && used < size) {
+        snprintf(out + used, size - used, " (%d)", s->depth);
+    }
+}
+
+static int draw_objects(Grid *g, int y, int last, const VmSnapshot *s, const VmSnapshot *before)
+{
+    bool in_heap = false;
+    for (int i = 0; i < s->object_count && y <= last; i++) {
+        const VmObject *o = &s->objects[i];
+        if (o->heap && !in_heap) {
+            in_heap = true;
+            grid_print(g, X, y++, tr(S_MV_HEAP), ink(PAL_DIM));
+            if (y > last) {
+                break;
+            }
+        }
+        draw_object(g, y++, s, before, o);
+    }
+    return y;
+}
+
+void memory_view_draw(Grid *g, const PanelData *d)
+{
+    grid_window(g, PANEL_X, STUDIO_Y, PANEL_W, STUDIO_H, tr(S_WIN_MEMVIEW), BOX_SINGLE, ink(PAL_PHOSPHOR));
+    const VmSnapshot *s = memory_snapshot(d->report, d->step);
+    int y = STUDIO_Y + 1;
+    if (s == NULL) {
+        grid_print_wrapped(g, X, y, W, 8, tr(S_MV_EMPTY), ink(PAL_DIM));
+        return;
+    }
+    char line[320];
+    char inputs[240];
+    memory_line(d->report, d->step, line, sizeof line);
+    grid_print_n(g, X, y++, line, W, ink(PAL_SIGNAL));
+    mission_input_text(mission_at(d->mission), &d->report->input, inputs, sizeof inputs);
+    if (inputs[0] != 0) {
+        snprintf(line, sizeof line, tr(S_MV_INPUTS), inputs);
+        y += grid_print_wrapped(g, X, y, W, 2, line, ink(PAL_DIM));
+    }
+    frames_text(s, line, sizeof line);
+    y += grid_print_wrapped(g, X, y, W, 2, line, ink(PAL_PHOSPHOR)) + 1;
+
+    const VmSnapshot *before = memory_snapshot(d->report, d->step - 1);
+    const VmObject *bars = longest_array(s);
+    draw_objects(g, y, bars != NULL ? BOTTOM - BARS_H - 1 : BOTTOM, s, before);
+    if (bars != NULL) {
+        draw_bars(g, BOTTOM - BARS_H + 1, s, before, bars);
+    }
+}

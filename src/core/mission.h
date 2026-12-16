@@ -1,38 +1,78 @@
 #ifndef RATOS_MISSION_H
 #define RATOS_MISSION_H
 
+#include "core/i18n.h"
 #include "vm/vm.h"
 
-/* A mission asks for an exact output, and checks how it was reached:
- * the code must use a concept (must_use) and must not type the answer
- * into a string (forbidden). Output alone is not enough. */
+/* A mission runs the player's code on many inputs and compares what it
+ * prints with what the reference computes. Any correct strategy passes;
+ * a wrong one gets the first input where it fails, as a counterexample.
+ * The inputs reach the program through ler(), one value per call. */
+
+typedef enum {
+    CONCEPT_VARIABLES,
+    CONCEPT_CONDITIONS,
+    CONCEPT_LOOPS,
+    CONCEPT_FUNCTIONS,
+    CONCEPT_ARRAYS,
+    CONCEPT_POINTERS,
+    CONCEPT_HEAP,
+    CONCEPT_COUNT
+} Concept;
+
+#define MISSION_INPUTS 24
+#define MISSION_CASES 24
 
 typedef struct {
-    const char *id;
-    const char *title;
-    const char *brief;
-    const char *starter;     /* the code the player begins with */
-    const char *expected;    /* exact output of a correct program */
-    const char *must_use;    /* a fragment the source must contain */
-    const char *forbidden;   /* a fragment the source must not contain */
+    int32_t v[MISSION_INPUTS];
+    int count;
+} MissionInput;
+
+typedef struct {
+    const char *id;        /* names the save file; never changes */
+    int act;
+    Concept concept;
+    const char *title[LANG_COUNT];
+    const char *brief[LANG_COUNT];
+    const char *hint[LANG_COUNT];  /* shown after a few failures */
+    const char *starter;   /* the code the player begins with */
+    const char *function;  /* the function asked for, or NULL for a program */
+    const VmFile *files;   /* compiled with the player's file */
+    int file_count;
+    /* Fills case i, small and telling first. NULL: one case, no inputs. */
+    void (*make)(int i, uint32_t *rng, MissionInput *in);
+    void (*expect)(const MissionInput *in, char *out, size_t size);
+    const char *must_use;  /* only when the concept itself is the goal */
+    const char *forbidden; /* the answer typed into a string */
+    int par;               /* RatVM steps of a good program, per case */
 } Mission;
 
 typedef enum {
     MISSION_PASSED,
-    MISSION_VM_ERROR,
+    MISSION_VM_ERROR,       /* did not compile, or stopped while running */
     MISSION_MISSING_CONCEPT,
     MISSION_HARDCODED,
     MISSION_WRONG_OUTPUT,
+    MISSION_LEAKED,
 } MissionStatus;
 
 typedef struct {
     MissionStatus status;
-    VmResult vm;
-    char feedback[400];   /* what the operator reads, in Portuguese */
+    VmResult vm;            /* the failing run, or the first one */
+    MissionInput input;     /* what that run read */
+    int cases;              /* inputs tried */
+    int steps;              /* average per case, when passed */
+    char feedback[640];     /* in the player's language */
 } MissionReport;
 
-extern const Mission mission_acordar;
-
 void mission_check(const Mission *m, const char *source, MissionReport *rep);
+
+/* "limita(3, 5, 9)" or "3, 5, 9"; "" without inputs. */
+void mission_input_text(const Mission *m, const MissionInput *in, char *out, size_t size);
+
+/* The campaign, in order. */
+int mission_count(void);
+const Mission *mission_at(int i);
+int mission_find(const char *id);     /* index or -1 */
 
 #endif

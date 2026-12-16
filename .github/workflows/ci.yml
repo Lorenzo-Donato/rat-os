@@ -28,6 +28,8 @@ jobs:
           xvfb-run -a -s "-screen 0 1920x1080x24" ./build/ratos --no-audio --no-save --scene desk --frames 300 --screenshot shots/desk-crt.png
           xvfb-run -a -s "-screen 0 1920x1080x24" ./build/ratos --no-audio --no-save --scene desk --frames 300 --no-crt --lang en --screenshot shots/desk-plain-en.png
           xvfb-run -a -s "-screen 0 1920x1080x24" ./build/ratos --no-audio --no-save --scene studio --frames 300 --screenshot shots/studio.png
+          xvfb-run -a -s "-screen 0 1920x1080x24" ./build/ratos --no-audio --no-save --no-crt --scene studio --mission ordenar --step 38 --view memory --frames 5 --screenshot shots/studio-memory.png
+          xvfb-run -a -s "-screen 0 1920x1080x24" ./build/ratos --no-audio --no-save --no-crt --scene studio --view campaign --frames 5 --lang en --screenshot shots/studio-campaign-en.png
           xvfb-run -a -s "-screen 0 1920x1080x24" ./build/ratos --no-audio --no-save --scene arena --turns 40 --frames 30 --screenshot shots/arena-ops.png
           xvfb-run -a -s "-screen 0 1920x1080x24" ./build/ratos --no-audio --no-save --no-crt --scene arena --workspace code --frames 5 --screenshot shots/arena-code.png
           xvfb-run -a -s "-screen 0 1920x1080x24" ./build/ratos --no-audio --no-save --no-crt --scene arena --workspace diag --turns 40 --frames 5 --lang en --screenshot shots/arena-diag-en.png

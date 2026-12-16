@@ -32,6 +32,9 @@ typedef enum {
     WT_INTO_ITSELF,  /* moving a folder inside itself */
 } WtError;
 
+/* The error in the player's language; "" for WT_OK. */
+const char *wt_error_text(WtError e);
+
 typedef struct {
     char path[WT_PATH_BYTES]; /* "src/main.c"; the root itself is "" */
     bool is_dir;

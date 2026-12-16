@@ -1,0 +1,204 @@
+#include "scenes/arena/diag.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "app/keys.h"
+#include "core/i18n.h"
+#include "scenes/arena/ui.h"
+
+enum { LIST_W = 30, LIST_H = 10, DETAIL_H = 17, MATCH_Y = 18, MATCH_W = 58, MATCH_H = SCREEN_ROWS - 2 - MATCH_Y };
+
+static int chosen;  /* index in arena.units */
+
+/* --- input ------------------------------------------------------------------ */
+
+/* The next colony unit in a direction, or the same one at the end. */
+static int neighbor_rat(const Arena *a, int from, int step)
+{
+    for (int i = from + step; i >= 0 && i < a->unit_count; i += step) {
+        if (a->units[i].side == SIDE_COLONY) {
+            return i;
+        }
+    }
+    return from;
+}
+
+void diag_input(ArenaSession *s, App *app)
+{
+    (void)app;
+    const Arena *a = &s->match.arena;
+    if (chosen >= a->unit_count || a->units[chosen].side != SIDE_COLONY) {
+        chosen = neighbor_rat(a, -1, 1);
+    }
+    if (key_hit(KEY_UP)) chosen = neighbor_rat(a, chosen, -1);
+    if (key_hit(KEY_DOWN)) chosen = neighbor_rat(a, chosen, 1);
+    key_discard_text();
+}
+
+/* --- drawing ---------------------------------------------------------------- */
+
+static void draw_rats(const Match *m, Grid *g)
+{
+    const Style *st = arena_styles();
+    grid_window(g, 0, 1, LIST_W, LIST_H, tr(S_AR_WIN_UNITS), BOX_SINGLE, st[ST_FRAME]);
+    int y = 2;
+    for (int i = 0; i < m->arena.unit_count && y < LIST_H; i++) {
+        const Unit *u = &m->arena.units[i];
+        const BotReport *r = &m->reports[i];
+        if (u->side != SIDE_COLONY) {
+            continue;
+        }
+        char state[32];
+        char line[64];
+        snprintf(state, sizeof state, "%s", !u->alive ? tr(S_AR_FALLEN) : r->failed ? tr(S_AR_ERR) : "ok");
+        snprintf(line, sizeof line, tr(S_AR_DIAG_ROW), u->id, state, r->steps);
+        grid_print_n(g, 2, y++, line, LIST_W - 4, i == chosen ? st[ST_SEL] : r->failed ? st[ST_FAULT] : st[ST_TEXT]);
+    }
+}
+
+/* Writes lines down the detail window. */
+typedef struct {
+    Grid *g;
+    int y;
+} DetailPen;
+
+enum { DETAIL_X = LIST_W + 2, DETAIL_TEXT_W = SCREEN_COLS - LIST_W - 4 };
+
+static void put(DetailPen *pen, const char *line, Style st)
+{
+    grid_print_n(pen->g, DETAIL_X, pen->y++, line, DETAIL_TEXT_W, st);
+}
+
+static void put_wrapped(DetailPen *pen, const char *line, Style st)
+{
+    pen->y += grid_print_wrapped(pen->g, DETAIL_X, pen->y, DETAIL_TEXT_W, 2, line, st);
+}
+
+/* What the program did: calls, steps, the action, what went wrong. */
+static void draw_decision(const BotReport *r, DetailPen *pen)
+{
+    const Style *st = arena_styles();
+    char line[400];
+    snprintf(line, sizeof line, tr(S_AR_D_CALLED), r->called[0] != 0 ? r->called : "-");
+    put(pen, line, st[ST_TEXT]);
+    snprintf(line, sizeof line, tr(S_AR_D_STEPS), r->steps, BOT_STEP_BUDGET);
+    put(pen, line, r->steps > BOT_STEP_BUDGET / 2 ? st[ST_WARM] : st[ST_TEXT]);
+    if (r->intent.kind != ACT_NONE) {
+        char act[48];
+        arena_intent_text(&r->intent, act, sizeof act);
+        snprintf(line, sizeof line, tr(S_AR_D_INTENT), act, r->intent.line);
+    } else {
+        snprintf(line, sizeof line, "%s", tr(S_AR_D_NO_INTENT));
+    }
+    put(pen, line, st[ST_TEXT]);
+    if (r->ignored > 0) {
+        snprintf(line, sizeof line, tr(S_AR_D_IGNORED), r->ignored, r->ignored_line);
+        put_wrapped(pen, line, st[ST_WARM]);
+    }
+    if (r->failed) {
+        vm_format_diag(&r->error, "bot.c", line, sizeof line);
+        put_wrapped(pen, line, st[ST_FAULT]);
+    }
+}
+
+/* What the rat carries between turns: totals and memory. */
+static void draw_unit_state(const Unit *u, DetailPen *pen)
+{
+    const Style *st = arena_styles();
+    char line[200];
+    snprintf(line, sizeof line, tr(S_AR_D_TOTALS), u->gathered, u->delivered, u->invalid, u->blocked, u->damage_taken);
+    put(pen, line, st[ST_DIM]);
+    put(pen, tr(S_AR_D_MEMORY), st[ST_DIM]);
+    line[0] = 0;
+    for (int k = 0; k < ARENA_MEMORY; k++) {
+        char item[24];
+        snprintf(item, sizeof item, "[%d]=%d  ", k, u->memory[k]);
+        strncat(line, item, sizeof line - strlen(line) - 1);
+    }
+    put(pen, line, st[ST_TEXT]);
+}
+
+static void draw_detail(const Match *m, Grid *g)
+{
+    const Style *st = arena_styles();
+    const Unit *u = chosen < m->arena.unit_count ? &m->arena.units[chosen] : NULL;
+    char title[48];
+    snprintf(title, sizeof title, tr(S_AR_WIN_DETAIL), u != NULL ? u->id : 0);
+    grid_window(g, LIST_W, 1, SCREEN_COLS - LIST_W, DETAIL_H, title, BOX_SINGLE, st[ST_FRAME]);
+    if (u == NULL) {
+        return;
+    }
+    const BotReport *r = &m->reports[chosen];
+    DetailPen pen = {g, 2};
+    draw_decision(r, &pen);
+    draw_unit_state(u, &pen);
+    put(&pen, tr(S_AR_D_OUTPUT), st[ST_DIM]);
+    grid_print_wrapped(g, DETAIL_X, pen.y, DETAIL_TEXT_W, DETAIL_H - pen.y, r->output[0] != 0 ? r->output : "-", st[ST_TEXT]);
+}
+
+static void draw_match_row(Grid *g, int y, const char *label, const MatchSummary *m, Style st)
+{
+    char line[200];
+    snprintf(line, sizeof line, "%-10s %6d %6d %6d %8d %8d", label, m->build, m->turn, m->stored, m->steps, m->refused);
+    grid_print_n(g, 2, y, line, MATCH_W - 4, st);
+}
+
+/* This match against the one before, side by side in columns. */
+static void draw_comparison(const ArenaSession *s, Grid *g)
+{
+    const Style *st = arena_styles();
+    MatchSummary now = match_summary(&s->match, s->build_number);
+    grid_window(g, 0, MATCH_Y, MATCH_W, MATCH_H, tr(S_AR_WIN_MATCH), BOX_SINGLE, st[ST_FRAME]);
+    grid_print_n(g, 2, MATCH_Y + 1, tr(S_AR_D_TABLE), MATCH_W - 4, st[ST_DIM]);
+    draw_match_row(g, MATCH_Y + 2, tr(S_AR_D_THIS), &now, st[ST_TEXT]);
+    if (s->match.previous.valid) {
+        draw_match_row(g, MATCH_Y + 3, tr(S_AR_D_BEFORE), &s->match.previous, st[ST_DIM]);
+    } else {
+        grid_print_wrapped(g, 2, MATCH_Y + 3, MATCH_W - 4, 3, tr(S_AR_D_NO_BEFORE), st[ST_DIM]);
+    }
+}
+
+/* One letter per STOP_* flag, in bit order; the legend explains them. */
+static void trigger_marks(unsigned triggers, char out[8])
+{
+    static const char marks[] = "mirXdbF";
+    int n = 0;
+    for (int b = 0; marks[b] != 0; b++) {
+        if (triggers & (1u << b)) {
+            out[n++] = marks[b];
+        }
+    }
+    out[n] = 0;
+}
+
+static void draw_turns(const Match *m, Grid *g)
+{
+    const Style *st = arena_styles();
+    const int x = MATCH_W + 2;
+    const int w = SCREEN_COLS - MATCH_W - 4;
+    grid_window(g, MATCH_W, MATCH_Y, SCREEN_COLS - MATCH_W, MATCH_H, tr(S_AR_WIN_HISTORY), BOX_SINGLE, st[ST_FRAME]);
+    grid_print_n(g, x, MATCH_Y + 1, tr(S_AR_D_HIST_HEAD), w, st[ST_DIM]);
+    grid_print_n(g, x, MATCH_Y + MATCH_H - 2, tr(S_AR_D_LEGEND), w, st[ST_DIM]);
+    int rows = MATCH_H - 4;
+    int kept = match_turns_kept(m);
+    int first = kept > rows ? kept - rows : 0;
+    for (int k = first; k < kept; k++) {
+        const TurnSummary *t = match_turn(m, k);
+        char flags[8];
+        char line[80];
+        trigger_marks(t->triggers, flags);
+        snprintf(line, sizeof line, "%5d %5d %7d %6d %s", t->turn, t->stored, t->events, t->steps, flags);
+        bool hurt = (t->triggers & (STOP_ERROR | STOP_DAMAGE)) != 0;
+        grid_print_n(g, x, MATCH_Y + 2 + k - first, line, w, hurt ? st[ST_WARM] : st[ST_TEXT]);
+    }
+}
+
+void diag_draw(ArenaSession *s, Grid *g)
+{
+    draw_rats(&s->match, g);
+    draw_detail(&s->match, g);
+    arena_draw_build(s, g, 0, 1 + LIST_H, LIST_W, DETAIL_H - LIST_H);
+    draw_comparison(s, g);
+    draw_turns(&s->match, g);
+}

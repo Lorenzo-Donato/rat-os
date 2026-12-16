@@ -30,12 +30,16 @@ static void usage(const char *exe)
             "  --boot-time SECONDS   start the boot sequence this far in\n"
             "  --workspace ops|code|diag|docs  the Arena opens on this workspace\n"
             "  --turns N             the Arena plays N turns when it opens\n"
+            "  --mission ID          RatStudio opens this mission\n"
+            "  --view mission|memory|campaign  what RatStudio shows beside the code\n"
+            "  --step N              RatStudio runs the mission and shows step N\n"
             "  --frames N            quit after N frames (fixed 60 fps clock)\n"
-            "  --screenshot FILE     save the last frame as PNG (with --frames)\n",
+            "  --screenshot FILE     save the last frame as PNG (with --frames)\n"
+            "  --dump-grid FILE      write the last frame's cells as text, window hidden (with --frames)\n",
             exe);
 }
 
-bool settings_parse_args(int argc, char **argv, Settings *settings, SmokeOptions *smoke)
+bool settings_parse_args(int argc, char **argv, Settings *settings, StartOptions *start)
 {
     for (int i = 1; i < argc; i++) {
         const char *arg = argv[i];
@@ -50,30 +54,42 @@ bool settings_parse_args(int argc, char **argv, Settings *settings, SmokeOptions
         } else if (strcmp(arg, "--high-contrast") == 0) {
             settings->high_contrast = true;
         } else if (strcmp(arg, "--no-save") == 0) {
-            smoke->no_save = true;
+            start->no_save = true;
         } else if (strcmp(arg, "--no-audio") == 0) {
             settings->audio = false;
         } else if (strcmp(arg, "--scene") == 0 && next != NULL) {
-            smoke->start_scene = strcmp(next, "desk") == 0     ? SCENE_DESK
+            start->scene = strcmp(next, "desk") == 0     ? SCENE_DESK
                                : strcmp(next, "studio") == 0 ? SCENE_STUDIO
                                : strcmp(next, "arena") == 0  ? SCENE_ARENA
                                                              : SCENE_BOOT;
             i++;
         } else if (strcmp(arg, "--boot-time") == 0 && next != NULL) {
-            smoke->boot_time = atof(next);
+            start->boot_time = atof(next);
             i++;
         } else if (strcmp(arg, "--workspace") == 0 && next != NULL) {
-            smoke->arena_workspace = strcmp(next, "code") == 0 ? 1 : strcmp(next, "diag") == 0 ? 2
+            start->arena_workspace = strcmp(next, "code") == 0 ? 1 : strcmp(next, "diag") == 0 ? 2
                                    : strcmp(next, "docs") == 0 ? 3 : 0;
             i++;
         } else if (strcmp(arg, "--turns") == 0 && next != NULL) {
-            smoke->arena_turns = atoi(next);
+            start->arena_turns = atoi(next);
+            i++;
+        } else if (strcmp(arg, "--mission") == 0 && next != NULL) {
+            start->mission = next;
+            i++;
+        } else if (strcmp(arg, "--view") == 0 && next != NULL) {
+            start->studio_view = strcmp(next, "memory") == 0 ? 1 : strcmp(next, "campaign") == 0 ? 2 : 0;
+            i++;
+        } else if (strcmp(arg, "--step") == 0 && next != NULL) {
+            start->studio_step = atoi(next);
             i++;
         } else if (strcmp(arg, "--frames") == 0 && next != NULL) {
-            smoke->frames = atoi(next);
+            start->frames = atoi(next);
             i++;
         } else if (strcmp(arg, "--screenshot") == 0 && next != NULL) {
-            smoke->screenshot = next;
+            start->screenshot = next;
+            i++;
+        } else if (strcmp(arg, "--dump-grid") == 0 && next != NULL) {
+            start->dump_grid = next;
             i++;
         } else {
             usage(argv[0]);

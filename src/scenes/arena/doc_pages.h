@@ -1,5 +1,5 @@
-#ifndef RATOS_ARENA_DOCS_H
-#define RATOS_ARENA_DOCS_H
+#ifndef RATOS_ARENA_DOC_PAGES_H
+#define RATOS_ARENA_DOC_PAGES_H
 
 /* The Arena's documentation (F4): the API, the rules and the concepts
  * the sector asks for, in Portuguese and English. Pages explain the

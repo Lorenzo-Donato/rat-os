@@ -47,6 +47,11 @@ static inline Style style_of(PaletteIndex fg, PaletteIndex bg, uint8_t attr)
 }
 
 bool grid_init(Grid *grid, int cols, int rows);
+
+/* Writes the characters and then every cell's style to a text file, so
+ * two builds can be compared without a window. */
+bool grid_dump(const Grid *grid, const char *path);
+
 void grid_free(Grid *grid);
 
 /* Cell at (x, y), or NULL outside the grid. */

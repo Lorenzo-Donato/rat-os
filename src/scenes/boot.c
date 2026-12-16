@@ -65,10 +65,11 @@ static bool crossed(double before, double now, double at)
     return before < at && now >= at;
 }
 
-void boot_enter(App *app, double start_at)
+void boot_enter(App *app)
 {
-    clock_s = start_at;
-    if (start_at <= 0.0) {
+    clock_s = app->start.boot_time;
+    app->start.boot_time = 0.0;
+    if (clock_s <= 0.0) {
         beeper_play(&app->beeper, BEEP_BOOT);
     }
 }

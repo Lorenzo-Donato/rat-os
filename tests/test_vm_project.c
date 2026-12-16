@@ -6,14 +6,14 @@
 
 static bool runs_to(const char *src, const char *expected)
 {
-    VmResult r;
+    static VmResult r;
     vm_run(src, &r);
     return r.ok && strcmp(r.output, expected) == 0;
 }
 
 static bool fails_with(const char *src, const char *msg_part)
 {
-    VmResult r;
+    static VmResult r;
     vm_run(src, &r);
     return !r.ok && strstr(r.diag.msg, msg_part) != NULL;
 }
@@ -82,7 +82,7 @@ void test_vm_project(void)
         {"src/main.c", "#include \"math.h\"\n#include \"math.h\"\nint main(void) {\n  printf(\"%d\", quadrado(7));\n  return 0;\n}\n"},
         {"src/math.c", "int quadrado(int x) {\n  return x * x;\n}\n"},
     };
-    VmResult r;
+    static VmResult r;
     int prog = vm_compile(files, 3, NULL, &r);
     CHECK(prog != 0 && r.ok);
     CHECK(vm_has_function(prog, "quadrado") && !vm_has_function(prog, "cubo"));

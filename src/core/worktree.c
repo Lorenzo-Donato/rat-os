@@ -4,6 +4,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "core/i18n.h"
+
 #define WT_MAGIC "RATWT 1\n"
 
 void wt_init(Worktree *wt)
@@ -517,4 +519,21 @@ bool wt_load_or_backup(Worktree *wt, const char *path)
     char bak[600];
     snprintf(bak, sizeof bak, "%s.bak", path);
     return wt_load(wt, bak);
+}
+
+const char *wt_error_text(WtError e)
+{
+    switch (e) {
+    case WT_BAD_PATH: return tr(S_WT_BAD_PATH);
+    case WT_EXISTS: return tr(S_WT_EXISTS);
+    case WT_NOT_FOUND: return tr(S_WT_NOT_FOUND);
+    case WT_NO_PARENT: return tr(S_WT_NO_PARENT);
+    case WT_NOT_DIR: return tr(S_WT_NOT_DIR);
+    case WT_IS_DIR: return tr(S_WT_IS_DIR);
+    case WT_NOT_EMPTY: return tr(S_WT_NOT_EMPTY);
+    case WT_FULL: return tr(S_WT_FULL);
+    case WT_TOO_BIG: return tr(S_WT_TOO_BIG);
+    case WT_INTO_ITSELF: return tr(S_WT_INTO_ITSELF);
+    default: return "";
+    }
 }

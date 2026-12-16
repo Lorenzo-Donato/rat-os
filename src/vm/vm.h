@@ -10,10 +10,18 @@
  * memory outside the VM's own fixed arrays. Every error is reported as
  * "arquivo:linha:coluna: erro: mensagem", like gcc.
  *
- * Subset (v1): functions returning int or void with up to VM_MAX_PARAMS
- * int parameters, prototypes and recursion; int variables and the
- * operators + - * / % == != < > <= >= && || ! unary -, if/else, while,
- * for, return, and printf with %d and %%.
+ * Subset (v2): functions returning int, int * or void with up to
+ * VM_MAX_PARAMS parameters, prototypes and recursion; int variables,
+ * arrays (int v[4], int v[] = {1, 2}) and pointers (int *, int **,
+ * void * from malloc); the operators + - * / % == != < > <= >= && || !
+ * unary -, & * [] sizeof and casts between pointers; = += -= *= /= %=
+ * ++ -- as statements; if/else, while, for, return; malloc, calloc,
+ * free; and printf with %d, %p and %%.
+ *
+ * Memory is explicit: int and pointers take 4 bytes, the stack starts
+ * at VM_STACK_BASE and the heap at VM_HEAP_BASE. Every variable, array
+ * and heap block is an object with known bounds, so a bad access stops
+ * the program at the line that made it and says what it hit.
  *
  * A project is several files. Every ".c" file is its own translation
  * unit: a function must be declared (by a prototype, often from a
@@ -34,30 +42,82 @@
 #define VM_MAX_PARAMS 6
 #define VM_MAX_FILES 32
 #define VM_CALL_DEPTH 48
-#define VM_STACK_SLOTS 2048
+#define VM_STACK_SLOTS 4096  /* 4-byte cells of the stack */
+#define VM_FRAME_CELLS 600   /* cells of one function's variables */
+#define VM_MAX_ARRAY 256     /* elements of one array */
+#define VM_HEAP_CELLS 4096
+#define VM_HEAP_BLOCKS 256   /* malloc calls the heap remembers */
+#define VM_STACK_BASE 0x1000
+#define VM_HEAP_BASE 0x8000
 #define VM_INCLUDE_DEPTH 8
 #define VM_OUTPUT_BYTES 4096
 #define VM_STEP_LIMIT 100000
 #define VM_MSG_BYTES 192
 #define VM_FILE_BYTES 64
-#define VM_TRACE_STEPS 64   /* snapshots kept from the start of the run */
+#define VM_TRACE_STEPS 200   /* snapshots kept from the start of the run */
 #define VM_TRACE_VARS 8     /* variables shown per snapshot */
+#define VM_TRACE_OBJECTS 12 /* objects drawn per snapshot */
+#define VM_TRACE_CELLS 40
+#define VM_TRACE_FRAMES 5
+#define VM_LABEL_BYTES 16
 #define VM_NAME_BYTES 32
 #define VM_MAX_WARNINGS 8
 
-/* The variables visible just before one step runs. */
+/* One variable, array or heap block, as the memory view draws it. */
+typedef struct {
+    char name[VM_LABEL_BYTES]; /* cut if longer; heap blocks have none */
+    int32_t addr;
+    int16_t cells;             /* its size */
+    int16_t first, shown;      /* its values in VmSnapshot.cells */
+    bool heap;
+    bool freed;
+    bool pointers;             /* its cells hold addresses */
+} VmObject;
+
+/* The memory just before one step runs. */
 typedef struct {
     int line;
+    int file;                  /* index in the files compiled */
     int var_count;
     char names[VM_TRACE_VARS][VM_NAME_BYTES];
     int32_t values[VM_TRACE_VARS];
+    int depth;                 /* calls on the stack */
+    char frames[VM_TRACE_FRAMES][VM_LABEL_BYTES]; /* innermost first */
+    int object_count;
+    VmObject objects[VM_TRACE_OBJECTS];
+    int cell_count;
+    int32_t cells[VM_TRACE_CELLS];
+    bool written[VM_TRACE_CELLS]; /* false: never given a value */
 } VmSnapshot;
+
+typedef enum {
+    VM_ERR_COMPILE,
+    VM_ERR_RUNTIME,
+    VM_ERR_STEPS,   /* ran too long */
+    VM_ERR_MEMORY,  /* see VmFault */
+} VmErrorKind;
+
+typedef enum {
+    FAULT_NONE,
+    FAULT_NULL,          /* used the NULL address */
+    FAULT_OUT_OF_BOUNDS,
+    FAULT_DEAD_FRAME,    /* a variable of a function that ended */
+    FAULT_FREED,         /* a block after its free */
+    FAULT_DOUBLE_FREE,
+    FAULT_BAD_FREE,      /* free of something malloc did not give */
+    FAULT_UNWRITTEN,     /* read a cell never given a value */
+    FAULT_WILD,          /* an address that is nothing */
+    FAULT_LEAK,          /* ended with blocks still allocated */
+    FAULT_COUNT
+} VmFault;
 
 typedef struct {
     char file[VM_FILE_BYTES]; /* empty for a single-file run */
     int line;
     int col;
     char msg[VM_MSG_BYTES];
+    VmErrorKind kind;
+    VmFault fault;  /* with VM_ERR_MEMORY */
 } VmDiag;
 
 typedef struct {
@@ -71,6 +131,9 @@ typedef struct {
     VmSnapshot trace[VM_TRACE_STEPS];
     int trace_count;    /* snapshots stored in trace */
     bool trace_truncated; /* the run had more steps than trace holds */
+    VmSnapshot last;    /* the memory when the run stopped */
+    int leaked_blocks;  /* malloc without free, when ok */
+    VmDiag leak;        /* the first of them: where it was allocated */
 } VmResult;
 
 /* One source file of a project. name is its path in the project. */

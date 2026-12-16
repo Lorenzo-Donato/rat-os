@@ -34,7 +34,8 @@ endif()
 # --- warnings ---------------------------------------------------------------
 function(ratos_warnings target)
   if(MSVC)
-    target_compile_options(${target} PRIVATE /W4 /utf-8)
+    # C4324: a struct holding a jmp_buf is padded to align it, as it should be
+    target_compile_options(${target} PRIVATE /W4 /wd4324 /utf-8)
     target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
     if(RATOS_WERROR)
       target_compile_options(${target} PRIVATE /WX)
@@ -57,13 +58,24 @@ add_library(ratos_core STATIC
   src/core/prefs.c
   src/core/buffer.c
   src/vm/vm.c
+  src/vm/source.c
+  src/vm/lexer.c
+  src/vm/symbols.c
+  src/vm/expr.c
+  src/vm/parser.c
+  src/vm/memory.c
+  src/vm/machine.c
   src/core/mission.c
+  src/core/campaign.c
+  src/core/brain.c
   src/core/farm.c
   src/core/worktree.c
   src/arena/arena.c
   src/arena/bot.c
+  src/arena/match.c
   src/arena/scenarios.c
   src/core/project.c
+  src/shell/shell.c
 )
 target_include_directories(ratos_core PUBLIC src)
 ratos_warnings(ratos_core)
@@ -81,10 +93,20 @@ add_executable(ratos
   src/scenes/boot.c
   src/scenes/desk.c
   src/scenes/art.c
-  src/scenes/studio.c
+  src/scenes/studio/scene.c
+  src/scenes/studio/panel.c
+  src/scenes/studio/memory_view.c
+  src/scenes/studio/campaign_view.c
   src/scenes/editor_view.c
-  src/scenes/arena_scene.c
-  src/scenes/arena_docs.c
+  src/scenes/arena/scene.c
+  src/scenes/arena/session.c
+  src/scenes/arena/tabs.c
+  src/scenes/arena/ui.c
+  src/scenes/arena/ops.c
+  src/scenes/arena/code.c
+  src/scenes/arena/diag.c
+  src/scenes/arena/docs.c
+  src/scenes/arena/doc_pages.c
 )
 target_link_libraries(ratos PRIVATE ratos_core raylib)
 ratos_warnings(ratos)
@@ -98,8 +120,16 @@ endif()
 # --- tests ------------------------------------------------------------------
 if(RATOS_BUILD_TESTS)
   enable_testing()
-  add_executable(ratos_tests tests/test_main.c tests/test_vm_project.c tests/test_worktree.c tests/test_arena.c)
+  add_executable(ratos_tests tests/test_main.c tests/test_vm_project.c tests/test_worktree.c tests/test_arena.c
+    tests/test_match.c tests/test_vm_memory.c tests/test_shell.c tests/test_campaign.c)
   target_link_libraries(ratos_tests PRIVATE ratos_core)
   ratos_warnings(ratos_tests)
   add_test(NAME unit COMMAND ratos_tests)
+  add_executable(ratvm tools/ratvm.c)
+  target_link_libraries(ratvm PRIVATE ratos_core)
+  ratos_warnings(ratvm)
+  if(UNIX)
+    add_test(NAME differential COMMAND ${CMAKE_SOURCE_DIR}/tests/differential.sh
+             $<TARGET_FILE:ratvm> ${CMAKE_C_COMPILER} ${CMAKE_SOURCE_DIR}/tests/c)
+  endif()
 endif()

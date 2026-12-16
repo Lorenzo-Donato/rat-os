@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "app/keys.h"
 #include "term/utf8.h"
 
 bool editor_view_init(EditorView *ev)
@@ -20,15 +21,10 @@ void editor_view_free(EditorView *ev)
     memset(ev, 0, sizeof *ev);
 }
 
-static bool key_hit(int key)
-{
-    return IsKeyPressed(key) || IsKeyPressedRepeat(key);
-}
-
 bool editor_view_input(EditorView *ev, App *app)
 {
     Buffer *b = &ev->buf;
-    bool ctrl = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
+    bool ctrl = key_ctrl();
     bool changed = false;
     if (ctrl && IsKeyPressed(KEY_Z)) {
         changed |= buffer_undo(b);
@@ -232,7 +228,11 @@ void editor_view_draw(const EditorView *ev, Grid *g, int x, int y, int w, int h,
         int row_y = y + 1 + i;
         char num[16];
         snprintf(num, sizeof num, "%3d ", line + 1);
-        grid_print(g, x + 1, row_y, num, number);
+        bool marked = line + 1 == ev->mark;
+        grid_print(g, x + 1, row_y, num, marked ? style_of(PAL_AMBER, PAL_BG, ATTR_NONE) : number);
+        if (marked) {
+            grid_put(g, x + EDITOR_GUTTER, row_y, 0x25BA, style_of(PAL_AMBER, PAL_BG, ATTR_NONE));
+        }
 
         const char *s = buffer_line(b, line);
         memset(kinds, 0, sizeof kinds);
