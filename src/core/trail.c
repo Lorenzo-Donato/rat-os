@@ -33,6 +33,12 @@ static const Step steps[] = {
     {STAGE_MISSION, "duplica", 6, {"malloc", "malloc"}},
     {STAGE_MISSION, "filtro", 6, {"free, sem vazar", "free, no leaks"}},
     {STAGE_FIELD, "migalhas", 6, {"tudo junto", "all together"}},
+    {STAGE_MISSION, "pilha", 7, {"pilha: o último sai", "stack: last one out"}},
+    {STAGE_MISSION, "fila", 7, {"fila: o 1º sai", "queue: first one out"}},
+    {STAGE_MISSION, "tabela", 7, {"tabela: já vi este?", "table: seen before?"}},
+    {STAGE_MISSION, "lista", 7, {"lista encadeada", "linked list"}},
+    {STAGE_MISSION, "arvore", 7, {"árvore e recursão", "tree and recursion"}},
+    {STAGE_MISSION, "triagem", 7, {"heap: o maior à mão", "heap: largest at hand"}},
 };
 
 int trail_count(void)

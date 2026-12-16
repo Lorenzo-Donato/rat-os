@@ -1,44 +1,7 @@
-#include "core/teaching.h"
+#include "core/teaching_parts.h"
 
 #include <stdio.h>
 #include <string.h>
-
-/* --- pieces ------------------------------------------------------------------- */
-
-static bool english(void)
-{
-    return i18n_lang() == LANG_EN;
-}
-
-static void add_text(char *out, size_t size, const char *text)
-{
-    size_t used = strlen(out);
-    snprintf(out + used, size - used, "%s", text);
-}
-
-static void add_int(char *out, size_t size, const char *before, int v)
-{
-    size_t used = strlen(out);
-    snprintf(out + used, size - used, "%s%d", before, v);
-}
-
-/* "3, 5, 1, ..." */
-static void add_values(char *out, size_t size, const int32_t *v, int n)
-{
-    for (int i = 0; i < n && i < 6; i++) {
-        add_int(out, size, i > 0 ? ", " : "", (int)v[i]);
-    }
-    add_text(out, size, n > 6 ? ", ..." : "");
-}
-
-static void print_spaced(const int32_t *v, int n, char *out, size_t size)
-{
-    out[0] = 0;
-    for (int i = 0; i < n; i++) {
-        add_int(out, size, "", (int)v[i]);
-        add_text(out, size, " ");
-    }
-}
 
 static int sum_of(const int32_t *v, int n)
 {
@@ -81,10 +44,6 @@ static void sort(int32_t *v, int n, int passes, int sign)
     }
 }
 
-#define SLIPS(list) .slips = list, .slip_count = (int)(sizeof(list) / sizeof(list)[0])
-#define OUTPUT(name) static void name(const MissionInput *in, char *out, size_t size)
-#define LIST(in) ((in)->v + 1), ((in)->count - 1) /* the values after the count */
-
 /* --- acordar ------------------------------------------------------------------ */
 
 OUTPUT(acordar_zero) { (void)in; snprintf(out, size, "Terminal restaurado: 0 ratos.\n"); }
@@ -104,7 +63,7 @@ static const Slip acordar_slips[] = {
 static void acordar_explain(const MissionInput *in, char *out, size_t size)
 {
     (void)in;
-    snprintf(out, size, "%s", english() ? "2 pairs of 2 rats: 2 * 2 = 4." : "2 duplas de 2 ratos: 2 * 2 = 4.");
+    snprintf(out, size, "%s", tell_english() ? "2 pairs of 2 rats: 2 * 2 = 4." : "2 duplas de 2 ratos: 2 * 2 = 4.");
 }
 
 /* --- racao -------------------------------------------------------------------- */
@@ -146,7 +105,7 @@ static void racao_explain(const MissionInput *in, char *out, size_t size)
 {
     int a = (int)in->v[0], b = (int)in->v[1], c = (int)in->v[2];
     int total = a + b + c;
-    snprintf(out, size, english() ? "%d + %d + %d = %d, and %d / 3 is %d (with remainder %d, dropped)."
+    snprintf(out, size, tell_english() ? "%d + %d + %d = %d, and %d / 3 is %d (with remainder %d, dropped)."
                                   : "%d + %d + %d = %d, e %d / 3 dá %d (com resto %d, que some).",
              a, b, c, total, total, total / 3, total % 3);
 }
@@ -199,7 +158,7 @@ static void porta_explain(const MissionInput *in, char *out, size_t size)
     int t = (int)in->v[0];
     const char *pt = t > 70 ? "%d passa de 70: ventilar." : t < 10 ? "%d fica abaixo de 10: aquecer." : "%d está entre 10 e 70, limites incluídos: ok.";
     const char *en = t > 70 ? "%d is above 70: ventilar." : t < 10 ? "%d is below 10: aquecer." : "%d is between 10 and 70, limits included: ok.";
-    snprintf(out, size, english() ? en : pt, t);
+    snprintf(out, size, tell_english() ? en : pt, t);
 }
 
 /* --- ronda -------------------------------------------------------------------- */
@@ -243,16 +202,16 @@ static const Slip ronda_slips[] = {
 static void ronda_explain(const MissionInput *in, char *out, size_t size)
 {
     int n = in->count - 1;
-    snprintf(out, size, english() ? "The first %d only says how many. " : "O primeiro %d só diz quantos são. ", (int)in->v[0]);
+    snprintf(out, size, tell_english() ? "The first %d only says how many. " : "O primeiro %d só diz quantos são. ", (int)in->v[0]);
     if (n == 0) {
-        add_text(out, size, english() ? "With no sensors, the sum is 0." : "Sem sensores, a soma é 0.");
+        tell_text(out, size, tell_english() ? "With no sensors, the sum is 0." : "Sem sensores, a soma é 0.");
         return;
     }
     for (int i = 1; i <= n && i <= 6; i++) {
-        add_int(out, size, i > 1 ? " + " : "", (int)in->v[i]);
+        tell_int(out, size, i > 1 ? " + " : "", (int)in->v[i]);
     }
-    add_int(out, size, n > 6 ? " + ... = " : " = ", sum_of(LIST(in)));
-    add_text(out, size, ".");
+    tell_int(out, size, n > 6 ? " + ... = " : " = ", sum_of(LIST(in)));
+    tell_text(out, size, ".");
 }
 
 /* --- alarme ------------------------------------------------------------------- */
@@ -308,13 +267,13 @@ static void alarme_explain(const MissionInput *in, char *out, size_t size)
         }
     }
     if (n == 0) {
-        snprintf(out, size, "%s", english() ? "No reading is above 100, so it is 0." : "Nenhuma leitura passa de 100: dá 0.");
+        snprintf(out, size, "%s", tell_english() ? "No reading is above 100, so it is 0." : "Nenhuma leitura passa de 100: dá 0.");
         return;
     }
-    snprintf(out, size, "%s", english() ? "Above 100: " : "Passam de 100: ");
-    add_values(out, size, high, n);
-    add_int(out, size, english() ? ". That makes " : ". São ", n);
-    add_text(out, size, ".");
+    snprintf(out, size, "%s", tell_english() ? "Above 100: " : "Passam de 100: ");
+    tell_values(out, size, high, n);
+    tell_int(out, size, tell_english() ? ". That makes " : ". São ", n);
+    tell_text(out, size, ".");
 }
 
 /* --- maior -------------------------------------------------------------------- */
@@ -350,10 +309,10 @@ static const Slip maior_slips[] = {
 
 static void maior_explain(const MissionInput *in, char *out, size_t size)
 {
-    snprintf(out, size, "%s", english() ? "Among " : "Entre ");
-    add_values(out, size, LIST(in));
-    add_int(out, size, english() ? ", the largest is " : ", a maior é ", extreme(LIST(in), in->v[1], 1));
-    add_text(out, size, ".");
+    snprintf(out, size, "%s", tell_english() ? "Among " : "Entre ");
+    tell_values(out, size, LIST(in));
+    tell_int(out, size, tell_english() ? ", the largest is " : ", a maior é ", extreme(LIST(in), in->v[1], 1));
+    tell_text(out, size, ".");
 }
 
 /* --- limita ------------------------------------------------------------------- */
@@ -390,11 +349,11 @@ static void limita_explain(const MissionInput *in, char *out, size_t size)
 {
     int v = (int)in->v[0], lo = (int)in->v[1], hi = (int)in->v[2];
     if (v < lo) {
-        snprintf(out, size, english() ? "%d is below %d: the answer is %d." : "%d fica abaixo de %d: a resposta é %d.", v, lo, lo);
+        snprintf(out, size, tell_english() ? "%d is below %d: the answer is %d." : "%d fica abaixo de %d: a resposta é %d.", v, lo, lo);
     } else if (v > hi) {
-        snprintf(out, size, english() ? "%d is above %d: the answer is %d." : "%d passa de %d: a resposta é %d.", v, hi, hi);
+        snprintf(out, size, tell_english() ? "%d is above %d: the answer is %d." : "%d passa de %d: a resposta é %d.", v, hi, hi);
     } else {
-        snprintf(out, size, english() ? "%d is already between %d and %d: it does not change." : "%d já está entre %d e %d: não muda.", v, lo, hi);
+        snprintf(out, size, tell_english() ? "%d is already between %d and %d: it does not change." : "%d já está entre %d e %d: não muda.", v, lo, hi);
     }
 }
 
@@ -431,10 +390,10 @@ static void salas_explain(const MissionInput *in, char *out, size_t size)
 {
     int n = in->count - 1;
     int hot = above(LIST(in), 30);
-    snprintf(out, size, english() ? "%d rooms: " : "%d salas: ", n);
-    add_values(out, size, LIST(in));
-    add_int(out, size, english() ? ". Above 30 there are " : ". Passam de 30: ", hot);
-    add_text(out, size, ".");
+    snprintf(out, size, tell_english() ? "%d rooms: " : "%d salas: ", n);
+    tell_values(out, size, LIST(in));
+    tell_int(out, size, tell_english() ? ". Above 30 there are " : ". Passam de 30: ", hot);
+    tell_text(out, size, ".");
 }
 
 /* --- mdc ---------------------------------------------------------------------- */
@@ -476,13 +435,13 @@ static void mdc_explain(const MissionInput *in, char *out, size_t size)
         a = b;
         b = rest;
     }
-    add_int(out, size, english() ? ". With b at 0, the answer is " : ". Com b em 0, a resposta é ", a);
-    add_text(out, size, ".");
+    tell_int(out, size, tell_english() ? ". With b at 0, the answer is " : ". Com b em 0, a resposta é ", a);
+    tell_text(out, size, ".");
 }
 
 /* --- inverter ----------------------------------------------------------------- */
 
-OUTPUT(inverter_same) { print_spaced(LIST(in), out, size); }
+OUTPUT(inverter_same) { tell_spaced(LIST(in), out, size); }
 
 static void reversed(const int32_t *v, int n, int32_t *out)
 {
@@ -495,7 +454,7 @@ OUTPUT(inverter_short)
 {
     int32_t back[MISSION_INPUTS];
     reversed(in->v + 1, in->count - 1, back);
-    print_spaced(back, in->count - 2, out, size);
+    tell_spaced(back, in->count - 2, out, size);
 }
 
 static const Slip inverter_slips[] = {
@@ -513,9 +472,9 @@ static void inverter_explain(const MissionInput *in, char *out, size_t size)
     int32_t back[MISSION_INPUTS];
     int n = in->count - 1;
     reversed(in->v + 1, n, back);
-    snprintf(out, size, english() ? "%d values, in v[0] to v[%d]. Last to first: " : "%d valores, de v[0] a v[%d]. Do último ao primeiro: ", n, n - 1);
-    add_values(out, size, back, n);
-    add_text(out, size, ".");
+    snprintf(out, size, tell_english() ? "%d values, in v[0] to v[%d]. Last to first: " : "%d valores, de v[0] a v[%d]. Do último ao primeiro: ", n, n - 1);
+    tell_values(out, size, back, n);
+    tell_text(out, size, ".");
 }
 
 /* --- ordenar ------------------------------------------------------------------ */
@@ -526,7 +485,7 @@ static void sorted(const MissionInput *in, int passes, int sign, char *out, size
     int n = in->count - 1;
     memcpy(v, in->v + 1, sizeof v[0] * (size_t)n);
     sort(v, n, passes, sign);
-    print_spaced(v, n, out, size);
+    tell_spaced(v, n, out, size);
 }
 
 OUTPUT(ordenar_one_pass) { sorted(in, 1, 1, out, size); }
@@ -556,12 +515,12 @@ static void ordenar_explain(const MissionInput *in, char *out, size_t size)
     int n = in->count - 1;
     memcpy(v, in->v + 1, sizeof v[0] * (size_t)n);
     sort(v, n, 1, 1);
-    snprintf(out, size, "%s", english() ? "After one pass: " : "Depois de uma passada: ");
-    add_values(out, size, v, n);
+    snprintf(out, size, "%s", tell_english() ? "After one pass: " : "Depois de uma passada: ");
+    tell_values(out, size, v, n);
     sort(v, n, n, 1);
-    add_text(out, size, english() ? ". In order: " : ". Em ordem: ");
-    add_values(out, size, v, n);
-    add_text(out, size, ".");
+    tell_text(out, size, tell_english() ? ". In order: " : ". Em ordem: ");
+    tell_values(out, size, v, n);
+    tell_text(out, size, ".");
 }
 
 /* --- troca -------------------------------------------------------------------- */
@@ -590,7 +549,7 @@ static const Slip troca_slips[] = {
 static void troca_explain(const MissionInput *in, char *out, size_t size)
 {
     int a = (int)in->v[0], b = (int)in->v[1];
-    snprintf(out, size, english() ? "a had %d and b had %d. Afterwards, a has %d and b has %d." : "a tinha %d e b tinha %d. Depois, a tem %d e b tem %d.", a, b, b, a);
+    snprintf(out, size, tell_english() ? "a had %d and b had %d. Afterwards, a has %d and b has %d." : "a tinha %d e b tinha %d. Depois, a tem %d e b tem %d.", a, b, b, a);
 }
 
 /* --- extremos ----------------------------------------------------------------- */
@@ -626,8 +585,8 @@ static const Slip extremos_slips[] = {
 static void extremos_explain(const MissionInput *in, char *out, size_t size)
 {
     maior_explain(in, out, size);
-    add_int(out, size, english() ? " The smallest is " : " A menor é ", extreme(LIST(in), in->v[1], -1));
-    add_text(out, size, ".");
+    tell_int(out, size, tell_english() ? " The smallest is " : " A menor é ", extreme(LIST(in), in->v[1], -1));
+    tell_text(out, size, ".");
 }
 
 /* --- duplica ------------------------------------------------------------------ */
@@ -635,7 +594,7 @@ static void extremos_explain(const MissionInput *in, char *out, size_t size)
 OUTPUT(duplica_zeros)
 {
     int32_t zeros[MISSION_INPUTS] = {0};
-    print_spaced(zeros, in->count - 1, out, size);
+    tell_spaced(zeros, in->count - 1, out, size);
 }
 
 static const Slip duplica_slips[] = {
@@ -647,9 +606,9 @@ static const Slip duplica_slips[] = {
 
 static void duplica_explain(const MissionInput *in, char *out, size_t size)
 {
-    snprintf(out, size, "%s", english() ? "The original is erased; the copy must still hold " : "O original é apagado; a cópia ainda precisa ter ");
-    add_values(out, size, LIST(in));
-    add_text(out, size, ".");
+    snprintf(out, size, "%s", tell_english() ? "The original is erased; the copy must still hold " : "O original é apagado; a cópia ainda precisa ter ");
+    tell_values(out, size, LIST(in));
+    tell_text(out, size, ".");
 }
 
 /* --- filtro ------------------------------------------------------------------- */
@@ -671,20 +630,20 @@ static int filtered(const MissionInput *in, bool even, bool backwards, int32_t *
 OUTPUT(filtro_order)
 {
     int32_t kept[MISSION_INPUTS];
-    print_spaced(kept, filtered(in, true, false, kept), out, size);
+    tell_spaced(kept, filtered(in, true, false, kept), out, size);
 }
 
 OUTPUT(filtro_odd)
 {
     int32_t kept[MISSION_INPUTS];
-    print_spaced(kept, filtered(in, false, true, kept), out, size);
+    tell_spaced(kept, filtered(in, false, true, kept), out, size);
 }
 
 OUTPUT(filtro_all)
 {
     int32_t back[MISSION_INPUTS];
     reversed(in->v + 1, in->count - 1, back);
-    print_spaced(back, in->count - 1, out, size);
+    tell_spaced(back, in->count - 1, out, size);
 }
 
 static const Slip filtro_slips[] = {
@@ -706,12 +665,12 @@ static void filtro_explain(const MissionInput *in, char *out, size_t size)
     int32_t kept[MISSION_INPUTS];
     int n = filtered(in, true, true, kept);
     if (n == 0) {
-        snprintf(out, size, "%s", english() ? "No value is even: only the line break comes out." : "Nenhum valor é par: só sai a quebra de linha.");
+        snprintf(out, size, "%s", tell_english() ? "No value is even: only the line break comes out." : "Nenhum valor é par: só sai a quebra de linha.");
         return;
     }
-    snprintf(out, size, "%s", english() ? "The even ones, last to first: " : "Os pares, do último ao primeiro: ");
-    add_values(out, size, kept, n);
-    add_text(out, size, ".");
+    snprintf(out, size, "%s", tell_english() ? "The even ones, last to first: " : "Os pares, do último ao primeiro: ");
+    tell_values(out, size, kept, n);
+    tell_text(out, size, ".");
 }
 
 /* --- the table ---------------------------------------------------------------- */
@@ -844,6 +803,11 @@ const Teaching *teaching_for(const Mission *m)
     for (size_t i = 0; i < sizeof table / sizeof table[0]; i++) {
         if (strcmp(table[i].id, m->id) == 0) {
             return &table[i];
+        }
+    }
+    for (int i = 0; i < STRUCTURE_TEACHINGS; i++) {
+        if (strcmp(structure_teachings[i].id, m->id) == 0) {
+            return &structure_teachings[i];
         }
     }
     return NULL;

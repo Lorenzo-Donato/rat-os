@@ -142,7 +142,7 @@ static void test_starters(void)
 static void test_order(void)
 {
     CHECK(trail_count() == mission_count() + field_count());
-    CHECK(trail_count() <= 23); /* the rows of the list */
+    CHECK(field_count() < BRAIN_FIELDS);
     int act = 1;
     int next[2] = {0, 0};
     for (int i = 0; i < trail_count(); i++) {

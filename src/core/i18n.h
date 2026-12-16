@@ -123,6 +123,7 @@ typedef enum {
     X(S_CONCEPT_ARRAYS, "vetores", "arrays") \
     X(S_CONCEPT_POINTERS, "ponteiros", "pointers") \
     X(S_CONCEPT_HEAP, "heap", "heap") \
+    X(S_CONCEPT_STRUCTURES, "estruturas", "structures") \
     X(S_WIN_CAMPAIGN, "TRILHA", "TRAIL") \
     X(S_WIN_BRAIN, "RATBRAIN", "RATBRAIN") \
     X(S_BR_NEXT, "Siga com \"%s\". Ideia nova: %s.", "Go on with \"%s\". New idea: %s.") \

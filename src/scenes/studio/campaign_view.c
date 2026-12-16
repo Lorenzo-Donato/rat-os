@@ -12,9 +12,17 @@ StrId concept_name(Concept c)
 {
     static const StrId ids[CONCEPT_COUNT] = {
         S_CONCEPT_VARIABLES, S_CONCEPT_CONDITIONS, S_CONCEPT_LOOPS, S_CONCEPT_FUNCTIONS,
-        S_CONCEPT_ARRAYS, S_CONCEPT_POINTERS, S_CONCEPT_HEAP,
+        S_CONCEPT_ARRAYS, S_CONCEPT_POINTERS, S_CONCEPT_HEAP, S_CONCEPT_STRUCTURES,
     };
     return ids[c];
+}
+
+/* The list scrolls to keep the selected stage near the middle. */
+static int first_row(int selected, int count, int rows)
+{
+    int first = selected - rows / 2;
+    first = first > count - rows ? count - rows : first;
+    return first > 0 ? first : 0;
 }
 
 /* One stage per row: the act when it changes, what kind of stage, the
@@ -22,13 +30,15 @@ StrId concept_name(Concept c)
 static void draw_trail(Grid *g, const Brain *brain, int selected, int open)
 {
     grid_window(g, 0, STUDIO_Y, EDITOR_W, STUDIO_H, tr(S_WIN_CAMPAIGN), BOX_SINGLE, ink(PAL_PHOSPHOR));
+    const int rows = STUDIO_H - 2;
+    const int first = first_row(selected, trail_count(), rows);
     int act = 0;
     int next = trail_first_open(brain);
-    for (int i = 0; i < trail_count(); i++) {
+    for (int i = first; i < trail_count() && i < first + rows; i++) {
         Stage s = trail_at(i);
         bool field = s.kind == STAGE_FIELD;
         bool done = trail_done(brain, i);
-        int y = STUDIO_Y + 1 + i;
+        int y = STUDIO_Y + 1 + i - first;
         char line[160];
         if (s.act != act) {
             act = s.act;
@@ -42,6 +52,12 @@ static void draw_trail(Grid *g, const Brain *brain, int selected, int open)
         grid_hline(g, 4, y, EDITOR_W - 6, ' ', st);
         grid_print_n(g, 4, y, line, 31, st);
         grid_print_n(g, 36, y, s.idea[i18n_lang()], 22, st);
+    }
+    if (first > 0) {
+        grid_put(g, EDITOR_W - 2, STUDIO_Y + 1, 0x25b2 /* ▲ */, ink(PAL_DIM));
+    }
+    if (first + rows < trail_count()) {
+        grid_put(g, EDITOR_W - 2, STUDIO_Y + rows, 0x25bc /* ▼ */, ink(PAL_DIM));
     }
 }
 
