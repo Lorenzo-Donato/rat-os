@@ -41,7 +41,17 @@ O universo é o mesmo de *The Rats in the (seg)Fault*. R-07 e Keith podem aparec
 ## F1: checklist
 
 - [x] Configurações salvas em arquivo (idioma, CRT, contraste, movimento, som)
-- [ ] RatStudio mínima: buffer de linhas, cursor, desfazer, salvar `.c`
-- [ ] RatVM v0: lexer, parser e interpretador do subconjunto do Ato 1
-- [ ] Missão do Ato 1 ponta a ponta com farm persistente
+- [x] Buffer do editor: UTF-8, quebra de linha com indentação, desfazer
+- [x] RatVM v0: int, variáveis e escopo, if/else, while, for, return, printf com %d e %%, && || com curto-circuito, diagnósticos no formato gcc
+- [x] RatStudio mínima: editor com rolagem e cursor, Ctrl+S, Ctrl+Z, F5 roda a missão
+- [x] Missão 1 "Acordar o terminal": confere a saída, exige variáveis e recusa a resposta digitada no texto
+- [x] Fazenda: rodadas válidas geram unidades, código mais eficiente gera mais, salvo entre sessões
+- [ ] Visualizar a memória da execução (variáveis e pilha) na RatStudio
+- [ ] Implantar a farm como automação que roda sozinha depois de validada
 - [ ] Playtest com alguém de fora
+
+## Notas da fatia vertical
+
+- Textos das missões e do acervo ainda estão só em português; a interface tem PT e EN.
+- A fazenda cresce a cada rodada validada; a regra de anti-abuso (limite por dia ou por missão) fica para a F2.
+- A RatVM v0 não tem funções além de main, nem ponteiros, nem arrays: isso começa na F4.
