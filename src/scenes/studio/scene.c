@@ -29,6 +29,7 @@ typedef struct {
     MissionReport report;
     bool has_report;
     bool edited;       /* the text changed since the report */
+    bool unsaved;      /* the last attempt to save failed */
     int step;          /* shown by the memory view */
     View view;
     int selected;      /* in the campaign list */
@@ -56,20 +57,36 @@ static void load_source(void)
     studio.unchecked = true;
 }
 
-static void save_source(bool quiet)
+/* The text of the editor goes to source. False if it does not fit: half a
+ * program must be neither saved nor run. */
+static bool take_source(void)
+{
+    if (buffer_get_text(&studio.ed.buf, source, sizeof source) < sizeof source) {
+        return true;
+    }
+    studio.unsaved = true;
+    snprintf(studio.status, sizeof studio.status, "%s", tr(S_STUDIO_TOO_BIG));
+    return false;
+}
+
+static bool save_source(bool quiet)
 {
     char name[64];
     char path[PATH_BYTES];
     mission_file_name(studio.mission, name, sizeof name);
     if (!save_file_path(name, path, sizeof path)) {
-        return;
+        return true; /* playing without saves */
     }
-    bool fits = buffer_get_text(&studio.ed.buf, source, sizeof source) < sizeof source;
-    if (!fits || !file_write(path, source)) {
+    if (!take_source()) {
+        return false;
+    }
+    studio.unsaved = !file_write(path, source);
+    if (studio.unsaved) {
         snprintf(studio.status, sizeof studio.status, "%s", tr(S_STUDIO_SAVE_FAIL));
     } else if (!quiet) {
         snprintf(studio.status, sizeof studio.status, tr(S_STUDIO_SAVED), name);
     }
+    return !studio.unsaved;
 }
 
 static void save_progress(void)
@@ -96,15 +113,26 @@ static void open_mission(int mission)
 {
     studio.mission = mission;
     studio.has_report = false;
+    studio.edited = false;
+    studio.unsaved = false;
     studio.step = 0;
     load_source();
     snprintf(studio.status, sizeof studio.status, tr(S_STUDIO_OPENED), mission + 1, mission_at(mission)->title[i18n_lang()]);
 }
 
+/* Switching throws the editor's text away, so a mission that cannot be
+ * saved needs to be left twice. */
 static void switch_mission(int mission)
 {
+    static int insisted = -1;
     if (mission != studio.mission) {
-        save_source(true);
+        if (!save_source(true) && insisted != mission) {
+            insisted = mission;
+            studio.view = VIEW_MISSION;
+            snprintf(studio.status, sizeof studio.status, "%s", tr(S_STUDIO_LEAVE_UNSAVED));
+            return;
+        }
+        insisted = -1;
         open_mission(mission);
         save_progress();
     }
@@ -158,14 +186,19 @@ static void check_source(void)
     const Mission *m = mission_at(studio.mission);
     studio.unchecked = false;
     save_source(true);
-    buffer_get_text(&studio.ed.buf, source, sizeof source);
+    if (!take_source()) {
+        return;
+    }
     studio.ed.error = mission_compiles(m, source, &studio.mistake) ? 0 : studio.mistake.line;
 }
 
 static void run_mission(App *app)
 {
     tutorial_event(&app->tutorial, TE_RUN);
-    buffer_get_text(&studio.ed.buf, source, sizeof source);
+    if (!take_source()) {
+        beeper_play(&app->beeper, BEEP_FAULT);
+        return;
+    }
     mission_check(mission_at(studio.mission), source, &studio.report);
     studio.has_report = true;
     studio.edited = false;
@@ -400,6 +433,9 @@ static void draw_bars(Grid *g)
     grid_hline(g, 0, 0, SCREEN_COLS, ' ', bar);
     grid_print(g, 1, 0, tr(S_WIN_STUDIO), bar);
     grid_print(g, SCREEN_COLS - 11, 0, tr(S_KEY_HANDBOOK), bar_dim);
+    if (studio.unsaved) {
+        grid_print(g, SCREEN_COLS - 25, 0, tr(S_UNSAVED), style_of(PAL_FAULT, PAL_BG, ATTR_NONE));
+    }
     if (studio.ed.error > 0) {
         char line[VM_MSG_BYTES + 32];
         snprintf(line, sizeof line, tr(S_STUDIO_LINT), studio.mistake.line, studio.mistake.msg);
@@ -429,7 +465,8 @@ void studio_draw(App *app)
         grid_print(g, 2, 2, "RatStudio: sem memória para o editor.", style_of(PAL_FAULT, PAL_BG, ATTR_NONE));
         return;
     }
-    PanelData data = {studio.mission, studio.has_report ? &studio.report : NULL, studio.step, progress(), &studio.farm};
+    PanelData data = {studio.mission, studio.has_report ? &studio.report : NULL, studio.step, progress(), &studio.farm,
+                      studio.edited};
     if (studio.view == VIEW_CAMPAIGN) {
         campaign_view_draw(g, progress(), studio.selected, trail_of(STAGE_MISSION, studio.mission));
     } else {

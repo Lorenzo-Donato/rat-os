@@ -115,7 +115,11 @@ void panel_draw(Grid *g, const PanelData *d)
     section(&pen, 1, line, ink(PAL_AMBER));
     section(&pen, 9, m->brief[lang], ink(PAL_PHOSPHOR));
     if (d->report != NULL) {
-        pen.y++;
+        if (d->old_report) {
+            section(&pen, 1, tr(S_STUDIO_OLD_REPORT), ink(PAL_DIM));
+        } else {
+            pen.y++;
+        }
         draw_feedback(&pen, d->report);
         draw_warnings(&pen, &d->report->vm);
         if (d->report->status == MISSION_PASSED) {

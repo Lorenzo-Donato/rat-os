@@ -95,10 +95,26 @@ void arena_reset(void)
     }
 }
 
+/* Leaving a field throws its tabs away. If they cannot be saved, says so
+ * and stays; asking again for the same field goes on without saving. */
+static bool may_leave_field(App *app, int field)
+{
+    static int insisted = -1;
+    if (!ready || session_save(&session, true) || insisted == field) {
+        insisted = -1;
+        return true;
+    }
+    insisted = field;
+    session_say(&session, "%s", tr(S_AR_LEAVE_UNSAVED));
+    beeper_play(&app->beeper, BEEP_FAULT);
+    app->next_scene = SCENE_ARENA;
+    return false;
+}
+
 void arena_open_field(App *app, int field)
 {
-    if (ready) {
-        session_save(&session, true);
+    if (!may_leave_field(app, field)) {
+        return;
     }
     arena_reset();
     project_forget();
@@ -152,12 +168,13 @@ static void next_stage(App *app)
     }
 }
 
+/* Also tries again, now and then, what failed to save. */
 static void autosave(double dt)
 {
     since_save += dt;
     if (since_save >= AUTOSAVE_SECONDS) {
         since_save = 0.0;
-        if (tabs_dirty(&session.tabs)) {
+        if (tabs_dirty(&session.tabs) || session.unsaved) {
             session_save(&session, true);
         }
     }
@@ -212,6 +229,9 @@ static void draw_bars(Grid *g)
         x += 2;
     }
     grid_print(g, SCREEN_COLS - 11, 0, tr(S_KEY_HANDBOOK), st[ST_BAR_DIM]);
+    if (session.unsaved) {
+        grid_print(g, SCREEN_COLS - 25, 0, tr(S_UNSAVED), st[ST_FAULT]);
+    }
     bool typing = open_ws == WS_CODE && session.mistake[0] != 0;
     grid_print_n(g, 1, SCREEN_ROWS - 2, typing ? session.mistake : session.status, SCREEN_COLS - 2,
                  st[typing ? ST_FAULT : ST_WARM]);

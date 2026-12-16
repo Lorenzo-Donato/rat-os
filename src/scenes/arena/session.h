@@ -37,6 +37,7 @@ typedef struct {
     bool by_hand;         /* rehearsing: the operator drives the rat */
     Intent hand[HAND_CALLS];
     int hand_count;
+    bool unsaved;         /* the last attempt to save failed */
     char status[240];
     char mistake[240];    /* what the compiler says of the text being typed */
     int bottom;           /* the first row the workspaces may not draw on */
@@ -53,8 +54,11 @@ bool session_save(ArenaSession *s, bool quiet);
 /* Saves, then builds. In a lesson the match starts again. */
 bool session_build(ArenaSession *s);
 
-/* True if an open file changed since the build. */
+/* True if any source of the project, open or not, is not the one built. */
 bool session_stale(const ArenaSession *s);
+
+/* Builds if stale. False if the code now in the project cannot run. */
+bool session_refresh(ArenaSession *s);
 
 void session_restart(ArenaSession *s, uint32_t seed);
 

@@ -54,10 +54,12 @@ bool session_sync(ArenaSession *s)
 
 bool session_save(ArenaSession *s, bool quiet)
 {
-    if (!session_sync(s)) {
+    s->unsaved = !session_sync(s);
+    if (s->unsaved) {
         return false;
     }
-    if (!project_save(s->project)) {
+    s->unsaved = !project_save(s->project);
+    if (s->unsaved) {
         session_say(s, "%s", tr(S_AR_SAVE_FAIL));
         return false;
     }
@@ -69,8 +71,13 @@ bool session_save(ArenaSession *s, bool quiet)
 
 bool session_build(ArenaSession *s)
 {
-    session_sync(s);
-    project_save(s->project);
+    /* what cannot reach the project cannot be built: running the last
+     * version instead would lie about what the code does */
+    s->unsaved = !session_sync(s);
+    if (s->unsaved) {
+        return false;
+    }
+    s->unsaved = !project_save(s->project); /* the build is still right, and the bar says so */
     bool ok = bot_build(&s->bot, &s->project->wt);
     s->build_number++;
     s->mistake[0] = 0;
@@ -87,21 +94,34 @@ bool session_build(ArenaSession *s)
     return ok;
 }
 
-bool session_stale(const ArenaSession *s)
+/* The text a file has now: in its tab, if it is open. */
+static const char *current_text(const ArenaSession *s, const WtNode *n)
 {
     static char text[WT_FILE_MAX + 1];
-    for (int i = 0; i < MAX_TABS; i++) {
-        const Tab *t = &s->tabs.at[i];
-        int file;
-        const char *built = t->open ? bot_source(&s->bot, t->path, &file) : NULL;
-        if (built != NULL) {
-            buffer_get_text(&t->ed.buf, text, sizeof text);
-            if (strcmp(text, built) != 0) {
-                return true;
-            }
+    int tab = tabs_find(&s->tabs, n->path);
+    if (tab < 0) {
+        return n->text;
+    }
+    buffer_get_text(&s->tabs.at[tab].ed.buf, text, sizeof text);
+    return text;
+}
+
+bool session_stale(const ArenaSession *s)
+{
+    const Worktree *wt = &s->project->wt;
+    uint64_t now = 0;
+    for (int i = 0; i < wt->count; i++) {
+        const WtNode *n = &wt->nodes[i];
+        if (!n->is_dir && bot_is_source(n->path)) {
+            now = bot_revision_add(now, n->path, current_text(s, n));
         }
     }
-    return false;
+    return now != s->bot.revision;
+}
+
+bool session_refresh(ArenaSession *s)
+{
+    return !session_stale(s) || session_build(s);
 }
 
 void session_restart(ArenaSession *s, uint32_t seed)
@@ -293,7 +313,7 @@ void session_step(ArenaSession *s, App *app)
     if (s->by_hand) {
         session_rehearse(s, false);
     }
-    if (session_stale(s) && !session_build(s)) {
+    if (!session_refresh(s)) {
         beeper_play(&app->beeper, BEEP_FAULT);
         return;
     }

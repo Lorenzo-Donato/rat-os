@@ -1,0 +1,54 @@
+# The terminal as a tool: Tab, history, typos, edit, and a file changed
+# outside the editor must never run as it was before.
+type cd ar
+key Tab
+key Enter
+expect ~/arena$
+type cd ..
+key Enter
+type ls
+key Enter
+absent não existe
+key Up
+expect operador@ratos:~$ ls
+key Up
+expect operador@ratos:~$ cd ..
+key Down
+key Down
+type ./bot.c
+key Enter
+expect é código-fonte
+key Up
+key Home
+key Delete
+key Delete
+type cat arena/
+key Enter
+expect on_turn_started
+type biuld
+key Enter
+expect Você quis dizer build?
+type edit arena/extra.c
+key Enter
+wait 5
+expect RATS: ARENA
+expect extra.c
+type int dobro(int x) { return x * 2 }
+wait 60
+expect erro
+# a broken file anywhere in the project stops the turn: the old build does not answer for it
+key F1
+key Space
+expect extra.c:1
+expect turno 0/
+key Esc
+wait 3
+type rm arena/extra.c
+key Enter
+type arena
+key Enter
+wait 3
+expect código mudou: F5 compila
+key Space
+expect turno 1/
+absent código mudou

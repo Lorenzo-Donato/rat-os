@@ -322,11 +322,29 @@ static bool copy_tree(Worktree *dst, const Worktree *src_tree)
     return wt_deserialize(dst, data, need);
 }
 
+bool bot_is_source(const char *path)
+{
+    size_t len = strlen(path);
+    return len > 2 && path[len - 2] == '.' && (path[len - 1] == 'c' || path[len - 1] == 'h') &&
+           strncmp(path, "tests/", 6) != 0;
+}
+
 static bool is_source(const WtNode *n)
 {
-    size_t len = strlen(n->path);
-    bool c_file = len > 2 && n->path[len - 2] == '.' && (n->path[len - 1] == 'c' || n->path[len - 1] == 'h');
-    return !n->is_dir && c_file && strncmp(n->path, "tests/", 6) != 0;
+    return !n->is_dir && bot_is_source(n->path);
+}
+
+static uint64_t hash_text(uint64_t h, const char *s)
+{
+    do {
+        h = (h ^ (unsigned char)*s) * 1099511628211ull;
+    } while (*s++ != 0); /* with the NUL, so a name and a text do not run together */
+    return h;
+}
+
+uint64_t bot_revision_add(uint64_t revision, const char *path, const char *text)
+{
+    return hash_text(hash_text(revision ^ 14695981039346656037ull, path), text);
 }
 
 const char *bot_source(const BotProgram *p, const char *path, int *index)
@@ -345,15 +363,30 @@ const char *bot_source(const BotProgram *p, const char *path, int *index)
     return NULL;
 }
 
+/* A build that fails before the compiler has a line to point at. */
+static bool refuse(BotProgram *p, const char *why)
+{
+    p->ok = false;
+    p->program = 0;
+    memset(&p->result, 0, sizeof p->result);
+    snprintf(p->result.diag.msg, sizeof p->result.diag.msg, "%s", why);
+    return false;
+}
+
 static bool compile_build(BotProgram *p)
 {
     VmFile files[VM_MAX_FILES];
     int count = 0;
-    for (int i = 0; i < p->build.count && count < VM_MAX_FILES; i++) {
+    p->revision = 0;
+    for (int i = 0; i < p->build.count; i++) {
         const WtNode *n = &p->build.nodes[i];
         if (!is_source(n)) {
             continue;
         }
+        if (count == VM_MAX_FILES) {
+            return refuse(p, "arquivos de código demais no projeto: a RatVM compila até 32");
+        }
+        p->revision = bot_revision_add(p->revision, n->path, n->text);
         files[count].name = n->path;
         files[count].text = n->text;
         count++;
@@ -378,11 +411,7 @@ static bool compile_build(BotProgram *p)
 bool bot_build(BotProgram *p, const Worktree *wt)
 {
     if (!copy_tree(&p->build, wt)) {
-        p->ok = false;
-        p->program = 0;
-        memset(&p->result, 0, sizeof p->result);
-        snprintf(p->result.diag.msg, sizeof p->result.diag.msg, "o projeto é grande demais para compilar");
-        return false;
+        return refuse(p, "o projeto é grande demais para compilar");
     }
     return compile_build(p);
 }

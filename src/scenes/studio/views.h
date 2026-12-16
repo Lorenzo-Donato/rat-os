@@ -17,6 +17,7 @@ typedef struct {
     int step;
     const Brain *brain;
     const Farm *farm;
+    bool old_report;              /* the text changed since that run */
 } PanelData;
 
 /* The mission, the feedback, the warnings and the output. */

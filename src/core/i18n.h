@@ -351,6 +351,15 @@ typedef enum {
     X(S_AR_SAVE_FAIL, "Não consegui salvar o projeto.", "Could not save the project.") \
     X(S_AR_RECOVERED, "O arquivo do projeto estava danificado; abri a cópia de segurança.", \
                       "The project file was damaged; the backup copy was opened.") \
+    X(S_UNSAVED, " NÃO SALVO ", " NOT SAVED ") \
+    X(S_AR_BUILD_OLD, "código mudou: F5 compila", "code changed: F5 builds") \
+    X(S_AR_LEAVE_UNSAVED, "Este campo não foi salvo: o que você mudou se perde. Peça de novo para sair assim mesmo.", \
+                          "This field was not saved: what you changed would be lost. Ask again to leave anyway.") \
+    X(S_STUDIO_TOO_BIG, "O arquivo passou de 16 KiB: nada foi executado nem salvo. Corte uma parte.", \
+                        "The file went over 16 KiB: nothing was run or saved. Cut a part of it.") \
+    X(S_STUDIO_LEAVE_UNSAVED, "Não consegui salvar esta missão. Peça de novo para trocar assim mesmo.", \
+                              "Could not save this mission. Ask again to switch anyway.") \
+    X(S_STUDIO_OLD_REPORT, "(do código de antes da última mudança)", "(from the code before your last change)") \
     X(S_AR_LOST, "O projeto e a cópia estavam danificados. Guardei o que restou num arquivo .bad e abri o código inicial.", \
                  "The project and its copy were damaged. What was left is in a .bad file, and the first code was opened.") \
     X(S_AR_R07_INTRO, "R-07: Estes ratos obedecem a código, não a gritos. E ensaia; F2 abre o programa.", \

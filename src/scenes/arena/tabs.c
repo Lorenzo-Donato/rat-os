@@ -140,8 +140,8 @@ void tabs_reload(TabSet *t, const Worktree *wt)
 {
     for (int i = 0; i < MAX_TABS; i++) {
         Tab *tab = &t->at[i];
-        if (!tab->open) {
-            continue;
+        if (!tab->open || tab->ed.buf.dirty) {
+            continue; /* dirty here: it could not be saved, so it is the only copy */
         }
         const char *now = wt_read(wt, tab->path);
         if (now == NULL) {

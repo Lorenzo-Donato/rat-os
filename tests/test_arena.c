@@ -430,6 +430,42 @@ static const char *const detour =
 /* The first sector is a progression: the starter as given stores
  * nothing; finishing its TODO stores the open deposits but not the goal;
  * walking around walls (one of many ways) wins. Same seed, same match. */
+static uint64_t revision_of(const Worktree *wt)
+{
+    static BotProgram p;
+    bot_init(&p);
+    bot_build(&p, wt);
+    uint64_t r = p.revision;
+    bot_free(&p);
+    return r;
+}
+
+/* Any change to what is compiled gives another revision; nothing else does. */
+static void test_revision(void)
+{
+    Worktree wt;
+    wt_init(&wt);
+    wt_write(&wt, "bot.c", "void on_turn_started(void) { }\n");
+    uint64_t first = revision_of(&wt);
+    CHECK(first != 0 && revision_of(&wt) == first);
+    wt_write(&wt, "notas.txt", "x");
+    wt_mkdir(&wt, "tests");
+    wt_write(&wt, "tests/a.c", "x");
+    CHECK(revision_of(&wt) == first);
+    wt_write(&wt, "util.h", "");
+    uint64_t second = revision_of(&wt);
+    CHECK(second != first);
+    wt_move(&wt, "util.h", "outro.h");
+    CHECK(revision_of(&wt) != second);
+    wt_move(&wt, "outro.h", "util.h");
+    CHECK(revision_of(&wt) == second);
+    wt_remove(&wt, "util.h", false);
+    CHECK(revision_of(&wt) == first);
+    wt_write(&wt, "bot.c", "void on_turn_started(void) {  }\n");
+    CHECK(revision_of(&wt) != first);
+    wt_free(&wt);
+}
+
 static void test_determinism(void)
 {
     static Arena a1;
@@ -464,5 +500,6 @@ void test_arena(void)
     test_rules();
     test_bugs();
     test_bot_api();
+    test_revision();
     test_determinism();
 }
