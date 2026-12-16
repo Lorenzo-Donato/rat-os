@@ -6,7 +6,7 @@
 #include "arena/bot.h"
 #include "core/i18n.h"
 
-#define LINE_BYTES 256
+#define TEXT_BYTES 256
 #define ARG_BYTES 256
 
 /* What one command works with. */
@@ -33,28 +33,76 @@ void shell_prompt(const Shell *sh, char *out, size_t size)
     }
 }
 
-/* Resolves an argument. "~" and "~/arena" are the project's root, and so
- * is "arena" typed from ~, where ls shows it. */
-static WtError resolve(Call *c, const char *arg, char out[WT_PATH_BYTES])
+/* Applies "." and ".." to a path under ~. Fails above ~. */
+static WtError normalize(const char *path, char *out, size_t size)
 {
-    c->blame = arg;
-    if (!c->sh->in_arena && strncmp(arg, "arena", 5) == 0 && (arg[5] == 0 || arg[5] == '/')) {
-        return wt_resolve("", arg[5] == '/' ? arg + 6 : "", out, WT_PATH_BYTES);
+    size_t len = 0;
+    out[0] = 0;
+    for (const char *p = path + strspn(path, "/"); *p != 0; p += strspn(p, "/")) {
+        size_t n = strcspn(p, "/");
+        if (n == 2 && p[0] == '.' && p[1] == '.') {
+            if (len == 0) {
+                return WT_BAD_PATH;
+            }
+            while (len > 0 && out[--len] != '/') {
+            }
+            out[len] = 0;
+        } else if (n != 1 || p[0] != '.') {
+            if (len + n + 2 > size) {
+                return WT_BAD_PATH;
+            }
+            len += (size_t)snprintf(out + len, size - len, "%s%.*s", len > 0 ? "/" : "", (int)n, p);
+        }
+        p += n;
     }
-    if (strcmp(arg, "~") == 0 || strcmp(arg, "~/arena") == 0) {
-        out[0] = 0;
-        return WT_OK;
-    }
-    if (strncmp(arg, "~/arena/", 8) == 0) {
-        return wt_resolve("", arg + 8, out, WT_PATH_BYTES);
-    }
-    return wt_resolve(c->sh->in_arena ? c->sh->cwd : "", arg, out, WT_PATH_BYTES);
+    return WT_OK;
 }
 
-static WtError resolve_dir(Call *c, const char *arg, char out[WT_PATH_BYTES])
+/* Where an argument points: home is true for ~ itself, otherwise out is
+ * a path of the project. "/" at the start means the project's root. */
+static WtError locate(const Shell *sh, const char *arg, bool *home, char out[WT_PATH_BYTES])
 {
-    WtError e = resolve(c, arg, out);
-    if (e != WT_OK || wt_is_dir(c->wt, out)) {
+    char full[ARG_BYTES + WT_PATH_BYTES + 16];
+    char path[sizeof full];
+    out[0] = 0;
+    *home = false;
+    if (arg[0] == '~' && (arg[1] == 0 || arg[1] == '/')) {
+        snprintf(full, sizeof full, "%s", arg + 1);
+    } else if (arg[0] == '/') {
+        snprintf(full, sizeof full, "arena%s", arg);
+    } else {
+        snprintf(full, sizeof full, "%s%s/%s", sh->in_arena ? "arena/" : "", sh->in_arena ? sh->cwd : "", arg);
+    }
+    WtError e = normalize(full, path, sizeof path);
+    if (e != WT_OK) {
+        return e;
+    }
+    if (path[0] == 0) {
+        *home = true;
+        return WT_OK;
+    }
+    size_t first = strcspn(path, "/");
+    if (first != 5 || strncmp(path, "arena", 5) != 0) {
+        return WT_NOT_FOUND;
+    }
+    return wt_resolve("", path[5] == '/' ? path + 6 : "", out, WT_PATH_BYTES);
+}
+
+/* An argument that must be inside the project. */
+static WtError resolve(Call *c, const char *arg, char out[WT_PATH_BYTES])
+{
+    bool home;
+    c->blame = arg;
+    WtError e = locate(c->sh, arg, &home, out);
+    return e == WT_OK && home ? WT_BAD_PATH : e;
+}
+
+/* An argument that must be a folder; ~ counts. */
+static WtError resolve_dir(Call *c, const char *arg, bool *home, char out[WT_PATH_BYTES])
+{
+    c->blame = arg;
+    WtError e = locate(c->sh, arg, home, out);
+    if (e != WT_OK || *home || wt_is_dir(c->wt, out)) {
         return e;
     }
     return wt_find(c->wt, out) >= 0 ? WT_NOT_DIR : WT_NOT_FOUND;
@@ -72,19 +120,15 @@ static WtError cmd_pwd(Call *c)
 
 static WtError cmd_cd(Call *c)
 {
-    const char *arg = c->args[0];
-    if (arg[0] == 0 || strcmp(arg, "~") == 0) {
-        c->sh->in_arena = false;
-        c->sh->cwd[0] = 0;
-        return WT_OK;
-    }
+    const char *arg = c->args[0][0] != 0 ? c->args[0] : "~";
     if (!c->sh->in_arena && strcmp(arg, "..") == 0) {
         return WT_OK; /* already at the top of what the operator can see */
     }
+    bool home;
     char path[WT_PATH_BYTES];
-    WtError e = resolve_dir(c, arg, path);
+    WtError e = resolve_dir(c, arg, &home, path);
     if (e == WT_OK) {
-        c->sh->in_arena = true;
+        c->sh->in_arena = !home;
         snprintf(c->sh->cwd, sizeof c->sh->cwd, "%s", path);
     }
     return e;
@@ -92,18 +136,19 @@ static WtError cmd_cd(Call *c)
 
 static WtError cmd_ls(Call *c)
 {
-    if (!c->sh->in_arena && c->args[0][0] == 0) {
-        say(c, "arena/", TONE_FOLDER);
-        return WT_OK;
-    }
+    bool home;
     char path[WT_PATH_BYTES];
-    WtError e = resolve_dir(c, c->args[0], path);
+    WtError e = resolve_dir(c, c->args[0], &home, path);
     if (e != WT_OK) {
         return e;
     }
+    if (home) {
+        say(c, "arena/", TONE_FOLDER);
+        return WT_OK;
+    }
     int kids[WT_MAX_NODES];
     int n = wt_list(c->wt, path, kids, WT_MAX_NODES);
-    char line[LINE_BYTES] = "";
+    char line[TEXT_BYTES] = "";
     for (int i = 0; i < n; i++) {
         const WtNode *node = &c->wt->nodes[kids[i]];
         char item[WT_PATH_BYTES + 4];
@@ -138,7 +183,7 @@ static WtError cmd_tree(Call *c)
     say(c, "arena/", TONE_FOLDER);
     for (int i = 0; i < c->wt->count; i++) {
         const WtNode *n = &c->wt->nodes[i];
-        char line[LINE_BYTES];
+        char line[TEXT_BYTES];
         size_t used = 0;
         for (int d = 0; d < wt_depth(n->path); d++) {
             used += (size_t)snprintf(line + used, sizeof line - used, "\xe2\x94\x82   ");
@@ -164,7 +209,7 @@ static WtError cmd_cat(Call *c)
     }
     for (int shown = 0; *text != 0 && shown < c->sh->height; shown++) {
         size_t len = strcspn(text, "\n");
-        char line[LINE_BYTES];
+        char line[TEXT_BYTES];
         snprintf(line, sizeof line, "%.*s", (int)(len < sizeof line ? len : sizeof line - 1), text);
         say(c, line, TONE_PLAIN);
         text += len + (text[len] == '\n');
@@ -219,6 +264,25 @@ static WtError cmd_mv(Call *c)
     return e == WT_OK ? wt_move(c->wt, from, to) : e;
 }
 
+static WtError cmd_edit(Call *c)
+{
+    char path[WT_PATH_BYTES];
+    WtError e = resolve(c, c->args[0], path);
+    if (e != WT_OK) {
+        return e;
+    }
+    if (wt_is_dir(c->wt, path)) {
+        return WT_IS_DIR;
+    }
+    if (wt_find(c->wt, path) < 0) {
+        e = wt_touch(c->wt, path); /* like any editor: a new name is a new file */
+    }
+    if (e == WT_OK) {
+        snprintf(c->sh->edit, sizeof c->sh->edit, "%s", path);
+    }
+    return e;
+}
+
 static WtError cmd_build(Call *c)
 {
     static BotProgram prog;  /* large; nothing outside this command uses it */
@@ -246,24 +310,46 @@ typedef struct {
     WtError (*run)(Call *c);
     int min_args;
     bool changes;      /* save the project when it succeeds */
+    const char *usage;
 } Command;
 
 static const Command commands[] = {
-    {"pwd", cmd_pwd, 0, false},       {"cd", cmd_cd, 0, false},         {"ls", cmd_ls, 0, false},
-    {"tree", cmd_tree, 0, false},     {"cat", cmd_cat, 1, false},       {"mkdir", cmd_mkdir, 1, true},
-    {"touch", cmd_touch, 1, true},    {"rm", cmd_rm, 1, true},          {"mv", cmd_mv, 2, true},
-    {"build", cmd_build, 0, false},   {"make", cmd_build, 0, false},    {"cc", cmd_build, 0, false},
-    {"gcc", cmd_build, 0, false},     {"compile", cmd_build, 0, false}, {"compilar", cmd_build, 0, false},
+    {"pwd", cmd_pwd, 0, false, "pwd"},
+    {"cd", cmd_cd, 0, false, "cd src"},
+    {"ls", cmd_ls, 0, false, "ls src"},
+    {"tree", cmd_tree, 0, false, "tree"},
+    {"cat", cmd_cat, 1, false, "cat bot.c"},
+    {"mkdir", cmd_mkdir, 1, true, "mkdir src"},
+    {"touch", cmd_touch, 1, true, "touch src/mapa.c"},
+    {"rm", cmd_rm, 1, true, "rm velho.c, rm -r pasta"},
+    {"mv", cmd_mv, 2, true, "mv bot.c src/bot.c"},
+    {"edit", cmd_edit, 1, true, "edit bot.c"},
+    {"build", cmd_build, 0, false, "build"},
+    {"make", cmd_build, 0, false, "make"},
+    {"cc", cmd_build, 0, false, "cc"},
+    {"gcc", cmd_build, 0, false, "gcc"},
+    {"compile", cmd_build, 0, false, "compile"},
+    {"compilar", cmd_build, 0, false, "compilar"},
 };
+#define COMMAND_COUNT ((int)(sizeof commands / sizeof commands[0]))
 
 static const Command *find_command(const char *name)
 {
-    for (size_t i = 0; i < sizeof commands / sizeof commands[0]; i++) {
+    for (int i = 0; i < COMMAND_COUNT; i++) {
         if (strcmp(commands[i].name, name) == 0) {
             return &commands[i];
         }
     }
     return NULL;
+}
+
+/* Every command by index: the shell's, then the caller's. */
+static const char *command_name(const Shell *sh, int i)
+{
+    if (i < COMMAND_COUNT) {
+        return commands[i].name;
+    }
+    return sh->other != NULL ? sh->other(i - COMMAND_COUNT) : NULL;
 }
 
 bool shell_run(Shell *sh, Project *p, const char *line)
@@ -279,7 +365,7 @@ bool shell_run(Shell *sh, Project *p, const char *line)
     Call call = {sh, p, &p->wt, {a1, a2}, a1};
     char msg[ARG_BYTES * 2 + 128];
     if (words - 1 < cmd->min_args) {
-        snprintf(msg, sizeof msg, "%s: ?", word);
+        snprintf(msg, sizeof msg, tr(S_SH_USAGE), word, cmd->usage);
         say(&call, msg, TONE_ERROR);
         return true;
     }
@@ -287,8 +373,210 @@ bool shell_run(Shell *sh, Project *p, const char *line)
     if (e != WT_OK) {
         snprintf(msg, sizeof msg, "%s: %s: %s", word, call.blame, wt_error_text(e));
         say(&call, msg, TONE_ERROR);
+        if (!sh->in_arena) {
+            say(&call, tr(S_SH_ONLY_ARENA), TONE_FOLDER);
+        }
     } else if (cmd->changes && !project_save(p)) {
         say(&call, tr(S_AR_SAVE_FAIL), TONE_ERROR);
     }
     return true;
+}
+
+/* --- unknown lines ---------------------------------------------------------- */
+
+static bool ends_with(const char *s, const char *end)
+{
+    size_t n = strlen(s);
+    size_t m = strlen(end);
+    return n > m && strcmp(s + n - m, end) == 0;
+}
+
+/* Edits to turn a into b: letters added, removed, changed, or two
+ * neighbours swapped (sl for ls). Big for words too long to be a typo. */
+static int typing_distance(const char *a, const char *b)
+{
+    enum { MAX = 12 };
+    int n = (int)strlen(a);
+    int m = (int)strlen(b);
+    int d[MAX + 1][MAX + 1];
+    if (n > MAX || m > MAX) {
+        return 100;
+    }
+    for (int i = 0; i <= n; i++) {
+        for (int j = 0; j <= m; j++) {
+            if (i == 0 || j == 0) {
+                d[i][j] = i + j;
+                continue;
+            }
+            int best = d[i - 1][j - 1] + (a[i - 1] != b[j - 1]);
+            best = d[i - 1][j] + 1 < best ? d[i - 1][j] + 1 : best;
+            best = d[i][j - 1] + 1 < best ? d[i][j - 1] + 1 : best;
+            if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] && d[i - 2][j - 2] + 1 < best) {
+                best = d[i - 2][j - 2] + 1;
+            }
+            d[i][j] = best;
+        }
+    }
+    return d[n][m];
+}
+
+static const char *closest_command(const Shell *sh, const char *word)
+{
+    const char *found = NULL;
+    int best = strlen(word) <= 3 ? 2 : 3; /* one mistake in a short word, two in a long one */
+    const char *name;
+    for (int i = 0; (name = command_name(sh, i)) != NULL; i++) {
+        int d = typing_distance(word, name);
+        if (d < best && d < (int)strlen(word)) {
+            best = d;
+            found = name;
+        }
+    }
+    return found;
+}
+
+/* "./bot.c", "bot.c": source is text, and the machine runs programs. */
+static void explain_source(Call *c, const char *word)
+{
+    const char *file = strncmp(word, "./", 2) == 0 ? word + 2 : word;
+    char path[WT_PATH_BYTES];
+    char msg[ARG_BYTES + 256];
+    bool there = resolve(c, file, path) == WT_OK && wt_read(c->wt, path) != NULL;
+    snprintf(msg, sizeof msg, tr(ends_with(file, ".h") ? S_SH_IS_HEADER : S_SH_IS_SOURCE), file);
+    say(c, msg, TONE_ERROR);
+    if (there) {
+        snprintf(msg, sizeof msg, tr(S_SH_HOW_TO_RUN), file);
+        say(c, msg, TONE_FOLDER);
+    } else {
+        snprintf(msg, sizeof msg, "%s: %s", file, wt_error_text(WT_NOT_FOUND));
+        say(c, msg, TONE_ERROR);
+        say(c, tr(c->sh->in_arena ? S_SH_LIST_FILES : S_SH_ONLY_ARENA), TONE_FOLDER);
+    }
+}
+
+void shell_explain(Shell *sh, Project *p, const char *line)
+{
+    char word[ARG_BYTES] = "";
+    char msg[ARG_BYTES + 128];
+    sscanf(line, "%255s", word);
+    Call call = {sh, p, &p->wt, {"", ""}, word};
+    if (ends_with(word, ".c") || ends_with(word, ".h")) {
+        explain_source(&call, word);
+        return;
+    }
+    if (strncmp(word, "./", 2) == 0) {
+        say(&call, tr(S_SH_NO_BINARY), TONE_ERROR);
+        return;
+    }
+    snprintf(msg, sizeof msg, "%s%s", tr(S_TERM_UNKNOWN), word);
+    say(&call, msg, TONE_ERROR);
+    const char *meant = closest_command(sh, word);
+    if (meant != NULL) {
+        snprintf(msg, sizeof msg, tr(S_SH_DID_YOU_MEAN), meant);
+    }
+    say(&call, meant != NULL ? msg : tr(S_SH_SEE_HELP), TONE_FOLDER);
+}
+
+/* --- Tab -------------------------------------------------------------------- */
+
+#define MATCH_MAX 64
+
+typedef struct {
+    char at[MATCH_MAX][WT_PATH_BYTES];
+    int count;
+    size_t prefix;     /* bytes already typed */
+} Matches;
+
+static void offer(Matches *m, const char *name, const char *end, const char *typed)
+{
+    if (m->count < MATCH_MAX && strncmp(name, typed, m->prefix) == 0) {
+        snprintf(m->at[m->count++], sizeof m->at[0], "%s%s", name, end);
+    }
+}
+
+static void offer_commands(const Shell *sh, const char *typed, Matches *m)
+{
+    const char *name;
+    m->prefix = strlen(typed);
+    for (int i = 0; (name = command_name(sh, i)) != NULL; i++) {
+        offer(m, name, " ", typed);
+    }
+}
+
+static void offer_paths(const Shell *sh, const Worktree *wt, const char *typed, bool folders_only, Matches *m)
+{
+    const char *slash = strrchr(typed, '/');
+    const char *name = slash != NULL ? slash + 1 : typed;
+    char folder[ARG_BYTES];
+    char path[WT_PATH_BYTES];
+    bool home;
+    snprintf(folder, sizeof folder, "%.*s", (int)(name - typed), typed);
+    m->prefix = strlen(name);
+    if (locate(sh, folder, &home, path) != WT_OK) {
+        return;
+    }
+    if (home) {
+        offer(m, "arena", "/", name);
+        return;
+    }
+    int kids[WT_MAX_NODES];
+    int n = wt_is_dir(wt, path) ? wt_list(wt, path, kids, WT_MAX_NODES) : 0;
+    for (int i = 0; i < n; i++) {
+        const WtNode *node = &wt->nodes[kids[i]];
+        if (node->is_dir || !folders_only) {
+            offer(m, wt_basename(node->path), node->is_dir ? "/" : " ", name);
+        }
+    }
+}
+
+/* How many bytes all the matches share. */
+static size_t shared_prefix(const Matches *m)
+{
+    size_t n = strlen(m->at[0]);
+    for (int i = 1; i < m->count; i++) {
+        size_t k = 0;
+        while (k < n && m->at[i][k] == m->at[0][k]) {
+            k++;
+        }
+        n = k;
+    }
+    return n;
+}
+
+static void list_matches(Shell *sh, const Matches *m)
+{
+    char line[TEXT_BYTES] = "";
+    for (int i = 0; i < m->count; i++) {
+        if (strlen(line) + strlen(m->at[i]) + 2 >= (size_t)sh->width) {
+            sh->print(sh->ctx, line, TONE_PLAIN);
+            line[0] = 0;
+        }
+        strncat(line, m->at[i], sizeof line - strlen(line) - 1);
+        strncat(line, " ", sizeof line - strlen(line) - 1);
+    }
+    sh->print(sh->ctx, line, TONE_PLAIN);
+}
+
+void shell_complete(Shell *sh, Project *p, char *line, size_t size)
+{
+    static Matches m;
+    const char *start = line + strspn(line, " ");
+    const char *space = strrchr(start, ' ');
+    const char *typed = space != NULL ? space + 1 : start;
+    m.count = 0;
+    if (space == NULL) {
+        offer_commands(sh, typed, &m);
+    } else if (strlen(typed) < ARG_BYTES) {
+        offer_paths(sh, &p->wt, typed, strncmp(start, "cd ", 3) == 0, &m);
+    }
+    if (m.count == 0) {
+        return;
+    }
+    size_t shared = shared_prefix(&m);
+    size_t used = strlen(line);
+    if (shared > m.prefix && used + shared - m.prefix < size) {
+        snprintf(line + used, size - used, "%.*s", (int)(shared - m.prefix), m.at[0] + m.prefix);
+    } else if (m.count > 1) {
+        list_matches(sh, &m);
+    }
 }

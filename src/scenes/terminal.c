@@ -1,0 +1,305 @@
+#include "scenes/terminal.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "app/keys.h"
+#include "core/i18n.h"
+#include "core/project.h"
+#include "scenes/handbook_view.h"
+#include "scenes/scenes.h"
+#include "shell/line.h"
+#include "shell/shell.h"
+#include "term/utf8.h"
+
+#define ROWS 64
+#define ROW_BYTES 256
+#define COLS 58          /* what fits beside the memory window */
+
+typedef struct {
+    char rows[ROWS][ROW_BYTES];
+    PaletteIndex colors[ROWS];
+    int count;
+    LineInput input;
+    double since_enter;
+} Terminal;
+
+static Terminal term;
+
+/* --- printing ------------------------------------------------------------------- */
+
+static void add_row(const char *text, size_t len, PaletteIndex color)
+{
+    if (term.count == ROWS) {
+        memmove(term.rows[0], term.rows[1], sizeof term.rows[0] * (ROWS - 1));
+        memmove(&term.colors[0], &term.colors[1], sizeof term.colors[0] * (ROWS - 1));
+        term.count--;
+    }
+    len = len < ROW_BYTES ? len : ROW_BYTES - 1;
+    memcpy(term.rows[term.count], text, len);
+    term.rows[term.count][len] = 0;
+    term.colors[term.count++] = color;
+}
+
+/* Bytes of text that fit in a row, ending at a space when it can. */
+static size_t row_length(const char *text)
+{
+    size_t at = 0;
+    size_t space = 0;
+    for (int col = 0; col < COLS && text[at] != 0; col++) {
+        uint32_t cp;
+        if (text[at] == ' ' && at > 0) {
+            space = at;
+        }
+        at += utf8_decode(text + at, &cp);
+    }
+    return text[at] == 0 || text[at] == ' ' || space == 0 ? at : space;
+}
+
+static void print_text(const char *text, PaletteIndex color)
+{
+    do {
+        size_t n = row_length(text);
+        add_row(text, n, color);
+        text += n;
+        text += n > 0 && *text == ' ';
+    } while (*text != 0);
+}
+
+static void print_shell(void *ctx, const char *text, ShellTone tone)
+{
+    static const PaletteIndex colors[] = {PAL_PHOSPHOR, PAL_AMBER, PAL_SIGNAL, PAL_FAULT};
+    (void)ctx;
+    print_text(text, colors[tone]);
+}
+
+/* --- commands ------------------------------------------------------------------- */
+
+static void run_help(App *app)
+{
+    static const StrId lines[] = {S_HELP_1,  S_HELP_7, S_HELP_8, S_HELP_12, S_HELP_13, S_HELP_9, S_HELP_10,
+                                  S_HELP_6,  S_HELP_2, S_HELP_3, S_HELP_4,  S_HELP_5,  S_HELP_11, S_HELP_14};
+    for (size_t i = 0; i < sizeof lines / sizeof lines[0]; i++) {
+        print_text(tr(lines[i]), PAL_PHOSPHOR);
+    }
+    tutorial_event(&app->tutorial, TE_CMD_HELP);
+}
+
+static void run_clear(App *app)
+{
+    (void)app;
+    term.count = 0;
+}
+
+static void run_lang(App *app)
+{
+    (void)app;
+    i18n_set_lang(i18n_lang() == LANG_PT ? LANG_EN : LANG_PT);
+    print_text(tr(S_TERM_LANG), PAL_SIGNAL);
+}
+
+static void run_crt(App *app)
+{
+    app->settings.crt = !app->settings.crt;
+    print_text(tr(app->settings.crt ? S_TERM_CRT_ON : S_TERM_CRT_OFF), PAL_SIGNAL);
+}
+
+static void run_boot(App *app) { app->next_scene = SCENE_BOOT; }
+static void run_studio(App *app) { app->next_scene = SCENE_STUDIO; }
+static void run_arena(App *app) { app->next_scene = SCENE_ARENA; }
+static void run_menu(App *app) { app->next_scene = SCENE_TITLE; }
+static void run_exit(App *app) { app->quit = true; }
+
+static void run_handbook(App *app)
+{
+    (void)app;
+    handbook_open("terminal", NULL);
+}
+
+static void run_tutorial(App *app)
+{
+    app->tutorial = (Tutorial){0, false};
+}
+
+static void run_about(App *app)
+{
+    (void)app;
+    print_text(tr(S_TERM_ABOUT), PAL_PHOSPHOR);
+}
+
+/* Both languages always work; the help shows the current one. */
+static const struct {
+    const char *name;
+    void (*run)(App *app);
+} commands[] = {
+    {"ajuda", run_help},       {"help", run_help},         {"estudio", run_studio},     {"studio", run_studio},
+    {"arena", run_arena},      {"manual", run_handbook},   {"handbook", run_handbook},  {"tutorial", run_tutorial},
+    {"menu", run_menu},        {"limpar", run_clear},      {"clear", run_clear},        {"idioma", run_lang},
+    {"lang", run_lang},        {"crt", run_crt},           {"boot", run_boot},          {"reiniciar", run_boot},
+    {"reboot", run_boot},      {"sobre", run_about},       {"about", run_about},        {"sair", run_exit},
+    {"exit", run_exit},
+};
+#define COMMAND_COUNT ((int)(sizeof commands / sizeof commands[0]))
+
+static const char *command_at(int i)
+{
+    return i < COMMAND_COUNT ? commands[i].name : NULL;
+}
+
+/* Works on the Arena's project, mounted at ~/arena. */
+static Shell shell = {.print = print_shell, .width = COLS - 2, .height = ROWS - 4, .other = command_at};
+
+static const char *prompt(void)
+{
+    static char buf[WT_PATH_BYTES + 40];
+    shell_prompt(&shell, buf, sizeof buf);
+    return buf;
+}
+
+static void after_shell(App *app, const char *word)
+{
+    if (shell.in_arena && strcmp(word, "cd") == 0) {
+        tutorial_event(&app->tutorial, TE_CMD_CD);
+    } else if (strcmp(word, "ls") == 0) {
+        tutorial_event(&app->tutorial, TE_CMD_LS);
+    }
+    if (shell.edit[0] != 0) {
+        arena_open_file(app, shell.edit);
+        shell.edit[0] = 0;
+    }
+}
+
+static void run_line(App *app, const char *line)
+{
+    char echo[ROW_BYTES + LINE_BYTES];
+    char word[32] = "";
+    snprintf(echo, sizeof echo, "%s%s", prompt(), line);
+    print_text(echo, PAL_PHOSPHOR);
+    if (sscanf(line, "%31s", word) != 1) {
+        return;
+    }
+    if (shell_run(&shell, project_arena(), line)) {
+        after_shell(app, word);
+        return;
+    }
+    for (int i = 0; i < COMMAND_COUNT; i++) {
+        if (strcmp(commands[i].name, word) == 0) {
+            commands[i].run(app);
+            return;
+        }
+    }
+    shell_explain(&shell, project_arena(), line);
+}
+
+void terminal_open(void)
+{
+    term.count = 0;
+    line_set(&term.input, "");
+    term.since_enter = 0.0;
+    print_text(tr(S_TERM_WELCOME1), PAL_SIGNAL);
+    print_text(tr(S_TERM_WELCOME2), PAL_DIM);
+    print_text("", PAL_PHOSPHOR);
+}
+
+void terminal_reset(void)
+{
+    memset(&term.input, 0, sizeof term.input);
+    shell.in_arena = false;
+    shell.cwd[0] = 0;
+    shell.edit[0] = 0;
+}
+
+/* --- keys ------------------------------------------------------------------------- */
+
+static void type_characters(App *app)
+{
+    int ch;
+    while ((ch = key_char()) != 0) {
+        if (ch >= 32) {
+            line_insert(&term.input, (uint32_t)ch);
+            beeper_play(&app->beeper, BEEP_KEY);
+        }
+    }
+}
+
+static void complete(void)
+{
+    char before[LINE_BYTES];
+    char text[LINE_BYTES];
+    memcpy(text, term.input.text, sizeof text);
+    memcpy(before, text, sizeof before);
+    int rows = term.count;
+    shell_complete(&shell, project_arena(), text, sizeof text);
+    if (strcmp(before, text) != 0) {
+        line_set(&term.input, text);
+    } else if (term.count == rows) {
+        line_end(&term.input);
+    }
+}
+
+static void edit_keys(void)
+{
+    LineInput *l = &term.input;
+    if (key_hit(KEY_BACKSPACE)) line_backspace(l);
+    if (key_hit(KEY_DELETE)) line_delete(l);
+    if (key_hit(KEY_LEFT)) line_move(l, -1);
+    if (key_hit(KEY_RIGHT)) line_move(l, 1);
+    if (key_hit(KEY_HOME)) line_home(l);
+    if (key_hit(KEY_END)) line_end(l);
+    if (key_hit(KEY_UP)) line_recall(l, 1);
+    if (key_hit(KEY_DOWN)) line_recall(l, -1);
+    if (key_hit(KEY_TAB)) complete();
+}
+
+void terminal_update(App *app, double dt)
+{
+    term.since_enter += dt;
+    type_characters(app);
+    edit_keys();
+    if (key_enter()) {
+        char line[LINE_BYTES];
+        line_enter(&term.input, line);
+        term.since_enter = 0.0;
+        beeper_play(&app->beeper, BEEP_TICK);
+        run_line(app, line);
+    }
+}
+
+/* --- drawing ---------------------------------------------------------------------- */
+
+/* The part of the line around the cursor that fits in cols. */
+static void draw_input(Grid *g, int x, int y, int cols)
+{
+    const LineInput *l = &term.input;
+    char left[LINE_BYTES];
+    snprintf(left, sizeof left, "%.*s", (int)l->at, l->text);
+    int cursor = (int)utf8_length(left);
+    int skip = cursor >= cols ? cursor - cols + 1 : 0;
+    const char *p = l->text;
+    uint32_t cp;
+    for (int i = 0; i < skip; i++) {
+        p += utf8_decode(p, &cp);
+    }
+    grid_print_n(g, x, y, p, cols, style_of(PAL_SIGNAL, PAL_BG, ATTR_NONE));
+    /* the cursor is a presence: steady while you type, breathing when idle */
+    uint8_t blink = term.since_enter < 0.6 ? ATTR_NONE : ATTR_BLINK;
+    if (l->text[l->at] == 0) {
+        grid_put(g, x + cursor - skip, y, 0x2588, style_of(PAL_PHOSPHOR, PAL_BG, blink));
+    } else {
+        utf8_decode(l->text + l->at, &cp);
+        grid_put(g, x + cursor - skip, y, cp, style_of(PAL_PHOSPHOR, PAL_BG, ATTR_REVERSE));
+    }
+}
+
+void terminal_draw(Grid *g, int x, int y, int w, int h)
+{
+    grid_window(g, x, y, w, h, tr(S_WIN_TERMINAL), BOX_SINGLE, style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
+    int visible = h - 3; /* the last row is the prompt */
+    int first = term.count > visible ? term.count - visible : 0;
+    for (int i = first; i < term.count; i++) {
+        grid_print_n(g, x + 2, y + 1 + i - first, term.rows[i], w - 4, style_of(term.colors[i], PAL_BG, ATTR_NONE));
+    }
+    int row = y + 1 + term.count - first;
+    int used = grid_print_n(g, x + 2, row, prompt(), w - 16, style_of(PAL_SIGNAL, PAL_BG, ATTR_NONE));
+    draw_input(g, x + 2 + used, row, w - 4 - used);
+}

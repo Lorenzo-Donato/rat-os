@@ -1,3 +1,5 @@
+#include <stdio.h>
+
 #include "app/keys.h"
 #include "arena/fields.h"
 #include "arena/scenarios.h"
@@ -37,6 +39,7 @@ static ArenaSession session;
 static bool ready;
 static bool visited;
 static int open_ws;
+static char asked_file[WT_PATH_BYTES]; /* to open on arrival */
 static double since_save;
 
 /* --- scene ------------------------------------------------------------------ */
@@ -69,6 +72,17 @@ void arena_enter(App *app)
     } else {
         first_visit(app);
     }
+    if (asked_file[0] != 0) {
+        open_ws = WS_CODE;
+        code_open(&session, asked_file);
+        asked_file[0] = 0;
+    }
+}
+
+void arena_open_file(App *app, const char *path)
+{
+    snprintf(asked_file, sizeof asked_file, "%s", path);
+    app->next_scene = SCENE_ARENA;
 }
 
 void arena_reset(void)

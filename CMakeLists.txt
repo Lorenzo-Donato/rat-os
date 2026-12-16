@@ -85,6 +85,7 @@ add_library(ratos_core STATIC
   src/core/trail.c
   src/core/progress.c
   src/arena/fields.c
+  src/shell/line.c
   src/shell/shell.c
 )
 target_include_directories(ratos_core PUBLIC src)
@@ -103,6 +104,7 @@ add_executable(ratos
   src/fx/beep.c
   src/scenes/boot.c
   src/scenes/desk.c
+  src/scenes/terminal.c
   src/scenes/art.c
   src/scenes/studio/scene.c
   src/scenes/studio/panel.c

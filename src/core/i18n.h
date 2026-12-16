@@ -172,8 +172,28 @@ typedef enum {
     X(S_REF_FRIENDLY, "não se morde um rato da própria colônia", "rats do not bite their own colony") \
     X(S_REF_INTO_THING, "(%d,%d) é um depósito ou o ninho: não dá para andar por cima", \
                         "(%d,%d) is a deposit or the nest: you cannot walk onto it") \
-    X(S_HELP_8, "  arena    abre Rats: Arena (ls, cd, tree, cat, mkdir, touch, rm, mv, build)", \
-                "  arena    opens Rats: Arena (ls, cd, tree, cat, mkdir, touch, rm, mv, build)") \
+    X(S_HELP_8, "  arena    abre Rats: Arena, onde o seu código move ratos", \
+                "  arena    opens Rats: Arena, where your code moves rats") \
+    X(S_HELP_12, "  edit bot.c   abre o arquivo no editor; build compila", \
+                 "  edit bot.c   opens the file in the editor; build compiles") \
+    X(S_HELP_13, "  ls cd pwd tree cat mkdir touch rm mv: os seus arquivos", \
+                 "  ls cd pwd tree cat mkdir touch rm mv: your files") \
+    X(S_HELP_14, "Tab completa o que você digita; ↑ traz de volta o anterior.", \
+                 "Tab completes what you type; ↑ brings back the last line.") \
+    X(S_SH_USAGE, "%s: falta dizer em quê. Exemplo: %s", "%s: it needs a name. Example: %s") \
+    X(S_SH_ONLY_ARENA, "Na pasta pessoal (~) só existe arena/. Entre nela com: cd arena", \
+                       "The home folder (~) only holds arena/. Enter it with: cd arena") \
+    X(S_SH_IS_SOURCE, "%s é código-fonte: um texto que você lê. A máquina só executa depois que ele é compilado.", \
+                      "%s is source code: text for you to read. The machine only runs it after it is compiled.") \
+    X(S_SH_IS_HEADER, "%s é um cabeçalho: só declara o que outros arquivos usam, e entra na compilação com #include.", \
+                      "%s is a header: it only declares what other files use, and joins the build through #include.") \
+    X(S_SH_HOW_TO_RUN, "Tente: edit %s para mudar, build para compilar, e arena para ver os ratos executarem (F7).", \
+                       "Try: edit %s to change it, build to compile, and arena to watch the rats run it (F7).") \
+    X(S_SH_LIST_FILES, "ls mostra os arquivos desta pasta.", "ls shows the files in this folder.") \
+    X(S_SH_NO_BINARY, "Aqui não há executáveis soltos: build compila o projeto todo, e os ratos o executam na arena.", \
+                      "There are no loose executables here: build compiles the whole project, and the rats run it in the arena.") \
+    X(S_SH_DID_YOU_MEAN, "Você quis dizer %s?", "Did you mean %s?") \
+    X(S_SH_SEE_HELP, "ajuda mostra os comandos.", "help shows the commands.") \
     X(S_STATUS_OPERATOR, "operador: %s", "operator: %s") \
     X(S_HELPBAR, "F1 idioma  F2 CRT  F3 movimento  F4 contraste  F9 manual  F11 tela cheia  ESC menu", \
                  "F1 language  F2 CRT  F3 motion  F4 contrast  F9 handbook  F11 fullscreen  ESC menu") \

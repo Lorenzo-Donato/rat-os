@@ -1,18 +1,14 @@
 #include <math.h>
 #include <stdio.h>
-#include <string.h>
 #include <time.h>
 
-#include "app/keys.h"
 #include "core/i18n.h"
-#include "core/project.h"
 #include "core/saves.h"
-#include "scenes/handbook_view.h"
 #include "scenes/scenes.h"
-#include "shell/shell.h"
+#include "scenes/terminal.h"
 #include "term/utf8.h"
 
-/* The first "desktop" of the machine: a provisional shell, a memory
+/* The first "desktop" of the machine: a terminal, a memory
  * sector that is coming apart, and a corridor where a rat walks by.
  * Everywhere else in the game starts here, by typing its name. */
 
@@ -23,214 +19,12 @@ enum {
     HALL_X = 0, HALL_Y = 22, HALL_W = 100, HALL_H = 7,
 };
 
-#define TERM_LINES 64
-#define TERM_LINE_BYTES 256
-#define INPUT_MAX_CODEPOINTS (TERM_W - 4 - 20)
-
 #define MEM_BASE 0x7000u
 #define MEM_ROWS 16
 #define MEM_COLS 8
 
 /* --- state ------------------------------------------------------------------ */
-typedef struct {
-    char lines[TERM_LINES][TERM_LINE_BYTES];
-    PaletteIndex colors[TERM_LINES];
-    int count;
-    char input[TERM_LINE_BYTES];
-    double since_enter;
-} Terminal;
-
-static Terminal term;
 static double desk_clock;
-
-/* --- terminal ----------------------------------------------------------------- */
-/* Copies src into dst, cutting on a codepoint boundary if it does not fit. */
-static void copy_text(char *dst, size_t size, const char *src)
-{
-    size_t n = strlen(src);
-    if (n >= size) {
-        n = size - 1;
-        while (n > 0 && ((unsigned char)src[n] & 0xC0) == 0x80) {
-            n--;
-        }
-    }
-    memcpy(dst, src, n);
-    dst[n] = 0;
-}
-
-static void term_add(const char *text, PaletteIndex color)
-{
-    if (term.count == TERM_LINES) {
-        memmove(term.lines[0], term.lines[1], sizeof term.lines[0] * (TERM_LINES - 1));
-        memmove(&term.colors[0], &term.colors[1], sizeof term.colors[0] * (TERM_LINES - 1));
-        term.count--;
-    }
-    copy_text(term.lines[term.count], TERM_LINE_BYTES, text);
-    term.colors[term.count] = color;
-    term.count++;
-}
-
-static void shell_print(void *ctx, const char *text, ShellTone tone);
-
-/* Works on the Arena's project, mounted at ~/arena. */
-static Shell shell = {.print = shell_print, .width = TERM_W - 6, .height = TERM_LINES - 4};
-
-/* The shell writes its lines here. */
-static void shell_print(void *ctx, const char *text, ShellTone tone)
-{
-    static const PaletteIndex colors[] = {PAL_PHOSPHOR, PAL_AMBER, PAL_SIGNAL, PAL_FAULT};
-    (void)ctx;
-    term_add(text, colors[tone]);
-}
-
-static const char *prompt(void)
-{
-    static char buf[WT_PATH_BYTES + 40];
-    shell_prompt(&shell, buf, sizeof buf);
-    return buf;
-}
-
-static void term_welcome(void)
-{
-    term.count = 0;
-    term_add(tr(S_TERM_WELCOME1), PAL_SIGNAL);
-    term_add(tr(S_TERM_WELCOME2), PAL_DIM);
-    term_add("", PAL_PHOSPHOR);
-}
-
-static bool is_cmd(const char *cmd, const char *pt, const char *en)
-{
-    return strcmp(cmd, pt) == 0 || strcmp(cmd, en) == 0;
-}
-
-static void term_run(App *app, const char *line)
-{
-    static const StrId help[] = {S_HELP_1, S_HELP_7, S_HELP_8, S_HELP_9,  S_HELP_10, S_HELP_6,
-                                 S_HELP_2, S_HELP_3, S_HELP_4, S_HELP_5, S_HELP_11};
-    char echo[TERM_LINE_BYTES * 2];
-    snprintf(echo, sizeof echo, "%s%s", prompt(), line);
-    term_add(echo, PAL_PHOSPHOR);
-
-    char cmd[TERM_LINE_BYTES];
-    size_t start = strspn(line, " ");
-    copy_text(cmd, sizeof cmd, line + start);
-    size_t len = strlen(cmd);
-    while (len > 0 && cmd[len - 1] == ' ') {
-        cmd[--len] = 0;
-    }
-
-    if (len == 0) {
-        return;
-    }
-    if (shell_run(&shell, project_arena(), cmd)) {
-        if (shell.in_arena && strncmp(cmd, "cd", 2) == 0) {
-            tutorial_event(&app->tutorial, TE_CMD_CD);
-        } else if (strncmp(cmd, "ls", 2) == 0) {
-            tutorial_event(&app->tutorial, TE_CMD_LS);
-        }
-        return;
-    }
-    if (is_cmd(cmd, "ajuda", "help")) {
-        for (size_t i = 0; i < sizeof help / sizeof help[0]; i++) {
-            term_add(tr(help[i]), PAL_PHOSPHOR);
-        }
-        tutorial_event(&app->tutorial, TE_CMD_HELP);
-    } else if (is_cmd(cmd, "limpar", "clear")) {
-        term.count = 0;
-    } else if (is_cmd(cmd, "idioma", "lang")) {
-        i18n_set_lang(i18n_lang() == LANG_PT ? LANG_EN : LANG_PT);
-        term_add(tr(S_TERM_LANG), PAL_SIGNAL);
-    } else if (strcmp(cmd, "crt") == 0) {
-        app->settings.crt = !app->settings.crt;
-        term_add(tr(app->settings.crt ? S_TERM_CRT_ON : S_TERM_CRT_OFF), PAL_SIGNAL);
-    } else if (strcmp(cmd, "boot") == 0 || is_cmd(cmd, "reiniciar", "reboot")) {
-        app->next_scene = SCENE_BOOT;
-    } else if (is_cmd(cmd, "sair", "exit")) {
-        app->quit = true;
-    } else if (is_cmd(cmd, "estudio", "studio")) {
-        app->next_scene = SCENE_STUDIO;
-    } else if (strcmp(cmd, "arena") == 0) {
-        app->next_scene = SCENE_ARENA;
-    } else if (is_cmd(cmd, "manual", "handbook")) {
-        handbook_open("terminal", NULL);
-    } else if (strcmp(cmd, "tutorial") == 0) {
-        app->tutorial = (Tutorial){0, false};
-    } else if (strcmp(cmd, "menu") == 0) {
-        app->next_scene = SCENE_TITLE;
-    } else if (is_cmd(cmd, "sobre", "about")) {
-        term_add(tr(S_TERM_ABOUT), PAL_PHOSPHOR);
-    } else {
-        char msg[TERM_LINE_BYTES * 2];
-        snprintf(msg, sizeof msg, "%s%s", tr(S_TERM_UNKNOWN), cmd);
-        term_add(msg, PAL_FAULT);
-    }
-}
-
-static void input_pop(void)
-{
-    size_t len = strlen(term.input);
-    if (len == 0) {
-        return;
-    }
-    /* step back over UTF-8 continuation bytes */
-    do {
-        len--;
-    } while (len > 0 && ((unsigned char)term.input[len] & 0xC0) == 0x80);
-    term.input[len] = 0;
-}
-
-static void term_update(App *app, double dt)
-{
-    term.since_enter += dt;
-    int ch;
-    while ((ch = key_char()) != 0) {
-        if (ch < 32 || utf8_length(term.input) >= INPUT_MAX_CODEPOINTS) {
-            continue;
-        }
-        char buf[8];
-        size_t n = utf8_encode((uint32_t)ch, buf);
-        size_t len = strlen(term.input);
-        if (len + n < sizeof term.input) {
-            memcpy(term.input + len, buf, n + 1);
-            beeper_play(&app->beeper, BEEP_KEY);
-        }
-    }
-    if (key_hit(KEY_BACKSPACE)) {
-        input_pop();
-    }
-    if (key_enter()) {
-        char line[TERM_LINE_BYTES];
-        copy_text(line, sizeof line, term.input);
-        term.input[0] = 0;
-        term.since_enter = 0.0;
-        beeper_play(&app->beeper, BEEP_TICK);
-        term_run(app, line);
-    }
-}
-
-static void term_draw(App *app)
-{
-    Grid *g = &app->grid;
-    Style frame = style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE);
-    grid_window(g, TERM_X, TERM_Y, TERM_W, TERM_H, tr(S_WIN_TERMINAL), BOX_SINGLE, frame);
-
-    const int inner_w = TERM_W - 4;
-    const int inner_h = TERM_H - 2;
-    int visible = inner_h - 1; /* the last row is the prompt */
-    int first = term.count > visible ? term.count - visible : 0;
-    for (int i = first; i < term.count; i++) {
-        grid_print_n(g, TERM_X + 2, TERM_Y + 1 + (i - first), term.lines[i], inner_w,
-                     style_of(term.colors[i], PAL_BG, ATTR_NONE));
-    }
-
-    int row = TERM_Y + 1 + (term.count - first);
-    int col = TERM_X + 2;
-    col += grid_print(g, col, row, prompt(), style_of(PAL_SIGNAL, PAL_BG, ATTR_NONE));
-    col += grid_print(g, col, row, term.input, style_of(PAL_SIGNAL, PAL_BG, ATTR_NONE));
-    /* the cursor is a presence: steady while you type, breathing when idle */
-    uint8_t attr = term.since_enter < 0.6 ? ATTR_NONE : ATTR_BLINK;
-    grid_put(g, col, row, 0x2588, style_of(PAL_PHOSPHOR, PAL_BG, attr));
-}
 
 /* --- memory sector -------------------------------------------------------- */
 static unsigned byte_at(unsigned addr)
@@ -384,8 +178,7 @@ static void bars_draw(App *app)
 
 void desk_reset(void)
 {
-    shell.in_arena = false;
-    shell.cwd[0] = 0;
+    terminal_reset();
 }
 
 /* --- scene ---------------------------------------------------------------- */
@@ -393,9 +186,7 @@ void desk_enter(App *app)
 {
     (void)app;
     desk_clock = 0.0;
-    term.input[0] = 0;
-    term.since_enter = 0.0;
-    term_welcome();
+    terminal_open();
 }
 
 void desk_update(App *app, double dt)
@@ -405,14 +196,14 @@ void desk_update(App *app, double dt)
         app->next_scene = SCENE_TITLE;
         return;
     }
-    term_update(app, dt);
+    terminal_update(app, dt);
 }
 
 void desk_draw(App *app)
 {
     grid_clear(&app->grid, style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
     bars_draw(app);
-    term_draw(app);
+    terminal_draw(&app->grid, TERM_X, TERM_Y, TERM_W, TERM_H);
     mem_draw(app);
     hall_draw(app);
 }
