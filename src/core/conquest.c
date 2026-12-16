@@ -13,14 +13,14 @@
 /* The seeds were measured: in each sector some of the rivals' own
  * programs win from here, and the starter project does not. */
 static const Sector sectors[] = {
-    {{"Copa", "Pantry"}, {12, TERRAIN_PLAIN, false, PACE_STILL, {{0, 0, false}, {0, 0, false}}}, 17, 0},
-    {{"Despensa", "Larder"}, {12, TERRAIN_RUINS, false, PACE_CALM, {{0, 0, false}, {4, 0, false}}}, 15, 1},
-    {{"Porão", "Cellar"}, {32, TERRAIN_PLAIN, false, PACE_CALM, {{0, 0, false}, {4, 0, false}}}, 17, 1},
-    {{"Encanamento", "Plumbing"}, {32, TERRAIN_CAVES, true, PACE_NORMAL, {{0, 0, false}, {8, T(TECH_CHEEKS), false}}}, 2, 2},
-    {{"Sala dos cabos", "Cable room"}, {32, TERRAIN_RUINS, true, PACE_NORMAL, {{0, 0, false}, {10, T(TECH_TEETH), false}}}, 2, 2},
-    {{"Forro", "Ceiling"}, {64, TERRAIN_PLAIN, true, PACE_NORMAL, {{0, 0, false}, {12, T(TECH_CHEEKS), false}}}, 2, 3},
-    {{"Galerias", "Galleries"}, {64, TERRAIN_CAVES, true, PACE_NORMAL, {{0, 0, false}, {16, T(TECH_CHEEKS) | T(TECH_TEETH), false}}}, 4, 3},
-    {{"Setor 7", "Sector 7"}, {64, TERRAIN_RUINS, true, PACE_WILD, {{0, 0, false}, {20, T(TECH_CHEEKS) | T(TECH_TEETH) | T(TECH_CLOCK), false}}}, 8, 3},
+    {{"Copa", "Pantry"}, {12, TERRAIN_PLAIN, false, PACE_STILL, {{0, 0, false}, {0, 0, false}}}, 2, 0},
+    {{"Despensa", "Larder"}, {12, TERRAIN_RUINS, false, PACE_CALM, {{0, 0, false}, {4, 0, false}}}, 30, 1},
+    {{"Porão", "Cellar"}, {32, TERRAIN_PLAIN, false, PACE_CALM, {{0, 0, false}, {4, 0, false}}}, 19, 1},
+    {{"Encanamento", "Plumbing"}, {32, TERRAIN_CAVES, true, PACE_NORMAL, {{0, 0, false}, {8, T(TECH_CHEEKS), false}}}, 22, 2},
+    {{"Sala dos cabos", "Cable room"}, {32, TERRAIN_RUINS, true, PACE_NORMAL, {{0, 0, false}, {10, T(TECH_TEETH), false}}}, 18, 2},
+    {{"Forro", "Ceiling"}, {64, TERRAIN_PLAIN, true, PACE_NORMAL, {{0, 0, false}, {12, T(TECH_CHEEKS), false}}}, 12, 3},
+    {{"Galerias", "Galleries"}, {64, TERRAIN_CAVES, true, PACE_NORMAL, {{0, 0, false}, {16, T(TECH_CHEEKS) | T(TECH_TEETH), false}}}, 11, 3},
+    {{"Setor 7", "Sector 7"}, {64, TERRAIN_RUINS, true, PACE_WILD, {{0, 0, false}, {20, T(TECH_CHEEKS) | T(TECH_TEETH) | T(TECH_CLOCK), false}}}, 10, 3},
 };
 #define SECTOR_COUNT ((int)(sizeof sectors / sizeof sectors[0]))
 

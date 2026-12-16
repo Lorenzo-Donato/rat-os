@@ -8,6 +8,9 @@
 
 void code_open(ArenaSession *s, const char *path);
 
+/* Opens bot.c where there is something to write: at its first TODO. */
+void code_open_task(ArenaSession *s);
+
 /* To the mistake, if the build has one; otherwise, to the first line the
  * round put out of order. */
 void code_go_to_error(ArenaSession *s);

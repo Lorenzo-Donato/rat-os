@@ -17,7 +17,9 @@ typedef enum {
 typedef struct {
     bool ready;
     bool enabled;
-    Sound sounds[BEEP_COUNT];
+    Wave waves[BEEP_COUNT];
+    Sound sounds[BEEP_COUNT];             /* only if ready */
+    void (*heard)(const Wave *wave);      /* told of each beep, if not NULL */
 } Beeper;
 
 void beeper_init(Beeper *beeper, bool enabled);

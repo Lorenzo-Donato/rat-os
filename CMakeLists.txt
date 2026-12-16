@@ -77,10 +77,14 @@ add_library(ratos_core STATIC
   src/core/diff.c
   src/core/mission.c
   src/core/teaching.c
+  src/core/teaching_parts.c
+  src/core/teaching_structures.c
   src/core/battles.c
   src/core/wrap.c
   src/core/starters.c
   src/core/campaign.c
+  src/core/campaign_parts.c
+  src/core/campaign_structures.c
   src/core/brain.c
   src/core/farm.c
   src/core/worktree.c
@@ -92,7 +96,6 @@ add_library(ratos_core STATIC
   src/arena/rounds.c
   src/arena/round_words.c
   src/arena/spells.c
-  src/arena/contracts.c
   src/arena/mapgen.c
   src/arena/route.c
   src/arena/rivals.c
@@ -113,6 +116,7 @@ add_library(ratos_core STATIC
   src/core/trail.c
   src/core/progress.c
   src/arena/fields.c
+  src/arena/field_lessons.c
   src/shell/line.c
   src/shell/shell.c
   src/shell/versions.c
@@ -134,6 +138,7 @@ add_executable(ratos
   src/app/settings.c
   src/app/window.c
   src/app/script.c
+  src/app/record.c
   src/term/render.c
   src/fx/crt.c
   src/fx/beep.c

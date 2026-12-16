@@ -1,66 +1,12 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "core/mission.h"
+#include "core/campaign_parts.h"
 
-/* The campaign's missions, Acts 1 to 6. Each one is data: the texts, the
+/* The campaign's missions, Acts 1 to 6; Act 7 is in campaign_structures.c. Each one is data: the texts, the
  * starter, a maker of inputs and a reference that computes the answer.
  * Function missions come with a main of their own (teste.c), which reads
  * the arguments with ler() and prints what the player's function did. */
-
-/* --- inputs ------------------------------------------------------------------- */
-
-static int32_t pick(uint32_t *rng, int32_t lo, int32_t hi)
-{
-    *rng ^= *rng << 13;
-    *rng ^= *rng >> 17;
-    *rng ^= *rng << 5;
-    return lo + (int32_t)(*rng % (uint32_t)(hi - lo + 1));
-}
-
-static void add(MissionInput *in, int32_t v)
-{
-    in->v[in->count++] = v;
-}
-
-/* n followed by n values. */
-static void add_list(MissionInput *in, uint32_t *rng, int n, int32_t lo, int32_t hi)
-{
-    add(in, n);
-    for (int i = 0; i < n; i++) {
-        add(in, pick(rng, lo, hi));
-    }
-}
-
-/* The first cases are written by hand: the smallest that tell right from
- * almost right. */
-typedef struct {
-    int count;
-    int32_t v[8];
-} Fixed;
-
-static bool fixed_case(const Fixed *list, int n, int i, MissionInput *in)
-{
-    if (i >= n) {
-        return false;
-    }
-    for (int k = 0; k < list[i].count; k++) {
-        add(in, list[i].v[k]);
-    }
-    return true;
-}
-
-#define FIXED(list, i, in) fixed_case(list, (int)(sizeof(list) / sizeof(list)[0]), i, in)
-
-static void print_list(const int32_t *v, int n, char *out, size_t size)
-{
-    size_t used = 0;
-    out[0] = 0;
-    for (int i = 0; i < n; i++) {
-        used += (size_t)snprintf(out + used, size - used, "%d ", (int)v[i]);
-    }
-    snprintf(out + used, size - used, "\n");
-}
 
 /* --- Act 1: fundamentals ------------------------------------------------------ */
 
@@ -75,7 +21,7 @@ static void racao_make(int i, uint32_t *rng, MissionInput *in)
     static const Fixed cases[] = {{3, {3, 6, 9}}, {3, {1, 1, 2}}, {3, {0, 0, 0}}};
     if (!FIXED(cases, i, in)) {
         for (int k = 0; k < 3; k++) {
-            add(in, pick(rng, 0, 500));
+            case_add(in, case_pick(rng, 0, 500));
         }
     }
 }
@@ -90,7 +36,7 @@ static void porta_make(int i, uint32_t *rng, MissionInput *in)
 {
     static const Fixed cases[] = {{1, {50}}, {1, {71}}, {1, {9}}, {1, {70}}, {1, {10}}, {1, {-5}}};
     if (!FIXED(cases, i, in)) {
-        add(in, pick(rng, -20, 120));
+        case_add(in, case_pick(rng, -20, 120));
     }
 }
 
@@ -105,7 +51,7 @@ static void ronda_make(int i, uint32_t *rng, MissionInput *in)
 {
     static const Fixed cases[] = {{4, {3, 5, 1, 4}}, {1, {0}}, {2, {1, 8}}};
     if (!FIXED(cases, i, in)) {
-        add_list(in, rng, pick(rng, 1, 20), 0, 99);
+        case_list(in, rng, case_pick(rng, 1, 20), 0, 99);
     }
 }
 
@@ -122,11 +68,11 @@ static void alarme_make(int i, uint32_t *rng, MissionInput *in)
 {
     static const Fixed cases[] = {{5, {120, 40, 101, 100, -1}}, {1, {-1}}, {2, {100, -1}}};
     if (!FIXED(cases, i, in)) {
-        int n = pick(rng, 0, 20);
+        int n = case_pick(rng, 0, 20);
         for (int k = 0; k < n; k++) {
-            add(in, pick(rng, 60, 140));
+            case_add(in, case_pick(rng, 60, 140));
         }
-        add(in, -1);
+        case_add(in, -1);
     }
 }
 
@@ -143,7 +89,7 @@ static void maior_make(int i, uint32_t *rng, MissionInput *in)
 {
     static const Fixed cases[] = {{4, {3, 2, 9, 4}}, {3, {2, -7, -3}}, {2, {1, -5}}};
     if (!FIXED(cases, i, in)) {
-        add_list(in, rng, pick(rng, 1, 20), -99, i % 2 == 0 ? 99 : -1);
+        case_list(in, rng, case_pick(rng, 1, 20), -99, i % 2 == 0 ? 99 : -1);
     }
 }
 
@@ -179,9 +125,9 @@ static void limita_make(int i, uint32_t *rng, MissionInput *in)
 {
     static const Fixed cases[] = {{3, {7, 0, 10}}, {3, {15, 0, 10}}, {3, {-3, 0, 10}}, {3, {5, 5, 5}}};
     if (!FIXED(cases, i, in)) {
-        add(in, pick(rng, -50, 50));
-        add(in, pick(rng, -30, 0));
-        add(in, pick(rng, 0, 30));
+        case_add(in, case_pick(rng, -50, 50));
+        case_add(in, case_pick(rng, -30, 0));
+        case_add(in, case_pick(rng, 0, 30));
     }
 }
 
@@ -206,7 +152,7 @@ static void salas_make(int i, uint32_t *rng, MissionInput *in)
 {
     static const Fixed cases[] = {{4, {3, 20, 31, 30}}, {2, {1, 30}}, {3, {2, 45, 50}}};
     if (!FIXED(cases, i, in)) {
-        add_list(in, rng, pick(rng, 1, 20), 10, 50);
+        case_list(in, rng, case_pick(rng, 1, 20), 10, 50);
     }
 }
 
@@ -234,9 +180,9 @@ static void mdc_make(int i, uint32_t *rng, MissionInput *in)
 {
     static const Fixed cases[] = {{2, {12, 8}}, {2, {7, 7}}, {2, {9, 0}}, {2, {6, 18}}, {2, {13, 5}}};
     if (!FIXED(cases, i, in)) {
-        int common = pick(rng, 1, 30);
-        add(in, common * pick(rng, 1, 40));
-        add(in, common * pick(rng, 1, 40));
+        int common = case_pick(rng, 1, 30);
+        case_add(in, common * case_pick(rng, 1, 40));
+        case_add(in, common * case_pick(rng, 1, 40));
     }
 }
 
@@ -258,7 +204,7 @@ static void inverter_make(int i, uint32_t *rng, MissionInput *in)
 {
     static const Fixed cases[] = {{4, {3, 1, 2, 3}}, {2, {1, 7}}, {5, {4, 4, 0, 0, 9}}};
     if (!FIXED(cases, i, in)) {
-        add_list(in, rng, i == 3 ? 20 : pick(rng, 1, 20), -50, 50);
+        case_list(in, rng, i == 3 ? 20 : case_pick(rng, 1, 20), -50, 50);
     }
 }
 
@@ -269,14 +215,14 @@ static void inverter_expect(const MissionInput *in, char *out, size_t size)
     for (int i = 0; i < n; i++) {
         back[i] = in->v[n - i];
     }
-    print_list(back, n, out, size);
+    case_print(back, n, out, size);
 }
 
 static void ordenar_make(int i, uint32_t *rng, MissionInput *in)
 {
     static const Fixed cases[] = {{5, {4, 3, 1, 4, 2}}, {2, {1, 7}}, {4, {3, 2, 2, -1}}, {6, {5, 5, 4, 3, 2, 1}}};
     if (!FIXED(cases, i, in)) {
-        add_list(in, rng, i == 4 ? 20 : pick(rng, 1, 20), -50, 50);
+        case_list(in, rng, i == 4 ? 20 : case_pick(rng, 1, 20), -50, 50);
     }
 }
 
@@ -292,7 +238,7 @@ static void ordenar_expect(const MissionInput *in, char *out, size_t size)
         }
         v[k] = in->v[i + 1];
     }
-    print_list(v, n, out, size);
+    case_print(v, n, out, size);
 }
 
 /* --- Act 5: pointers ---------------------------------------------------------- */
@@ -313,8 +259,8 @@ static void troca_make(int i, uint32_t *rng, MissionInput *in)
 {
     static const Fixed cases[] = {{2, {1, 2}}, {2, {0, 9}}, {2, {5, 5}}};
     if (!FIXED(cases, i, in)) {
-        add(in, pick(rng, -99, 99));
-        add(in, pick(rng, -99, 99));
+        case_add(in, case_pick(rng, -99, 99));
+        case_add(in, case_pick(rng, -99, 99));
     }
 }
 
@@ -368,14 +314,14 @@ static const VmFile duplica_files[] = {
 
 static void duplica_expect(const MissionInput *in, char *out, size_t size)
 {
-    print_list(in->v + 1, in->count - 1, out, size);
+    case_print(in->v + 1, in->count - 1, out, size);
 }
 
 static void filtro_make(int i, uint32_t *rng, MissionInput *in)
 {
     static const Fixed cases[] = {{5, {4, 3, 8, 5, 6}}, {2, {1, 2}}, {3, {2, 1, 3}}, {4, {3, -2, 0, -3}}};
     if (!FIXED(cases, i, in)) {
-        add_list(in, rng, pick(rng, 1, 20), -50, 50);
+        case_list(in, rng, case_pick(rng, 1, 20), -50, 50);
     }
 }
 
@@ -389,12 +335,11 @@ static void filtro_expect(const MissionInput *in, char *out, size_t size)
             kept[n++] = in->v[i];
         }
     }
-    print_list(kept, n, out, size);
+    case_print(kept, n, out, size);
 }
 
 /* --- the list ----------------------------------------------------------------- */
 
-#define FILES(list) .files = list, .file_count = (int)(sizeof(list) / sizeof(list)[0])
 
 static const Mission missions[] = {
     {
@@ -702,20 +647,22 @@ static const Mission missions[] = {
     },
 };
 
+#define OWN_MISSIONS ((int)(sizeof missions / sizeof missions[0]))
+
 int mission_count(void)
 {
-    return (int)(sizeof missions / sizeof missions[0]);
+    return OWN_MISSIONS + STRUCTURE_MISSIONS;
 }
 
 const Mission *mission_at(int i)
 {
-    return &missions[i];
+    return i < OWN_MISSIONS ? &missions[i] : &structure_missions[i - OWN_MISSIONS];
 }
 
 int mission_find(const char *id)
 {
     for (int i = 0; i < mission_count(); i++) {
-        if (strcmp(missions[i].id, id) == 0) {
+        if (strcmp(mission_at(i)->id, id) == 0) {
             return i;
         }
     }
@@ -727,6 +674,6 @@ void mission_file_name(int mission, char *out, size_t size)
     if (mission == 0) {
         snprintf(out, size, "missao1.c"); /* its name since before the campaign */
     } else {
-        snprintf(out, size, "missao-%s.c", missions[mission].id);
+        snprintf(out, size, "missao-%s.c", mission_at(mission)->id);
     }
 }

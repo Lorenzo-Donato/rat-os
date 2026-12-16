@@ -7,8 +7,8 @@
 
 /* The fields of the Arena, in the order they are taught. Each one asks
  * for a single new operation, with the C the campaign has already shown,
- * and starts from a program that almost works. The last is the whole
- * sector, where everything comes together. */
+ * and starts from a program that almost works. After the whole sector,
+ * where C comes together, come the lessons for battles. */
 
 typedef struct {
     const char *title[LANG_COUNT];

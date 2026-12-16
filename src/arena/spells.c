@@ -184,8 +184,8 @@ void spells_orders(Arena *a, const ColonyOrder orders[COLONIES], ArenaLog *log)
         if (o->cast != 0) {
             works_refusal(a, (Side)c, KIND_END + TECH_COUNT + o->cast, cast(a, (Side)c, (Spell)o->cast, o->line, log), o->line, log);
         }
-        if (o->idle && a->turn % IDLE_EVERY == 0) {
-            charge_add(a, (Side)c, 1);
+        if (a->turn % IDLE_EVERY == 0) {
+            charge_add(a, (Side)c, o->thrift);
         }
     }
 }

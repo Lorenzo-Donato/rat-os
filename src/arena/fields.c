@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "arena/field_lessons.h"
 #include "arena/rivals.h"
 #include "arena/scenarios.h"
 
@@ -334,13 +335,15 @@ static const ArenaField fields[] = {
      {"O TODO rende 12. Os outros depósitos ficam atrás de paredes: o rato precisa lembrar de um desvio.",
       "The TODO yields 12. The other deposits are behind walls: the rat has to remember a detour."},
      &scenario_migalhas, &arena_starter_bot, false},
-    /* not on the trail: its map comes from battles.h, its files from rivals.h */
-    {{"Batalha de colônias", "Colony battle"}, {"", ""}, {"", ""}, &colonia, NULL, false},
 };
+#define OWN_FIELDS ((int)(sizeof fields / sizeof fields[0]))
+
+/* not on the trail: its map comes from battles.h, its files from rivals.h */
+static const ArenaField battle = {{"Batalha de colônias", "Colony battle"}, {"", ""}, {"", ""}, &colonia, NULL, false};
 
 int field_battle(void)
 {
-    return (int)(sizeof fields / sizeof fields[0]) - 1;
+    return OWN_FIELDS + FIELD_LESSONS;
 }
 
 int field_count(void)
@@ -350,13 +353,16 @@ int field_count(void)
 
 const ArenaField *field_at(int i)
 {
-    return &fields[i];
+    if (i < OWN_FIELDS) {
+        return &fields[i];
+    }
+    return i < field_battle() ? &field_lessons[i - OWN_FIELDS] : &battle;
 }
 
 int field_find(const char *id)
 {
     for (int i = 0; i <= field_battle(); i++) {
-        if (strcmp(fields[i].scenario->id, id) == 0) {
+        if (strcmp(field_at(i)->scenario->id, id) == 0) {
             return i;
         }
     }
@@ -369,13 +375,13 @@ void field_starter_project(int field, Worktree *wt)
         battle_starter_project(wt);
         return;
     }
-    wt_write(wt, "bot.c", *fields[field].starter);
+    wt_write(wt, "bot.c", *field_at(field)->starter);
 }
 
 void field_file_name(int field, char *out, size_t size)
 {
-    if (fields[field].lesson || field == field_battle()) {
-        snprintf(out, size, "arena-%s.wt", fields[field].scenario->id);
+    if (field_at(field)->lesson || field == field_battle()) {
+        snprintf(out, size, "arena-%s.wt", field_at(field)->scenario->id);
     } else {
         snprintf(out, size, "arena.wt");
     }

@@ -40,7 +40,6 @@ void rounds_begin(Arena *a, Pace pace)
     a->now = ROUND_CALM;
     if (a->round_every > 0) {
         a->next = draw_next(a);
-        contract_make(a->seed, 0, &a->contract);
     }
 }
 
@@ -213,10 +212,6 @@ void rounds_advance(Arena *a, ArenaLog *log)
     a->now = a->next;
     a->next = draw_next(a);
     a->on_sale = KIND_NONE;
-    contract_make(a->seed, a->round, &a->contract);
-    for (int c = 0; c < COLONIES; c++) {
-        a->colony[c].answered = false;
-    }
     arena_emit(log, (ArenaEvent){.kind = EV_ROUND, .unit = -1, .other = -1, .x = -1, .y = -1, .value = (int)a->now, .side = SIDE_BUGS});
     happen(a, log);
 }

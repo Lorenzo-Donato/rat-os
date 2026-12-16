@@ -1,0 +1,53 @@
+# Data structures in RatStudio, and the lessons for battles in the Arena.
+expect O mais urgente primeiro
+expect estruturas
+# the trail scrolls to the stage that is open
+key F6
+wait 2
+expect Um plano para cada hora
+expect Strategy: planos
+absent Dividir a ração
+key Esc
+# the program as it comes only puts the new one at the end
+key F5
+wait 5
+expect LÓGICA
+expect No papel: Chegam 2, 5, 9
+key Ctrl+E
+wait 2
+expect Quem chega por último
+key Ctrl+E
+key Ctrl+End
+key Up
+key Up
+key Up
+key End
+key Enter
+type while (i > 0 && h[(i - 1) / 2] < x) {
+key Enter
+type h[i] = h[(i - 1) / 2];
+key Enter
+type i = (i - 1) / 2;
+key F5
+wait 5
+expect Missão concluída
+# the next stage is a lesson in the Arena: the file opens at the TODO
+key F8
+wait 5
+expect Uma ordem para cada um
+key F2
+wait 2
+expect TODO
+key Down
+key End
+key Enter
+type share(0, proxima + 1);
+key F5
+wait 5
+expect ok
+key F1
+key M
+key M
+type ++++++
+key Space
+until 15/15

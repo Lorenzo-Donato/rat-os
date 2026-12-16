@@ -123,6 +123,7 @@ typedef enum {
     X(S_CONCEPT_ARRAYS, "vetores", "arrays") \
     X(S_CONCEPT_POINTERS, "ponteiros", "pointers") \
     X(S_CONCEPT_HEAP, "heap", "heap") \
+    X(S_CONCEPT_STRUCTURES, "estruturas", "structures") \
     X(S_WIN_CAMPAIGN, "TRILHA", "TRAIL") \
     X(S_WIN_BRAIN, "RATBRAIN", "RATBRAIN") \
     X(S_BR_NEXT, "Siga com \"%s\". Ideia nova: %s.", "Go on with \"%s\". New idea: %s.") \
@@ -250,14 +251,13 @@ typedef enum {
     X(S_BT_PACE_CALM, "longas", "long") \
     X(S_BT_PACE_NORMAL, "normais", "normal") \
     X(S_BT_PACE_WILD, "curtas", "short") \
-    X(S_BT_NOTE_PACE, "A cada rodada, um evento muda o mapa dos dois lados e chega um contrato novo. Rodadas curtas " \
+    X(S_BT_NOTE_PACE, "A cada rodada, um evento muda o mapa dos dois lados. Rodadas curtas " \
                       "pedem um programa que se adapta sozinho.", \
-                      "Each round, an event changes the map on both sides and a new contract arrives. Short rounds " \
+                      "Each round, an event changes the map on both sides. Short rounds " \
                       "ask for a program that adapts by itself.") \
     X(S_RD_TITLE, "RODADA %d · %s · %d turnos", "ROUND %d · %s · %d turns") \
     X(S_RD_SMALL_TITLE, "RODADA %d", "ROUND %d") \
     X(S_RD_SMALL_LEFT, "vira em %d · carga %d", "turns in %d · charge %d") \
-    X(S_RD_SMALL_CONTRACT, "contrato %s: +%d", "contract %s: +%d") \
     X(S_RD_SMALL, "%s · vira em %d", "%s · turns in %d") \
     X(S_RD_LINE, "Rodada %d: %s · vira em %d · carga %d", "Round %d: %s · turns in %d · charge %d") \
     X(S_RD_LINE_STILL, "Sem rodadas · carga %d", "No rounds · charge %d") \
@@ -271,30 +271,29 @@ typedef enum {
     X(S_RD_CHARGE, "Carga %d:", "Charge %d:") \
     X(S_RD_WHAT_NOW, "F2 reescreve o código · F4 lista eventos e feitiços · Espaço segue", \
                      "F2 rewrites the code · F4 lists events and spells · Space goes on") \
-    X(S_CT_LINE, "Contrato, %s: %s Vale %d bytes, e até %d passos, %d.", "Contract, %s: %s Pays %d bytes, and within %d steps, %d.") \
-    X(S_CT_DONE, "Contrato de %s: já respondido nesta rodada.", "Contract on %s: answered already this round.") \
-    X(S_CT_ASK_VALVES, "k abre uma válvula, -k fecha; a última aberta fecha primeiro. Em que posição está o primeiro erro? (-1: nenhum)", \
-                       "k opens a valve, -k closes it; the last opened closes first. At which position is the first mistake? (-1: none)") \
-    X(S_CT_ASK_COUNTER, "cada rato quer tantos bytes, recebe 1 por vez e volta ao fim da fila. Quem sai por último?", \
-                        "each rat wants so many bytes, gets 1 at a time and goes to the end of the line. Who leaves last?") \
-    X(S_CT_ASK_LABELS, "qual etiqueta aparece duas vezes?", "which label shows up twice?") \
-    X(S_CT_ASK_PIPELINE, "o cano i deságua no cano contract_item(i); -1 é o ninho. Por quantos canos passa a água do cano 0? (-1: anda em círculo)", \
-                         "pipe i empties into pipe contract_item(i); -1 is the nest. How many pipes does water from pipe 0 go through? (-1: it runs in a circle)") \
-    X(S_CT_ASK_TUNNELS, "o túnel i sai do túnel contract_item(i); -1 é o ninho. Quantos níveis tem o mais fundo?", \
-                        "tunnel i leaves tunnel contract_item(i); -1 is the nest. How many levels down is the deepest?") \
-    X(S_CT_ASK_TRIAGE, "qual é o k-ésimo maior número, com k = contract_key()?", "what is the k-th largest number, with k = contract_key()?") \
-    X(S_CT_STACK, "Combina com: pilha.", "Suits: a stack.") \
-    X(S_CT_QUEUE, "Combina com: fila.", "Suits: a queue.") \
-    X(S_CT_HASH, "Combina com: tabela de espalhamento.", "Suits: a hash table.") \
-    X(S_CT_LIST, "Combina com: lista encadeada.", "Suits: a linked list.") \
-    X(S_CT_TREE, "Combina com: árvore.", "Suits: a tree.") \
-    X(S_CT_HEAP, "Combina com: heap.", "Suits: a heap.") \
-    X(S_RP_CONTRACTS, "Contratos", "Contracts") \
+    X(S_RD_THOUGHT, "Pensar: %d passos por rato. Abaixo de %d, 1 de carga a cada 8 turnos; abaixo de %d, 2.", \
+                    "Thinking: %d steps per rat. Under %d, 1 charge every 8 turns; under %d, 2.") \
+    X(S_RI_CALM, "Ideia: uma fila de ordens no mural. Quem estiver livre tira a próxima.", \
+                 "Idea: a queue of orders on the board. Whoever is free takes the next.") \
+    X(S_RI_CAVE_IN, "Ideia: uma fila faz a busca em largura, que acha o caminho novo em volta das paredes.", \
+                    "Idea: a queue does breadth-first search, which finds the new way around the walls.") \
+    X(S_RI_OPENING, "Ideia: o caminho guardado pode não ser mais o menor. Refaça a busca, com uma fila.", \
+                    "Idea: the path you kept may not be the shortest now. Search again, with a queue.") \
+    X(S_RI_FEAST, "Ideia: um heap entrega sempre o depósito mais perto, sem ordenar todos.", \
+                  "Idea: a heap always hands over the nearest deposit, without sorting them all.") \
+    X(S_RI_DROUGHT, "Ideia: uma lista no mural com os depósitos que ainda têm bytes; tire os que acabam.", \
+                    "Idea: a list on the board of the deposits that still have bytes; take out the empty ones.") \
+    X(S_RI_BLACKOUT, "Ideia: uma tabela no mural. Perguntar a ela custa pouco; varrer o mapa não cabe no turno.", \
+                     "Idea: a hash table on the board. Asking it is cheap; scanning the map does not fit in the turn.") \
+    X(S_RI_JAMMING, "Ideia: route() é uma busca com fila. Sem ela, escreva a sua.", \
+                    "Idea: route() is a search with a queue. Without it, write your own.") \
+    X(S_RI_COLD, "Ideia: Strategy. Uma função para cada plano, e um só lugar que escolhe pelo event().", \
+                 "Idea: Strategy. One function for each plan, and one place that chooses by event().") \
+    X(S_RI_SWARM, "Ideia: Observer. on_enemy_detected escreve o alarme no mural, e os outros leem.", \
+                  "Idea: Observer. on_enemy_detected writes the alarm on the board, and the others read it.") \
+    X(S_RI_SALE, "Ideia: se as obras estão numa fila de ordens, ponha a da feira na frente.", \
+                 "Idea: if the works are in a queue of orders, put the one on sale first.") \
     X(S_RP_REPERTOIRE, "Repertório", "Repertoire") \
-    X(S_RP_TIP_CONTRACTS, "Nenhum contrato respondido: eles pagam bytes e carga. Veja contract() em F4.", \
-                          "No contract answered: they pay bytes and charge. See contract() in F4.") \
-    X(S_RP_TIP_SLOW, "Contratos certos, mas com passos demais: a estrutura que combina paga o dobro.", \
-                     "Contracts right, but with too many steps: the structure that suits pays double.") \
     X(S_RP_TIP_REPERTOIRE, "A rival tentou mais coisas diferentes: cada novidade vale ponto e carga.", \
                            "The rival tried more different things: each new one gives a point and charge.") \
     X(S_LV_LABEL, "Dificuldade", "Difficulty") \
@@ -310,8 +309,8 @@ typedef enum {
                             "crescem conforme você insiste.", \
                             "The rival still slips, but less. Knowing the next round takes a radar. In RatStudio, hints grow " \
                             "as you insist.") \
-    X(S_LV_ADVANCED_IS, "O rival quase não erra. Os contratos não dizem qual estrutura usar, e no RatStudio R-07 só faz perguntas.", \
-                        "The rival hardly slips. Contracts do not say which structure to use, and in RatStudio R-07 only asks questions.") \
+    X(S_LV_ADVANCED_IS, "O rival quase não erra. A rodada não dá ideias de código, e no RatStudio R-07 só faz perguntas.", \
+                        "The rival hardly slips. Rounds give no ideas for the code, and in RatStudio R-07 only asks questions.") \
     X(S_LV_PURIST_IS, "O rival nunca erra, só não vê o futuro. A rodada diz o nome do evento e mais nada. No RatStudio, só o " \
                       "caso em que o programa falhou.", \
                       "The rival never slips; it just cannot see the future. A round tells its name and nothing else. In " \
@@ -355,20 +354,10 @@ typedef enum {
     X(S_SP_SHIELD, "Escudo", "Shield") \
     X(S_SP_SWEEP, "Faxina", "Sweep") \
     X(S_SP_FORK, "Fork", "Fork") \
-    X(S_CT_NONE, "nenhum", "none") \
-    X(S_CT_VALVES, "válvulas", "valves") \
-    X(S_CT_COUNTER, "balcão", "counter") \
-    X(S_CT_LABELS, "etiquetas", "labels") \
-    X(S_CT_PIPELINE, "encanamento", "pipeline") \
-    X(S_CT_TUNNELS, "túneis", "tunnels") \
-    X(S_CT_TRIAGE, "triagem", "triage") \
     X(S_EV_DUG, "%s abriu a parede em (%d,%d).", "%s dug through the wall at (%d,%d).") \
     X(S_EV_HEALED, "%s descansou na estalagem: +%d de vida.", "%s rested at the inn: +%d health.") \
     X(S_EV_ROUND, "A rodada virou: %s.", "The round turned: %s.") \
     X(S_EV_CAST, "%s lançou %s.", "%s cast %s.") \
-    X(S_EV_CONTRACT, "Contrato certo: +%d byte(s).", "Contract right: +%d byte(s).") \
-    X(S_EV_CONTRACT_FAST, "Contrato certo e com poucos passos: +%d byte(s).", "Contract right, and in few steps: +%d byte(s).") \
-    X(S_EV_CONTRACT_WRONG, "Contrato errado (linha %d): multa de 2 bytes.", "Contract wrong (line %d): a fine of 2 bytes.") \
     X(S_EV_STUMBLED, "A rival reescreveu o código e ele não compilou: parada por %d turnos.", \
                      "The rival rewrote its code and it did not build: stopped for %d turns.") \
     X(S_REF_SPELL, "o feitiço em vigor na sua colônia não deixa", "your colony's own spell does not allow it") \
@@ -695,6 +684,8 @@ typedef enum {
     X(S_RP_TIP_FAULTS, "Comece pelas falhas: o F3 mostra a linha de cada uma.", "Start with the faults: F3 shows the line of each one.") \
     X(S_RP_TIP_REFUSED, "Muitas ações recusadas: teste a célula antes de agir.", "Many refused actions: test the cell before acting.") \
     X(S_RP_TIP_BLOCKED, "Os ratos se atrapalham: dê a cada um um alvo, com share() e my_id().", "The rats get in each other's way: give each a target, with share() and my_id().") \
+    X(S_RP_TIP_IDLE, "Sobraram bytes no ninho, e parados valem metade: gaste em ratos, fazendas e pesquisas.", \
+                     "Bytes were left in the nest, and idle they are worth half: spend them on rats, farms and research.") \
     X(S_RP_TIP_FARMS, "A rival produziu bem mais: experimente fazendas mais cedo.", "The rival produced far more: try farms earlier.") \
     X(S_RP_TIP_LOSSES, "Ratos demais caíram: torres, ou recuar quando a vida baixa.", "Too many rats fell: towers, or falling back when health is low.") \
     X(S_RP_TIP_COST, "Para ir além: menos passos da VM por byte. Guarde alvos em vez de procurar de novo.", "To go further: fewer VM steps per byte. Remember targets instead of searching again.") \

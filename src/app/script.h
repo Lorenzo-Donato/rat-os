@@ -10,7 +10,9 @@
  *
  *   key Ctrl+S        presses and releases a key
  *   type int x = 1;   types the characters, one per frame
+ *   slow 6            from here on, types one every 6 frames
  *   wait 30           lets frames pass (60 are a second)
+ *   until some text   waits until a line of the screen has it, a minute at most
  *   expect some text  fails if no line of the screen has it
  *   absent some text  fails if a line of the screen has it
  *   # comment

@@ -11,7 +11,6 @@ typedef struct {
     const char *name[LANG_COUNT];
     const char *style[LANG_COUNT];  /* one line about how it plays */
     const char *plan;               /* what it has of its own */
-    const char *contracts;          /* and the problems it can solve */
 } Rival;
 
 int rival_count(void);

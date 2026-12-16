@@ -30,7 +30,6 @@ expect bot.c
 key F1
 wait 2
 key M
-key M
 type ++++++
 key Space
 wait 900

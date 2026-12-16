@@ -19,7 +19,7 @@ typedef struct {
     int bytes;           /* the player's head start in a battle */
     bool forecast;       /* told what the next round brings, without a radar */
     bool advice;         /* what a round changes, in words */
-    bool structure;      /* which data structure suits a contract */
+    bool structure;      /* an idea of code for each round */
     bool hints;          /* the mission's hint, when asked for */
     HelpLevel most_help; /* R-07 goes no further than this */
     int sooner;          /* and starts this many steps ahead */

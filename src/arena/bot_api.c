@@ -351,7 +351,7 @@ static int32_t api_research(void *ctx, const int32_t *args, int argc)
     return 0;
 }
 
-/* --- rounds, spells and contracts ------------------------------------------------- */
+/* --- rounds and spells ------------------------------------------------- */
 
 static int32_t api_event(void *ctx, const int32_t *args, int argc)
 {
@@ -409,55 +409,6 @@ static int32_t api_cast(void *ctx, const int32_t *args, int argc)
     if (o->cast == 0) {
         o->cast = args[0];
         o->line = vm_host_line();
-    }
-    return 0;
-}
-
-/* What is still open to this colony. */
-static const Contract *open_contract(const BotCtx *c)
-{
-    return ours(c)->answered ? NULL : &c->arena->contract;
-}
-
-static int32_t api_contract(void *ctx, const int32_t *args, int argc)
-{
-    (void)args; (void)argc;
-    const Contract *k = open_contract(ctx);
-    return k != NULL ? (int32_t)k->kind : CONTRACT_NONE;
-}
-
-static int32_t api_contract_size(void *ctx, const int32_t *args, int argc)
-{
-    (void)args; (void)argc;
-    return ((BotCtx *)ctx)->arena->contract.count;
-}
-
-static int32_t api_contract_item(void *ctx, const int32_t *args, int argc)
-{
-    (void)argc;
-    const Contract *k = &((BotCtx *)ctx)->arena->contract;
-    if (args[0] < 0 || args[0] >= k->count) {
-        vm_host_fail("contract_item(%d): o contrato tem %d números, de 0 a %d", args[0], k->count, k->count - 1);
-    }
-    return k->item[args[0]];
-}
-
-static int32_t api_contract_key(void *ctx, const int32_t *args, int argc)
-{
-    (void)args; (void)argc;
-    return ((BotCtx *)ctx)->arena->contract.key;
-}
-
-/* The first answer counts, with the steps thought so far this turn. */
-static int32_t api_answer(void *ctx, const int32_t *args, int argc)
-{
-    (void)argc;
-    BotCtx *c = ctx;
-    if (!c->order->answered) {
-        c->order->answered = true;
-        c->order->answer = args[0];
-        c->order->answer_steps = c->report->steps + vm_host_steps();
-        c->order->line = vm_host_line();
     }
     return 0;
 }
@@ -652,11 +603,6 @@ static const VmHostFunc api[] = {
     {"spell_price", 1, false, api_spell_price},
     {"formed", 1, false, api_formed},
     {"cast", 1, true, api_cast},
-    {"contract", 0, false, api_contract},
-    {"contract_size", 0, false, api_contract_size},
-    {"contract_item", 1, false, api_contract_item},
-    {"contract_key", 0, false, api_contract_key},
-    {"answer", 1, true, api_answer},
 };
 
 static const VmConst consts[] = {
@@ -676,8 +622,6 @@ static const VmConst consts[] = {
     {"DROUGHT", ROUND_DROUGHT}, {"BLACKOUT", ROUND_BLACKOUT}, {"JAMMING", ROUND_JAMMING}, {"COLD", ROUND_COLD},
     {"SWARM", ROUND_SWARM}, {"SALE", ROUND_SALE},
     {"FLOW", SPELL_FLOW}, {"RUSH", SPELL_RUSH}, {"SHIELD", SPELL_SHIELD}, {"SWEEP", SPELL_SWEEP}, {"FORK", SPELL_FORK},
-    {"VALVES", CONTRACT_VALVES}, {"COUNTER", CONTRACT_COUNTER}, {"LABELS", CONTRACT_LABELS},
-    {"PIPELINE", CONTRACT_PIPELINE}, {"TUNNELS", CONTRACT_TUNNELS}, {"TRIAGE", CONTRACT_TRIAGE},
 };
 
 #define API_COUNT ((int)(sizeof api / sizeof api[0]))
@@ -709,9 +653,8 @@ const KnownWord *bot_words(int *count)
         {"next_event", "next_event()", HL_API}, {"round_left", "round_left()", HL_API}, {"charge", "charge()", HL_API},
         {"spell", "spell()", HL_API}, {"rival_spell", "rival_spell()", HL_API},
         {"spell_price", "spell_price(spell)", HL_API}, {"formed", "formed(spell)", HL_API},
-        {"cast", "cast(spell)", HL_FIGHT}, {"contract", "contract()", HL_API},
-        {"contract_size", "contract_size()", HL_API}, {"contract_item", "contract_item(i)", HL_API},
-        {"contract_key", "contract_key()", HL_API}, {"answer", "answer(value)", HL_CARGO}, {"NORTH", NULL, HL_API}, {"EAST", NULL, HL_API},
+        {"cast", "cast(spell)", HL_FIGHT}, 
+        {"NORTH", NULL, HL_API}, {"EAST", NULL, HL_API},
         {"SOUTH", NULL, HL_API}, {"WEST", NULL, HL_API}, {"UNKNOWN", NULL, HL_API}, {"FLOOR", NULL, HL_API},
         {"WALL", NULL, HL_API}, {"CRUMBS", NULL, HL_API}, {"NEST", NULL, HL_API}, {"NOBODY", NULL, HL_API},
         {"ALLY", NULL, HL_API}, {"ENEMY", NULL, HL_API}, {"MEMORY_SLOTS", NULL, HL_API},
@@ -725,8 +668,8 @@ const KnownWord *bot_words(int *count)
         {"OPENING", NULL, HL_API}, {"FEAST", NULL, HL_API}, {"DROUGHT", NULL, HL_API}, {"BLACKOUT", NULL, HL_API},
         {"JAMMING", NULL, HL_API}, {"COLD", NULL, HL_API}, {"SWARM", NULL, HL_API}, {"SALE", NULL, HL_API},
         {"FLOW", NULL, HL_API}, {"RUSH", NULL, HL_API}, {"SHIELD", NULL, HL_API}, {"SWEEP", NULL, HL_API},
-        {"FORK", NULL, HL_API}, {"VALVES", NULL, HL_API}, {"COUNTER", NULL, HL_API}, {"LABELS", NULL, HL_API},
-        {"PIPELINE", NULL, HL_API}, {"TUNNELS", NULL, HL_API}, {"TRIAGE", NULL, HL_API},
+        {"FORK", NULL, HL_API},
+       
         {"on_enemy_detected", NULL, HL_API}, {"on_resource_depleted", NULL, HL_API},
         {"on_unit_damaged", NULL, HL_API}, {"on_route_blocked", NULL, HL_API},
         {"on_inventory_full", NULL, HL_API}, {"on_turn_started", NULL, HL_API},

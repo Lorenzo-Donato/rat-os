@@ -33,3 +33,4 @@ play 10-batalha.txt batalha --scene desk
 play 11-ferramentas.txt ferramentas --scene desk
 play 12-conquista.txt conquista --scene desk
 play 13-rodadas.txt rodadas --scene desk
+play 14-estruturas.txt estruturas --scene studio --mission triagem

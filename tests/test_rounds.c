@@ -12,7 +12,7 @@
 #include "core/handbook.h"
 #include "core/saves.h"
 
-/* Rounds, spells, contracts, the works that came with them, and the
+/* Rounds, spells, the works that came with them, and the
  * levels of difficulty. */
 
 static Arena world;
@@ -150,7 +150,7 @@ static void test_map_changes(void)
     CHECK(kinds == (1u << ROUND_KINDS) - 2u); /* all of them came, but the calm one it starts with */
 
     arena_generate(&world, &(BattleSetup){.size = 12}, 7); /* without rounds nothing moves */
-    CHECK(arena_round_left(&world) == 0 && world.contract.kind == CONTRACT_NONE && arena_forecast(&world, SIDE_COLONY) == -1);
+    CHECK(arena_round_left(&world) == 0 && arena_forecast(&world, SIDE_COLONY) == -1);
 }
 
 static void test_round_rules(void)
@@ -340,59 +340,34 @@ static void test_spell_bargains(void)
     CHECK(!refused(REFUSE_STUNNED) && square[0]->y == 4);
 }
 
-/* --- contracts ---------------------------------------------------------------------------- */
+/* --- thinking little ---------------------------------------------------------------------- */
 
-static void test_contracts(void)
-{
-    unsigned kinds = 0;
-    for (int r = 0; r < 60; r++) {
-        Contract a;
-        Contract b;
-        contract_make(77, r, &a);
-        contract_make(77, r, &b);
-        CHECK(memcmp(&a, &b, sizeof a) == 0 && a.count > 0 && a.count <= CONTRACT_ITEMS && a.par > 0);
-        kinds |= 1u << a.kind;
-    }
-    CHECK(kinds == (1u << CONTRACT_KINDS) - 2u);
-
-    arena_generate(&world, &(BattleSetup){.size = 12, .pace = PACE_NORMAL}, 9);
-    Colony *c = &world.colony[SIDE_COLONY];
-    int before = c->stored;
-    input.orders[SIDE_COLONY] = (ColonyOrder){.answered = true, .answer = world.contract.answer, .answer_steps = world.contract.par};
-    input.orders[SIDE_RIVAL] = (ColonyOrder){.answered = true, .answer = world.contract.answer + 1};
-    int rival = world.colony[SIDE_RIVAL].stored;
-    turn();
-    CHECK(c->stored == before + contract_pay(&world, true) && c->stats.answers == 1 && c->stats.fast == 1 && c->charge > 0);
-    CHECK(world.colony[SIDE_RIVAL].stored < rival && world.colony[SIDE_RIVAL].stats.answers == 0);
-    before = c->stored;
-    input.orders[SIDE_COLONY] = (ColonyOrder){.answered = true, .answer = world.contract.answer};
-    turn();
-    CHECK(c->stored <= before && told(EV_CONTRACT) == NULL); /* once for each round */
-}
-
-/* The rivals' own code answers right, and within par: whoever reads it
- * after beating them reads something that works. */
-static void test_rivals_solve(void)
+/* The charge a program earns in so many turns, by how it thinks. */
+static int charge_after(const char *body, int turns)
 {
     static BotProgram bot;
-    int solved = 0;
-    for (int r = 1; r < rival_count(); r++) {
-        Worktree wt;
-        wt_init(&wt);
-        rival_project(r, &wt);
-        CHECK(bot_build(&bot, &wt));
-        wt_free(&wt);
-        for (uint32_t seed = 1; seed <= 24; seed++) {
-            match_restart(&match, &(MatchStart){.setup = {.size = 12, .pace = PACE_NORMAL}, .seed = seed * 7919u}, 1);
-            match_play_turn(&match, &(Programs){.colony = &bot});
-            const ColonyOrder *o = &match.inputs[0].orders[SIDE_COLONY];
-            CHECK(!match.minds[SIDE_COLONY].failed);
-            CHECK(!o->answered || (o->answer == match.arena.contract.answer && o->answer_steps <= match.arena.contract.par));
-            solved += o->answered;
-        }
-        bot_free(&bot);
+    char code[400];
+    Worktree wt;
+    wt_init(&wt);
+    snprintf(code, sizeof code, "void on_turn_started(void) { %s }\n", body);
+    wt_write(&wt, "bot.c", code);
+    CHECK(bot_build(&bot, &wt));
+    match_restart(&match, &(MatchStart){.setup = {.size = 12}, .seed = 9}, 1);
+    for (int i = 0; i < turns; i++) {
+        match_play_turn(&match, &(Programs){.colony = &bot});
     }
-    CHECK(solved == 24); /* between the three, each kind once */
+    bot_free(&bot);
+    wt_free(&wt);
+    return match.arena.colony[SIDE_COLONY].charge;
+}
+
+static void test_thrift(void)
+{
+    const int much = charge_after("", 24);
+    const int some = charge_after("for (int i = 0; i < 80; i++) { look(1, 1); }", 24);
+    const int none = charge_after("for (int i = 0; i < 400; i++) { look(1, 1); }", 24);
+    printf("  charge in 24 turns: %d, %d, %d\n", much, some, none);
+    CHECK(much > some && some > none && none == 0);
 }
 
 /* --- what the program sees -------------------------------------------------------------------- */
@@ -422,7 +397,6 @@ static void test_api(void)
     CHECK(ask("event()") == ROUND_CALM && ask("next_event()") == -1 && ask("round_left()") == world.round_every);
     world.forecast[SIDE_COLONY] = true;
     CHECK(ask("next_event()") == (int)world.next);
-    CHECK(ask("contract()") == (int)world.contract.kind && ask("contract_item(2)") == world.contract.item[2]);
     world.colony[SIDE_COLONY].seen[5][5] = TILE_CRUMBS;
     CHECK(ask("nearest_x(CRUMBS)") >= 0);
     world.now = ROUND_JAMMING;
@@ -460,7 +434,7 @@ static void test_words(void)
 /* The programs in the handbook's pages about battles build. */
 static void test_pages_build(void)
 {
-    static const char *const ids[] = {"feiticos", "contratos", "padroes", "padroes2"};
+    static const char *const ids[] = {"ideias", "feiticos", "padroes", "padroes2"};
     static BotProgram bot;
     static char code[8192];
     for (int i = 0; i < 4; i++) {
@@ -561,8 +535,7 @@ void test_rounds(void)
     test_pipe_and_inn();
     test_patterns();
     test_spell_bargains();
-    test_contracts();
-    test_rivals_solve();
+    test_thrift();
     test_api();
     test_pages_build();
     test_words();

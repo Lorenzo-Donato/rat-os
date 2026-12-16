@@ -169,7 +169,7 @@ int arena_deliver_toll(const Arena *a, int x, int y)
 
 int arena_score(const Arena *a, Side side)
 {
-    int n = a->colony[side].stored;
+    int n = a->colony[side].stored / IDLE_BYTES;
     for (int i = 0; i < a->building_count; i++) {
         const Building *b = &a->buildings[i];
         n += b->side == side && b->work == 0 ? facts[b->kind].cost * b->level : 0;

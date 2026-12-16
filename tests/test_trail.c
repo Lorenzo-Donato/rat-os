@@ -42,9 +42,8 @@ static Outcome play(int field, const char *source)
 }
 
 /* The starter with one piece replaced, as the hint says. */
-static char *finished(int field, const char *from, const char *to)
+static char *finished(const char *s, const char *from, const char *to)
 {
-    const char *s = *field_at(field)->starter;
     const char *at = strstr(s, from);
     char *out = malloc(strlen(s) + strlen(to) + 1);
     if (at == NULL || out == NULL) {
@@ -60,9 +59,8 @@ static char *finished(int field, const char *from, const char *to)
 
 static void test_lessons(void)
 {
-    static const struct {
-        const char *id, *from, *to;
-    } answers[] = {
+    /* the field, and each piece of the starter with what takes its place */
+    static const char *const answers[][5] = {
         {"passo", "WEST", "EAST"},
         {"curva", "// TODO: e senão? O corredor vira para o sul.", "else { move(SOUTH); }"},
         {"entrega",
@@ -74,6 +72,13 @@ static void test_lessons(void)
         {"rota", "int rota[4] = {EAST, EAST, SOUTH, SOUTH};",
          "int rota[11] = {EAST, EAST, SOUTH, SOUTH, WEST, WEST, SOUTH, SOUTH, EAST, EAST, EAST};"},
         {"radar", "// TODO: entregue x e y\n                // a quem chamou.", "*px = x; *py = y;"},
+        {"desvio", "{d, d + 1, d + 3, d + 2}", "{d + 1, d, d + 3, d + 2}"},
+        {"fio", "return NORTH;\n}\n\nvoid explora", "int d = shared(topo); share(0, topo - 1); return (d + 2) % 4;\n}\n\nvoid explora"},
+        {"busca", "// TODO: quem foi visto agora entra\n            // no fim da fila.", "fila[fim] = v; fim++;"},
+        {"ordens", "// TODO: o rato que pegar agora precisa deixar\n    // a fila pronta para o rato seguinte.", "share(0, proxima + 1);"},
+        {"estados", "        estado = ENTREGA;\n    }\n    if (estado == ENTREGA &&", "        estado = VOLTA;\n    }\n    if (estado == VOLTA && estou(5, 5)) { estado = ENTREGA; }\n    if (estado == ENTREGA &&", "        case ENTREGA:\n", "        case VOLTA: anda(5, 5); break;\n        case ENTREGA:\n"},
+        {"alarme", "// TODO: escreva no mural. Em 0, quando foi:\n    // turn() + 1, porque 0 quer dizer nunca.\n    // Em 1 e 2, onde foi: x e y.", "share(0, turn() + 1); share(1, x); share(2, y);"},
+        {"planos", "// TODO: quando vale a pena parar de colher?", "if (enemy_x() >= 0) { return DEFENDE; }"},
     };
     int lessons = 0;
     for (int i = 0; i < field_count(); i++) {
@@ -82,15 +87,20 @@ static void test_lessons(void)
     }
     CHECK(lessons == (int)(sizeof answers / sizeof answers[0]));
     for (int i = 0; i < lessons; i++) {
-        int field = field_find(answers[i].id);
-        char *source = field >= 0 ? finished(field, answers[i].from, answers[i].to) : NULL;
+        int field = field_find(answers[i][0]);
+        char *source = field >= 0 ? finished(*field_at(field)->starter, answers[i][1], answers[i][2]) : NULL;
+        if (source != NULL && answers[i][3] != NULL) {
+            char *half = source;
+            source = finished(half, answers[i][3], answers[i][4]);
+            free(half);
+        }
         CHECK(source != NULL);
         Outcome end = source != NULL ? play(field, source) : OUTCOME_RUNNING;
         if (end != OUTCOME_WON) {
-            fprintf(stderr, "  field %s: outcome %d, %d of %d at turn %d\n", answers[i].id, (int)end,
+            fprintf(stderr, "  field %s: outcome %d, %d of %d at turn %d\n", answers[i][0], (int)end,
                     arena_progress(&match.arena), match.arena.goal, match.arena.turn);
         } else {
-            printf("  field %-8s %2d turns of %d, %d bites taken\n", answers[i].id, match.arena.turn,
+            printf("  field %-8s %2d turns of %d, %d bites taken\n", answers[i][0], match.arena.turn,
                    match.arena.max_turns, match.arena.units[0].damage_taken);
         }
         CHECK(end == OUTCOME_WON);
@@ -142,7 +152,7 @@ static void test_starters(void)
 static void test_order(void)
 {
     CHECK(trail_count() == mission_count() + field_count());
-    CHECK(trail_count() <= 23); /* the rows of the list */
+    CHECK(field_count() < BRAIN_FIELDS);
     int act = 1;
     int next[2] = {0, 0};
     for (int i = 0; i < trail_count(); i++) {

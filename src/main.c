@@ -16,6 +16,7 @@
 
 #include "app/app.h"
 #include "app/keys.h"
+#include "app/record.h"
 #include "app/script.h"
 #include "app/window.h"
 #include "core/i18n.h"
@@ -187,6 +188,10 @@ static bool configure(App *app, Saved *saved, int argc, char **argv)
         fprintf(stderr, "RatOS: could not read %s\n", app->start.script);
         return false;
     }
+    if (app->start.record != NULL && (app->start.script == NULL || !record_open(app->start.record))) {
+        fprintf(stderr, "RatOS: could not record to %s (it needs --script too)\n", app->start.record);
+        return false;
+    }
     if (app->start.scene != SCENE_BOOT && app->start.scene != SCENE_TITLE) {
         game_begin_directly(app);
     }
@@ -282,6 +287,10 @@ static void display_draw(Display *d, const App *app, const char *screenshot)
     if (screenshot != NULL) {
         save_screenshot(screenshot);
     }
+    if (record_on()) {
+        rlDrawRenderBatchActive();
+        record_frame();
+    }
     EndDrawing();
 }
 
@@ -365,9 +374,11 @@ int main(int argc, char **argv)
         return 1;
     }
     beeper_init(&app.beeper, app.settings.audio);
+    app.beeper.heard = record_on() ? record_sound : NULL;
 
     run(&app, &display);
 
+    record_close();
     save_preferences(&app, &saved);
     beeper_free(&app.beeper);
     display_free(&display);

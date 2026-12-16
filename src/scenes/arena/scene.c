@@ -51,7 +51,7 @@ static bool ask_setup; /* the battle's panel, on arrival */
 static void first_visit(App *app)
 {
     session_init(&session);
-    code_open(&session, "bot.c");
+    code_open_task(&session);
     if (!visited) { /* the command line chooses only the first time */
         open_ws = app->start.arena_workspace;
         visited = true;

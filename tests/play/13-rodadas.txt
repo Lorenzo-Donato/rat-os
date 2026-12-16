@@ -24,23 +24,21 @@ key Right
 key Enter
 wait 4
 expect está do outro lado
-# semi-automatic, without the other reasons to stop: plays until the round turns
-key M
-wait 2
+# a battle starts semi-automatic, and plays until the round turns
 expect rodada e
 expect 3 inimigo
-type 123++++
+type ++++
 key Space
 wait 500
 expect RODADA 2 · interferência
 expect nearest_x, em
-expect Contrato,
+expect Ideia:
+expect Pensar:
 expect Carga
-# F6 takes to the line the round touches, with the contract beside
+# F6 takes to the line the round touches
 key F6
 wait 3
 expect bot.c
-expect contrato
 key F1
 wait 2
 key Space

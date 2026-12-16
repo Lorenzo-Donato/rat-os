@@ -68,6 +68,23 @@ void code_open(ArenaSession *s, const char *path)
     }
 }
 
+void code_open_task(ArenaSession *s)
+{
+    code_open(s, "bot.c");
+    const int i = tabs_find(&s->tabs, "bot.c");
+    const int node = wt_find(&s->project->wt, "bot.c");
+    const char *text = node >= 0 ? s->project->wt.nodes[node].text : NULL;
+    const char *todo = text != NULL ? strstr(text, "TODO") : NULL;
+    if (i < 0 || todo == NULL) {
+        return;
+    }
+    int line = 1;
+    for (const char *p = text; p < todo; p++) {
+        line += *p == '\n';
+    }
+    tab_go_to(&s->tabs.at[i], line, 1);
+}
+
 /* Opens the file of a message at its line, with the message below. */
 static void show_diag(ArenaSession *s, const VmDiag *d)
 {
@@ -548,7 +565,7 @@ void code_draw(ArenaSession *s, Grid *g)
     draw_editor(s, tabs_current(&s->tabs), g, x, y, w, h);
     arena_draw_build(s, g, x, y + h, w, BUILD_H);
     if (s->bot.ok && s->bot.result.warning_count == 0 && s->mistake[0] == 0) {
-        round_contract_draw(s, g, x + 2, y + h + 2, w - 4, BUILD_H - 3);
+        round_idea_draw(s, g, x + 2, y + h + 2, w - 4, BUILD_H - 3);
     }
 }
 

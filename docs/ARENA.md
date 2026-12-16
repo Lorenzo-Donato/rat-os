@@ -64,6 +64,7 @@ Depois vieram a v2 (vetores, ponteiros e heap) e a v3 (`char`, textos, structs, 
 ### Campos, ensaio e turno animado
 
 - `fields.*` descreve os campos como dados: mapa, objetivo, dica e programa inicial. Há três tipos de objetivo: guardar bytes, chegar à marca `><` e derrubar insetos. Cada campo tem seu próprio projeto (`arena-<id>.wt`); o setor 7 continua em `arena.wt`.
+- `field_lessons.c` tem as sete lições para as batalhas: mão na parede, pilha de passos, busca com fila, ordens no mural (Command), estados (State), alarme (Observer) e planos (Strategy). Em cada uma falta uma peça do programa, e o editor abre nela. Um teste confere que o programa como vem perde e que a menor resposta vence.
 - `core/trail.*` intercala esses campos com as missões. Só uma vitória do programa conta; o ensaio não.
 - Nos campos de lição, compilar recomeça a partida. No setor 7, a build nova entra com a partida em andamento.
 - O ensaio usa `match_play_by_hand`: as mesmas regras, com a intenção vinda do teclado para um rato.
@@ -94,23 +95,34 @@ Na mesa, `batalha`; na Arena, B. As regras completas, com preços e chamadas, es
 #### Rodadas: o mapa muda o código, e o código muda o mapa
 
 - **Rodadas** (`rounds.c`): de tantos em tantos turnos (conforme o mapa e a linha Rodadas da tela da batalha) sai um evento: calmaria, desabamento, passagens, fartura, seca, apagão, interferência, frio, praga ou feira. Em toda virada algumas paredes também mudam. Tudo vale para uma célula e para a espelhada, e nenhum caminho se fecha.
-- **O editor da rodada** (`round_words.c`, `round_view.c`): o jogo para quando a rodada vira. Ao lado do código ficam o evento, o contrato, a carga e os feitiços. As palavras que a rodada derrubou ficam em vermelho, as que ela favorece em âmbar, e F6 leva à primeira linha afetada do projeto.
+- **O editor da rodada** (`round_words.c`, `round_view.c`): o jogo para quando a rodada vira. Ao lado do código ficam o evento, uma ideia de estrutura ou padrão que ajuda nele, a média de passos por rato, a carga e os feitiços. Fora isso a batalha corre sozinha, e só um erro no programa a interrompe; as teclas 1 a 6 ligam outros motivos. As palavras que a rodada derrubou ficam em vermelho, as que ela favorece em âmbar, e F6 leva à primeira linha afetada do projeto.
 - **Feitiços** (`spells.c`): cinco formações de ratos, em qualquer rotação. Cada uma ajuda numa coisa e atrapalha em outra, custa carga, e fica 2 mais cara a cada vez. Os dois lados veem o que o outro lançou (`rival_spell`).
-- **Contratos** (`contracts.c`): uma pergunta por rodada, igual para os dois lados, que se resolve bem com pilha, fila, tabela de espalhamento, lista encadeada, árvore ou heap. O jogo confere a resposta e os passos, não a técnica. Os limites foram medidos na RatVM: a solução com a estrutura cabe, e a direta gasta de 2 a 9 vezes mais.
-- **Carga e repertório:** pensar pouco, acertar contratos e fazer algo pela primeira vez rendem carga. Cada coisa nova também vale 1 ponto.
-- **As rivais reagem pelas mesmas regras:** `rodada.c` escolhe a obra conforme o evento, `contratos.c` responde os contratos que cada uma sabe, e `spell_plan` responde ao seu feitiço.
+- **Estruturas como estratégia:** houve uma versão com contratos, perguntas que pagavam por pilha, fila ou heap. Pareciam uma prova no meio da batalha e saíram. Agora a estrutura se paga pelo mapa: uma busca com fila acha caminho quando a interferência derruba `route()`, uma tabela no mural lembra dos lugares no apagão, e menos passos viram carga. Ensinar ficou com a trilha.
+- **Carga e repertório:** a cada 8 turnos, uma média abaixo de 350 passos por rato rende 1 de carga, e abaixo de 200, 2. Fazer algo pela primeira vez rende mais 1. Cada coisa nova também vale 1 ponto.
+- **As rivais reagem pelas mesmas regras:** `rodada.c` escolhe a obra conforme o evento, e `spell_plan` responde ao seu feitiço.
 
 #### Dificuldade
 
-Iniciante, intermediário, avançado e purista (`core/difficulty.c`) valem para a Arena e para a RatStudio e ficam no save. O programa da rival é o mesmo em todas; muda quantas ordens saem erradas (25%, 10%, 2%, 0) e quantas vezes o código novo dela não compila na virada da rodada. Os erros são sorteados da seed e gravados no replay. No iniciante, o jogador também começa com 8 bytes a mais e vê o próximo evento sem radar, e a vitória não vale recorde. Na RatStudio muda a ajuda: da dica um degrau mais cedo até só o contraexemplo.
+Iniciante, intermediário, avançado e purista (`core/difficulty.c`) valem para a Arena e para a RatStudio e ficam no save. O programa da rival é o mesmo em todas; muda quantas ordens saem erradas (25%, 5%, 2%, 0) e quantas vezes o código novo dela não compila na virada da rodada. Os erros são sorteados da seed e gravados no replay. No iniciante, o jogador também começa com 8 bytes a mais e vê o próximo evento sem radar, e a vitória não vale recorde. Na RatStudio muda a ajuda: da dica um degrau mais cedo até só o contraexemplo.
 
 #### Equilíbrio medido
 
 O mesmo programa dos dois lados deve vencer metade das vezes. A primeira medição mostrou cerca de 75% para o canto de cima nos mapas 32 × 32. A causa eram empates resolvidos na ordem de varredura e rivais que exploravam como se nascessem sempre no mesmo canto. Depois de espelhar os empates, cada canto vence entre 40% e 62%, conforme a rival e o terreno, em 120 a 400 partidas por caso. `test_fair_ties` cobre as rotas.
 
-Os mapas da conquista foram escolhidos por simulação, com as rodadas ligadas e nos níveis intermediário e avançado: em cada setor algum dos programas das rivais vence no lugar do jogador, e o exemplo como vem não vence. Um teste confere os três primeiros setores.
+Os mapas da conquista foram escolhidos por simulação, com as rodadas ligadas e nos níveis intermediário e avançado: em cada setor algum dos programas das rivais vence no lugar do jogador, e o exemplo como vem não vence. Nos dois últimos isso vale só para parte dos começos: com as pesquisas que a rival leva, os programas prontos quase sempre perdem, e o jogador precisa de um melhor. Um teste confere os três primeiros setores.
 
-Com rodadas normais, em campo aberto, quem é mais forte depende do mapa. Nos de 12 (60 partidas por par), a Enxame é a mais fraca: perde de 47 a 13 para a Muralha e de 41 a 18 para a Coletora, que empata com a Muralha (32 a 28). Nos de 32 (40 partidas), a Enxame vence a Coletora por 29 a 10, a Coletora vence a Muralha por 25 a 15, e Muralha e Enxame empatam em 18. O ritmo das rodadas foi escolhido por simulação, não por gente jogando. Ninguém de fora jogou a conquista ainda.
+Quem é mais forte depende do mapa. Vitórias de cada lado em 40 partidas por caso, com rodadas normais (o resto são empates):
+
+| Par | 12, campo | 12, ruínas | 32, campo | 32, cavernas |
+| --- | --- | --- | --- | --- |
+| Coletora × Muralha | 16 a 21 | 21 a 18 | 22 a 16 | 22 a 17 |
+| Muralha × Enxame | 21 a 19 | 19 a 19 | 14 a 26 | 15 a 24 |
+| Enxame × Coletora | 9 a 29 | 14 a 25 | 30 a 10 | 20 a 20 |
+| Distraída × Coletora | 4 a 36 | 10 a 30 | 0 a 40 | 1 a 39 |
+
+**Guardar vale metade.** No fim contam o preço do que está de pé e metade dos bytes no ninho. Antes contavam todos, e o programa de exemplo, que só colhe, vencia cerca de 90% das batalhas de 12 × 12 no intermediário sem o jogador escrever nada. Agora, em campo e ruínas de 12 × 12, ele vence de 55% a 63% contra a Distraída, que é a adversária de estreia, e de 22% a 55% contra as outras; nos de 32 × 32 quase sempre perde. Na partida gravada em vídeo, o mesmo exemplo com uma função que ergue fazendas e uma memória no mural passou de uma derrota por 61 a 73 para uma vitória por 143 a 66.
+
+O ritmo das rodadas foi escolhido por simulação, não por gente jogando. Ninguém de fora jogou a conquista ainda.
 
 ### Ferramentas do programador
 
@@ -151,8 +163,7 @@ Dois ajustes vieram dessa simulação:
 | Breakpoint no meio do turno | parcial | A partida para no fim do turno; o passo a passo do F3 mostra até 150 passos dele. |
 | C da RatVM | parcial | Faltam `float`, `unsigned`, `union`, `goto`, ponteiros para função, macros com parâmetros e struct passada ou devolvida por valor. |
 | Duas pessoas ao mesmo tempo | adiado | Hoje cada uma escreve no próprio save, ou manda um arquivo. Não há rede. |
-| Estruturas nas missões da RatStudio | adiado | Pilha, fila, lista, hash, árvore e heap estão nos contratos e no manual; ainda não há missões que as ensinem passo a passo. |
-| Padrões de projeto | parcial | Strategy, State, Observer, Command e Template Method estão no manual e no código das rivais. O jogo não confere se o jogador os usa. |
+| Padrões de projeto | parcial | Command, State, Observer e Strategy têm uma lição cada; com Template Method, estão também no manual e no código das rivais. O jogo não confere se o jogador os usa. |
 | Reescrever sozinho pela rival | não | A rival troca de plano pelo programa que já tem; ela não escreve código novo durante a partida. |
 | Fazenda e batalhas | adiado | Vencer batalhas não rende nada na fazenda da RatStudio. |
 | Survival, Resource Wars, Optimization Trials | não | A liga e a conquista cobrem parte da ideia. |
