@@ -45,7 +45,7 @@ A VM ganhou o que a Arena precisava, e nada além disso:
 - Orçamento de 6000 passos por rato por turno. Um laço infinito ou uma divisão por zero param só aquele rato naquele turno, e o erro aparece com arquivo e linha.
 - API completa no F4 e em `bot.h`.
 
-### A interface (`src/scenes/arena_scene.c`)
+### A interface (`src/scenes/arena/`)
 
 | Tecla | Espaço | O que mostra |
 | --- | --- | --- |
@@ -73,7 +73,7 @@ O mapa foi desenhado e verificado por simulação, e o teste `test_determinism` 
 | Exemplo + o TODO (voltar ao ninho e `drop`) | 12 de 15. Os depósitos a céu aberto acabam, e os outros ficam atrás de paredes que o passo reto não contorna. |
 | + um desvio com memória (uma de várias saídas) | vence no turno 46 |
 
-Os problemas aparecem na ordem planejada: carga cheia (condicionais, funções), ratos disputando célula e depósito (prioridade, coordenação), paredes (estado, memória, heurística de desvio e, quando houver arrays, BFS), custo de varrer o mapa a cada turno (o F3 mostra cerca de 900 passos por rato; lembrar um alvo custa quase nada) e insetos a partir do turno 45 (eventos).
+Os problemas aparecem na ordem planejada: carga cheia (condicionais, funções), ratos disputando célula e depósito (prioridade, coordenação), paredes (estado, memória, heurística de desvio e, com vetores, BFS), custo de varrer o mapa a cada turno (o F3 mostra cerca de 900 passos por rato; lembrar um alvo custa quase nada) e insetos a partir do turno 45 (eventos).
 
 Dois ajustes vieram dessa simulação:
 
@@ -91,7 +91,8 @@ Dois ajustes vieram dessa simulação:
 
 | Item | Estado | Observação |
 | --- | --- | --- |
-| Arrays, ponteiros, structs, globais | não | Ficam na F4 do roadmap. Sem arrays, BFS/A*/Dijkstra ainda não cabem; o setor 7 foi desenhado para ser vencido com heurísticas. |
+| Vetores, ponteiros, heap | sim | Chegaram com a RatVM v2. Ainda não medimos se uma BFS no mapa inteiro cabe no orçamento de passos; o setor 7 é vencido com heurísticas. |
+| Structs, globais, `char` | não | Próximos na F4 do roadmap. |
 | Classes de tropas | não | Só trabalhadores. O `Unit` já tem os campos por unidade; falta o tipo e as regras. |
 | Estratégias adversárias | mínimo | Os insetos seguem um instinto determinístico simples. |
 | Replay em arquivo | parcial | A partida é reproduzível (seed + build), e o F3 compara com a anterior, mas não há arquivo de replay nem navegação turno a turno. |
@@ -118,5 +119,5 @@ Este repositório só tem o RatOS. Nada aqui toca *The Rats in the (seg)Fault*. 
 3. Uma segunda classe (explorador: visão maior, sem carga) e um segundo setor que exija dividir tarefas por `my_id()`.
 4. Snapshots da Worktree (`wt_serialize` com data) e restauração pelo F2.
 5. Executor de `tests/`: funções `int test_*(void)` chamadas com uma Arena de teste.
-6. Quando a F4 trouxer arrays: liberar BFS como ferramenta e um setor que só se vence bem com ela.
+6. Com os vetores da RatVM v2: medir uma BFS dentro do orçamento e criar um setor que só se vence bem com ela.
 7. Playtest com alguém de fora, ainda pendente desde a F1, agora com a Arena.

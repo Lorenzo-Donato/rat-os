@@ -46,16 +46,35 @@ O universo é o mesmo de *The Rats in the (seg)Fault*. R-07 e Keith podem aparec
 - [x] RatStudio mínima: editor com rolagem e cursor, Ctrl+S, Ctrl+Z, F5 roda a missão
 - [x] Missão 1 "Acordar o terminal": confere a saída, exige variáveis e recusa a resposta digitada no texto
 - [x] Fazenda: rodadas válidas geram unidades, código mais eficiente gera mais, salvo entre sessões
-- [x] Visualizar a memória da execução (variáveis vivas, passo a passo com PgUp/PgDn) na RatStudio. A pilha de chamadas fica para a F3, junto com as funções
+- [x] Visualizar a memória da execução (variáveis vivas, passo a passo com PgUp/PgDn) na RatStudio.
 - [x] Implantar a farm como automação que roda sozinha depois de validada: produz no ritmo do melhor programa, mesmo com o jogo fechado, com teto de uma semana fora
 - [ ] Playtest com alguém de fora
 
 ## F2: checklist
 
 - [x] Avisos no estilo gcc: variável declarada e nunca lida; variável lida antes de receber valor
-- [ ] Mostrar os avisos no painel da RatStudio
-- [ ] Missão aceita duas soluções diferentes e recusa uma errada com contraexemplo
-- [ ] Regra anti-abuso da fazenda (limite por dia ou por missão)
+- [x] Mostrar os avisos no painel da RatStudio
+- [x] Missão aceita duas soluções diferentes e recusa uma errada com contraexemplo: 24 entradas por missão, as primeiras escritas à mão e as outras sorteadas com semente fixa; um teste cobre isso em cada missão a partir da segunda (a primeira não tem entradas)
+- [x] Regra anti-abuso da fazenda: cada missão recompensa 3 rodadas por dia; a automação rende a soma do melhor nível de cada uma
+- [x] Testes diferenciais no ctest (Linux): `tests/c/*.c` na RatVM e no gcc com `-fsanitize=address,undefined`
+
+## F3: checklist
+
+- [x] Atos 1 a 3, com 9 missões: variáveis, condições, repetição, funções, módulos com cabeçalho e recursão
+- [x] Textos das missões em PT e EN
+- [x] RatBrain: domínio por conceito, erro mais comum, dica depois de 2 falhas seguidas e revisão de um conceito anterior depois de 4. Sugere, nunca tranca
+- [x] Pilha de chamadas na visão de memória (F7)
+- [ ] Playtest: alguém sem experiência termina o Ato 3
+- [ ] Mensagens de erro da RatVM em inglês
+
+## F4: checklist
+
+- [x] RatVM v2: vetores, `int *` e `int **`, aritmética de ponteiros, `malloc`, `calloc`, `free`, `sizeof`
+- [x] Erros de memória detectados e explicados: NULL, fora do limite, variável de função que terminou, uso depois do `free`, `free` repetido ou inválido, leitura sem escrita, endereço sem dono e vazamento
+- [x] Visão de memória (F7): endereços, alvo de cada ponteiro, blocos do heap, o que mudou no passo e barras para vetores
+- [x] Atos 4 a 6, com 6 missões: vetores, ponteiros e heap
+- [ ] Destacar na visão de memória a célula exata do acesso que falhou
+- [ ] `char`, strings, structs, variáveis globais e vetores de mais de uma dimensão
 
 ## Trilha paralela: Rats: Arena e Rat Worktree
 
@@ -77,6 +96,4 @@ Detalhes em [ARENA.md](ARENA.md).
 
 ## Notas da fatia vertical
 
-- Textos das missões e do acervo ainda estão só em português; a interface tem PT e EN.
-- A fazenda cresce a cada rodada validada; a regra de anti-abuso (limite por dia ou por missão) fica para a F2.
-- A RatVM v1 (trilha da Arena) já tem funções e vários arquivos; ponteiros e arrays começam na F4.
+- As mensagens de erro da RatVM, o acervo e os códigos iniciais das missões ainda estão só em português; a interface e os textos das missões têm PT e EN.
