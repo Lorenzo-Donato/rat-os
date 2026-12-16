@@ -80,7 +80,7 @@ O universo é o mesmo de *The Rats in the (seg)Fault*. R-07 e Keith podem aparec
 
 - [x] Tela inicial: continuar, novo jogo, carregar, manual, configurações e sair
 - [x] Seis saves separados, com adoção do progresso de versões sem saves
-- [x] Tutorial de 19 passos com R-07, da primeira missão até a Arena
+- [x] Tutorial de 13 passos com R-07, num modo à parte: o essencial da RatStudio e da Arena, sem tocar em nenhum save
 - [x] Manual do Operador (F9) com busca; um teste compila os exemplos de C das páginas
 - [x] Editor: sugestões, seleção, área de transferência, mover e duplicar linhas, comentar, erro marcado enquanto se digita
 - [x] Todas as teclas F com alternativa em Ctrl, para notebooks
@@ -111,6 +111,11 @@ Implementado e coberto por testes automáticos:
 - [x] RatBrain: repetir o mesmo programa não conta como domínio, nem como falha; ajuda em degraus
 - [x] Contraste mínimo de 4,5:1 em toda cor de texto (7:1 no alto contraste)
 - [x] Voltas de cada laço e variáveis no momento da ação
+- [x] Passo a passo dentro do turno de um rato (F3, PgUp e PgDn): a linha e as variáveis de cada passo, até 150 por turno
+- [x] RatVM: atribuição, `++` e `--` usados como valor, e lista com vírgula no `for`
+- [x] Dicas pelo engano cometido em cada missão, em degraus: conta no papel, pergunta, explicação, código
+- [x] Relatório depois da vitória: invariante, história da variável, custo e outro caminho
+- [x] Acumuladores e invariantes ensinados nas missões e no manual
 
 Implementado, mas só conferido à mão ou em captura de tela:
 
@@ -118,8 +123,6 @@ Implementado, mas só conferido à mão ou em captura de tela:
 
 Parcial ou adiado:
 
-- [ ] Passo a passo dentro do turno de um rato: hoje há linhas, voltas e variáveis do turno, sem navegar passo a passo
-- [ ] Ajuda do RatBrain específica para cada erro de cada missão: as perguntas são por tipo de erro
 - [ ] Layout maior que 100×30: o tamanho da letra muda, a quantidade de texto na tela não
 - [ ] P1 (mapas maiores, tropas, bases, economia), P2 e P3: não começados
 
@@ -135,7 +138,7 @@ Detalhes em [ARENA.md](ARENA.md).
 - [x] Shell da mesa sobre o projeto (`ls`, `cd`, `tree`, `cat`, `mkdir`, `touch`, `rm`, `mv`, `build`)
 - [x] Setor 7 com progressão verificada por teste (exemplo 0, TODO 12/15, desvio vence)
 - [ ] Replay navegável e comparação turno a turno
-- [ ] Passo a passo por rato (o `trace` da RatVM no F3)
+- [x] Passo a passo por rato (o `trace` da RatVM no F3)
 - [ ] Classes de tropas, segundo setor, adversários com estratégia
 - [ ] Snapshots, importação e exportação da Worktree; executor de `tests/`
 - [ ] Code vs Code, Survival, Resource Wars, Optimization Trials, mapas procedurais

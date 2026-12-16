@@ -9,25 +9,29 @@ RatOS é um jogo educacional de programação em C ambientado dentro de um siste
 ![Boot do RatOS](docs/img/bios.jpg)
 ![Tela inicial](docs/img/title.jpg)
 ![R-07 ensinando na RatStudio](docs/img/tutorial.jpg)
+![O relatório depois de uma solução correta](docs/img/explica.jpg)
 ![Terminal, memória do setor 7 e o corredor de dados](docs/img/desk.jpg)
 
 ## Estado atual: campanha dos Atos 1 a 6 (fases F2 a F4)
 
 ### Começar a jogar
 
-O boot termina na tela inicial: **Continuar**, **Novo jogo**, **Carregar jogo**, **Manual do Operador**, **Configurações** e **Sair**.
+O boot termina na tela inicial: **Continuar**, **Novo jogo**, **Tutorial**, **Carregar jogo**, **Manual do Operador**, **Configurações** e **Sair**.
 
-- **Saves:** seis espaços, cada um com nome, missões, fazenda e tempo de jogo. O jogo salva sozinho; código da missão, campanha, fazenda, projeto da Arena e ponto do tutorial ficam juntos no save. O progresso de versões antigas vira um save na primeira vez que o jogo abre.
-- **Tutorial:** num jogo novo, R-07 guia da primeira linha de código até a Arena, e cada passo espera você fazer de verdade. `Ctrl+Q` pula; o comando `tutorial` recomeça.
+- **Saves:** seis espaços, cada um com nome, missões, fazenda e tempo de jogo. O jogo salva sozinho; código da missão, campanha, fazenda e projeto da Arena ficam juntos no save. O progresso de versões antigas vira um save na primeira vez que o jogo abre.
+- **Tutorial:** um modo à parte, de uns cinco minutos, só com o essencial da RatStudio e da Arena. Cada passo espera você fazer de verdade, e R-07 reage ao erro que aconteceu. Nada do que se faz nele conta no jogo: nenhum save fica aberto. `Ctrl+H` esconde R-07; `Ctrl+Q` volta à tela inicial, e `ESC` pergunta antes. Dentro de um jogo, o comando `tutorial` salva e leva para lá.
 - **Manual (F9):** abre por cima de qualquer tela, com busca: teclas, C em exemplos curtos, o que cada erro quer dizer e o que fazer quando travar.
 
 ### RatStudio
 
 Na mesa, digite `estudio`. São 15 missões, de variáveis até `malloc` e `free`. O código roda em 48 entradas, metade delas sorteada a partir do próprio texto: qualquer solução correta passa, seja qual for o algoritmo, e uma errada recebe a primeira entrada em que falha, com a linha da saída que difere e o tipo do problema (sintaxe, lógica, formatação, memória...). Espaços a mais e a quebra de linha final não contam. Gastar menos passos rende mais na fazenda, mas nunca reprova. O que falta em cada fase está no [roadmap](docs/ROADMAP.md).
 
+Cada missão conhece os enganos mais comuns (acumulador que começa na quantidade, `maior` que começa em 0, uma volta a menos, limite incluído sem querer...). O programa é comparado com cada um deles em todas as entradas, então o diagnóstico depende do que o código faz, não de como foi escrito; um erro desconhecido não recebe diagnóstico inventado. A ajuda cresce: a conta no papel, uma pergunta, o que está acontecendo e, por fim, uma dica com código. Depois de passar, um relatório mostra o invariante, os valores pelos quais a variável principal passou, o custo e outro caminho possível.
+
 | Tecla na RatStudio | Ação |
 | --- | --- |
 | F5 | roda a missão |
+| Ctrl+E | explica: a ideia antes de rodar, a conta da entrada que falhou, ou por que a solução funciona |
 | F6 | a trilha e o RatBrain, que sugere o próximo passo |
 | F7 | visão de memória: pilha, heap e para onde cada ponteiro aponta |
 | F8 | próxima etapa da trilha (missão ou campo da Arena) |
@@ -125,7 +129,7 @@ No terminal: `ajuda`, `limpar`, `idioma`, `crt`, `boot`, `sobre`, `estudio`, `ar
 `--lang en`, `--no-crt`, `--crt 1|2|3`, `--reduce-motion`, `--high-contrast`, `--no-audio`, `--no-save`, `--scene boot|title|desk|studio|arena`, `--data PASTA` (preferências e saves em outra pasta).
 Para testes automáticos e capturas: `--frames N --screenshot arquivo.png` roda N quadros com relógio fixo de 60 fps e salva o último; `--boot-time S` começa o boot em S segundos; `--field ID` abre a Arena num campo (`passo`, `curva`, ..., `migalhas`); `--workspace ops|code|diag|docs` e `--turns N` abrem a Arena num espaço de trabalho depois de N turnos; `--mission ID`, `--view mission|memory|campaign` e `--step N` abrem a RatStudio numa missão, numa visão e num passo da execução; `--dump-grid arquivo.txt` grava a tela como texto, sem mostrar a janela; `--title new|load|options` e `--tutorial N` abrem nessas telas.
 
-`--script arquivo.txt` joga sozinho: aperta teclas de verdade (`key Ctrl+S`, `type texto`, `wait quadros`) e confere a tela (`expect texto`, `absent texto`). Os roteiros em `tests/play` vão do boot ao fim do tutorial, e `tests/play.sh build/ratos` roda todos.
+`--script arquivo.txt` joga sozinho: aperta teclas de verdade (`key Ctrl+S`, `type texto`, `wait quadros`) e confere a tela (`expect texto`, `absent texto`). Os roteiros em `tests/play` vão do boot ao tutorial, aos saves e à Arena, e `tests/play.sh build/ratos` roda todos.
 
 ## Organização
 
@@ -144,6 +148,7 @@ src/
 ├── core/trail.*        a ordem das etapas: missões e campos da Arena
 ├── core/progress.*     o progresso do jogador, o mesmo para as duas telas
 ├── core/mission.*      confere o código do jogador e monta o contraexemplo
+├── core/teaching.*     o que R-07 ensina: a ideia, os enganos comuns, a conta no papel e o porquê
 ├── core/diff.*         compara saídas e diz o que difere
 ├── core/brain.*        RatBrain: domínio, erros recorrentes e sugestões
 ├── core/farm.*         a fazenda: uma parcela por missão

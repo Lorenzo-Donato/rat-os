@@ -107,7 +107,8 @@ Dois ajustes vieram dessa simulação:
 | Classes de tropas | não | Só trabalhadores. O `Unit` já tem os campos por unidade; falta o tipo e as regras. |
 | Estratégias adversárias | mínimo | Os insetos seguem um instinto determinístico simples. |
 | Replay em arquivo | parcial | A partida é reproduzível (seed + build), e o F3 compara com a anterior, mas não há arquivo de replay nem navegação turno a turno. |
-| Breakpoints e passo a passo por rato | não | A RatVM já grava o rastro de memória (`trace`), que ainda não aparece na Arena. |
+| Passo a passo por rato | sim | F3, com PgUp e PgDn: linha e variáveis de cada passo do último turno, até 150. |
+| Breakpoints | não | |
 | Histórico e snapshots da Worktree | não | Só o `.bak`. `wt_serialize` já é o formato para snapshots, exportação e importação. |
 | Testes automatizados do jogador (`tests/`) | não | A pasta é reservada e fica fora da build. Falta o executor. |
 | Mapas procedurais, outros modos (Survival, Resource Wars, Code vs Code, Optimization Trials) | não | O núcleo já recebe intenções de qualquer origem: Code vs Code é dar o lado dos insetos a outro `BotProgram`. |
@@ -126,7 +127,7 @@ Este repositório só tem o RatOS. Nada aqui toca *The Rats in the (seg)Fault*. 
 ## Próximos passos sugeridos
 
 1. **P1 imediato**: replay navegável (guardar as intenções de cada turno; voltar e avançar no F1) e a comparação antes/depois turno a turno.
-2. Passo a passo por rato no F3 usando o `trace` que a RatVM já grava.
+2. Breakpoints, sobre o passo a passo por rato que já existe no F3.
 3. Uma segunda classe (explorador: visão maior, sem carga) e um segundo setor que exija dividir tarefas por `my_id()`.
 4. Snapshots da Worktree (`wt_serialize` com data) e restauração pelo F2.
 5. Executor de `tests/`: funções `int test_*(void)` chamadas com uma Arena de teste.
