@@ -25,6 +25,7 @@ static void usage(const char *exe)
             "  --reduce-motion       no blinking, trembling or flicker\n"
             "  --high-contrast       high-contrast palette\n"
             "  --no-audio            no sound\n"
+            "  --no-save             do not read or write saved preferences\n"
             "  --scene boot|desk     first scene (default boot)\n"
             "  --boot-time SECONDS   start the boot sequence this far in\n"
             "  --frames N            quit after N frames (fixed 60 fps clock)\n"
@@ -46,6 +47,8 @@ bool settings_parse_args(int argc, char **argv, Settings *settings, SmokeOptions
             settings->reduce_motion = true;
         } else if (strcmp(arg, "--high-contrast") == 0) {
             settings->high_contrast = true;
+        } else if (strcmp(arg, "--no-save") == 0) {
+            smoke->no_save = true;
         } else if (strcmp(arg, "--no-audio") == 0) {
             settings->audio = false;
         } else if (strcmp(arg, "--scene") == 0 && next != NULL) {
@@ -67,3 +70,4 @@ bool settings_parse_args(int argc, char **argv, Settings *settings, SmokeOptions
     }
     return true;
 }
+

@@ -1,8 +1,10 @@
 /* Headless unit tests for the parts of RatOS that need no window. */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "core/i18n.h"
+#include "core/prefs.h"
 #include "term/font.h"
 #include "term/grid.h"
 #include "term/palette.h"
@@ -138,6 +140,37 @@ static void test_palette(void)
     CHECK(hc.r == 0xFF && hc.g == 0xFF && hc.b == 0xFF);
 }
 
+static void test_prefs(void)
+{
+    const char *path = "ratos_test_prefs.ini";
+    Preferences saved = {{false, true, true, false}, LANG_EN};
+    CHECK(prefs_save(path, &saved));
+
+    Preferences loaded = {{true, false, false, true}, LANG_PT};
+    CHECK(prefs_load(path, &loaded));
+    CHECK(loaded.settings.crt == false);
+    CHECK(loaded.settings.reduce_motion == true);
+    CHECK(loaded.settings.high_contrast == true);
+    CHECK(loaded.settings.audio == false);
+    CHECK(loaded.lang == LANG_EN);
+
+    /* damaged lines are skipped; unknown keys are ignored */
+    FILE *f = fopen(path, "w");
+    CHECK(f != NULL);
+    if (f != NULL) {
+        fprintf(f, "crt=maybe\naudio=0\nfuture_key=1\nlang=klingon\n# comment\n");
+        fclose(f);
+    }
+    Preferences bad = {{true, false, false, true}, LANG_PT};
+    CHECK(prefs_load(path, &bad));
+    CHECK(bad.settings.crt == true);      /* bad value keeps default */
+    CHECK(bad.settings.audio == false);   /* good value applied */
+    CHECK(bad.lang == LANG_PT);           /* unknown language keeps default */
+
+    CHECK(!prefs_load("ratos_no_such_file.ini", &bad));
+    remove(path);
+}
+
 int main(void)
 {
     test_utf8();
@@ -145,6 +178,7 @@ int main(void)
     test_font();
     test_strings_in_font();
     test_palette();
+    test_prefs();
     printf("%d checks, %d failures\n", checks, failures);
     return failures == 0 ? 0 : 1;
 }
