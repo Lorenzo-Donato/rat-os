@@ -34,7 +34,8 @@ endif()
 # --- warnings ---------------------------------------------------------------
 function(ratos_warnings target)
   if(MSVC)
-    target_compile_options(${target} PRIVATE /W4 /utf-8)
+    # C4324: a struct holding a jmp_buf is padded to align it, as it should be
+    target_compile_options(${target} PRIVATE /W4 /wd4324 /utf-8)
     target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
     if(RATOS_WERROR)
       target_compile_options(${target} PRIVATE /WX)
