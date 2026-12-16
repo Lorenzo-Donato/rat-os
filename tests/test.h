@@ -35,6 +35,7 @@ void test_editor(void);
 void test_player(void);
 void test_trail(void);
 void test_battle(void);
+void test_rounds(void);
 void test_versions(void);
 
 #endif

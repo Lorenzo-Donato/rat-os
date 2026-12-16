@@ -5,6 +5,7 @@ wait 5
 expect avulsa
 # every rival in a row, on the smallest map
 key Down
+key Down
 key Left
 key L
 wait 600
@@ -19,14 +20,17 @@ wait 2
 absent LIGA
 # the conquest decides the map and the rival, not the ally
 key Up
+key Up
 key Right
 wait 2
 expect conquista
 expect Setor 1 de 8: Copa
 key Down
+key Down
 key Right
 wait 2
 expect 12 x 12
+key Down
 key Down
 key Down
 key Down
