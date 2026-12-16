@@ -7,6 +7,7 @@
 #include "core/progress.h"
 #include "core/trail.h"
 #include "core/saves.h"
+#include "core/starters.h"
 #include "scenes/editor_view.h"
 #include "scenes/game.h"
 #include "scenes/scenes.h"
@@ -52,7 +53,8 @@ static void load_source(void)
     char name[64];
     char path[PATH_BYTES];
     mission_file_name(studio.mission, name, sizeof name);
-    bool saved = save_file_path(name, path, sizeof path) && file_read_or_backup(path, source, sizeof source);
+    bool saved = save_file_path(name, path, sizeof path) && file_read_or_backup(path, source, sizeof source) &&
+                 !starter_outdated(source);
     buffer_set_text(&studio.ed.buf, saved ? source : mission_at(studio.mission)->starter);
     studio.ed.top = studio.ed.left = studio.ed.mark = studio.ed.error = 0;
     studio.ed.suggesting = false;

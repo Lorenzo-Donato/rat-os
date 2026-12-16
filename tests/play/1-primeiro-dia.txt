@@ -103,9 +103,9 @@ expect a marca fica a leste
 key Down
 key Down
 key Down
-key Home
-key Ctrl+Right
-key Ctrl+Right
+key Down
+key Down
+key Down
 key Ctrl+Shift+K
 type     move(EAST);
 key F7
@@ -173,6 +173,9 @@ wait 5
 expect RATS: ARENA
 expect O primeiro passo
 key F2
+key Down
+key Down
+key Down
 key Down
 key Down
 key Down

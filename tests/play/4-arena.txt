@@ -32,6 +32,8 @@ key Down
 key Down
 key Down
 key Down
+key Down
+key Down
 key End
 type  else { move(SOUTH); }
 key F7
@@ -39,7 +41,7 @@ key F7
 key F7
 expect andou para (5,1)
 key F7
-expect linha 6
+expect linha 8
 key F7
 key F7
 expect Campo vencido em 6 turnos

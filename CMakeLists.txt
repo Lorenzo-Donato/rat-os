@@ -72,6 +72,7 @@ add_library(ratos_core STATIC
   src/core/diff.c
   src/core/mission.c
   src/core/teaching.c
+  src/core/starters.c
   src/core/campaign.c
   src/core/brain.c
   src/core/farm.c
