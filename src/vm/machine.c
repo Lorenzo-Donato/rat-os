@@ -9,7 +9,8 @@ static int call_stack[VM_CALL_DEPTH]; /* indices in vm_prog.funcs */
 static int call_depth;
 static int steps;
 static int step_limit;
-static bool returning;
+/* Where the statement just run sends the program. */
+static enum { FLOW_NEXT, FLOW_BREAK, FLOW_CONTINUE, FLOW_RETURN } flow;
 static int32_t return_value;
 static char out_buf[VM_OUTPUT_BYTES];
 static size_t out_len;
@@ -137,8 +138,8 @@ static int32_t call_function(int f, const int32_t *args, int argc, const Node *f
         mem_declare_param(&fn->params[i], i * 2, args[i]);
     }
     exec(fn->body);
-    int32_t result = returning ? return_value : 0;
-    returning = false;
+    int32_t result = flow == FLOW_RETURN ? return_value : 0;
+    flow = FLOW_NEXT;
     call_depth--;
     mem_scope_end(mark);
     mem_pop_frame();
@@ -242,6 +243,7 @@ static int32_t eval(int idx)
     case N_NEG: return wrap32(-(int64_t)eval(n->a));
     case N_NOT: return eval(n->a) == 0;
     case N_BIN: return eval_binary(n);
+    case N_COND: return eval(eval(n->a) != 0 ? n->b : n->c);
     case N_CALL:
     case N_HOST: return eval_call(n);
     case N_ALLOC: return eval_alloc(n);
@@ -304,15 +306,28 @@ static void exec_store(const Node *n)
     mem_store(addr, updated(n, old, value), n);
 }
 
+/* One turn of a loop. Returns false if the loop is over. */
+static bool exec_turn(int body)
+{
+    exec(body);
+    if (flow == FLOW_BREAK) {
+        flow = FLOW_NEXT;
+        return false;
+    }
+    if (flow == FLOW_CONTINUE) {
+        flow = FLOW_NEXT;
+    }
+    return flow == FLOW_NEXT;
+}
+
 static void exec_for(const Node *n)
 {
     int mark = mem_scope_mark();
     if (n->a >= 0) {
         exec(n->a);
     }
-    while (!returning && (n->b < 0 || eval(n->b) != 0)) {
-        exec(n->d);
-        if (n->c >= 0 && !returning) {
+    while ((n->b < 0 || eval(n->b) != 0) && exec_turn(n->d)) {
+        if (n->c >= 0) {
             exec(n->c);
         }
     }
@@ -322,7 +337,7 @@ static void exec_for(const Node *n)
 static void exec_block(const Node *n)
 {
     int mark = mem_scope_mark();
-    for (int s = n->b; s >= 0 && !returning; s = at(s)->next) {
+    for (int s = n->b; s >= 0 && flow == FLOW_NEXT; s = at(s)->next) {
         exec(s);
     }
     mem_scope_end(mark);
@@ -330,7 +345,7 @@ static void exec_block(const Node *n)
 
 static void exec(int idx)
 {
-    if (idx < 0 || returning) {
+    if (idx < 0 || flow != FLOW_NEXT) {
         return;
     }
     const Node *n = at(idx);
@@ -347,15 +362,20 @@ static void exec(int idx)
     case S_CALL: eval(n->a); break;
     case S_IF: exec(eval(n->a) != 0 ? n->b : n->c); break;
     case S_WHILE:
-        while (!returning && eval(n->a) != 0) {
-            exec(n->b);
+        while (eval(n->a) != 0 && exec_turn(n->b)) {
         }
         break;
+    case S_DO:
+        while (exec_turn(n->b) && eval(n->a) != 0) {
+        }
+        break;
+    case S_BREAK: flow = FLOW_BREAK; break;
+    case S_CONTINUE: flow = FLOW_CONTINUE; break;
     case S_FOR: exec_for(n); break;
     case S_BLOCK: exec_block(n); break;
     case S_RETURN:
         return_value = n->a >= 0 ? eval(n->a) : 0;
-        returning = true;
+        flow = FLOW_RETURN;
         break;
     default: break;
     }
@@ -372,7 +392,7 @@ void vm_machine_reset(int limit)
     trace_count = 0;
     trace_truncated = false;
     last_node = NULL;
-    returning = false;
+    flow = FLOW_NEXT;
     return_value = 0;
     out_len = 0;
     out_buf[0] = 0;

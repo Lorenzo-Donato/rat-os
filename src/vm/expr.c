@@ -537,7 +537,30 @@ static int parse_binary_level(int level)
     }
 }
 
+/* "c ? a : b": both sides must be the same kind of thing. */
+static int parse_choice(int condition, int line, int col)
+{
+    need_value(condition);
+    int yes = parse_expr();
+    need_value(yes);
+    tok_expect(":");
+    int no = parse_expr();
+    need_value(no);
+    if (!assignable(at(yes)->type, no) && !assignable(at(no)->type, yes)) {
+        vm_fail_at(line, col, "os dois lados de '? :' têm tipos diferentes: '%s' e '%s'", type_name(at(yes)->type),
+                   type_name(at(no)->type));
+    }
+    int n = new_typed(N_COND, at(is_null(yes) ? no : yes)->type, line, col);
+    at(n)->a = condition;
+    at(n)->b = yes;
+    at(n)->c = no;
+    return n;
+}
+
 int parse_expr(void)
 {
-    return parse_binary_level(0);
+    int e = parse_binary_level(0);
+    int line = vm_tok.line;
+    int col = vm_tok.col;
+    return tok_accept("?") ? parse_choice(e, line, col) : e;
 }

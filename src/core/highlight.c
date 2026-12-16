@@ -6,6 +6,7 @@
 
 static const char *const keywords[] = {
     "int", "void", "if", "else", "while", "for", "return", "printf", "sizeof",
+    "do", "break", "continue", "puts",
 };
 
 int highlight_keyword_count(void)

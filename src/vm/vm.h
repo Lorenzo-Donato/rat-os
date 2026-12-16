@@ -14,9 +14,10 @@
  * VM_MAX_PARAMS parameters, prototypes and recursion; int variables,
  * arrays (int v[4], int v[] = {1, 2}) and pointers (int *, int **,
  * void * from malloc); the operators + - * / % == != < > <= >= && || !
- * unary -, & * [] sizeof and casts between pointers; = += -= *= /= %=
- * ++ -- as statements; if/else, while, for, return; malloc, calloc,
- * free; and printf with %d, %p and %%.
+ * ?: unary -, & * [] sizeof and casts between pointers; = += -= *= /=
+ * %= ++ -- as statements; if/else, while, do, for, break, continue,
+ * return; malloc, calloc, free; puts with a literal and printf with %d,
+ * %p and %%.
  *
  * Memory is explicit: int and pointers take 4 bytes, the stack starts
  * at VM_STACK_BASE and the heap at VM_HEAP_BASE. Every variable, array
@@ -173,6 +174,20 @@ void vm_run(const char *source, VmResult *out);
  * on failure, with the error in out->diag. Warnings go to out either way.
  * The host must stay alive while the program is called. */
 int vm_compile(const VmFile *files, int file_count, const VmHost *host, VmResult *out);
+
+/* What the last program compiled is made of, file by file (an index in
+ * files). For a host that asks for a technique, not for a spelling. */
+typedef struct {
+    int variables;        /* declared */
+    int loops;            /* for, while, do */
+    int branches;         /* if, ?: */
+    int allocations;      /* calls to malloc and calloc */
+    bool prints_variable; /* a printf shows a value that came from a variable */
+    uint32_t includes;    /* bit i: includes the project's file i */
+    uint32_t shape;       /* the same for programs that differ only in names,
+                           * comments and layout */
+} VmFacts;
+void vm_facts(int file, VmFacts *out);
 
 /* True if the compiled program defines the function. */
 bool vm_has_function(int program, const char *name);
