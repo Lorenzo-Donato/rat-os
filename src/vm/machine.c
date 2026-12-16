@@ -234,6 +234,34 @@ static int32_t move_pointer(BinOp op, int32_t pointer, int64_t count, const Node
     return mem_offset(pointer, op == OP_SUB ? -count : count, n);
 }
 
+static int32_t updated(const Node *n, int32_t old, int32_t value)
+{
+    if (n->op == OP_NONE) {
+        return value;
+    }
+    return vm_is_pointer(n->type) ? move_pointer(n->op, old, value, n) : arithmetic(n->op, old, value, n);
+}
+
+/* "x = e", "x += e" and "x++" used as values. */
+static int32_t eval_set(const Node *n)
+{
+    int32_t value = eval(n->a);
+    int32_t old = n->op != OP_NONE ? mem_slot(n->slot) : 0;
+    int32_t now = updated(n, old, value);
+    mem_set_slot(n->slot, now);
+    return n->value != 0 ? old : now;
+}
+
+static int32_t eval_put(const Node *n)
+{
+    int32_t addr = eval(n->a);
+    int32_t value = eval(n->b);
+    int32_t old = n->op != OP_NONE ? mem_load(addr, n) : 0;
+    int32_t now = updated(n, old, value);
+    mem_store(addr, now, n);
+    return n->value != 0 ? old : now;
+}
+
 static int32_t eval(int idx)
 {
     const Node *n = at(idx);
@@ -254,6 +282,8 @@ static int32_t eval(int idx)
     case N_NOT: return eval(n->a) == 0;
     case N_BIN: return eval_binary(n);
     case N_COND: return eval(eval(n->a) != 0 ? n->b : n->c);
+    case N_SET: return eval_set(n);
+    case N_PUT: return eval_put(n);
     case N_CALL:
     case N_HOST: return eval_call(n);
     case N_ALLOC: return eval_alloc(n);
@@ -298,14 +328,6 @@ static void exec_decl(const Node *n)
     if (n->d >= 0) {
         exec_decl(at(n->d));
     }
-}
-
-static int32_t updated(const Node *n, int32_t old, int32_t value)
-{
-    if (n->op == OP_NONE) {
-        return value;
-    }
-    return vm_is_pointer(n->type) ? move_pointer(n->op, old, value, n) : arithmetic(n->op, old, value, n);
 }
 
 static void exec_store(const Node *n)

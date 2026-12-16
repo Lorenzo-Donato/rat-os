@@ -29,6 +29,8 @@ typedef enum {
     N_DISTANCE, /* elements between pointers a and b */
     N_BIN, N_NEG, N_NOT,
     N_COND,     /* a ? b : c */
+    N_SET,      /* slot op= a, as a value; the old one when value is 1 (x++) */
+    N_PUT,      /* *a op= b, the same way */
     N_CALL,     /* value: function index; b: arguments */
     N_HOST,     /* value: host function index; b: arguments */
     N_ALLOC,    /* a: count, b: size or -1; calloc when op is 1 */
@@ -52,7 +54,7 @@ typedef struct {
     int slot;
     int cells;
     bool array;         /* S_DECL */
-    bool listed;        /* S_DECL: has a {...} initializer */
+    bool listed;        /* S_DECL: has a {...} initializer; N_SET, N_PUT: in parentheses */
     int a, b, c, d;     /* children; -1 when absent */
     int next;           /* next statement, or next argument; -1 at the end */
     int argc;           /* S_PRINTF, N_CALL, N_HOST: number of arguments */
