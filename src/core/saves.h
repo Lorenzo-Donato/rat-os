@@ -22,7 +22,6 @@ typedef struct {
     long long created;       /* unix seconds */
     long long played_at;     /* last time it was open */
     double seconds;          /* time played */
-    int tutorial;            /* the tutorial's step */
 } SaveInfo;
 
 /* Reads the slots under dir. Files left there by versions without saves
@@ -39,6 +38,7 @@ int saves_current(void);     /* or -1 */
 /* Creating opens it too. Both write save.ini. */
 bool saves_create(int slot, const char *name, long long now);
 bool saves_open(int slot, long long now);
+void saves_close(void);      /* nothing is open: the game stays in memory */
 bool saves_delete(int slot); /* for good */
 
 /* What is known about the open save; when none is, a scratch one. */

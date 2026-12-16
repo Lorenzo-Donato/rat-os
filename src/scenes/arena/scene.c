@@ -11,6 +11,7 @@
 #include "scenes/arena/docs.h"
 #include "scenes/arena/ops.h"
 #include "scenes/arena/ui.h"
+#include "scenes/game.h"
 #include "scenes/scenes.h"
 
 /* Rats: Arena. Four workspaces share one session, so switching never
@@ -92,6 +93,7 @@ void arena_reset(void)
     if (ready) {
         session_free(&session);
         ready = false;
+        open_ws = WS_OPS;
     }
 }
 
@@ -146,7 +148,9 @@ static void shared_keys(App *app)
         }
     }
     if (key_run()) {
-        beeper_play(&app->beeper, session_build(&session) ? BEEP_TICK : BEEP_FAULT);
+        bool built = session_build(&session);
+        beeper_play(&app->beeper, built ? BEEP_TICK : BEEP_FAULT);
+        tutorial_event(&app->tutorial, built ? TE_NEVER : TE_BUILD_FAIL);
     }
     if (key_f(7)) {
         session_step(&session, app);
@@ -155,6 +159,10 @@ static void shared_keys(App *app)
 
 static void next_stage(App *app)
 {
+    if (tour_holds(app)) {
+        session_say(&session, "%s", tr(S_TU_HOLDS));
+        return;
+    }
     int next = trail_of(STAGE_FIELD, session.field) + 1;
     if (next >= trail_count()) {
         studio_open_trail(app, next - 1);

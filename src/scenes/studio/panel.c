@@ -1,35 +1,18 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "core/teaching.h"
 #include "core/trail.h"
+#include "scenes/studio/pen.h"
 #include "scenes/studio/views.h"
 #include "term/utf8.h"
 
-enum { TEXT_X = PANEL_X + 2, TEXT_W = PANEL_W - 4, FOOTER_H = 4, LAST_ROW = STUDIO_Y + STUDIO_H - 2 - FOOTER_H };
-
-static Style ink(PaletteIndex color)
-{
-    return style_of(color, PAL_BG, ATTR_NONE);
-}
-
-/* Writes sections down the panel and never past the footer. */
-typedef struct {
-    Grid *g;
-    int y;
-} Pen;
-
-static void section(Pen *pen, int max_lines, const char *text, Style st)
-{
-    int room = LAST_ROW - pen->y + 1;
-    if (room > 0) {
-        pen->y += grid_print_wrapped(pen->g, TEXT_X, pen->y, TEXT_W, max_lines < room ? max_lines : room, text, st);
-    }
-}
+enum { FOOTER_H = 4, LAST_ROW = STUDIO_Y + STUDIO_H - 2 - FOOTER_H };
 
 /* Text as the program printed it, spaces kept. */
 static void raw_lines(Pen *pen, int max_lines, const char *s, Style st)
 {
-    for (int i = 0; i < max_lines && *s != 0 && pen->y <= LAST_ROW; i++) {
+    for (int i = 0; i < max_lines && *s != 0 && pen->y <= pen->last; i++) {
         size_t len = strcspn(s, "\n");
         char line[160];
         snprintf(line, sizeof line, "%.*s", (int)(len < sizeof line ? len : sizeof line - 1), s);
@@ -69,18 +52,18 @@ static void draw_verdict(Pen *pen, const MissionReport *rep)
     }
     snprintf(line, sizeof line, rep->planned > 1 && rep->cases > 0 ? tr(S_MS_CASE) : "%s", tr(names[kind]), rep->cases,
              rep->planned);
-    section(pen, 1, line, ink(kind == MISTAKE_FORMAT || kind == MISTAKE_GOAL ? PAL_AMBER : PAL_FAULT));
+    pen_text(pen, 1, line, kind == MISTAKE_FORMAT || kind == MISTAKE_GOAL ? PAL_AMBER : PAL_FAULT);
 }
 
 /* One side of the comparison. The character where they part is lit, and
  * the text slides so that it can be seen. */
 static void draw_side(Pen *pen, const char *label, const char *text, int col, bool spaces, Style st)
 {
-    if (pen->y > LAST_ROW) {
+    if (pen->y > pen->last) {
         return;
     }
     const int width = TEXT_W - 9;
-    grid_print_n(pen->g, TEXT_X, pen->y, label, 8, ink(PAL_DIM));
+    grid_print_n(pen->g, TEXT_X, pen->y, label, 8, pen_ink(PAL_DIM));
     int skip = col >= width ? col - width / 2 : 0;
     uint32_t cp;
     size_t used;
@@ -105,17 +88,22 @@ static void draw_diff(Pen *pen, const Mission *m, const MissionReport *rep)
     mission_input_text(m, &rep->input, in, sizeof in);
     if (in[0] != 0) {
         snprintf(line, sizeof line, tr(m->function != NULL ? S_MI_CALL : S_MI_INPUTS), in);
-        section(pen, 3, line, ink(PAL_PHOSPHOR));
+        pen_text(pen, 3, line, PAL_PHOSPHOR);
     }
     snprintf(line, sizeof line, tr(S_DF_LINE), d->line);
-    section(pen, 1, line, ink(PAL_PHOSPHOR));
+    pen_text(pen, 1, line, PAL_PHOSPHOR);
     bool spaces = d->kind == DIFF_SPACES;
     draw_side(pen, tr(S_DF_WANT), d->want_ended ? tr(S_DF_EXTRA_LINE) : d->want, d->want_ended ? -1 : d->want_col,
-              spaces, ink(PAL_SIGNAL));
+              spaces, pen_ink(PAL_SIGNAL));
     draw_side(pen, tr(S_DF_GOT), d->got_ended ? tr(S_DF_NO_LINE) : d->got, d->got_ended ? -1 : d->got_col, spaces,
-              ink(PAL_FAULT));
-    if (d->kind != DIFF_VALUES) {
-        section(pen, 2, tr(spaces ? S_DF_SPACES : S_DF_TEXT), ink(PAL_AMBER));
+              pen_ink(PAL_FAULT));
+    if (d->kind == DIFF_VALUES) {
+        char why[300];
+        teaching_for(m)->explain(&rep->input, why, sizeof why);
+        snprintf(line, sizeof line, tr(S_MI_PAPER), why);
+        pen_text(pen, 4, line, PAL_PHOSPHOR);
+    } else {
+        pen_text(pen, 2, tr(spaces ? S_DF_SPACES : S_DF_TEXT), PAL_AMBER);
     }
 }
 
@@ -128,35 +116,52 @@ static void draw_feedback(Pen *pen, const Mission *m, const MissionReport *rep)
     }
     bool passed = rep->status == MISSION_PASSED;
     bool stopped = rep->status == MISSION_VM_ERROR || rep->status == MISSION_LEAKED;
-    section(pen, 8, rep->feedback, ink(passed ? PAL_SIGNAL : stopped ? PAL_FAULT : PAL_AMBER));
+    pen_text(pen, 8, rep->feedback, passed ? PAL_SIGNAL : stopped ? PAL_FAULT : PAL_AMBER);
     const char *lesson = fault_lesson(rep->status == MISSION_LEAKED ? FAULT_LEAK : rep->vm.diag.fault);
     if (lesson != NULL && !passed) {
-        section(pen, 5, lesson, ink(PAL_AMBER));
+        pen_text(pen, 5, lesson, PAL_AMBER);
     }
     if (passed && farm_yield(rep->steps, m->par) < farm_yield(0, m->par)) {
         char line[200];
         snprintf(line, sizeof line, tr(S_MI_ROOM), m->par);
-        section(pen, 3, line, ink(PAL_PHOSPHOR));
+        pen_text(pen, 3, line, PAL_PHOSPHOR);
     }
 }
 
-/* Help that grows: a question first, the mission's hint later. */
+/* Help that grows: a question, then what is happening, then the
+ * mission's hint. A mistake R-07 recognizes gets words of its own. */
 static void draw_help(Pen *pen, const PanelData *d)
 {
     static const StrId questions[] = {
         [MISTAKE_SYNTAX] = S_ASK_SYNTAX, [MISTAKE_LOGIC] = S_ASK_LOGIC,     [MISTAKE_FORMAT] = S_ASK_FORMAT,
         [MISTAKE_MEMORY] = S_ASK_MEMORY, [MISTAKE_ENDLESS] = S_ASK_ENDLESS, [MISTAKE_RUNTIME] = S_ASK_RUNTIME,
     };
-    char line[400];
+    char line[500];
+    Lang lang = i18n_lang();
     HelpLevel level = brain_help(d->brain, d->mission);
+    const Slip *slip = d->report != NULL ? d->report->slip : NULL;
     Mistake kind = d->report != NULL ? mission_mistake(d->report) : MISTAKE_NONE;
-    if (level == HELP_HINT) {
-        snprintf(line, sizeof line, tr(S_STUDIO_HINT), mission_at(d->mission)->hint[i18n_lang()]);
-        section(pen, 5, line, ink(PAL_SIGNAL));
+    if (level == HELP_HINT || (level == HELP_TELL && slip == NULL)) {
+        snprintf(line, sizeof line, tr(S_STUDIO_HINT), mission_at(d->mission)->hint[lang]);
+        pen_text(pen, 5, line, PAL_SIGNAL);
+    } else if (level == HELP_TELL) {
+        pen_text(pen, 6, slip->tell[lang], PAL_SIGNAL);
     } else if (level == HELP_QUESTION && kind != MISTAKE_NONE && kind != MISTAKE_GOAL) {
-        snprintf(line, sizeof line, tr(S_ASK), tr(questions[kind]));
-        section(pen, 4, line, ink(PAL_SIGNAL));
+        snprintf(line, sizeof line, tr(S_ASK), slip != NULL ? slip->ask[lang] : tr(questions[kind]));
+        pen_text(pen, 4, line, PAL_SIGNAL);
     }
+}
+
+/* Before the first run there is room for the idea itself; otherwise, for
+ * the key that explains. */
+static void draw_explanation(Pen *pen, const PanelData *d)
+{
+    const MissionReport *rep = d->report;
+    if (rep == NULL && pen_section(pen, tr(S_LS_IDEA), teaching_of(d->mission)->lesson[i18n_lang()], PAL_PHOSPHOR)) {
+        return;
+    }
+    StrId key = rep == NULL ? S_LS_KEY_IDEA : rep->status == MISSION_PASSED ? S_LS_KEY_WHY : S_LS_KEY_PAPER;
+    pen_text(pen, 1, tr(key), PAL_DIM);
 }
 
 static void draw_warnings(Pen *pen, const VmResult *vm)
@@ -165,12 +170,12 @@ static void draw_warnings(Pen *pen, const VmResult *vm)
         return;
     }
     char line[VM_MSG_BYTES + 96];
-    section(pen, 1, tr(S_STUDIO_WARNINGS), ink(PAL_DIM));
+    pen_text(pen, 1, tr(S_STUDIO_WARNINGS), PAL_DIM);
     vm_format_warning(&vm->warnings[0], "missao.c", line, sizeof line);
-    section(pen, 3, line, ink(PAL_AMBER));
+    pen_text(pen, 3, line, PAL_AMBER);
     if (vm->warning_count > 1) {
         snprintf(line, sizeof line, tr(S_STUDIO_MORE_WARNINGS), vm->warning_count - 1);
-        section(pen, 1, line, ink(PAL_DIM));
+        pen_text(pen, 1, line, PAL_DIM);
     }
 }
 
@@ -180,7 +185,7 @@ static void draw_footer(Grid *g, const PanelData *d)
     char line[160];
     memory_line(d->report, d->step, line, sizeof line);
     const VmSnapshot *snap = memory_snapshot(d->report, d->step);
-    grid_print_n(g, TEXT_X, y, line, TEXT_W, ink(snap != NULL ? PAL_SIGNAL : PAL_DIM));
+    grid_print_n(g, TEXT_X, y, line, TEXT_W, pen_ink(snap != NULL ? PAL_SIGNAL : PAL_DIM));
     if (snap != NULL) {
         line[0] = 0;
         for (int i = 0; i < snap->var_count; i++) {
@@ -189,10 +194,10 @@ static void draw_footer(Grid *g, const PanelData *d)
             strncat(line, item, sizeof line - strlen(line) - 1);
         }
         bool any = snap->var_count > 0;
-        grid_print_n(g, TEXT_X, y + 1, any ? line : tr(S_MEM_NONE), TEXT_W, ink(any ? PAL_PHOSPHOR : PAL_DIM));
+        grid_print_n(g, TEXT_X, y + 1, any ? line : tr(S_MEM_NONE), TEXT_W, pen_ink(any ? PAL_PHOSPHOR : PAL_DIM));
     }
     snprintf(line, sizeof line, tr(S_FARM_LINE), d->farm->units, farm_auto_rate(d->farm));
-    grid_print_n(g, TEXT_X, y + 3, line, TEXT_W, ink(PAL_SIGNAL));
+    grid_print_n(g, TEXT_X, y + 3, line, TEXT_W, pen_ink(PAL_SIGNAL));
 }
 
 void panel_draw(Grid *g, const PanelData *d)
@@ -201,32 +206,33 @@ void panel_draw(Grid *g, const PanelData *d)
     Lang lang = i18n_lang();
     char line[400];
     int stage = trail_of(STAGE_MISSION, d->mission);
-    Pen pen = {g, STUDIO_Y + 1};
-    grid_window(g, PANEL_X, STUDIO_Y, PANEL_W, STUDIO_H, tr(S_WIN_MISSION), BOX_SINGLE, ink(PAL_PHOSPHOR));
-    section(&pen, 1, m->title[lang], ink(PAL_SIGNAL));
+    Pen pen = {g, STUDIO_Y + 1, LAST_ROW};
+    grid_window(g, PANEL_X, STUDIO_Y, PANEL_W, STUDIO_H, tr(S_WIN_MISSION), BOX_SINGLE, pen_ink(PAL_PHOSPHOR));
+    pen_text(&pen, 1, m->title[lang], PAL_SIGNAL);
     snprintf(line, sizeof line, tr(S_STUDIO_ACT), m->act, tr(concept_name(m->concept)), stage + 1, trail_count());
-    section(&pen, 1, line, ink(PAL_DIM));
+    pen_text(&pen, 1, line, PAL_DIM);
     snprintf(line, sizeof line, tr(S_STUDIO_IDEA), trail_idea(stage));
-    section(&pen, 1, line, ink(PAL_AMBER));
-    section(&pen, 9, m->brief[lang], ink(PAL_PHOSPHOR));
+    pen_text(&pen, 1, line, PAL_AMBER);
+    pen_text(&pen, 9, m->brief[lang], PAL_PHOSPHOR);
     if (d->report != NULL) {
         if (d->old_report) {
-            section(&pen, 1, tr(S_STUDIO_OLD_REPORT), ink(PAL_DIM));
+            pen_text(&pen, 1, tr(S_STUDIO_OLD_REPORT), PAL_DIM);
         } else {
             pen.y++;
         }
         draw_feedback(&pen, m, d->report);
         draw_warnings(&pen, &d->report->vm);
-        if (d->report->status == MISSION_PASSED) {
+        if (d->report->status == MISSION_PASSED && !d->touring) {
             Stage next = trail_at(stage + 1); /* the trail ends in the Arena, not here */
             snprintf(line, sizeof line, tr(next.kind == STAGE_FIELD ? S_STUDIO_NEXT_FIELD : S_STUDIO_NEXT), next.title[lang]);
-            section(&pen, 3, line, ink(PAL_AMBER));
+            pen_text(&pen, 3, line, PAL_AMBER);
         }
     }
     draw_help(&pen, d);
+    draw_explanation(&pen, d);
     if (d->report != NULL && d->report->vm.output[0] != 0) {
-        section(&pen, 1, tr(S_WIN_OUTPUT), ink(PAL_DIM));
-        raw_lines(&pen, 4, d->report->vm.output, ink(PAL_SIGNAL));
+        pen_text(&pen, 1, tr(S_WIN_OUTPUT), PAL_DIM);
+        raw_lines(&pen, 4, d->report->vm.output, pen_ink(PAL_SIGNAL));
     }
     draw_footer(g, d);
 }

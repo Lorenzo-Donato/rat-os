@@ -18,10 +18,14 @@ typedef struct {
     const Brain *brain;
     const Farm *farm;
     bool old_report;              /* the text changed since that run */
+    bool touring;                 /* R-07 leads: nothing about the next stage */
 } PanelData;
 
 /* The mission, the feedback, the warnings and the output. */
 void panel_draw(Grid *g, const PanelData *d);
+
+/* The idea, the mistake or the solution, explained (Ctrl+E). */
+void lesson_view_draw(Grid *g, const PanelData *d);
 
 /* Steps the memory view can show: the trace and the end of the run. */
 int memory_steps(const MissionReport *report);

@@ -76,8 +76,6 @@ static void read_entry(SaveInfo *info, const char *key, const char *value)
         info->played_at = number;
     } else if (strcmp(key, "seconds") == 0) {
         info->seconds = (double)number;
-    } else if (strcmp(key, "tutorial") == 0) {
-        info->tutorial = (int)(number < 1000 ? number : 1000);
     }
 }
 
@@ -86,8 +84,8 @@ static bool write_info(int slot)
     const SaveInfo *s = &slots[slot];
     char path[ROOT_BYTES + 64];
     char text[512];
-    snprintf(text, sizeof text, "# RatOS save\nname=%s\ncreated=%lld\nplayed_at=%lld\nseconds=%lld\ntutorial=%d\n",
-             s->name, s->created, s->played_at, (long long)s->seconds, s->tutorial);
+    snprintf(text, sizeof text, "# RatOS save\nname=%s\ncreated=%lld\nplayed_at=%lld\nseconds=%lld\n",
+             s->name, s->created, s->played_at, (long long)s->seconds);
     return saves_slot_path(slot, "save.ini", path, sizeof path) && file_write(path, text);
 }
 
@@ -145,7 +143,6 @@ static void adopt_legacy(const char *name)
     if (moved) {
         read_slot(slot);
         set_name(&slots[slot], name);
-        slots[slot].tutorial = 1000; /* whoever has files already played */
         write_info(slot);
     }
 }
@@ -234,6 +231,12 @@ bool saves_open(int slot, long long now)
     }
     current = slot;
     return saves_write(now);
+}
+
+void saves_close(void)
+{
+    current = -1;
+    memset(&scratch, 0, sizeof scratch);
 }
 
 bool saves_delete(int slot)

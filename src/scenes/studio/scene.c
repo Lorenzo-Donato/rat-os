@@ -8,19 +8,21 @@
 #include "core/trail.h"
 #include "core/saves.h"
 #include "scenes/editor_view.h"
+#include "scenes/game.h"
 #include "scenes/scenes.h"
 #include "scenes/studio/views.h"
 
 /* RatStudio: the campaign's missions, one file of C each. The player
  * writes, F5 checks the code on many inputs, and the panel beside it
- * shows the mission (default), the memory (F7) or, over everything, the
- * campaign (F6). */
+ * shows the mission (default), the memory (F7), R-07's explanation
+ * (Ctrl+E, and by itself after a pass) or, over everything, the campaign
+ * (F6). */
 
 #define SOURCE_MAX 16384
 #define PATH_BYTES 700
 #define CHECK_AFTER 0.8   /* seconds without typing */
 
-typedef enum { VIEW_MISSION, VIEW_MEMORY, VIEW_CAMPAIGN } View;
+typedef enum { VIEW_MISSION, VIEW_MEMORY, VIEW_CAMPAIGN, VIEW_LESSON } View;
 
 typedef struct {
     bool ready;
@@ -152,6 +154,15 @@ static void open_stage(App *app, int stage)
 
 static void next_stage(App *app)
 {
+    const TutorialStep *asked = tutorial_step(&app->tutorial);
+    if (asked != NULL && asked->done == TE_ENTER_ARENA) {
+        app->next_scene = SCENE_ARENA;
+        return;
+    }
+    if (tour_holds(app)) {
+        snprintf(studio.status, sizeof studio.status, "%s", tr(S_TU_HOLDS));
+        return;
+    }
     int next = trail_of(STAGE_MISSION, studio.mission) + 1;
     if (next < trail_count()) {
         open_stage(app, next);
@@ -176,7 +187,8 @@ static void reward(App *app)
     int yield = farm_yield(studio.report.steps, m->par);
     int gained = farm_record(&studio.farm, studio.mission, yield, (long long)time(NULL));
     beeper_play(&app->beeper, BEEP_TICK);
-    snprintf(studio.status, sizeof studio.status, "%s", tr(gained > 0 ? S_STUDIO_PASS : S_STUDIO_DAILY));
+    snprintf(studio.status, sizeof studio.status, "%s", 
+             tr(app->tutorial.on ? S_TU_PASS : gained > 0 ? S_STUDIO_PASS : S_STUDIO_DAILY));
 }
 
 /* A moment after the typing stops: saves, and marks a mistake before
@@ -192,6 +204,14 @@ static void check_source(void)
     studio.ed.error = mission_compiles(m, source, &studio.mistake) ? 0 : studio.mistake.line;
 }
 
+static TutorialEvent failure_event(Mistake kind)
+{
+    return kind == MISTAKE_SYNTAX   ? TE_FAIL_SYNTAX
+           : kind == MISTAKE_LOGIC  ? TE_FAIL_OUTPUT
+           : kind == MISTAKE_FORMAT ? TE_FAIL_FORMAT
+                                    : TE_FAIL_OTHER;
+}
+
 static void run_mission(App *app)
 {
     tutorial_event(&app->tutorial, TE_RUN);
@@ -204,12 +224,14 @@ static void run_mission(App *app)
     studio.edited = false;
     brain_record(progress(), studio.mission, &studio.report);
     bool passed = studio.report.status == MISSION_PASSED;
-    tutorial_event(&app->tutorial, passed ? TE_PASS : TE_FAIL);
+    tutorial_event(&app->tutorial, passed ? TE_PASS : failure_event(mission_mistake(&studio.report)));
     check_source();
     if (passed) {
         studio.step = 0;
+        studio.view = studio.view == VIEW_MISSION ? VIEW_LESSON : studio.view; /* why it worked */
         reward(app);
     } else {
+        studio.view = studio.view == VIEW_LESSON ? VIEW_MISSION : studio.view;
         /* a failure is worth seeing where it happened */
         bool stopped = studio.report.status == MISSION_VM_ERROR || studio.report.status == MISSION_LEAKED;
         int last = memory_steps(&studio.report) - 1;
@@ -312,8 +334,11 @@ static void campaign_input(App *app)
         studio.view = VIEW_MISSION;
     } else if (key_enter()) {
         studio.view = VIEW_MISSION;
-        open_stage(app, studio.selected);
-        tutorial_event(&app->tutorial, TE_OPEN_MISSION);
+        if (tour_holds(app)) {
+            snprintf(studio.status, sizeof studio.status, "%s", tr(S_TU_HOLDS));
+        } else {
+            open_stage(app, studio.selected);
+        }
     } else if (key_hit(KEY_UP) && studio.selected > 0) {
         studio.selected--;
     } else if (key_hit(KEY_DOWN) && studio.selected < trail_count() - 1) {
@@ -351,7 +376,6 @@ static bool command_input(App *app)
     }
     if (key_f(6)) {
         show_trail();
-        tutorial_event(&app->tutorial, TE_CAMPAIGN);
         return false;
     }
     if (key_f(7)) {
@@ -360,8 +384,11 @@ static bool command_input(App *app)
     }
     if (key_f(8)) {
         next_stage(app);
-        tutorial_event(&app->tutorial, TE_OPEN_MISSION);
         return false;
+    }
+    if (key_ctrl() && IsKeyPressed(KEY_E)) {
+        studio.view = studio.view == VIEW_LESSON ? VIEW_MISSION : VIEW_LESSON;
+        tutorial_event(&app->tutorial, TE_EXPLAIN);
     }
     if (key_ctrl() && IsKeyPressed(KEY_S)) {
         save_source(false);
@@ -387,9 +414,6 @@ static void editor_input(App *app, double dt)
     }
     if ((did & EDIT_COMPLETED) != 0) {
         tutorial_event(&app->tutorial, TE_COMPLETE);
-    }
-    if ((did & EDIT_MOVED_LINE) != 0) {
-        tutorial_event(&app->tutorial, TE_MOVE_LINE);
     }
     studio.idle += dt;
     if (studio.unchecked && studio.idle > CHECK_AFTER) {
@@ -466,12 +490,14 @@ void studio_draw(App *app)
         return;
     }
     PanelData data = {studio.mission, studio.has_report ? &studio.report : NULL, studio.step, progress(), &studio.farm,
-                      studio.edited};
+                      studio.edited, app->tutorial.on};
     if (studio.view == VIEW_CAMPAIGN) {
         campaign_view_draw(g, progress(), studio.selected, trail_of(STAGE_MISSION, studio.mission));
     } else {
         draw_editor(app, g);
-        (studio.view == VIEW_MEMORY ? memory_view_draw : panel_draw)(g, &data);
+        (studio.view == VIEW_MEMORY   ? memory_view_draw
+         : studio.view == VIEW_LESSON ? lesson_view_draw
+                                      : panel_draw)(g, &data);
     }
     draw_bars(g);
 }

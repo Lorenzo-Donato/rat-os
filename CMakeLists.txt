@@ -112,6 +112,8 @@ add_executable(ratos
   src/scenes/art.c
   src/scenes/studio/scene.c
   src/scenes/studio/panel.c
+  src/scenes/studio/pen.c
+  src/scenes/studio/lesson_view.c
   src/scenes/studio/memory_view.c
   src/scenes/studio/campaign_view.c
   src/scenes/editor_view.c

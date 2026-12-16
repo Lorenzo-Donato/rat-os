@@ -1,42 +1,52 @@
-# From the boot to the end of the tutorial, doing what R-07 asks, with
-# the keys a laptop without free F keys would use here and there.
+# From the boot through the tutorial and into a new game, with the keys a
+# laptop without free F keys would use here and there.
 key Space
 wait 5
 expect ▄▄▄▄▄▄
 key Space
 wait 5
 expect Novo jogo
+expect Primeira vez aqui?
 absent Continuar
-key Enter
-expect Nome:
-type João
-expect João
-key Enter
-wait 60
-expect R-07 · 1/19
-expect operador: João
-key Enter
-expect Digite ajuda
-type ajuda
-key Enter
-expect manual   o Manual
-expect Digite cd arena
-type cd arena
-key Enter
-type ls
-key Enter
-expect Digite estudio
-type estudio
+key Down
 key Enter
 wait 5
+expect R-07 · 1/13
 expect RATSTUDIO
+key Enter
 expect Aperte F5
+# the trail stands still: F8 never takes the player away from a step
+key F8
+wait 3
+expect No tutorial a trilha fica parada
+expect missao1.c
+expect R-07 · 2/13
+# ESC asks first, and a no goes back to the same step
+key Esc
+wait 2
+expect Sair do tutorial
+key Esc
+wait 2
+expect R-07 · 2/13
+expect Aperte F5
+# folded, only the request stays
+key Ctrl+H
+expect Ctrl+H abre
+expect Aperte F5
+absent R-07 · 2/13
+key Ctrl+H
+expect R-07 · 2/13
 key Ctrl+5
 wait 5
 expect LÓGICA
 expect esperado Terminal restaurado: 4
+expect No papel: 2 duplas de 2 ratos
 expect Vá com as setas
-# an error first: R-07 reacts, the line is marked
+# the same mistake again: R-07 talks about the number
+key F5
+wait 5
+expect o número ainda não é 4
+# and then about the semicolon
 key Down
 key Down
 key Down
@@ -47,47 +57,36 @@ key Backspace
 type 2 * 2
 key F5
 wait 60
-expect Quase!
+expect O compilador não entendeu
 expect ✗
 type ;
 key Ctrl+Enter
 wait 5
+expect POR QUE FUNCIONA
+expect OUTRO CAMINHO
+absent F8 abre a próxima
+expect Aperte Ctrl+E
+key Ctrl+E
 expect Passou em 1 caso
-expect F8 abre a próxima missão
 key F7
 expect VISÃO DE MEMÓRIA
 key Alt+Right
 expect Passo 2/
-expect Aperte F8
-key F8
-expect missao-racao.c
-key F7
-key Down
-key Down
-key Down
+expect Digite prin
 key End
 key Enter
-type int b = le
-expect ler()
+type prin
+expect printf
 key Tab
-expect int b = ler()
-type ;
-key Alt+Up
-wait 5
-expect Aperte F6
-key Ctrl+Z
-key F6
-expect TRILHA
-expect RATBRAIN
-key Esc
-key Esc
-wait 5
-expect digite arena
-type arena
-key Enter
+expect Aperte F8 para ir à Arena
+key F8
 wait 5
 expect RATS: ARENA
 expect O primeiro passo
+key F8
+wait 3
+expect No tutorial a trilha fica parada
+expect RATS: ARENA
 # by hand first: each arrow writes its call
 expect Aperte E, depois
 key E
@@ -100,13 +99,7 @@ expect Corrija o código
 # as it comes, the program walks into the nest
 key Ctrl+7
 expect Recusado
-key Down
-key Down
-key Down
-key End
-key Ctrl+Left
-key Ctrl+Left
-key Ctrl+Home
+expect a marca fica a leste
 key Down
 key Down
 key Down
@@ -117,25 +110,82 @@ key Ctrl+Shift+K
 type     move(EAST);
 key F7
 expect andou para (3,1)
-expect ▸    move(EAST);
+key F7
+key F7
+key F7
+key F7
+expect Campo vencido em 5 turnos!
+absent F8 segue a trilha
+expect Aperte F9
+key F9
+expect MANUAL DO OPERADOR
+key Esc
+expect ENTER volta à tela inicial
+key Enter
+wait 5
+# the tutorial ends at the title, and left no save behind
+expect Novo jogo
+absent Continuar
+absent R-07 ·
+key Enter
+expect Nome:
+type João
+key Enter
+wait 60
+expect operador: João
+absent R-07 ·
+# the campaign starts from nothing
+type estudio
+key Enter
+wait 5
+expect missao1.c
+expect int ratos = 0;
+expect A IDEIA
+key Ctrl+E
+expect PARA COMEÇAR
+key Ctrl+E
+key Down
+key Down
+key Down
+key Down
+key End
+key Backspace
+key Backspace
+type 2 * 2;
+key F5
+wait 5
+expect POR QUE FUNCIONA
+expect F8 abre a próxima
+key F8
+expect missao-racao.c
+expect A IDEIA
+key Down
+key Down
+key Down
+key End
+key Enter
+type int b = le
+expect ler()
+key Tab
+type ;
+key F8
+wait 5
+expect RATS: ARENA
+expect O primeiro passo
+key F2
+key Down
+key Down
+key Down
+key Ctrl+Shift+K
+type     move(EAST);
+key F7
 key F7
 key F7
 key F7
 key F7
 expect Campo vencido em 5 turnos! F8 segue a trilha: A porta térmica
-expect Aperte F9
-key F9
-expect MANUAL DO OPERADOR
-expect Como jogar um campo
-key Esc
-expect ENTER termina
-key Enter
-wait 5
-absent R-07 · 19
-# the trail goes on in the workshop, and comes back
 key F8
 wait 5
-expect RATSTUDIO
 expect missao-porta.c
 expect etapa 4/23
 key F8
@@ -153,9 +203,18 @@ expect ▸ Dividir a ração
 expect 2 de 23 etapas
 key Up
 key Up
-key Up
 key Enter
 wait 2
-expect missao1.c
-key F8
+expect missao-racao.c
+key Esc
 wait 2
+# the tutorial again, from inside a game: the game is kept
+type tutorial
+key Enter
+wait 5
+expect R-07 · 1/13
+expect missao1.c
+expect int ratos = 0;
+key Ctrl+Q
+wait 5
+expect Continuar: João

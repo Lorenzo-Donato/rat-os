@@ -29,6 +29,7 @@ typedef struct {
     int slip_count;
     /* Works the answer out by hand for one input, in the player's language. */
     void (*explain)(const MissionInput *in, char *out, size_t size);
+    bool loop;                      /* why talks about a loop */
 } Teaching;
 
 const Teaching *teaching_of(int mission);

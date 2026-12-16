@@ -38,7 +38,7 @@ bool editor_view_init(EditorView *ev, const KnownWord *words, int word_count);
 void editor_view_free(EditorView *ev);
 
 /* What a frame of input did; 0 if nothing changed. */
-enum { EDIT_CHANGED = 1, EDIT_COMPLETED = 2, EDIT_MOVED_LINE = 4 };
+enum { EDIT_CHANGED = 1, EDIT_COMPLETED = 2 };
 
 /* All the editing keys; the manual (core/handbook.c) lists them. */
 int editor_view_input(EditorView *ev, App *app);

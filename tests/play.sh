@@ -22,8 +22,9 @@ play() {
 
 play 1-primeiro-dia.txt story
 play 2-saves.txt story # goes on from the save the first one left
-play 3-editor.txt editor --scene desk --tutorial 1000
-play 4-arena.txt arena --scene arena --field curva --tutorial 1000
-play 5-terminal.txt terminal --scene desk --tutorial 1000
-play 6-retorno.txt retorno --scene studio --mission racao --tutorial 1000
-play 7-execucao.txt execucao --scene arena --field passo --tutorial 1000
+play 3-editor.txt editor --scene desk
+play 4-arena.txt arena --scene arena --field curva
+play 5-terminal.txt terminal --scene desk
+play 6-retorno.txt retorno --scene studio --mission racao
+play 7-execucao.txt execucao --scene arena --field passo
+play 8-explica.txt explica --scene studio --mission ronda

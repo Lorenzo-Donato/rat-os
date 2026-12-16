@@ -13,7 +13,7 @@
 /* The first screen after the boot: continue, new game, load, handbook,
  * settings and quit. */
 
-typedef enum { DO_CONTINUE, DO_NEW, DO_LOAD, DO_HANDBOOK, DO_OPTIONS, DO_QUIT, DO_COUNT } Action;
+typedef enum { DO_CONTINUE, DO_NEW, DO_TUTORIAL, DO_LOAD, DO_HANDBOOK, DO_OPTIONS, DO_QUIT, DO_COUNT } Action;
 
 typedef struct {
     TitlePage page;
@@ -77,6 +77,7 @@ static void act(App *app, Action action)
         }
         break;
     case DO_NEW: new_game_open(-1); break;
+    case DO_TUTORIAL: tour_begin(app, 0); break;
     case DO_LOAD:
         saves_view_open();
         title_go(PAGE_LOAD);
@@ -103,7 +104,8 @@ static void menu_input(App *app)
 
 static void action_label(Action action, char *out, size_t size)
 {
-    static const StrId labels[DO_COUNT] = {S_TT_CONTINUE, S_TT_NEW, S_TT_LOAD, S_TT_HANDBOOK, S_TT_OPTIONS, S_TT_QUIT};
+    static const StrId labels[DO_COUNT] = {S_TT_CONTINUE, S_TT_NEW,     S_TT_TUTORIAL, S_TT_LOAD,
+                                              S_TT_HANDBOOK, S_TT_OPTIONS, S_TT_QUIT};
     if (action == DO_CONTINUE) {
         snprintf(out, size, tr(S_TT_CONTINUE), saves_slot(saves_latest())->name);
     } else {
@@ -167,6 +169,9 @@ void title_enter(App *app)
     app->start.title_view = NULL;
     title.chosen = 0;
     title_go(PAGE_MENU);
+    if (saves_latest() < 0) {
+        title_say(tr(S_TT_FIRST)); /* nobody played here yet */
+    }
     if (view != NULL) {
         act(app, strcmp(view, "new") == 0 ? DO_NEW : strcmp(view, "load") == 0 ? DO_LOAD : DO_OPTIONS);
     }
