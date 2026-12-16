@@ -421,6 +421,7 @@ int main(void)
     test_farm();
     test_brain();
     test_freedom();
+    test_messages();
     test_diff();
     test_brain_repetition();
     test_vm_project();

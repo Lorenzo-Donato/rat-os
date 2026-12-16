@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "vm/machine.h"
+#include "vm/messages.h"
 #include "vm/parser.h"
 
 VmProgram vm_prog;
@@ -135,7 +136,7 @@ void vm_run(const char *source, VmResult *out)
         copy_warnings(out);
         out->diag.line = 1;
         out->diag.col = 1;
-        snprintf(out->diag.msg, sizeof out->diag.msg, "o programa precisa começar com 'int main(void)'");
+        snprintf(out->diag.msg, sizeof out->diag.msg, "%s", vm_text("o programa precisa começar com 'int main(void)'"));
         return;
     }
     vm_call(program, "main", NULL, 0, 0, out);
@@ -143,10 +144,10 @@ void vm_run(const char *source, VmResult *out)
 
 void vm_format_warning(const VmDiag *d, const char *filename, char *out, size_t size)
 {
-    snprintf(out, size, "%s:%d:%d: aviso: %s", d->file[0] != 0 ? d->file : filename, d->line, d->col, d->msg);
+    snprintf(out, size, "%s:%d:%d: %s: %s", d->file[0] != 0 ? d->file : filename, d->line, d->col, vm_text("aviso"), d->msg);
 }
 
 void vm_format_diag(const VmDiag *d, const char *filename, char *out, size_t size)
 {
-    snprintf(out, size, "%s:%d:%d: erro: %s", d->file[0] != 0 ? d->file : filename, d->line, d->col, d->msg);
+    snprintf(out, size, "%s:%d:%d: %s: %s", d->file[0] != 0 ? d->file : filename, d->line, d->col, vm_text("erro"), d->msg);
 }

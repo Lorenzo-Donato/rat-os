@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "vm/messages.h"
+
 /* --- inputs ------------------------------------------------------------------- */
 
 typedef struct {
@@ -105,7 +107,7 @@ static int compile(const Mission *m, const char *source, const VmHost *host, VmR
         out->ok = false;
         out->diag.line = 1;
         out->diag.col = 1;
-        snprintf(out->diag.msg, sizeof out->diag.msg, "o programa precisa começar com 'int main(void)'");
+        snprintf(out->diag.msg, sizeof out->diag.msg, "%s", vm_text("o programa precisa começar com 'int main(void)'"));
         return 0;
     }
     return program;

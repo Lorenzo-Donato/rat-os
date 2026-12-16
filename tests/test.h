@@ -26,6 +26,7 @@ void test_campaign(void);
 void test_farm(void);
 void test_brain(void);
 void test_freedom(void);
+void test_messages(void);
 void test_diff(void);
 void test_brain_repetition(void);
 void test_editor(void);

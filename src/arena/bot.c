@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "vm/messages.h"
+
 /* What a host function needs to answer for one rat. */
 typedef struct {
     Arena *arena;
@@ -403,7 +405,7 @@ static bool refuse(BotProgram *p, const char *why)
     p->ok = false;
     p->program = 0;
     memset(&p->result, 0, sizeof p->result);
-    snprintf(p->result.diag.msg, sizeof p->result.diag.msg, "%s", why);
+    snprintf(p->result.diag.msg, sizeof p->result.diag.msg, "%s", vm_text(why));
     return false;
 }
 
@@ -433,8 +435,8 @@ static bool compile_build(BotProgram *p)
         p->program = 0;
         p->result.ok = false;
         memset(&p->result.diag, 0, sizeof p->result.diag);
-        snprintf(p->result.diag.msg, sizeof p->result.diag.msg,
-                 "falta 'void on_turn_started(void)': é a função que o jogo chama para cada rato a cada turno");
+        snprintf(p->result.diag.msg, sizeof p->result.diag.msg, "%s",
+                 vm_text("falta 'void on_turn_started(void)': é a função que o jogo chama para cada rato a cada turno"));
     }
     for (int cb = 0; cb < CB_COUNT; cb++) {
         p->has[cb] = p->ok && vm_has_function(p->program, callback_names[cb]);

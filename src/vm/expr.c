@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "vm/messages.h"
+
 /* --- types -------------------------------------------------------------------- */
 
 const char *type_name(VmType t)
@@ -90,7 +92,7 @@ void check_assignable(VmType want, int value, int line, int col, const char *wha
 {
     need_value(value);
     if (!assignable(want, value)) {
-        vm_fail_at(line, col, "tipos incompatíveis: %s é '%s' e recebeu '%s'", what, type_name(want),
+        vm_fail_at(line, col, "tipos incompatíveis: %s é '%s' e recebeu '%s'", vm_text(what), type_name(want),
                    type_name(at(value)->type));
     }
 }
@@ -179,7 +181,7 @@ static int parse_user_call(int f, int line, int col)
     int arg = at(n)->b;
     for (int i = 0; i < fn->param_count; i++, arg = at(arg)->next) {
         char what[VM_NAME_BYTES + 24];
-        snprintf(what, sizeof what, "o parâmetro '%s'", fn->params[i].name);
+        snprintf(what, sizeof what, vm_text("o parâmetro '%s'"), fn->params[i].name);
         check_assignable(fn->params[i].type, arg, at(arg)->line, at(arg)->col, what);
     }
     if (!fn->used) {
