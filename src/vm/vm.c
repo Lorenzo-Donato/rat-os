@@ -123,7 +123,7 @@ void vm_call(int program, const char *name, const int32_t *args, int argc, int l
 void vm_run(const char *source, VmResult *out)
 {
     VmFile file = {"", source};
-    VmResult compiled;
+    static VmResult compiled; /* large */
     int program = compile(&file, 1, NULL, true, &compiled);
     if (program == 0) {
         *out = compiled;

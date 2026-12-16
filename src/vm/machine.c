@@ -17,7 +17,7 @@ static const Node *host_call;  /* the call running a host function */
 static VmSnapshot trace[VM_TRACE_STEPS];
 static int trace_count;
 static bool trace_truncated;
-static int last_line;
+static const Node *last_node;   /* the step being run */
 
 static const Node *at(int node)
 {
@@ -64,10 +64,13 @@ static void out_append(const char *s, const Node *at)
 
 /* --- trace -------------------------------------------------------------------- */
 
-static void take_snapshot(VmSnapshot *snap, int line)
+static void take_snapshot(VmSnapshot *snap)
 {
     memset(snap, 0, sizeof *snap);
-    snap->line = line;
+    if (last_node != NULL) {
+        snap->line = last_node->line;
+        snap->file = last_node->file;
+    }
     snap->depth = call_depth;
     for (int i = 0; i < call_depth && i < VM_TRACE_FRAMES; i++) {
         const char *name = vm_prog.funcs[call_stack[call_depth - 1 - i]].name;
@@ -79,9 +82,9 @@ static void take_snapshot(VmSnapshot *snap, int line)
 
 static void tick(const Node *n)
 {
-    last_line = n->line;
+    last_node = n;
     if (trace_count < VM_TRACE_STEPS) {
-        take_snapshot(&trace[trace_count++], n->line);
+        take_snapshot(&trace[trace_count++]);
     } else {
         trace_truncated = true;
     }
@@ -345,7 +348,7 @@ void vm_machine_reset(int limit)
     step_limit = limit > 0 ? limit : VM_STEP_LIMIT;
     trace_count = 0;
     trace_truncated = false;
-    last_line = 0;
+    last_node = NULL;
     returning = false;
     return_value = 0;
     out_len = 0;
@@ -371,7 +374,7 @@ void vm_machine_report(VmResult *out, bool ok)
     out->trace_count = trace_count;
     out->trace_truncated = trace_truncated;
     memcpy(out->trace, trace, sizeof(VmSnapshot) * (size_t)trace_count);
-    take_snapshot(&out->last, last_line);
+    take_snapshot(&out->last);
     snprintf(out->output, sizeof out->output, "%s", out_buf);
     if (ok) {
         out->exit_code = return_value;

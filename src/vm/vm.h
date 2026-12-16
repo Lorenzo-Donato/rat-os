@@ -54,7 +54,7 @@
 #define VM_STEP_LIMIT 100000
 #define VM_MSG_BYTES 192
 #define VM_FILE_BYTES 64
-#define VM_TRACE_STEPS 64   /* snapshots kept from the start of the run */
+#define VM_TRACE_STEPS 200   /* snapshots kept from the start of the run */
 #define VM_TRACE_VARS 8     /* variables shown per snapshot */
 #define VM_TRACE_OBJECTS 12 /* objects drawn per snapshot */
 #define VM_TRACE_CELLS 40
@@ -77,6 +77,7 @@ typedef struct {
 /* The memory just before one step runs. */
 typedef struct {
     int line;
+    int file;                  /* index in the files compiled */
     int var_count;
     char names[VM_TRACE_VARS][VM_NAME_BYTES];
     int32_t values[VM_TRACE_VARS];
