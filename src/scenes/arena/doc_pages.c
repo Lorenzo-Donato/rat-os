@@ -1,4 +1,4 @@
-#include "scenes/arena_docs.h"
+#include "scenes/arena/doc_pages.h"
 
 #include "core/i18n.h"
 

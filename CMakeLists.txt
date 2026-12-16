@@ -66,6 +66,7 @@ add_library(ratos_core STATIC
   src/core/worktree.c
   src/arena/arena.c
   src/arena/bot.c
+  src/arena/match.c
   src/arena/scenarios.c
   src/core/project.c
 )
@@ -87,8 +88,15 @@ add_executable(ratos
   src/scenes/art.c
   src/scenes/studio.c
   src/scenes/editor_view.c
-  src/scenes/arena_scene.c
-  src/scenes/arena_docs.c
+  src/scenes/arena/scene.c
+  src/scenes/arena/session.c
+  src/scenes/arena/tabs.c
+  src/scenes/arena/ui.c
+  src/scenes/arena/ops.c
+  src/scenes/arena/code.c
+  src/scenes/arena/diag.c
+  src/scenes/arena/docs.c
+  src/scenes/arena/doc_pages.c
 )
 target_link_libraries(ratos PRIVATE ratos_core raylib)
 ratos_warnings(ratos)
