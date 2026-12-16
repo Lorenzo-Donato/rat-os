@@ -16,10 +16,15 @@
 
 #include "app/app.h"
 #include "app/keys.h"
+#include "app/script.h"
 #include "core/i18n.h"
 #include "core/prefs.h"
+#include "core/saves.h"
 #include "fx/crt.h"
+#include "scenes/game.h"
+#include "scenes/handbook_view.h"
 #include "scenes/scenes.h"
+#include "scenes/tutorial_view.h"
 #include "term/font.h"
 #include "term/render.h"
 
@@ -38,22 +43,34 @@ typedef struct {
 
 static const Scene scenes[] = {
     [SCENE_BOOT] = {boot_enter, boot_update, boot_draw, NULL},
+    [SCENE_TITLE] = {title_enter, title_update, title_draw, NULL},
     [SCENE_DESK] = {desk_enter, desk_update, desk_draw, NULL},
     [SCENE_STUDIO] = {studio_enter, studio_update, studio_draw, studio_leave},
     [SCENE_ARENA] = {arena_enter, arena_update, arena_draw, arena_leave},
 };
+
+static bool playing(const App *app)
+{
+    return app->scene != SCENE_BOOT && app->scene != SCENE_TITLE;
+}
 
 static void enter_scene(App *app, SceneId scene)
 {
     app->scene = scene;
     app->next_scene = scene;
     scenes[scene].enter(app);
+    if (scene == SCENE_STUDIO || scene == SCENE_ARENA) {
+        tutorial_event(&app->tutorial, scene == SCENE_STUDIO ? TE_ENTER_STUDIO : TE_ENTER_ARENA);
+    }
 }
 
 static void leave_scene(App *app)
 {
     if (scenes[app->scene].leave != NULL) {
         scenes[app->scene].leave(app);
+    }
+    if (playing(app)) {
+        game_keep(app);
     }
 }
 
@@ -86,33 +103,45 @@ static void choose_window_size(void)
     SetWindowPosition((mw - LOGICAL_W * scale) / 2, (mh - LOGICAL_H * scale) / 2);
 }
 
-/* F1-F4 switch language, CRT, motion and contrast. The Arena uses
- * F1-F4 for its workspaces, so there (and anywhere) Ctrl+F1-F4 do it.
- * ESC quits from the desk and the boot; the other scenes use ESC to go
- * back to the desk. */
+/* F1-F4 switch language, CRT, motion and contrast. The Arena uses them
+ * for its workspaces, so there Ctrl+F1-F4 do it. */
+static bool display_key(const App *app, int n)
+{
+    bool with_ctrl = key_ctrl() && IsKeyPressed(KEY_F1 + n - 1);
+    return with_ctrl || (app->scene != SCENE_ARENA && key_f(n));
+}
+
 static void handle_global_keys(App *app)
 {
-    bool ctrl = key_ctrl();
-    bool plain_f_keys = app->scene != SCENE_ARENA || ctrl;
-    if (plain_f_keys && IsKeyPressed(KEY_F1)) {
+    if (display_key(app, 1)) {
         i18n_set_lang(i18n_lang() == LANG_PT ? LANG_EN : LANG_PT);
     }
-    if (plain_f_keys && IsKeyPressed(KEY_F2)) {
+    if (display_key(app, 2)) {
         app->settings.crt = !app->settings.crt;
     }
-    if (plain_f_keys && IsKeyPressed(KEY_F3)) {
+    if (display_key(app, 3)) {
         app->settings.reduce_motion = !app->settings.reduce_motion;
     }
-    if (plain_f_keys && IsKeyPressed(KEY_F4)) {
+    if (display_key(app, 4)) {
         app->settings.high_contrast = !app->settings.high_contrast;
     }
-    if (IsKeyPressed(KEY_F11)) {
+    if (IsKeyPressed(KEY_F11) || (key_alt() && IsKeyPressed(KEY_ENTER))) {
         ToggleBorderlessWindowed();
     }
-    bool scene_uses_escape = app->scene == SCENE_STUDIO || app->scene == SCENE_ARENA;
-    if ((IsKeyPressed(KEY_ESCAPE) && !scene_uses_escape) || WindowShouldClose()) {
+    if (WindowShouldClose()) {
         app->quit = true;
     }
+}
+
+/* The handbook opens on the page that matches the screen. */
+static void open_handbook(App *app)
+{
+    static const char *const page[] = {
+        [SCENE_BOOT] = "travou",   [SCENE_TITLE] = "travou", [SCENE_DESK] = "terminal",
+        [SCENE_STUDIO] = "travou", [SCENE_ARENA] = "arena",
+    };
+    handbook_open(page[app->scene], app->scene == SCENE_STUDIO ? studio_hint() : NULL);
+    tutorial_event(&app->tutorial, TE_HANDBOOK);
 }
 
 /* Where the player's preferences live; empty with --no-save. */
@@ -121,14 +150,33 @@ typedef struct {
     Preferences prefs;
 } Saved;
 
-static bool has_flag(int argc, char **argv, const char *flag)
+/* The index of a flag, or 0. */
+static int find_flag(int argc, char **argv, const char *flag)
 {
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], flag) == 0) {
-            return true;
+            return i;
         }
     }
-    return false;
+    return 0;
+}
+
+/* The folder for preferences and saves. */
+static bool data_dir(int argc, char **argv, char *out, size_t size)
+{
+    int i = find_flag(argc, argv, "--data");
+    if (find_flag(argc, argv, "--no-save")) {
+        return false;
+    }
+    if (i > 0 && i + 1 < argc) {
+        snprintf(out, size, "%s", argv[i + 1]);
+        return true;
+    }
+    if (!data_file_path("", out, size)) {
+        return false;
+    }
+    out[strlen(out) - 1] = 0; /* the separator */
+    return true;
 }
 
 /* Saved preferences first, so command-line flags can still override them. */
@@ -136,15 +184,26 @@ static bool configure(App *app, Saved *saved, int argc, char **argv)
 {
     app->settings = settings_default();
     app->start.studio_step = -1;
+    app->start.tutorial = -1;
     saved->prefs = (Preferences){app->settings, LANG_PT};
     saved->path[0] = 0;
-    if (!has_flag(argc, argv, "--no-save") && prefs_default_path(saved->path, sizeof saved->path)) {
+    char dir[480];
+    if (data_dir(argc, argv, dir, sizeof dir)) {
+        snprintf(saved->path, sizeof saved->path, "%s/settings.ini", dir);
         prefs_load(saved->path, &saved->prefs);
         app->settings = saved->prefs.settings;
         i18n_set_lang(saved->prefs.lang);
+        saves_init(dir, tr(S_SV_LEGACY));
     }
     if (!settings_parse_args(argc, argv, &app->settings, &app->start)) {
         return false;
+    }
+    if (app->start.script != NULL && !script_load(app->start.script)) {
+        fprintf(stderr, "RatOS: could not read %s\n", app->start.script);
+        return false;
+    }
+    if (app->start.scene != SCENE_BOOT && app->start.scene != SCENE_TITLE) {
+        game_begin_directly(app);
     }
     return true;
 }
@@ -167,7 +226,8 @@ typedef struct {
 
 static bool open_window(const StartOptions *start)
 {
-    SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT | (start->dump_grid != NULL ? FLAG_WINDOW_HIDDEN : 0));
+    bool hidden = start->dump_grid != NULL || start->script != NULL;
+    SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT | (hidden ? FLAG_WINDOW_HIDDEN : 0));
     SetTraceLogLevel(LOG_WARNING);
     InitWindow(LOGICAL_W * 2, LOGICAL_H * 2, "RatOS");
     if (!IsWindowReady()) {
@@ -179,7 +239,7 @@ static bool open_window(const StartOptions *start)
     }
     SetWindowMinSize(LOGICAL_W, LOGICAL_H);
     SetExitKey(KEY_NULL);
-    SetTargetFPS(60);
+    SetTargetFPS(start->script != NULL ? 0 : 60); /* a script runs as fast as it can */
     return true;
 }
 
@@ -245,23 +305,46 @@ static void update(App *app, double dt)
     app->time += dt;
     handle_global_keys(app);
     app->beeper.enabled = app->settings.audio;
-    scenes[app->scene].update(app, dt);
+    i18n_show_ctrl_keys(app->settings.ctrl_keys);
+    if (playing(app)) {
+        saves_info()->seconds += dt;
+    }
+    if (handbook_is_open()) {
+        handbook_input(app);
+    } else if (key_f(9) && app->scene != SCENE_BOOT) {
+        open_handbook(app);
+    } else if (!tutorial_input(app, dt)) {
+        scenes[app->scene].update(app, dt);
+    }
     if (app->next_scene != app->scene) {
         leave_scene(app);
         enter_scene(app, app->next_scene);
     }
 }
 
+static void draw(App *app)
+{
+    if (handbook_is_open()) {
+        handbook_draw(app);
+    } else {
+        scenes[app->scene].draw(app);
+        tutorial_draw(app);
+    }
+}
+
 static void run(App *app, Display *display)
 {
     const StartOptions *start = &app->start;
-    bool fixed_clock = start->frames > 0;
+    bool scripted = start->script != NULL;
+    bool fixed_clock = start->frames > 0 || scripted;
     enter_scene(app, start->scene);
     for (int frame = 0; !app->quit; frame++) {
         double dt = fixed_clock ? 1.0 / 60.0 : fmin((double)GetFrameTime(), MAX_FRAME_SECONDS);
-        bool last = fixed_clock && frame + 1 >= start->frames;
+        script_press();
         update(app, dt);
-        scenes[app->scene].draw(app);
+        draw(app);
+        script_check(&app->grid);
+        bool last = scripted ? !script_running() : fixed_clock && frame + 1 >= start->frames;
         display_draw(display, app, last ? start->screenshot : NULL);
         if (last && start->dump_grid != NULL && !grid_dump(&app->grid, start->dump_grid)) {
             fprintf(stderr, "RatOS: could not write %s\n", start->dump_grid);
@@ -301,5 +384,5 @@ int main(int argc, char **argv)
     display_free(&display);
     grid_free(&app.grid);
     CloseWindow();
-    return 0;
+    return script_failed() ? 1 : 0;
 }

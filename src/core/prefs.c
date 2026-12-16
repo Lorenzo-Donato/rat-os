@@ -1,17 +1,10 @@
 #include "core/prefs.h"
 
-#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
 
-#ifdef _WIN32
-#  include <direct.h>
-#  define MKDIR(p) _mkdir(p)
-#else
-#  define MKDIR(p) mkdir((p), 0700)
-#endif
+#include "core/files.h"
 
 static bool parse_bool(const char *v, bool *out)
 {
@@ -38,6 +31,7 @@ bool prefs_save(const char *path, const Preferences *prefs)
     fprintf(f, "reduce_motion=%d\n", prefs->settings.reduce_motion ? 1 : 0);
     fprintf(f, "high_contrast=%d\n", prefs->settings.high_contrast ? 1 : 0);
     fprintf(f, "audio=%d\n", prefs->settings.audio ? 1 : 0);
+    fprintf(f, "ctrl_keys=%d\n", prefs->settings.ctrl_keys ? 1 : 0);
     return fclose(f) == 0;
 }
 
@@ -74,15 +68,12 @@ bool prefs_load(const char *path, Preferences *prefs)
             prefs->settings.high_contrast = b;
         } else if (strcmp(line, "audio") == 0 && parse_bool(value, &b)) {
             prefs->settings.audio = b;
+        } else if (strcmp(line, "ctrl_keys") == 0 && parse_bool(value, &b)) {
+            prefs->settings.ctrl_keys = b;
         }
     }
     fclose(f);
     return true;
-}
-
-static bool make_dir(const char *dir)
-{
-    return MKDIR(dir) == 0 || errno == EEXIST;
 }
 
 bool prefs_default_path(char *buf, size_t size)
@@ -99,7 +90,7 @@ bool data_file_path(const char *name, char *buf, size_t size)
     }
     char dir[512];
     snprintf(dir, sizeof dir, "%s\\RatOS", base);
-    if (!make_dir(dir)) {
+    if (!file_make_dir(dir)) {
         return false;
     }
     snprintf(buf, size, "%s\\%s", dir, name);
@@ -116,7 +107,7 @@ bool data_file_path(const char *name, char *buf, size_t size)
     }
     char dir[600];
     snprintf(dir, sizeof dir, "%s/ratos", root);
-    if (!make_dir(dir)) {
+    if (!file_make_dir(dir)) {
         return false;
     }
     snprintf(buf, size, "%s/%s", dir, name);

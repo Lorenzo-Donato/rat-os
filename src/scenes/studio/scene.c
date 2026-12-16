@@ -3,7 +3,8 @@
 #include <time.h>
 
 #include "app/keys.h"
-#include "core/prefs.h"
+#include "core/files.h"
+#include "core/saves.h"
 #include "scenes/editor_view.h"
 #include "scenes/scenes.h"
 #include "scenes/studio/views.h"
@@ -14,13 +15,13 @@
  * campaign (F6). */
 
 #define SOURCE_MAX 16384
-#define PATH_BYTES 512
+#define PATH_BYTES 700
+#define CHECK_AFTER 0.8   /* seconds without typing */
 
 typedef enum { VIEW_MISSION, VIEW_MEMORY, VIEW_CAMPAIGN } View;
 
 typedef struct {
     bool ready;
-    bool persist;
     int mission;
     EditorView ed;
     MissionReport report;
@@ -30,6 +31,9 @@ typedef struct {
     View view;
     int selected;      /* in the campaign list */
     char status[240];
+    bool unchecked;    /* the text changed and was not compiled yet */
+    double idle;       /* seconds since the last change */
+    VmDiag mistake;    /* what the compiler says about line ed.error */
     Brain brain;
     Farm farm;
 } Studio;
@@ -39,62 +43,41 @@ static char source[SOURCE_MAX];
 
 /* --- files -------------------------------------------------------------------- */
 
-static void mission_file(int mission, char *out, size_t size)
-{
-    if (mission == 0) {
-        snprintf(out, size, "missao1.c"); /* its name since before the campaign */
-    } else {
-        snprintf(out, size, "missao-%s.c", mission_at(mission)->id);
-    }
-}
-
-/* Where a data file lives. False with --no-save. */
-static bool saved_path(const char *name, char out[PATH_BYTES])
-{
-    return studio.persist && data_file_path(name, out, PATH_BYTES);
-}
-
 static void load_source(void)
 {
     char name[64];
     char path[PATH_BYTES];
-    mission_file(studio.mission, name, sizeof name);
-    FILE *f = saved_path(name, path) ? fopen(path, "rb") : NULL;
-    if (f == NULL) {
-        buffer_set_text(&studio.ed.buf, mission_at(studio.mission)->starter);
-    } else {
-        source[fread(source, 1, sizeof source - 1, f)] = 0;
-        fclose(f);
-        buffer_set_text(&studio.ed.buf, source);
-    }
-    studio.ed.buf.undo_len = 0;
-    studio.ed.top = studio.ed.left = studio.ed.mark = 0;
+    mission_file_name(studio.mission, name, sizeof name);
+    bool saved = save_file_path(name, path, sizeof path) && file_read(path, source, sizeof source);
+    buffer_set_text(&studio.ed.buf, saved ? source : mission_at(studio.mission)->starter);
+    studio.ed.top = studio.ed.left = studio.ed.mark = studio.ed.error = 0;
+    studio.ed.suggesting = false;
+    studio.unchecked = true;
 }
 
-static void save_source(void)
+static void save_source(bool quiet)
 {
     char name[64];
     char path[PATH_BYTES];
-    mission_file(studio.mission, name, sizeof name);
-    if (!saved_path(name, path)) {
+    mission_file_name(studio.mission, name, sizeof name);
+    if (!save_file_path(name, path, sizeof path)) {
         return;
     }
     bool fits = buffer_get_text(&studio.ed.buf, source, sizeof source) < sizeof source;
-    FILE *f = fits ? fopen(path, "wb") : NULL;
-    bool ok = f != NULL && fwrite(source, 1, strlen(source), f) == strlen(source);
-    if (f != NULL) {
-        ok = fclose(f) == 0 && ok;
+    if (!fits || !file_write(path, source)) {
+        snprintf(studio.status, sizeof studio.status, "%s", tr(S_STUDIO_SAVE_FAIL));
+    } else if (!quiet) {
+        snprintf(studio.status, sizeof studio.status, tr(S_STUDIO_SAVED), name);
     }
-    snprintf(studio.status, sizeof studio.status, tr(ok ? S_STUDIO_SAVED : S_STUDIO_SAVE_FAIL), name);
 }
 
 static void save_progress(void)
 {
     char path[PATH_BYTES];
-    if (saved_path("fazenda.dat", path)) {
+    if (save_file_path("fazenda.dat", path, sizeof path)) {
         farm_save(path, &studio.farm);
     }
-    if (saved_path("campanha.dat", path)) {
+    if (save_file_path("campanha.dat", path, sizeof path)) {
         studio.brain.last = studio.mission;
         brain_save(path, &studio.brain);
     }
@@ -103,10 +86,10 @@ static void save_progress(void)
 static void load_progress(void)
 {
     char path[PATH_BYTES];
-    if (saved_path("fazenda.dat", path)) {
+    if (save_file_path("fazenda.dat", path, sizeof path)) {
         farm_load(path, &studio.farm);
     }
-    if (saved_path("campanha.dat", path)) {
+    if (save_file_path("campanha.dat", path, sizeof path)) {
         brain_load(path, &studio.brain);
     }
 }
@@ -126,11 +109,30 @@ static void open_mission(int mission)
 static void switch_mission(int mission)
 {
     if (mission != studio.mission) {
-        save_source();
+        save_source(true);
         open_mission(mission);
         save_progress();
     }
     studio.view = VIEW_MISSION;
+}
+
+static void next_mission(void)
+{
+    if (studio.mission + 1 < mission_count()) {
+        switch_mission(studio.mission + 1);
+    } else {
+        studio.view = VIEW_CAMPAIGN;
+    }
+}
+
+static void start_over(void)
+{
+    buffer_select_all(&studio.ed.buf);
+    if (buffer_insert_text(&studio.ed.buf, mission_at(studio.mission)->starter)) {
+        buffer_move_to(&studio.ed.buf, (TextPos){0, 0}, false);
+        studio.edited = studio.unchecked = true;
+        snprintf(studio.status, sizeof studio.status, "%s", tr(S_STUDIO_RESET));
+    }
 }
 
 static void reward(App *app)
@@ -142,14 +144,29 @@ static void reward(App *app)
     snprintf(studio.status, sizeof studio.status, "%s", tr(gained > 0 ? S_STUDIO_PASS : S_STUDIO_DAILY));
 }
 
+/* A moment after the typing stops: saves, and marks a mistake before
+ * the player has to run to find it. */
+static void check_source(void)
+{
+    const Mission *m = mission_at(studio.mission);
+    studio.unchecked = false;
+    save_source(true);
+    buffer_get_text(&studio.ed.buf, source, sizeof source);
+    studio.ed.error = mission_compiles(m, source, &studio.mistake) ? 0 : studio.mistake.line;
+}
+
 static void run_mission(App *app)
 {
+    tutorial_event(&app->tutorial, TE_RUN);
     buffer_get_text(&studio.ed.buf, source, sizeof source);
     mission_check(mission_at(studio.mission), source, &studio.report);
     studio.has_report = true;
     studio.edited = false;
     brain_record(&studio.brain, studio.mission, &studio.report);
-    if (studio.report.status == MISSION_PASSED) {
+    bool passed = studio.report.status == MISSION_PASSED;
+    tutorial_event(&app->tutorial, passed ? TE_PASS : TE_FAIL);
+    check_source();
+    if (passed) {
         studio.step = 0;
         reward(app);
     } else {
@@ -184,10 +201,13 @@ static void apply_start(App *app)
 void studio_enter(App *app)
 {
     if (!studio.ready) {
-        if (!editor_view_init(&studio.ed)) {
+        static const KnownWord words[] = {
+            {"ler", "ler()"},     {"malloc", "malloc(bytes)"}, {"calloc", "calloc(n, bytes)"},
+            {"free", "free(p)"},  {"NULL", NULL},
+        };
+        if (!editor_view_init(&studio.ed, words, (int)(sizeof words / sizeof words[0]))) {
             return;
         }
-        studio.persist = !app->start.no_save;
         studio.ready = true;
         load_progress();
         apply_start(app);
@@ -199,11 +219,23 @@ void studio_enter(App *app)
     }
 }
 
+const char *studio_hint(void)
+{
+    bool open = studio.ready && studio.brain.missions[studio.mission].passes == 0;
+    return open ? mission_at(studio.mission)->hint[i18n_lang()] : NULL;
+}
+
+void studio_reset(void)
+{
+    editor_view_free(&studio.ed);
+    memset(&studio, 0, sizeof studio);
+}
+
 void studio_leave(App *app)
 {
     (void)app;
     if (studio.ready) {
-        save_source();
+        save_source(true);
         farm_collect(&studio.farm, (long long)time(NULL));
         save_progress();
     }
@@ -211,12 +243,13 @@ void studio_leave(App *app)
 
 /* --- input -------------------------------------------------------------------- */
 
-static void campaign_input(void)
+static void campaign_input(App *app)
 {
-    if (IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_F6)) {
+    if (IsKeyPressed(KEY_ESCAPE) || key_f(6)) {
         studio.view = VIEW_MISSION;
-    } else if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER)) {
+    } else if (key_enter()) {
         switch_mission(studio.selected);
+        tutorial_event(&app->tutorial, TE_OPEN_MISSION);
     } else if (key_hit(KEY_UP) && studio.selected > 0) {
         studio.selected--;
     } else if (key_hit(KEY_DOWN) && studio.selected < mission_count() - 1) {
@@ -225,14 +258,73 @@ static void campaign_input(void)
     key_discard_text();
 }
 
-static void step_input(void)
+static void step_input(App *app)
 {
     int last = memory_steps(studio.has_report ? &studio.report : NULL) - 1;
-    if (key_hit(KEY_PAGE_DOWN) && studio.step < last) {
-        studio.step++;
+    int step = studio.step + key_page();
+    if (step != studio.step && step >= 0 && step <= last) {
+        studio.step = step;
+        tutorial_event(&app->tutorial, TE_STEP);
     }
-    if (key_hit(KEY_PAGE_UP) && studio.step > 0) {
-        studio.step--;
+}
+
+/* The keys that are not the editor's. Returns false if the scene or the
+ * view changed and the frame is over. */
+static bool command_input(App *app)
+{
+    if (IsKeyPressed(KEY_ESCAPE) && !editor_view_escape(&studio.ed)) {
+        app->next_scene = SCENE_DESK;
+        return false;
+    }
+    if (key_run()) {
+        run_mission(app);
+    }
+    if (key_f(6)) {
+        studio.selected = studio.mission;
+        studio.view = VIEW_CAMPAIGN;
+        tutorial_event(&app->tutorial, TE_CAMPAIGN);
+        return false;
+    }
+    if (key_f(7)) {
+        studio.view = studio.view == VIEW_MEMORY ? VIEW_MISSION : VIEW_MEMORY;
+        tutorial_event(&app->tutorial, TE_MEMORY);
+    }
+    if (key_f(8)) {
+        next_mission();
+        tutorial_event(&app->tutorial, TE_OPEN_MISSION);
+        return false;
+    }
+    if (key_ctrl() && IsKeyPressed(KEY_S)) {
+        save_source(false);
+    }
+    if (key_ctrl() && IsKeyPressed(KEY_R)) {
+        start_over();
+    }
+    return true;
+}
+
+static int editor_height(const App *app)
+{
+    return tutorial_floor(&app->tutorial, AT_STUDIO, STUDIO_Y + STUDIO_H) - STUDIO_Y;
+}
+
+static void editor_input(App *app, double dt)
+{
+    int did = editor_view_input(&studio.ed, app);
+    if (did != 0) {
+        studio.edited = studio.unchecked = true;
+        studio.ed.error = 0;
+        studio.idle = 0.0;
+    }
+    if ((did & EDIT_COMPLETED) != 0) {
+        tutorial_event(&app->tutorial, TE_COMPLETE);
+    }
+    if ((did & EDIT_MOVED_LINE) != 0) {
+        tutorial_event(&app->tutorial, TE_MOVE_LINE);
+    }
+    studio.idle += dt;
+    if (studio.unchecked && studio.idle > CHECK_AFTER) {
+        check_source();
     }
 }
 
@@ -246,39 +338,21 @@ static void mark_step(void)
 
 void studio_update(App *app, double dt)
 {
-    (void)dt;
     if (!studio.ready) {
         app->next_scene = SCENE_DESK;
         return;
     }
     if (studio.view == VIEW_CAMPAIGN) {
-        campaign_input();
+        campaign_input(app);
         return;
     }
-    if (IsKeyPressed(KEY_ESCAPE)) {
-        app->next_scene = SCENE_DESK;
+    if (!command_input(app)) {
         return;
     }
-    if (IsKeyPressed(KEY_F5)) {
-        run_mission(app);
-    }
-    if (IsKeyPressed(KEY_F6)) {
-        studio.selected = studio.mission;
-        studio.view = VIEW_CAMPAIGN;
-        return;
-    }
-    if (IsKeyPressed(KEY_F7)) {
-        studio.view = studio.view == VIEW_MEMORY ? VIEW_MISSION : VIEW_MEMORY;
-    }
-    if (key_ctrl() && IsKeyPressed(KEY_S)) {
-        save_source();
-    }
-    step_input();
-    if (editor_view_input(&studio.ed, app)) {
-        studio.edited = true;
-    }
+    step_input(app);
+    editor_input(app, dt);
     mark_step();
-    editor_view_follow(&studio.ed, STUDIO_H - 2, EDITOR_W - 2 - EDITOR_GUTTER);
+    editor_view_follow(&studio.ed, editor_height(app) - 2, EDITOR_W - 2 - EDITOR_GUTTER);
 }
 
 /* --- drawing ------------------------------------------------------------------ */
@@ -289,20 +363,26 @@ static void draw_bars(Grid *g)
     Style bar_dim = style_of(PAL_PHOSPHOR, PAL_CIRCUIT, ATTR_NONE);
     grid_hline(g, 0, 0, SCREEN_COLS, ' ', bar);
     grid_print(g, 1, 0, tr(S_WIN_STUDIO), bar);
-    grid_print_n(g, 1, SCREEN_ROWS - 3, studio.status, SCREEN_COLS - 2, style_of(PAL_AMBER, PAL_BG, ATTR_NONE));
+    grid_print(g, SCREEN_COLS - 11, 0, tr(S_KEY_HANDBOOK), bar_dim);
+    if (studio.ed.error > 0) {
+        char line[VM_MSG_BYTES + 32];
+        snprintf(line, sizeof line, tr(S_STUDIO_LINT), studio.mistake.line, studio.mistake.msg);
+        grid_print_n(g, 1, SCREEN_ROWS - 3, line, SCREEN_COLS - 2, style_of(PAL_FAULT, PAL_BG, ATTR_NONE));
+    } else {
+        grid_print_n(g, 1, SCREEN_ROWS - 3, studio.status, SCREEN_COLS - 2, style_of(PAL_AMBER, PAL_BG, ATTR_NONE));
+    }
     grid_hline(g, 0, SCREEN_ROWS - 1, SCREEN_COLS, ' ', bar_dim);
     StrId help = studio.view == VIEW_CAMPAIGN ? S_STUDIO_HELP_LIST : S_STUDIO_HELP;
     grid_print_n(g, 1, SCREEN_ROWS - 1, tr(help), SCREEN_COLS - 2, bar_dim);
 }
 
-static void draw_editor(Grid *g)
+static void draw_editor(const App *app, Grid *g)
 {
-    static const char *const api[] = {"ler", "malloc", "calloc", "free", "NULL"};
     char name[64];
     char title[96];
-    mission_file(studio.mission, name, sizeof name);
+    mission_file_name(studio.mission, name, sizeof name);
     snprintf(title, sizeof title, tr(S_WIN_EDITOR), name);
-    editor_view_draw(&studio.ed, g, 0, STUDIO_Y, EDITOR_W, STUDIO_H, title, true, api, (int)(sizeof api / sizeof api[0]));
+    editor_view_draw(&studio.ed, g, 0, STUDIO_Y, EDITOR_W, editor_height(app), title, true);
 }
 
 void studio_draw(App *app)
@@ -317,7 +397,7 @@ void studio_draw(App *app)
     if (studio.view == VIEW_CAMPAIGN) {
         campaign_view_draw(g, &studio.brain, studio.selected, studio.mission);
     } else {
-        draw_editor(g);
+        draw_editor(app, g);
         (studio.view == VIEW_MEMORY ? memory_view_draw : panel_draw)(g, &data);
     }
     draw_bars(g);

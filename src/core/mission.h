@@ -67,6 +67,10 @@ typedef struct {
 
 void mission_check(const Mission *m, const char *source, MissionReport *rep);
 
+/* Only compiles, for the editor to mark mistakes while the player types.
+ * Returns false, with the error in diag, if the player's file has one. */
+bool mission_compiles(const Mission *m, const char *source, VmDiag *diag);
+
 /* "limita(3, 5, 9)" or "3, 5, 9"; "" without inputs. */
 void mission_input_text(const Mission *m, const MissionInput *in, char *out, size_t size);
 
@@ -74,5 +78,8 @@ void mission_input_text(const Mission *m, const MissionInput *in, char *out, siz
 int mission_count(void);
 const Mission *mission_at(int i);
 int mission_find(const char *id);     /* index or -1 */
+
+/* Where the player's code for a mission is saved: "missao-racao.c". */
+void mission_file_name(int mission, char *out, size_t size);
 
 #endif

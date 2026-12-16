@@ -28,9 +28,11 @@ typedef struct {
     Match match;
     Playback play;
     char status[240];
+    int bottom;           /* the first row the workspaces may not draw on */
 } ArenaSession;
 
-void session_init(ArenaSession *s, bool persist);
+void session_init(ArenaSession *s);
+void session_free(ArenaSession *s);
 void session_say(ArenaSession *s, const char *fmt, ...);
 
 /* Both write the open tabs into the worktree first. */

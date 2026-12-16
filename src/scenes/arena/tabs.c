@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "arena/bot.h"
 #include "term/utf8.h"
 
 /* One tab's text on its way to or from the worktree. */
@@ -48,8 +49,13 @@ static int free_tab(const TabSet *t)
 static void set_clean_text(Tab *tab, const char *now)
 {
     buffer_set_text(&tab->ed.buf, now);
-    tab->ed.buf.undo_len = 0;
-    tab->ed.buf.dirty = false;
+}
+
+static bool init_editor(EditorView *ed)
+{
+    int count;
+    const KnownWord *words = bot_words(&count);
+    return editor_view_init(ed, words, count);
 }
 
 TabOpen tabs_open(TabSet *t, const Worktree *wt, const char *path)
@@ -64,7 +70,7 @@ TabOpen tabs_open(TabSet *t, const Worktree *wt, const char *path)
         return TAB_NO_FILE;
     }
     i = free_tab(t);
-    if (i < 0 || (!t->at[i].ed.ready && !editor_view_init(&t->at[i].ed))) {
+    if (i < 0 || (!t->at[i].ed.ready && !init_editor(&t->at[i].ed))) {
         return TAB_NO_ROOM;
     }
     Tab *tab = &t->at[i];
@@ -204,22 +210,23 @@ bool tab_find_next(Tab *t, const char *wanted)
         /* on the cursor's line, search after the cursor */
         const char *hit = strstr(line + (k == 0 ? bytes_of_cols(line, b->col + 1) : 0), wanted);
         if (hit != NULL) {
-            b->row = row;
-            b->col = cols_of_bytes(line, hit);
+            buffer_move_to(b, (TextPos){row, cols_of_bytes(line, hit)}, false);
             return true;
         }
     }
     return false;
 }
 
-static int clamp(int v, int max)
-{
-    return v < 0 ? 0 : v > max ? max : v;
-}
-
 void tab_go_to(Tab *t, int line, int col)
 {
-    Buffer *b = &t->ed.buf;
-    b->row = clamp(line - 1, buffer_line_count(b) - 1);
-    b->col = clamp(col - 1, buffer_line_length(b, b->row));
+    buffer_move_to(&t->ed.buf, (TextPos){line - 1, col - 1}, false);
+}
+
+void tabs_free(TabSet *t)
+{
+    for (int i = 0; i < MAX_TABS; i++) {
+        editor_view_free(&t->at[i].ed);
+        t->at[i].open = false;
+    }
+    t->current = 0;
 }

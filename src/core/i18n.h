@@ -1,6 +1,9 @@
 #ifndef RATOS_I18N_H
 #define RATOS_I18N_H
 
+#include <stdbool.h>
+#include <stddef.h>
+
 typedef enum {
     LANG_PT,
     LANG_EN,
@@ -31,9 +34,7 @@ typedef enum {
                  "Every byte has a story. Every pointer leads somewhere.") \
     X(S_SUBTAGLINE, "Uma máquina obsoleta. Um sistema impossível. Uma colônia de ratos mantendo tudo vivo.", \
                     "An obsolete machine. An impossible operating system. A colony of rats keeping it alive.") \
-    X(S_PRESS_ENTER, "Pressione ENTER para assumir o terminal", "Press ENTER to take over the terminal") \
     X(S_SKIP_HINT, "qualquer tecla acelera", "any key speeds up") \
-    X(S_STATUS_OPERATOR, "operador: novato", "operator: rookie") \
     X(S_WIN_TERMINAL, "TERMINAL", "TERMINAL") \
     X(S_WIN_MEMORY, "MEMÓRIA · SETOR 7", "MEMORY · SECTOR 7") \
     X(S_WIN_CORRIDOR, "CORREDOR DE DADOS", "DATA CORRIDOR") \
@@ -41,15 +42,11 @@ typedef enum {
     X(S_WIN_EDITOR, "CÓDIGO · %s", "CODE · %s") \
     X(S_WIN_MISSION, "MISSÃO", "MISSION") \
     X(S_WIN_OUTPUT, "SAÍDA", "OUTPUT") \
-    X(S_STUDIO_HELP, "F5 rodar  F6 missões  F7 memória  PgUp/PgDn passo  Ctrl+S salvar  Ctrl+Z desfazer  ESC voltar", \
-                     "F5 run  F6 missions  F7 memory  PgUp/PgDn step  Ctrl+S save  Ctrl+Z undo  ESC back") \
-    X(S_STUDIO_HELP_LIST, "Setas escolhem  Enter abre  ESC ou F6 fecha", "Arrows choose  Enter opens  ESC or F6 closes") \
     X(S_STUDIO_ACT, "Ato %d · %s · missão %d/%d", "Act %d · %s · mission %d/%d") \
     X(S_STUDIO_HINT, "Dica: %s", "Hint: %s") \
     X(S_STUDIO_WARNINGS, "AVISOS", "WARNINGS") \
     X(S_STUDIO_MORE_WARNINGS, "e mais %d aviso(s)", "and %d more warning(s)") \
     X(S_STUDIO_OPENED, "Missão %d: %s", "Mission %d: %s") \
-    X(S_STUDIO_DAILY, "Missão concluída. Esta parcela já rendeu o máximo de hoje.", "Mission complete. This plot already gave its best today.") \
     X(S_MI_CALL, "Em %s: ", "On %s: ") \
     X(S_MI_INPUTS, "Com as leituras %s: ", "With the readings %s: ") \
     X(S_MI_WRONG, "%sesperava \"%s\", recebi \"%s\".", "%sexpected \"%s\", got \"%s\".") \
@@ -105,10 +102,8 @@ typedef enum {
     X(S_FAULT_WILD, "Este endereço não pertence a nada do programa.", "This address belongs to nothing in the program.") \
     X(S_FAULT_LEAK, "Ninguém devolveu este bloco. Num programa que roda sempre, a memória acaba.", \
                     "Nobody gave this block back. In a program that runs forever, memory runs out.") \
-    X(S_STUDIO_READY, "Pronto. F5 roda a missão; F6 mostra a campanha.", "Ready. F5 runs the mission; F6 shows the campaign.") \
     X(S_STUDIO_SAVED, "Salvo em %s.", "Saved to %s.") \
     X(S_STUDIO_SAVE_FAIL, "Não consegui salvar o arquivo.", "Could not save the file.") \
-    X(S_STUDIO_PASS, "Missão concluída. A fazenda produziu.", "Mission complete. The farm produced.") \
     X(S_STUDIO_FAIL, "Ainda não. Veja o retorno ao lado.", "Not yet. See the feedback on the side.") \
     X(S_FARM_LINE, "Fazenda: %d unidades · %d por minuto", "Farm: %d units · %d a minute") \
     X(S_FARM_IDLE, "Enquanto você estava fora, a fazenda produziu %d unidades.", "While you were away, the farm produced %d units.") \
@@ -116,21 +111,16 @@ typedef enum {
     X(S_MEM_EMPTY, "Memória: F5 roda e PgUp/PgDn anda", "Memory: F5 runs, PgUp/PgDn steps") \
     X(S_HELP_7, "  estudio  abre a RatStudio: editor e campanha", \
                 "  studio   opens RatStudio: editor and campaign") \
-    X(S_HELPBAR, "F1 idioma  F2 CRT  F3 movimento  F4 contraste  F11 tela cheia  ESC sair", \
-                 "F1 language  F2 CRT  F3 motion  F4 contrast  F11 fullscreen  ESC quit") \
-    X(S_TERM_WELCOME1, "RatOS 0.1 · shell provisório do operador", "RatOS 0.1 · provisional operator shell") \
+    X(S_TERM_WELCOME1, "RatOS 0.1 · terminal do operador", "RatOS 0.1 · operator terminal") \
     X(S_TERM_WELCOME2, "Digite 'ajuda' para ver os comandos.", "Type 'help' to see the commands.") \
     X(S_HELP_1, "  ajuda    mostra esta lista", "  help     shows this list") \
     X(S_HELP_2, "  limpar   limpa o terminal", "  clear    clears the terminal") \
     X(S_HELP_3, "  idioma   alterna português e inglês", "  lang     switches Portuguese and English") \
     X(S_HELP_4, "  crt      liga ou desliga o efeito CRT", "  crt      turns the CRT effect on or off") \
     X(S_HELP_5, "  boot     reinicia a máquina", "  boot     restarts the machine") \
-    X(S_HELP_6, "  sair     desliga o RatOS", "  exit     shuts RatOS down") \
     X(S_TERM_UNKNOWN, "comando desconhecido: ", "unknown command: ") \
     X(S_TERM_ABOUT, "RatOS: aprenda C dentro de uma máquina habitada por ratos.", \
                     "RatOS: learn C inside a machine inhabited by rats.") \
-    X(S_TERM_NO_COMPILER, "Compilador C: ainda não restaurado. Volte na fase F2.", \
-                          "C compiler: not restored yet. Come back in phase F2.") \
     X(S_TERM_CRT_ON, "Efeito CRT ligado.", "CRT effect on.") \
     X(S_TERM_CRT_OFF, "Efeito CRT desligado.", "CRT effect off.") \
     X(S_TERM_LANG, "Idioma: português.", "Language: English.") \
@@ -179,16 +169,96 @@ typedef enum {
                         "(%d,%d) is a deposit or the nest: you cannot walk onto it") \
     X(S_HELP_8, "  arena    abre Rats: Arena (ls, cd, tree, cat, mkdir, touch, rm, mv, build)", \
                 "  arena    opens Rats: Arena (ls, cd, tree, cat, mkdir, touch, rm, mv, build)") \
+    X(S_STATUS_OPERATOR, "operador: %s", "operator: %s") \
+    X(S_HELPBAR, "F1 idioma  F2 CRT  F3 movimento  F4 contraste  F9 manual  F11 tela cheia  ESC menu", \
+                 "F1 language  F2 CRT  F3 motion  F4 contrast  F9 handbook  F11 fullscreen  ESC menu") \
+    X(S_HELP_6, "  menu     tela inicial: saves e configurações", "  menu     title screen: saves and settings") \
+    X(S_HELP_9, "  manual   o Manual do Operador: teclas, C e o que fazer se travar", \
+                "  handbook the Operator's Handbook: keys, C and what to do when stuck") \
+    X(S_HELP_10, "  tutorial recomeça o tutorial com R-07", "  tutorial starts R-07's tutorial again") \
+    X(S_HELP_11, "  sair     desliga o RatOS", "  exit     shuts RatOS down") \
+    X(S_KEY_HANDBOOK, "F9 manual", "F9 help") \
+    X(S_STUDIO_HELP, "F5 rodar  F6 missões  F7 memória  F8 próxima  PgUp/PgDn passo  Ctrl+R recomeçar  ESC voltar", \
+                     "F5 run  F6 missions  F7 memory  F8 next  PgUp/PgDn step  Ctrl+R start over  ESC back") \
+    X(S_STUDIO_HELP_LIST, "↑↓ escolhem  Enter abre  ESC ou F6 fecha", "↑↓ choose  Enter opens  ESC or F6 closes") \
+    X(S_STUDIO_READY, "Pronto. F5 roda a missão; F6 mostra a campanha; F9 abre o manual.", \
+                      "Ready. F5 runs the mission; F6 shows the campaign; F9 opens the handbook.") \
+    X(S_STUDIO_PASS, "Missão concluída. A fazenda produziu. F8 abre a próxima.", "Mission complete. The farm produced. F8 opens the next one.") \
+    X(S_STUDIO_DAILY, "Missão concluída. Esta parcela já rendeu o máximo de hoje. F8 abre a próxima.", \
+                      "Mission complete. This plot already gave its best today. F8 opens the next one.") \
+    X(S_STUDIO_NEXT, "F8 abre a próxima missão: %s.", "F8 opens the next mission: %s.") \
+    X(S_STUDIO_LAST, "Era a última missão. Um programa com menos passos rende mais.", "That was the last mission. A program with fewer steps yields more.") \
+    X(S_STUDIO_RESET, "Código inicial de volta. Ctrl+Z desfaz.", "Back to the first code. Ctrl+Z undoes it.") \
+    X(S_STUDIO_LINT, "Linha %d: %s", "Line %d: %s") \
+    X(S_ED_BLOCK, "bloco", "block") \
+    X(S_ED_SUGGEST_HELP, "Tab aceita  ↑↓ escolhem", "Tab accepts  ↑↓ choose") \
+    X(S_AR_HELP_CODE, "Ctrl+T árvore  Ctrl+S salvar  F5 compilar  F6 erro  Ctrl+F/G buscar  Ctrl+Tab aba  Ctrl+W fechar", \
+                      "Ctrl+T tree  Ctrl+S save  F5 build  F6 error  Ctrl+F/G find  Ctrl+Tab tab  Ctrl+W close") \
+    X(S_TT_CONTINUE, "Continuar: %s", "Continue: %s") \
+    X(S_TT_NEW, "Novo jogo", "New game") \
+    X(S_TT_LOAD, "Carregar jogo", "Load game") \
+    X(S_TT_HANDBOOK, "Manual do Operador", "Operator's Handbook") \
+    X(S_TT_OPTIONS, "Configurações", "Settings") \
+    X(S_TT_QUIT, "Sair", "Quit") \
+    X(S_TT_HELP, "↑↓ escolhem  Enter confirma", "↑↓ choose  Enter confirms") \
+    X(S_TT_NO_SAVE, "Sem pasta de saves: o progresso vale só até fechar o jogo.", "No save folder: progress lasts only until the game closes.") \
+    X(S_TT_OPTIONS_HELP, "↑↓ escolhem  Enter ou ←→ mudam  ESC volta", "↑↓ choose  Enter or ←→ change  ESC goes back") \
+    X(S_OPT_LANG, "Idioma", "Language") \
+    X(S_OPT_LANG_NAME, "Português", "English") \
+    X(S_OPT_KEYS, "Teclas mostradas", "Keys shown") \
+    X(S_OPT_KEYS_NOTE, "Ctrl+1 a Ctrl+9 sempre valem por F1 a F9. ^5 na tela quer dizer Ctrl+5.", \
+                       "Ctrl+1 to Ctrl+9 always stand for F1 to F9. ^5 on screen means Ctrl+5.") \
+    X(S_OPT_CRT, "Efeito CRT", "CRT effect") \
+    X(S_OPT_MOTION, "Movimento reduzido", "Reduced motion") \
+    X(S_OPT_CONTRAST, "Alto contraste", "High contrast") \
+    X(S_OPT_AUDIO, "Som", "Sound") \
+    X(S_OPT_FULLSCREEN, "Tela cheia", "Fullscreen") \
+    X(S_ON, "ligado", "on") \
+    X(S_OFF, "desligado", "off") \
+    X(S_SV_EMPTY, "espaço livre", "free slot") \
+    X(S_SV_MISSIONS, "%d de %d missões", "%d of %d missions") \
+    X(S_SV_DETAIL, "%s · %dh%02d de jogo · fazenda: %d unidades", "%s · %dh%02d played · farm: %d units") \
+    X(S_SV_DATE, "%d/%m/%Y %H:%M", "%Y-%m-%d %H:%M") \
+    X(S_SV_HELP, "↑↓ escolhem  Enter joga  Del apaga  ESC volta", "↑↓ choose  Enter plays  Del deletes  ESC goes back") \
+    X(S_SV_FULL, "Os 6 espaços estão ocupados. Apague um com Del para começar outro jogo.", \
+                 "All 6 slots are taken. Delete one with Del to start another game.") \
+    X(S_SV_CONFIRM, "Apagar \"%s\" para sempre? S apaga, qualquer outra tecla cancela.", \
+                    "Delete \"%s\" forever? Y deletes, any other key cancels.") \
+    X(S_SV_DELETED, "Save apagado.", "Save deleted.") \
+    X(S_SV_FAILED, "Não consegui gravar na pasta de saves.", "Could not write to the save folder.") \
+    X(S_SV_LEGACY, "Meu jogo", "My game") \
+    X(S_NEW_ASK, "R-07: Squeak! A colônia tem 312 ratos. Como a gente chama quem opera a máquina?", \
+                 "R-07: Squeak! The colony has 312 rats. What do we call whoever runs the machine?") \
+    X(S_NEW_NAME, "Nome: ", "Name: ") \
+    X(S_NEW_DEFAULT, "Rato 313", "Rat 313") \
+    X(S_NEW_HINT, "Em branco, você será %s. O tutorial começa em seguida; Ctrl+Q pula.", \
+                  "Leave it blank to be %s. The tutorial comes next; Ctrl+Q skips it.") \
+    X(S_NEW_HELP, "Enter começa  ESC volta", "Enter starts  ESC goes back") \
+    X(S_TU_TITLE, "R-07 · %d/%d", "R-07 · %d/%d") \
+    X(S_TU_SKIP, "Ctrl+Q pula", "Ctrl+Q skips") \
+    X(S_TU_BACK_DESK, "A próxima parte é na mesa. Fique à vontade por aqui; eu espero.", \
+                      "The next part is at the desk. Take your time here; I will wait.") \
+    X(S_TU_BACK_STUDIO, "A próxima parte é na RatStudio. Sem pressa, eu estava roendo um cabo.", \
+                        "The next part is in RatStudio. No rush, I was chewing on a cable.") \
+    X(S_TU_BACK_ARENA, "A próxima parte é na Arena. Os ratos já estão alongando.", \
+                       "The next part is in the Arena. The rats are already stretching.") \
+    X(S_TU_GO_DESK, "ESC volta para a mesa", "ESC goes back to the desk") \
+    X(S_TU_GO_STUDIO, "Na mesa, digite estudio", "At the desk, type studio") \
+    X(S_TU_GO_ARENA, "Na mesa, digite arena", "At the desk, type arena") \
+    X(S_HB_TITLE, "MANUAL DO OPERADOR", "OPERATOR'S HANDBOOK") \
+    X(S_HB_SEARCH, "buscar: ", "search: ") \
+    X(S_HB_SEARCH_EMPTY, "digite para buscar", "type to search") \
+    X(S_HB_NONE, "Nada com essa palavra. Tente outra, ou apague para ver tudo.", "Nothing with that word. Try another, or erase it to see everything.") \
+    X(S_HB_HELP, "↑↓ página  PgUp/PgDn ou Alt+←→ rolam  digite para buscar  ESC fecha", \
+                 "↑↓ page  PgUp/PgDn or Alt+←→ scroll  type to search  ESC closes") \
+    X(S_HB_HINT, "Dica desta missão: %s", "Hint for this mission: %s") \
     X(S_AR_TITLE, "RATS: ARENA", "RATS: ARENA") \
     X(S_AR_WS_OPS, "F1 Operações", "F1 Operations") \
     X(S_AR_WS_CODE, "F2 Worktree", "F2 Worktree") \
     X(S_AR_WS_DIAG, "F3 Diagnóstico", "F3 Diagnostics") \
     X(S_AR_WS_DOCS, "F4 Documentação", "F4 Docs") \
-    X(S_AR_TOPLINE, "turno %d/%d · bytes %d/%d · ratos %d", "turn %d/%d · bytes %d/%d · rats %d") \
     X(S_AR_HELP_OPS, "Espaço turno/rodar  M modo  +/- velocidade  V visão  R reiniciar  N seed  F5 compilar  ESC sair", \
                      "Space turn/run  M mode  +/- speed  V view  R restart  N seed  F5 build  ESC leave") \
-    X(S_AR_HELP_CODE, "Ctrl+T árvore  Ctrl+S salvar  F5 compilar  F6 erro  Ctrl+F/G buscar  Ctrl+Tab aba  Ctrl+W fechar", \
-                      "Ctrl+T tree  Ctrl+S save  F5 build  F6 error  Ctrl+F/G find  Ctrl+Tab tab  Ctrl+W close") \
     X(S_AR_HELP_TREE, "Enter abrir  N arquivo  D pasta  R renomear/mover  Del apagar  Ctrl+T editor  ESC sair", \
                       "Enter open  N file  D folder  R rename/move  Del delete  Ctrl+T editor  ESC leave") \
     X(S_AR_HELP_DIAG, "↑↓ escolher rato  F5 compilar  Ctrl+F1..F4 opções da tela  ESC sair", \
@@ -207,8 +277,6 @@ typedef enum {
     X(S_AR_MODE_AUTO, "autônomo: vai até o fim da partida", "autonomous: runs to the end of the match") \
     X(S_AR_RUNNING, "rodando · %d turno(s)/s", "running · %d turn(s)/s") \
     X(S_AR_PAUSED, "parado · %d turno(s)/s", "paused · %d turn(s)/s") \
-    X(S_AR_STOPS, "Para em: mordida, inimigo, erro, fim", "Stops on: bite, enemy, error, end") \
-    X(S_AR_SEED, "seed %u · semente fixa, partida reproduzível", "seed %u · fixed, the match replays exactly") \
     X(S_AR_BUILD_NONE, "não compilado (F5)", "not built (F5)") \
     X(S_AR_BUILD_OK, "Build %d ok · %d arquivo(s) · %d aviso(s)", "Build %d ok · %d file(s) · %d warning(s)") \
     X(S_AR_BUILD_FAIL, "build com erro: F2, F6", "build failed: F2, F6") \
@@ -303,6 +371,12 @@ typedef enum {
 void i18n_set_lang(Lang lang);
 Lang i18n_lang(void);
 const char *i18n_lang_code(Lang lang);
+
+/* Shows "^5" where a text says "F5", for keyboards whose F keys do
+ * something else. tr() follows it by itself; text that is not in the
+ * table goes through i18n_key_names. */
+void i18n_show_ctrl_keys(bool show);
+void i18n_key_names(const char *text, char *out, size_t size);
 
 /* The string for id in the current language. */
 const char *tr(StrId id);

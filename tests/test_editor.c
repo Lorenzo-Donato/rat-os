@@ -1,0 +1,232 @@
+#include "test.h"
+
+#include <string.h>
+
+#include "core/complete.h"
+
+static Buffer b; /* large */
+
+static bool text_is(const char *want)
+{
+    static char got[BUFFER_MAX_LINES * 64];
+    buffer_get_text(&b, got, sizeof got);
+    if (strcmp(got, want) != 0) {
+        fprintf(stderr, "  got:  \"%s\"\n  want: \"%s\"\n", got, want);
+        return false;
+    }
+    return true;
+}
+
+static void set(const char *text, int row, int col)
+{
+    CHECK(buffer_set_text(&b, text));
+    buffer_move_to(&b, (TextPos){row, col}, false);
+}
+
+static void type(const char *s)
+{
+    for (; *s != 0; s++) {
+        CHECK(*s == '\n' ? buffer_newline(&b) : buffer_type(&b, (uint32_t)(unsigned char)*s));
+    }
+}
+
+static void select(int r0, int c0, int r1, int c1)
+{
+    buffer_move_to(&b, (TextPos){r0, c0}, false);
+    buffer_move_to(&b, (TextPos){r1, c1}, true);
+}
+
+static void test_typing(void)
+{
+    /* a whole function, typed as people do: the editor must not get in the way */
+    set("", 0, 0);
+    type("int f(int x) {\nint y = x;\nprintf(\"a\\n\");\n}");
+    CHECK(text_is("int f(int x) {\n    int y = x;\n    printf(\"a\\n\");\n}"));
+    type("\nint g(void) {\nif (f(1)) {\nf(2);\n}\n}");
+    CHECK(text_is("int f(int x) {\n    int y = x;\n    printf(\"a\\n\");\n}\n"
+                  "int g(void) {\n    if (f(1)) {\n        f(2);\n    }\n}"));
+    /* pairs close, and closing by hand steps over */
+    set("", 0, 0);
+    type("f(");
+    CHECK(text_is("f()") && b.col == 2);
+    type(")");
+    CHECK(text_is("f()") && b.col == 3);
+    set("", 0, 0);
+    type("(");
+    CHECK(buffer_erase(&b) && text_is(""));
+    set("abc", 0, 0);
+    type("("); /* glued to a word: no pair */
+    CHECK(text_is("(abc"));
+    set("// ", 0, 3);
+    type("(");
+    CHECK(text_is("// ("));
+    /* Enter between braces opens the block */
+    set("if (x) {}", 0, 8);
+    CHECK(buffer_newline(&b) && text_is("if (x) {\n    \n}") && b.row == 1 && b.col == 4);
+    /* } alone goes back one level, Backspace eats a level of indentation */
+    set("{\n        ", 1, 8);
+    type("}");
+    CHECK(text_is("{\n    }"));
+    set("        x", 0, 8);
+    CHECK(buffer_erase(&b) && text_is("    x"));
+}
+
+static void test_selection(void)
+{
+    char out[64];
+    TextPos from;
+    TextPos to;
+    set("um dois\ntres", 0, 3);
+    buffer_move_word(&b, 1, true);
+    CHECK(buffer_copy(&b, out, sizeof out) == 4 && strcmp(out, "dois") == 0);
+    type("2");
+    CHECK(text_is("um 2\ntres"));
+    select(1, 2, 0, 1); /* backwards */
+    CHECK(buffer_selection(&b, &from, &to) && from.row == 0 && to.row == 1);
+    buffer_copy(&b, out, sizeof out);
+    CHECK(strcmp(out, "m 2\ntr") == 0);
+    CHECK(buffer_backspace(&b) && text_is("ues"));
+    CHECK(buffer_undo(&b) && text_is("um 2\ntres"));
+    CHECK(buffer_redo(&b) && text_is("ues"));
+    CHECK(!buffer_redo(&b));
+    /* without a selection, copy takes the line */
+    set("a\nb", 1, 0);
+    CHECK(buffer_copy(&b, out, sizeof out) == 2 && strcmp(out, "b\n") == 0);
+    /* an arrow leaves the selection by its side */
+    set("abcd", 0, 0);
+    select(0, 1, 0, 3);
+    buffer_move_left(&b, false);
+    CHECK(b.col == 1 && !buffer_selection(&b, &from, &to));
+    buffer_select_all(&b);
+    CHECK(buffer_backspace(&b) && text_is("") && buffer_line_count(&b) == 1);
+    /* words, with accents */
+    set("int ra\xc3\xa7\xc3\xa3o = 1;", 0, 4);
+    buffer_move_word(&b, 1, false);
+    CHECK(b.col == 9);
+    CHECK(buffer_erase_word(&b) && text_is("int  = 1;"));
+}
+
+static void test_lines(void)
+{
+    set("a\nb\nc", 0, 1);
+    CHECK(buffer_move_lines(&b, 1) && text_is("b\na\nc") && b.row == 1 && b.col == 1);
+    CHECK(buffer_move_lines(&b, 1) && text_is("b\nc\na") && !buffer_move_lines(&b, 1));
+    CHECK(buffer_move_lines(&b, -1) && text_is("b\na\nc") && b.row == 1);
+    select(0, 0, 1, 1); /* a block moves together and stays selected */
+    CHECK(buffer_move_lines(&b, 1) && text_is("c\nb\na") && b.row == 2 && b.selecting);
+    CHECK(buffer_undo(&b) && text_is("b\na\nc"));
+    set("a\nb", 0, 0);
+    CHECK(buffer_duplicate_lines(&b) && text_is("a\na\nb") && b.row == 1);
+    CHECK(buffer_delete_lines(&b) && text_is("a\nb"));
+    buffer_move_to(&b, (TextPos){1, 0}, false);
+    CHECK(buffer_delete_lines(&b) && text_is("a"));
+    CHECK(buffer_delete_lines(&b) && text_is(""));
+    /* comment and uncomment */
+    set("    a;\n\n        b;", 0, 0);
+    buffer_select_all(&b);
+    CHECK(buffer_toggle_comment(&b) && text_is("    // a;\n\n    //     b;"));
+    CHECK(buffer_toggle_comment(&b) && text_is("    a;\n\n        b;"));
+    /* Tab on a selection moves the lines */
+    set("a\nb", 0, 0);
+    buffer_select_all(&b);
+    CHECK(buffer_indent(&b, 1) && text_is("    a\n    b"));
+    CHECK(buffer_indent(&b, -1) && text_is("a\nb"));
+    set("ab", 0, 2);
+    CHECK(buffer_indent(&b, 1) && text_is("ab  "));
+    /* format */
+    set("int main(void) {\n  if (x) { /* { */\na(\"}\");\n      } else {\nb;\n}\n}", 2, 0);
+    CHECK(buffer_format(&b));
+    CHECK(text_is("int main(void) {\n    if (x) { /* { */\n        a(\"}\");\n    } else {\n        b;\n    }\n}"));
+    CHECK(!buffer_format(&b)); /* already tidy */
+}
+
+static void test_limits(void)
+{
+    static char big[BUFFER_LINE_BYTES + 8];
+    memset(big, 'x', BUFFER_LINE_BYTES - 1);
+    CHECK(buffer_set_text(&b, big));
+    buffer_move_end(&b, false);
+    CHECK(!buffer_type(&b, 'y') && !buffer_insert_text(&b, "zz") && b.undo.count == 0);
+    big[BUFFER_LINE_BYTES - 1] = 'x';
+    CHECK(!buffer_set_text(&b, big));
+    buffer_set_text(&b, "");
+    for (int i = 1; i < BUFFER_MAX_LINES; i++) {
+        CHECK(buffer_newline(&b));
+    }
+    CHECK(!buffer_newline(&b) && !buffer_duplicate_lines(&b) && buffer_line_count(&b) == BUFFER_MAX_LINES);
+    CHECK(b.undo.count == BUFFER_UNDO_DEPTH);
+}
+
+static void test_brackets(void)
+{
+    TextPos here;
+    TextPos there;
+    set("f(\"(\", g(1)); /* ) */", 0, 1);
+    CHECK(buffer_matching_bracket(&b, &here, &there) && there.col == 11);
+    buffer_move_to(&b, (TextPos){0, 12}, false);
+    CHECK(buffer_matching_bracket(&b, &here, &there) && here.col == 11 && there.col == 1);
+    set("{\n}", 1, 1);
+    CHECK(buffer_matching_bracket(&b, &here, &there) && there.row == 0);
+    set("(", 0, 0);
+    CHECK(!buffer_matching_bracket(&b, &here, &there));
+}
+
+static int find_suggestion(const Suggestions *s, const char *name)
+{
+    for (int i = 0; i < s->count; i++) {
+        if (strcmp(s->at[i].name, name) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+static void test_complete(void)
+{
+    static const KnownWord words[] = {{"look", "look(x, y)"}, {"my_x", "my_x()"}, {"NORTH", NULL}};
+    static Suggestions s;
+    set("int total = 0;\nto", 1, 2);
+    complete_find(&b, words, 3, 2, &s);
+    CHECK(s.count == 1 && complete_accept(&b, &s, 0) && text_is("int total = 0;\ntotal"));
+    CHECK(buffer_undo(&b) && text_is("int total = 0;\nto"));
+    /* a function gets its parentheses, with the cursor where it helps */
+    set("lo", 0, 2);
+    complete_find(&b, words, 3, 2, &s);
+    CHECK(complete_accept(&b, &s, find_suggestion(&s, "look")) && text_is("look()") && b.col == 5);
+    set("my", 0, 2);
+    complete_find(&b, words, 3, 2, &s);
+    CHECK(complete_accept(&b, &s, find_suggestion(&s, "my_x")) && text_is("my_x()") && b.col == 6);
+    set("lo(1, 2)", 0, 2);
+    complete_find(&b, words, 3, 2, &s);
+    CHECK(complete_accept(&b, &s, 0) && text_is("look(1, 2)"));
+    set("no", 0, 2); /* the case does not matter */
+    complete_find(&b, words, 3, 2, &s);
+    CHECK(find_suggestion(&s, "NORTH") >= 0);
+    /* a block keeps the indentation */
+    set("    for", 0, 7);
+    complete_find(&b, words, 3, 2, &s);
+    CHECK(complete_accept(&b, &s, find_suggestion(&s, "for")));
+    CHECK(text_is("    for (int i = 0; i < ; i++) {\n        \n    }") && b.row == 0 && b.col == 24);
+    /* silence in comments, strings, numbers, short words, and by the word itself */
+    static const struct {
+        const char *text;
+        int col;
+    } quiet[] = {{"// lo", 5}, {"\"lo", 3}, {"12", 2}, {"l", 1}, {"look", 2}, {"look", 4}};
+    for (size_t i = 0; i < sizeof quiet / sizeof quiet[0]; i++) {
+        set(quiet[i].text, 0, quiet[i].col);
+        complete_find(&b, words, 3, 2, &s);
+        CHECK(s.count == 0);
+    }
+}
+
+void test_editor(void)
+{
+    CHECK(buffer_init(&b));
+    test_typing();
+    test_selection();
+    test_lines();
+    test_limits();
+    test_brackets();
+    test_complete();
+    buffer_free(&b);
+}

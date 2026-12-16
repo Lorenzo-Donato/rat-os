@@ -1,5 +1,8 @@
 #include "core/i18n.h"
 
+#include <stdlib.h>
+#include <string.h>
+
 static Lang current = LANG_PT;
 
 static const char *const table[LANG_COUNT][S_COUNT] = {
@@ -32,10 +35,50 @@ const char *i18n_lang_code(Lang lang)
     return lang == LANG_EN ? "EN" : "PT";
 }
 
+/* --- key names ------------------------------------------------------------------ */
+
+static bool ctrl_keys;
+static char *renamed[LANG_COUNT][S_COUNT]; /* made when first asked for */
+
+void i18n_show_ctrl_keys(bool show)
+{
+    ctrl_keys = show;
+}
+
+static bool digit(char c)
+{
+    return c >= '0' && c <= '9';
+}
+
+/* "F5", but not the one in F12, Ctrl+F5 or 0xF5. */
+static bool names_key(const char *text, const char *p)
+{
+    char before = p > text ? p[-1] : ' ';
+    bool alone = before == ' ' || before == '(' || before == '/' || before == '\n' || before == '"';
+    return p[0] == 'F' && p[1] >= '1' && p[1] <= '9' && !digit(p[2]) && alone;
+}
+
+void i18n_key_names(const char *text, char *out, size_t size)
+{
+    size_t n = 0;
+    for (const char *p = text; *p != 0 && n + 1 < size; p++) {
+        out[n++] = ctrl_keys && names_key(text, p) ? '^' : *p;
+    }
+    out[n] = 0;
+}
+
 const char *tr(StrId id)
 {
     if ((int)id < 0 || id >= S_COUNT) {
         return "";
     }
-    return table[current][id];
+    const char *text = table[current][id];
+    if (!ctrl_keys || strchr(text, 'F') == NULL) {
+        return text;
+    }
+    char **slot = &renamed[current][id];
+    if (*slot == NULL && (*slot = malloc(strlen(text) + 1)) != NULL) {
+        i18n_key_names(text, *slot, strlen(text) + 1);
+    }
+    return *slot != NULL ? *slot : text;
 }

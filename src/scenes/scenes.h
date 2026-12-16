@@ -9,6 +9,10 @@ void boot_enter(App *app);   /* starts at app->start.boot_time, once */
 void boot_update(App *app, double dt);
 void boot_draw(App *app);
 
+void title_enter(App *app);  /* menu, saves and settings */
+void title_update(App *app, double dt);
+void title_draw(App *app);
+
 void desk_enter(App *app);
 void desk_update(App *app, double dt);
 void desk_draw(App *app);
@@ -17,12 +21,19 @@ void studio_enter(App *app);
 void studio_leave(App *app);  /* saves the code and the farm */
 void studio_update(App *app, double dt);
 void studio_draw(App *app);
+const char *studio_hint(void);  /* of the open mission, or NULL if it is done */
 
 void arena_enter(App *app);
 void arena_update(App *app, double dt);
 void arena_draw(App *app);
 /* Saves the Arena's open files and project, e.g. before quitting. */
 void arena_leave(App *app);
+
+/* Forget what belongs to the save that was open, without writing it;
+ * the next visit loads from the save that is open then. */
+void desk_reset(void);
+void studio_reset(void);
+void arena_reset(void);
 
 /* Shared art */
 void art_logo(Grid *grid, int x, int y, Style style);

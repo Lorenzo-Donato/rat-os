@@ -641,3 +641,12 @@ int mission_find(const char *id)
     }
     return -1;
 }
+
+void mission_file_name(int mission, char *out, size_t size)
+{
+    if (mission == 0) {
+        snprintf(out, size, "missao1.c"); /* its name since before the campaign */
+    } else {
+        snprintf(out, size, "missao-%s.c", missions[mission].id);
+    }
+}

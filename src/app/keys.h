@@ -5,11 +5,31 @@
 
 #include "raylib.h"
 
-/* Small keyboard questions every scene asks the same way. */
+/* Small keyboard questions every scene asks the same way. Nothing here
+ * depends on F keys or on PgUp/PgDn alone: on many laptops they need Fn
+ * or change the brightness, so Ctrl+1..9 stand for F1..F9, Ctrl+Enter
+ * for F5, and Alt+arrows for the page keys. */
+
+/* AltGr is a letter key: Windows reports it as Ctrl+Alt, and a player
+ * typing { or / with it must not trigger a shortcut. */
+static inline bool key_altgr(void)
+{
+    return IsKeyDown(KEY_RIGHT_ALT);
+}
 
 static inline bool key_ctrl(void)
 {
-    return IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
+    return !key_altgr() && (IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL));
+}
+
+static inline bool key_shift(void)
+{
+    return IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
+}
+
+static inline bool key_alt(void)
+{
+    return !key_altgr() && IsKeyDown(KEY_LEFT_ALT);
 }
 
 /* Pressed now, or repeating while held. */
@@ -18,10 +38,39 @@ static inline bool key_hit(int key)
     return IsKeyPressed(key) || IsKeyPressedRepeat(key);
 }
 
+static inline bool key_enter(void)
+{
+    return !key_ctrl() && !key_alt() && (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER));
+}
+
+/* F1..F9 by number, or Ctrl and the digit. */
+static inline bool key_f(int n)
+{
+    return key_ctrl() ? IsKeyPressed(KEY_ZERO + n) : IsKeyPressed(KEY_F1 + n - 1);
+}
+
+/* Runs the mission or builds the project. */
+static inline bool key_run(void)
+{
+    return key_f(5) || (key_ctrl() && (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER)));
+}
+
+/* -1 for PgUp or Alt+Left, 1 for PgDn or Alt+Right, 0 for neither. */
+static inline int key_page(void)
+{
+    bool up = key_hit(KEY_PAGE_UP) || (key_alt() && key_hit(KEY_LEFT));
+    bool down = key_hit(KEY_PAGE_DOWN) || (key_alt() && key_hit(KEY_RIGHT));
+    return (down ? 1 : 0) - (up ? 1 : 0);
+}
+
+/* The next typed character, from the keyboard or a test script; 0 when
+ * there are no more. */
+int key_char(void);
+
 /* Drops typed characters, so a shortcut is not also typed as text. */
 static inline void key_discard_text(void)
 {
-    while (GetCharPressed() != 0) {
+    while (key_char() != 0) {
     }
 }
 

@@ -114,6 +114,12 @@ void panel_draw(Grid *g, const PanelData *d)
         pen.y++;
         draw_feedback(&pen, d->report);
         draw_warnings(&pen, &d->report->vm);
+        if (d->report->status == MISSION_PASSED) {
+            bool last = d->mission + 1 >= mission_count();
+            snprintf(line, sizeof line, tr(last ? S_STUDIO_LAST : S_STUDIO_NEXT),
+                     last ? "" : mission_at(d->mission + 1)->title[lang]);
+            section(&pen, 3, line, ink(PAL_AMBER));
+        }
     }
     if (brain_wants_hint(d->brain, d->mission)) {
         snprintf(line, sizeof line, tr(S_STUDIO_HINT), m->hint[lang]);

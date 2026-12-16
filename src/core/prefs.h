@@ -11,6 +11,7 @@ typedef struct {
     bool reduce_motion;  /* no blinking, trembling or flicker */
     bool high_contrast;  /* high-contrast palette */
     bool audio;          /* synthesized beeps */
+    bool ctrl_keys;      /* show Ctrl+5 instead of F5; both always work */
 } Settings;
 
 /* Saved preferences. The file is plain "key=value" lines; unknown keys

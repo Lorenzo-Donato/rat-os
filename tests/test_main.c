@@ -139,15 +139,15 @@ static void test_palette(void)
 static void test_prefs(void)
 {
     const char *path = "ratos_test_prefs.ini";
-    Preferences saved = {{false, true, true, false}, LANG_EN};
+    Preferences saved = {{false, true, true, false, true}, LANG_EN};
     CHECK(prefs_save(path, &saved));
 
-    Preferences loaded = {{true, false, false, true}, LANG_PT};
+    Preferences loaded = {{true, false, false, true, false}, LANG_PT};
     CHECK(prefs_load(path, &loaded));
     CHECK(loaded.settings.crt == false);
     CHECK(loaded.settings.reduce_motion == true);
     CHECK(loaded.settings.high_contrast == true);
-    CHECK(loaded.settings.audio == false);
+    CHECK(loaded.settings.audio == false && loaded.settings.ctrl_keys);
     CHECK(loaded.lang == LANG_EN);
 
     /* damaged lines are skipped; unknown keys are ignored */
@@ -157,7 +157,7 @@ static void test_prefs(void)
         fprintf(f, "crt=maybe\naudio=0\nfuture_key=1\nlang=klingon\n# comment\n");
         fclose(f);
     }
-    Preferences bad = {{true, false, false, true}, LANG_PT};
+    Preferences bad = {{true, false, false, true, false}, LANG_PT};
     CHECK(prefs_load(path, &bad));
     CHECK(bad.settings.crt == true);      /* bad value keeps default */
     CHECK(bad.settings.audio == false);   /* good value applied */
@@ -169,7 +169,7 @@ static void test_prefs(void)
 
 static void test_buffer(void)
 {
-    Buffer b;
+    static Buffer b; /* large */
     CHECK(buffer_init(&b));
     CHECK(buffer_line_count(&b) == 1);
 
@@ -178,13 +178,13 @@ static void test_buffer(void)
     CHECK(buffer_insert_codepoint(&b, 0xE3));
     CHECK(buffer_line_length(&b, 0) == 2);
     CHECK(strcmp(buffer_line(&b, 0), "i\xc3\xa3") == 0);
-    buffer_move_home(&b);
+    buffer_move_home(&b, false);
     CHECK(buffer_insert_codepoint(&b, 'x'));
     CHECK(strcmp(buffer_line(&b, 0), "xi\xc3\xa3") == 0);
 
     /* newline keeps indentation */
     buffer_set_text(&b, "  int a;");
-    buffer_move_end(&b);
+    buffer_move_end(&b, false);
     CHECK(buffer_newline(&b));
     CHECK(buffer_line_count(&b) == 2);
     CHECK(strcmp(buffer_line(&b, 1), "  ") == 0);
@@ -192,7 +192,7 @@ static void test_buffer(void)
 
     /* backspace at column 0 joins with the line above */
     buffer_set_text(&b, "int a;");
-    buffer_move_end(&b);
+    buffer_move_end(&b, false);
     CHECK(buffer_newline(&b));
     CHECK(buffer_line_count(&b) == 2);
     CHECK(buffer_backspace(&b));
@@ -201,25 +201,26 @@ static void test_buffer(void)
 
     /* delete at the end of a line joins the next one */
     buffer_set_text(&b, "ab\ncd");
-    buffer_move_end(&b);
+    buffer_move_end(&b, false);
     CHECK(buffer_delete(&b));
     CHECK(buffer_line_count(&b) == 1);
     CHECK(strcmp(buffer_line(&b, 0), "abcd") == 0);
 
     /* delete inside a line removes one codepoint, not one byte */
     buffer_set_text(&b, "a\xc3\xa3z");
-    buffer_move_right(&b);
+    buffer_move_right(&b, false);
     CHECK(buffer_delete(&b));
     CHECK(strcmp(buffer_line(&b, 0), "az") == 0);
 
-    /* undo walks back through the edits */
+    /* undo walks back through the edits; a word typed in one go is one */
     buffer_set_text(&b, "abc");
-    buffer_move_end(&b);
+    buffer_move_end(&b, false);
     CHECK(buffer_insert_codepoint(&b, 'd'));
     CHECK(buffer_insert_codepoint(&b, 'e'));
     CHECK(strcmp(buffer_line(&b, 0), "abcde") == 0);
+    CHECK(buffer_insert_codepoint(&b, ';'));
     CHECK(buffer_undo(&b));
-    CHECK(strcmp(buffer_line(&b, 0), "abcd") == 0);
+    CHECK(strcmp(buffer_line(&b, 0), "abcde") == 0);
     CHECK(buffer_undo(&b));
     CHECK(strcmp(buffer_line(&b, 0), "abc") == 0);
     CHECK(b.col == 3);
@@ -233,11 +234,11 @@ static void test_buffer(void)
     CHECK(strcmp(out, "int main(void)\n{\n    return 0;\n}\n") == 0);
 
     /* cursor stays inside the text */
-    buffer_move_up(&b);
-    buffer_move_up(&b);
-    buffer_move_up(&b);
+    buffer_move_up(&b, false);
+    buffer_move_up(&b, false);
+    buffer_move_up(&b, false);
     CHECK(b.row == 0);
-    buffer_move_left(&b);
+    buffer_move_left(&b, false);
     CHECK(b.col == 0);
 
     buffer_free(&b);
@@ -384,6 +385,8 @@ int main(void)
     test_palette();
     test_prefs();
     test_buffer();
+    test_editor();
+    test_player();
     test_vm();
     test_first_mission();
     test_campaign();

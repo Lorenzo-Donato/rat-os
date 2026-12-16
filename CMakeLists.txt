@@ -57,6 +57,9 @@ add_library(ratos_core STATIC
   src/term/palette.c
   src/core/prefs.c
   src/core/buffer.c
+  src/core/buffer_edit.c
+  src/core/highlight.c
+  src/core/complete.c
   src/vm/vm.c
   src/vm/source.c
   src/vm/lexer.c
@@ -75,6 +78,10 @@ add_library(ratos_core STATIC
   src/arena/match.c
   src/arena/scenarios.c
   src/core/project.c
+  src/core/files.c
+  src/core/saves.c
+  src/core/tutorial.c
+  src/core/handbook.c
   src/shell/shell.c
 )
 target_include_directories(ratos_core PUBLIC src)
@@ -87,6 +94,7 @@ endif()
 add_executable(ratos
   src/main.c
   src/app/settings.c
+  src/app/script.c
   src/term/render.c
   src/fx/crt.c
   src/fx/beep.c
@@ -98,6 +106,13 @@ add_executable(ratos
   src/scenes/studio/memory_view.c
   src/scenes/studio/campaign_view.c
   src/scenes/editor_view.c
+  src/scenes/page_view.c
+  src/scenes/handbook_view.c
+  src/scenes/tutorial_view.c
+  src/scenes/game.c
+  src/scenes/title/scene.c
+  src/scenes/title/saves_view.c
+  src/scenes/title/options.c
   src/scenes/arena/scene.c
   src/scenes/arena/session.c
   src/scenes/arena/tabs.c
@@ -121,7 +136,7 @@ endif()
 if(RATOS_BUILD_TESTS)
   enable_testing()
   add_executable(ratos_tests tests/test_main.c tests/test_vm_project.c tests/test_worktree.c tests/test_arena.c
-    tests/test_match.c tests/test_vm_memory.c tests/test_shell.c tests/test_campaign.c)
+    tests/test_match.c tests/test_vm_memory.c tests/test_shell.c tests/test_campaign.c tests/test_editor.c tests/test_player.c)
   target_link_libraries(ratos_tests PRIVATE ratos_core)
   ratos_warnings(ratos_tests)
   add_test(NAME unit COMMAND ratos_tests)
