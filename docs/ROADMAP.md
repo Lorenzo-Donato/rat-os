@@ -47,7 +47,7 @@ O universo é o mesmo de *The Rats in the (seg)Fault*. R-07 e Keith podem aparec
 - [x] Missão 1 "Acordar o terminal": confere a saída, exige variáveis e recusa a resposta digitada no texto
 - [x] Fazenda: rodadas válidas geram unidades, código mais eficiente gera mais, salvo entre sessões
 - [ ] Visualizar a memória da execução (variáveis e pilha) na RatStudio
-- [ ] Implantar a farm como automação que roda sozinha depois de validada
+- [x] Implantar a farm como automação que roda sozinha depois de validada: produz no ritmo do melhor programa, mesmo com o jogo fechado, com teto de uma semana fora
 - [ ] Playtest com alguém de fora
 
 ## Notas da fatia vertical
