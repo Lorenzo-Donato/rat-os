@@ -20,11 +20,16 @@ jobs:
         run: cmake --build build -j
       - name: Unit tests
         run: ctest --test-dir build --output-on-failure
+      - name: Play the game (title, tutorial, saves, editor)
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" ./tests/play.sh ./build/ratos
       - name: Smoke run (boot, logo, desk)
         run: |
           mkdir -p shots
           xvfb-run -a -s "-screen 0 1920x1080x24" ./build/ratos --no-audio --no-save --boot-time 4.2 --frames 2 --screenshot shots/boot-bios.png
           xvfb-run -a -s "-screen 0 1920x1080x24" ./build/ratos --no-audio --no-save --boot-time 9.5 --frames 2 --screenshot shots/boot-logo.png
+          xvfb-run -a -s "-screen 0 1920x1080x24" ./build/ratos --no-audio --data "$RUNNER_TEMP/ratos" --scene title --frames 30 --screenshot shots/title.png
+          xvfb-run -a -s "-screen 0 1920x1080x24" ./build/ratos --no-audio --no-save --scene title --title options --lang en --frames 5 --screenshot shots/title-options-en.png
+          xvfb-run -a -s "-screen 0 1920x1080x24" ./build/ratos --no-audio --no-save --scene studio --tutorial 6 --frames 200 --screenshot shots/tutorial.png
           xvfb-run -a -s "-screen 0 1920x1080x24" ./build/ratos --no-audio --no-save --scene desk --frames 300 --screenshot shots/desk-crt.png
           xvfb-run -a -s "-screen 0 1920x1080x24" ./build/ratos --no-audio --no-save --scene desk --frames 300 --no-crt --lang en --screenshot shots/desk-plain-en.png
           xvfb-run -a -s "-screen 0 1920x1080x24" ./build/ratos --no-audio --no-save --scene studio --frames 300 --screenshot shots/studio.png

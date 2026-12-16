@@ -1,0 +1,78 @@
+# The editor's conveniences, with real keys.
+type estudio
+key Enter
+wait 2
+key F8
+expect missao-racao.c
+key Ctrl+A
+key Delete
+type int mainx
+key Ctrl+Backspace
+key Ctrl+Z
+expect int mainx
+key Ctrl+A
+key Backspace
+type main
+key Tab
+expect int main(void) {
+expect return 0;
+type int total = 0;
+key Enter
+type fo
+expect Tab aceita
+key Tab
+expect for (int i = 0; i < ; i++) {
+type 3
+key Down
+key End
+type tot
+key Tab
+type  += ler();
+expect total += ler();
+key Ctrl+D
+wait 60
+expect 5          total += ler();
+key Ctrl+Shift+K
+key Up
+key Ctrl+K
+expect // total += ler();
+key Ctrl+K
+absent // total
+key Alt+Up
+wait 2
+expect 3          total += ler();
+key Alt+Down
+expect 4          total += ler();
+key Shift+Up
+key Ctrl+C
+key Esc
+wait 2
+type estudio
+key Enter
+wait 2
+expect total += ler();
+type 
+key Ctrl+End
+key Ctrl+Home
+# the mistake shows up by itself
+type x
+wait 60
+expect Linha 1:
+expect ✗
+key Backspace
+wait 60
+absent ✗
+# start over, and undo that too
+key Ctrl+R
+expect Faltam dois
+key Ctrl+Z
+expect total += ler();
+# the handbook finds without accents
+key F9
+expect Travou? Comece aqui
+expect Dica desta missão
+type funcoes
+expect C: funções e arquivos
+key Esc
+key Esc
+expect RATSTUDIO

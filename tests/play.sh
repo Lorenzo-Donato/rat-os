@@ -1,0 +1,25 @@
+#!/bin/sh
+# Plays the scripts in tests/play with real keys. usage: play.sh path/to/ratos
+# Needs a display; in CI it runs under xvfb.
+here=$(cd "$(dirname "$0")" && pwd)
+ratos=$1
+data=$(mktemp -d)
+trap 'rm -rf "$data"' EXIT
+
+# play SCRIPT SAVE_FOLDER [options]
+play() {
+    script=$1
+    folder=$data/$2
+    shift 2
+    mkdir -p "$folder"
+    if "$ratos" --no-audio --reduce-motion --lang pt --data "$folder" --script "$here/play/$script" "$@"; then
+        echo "ok   $script"
+    else
+        echo "FAIL $script"
+        exit 1
+    fi
+}
+
+play 1-primeiro-dia.txt story
+play 2-saves.txt story # goes on from the save the first one left
+play 3-editor.txt editor --scene desk --tutorial 1000
