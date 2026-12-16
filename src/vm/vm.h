@@ -23,6 +23,7 @@
 #define VM_TRACE_STEPS 64   /* snapshots kept from the start of the run */
 #define VM_TRACE_VARS 8     /* variables shown per snapshot */
 #define VM_NAME_BYTES 32
+#define VM_MAX_WARNINGS 8
 
 /* The variables visible just before one step runs. */
 typedef struct {
@@ -44,6 +45,8 @@ typedef struct {
     char output[VM_OUTPUT_BYTES];
     int exit_code;      /* value returned by main */
     int steps;          /* statements and loop turns executed */
+    VmDiag warnings[VM_MAX_WARNINGS]; /* found while compiling, even when ok */
+    int warning_count;
     VmSnapshot trace[VM_TRACE_STEPS];
     int trace_count;    /* snapshots stored in trace */
     bool trace_truncated; /* the run had more steps than trace holds */
@@ -52,6 +55,7 @@ typedef struct {
 void vm_run(const char *source, VmResult *out);
 
 /* "arquivo:linha:coluna: erro: mensagem" */
+void vm_format_warning(const VmDiag *d, const char *filename, char *out, size_t size);
 void vm_format_diag(const VmDiag *d, const char *filename, char *out, size_t size);
 
 #endif

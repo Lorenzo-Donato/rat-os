@@ -283,8 +283,23 @@ static void test_vm(void)
     /* short-circuit: the right side is not evaluated when the left decides */
     CHECK(vm_prints("int main(void) { int x = 0; if (x != 0 && 10 / x > 1) printf(\"sim\"); else printf(\"nao\"); return 0; }", "nao"));
 
-    /* memory trace: each step records the variables visible before it */
+    /* warnings: gcc-style, found while compiling, and the program still runs */
     VmResult tr;
+    vm_run("int main(void) {\n  int a;\n  int b = 2;\n  printf(\"%d\", a + b);\n  int c = 1;\n  return 0;\n}", &tr);
+    CHECK(tr.ok && tr.warning_count == 2);
+    CHECK(strstr(tr.output, "2") != NULL);
+    CHECK(tr.warnings[0].line == 4 && strcmp(tr.warnings[0].msg, "'a' pode não ter sido inicializada") == 0);
+    CHECK(tr.warnings[1].line == 5 && strcmp(tr.warnings[1].msg, "'c' foi declarada e nunca lida") == 0);
+    vm_run("int main(void) { int x; x = 3; printf(\"%d\", x); return 0; }", &tr);
+    CHECK(tr.ok && tr.warning_count == 0);
+    char wtext[256];
+    vm_format_warning(&tr.warnings[0], "missao.c", wtext, sizeof wtext);
+    CHECK(tr.warning_count == 0 && wtext[0] != 0);
+    vm_run("int main(void) { int a; int b = 2; printf(\"%d\", a + b); return 0; }", &tr);
+    vm_format_warning(&tr.warnings[0], "missao.c", wtext, sizeof wtext);
+    CHECK(strcmp(wtext, "missao.c:1:49: aviso: 'a' pode não ter sido inicializada") == 0);
+
+    /* memory trace: each step records the variables visible before it */
     vm_run("int main(void) {\n  int a = 1;\n  int b = a + 2;\n  return b;\n}", &tr);
     CHECK(tr.ok && tr.trace_count == tr.steps && !tr.trace_truncated);
     CHECK(tr.trace[0].line == 1 && tr.trace[0].var_count == 0);   /* the block of main */
