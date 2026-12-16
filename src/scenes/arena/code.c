@@ -452,7 +452,7 @@ static void light_last_turn(const ArenaSession *s, Tab *t)
         return;
     }
     t->ed.lines = &r->lines;
-    if (r->intent.kind != ACT_NONE && vm_line_ran(&r->lines, t->ed.lines_file, r->intent.line)) {
+    if (r->intent.kind != ACT_NONE && r->acted_in == t->ed.lines_file) {
         t->ed.mark = r->intent.line;
         t->ed.mark_color = arena_op_color(r->intent.kind);
     }

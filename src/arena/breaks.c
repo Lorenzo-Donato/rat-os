@@ -52,7 +52,7 @@ int breaks_in(const Breaks *b, const char *path, int out[BREAKS_MAX])
 static void find_step(const BotReport *r, int file, int line, BreakHit *out)
 {
     out->step = -1;
-    out->vars = r->intent.line == line ? r->seen : "";
+    out->vars = r->acted_in == file && r->intent.line == line ? r->seen : "";
     for (int k = 0; k < r->trail_count; k++) {
         if (r->trail[k].file == file && r->trail[k].line == line) {
             out->step = k;

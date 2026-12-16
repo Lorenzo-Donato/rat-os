@@ -292,7 +292,7 @@ static const ArenaEvent *event_of(const Match *m, int unit_id)
     return NULL;
 }
 
-/* "Turn 3: move(EAST), line 4. rat 1 moved to (4,1)." */
+/* "Turn 3: move(EAST), at bot.c:4. rat 1 moved to (4,1)." */
 static void tell_turn(ArenaSession *s)
 {
     const Match *m = &s->match;
@@ -310,7 +310,9 @@ static void tell_turn(ArenaSession *s)
         arena_event_text(&m->arena, ev, what, sizeof what);
     }
     if (r->intent.line > 0) {
-        session_say(s, tr(S_AR_STORY), m->arena.turn, call, r->intent.line, what);
+        char where[WT_PATH_BYTES + 12];
+        bot_acted_at(&s->bot, r, where, sizeof where);
+        session_say(s, tr(S_AR_STORY), m->arena.turn, call, where, what);
     } else {
         session_say(s, tr(S_AR_STORY_HAND), m->arena.turn, call, what);
     }

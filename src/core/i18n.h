@@ -450,7 +450,7 @@ typedef enum {
     X(S_AR_WIN_GOAL, "OBJETIVO · etapa %d/%d", "GOAL · stage %d/%d") \
     X(S_AR_HINT, "Dica: %s", "Hint: %s") \
     X(S_AR_PROGRESS, "Feito %d/%d · turno %d/%d", "Done %d/%d · turn %d/%d") \
-    X(S_AR_WIN_LENS, "CÓDIGO DE r%d · %s", "CODE OF r%d · %s") \
+    X(S_AR_WIN_LENS, "CÓDIGO DE r%d · %s%s%s", "CODE OF r%d · %s%s%s") \
     X(S_AR_LENS_EMPTY, "Aperte Espaço: as linhas que o rato executar acendem aqui.", "Press Space: the lines the rat runs light up here.") \
     X(S_AR_LENS_IDLE, "O programa terminou sem pedir ação: o rato ficou parado.", "The program ended without asking for an action: the rat stood still.") \
     X(S_AR_WIN_HAND, "ENSAIO · você é r%d", "REHEARSAL · you are r%d") \
@@ -463,7 +463,7 @@ typedef enum {
     X(S_AR_HAND_LOST, "O ensaio acabou sem chegar lá. Uma seta começa outro.", "The rehearsal ended before the goal. An arrow starts another.") \
     X(S_AR_REFUSED, "Recusado: %s.", "Refused: %s.") \
     X(S_AR_STOOD, "Ficou parado.", "Stood still.") \
-    X(S_AR_STORY, "Turno %d: %s, linha %d. %s", "Turn %d: %s, line %d. %s") \
+    X(S_AR_STORY, "Turno %d: %s, em %s. %s", "Turn %d: %s, at %s. %s") \
     X(S_AR_STORY_HAND, "Turno %d: %s. %s", "Turn %d: %s. %s") \
     X(S_AR_LESSON_BUILD, "Build %d pronta, partida do começo. F7 anda um turno.", "Build %d ready, match from the start. F7 plays a turn.") \
     X(S_AR_WON_NEXT, "Campo vencido em %d turnos! F8 segue a trilha: %s.", "Field won in %d turns! F8 follows the trail: %s.") \
@@ -677,7 +677,7 @@ typedef enum {
     X(S_AR_D_STEPS, "Passos: %d de %d", "Steps: %d of %d") \
     X(S_AR_D_IGNORED, "Ações ignoradas: %d (a primeira na linha %d): um rato faz uma ação por turno", \
                       "Ignored actions: %d (the first at line %d): a rat does one action per turn") \
-    X(S_AR_D_INTENT, "Intenção: %s (linha %d)", "Intent: %s (line %d)") \
+    X(S_AR_D_INTENT, "Intenção: %s (%s)", "Intent: %s (%s)") \
     X(S_AR_D_SEEN, "Nessa hora: %s", "At that moment: %s") \
     X(S_AR_D_STEP, "Passo a passo: %d de %d  (PgUp e PgDn andam)", "Step by step: %d of %d  (PgUp and PgDn walk)") \
     X(S_AR_D_STEP_MORE, "Passo a passo: %d de %d  (PgUp e PgDn; o turno teve %d)", "Step by step: %d of %d  (PgUp and PgDn; the turn had %d)") \

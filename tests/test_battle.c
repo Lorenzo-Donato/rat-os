@@ -456,6 +456,24 @@ static void test_allies(void)
     wt_free(&wt);
 }
 
+/* An action says which file asked for it, and not only the line. */
+static void test_acted_in(void)
+{
+    static BotProgram me;
+    Worktree wt;
+    char where[80];
+    wt_init(&wt);
+    wt_write(&wt, "bot.c", "void go(void);\nvoid on_turn_started(void) { go(); }");
+    wt_write(&wt, "lib.c", "\n\n\nvoid go(void) { move(EAST); }");
+    CHECK(bot_build(&me, &wt));
+    match_restart(&match, &(MatchStart){.setup = {.size = 12}, .seed = 5}, 1);
+    match_play_turn(&match, &(Programs){.colony = &me});
+    bot_acted_at(&me, &match.reports[0], where, sizeof where);
+    CHECK(match.arena.units[0].side == SIDE_COLONY && strcmp(where, "lib.c:4") == 0);
+    bot_free(&me);
+    wt_free(&wt);
+}
+
 static void test_league(void)
 {
     static League l;
@@ -484,6 +502,7 @@ void test_battle(void)
     test_first_sectors();
     test_fair_ties();
     test_allies();
+    test_acted_in();
     test_league();
     test_records();
     test_maps();

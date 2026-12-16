@@ -94,6 +94,13 @@ const char *bot_source_at(const BotProgram *p, int index, const char **path)
     return NULL;
 }
 
+void bot_acted_at(const BotProgram *p, const BotReport *r, char *out, size_t size)
+{
+    const char *path = "?";
+    bot_source_at(p, r->acted_in, &path);
+    snprintf(out, size, "%s:%d", path, r->intent.line);
+}
+
 /* A build that fails before the compiler has a line to point at. */
 static bool refuse(BotProgram *p, const char *why)
 {

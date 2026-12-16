@@ -252,8 +252,10 @@ _Noreturn
 #endif
 void vm_host_fail(const char *fmt, ...);
 
-/* The source line of the host call running now, or 0 outside one. */
+/* Where the host call running now is in the source: its line, or 0
+ * outside one, and its file, counted as the coverage does, or -1. */
 int vm_host_line(void);
+int vm_host_file(void);
 
 /* The memory at that moment, for a host function that wants to show why
  * the program called it. */

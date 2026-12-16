@@ -392,6 +392,7 @@ static int32_t act_on(void *ctx, ActionKind kind, int dir, int what)
     c->intent->dir = dir;
     c->intent->what = what;
     c->intent->line = vm_host_line();
+    c->report->acted_in = vm_host_file();
     VmSnapshot now;
     vm_host_memory(&now);
     bot_note_variables(&now, c->report->seen, sizeof c->report->seen);

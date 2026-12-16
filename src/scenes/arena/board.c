@@ -551,15 +551,17 @@ void lens_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
     const Style *st = arena_styles();
     const BotReport *r = &s->match.reports[s->rat];
     int action = r->failed ? r->error.line : r->intent.line;
-    const char *path = r->failed && r->error.file[0] != 0 ? r->error.file : "bot.c";
-    int file = 0;
-    const char *text = bot_source(&s->bot, path, &file);
-    char title[96];
+    int file = r->acted_in;
+    const char *path = r->error.file;
+    const char *text = r->failed ? bot_source(&s->bot, path, &file) : bot_source_at(&s->bot, file, &path);
+    char title[96 + WT_PATH_BYTES];
     char call[40];
     arena_intent_text(&r->intent, call, sizeof call);
-    snprintf(title, sizeof title, tr(S_AR_WIN_LENS), s->match.arena.units[s->rat].id, r->failed ? tr(S_AR_ERR) : call);
+    bool acted = text != NULL && action > 0;
+    snprintf(title, sizeof title, tr(S_AR_WIN_LENS), s->match.arena.units[s->rat].id, r->failed ? tr(S_AR_ERR) : call,
+             acted ? " · " : "", acted ? path : "");
     grid_window(g, x, y, w, h, title, BOX_SINGLE, st[ST_FRAME]);
-    if (text == NULL || action <= 0) {
+    if (!acted) {
         bool played = s->match.arena.turn > 0;
         grid_print_wrapped(g, x + 2, y + 1, w - 4, h - 2, tr(played ? S_AR_LENS_IDLE : S_AR_LENS_EMPTY), st[ST_DIM]);
         return;

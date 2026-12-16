@@ -66,6 +66,7 @@ typedef struct {
     char called[96];         /* their names, for the diagnostics */
     char output[BOT_LOG_BYTES]; /* what printf wrote */
     Intent intent;
+    int acted_in;            /* the file of intent.line: see bot_source_at */
     int ignored;             /* actions after the first */
     int ignored_line;
     VmCoverage lines;        /* the path the program took */
@@ -118,6 +119,9 @@ const char *bot_source(const BotProgram *p, const char *path, int *index);
 /* The other way round: the text of the source file at an index, and its
  * path; NULL if there is none. */
 const char *bot_source_at(const BotProgram *p, int index, const char **path);
+
+/* "lib.c:101", where the action of a report was asked for. */
+void bot_acted_at(const BotProgram *p, const BotReport *r, char *out, size_t size);
 
 /* Calls on_turn_ended for every rat of the pilot still standing. */
 void bot_turn_ended(BotProgram *p, Arena *a, Side side, int pilot, BotReport reports[ARENA_MAX_UNITS]);
