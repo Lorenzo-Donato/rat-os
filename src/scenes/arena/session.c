@@ -17,6 +17,9 @@
 #include "scenes/arena/ui.h"
 
 #define STOP_USUAL (STOP_DAMAGE | STOP_ENEMY | STOP_ERROR)
+/* in a battle there are enemies all the time: it flows, and waits for
+ * the player only when the map turns or the code breaks */
+#define STOP_BATTLE STOP_ERROR
 #define MAX_TURNS_PER_FRAME 8
 
 static const int speeds[] = {1, 2, 4, 8, 20};
@@ -146,6 +149,8 @@ bool session_battle(const ArenaSession *s)
 bool session_start_battle(ArenaSession *s)
 {
     s->battle = battle_next();
+    s->play.mode = MODE_SEMI;
+    s->play.stops = STOP_BATTLE;
     commander_name(s->battle.foe, s->foe_name, sizeof s->foe_name);
     bool ready = commander_build(s->battle.foe, &s->foe);
     s->allied = s->battle.ally.by != BY_NOBODY;
@@ -158,7 +163,10 @@ bool session_start_battle(ArenaSession *s)
 void session_again(ArenaSession *s)
 {
     if (session_battle(s) && s->battle.conquest) {
+        const Playback chosen = s->play;
         session_start_battle(s);
+        s->play.mode = chosen.mode;
+        s->play.stops = chosen.stops;
     } else {
         session_restart(s, s->match.start.seed);
     }

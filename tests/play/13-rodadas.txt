@@ -24,12 +24,10 @@ key Right
 key Enter
 wait 4
 expect está do outro lado
-# semi-automatic, without the other reasons to stop: plays until the round turns
-key M
-wait 2
+# a battle starts semi-automatic, and plays until the round turns
 expect rodada e
 expect 3 inimigo
-type 123++++
+type ++++
 key Space
 wait 500
 expect RODADA 2 · interferência

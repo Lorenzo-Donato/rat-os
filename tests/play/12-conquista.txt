@@ -42,7 +42,6 @@ wait 3
 expect está do outro lado
 expect (do aliado)
 key M
-key M
 type ++++++
 key Space
 wait 900
