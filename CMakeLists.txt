@@ -1,0 +1,91 @@
+cmake_minimum_required(VERSION 3.20)
+project(RatOS VERSION 0.1.0 LANGUAGES C)
+
+set(CMAKE_C_STANDARD 17)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+
+option(RATOS_WERROR "Treat warnings as errors" OFF)
+option(RATOS_USE_SYSTEM_RAYLIB "Use an installed raylib instead of downloading it" OFF)
+option(RATOS_BUILD_TESTS "Build the unit tests" ON)
+
+set(RATOS_RAYLIB_VERSION 6.2)
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
+
+# --- raylib -----------------------------------------------------------------
+if(RATOS_USE_SYSTEM_RAYLIB)
+  find_package(raylib ${RATOS_RAYLIB_VERSION} REQUIRED)
+else()
+  include(FetchContent)
+  set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+  set(BUILD_GAMES OFF CACHE BOOL "" FORCE)
+  FetchContent_Declare(
+    raylib
+    GIT_REPOSITORY https://github.com/raysan5/raylib.git
+    GIT_TAG ${RATOS_RAYLIB_VERSION}
+    GIT_SHALLOW TRUE
+  )
+  FetchContent_MakeAvailable(raylib)
+endif()
+
+# --- warnings ---------------------------------------------------------------
+function(ratos_warnings target)
+  if(MSVC)
+    target_compile_options(${target} PRIVATE /W4 /utf-8)
+    target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
+    if(RATOS_WERROR)
+      target_compile_options(${target} PRIVATE /WX)
+    endif()
+  else()
+    target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wno-sign-conversion)
+    if(RATOS_WERROR)
+      target_compile_options(${target} PRIVATE -Werror)
+    endif()
+  endif()
+endfunction()
+
+# --- core library (no raylib: logic that tests can run headless) -----------
+add_library(ratos_core STATIC
+  src/core/i18n.c
+  src/term/utf8.c
+  src/term/grid.c
+  src/term/font.c
+  src/term/palette.c
+)
+target_include_directories(ratos_core PUBLIC src)
+ratos_warnings(ratos_core)
+if(NOT MSVC)
+  target_link_libraries(ratos_core PUBLIC m)
+endif()
+
+# --- game -------------------------------------------------------------------
+add_executable(ratos
+  src/main.c
+  src/app/settings.c
+  src/term/render.c
+  src/fx/crt.c
+  src/fx/beep.c
+  src/scenes/boot.c
+  src/scenes/desk.c
+  src/scenes/art.c
+)
+target_link_libraries(ratos PRIVATE ratos_core raylib)
+ratos_warnings(ratos)
+if(WIN32)
+  set_target_properties(ratos PROPERTIES WIN32_EXECUTABLE $<CONFIG:Release>)
+  if(MSVC)
+    target_link_options(ratos PRIVATE $<$<CONFIG:Release>:/ENTRY:mainCRTStartup>)
+  endif()
+endif()
+
+# --- tests ------------------------------------------------------------------
+if(RATOS_BUILD_TESTS)
+  enable_testing()
+  add_executable(ratos_tests tests/test_main.c)
+  target_link_libraries(ratos_tests PRIVATE ratos_core)
+  ratos_warnings(ratos_tests)
+  add_test(NAME unit COMMAND ratos_tests)
+endif()

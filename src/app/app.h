@@ -1,0 +1,49 @@
+#ifndef RATOS_APP_H
+#define RATOS_APP_H
+
+#include <stdbool.h>
+
+#include "fx/beep.h"
+#include "term/grid.h"
+
+#define RATOS_VERSION "0.1.0"
+
+/* The logical screen: 100 x 30 cells of 8 x 16 pixels = 800 x 480. */
+#define SCREEN_COLS 100
+#define SCREEN_ROWS 30
+
+typedef enum {
+    SCENE_BOOT,
+    SCENE_DESK,
+} SceneId;
+
+typedef struct {
+    bool crt;            /* CRT post-processing (decoration only) */
+    bool reduce_motion;  /* no blinking, trembling or flicker */
+    bool high_contrast;  /* high-contrast palette */
+    bool audio;          /* synthesized beeps */
+} Settings;
+
+typedef struct {
+    int frames;              /* stop after this many frames (0 = run until closed) */
+    const char *screenshot;  /* save the last frame to this PNG */
+    SceneId start_scene;
+    double boot_time;        /* start the boot sequence at this many seconds */
+} SmokeOptions;
+
+typedef struct {
+    Grid grid;
+    Settings settings;
+    Beeper beeper;
+    double time;         /* seconds since start, advanced once per frame */
+    SceneId scene;
+    SceneId next_scene;  /* set by a scene to request a switch */
+    bool quit;
+} App;
+
+Settings settings_default(void);
+
+/* Parses command-line flags. Returns false (after printing usage) on a bad flag. */
+bool settings_parse_args(int argc, char **argv, Settings *settings, SmokeOptions *smoke);
+
+#endif

@@ -1,0 +1,24 @@
+#ifndef RATOS_SCENES_H
+#define RATOS_SCENES_H
+
+#include "app/app.h"
+
+/* Each scene redraws the whole grid every frame from its own state. */
+
+void boot_enter(App *app, double start_at);
+void boot_update(App *app, double dt);
+void boot_draw(App *app);
+
+void desk_enter(App *app);
+void desk_update(App *app, double dt);
+void desk_draw(App *app);
+
+/* Shared art */
+void art_logo(Grid *grid, int x, int y, Style style);
+int art_logo_width(void);
+void art_rat_badge(Grid *grid, int x, int y, Style style);
+/* A small walking rat on two rows; frame alternates its tail and feet. */
+void art_rat_walk(Grid *grid, int x, int y, int frame, bool facing_left, Style body, Style detail);
+int art_rat_walk_width(void);
+
+#endif

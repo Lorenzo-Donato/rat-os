@@ -1,0 +1,69 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "app/app.h"
+#include "core/i18n.h"
+
+Settings settings_default(void)
+{
+    Settings s;
+    s.crt = true;
+    s.reduce_motion = false;
+    s.high_contrast = false;
+    s.audio = true;
+    return s;
+}
+
+static void usage(const char *exe)
+{
+    fprintf(stderr,
+            "RatOS " RATOS_VERSION "\n"
+            "usage: %s [options]\n"
+            "  --lang pt|en          interface language (default pt)\n"
+            "  --no-crt              start with the CRT effect off\n"
+            "  --reduce-motion       no blinking, trembling or flicker\n"
+            "  --high-contrast       high-contrast palette\n"
+            "  --no-audio            no sound\n"
+            "  --scene boot|desk     first scene (default boot)\n"
+            "  --boot-time SECONDS   start the boot sequence this far in\n"
+            "  --frames N            quit after N frames (fixed 60 fps clock)\n"
+            "  --screenshot FILE     save the last frame as PNG (with --frames)\n",
+            exe);
+}
+
+bool settings_parse_args(int argc, char **argv, Settings *settings, SmokeOptions *smoke)
+{
+    for (int i = 1; i < argc; i++) {
+        const char *arg = argv[i];
+        const char *next = (i + 1 < argc) ? argv[i + 1] : NULL;
+        if (strcmp(arg, "--lang") == 0 && next != NULL) {
+            i18n_set_lang(strcmp(next, "en") == 0 ? LANG_EN : LANG_PT);
+            i++;
+        } else if (strcmp(arg, "--no-crt") == 0) {
+            settings->crt = false;
+        } else if (strcmp(arg, "--reduce-motion") == 0) {
+            settings->reduce_motion = true;
+        } else if (strcmp(arg, "--high-contrast") == 0) {
+            settings->high_contrast = true;
+        } else if (strcmp(arg, "--no-audio") == 0) {
+            settings->audio = false;
+        } else if (strcmp(arg, "--scene") == 0 && next != NULL) {
+            smoke->start_scene = strcmp(next, "desk") == 0 ? SCENE_DESK : SCENE_BOOT;
+            i++;
+        } else if (strcmp(arg, "--boot-time") == 0 && next != NULL) {
+            smoke->boot_time = atof(next);
+            i++;
+        } else if (strcmp(arg, "--frames") == 0 && next != NULL) {
+            smoke->frames = atoi(next);
+            i++;
+        } else if (strcmp(arg, "--screenshot") == 0 && next != NULL) {
+            smoke->screenshot = next;
+            i++;
+        } else {
+            usage(argv[0]);
+            return false;
+        }
+    }
+    return true;
+}
