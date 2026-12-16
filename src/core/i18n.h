@@ -78,7 +78,44 @@ typedef enum {
     X(S_RAT_LINE1, "R-07: Squeak. Você é o novo operador? O setor 7 está desaparecendo.", \
                    "R-07: Squeak. Are you the new operator? Sector 7 is disappearing.") \
     X(S_RAT_LINE2, "R-07: Os endereços de lá apontam para lugar nenhum. Precisamos de alguém que fale C.", \
-                   "R-07: Its addresses point nowhere. We need someone who speaks C.")
+                   "R-07: Its addresses point nowhere. We need someone who speaks C.") \
+    X(S_UNIT_RAT, "rato %d", "rat %d") \
+    X(S_UNIT_BUG, "inseto %d", "bug %d") \
+    X(S_EV_MOVED, "%s andou para (%d,%d).", "%s moved to (%d,%d).") \
+    X(S_EV_INVALID, "%s: ação recusada (linha %d): %s.", "%s: action refused (line %d): %s.") \
+    X(S_EV_COLLISION, "%s ficou parado: %s também queria (%d,%d) e teve a vez neste turno.", \
+                      "%s stayed put: %s also wanted (%d,%d) and had the turn this time.") \
+    X(S_EV_BLOCKED, "%s não andou: %s ficou parado em (%d,%d).", "%s did not move: %s stayed at (%d,%d).") \
+    X(S_EV_SWAP, "%s e %s tentaram trocar de lugar; ninguém passa pelo outro.", \
+                 "%s and %s tried to swap places; nobody walks through anybody.") \
+    X(S_EV_GATHERED, "%s pegou 1 byte em (%d,%d) (carga %d).", "%s took 1 byte at (%d,%d) (cargo %d).") \
+    X(S_EV_CONTESTED, "%s chegou tarde ao depósito (%d,%d): os bytes acabaram antes da sua vez.", \
+                      "%s was late to the deposit (%d,%d): the bytes ran out before its turn.") \
+    X(S_EV_DEPLETED, "O depósito em (%d,%d) se esgotou.", "The deposit at (%d,%d) ran dry.") \
+    X(S_EV_FULL, "%s está com a carga cheia (%d/%d).", "%s has a full load (%d/%d).") \
+    X(S_EV_DELIVERED, "%s entregou %d byte(s) no ninho.", "%s delivered %d byte(s) to the nest.") \
+    X(S_EV_BITE, "%s mordeu %s: -%d de vida.", "%s bit %s: -%d health.") \
+    X(S_EV_DIED, "%s caiu em (%d,%d).", "%s fell at (%d,%d).") \
+    X(S_EV_EATEN, "%s comeu %d byte(s) do ninho.", "%s ate %d byte(s) from the nest.") \
+    X(S_EV_SPAWNED, "Um inseto saiu de uma fresta em (%d,%d).", "A bug crawled out of a crack at (%d,%d).") \
+    X(S_EV_SEEN, "A colônia avistou %s em (%d,%d).", "The colony spotted %s at (%d,%d).") \
+    X(S_EV_SCRIPT, "%s: o programa falhou na linha %d e o rato ficou parado. Veja F3.", \
+                  "%s: the program failed at line %d and the rat stood still. See F3.") \
+    X(S_EV_WON, "A colônia guardou %d bytes. Vitória.", "The colony stored %d bytes. Victory.") \
+    X(S_EV_LOST_TIME, "O tempo acabou com %d de %d bytes guardados.", "Time ran out with %d of %d bytes stored.") \
+    X(S_EV_LOST_COLONY, "Nenhum rato de pé. A colônia perdeu o setor.", "No rat left standing. The colony lost the sector.") \
+    X(S_REF_BAD_DIR, "a direção %d não existe (use NORTH, EAST, SOUTH ou WEST)", \
+                     "direction %d does not exist (use NORTH, EAST, SOUTH or WEST)") \
+    X(S_REF_WALL, "há uma parede em (%d,%d)", "there is a wall at (%d,%d)") \
+    X(S_REF_EDGE, "(%d,%d) fica fora do mapa", "(%d,%d) is off the map") \
+    X(S_REF_NOT_DEPOSIT, "não há migalhas em (%d,%d)", "there are no crumbs at (%d,%d)") \
+    X(S_REF_CARGO_FULL, "a carga já está cheia (%d/%d)", "the load is already full (%d/%d)") \
+    X(S_REF_NOT_NEST, "o ninho não fica em (%d,%d)", "the nest is not at (%d,%d)") \
+    X(S_REF_CARGO_EMPTY, "não há carga para entregar", "there is nothing to deliver") \
+    X(S_REF_NO_TARGET, "não há ninguém em (%d,%d) para morder", "nobody is at (%d,%d) to bite") \
+    X(S_REF_FRIENDLY, "não se morde um rato da própria colônia", "rats do not bite their own colony") \
+    X(S_REF_INTO_THING, "(%d,%d) é um depósito ou o ninho: não dá para andar por cima", \
+                        "(%d,%d) is a deposit or the nest: you cannot walk onto it")
 
 typedef enum {
 #define RATOS_STRING_ID(id, pt, en) id,

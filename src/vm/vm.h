@@ -127,6 +127,9 @@ _Noreturn
 #endif
 void vm_host_fail(const char *fmt, ...);
 
+/* The source line of the host call running now, or 0 outside one. */
+int vm_host_line(void);
+
 /* "arquivo:linha:coluna: erro: mensagem". When the diagnostic names its
  * own file (projects), that name is used instead of filename. */
 void vm_format_warning(const VmDiag *d, const char *filename, char *out, size_t size);

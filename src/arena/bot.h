@@ -1,0 +1,93 @@
+#ifndef RATOS_BOT_H
+#define RATOS_BOT_H
+
+#include "arena/arena.h"
+#include "core/worktree.h"
+#include "vm/vm.h"
+
+/* The colony's program: the player's project, built by the RatVM and
+ * run once per rat per turn. The program only decides. It reads the
+ * state from the start of the turn, filtered by what the colony can see,
+ * and records at most one intent per rat; arena_resolve does the rest.
+ *
+ * The game calls these functions when the project defines them, first
+ * the events of the last turn, then on_turn_started. The first action
+ * a rat asks for in a turn is the one it gets.
+ *   void on_enemy_detected(int x, int y)
+ *   void on_resource_depleted(int x, int y)
+ *   void on_unit_damaged(int amount)
+ *   void on_route_blocked(int dir)
+ *   void on_inventory_full(void)
+ *   void on_turn_started(void)          required
+ *   void on_turn_ended(void)            after the turn; actions are ignored */
+
+#define BOT_STEP_BUDGET 6000     /* RatVM steps per rat per turn */
+#define BOT_LOG_BYTES 400
+#define BOT_MAX_CALLS 8          /* event calls per rat per turn */
+
+typedef enum {
+    CB_ENEMY_DETECTED,
+    CB_RESOURCE_DEPLETED,
+    CB_UNIT_DAMAGED,
+    CB_ROUTE_BLOCKED,
+    CB_INVENTORY_FULL,
+    CB_TURN_STARTED,
+    CB_TURN_ENDED,
+    CB_COUNT
+} Callback;
+
+typedef struct {
+    int unit_id;
+    bool ran;
+    bool failed;
+    VmDiag error;
+    int steps;
+    int calls;               /* callbacks the game called */
+    char called[96];         /* their names, for the diagnostics */
+    char output[BOT_LOG_BYTES]; /* what printf wrote */
+    Intent intent;
+    int ignored;             /* actions after the first */
+    int ignored_line;
+} BotReport;
+
+typedef struct {
+    Worktree build;          /* the sources as they were when built */
+    int program;             /* RatVM program id, 0 when not built */
+    bool ok;
+    VmResult result;         /* the build's error and warnings */
+    int file_count;          /* files the build used */
+    bool has[CB_COUNT];
+    Intent last[ARENA_MAX_UNITS]; /* what each rat asked last turn */
+} BotProgram;
+
+void bot_init(BotProgram *p);
+void bot_free(BotProgram *p);
+
+/* Builds every .c and .h outside tests/. Returns p->ok. */
+bool bot_build(BotProgram *p, const Worktree *wt);
+
+/* Decides the colony's intents for the next turn. last is what the
+ * previous arena_resolve reported, for the events. Bug intents are left
+ * alone. reports is indexed like a->units. */
+void bot_plan(BotProgram *p, Arena *a, const ArenaLog *last, Intent intents[ARENA_MAX_UNITS],
+              BotReport reports[ARENA_MAX_UNITS]);
+
+/* Calls on_turn_ended for every rat still standing. */
+void bot_turn_ended(BotProgram *p, Arena *a, BotReport reports[ARENA_MAX_UNITS]);
+
+/* Adds an EV_SCRIPT_ERROR for every rat whose program failed. */
+void bot_report_errors(const Arena *a, const BotReport reports[ARENA_MAX_UNITS], ArenaLog *log);
+
+/* One whole turn: the program decides, the bugs decide, the rules
+ * resolve, errors join the log, on_turn_ended runs. log holds the last
+ * turn's events on entry (for the callbacks) and this turn's on return. */
+void bot_play_turn(BotProgram *p, Arena *a, ArenaLog *log, BotReport reports[ARENA_MAX_UNITS]);
+
+/* The API, for the documentation and the editor's highlighting. */
+int bot_api_count(void);
+const char *bot_api_name(int i);
+int bot_const_count(void);
+const char *bot_const_name(int i);
+const char *bot_callback_name(Callback cb);
+
+#endif

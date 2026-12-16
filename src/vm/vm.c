@@ -1149,6 +1149,11 @@ void vm_host_fail(const char *fmt, ...)
     vfail_in(host_call->file, host_call->line, host_call->col, fmt, ap);
 }
 
+int vm_host_line(void)
+{
+    return host_call != NULL ? host_call->line : 0;
+}
+
 static int32_t wrap32(int64_t v)
 {
     return (int32_t)(uint32_t)(uint64_t)v;
