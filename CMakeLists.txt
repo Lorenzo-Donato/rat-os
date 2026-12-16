@@ -68,6 +68,7 @@ add_library(ratos_core STATIC
   src/vm/parser.c
   src/vm/memory.c
   src/vm/machine.c
+  src/core/diff.c
   src/core/mission.c
   src/core/campaign.c
   src/core/brain.c

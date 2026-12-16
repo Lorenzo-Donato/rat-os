@@ -50,12 +50,47 @@ typedef enum {
     X(S_STUDIO_OPENED, "Missão %d: %s", "Mission %d: %s") \
     X(S_MI_CALL, "Em %s: ", "On %s: ") \
     X(S_MI_INPUTS, "Com as leituras %s: ", "With the readings %s: ") \
-    X(S_MI_WRONG, "%sesperava \"%s\", recebi \"%s\".", "%sexpected \"%s\", got \"%s\".") \
+    X(S_MI_WRONG_VALUES, "%slinha %d: esperava \"%s\", saiu \"%s\".", "%sline %d: expected \"%s\", got \"%s\".") \
+    X(S_MI_WRONG_TEXT, "%slinha %d: os números estão certos, mas o texto não. Esperava \"%s\", saiu \"%s\".", \
+                       "%sline %d: the numbers are right, the text is not. Expected \"%s\", got \"%s\".") \
+    X(S_MI_WRONG_SPACES, "%slinha %d: só faltam ou sobram espaços ou quebras de linha (\\n). Esperava \"%s\", saiu \"%s\".", \
+                         "%sline %d: only spaces or line breaks (\\n) are missing or extra. Expected \"%s\", got \"%s\".") \
     X(S_MI_NOTHING, "(nada)", "(nothing)") \
     X(S_MI_FIX, "Corrija o erro e rode de novo.", "Fix the error and run again.") \
-    X(S_MI_MUST_USE, "O código precisa usar %s: é o que esta missão treina.", "The code must use %s: it is what this mission trains.") \
-    X(S_MI_HARDCODED, "O resultado foi escrito direto no texto. Calcule com variáveis e deixe o printf mostrar o valor.", \
-                      "The result was typed into the text. Compute it with variables and let printf show the value.") \
+    X(S_MI_NEED_VARIABLE, "A saída está certa, mas o número foi escrito pronto. Guarde a conta numa variável e mostre-a com %d.", \
+                          "The output is right, but the number was typed in. Keep the calculation in a variable and show it with %d.") \
+    X(S_MI_NEED_HEADER, "A saída está certa. Falta o que esta missão treina: trazer as declarações com #include \"sensores.h\".", \
+                        "The output is right. What this mission trains is missing: bring the declarations with #include \"sensores.h\".") \
+    X(S_MI_NEED_HEAP, "A saída está certa. Falta o que esta missão treina: pedir a memória com malloc ou calloc.", \
+                      "The output is right. What this mission trains is missing: ask for the memory with malloc or calloc.") \
+    X(S_MS_SYNTAX, "SINTAXE", "SYNTAX") \
+    X(S_MS_LOGIC, "LÓGICA", "LOGIC") \
+    X(S_MS_FORMAT, "FORMATAÇÃO", "FORMATTING") \
+    X(S_MS_MEMORY, "MEMÓRIA", "MEMORY") \
+    X(S_MS_ENDLESS, "LAÇO SEM FIM", "ENDLESS LOOP") \
+    X(S_MS_RUNTIME, "PAROU NO MEIO", "STOPPED MIDWAY") \
+    X(S_MS_GOAL, "OBJETIVO DA MISSÃO", "MISSION GOAL") \
+    X(S_MS_CASE, "%s · caso %d de %d", "%s · case %d of %d") \
+    X(S_DF_WANT, "esperado", "expected") \
+    X(S_DF_GOT, "saiu", "got") \
+    X(S_DF_LINE, "Linha %d da saída:", "Output line %d:") \
+    X(S_DF_NO_LINE, "(nada: falta esta linha)", "(nothing: this line is missing)") \
+    X(S_DF_EXTRA_LINE, "(nada: esta linha sobra)", "(nothing: this line is extra)") \
+    X(S_DF_SPACES, "Só espaços ou quebras de linha (\\n) diferem. · é um espaço.", "Only spaces or line breaks (\\n) differ. · is a space.") \
+    X(S_DF_TEXT, "Os números estão certos; o texto em volta, não.", "The numbers are right; the words around them are not.") \
+    X(S_ASK, "Pergunte-se: %s", "Ask yourself: %s") \
+    X(S_ASK_SYNTAX, "o que falta na linha marcada, ou no fim da linha de cima? Costuma ser ; ) ou }.", \
+                    "what is missing on the marked line, or at the end of the one above? Often ; ) or }.") \
+    X(S_ASK_LOGIC, "fazendo a conta no papel com essas leituras, em que linha o seu valor se separa do esperado?", \
+                   "working it out on paper with these readings, at which line does your value part from the expected one?") \
+    X(S_ASK_FORMAT, "letra por letra, o que muda entre o pedido e o que saiu?", "letter by letter, what changes between the request and the output?") \
+    X(S_ASK_MEMORY, "de quem é o endereço usado nessa linha? F7 volta até o passo em que ele foi guardado.", \
+                    "who owns the address used on that line? F7 goes back to the step where it was stored.") \
+    X(S_ASK_ENDLESS, "que variável da condição muda a cada volta? Se nenhuma muda, o laço não termina.", \
+                     "which variable in the condition changes on each turn? If none does, the loop never ends.") \
+    X(S_ASK_RUNTIME, "quantas vezes ler() é chamada? Algum divisor pode valer 0?", "how many times is ler() called? Can any divisor be 0?") \
+    X(S_MI_ROOM, "Está certo. Há programas com uns %d passos: gastar menos rende mais na fazenda.", \
+                 "It is right. Some programs take about %d steps: spending less makes the farm yield more.") \
     X(S_MI_PASSED, "Passou em %d caso(s), com %d passos em média.", "Passed %d case(s), %d steps on average.") \
     X(S_CONCEPT_VARIABLES, "variáveis", "variables") \
     X(S_CONCEPT_CONDITIONS, "condições", "conditions") \
@@ -69,8 +104,8 @@ typedef enum {
     X(S_BR_NEXT, "Siga com \"%s\". Ideia nova: %s.", "Go on with \"%s\". New idea: %s.") \
     X(S_BR_FIELD, "Hora de usar isso na Arena: \"%s\" (%s).", "Time to use it in the Arena: \"%s\" (%s).") \
     X(S_BR_STAGES, "%d de %d etapas", "%d of %d stages") \
-    X(S_BR_REVIEW, "\"%s\" está dura. Refaça \"%s\": ela treina %s, que esta missão usa.", \
-                   "\"%s\" is tough. Redo \"%s\": it trains %s, which this mission uses.") \
+    X(S_BR_REVIEW, "\"%s\" está dura. Refaça \"%s\" de outro jeito: ela treina %s, que esta missão usa.", \
+                   "\"%s\" is tough. Redo \"%s\" in another way: it trains %s, which this mission uses.") \
     X(S_BR_DONE, "Trilha completa. Cada missão ainda aceita um programa mais curto em passos, e cada campo, menos turnos.", \
                  "Trail complete. Each mission still takes a program with fewer steps, and each field, fewer turns.") \
     X(S_BR_HABIT, "Seu erro mais comum", "Your most common mistake") \
@@ -78,6 +113,7 @@ typedef enum {
     X(S_HABIT_OUTPUT, "saída diferente: teste à mão o caso que o retorno mostra.", "different output: work out by hand the case the feedback shows.") \
     X(S_HABIT_LOOP, "laço sem fim: confira o que muda a cada volta.", "endless loop: check what changes on each turn.") \
     X(S_HABIT_MEMORY, "memória: F7 mostra para onde cada endereço aponta.", "memory: F7 shows where each address points.") \
+    X(S_HABIT_FORMAT, "formatação: compare a saída com o pedido, letra por letra.", "formatting: compare the output with the request, letter by letter.") \
     X(S_HABIT_RUNTIME, "parou no meio: divisão por zero ou leitura a mais.", "stopped midway: division by zero or one reading too many.") \
     X(S_WIN_MEMVIEW, "VISÃO DE MEMÓRIA", "MEMORY VISION") \
     X(S_MV_STEP, "Passo %d/%d · linha %d", "Step %d/%d · line %d") \

@@ -368,7 +368,7 @@ static void test_first_mission(void)
         "  return 0;\n"
         "}\n";
     mission_check(&mission_acordar, cheat, &rep);
-    CHECK(rep.status == MISSION_HARDCODED);
+    CHECK(rep.status == MISSION_MISSING_CONCEPT);
 
     /* a compile-style error is reported with its position */
     mission_check(&mission_acordar, "int main(void) {\n  int ratos = 4\n  return 0;\n}", &rep);
@@ -393,6 +393,9 @@ int main(void)
     test_campaign();
     test_farm();
     test_brain();
+    test_freedom();
+    test_diff();
+    test_brain_repetition();
     test_vm_project();
     test_vm_memory();
     test_worktree();

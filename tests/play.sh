@@ -25,3 +25,4 @@ play 2-saves.txt story # goes on from the save the first one left
 play 3-editor.txt editor --scene desk --tutorial 1000
 play 4-arena.txt arena --scene arena --field curva --tutorial 1000
 play 5-terminal.txt terminal --scene desk --tutorial 1000
+play 6-retorno.txt retorno --scene studio --mission racao --tutorial 1000

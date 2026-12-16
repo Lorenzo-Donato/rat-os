@@ -5,12 +5,14 @@
 
 /* RatBrain: remembers every attempt at the campaign and answers what the
  * player knows, what to do next and which mistake keeps coming back. It
- * suggests; it never locks a mission. */
+ * suggests; it never locks a mission. Pressing F5 again on the same
+ * program teaches it nothing: neither a pass nor a failure counts twice. */
 
-typedef enum { HABIT_SYNTAX, HABIT_OUTPUT, HABIT_LOOP, HABIT_MEMORY, HABIT_RUNTIME, HABIT_COUNT } Habit;
+typedef enum { HABIT_SYNTAX, HABIT_OUTPUT, HABIT_LOOP, HABIT_MEMORY, HABIT_RUNTIME, HABIT_FORMAT, HABIT_COUNT } Habit;
 
 #define BRAIN_MISSIONS 64
 #define BRAIN_FIELDS 16
+#define BRAIN_SOLUTIONS 4
 
 typedef struct {
     int passes;
@@ -18,6 +20,9 @@ typedef struct {
     int failures_before;  /* before the first pass */
     int failures_in_row;  /* since the last pass */
     int best_steps;       /* 0 before the first pass */
+    int solutions;        /* passes with a program unlike the ones before it */
+    uint32_t solved[BRAIN_SOLUTIONS]; /* the shapes of the latest of them */
+    uint32_t failed;      /* the shape of the last attempt, if it failed */
 } MissionRecord;
 
 /* A field of the Arena, won by the player's program. */
@@ -53,7 +58,10 @@ typedef struct {
  * concept before insisting. */
 Advice brain_advice(const Brain *b);
 
-bool brain_wants_hint(const Brain *b, int mission);
+/* Help grows with the failures in a row: first a question about the kind
+ * of mistake, then the mission's own hint. */
+typedef enum { HELP_NONE, HELP_QUESTION, HELP_HINT } HelpLevel;
+HelpLevel brain_help(const Brain *b, int mission);
 
 /* The most frequent mistake, or HABIT_COUNT if none repeats. */
 Habit brain_habit(const Brain *b);

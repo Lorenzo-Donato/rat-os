@@ -74,7 +74,8 @@ static void advice_text(const Brain *brain, char *out, size_t size)
 
 static void draw_brain(Grid *g, const Brain *brain)
 {
-    static const StrId habits[HABIT_COUNT] = {S_HABIT_SYNTAX, S_HABIT_OUTPUT, S_HABIT_LOOP, S_HABIT_MEMORY, S_HABIT_RUNTIME};
+    static const StrId habits[HABIT_COUNT] = {S_HABIT_SYNTAX, S_HABIT_OUTPUT, S_HABIT_LOOP, S_HABIT_MEMORY, S_HABIT_RUNTIME,
+                                                S_HABIT_FORMAT};
     int x = PANEL_X + 2;
     int w = PANEL_W - 4;
     int y = STUDIO_Y + 1;

@@ -1,0 +1,32 @@
+# The kinds of answer a mission gives, and help that grows.
+key Ctrl+A
+type int main(void) { int t = ler() + ler() + ler(); printf("Total:%d\nMedia: %d\n", t, t / 3); }
+key F5
+wait 3
+expect FORMATAÇÃO · caso 1 de 48
+expect esperado Total:·
+absent Pergunte-se
+key Ctrl+A
+type int main(void) { int t = ler() + ler(); printf("Total: %d\nMedia: %d\n", t, t / 3); }
+expect código de antes
+key F5
+wait 3
+expect LÓGICA · caso 1 de 48
+key Ctrl+A
+type int main(void) { int t = ler(); printf("Total: %d\nMedia: %d\n", t, t / 3); }
+key F5
+key F5
+key F5
+wait 3
+expect Pergunte-se
+key Ctrl+A
+type int main(void) { int t = 1; while (t > 0) { t = 1; }
+key F5
+wait 3
+expect LAÇO SEM FIM
+expect Dica:
+key Ctrl+A
+type int main(void) { int t = ler() + ler() + ler(); printf("Total: %d\nMedia: %d", t, t / 3); }
+key F5
+wait 3
+expect Passou em 48 caso
