@@ -438,6 +438,7 @@ int main(void)
     test_vm();
     test_mission_and_farm();
     test_vm_project();
+    test_worktree();
     printf("%d checks, %d failures\n", checks, failures);
     return failures == 0 ? 0 : 1;
 }
