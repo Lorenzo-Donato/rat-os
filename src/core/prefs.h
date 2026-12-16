@@ -28,9 +28,13 @@ bool prefs_save(const char *path, const Preferences *prefs);
  * false if the file cannot be opened; the caller then keeps the defaults. */
 bool prefs_load(const char *path, Preferences *prefs);
 
-/* Writes the default per-user location into buf: %APPDATA%\RatOS\settings.ini
- * on Windows, $XDG_CONFIG_HOME/ratos/settings.ini or ~/.config/ratos/settings.ini
- * elsewhere. Returns false if no location is available. */
+/* Writes the per-user path of a data file into buf, creating the RatOS
+ * folder if needed: %APPDATA%\RatOS\name on Windows, or
+ * $XDG_CONFIG_HOME/ratos/name (or ~/.config/ratos/name) elsewhere.
+ * Returns false if no location is available. */
+bool data_file_path(const char *name, char *buf, size_t size);
+
+/* The preferences file: data_file_path("settings.ini"). */
 bool prefs_default_path(char *buf, size_t size);
 
 #endif

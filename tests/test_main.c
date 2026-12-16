@@ -6,6 +6,8 @@
 #include "core/buffer.h"
 #include "core/i18n.h"
 #include "core/prefs.h"
+#include "core/farm.h"
+#include "core/mission.h"
 #include "vm/vm.h"
 #include "term/font.h"
 #include "term/grid.h"
@@ -311,6 +313,58 @@ static void test_vm(void)
     CHECK(r.ok && r.steps > 10 && r.steps < 60);
 }
 
+static void test_mission_and_farm(void)
+{
+    MissionReport rep;
+
+    /* the starter code runs, but does not pass */
+    mission_check(&mission_acordar, mission_acordar.starter, &rep);
+    CHECK(rep.status == MISSION_WRONG_OUTPUT);
+
+    /* a correct program with variables passes */
+    const char *good =
+        "#include <stdio.h>\n"
+        "int main(void) {\n"
+        "  int duplas = 2;\n"
+        "  int ratos = duplas * 2;\n"
+        "  printf(\"Terminal restaurado: %d ratos.\\n\", ratos);\n"
+        "  return 0;\n"
+        "}\n";
+    mission_check(&mission_acordar, good, &rep);
+    CHECK(rep.status == MISSION_PASSED);
+
+    /* typing the answer is refused, even though the output is right */
+    const char *cheat =
+        "int main(void) {\n"
+        "  printf(\"Terminal restaurado: 4 ratos.\\n\");\n"
+        "  return 0;\n"
+        "}\n";
+    mission_check(&mission_acordar, cheat, &rep);
+    CHECK(rep.status == MISSION_HARDCODED);
+
+    /* a compile-style error is reported with its position */
+    mission_check(&mission_acordar, "int main(void) {\n  int ratos = 4\n  return 0;\n}", &rep);
+    CHECK(rep.status == MISSION_VM_ERROR);
+    CHECK(strstr(rep.feedback, "missao.c:3:") != NULL);
+
+    /* the farm yields more for efficient runs and keeps the best time */
+    CHECK(farm_yield_for_steps(10) == 3);
+    CHECK(farm_yield_for_steps(40) == 2);
+    CHECK(farm_yield_for_steps(500) == 1);
+    Farm farm = {0, 0, 0};
+    farm_record(&farm, 40);
+    farm_record(&farm, 12);
+    CHECK(farm.units == 5 && farm.runs == 2 && farm.best_steps == 12);
+
+    /* saving and loading round-trip */
+    const char *path = "ratos_test_farm.dat";
+    CHECK(farm_save(path, &farm));
+    Farm loaded = {0, 0, 0};
+    CHECK(farm_load(path, &loaded));
+    CHECK(loaded.units == 5 && loaded.runs == 2 && loaded.best_steps == 12);
+    remove(path);
+}
+
 int main(void)
 {
     test_utf8();
@@ -321,6 +375,7 @@ int main(void)
     test_prefs();
     test_buffer();
     test_vm();
+    test_mission_and_farm();
     printf("%d checks, %d failures\n", checks, failures);
     return failures == 0 ? 0 : 1;
 }
