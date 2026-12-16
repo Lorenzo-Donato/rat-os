@@ -1,0 +1,182 @@
+#include "test.h"
+
+#include <stdlib.h>
+#include <string.h>
+
+#include "arena/fields.h"
+#include "arena/match.h"
+#include "arena/scenarios.h"
+#include "core/trail.h"
+#include "term/font.h"
+#include "term/utf8.h"
+
+/* The path through the game, and the Arena's fields: each starts from a
+ * program that does not win and is won by finishing what it asks. */
+
+static Match match;
+
+/* Plays a field with a program, to the end. */
+static Outcome play(int field, const char *source)
+{
+    static BotProgram bot;
+    Worktree wt;
+    wt_init(&wt);
+    wt_write(&wt, "bot.c", source);
+    bot_init(&bot);
+    Outcome end = OUTCOME_LOST_COLONY;
+    if (bot_build(&bot, &wt)) {
+        memset(&match, 0, sizeof match);
+        match_restart(&match, field_at(field)->scenario, ARENA_DEFAULT_SEED, 1);
+        while (match.arena.outcome == OUTCOME_RUNNING) {
+            match_play_turn(&match, &bot);
+        }
+        end = match.arena.outcome;
+    } else {
+        fprintf(stderr, "  %s:%d: %s\n", bot.result.diag.file, bot.result.diag.line, bot.result.diag.msg);
+    }
+    bot_free(&bot);
+    wt_free(&wt);
+    return end;
+}
+
+/* The starter with one piece replaced, as the hint says. */
+static char *finished(int field, const char *from, const char *to)
+{
+    const char *s = *field_at(field)->starter;
+    const char *at = strstr(s, from);
+    char *out = malloc(strlen(s) + strlen(to) + 1);
+    if (at == NULL || out == NULL) {
+        free(out);
+        return NULL;
+    }
+    size_t head = (size_t)(at - s);
+    memcpy(out, s, head);
+    strcpy(out + head, to);
+    strcat(out, at + strlen(from));
+    return out;
+}
+
+static void test_lessons(void)
+{
+    static const struct {
+        const char *id, *from, *to;
+    } answers[] = {
+        {"passo", "WEST", "EAST"},
+        {"curva", "/* TODO: e senão? O corredor vira para o sul (SOUTH). */", "else { move(SOUTH); }"},
+        {"entrega",
+         "/* TODO: bochecha cheia. O ninho fica a oeste:\n         * ao lado dele, drop(WEST); longe dele, ande. */",
+         "if (look(my_x() - 1, my_y()) == NEST) { drop(WEST); } else { move(WEST); }"},
+        {"dentes", "int d = EAST;\n    if (", "for (int d = 0; d < 4; d++) if ("},
+        {"caminho", "return NORTH;",
+         "if (tx < my_x()) { return WEST; } if (ty > my_y()) { return SOUTH; } return NORTH;"},
+        {"rota", "int rota[4] = {EAST, EAST, SOUTH, SOUTH};",
+         "int rota[11] = {EAST, EAST, SOUTH, SOUTH, WEST, WEST, SOUTH, SOUTH, EAST, EAST, EAST};"},
+        {"radar", "/* TODO: entregue x e y a quem chamou */", "*px = x; *py = y;"},
+    };
+    int lessons = 0;
+    for (int i = 0; i < field_count(); i++) {
+        lessons += field_at(i)->lesson;
+        CHECK(play(i, *field_at(i)->starter) != OUTCOME_WON);
+    }
+    CHECK(lessons == (int)(sizeof answers / sizeof answers[0]));
+    for (int i = 0; i < lessons; i++) {
+        int field = field_find(answers[i].id);
+        char *source = field >= 0 ? finished(field, answers[i].from, answers[i].to) : NULL;
+        CHECK(source != NULL);
+        Outcome end = source != NULL ? play(field, source) : OUTCOME_RUNNING;
+        if (end != OUTCOME_WON) {
+            fprintf(stderr, "  field %s: outcome %d, %d of %d at turn %d\n", answers[i].id, (int)end,
+                    arena_progress(&match.arena), match.arena.goal, match.arena.turn);
+        } else {
+            printf("  field %-8s %2d turns of %d, %d bites taken\n", answers[i].id, match.arena.turn,
+                   match.arena.max_turns, match.arena.units[0].damage_taken);
+        }
+        CHECK(end == OUTCOME_WON);
+        free(source);
+    }
+}
+
+static bool drawable(const char *s)
+{
+    uint32_t cp;
+    for (size_t used; (used = utf8_decode(s, &cp)) > 0; s += used) {
+        if (!font_has_glyph(cp)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static void test_order(void)
+{
+    CHECK(trail_count() == mission_count() + field_count());
+    CHECK(trail_count() <= 23); /* the rows of the list */
+    int act = 1;
+    int next[2] = {0, 0};
+    for (int i = 0; i < trail_count(); i++) {
+        Stage s = trail_at(i);
+        CHECK(s.index == next[s.kind]++);  /* every one once, in its own order */
+        CHECK(s.act == act || s.act == act + 1);
+        act = s.act;
+        CHECK(s.kind == STAGE_FIELD || mission_at(s.index)->act == s.act);
+        CHECK(trail_of(s.kind, s.index) == i);
+        for (int lang = 0; lang < LANG_COUNT; lang++) {
+            CHECK(drawable(s.idea[lang]) && utf8_length(s.idea[lang]) <= 21);
+            CHECK(drawable(s.title[lang]) && utf8_length(s.title[lang]) <= 24);
+        }
+    }
+    static Brain b;
+    memset(&b, 0, sizeof b);
+    CHECK(trail_first_open(&b) == 0 && trail_done_count(&b) == 0);
+    b.missions[0].passes = b.missions[1].passes = 1;
+    CHECK(trail_at(trail_first_open(&b)).kind == STAGE_FIELD);
+    brain_record_win(&b, 0, 9);
+    brain_record_win(&b, 0, 6);
+    brain_record_win(&b, 0, 8);
+    CHECK(b.fields[0].wins == 3 && b.fields[0].best_turns == 6);
+    CHECK(trail_first_open(&b) == 3 && trail_done_count(&b) == 3);
+    b.field = 2;
+    CHECK(brain_save("ratos_test_trail.dat", &b));
+    static Brain back;
+    CHECK(brain_load("ratos_test_trail.dat", &back));
+    CHECK(back.field == 2 && back.fields[0].wins == 3 && back.fields[0].best_turns == 6);
+    remove("ratos_test_trail.dat");
+}
+
+static void test_by_hand(void)
+{
+    static BotProgram bot;
+    memset(&match, 0, sizeof match);
+    match_restart(&match, field_at(0)->scenario, 1, 0);
+    unsigned t = match_play_by_hand(&match, 0, (Intent){ACT_MOVE, DIR_WEST, 0});
+    CHECK((t & STOP_REFUSED) != 0 && match.arena.units[0].x == 2);
+    for (int i = 0; i < 5; i++) {
+        match_play_by_hand(&match, 0, (Intent){ACT_MOVE, DIR_EAST, 0});
+    }
+    CHECK(match.arena.outcome == OUTCOME_WON && match.by_hand && match.from_x[0] == 6);
+    match_restart(&match, field_at(0)->scenario, 1, 0);
+    CHECK(!match.by_hand);
+
+    /* the lines that ran: the call, but not the branch not taken */
+    Worktree wt;
+    wt_init(&wt);
+    wt_write(&wt, "bot.c", "void on_turn_started(void) {\n  if (my_x() > 90) {\n    move(WEST);\n  }\n  move(EAST);\n}\n");
+    bot_init(&bot);
+    CHECK(bot_build(&bot, &wt));
+    match_play_turn(&match, &bot);
+    int file = -1;
+    CHECK(bot_source(&bot, "bot.c", &file) != NULL && file == 0);
+    CHECK(bot_source(&bot, "nada.c", &file) == NULL);
+    const VmCoverage *c = &match.reports[0].lines;
+    CHECK(vm_line_ran(c, 0, 2) && !vm_line_ran(c, 0, 3) && vm_line_ran(c, 0, 5));
+    CHECK(!vm_line_ran(c, 99, 2) && !vm_line_ran(c, 0, 100000));
+    bot_free(&bot);
+    wt_free(&wt);
+}
+
+void test_trail(void)
+{
+    test_lessons();
+    test_order();
+    test_by_hand();
+}

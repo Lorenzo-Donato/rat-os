@@ -40,8 +40,8 @@ wait 2
 key Down
 key Down
 key Enter
-expect 1 de 15 missões
-expect 0 de 15 missões
+expect 2 de 23 etapas
+expect 0 de 23 etapas
 expect espaço livre
 key Down
 key Up

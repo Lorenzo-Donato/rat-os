@@ -183,7 +183,7 @@ static int find_suggestion(const Suggestions *s, const char *name)
 
 static void test_complete(void)
 {
-    static const KnownWord words[] = {{"look", "look(x, y)"}, {"my_x", "my_x()"}, {"NORTH", NULL}};
+    static const KnownWord words[] = {{"look", "look(x, y)", HL_API}, {"my_x", "my_x()", HL_API}, {"NORTH", NULL, HL_API}};
     static Suggestions s;
     set("int total = 0;\nto", 1, 2);
     complete_find(&b, words, 3, 2, &s);
