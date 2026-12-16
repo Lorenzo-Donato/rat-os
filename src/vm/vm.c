@@ -233,6 +233,7 @@ typedef struct {
     int next;           /* next statement, or next printf argument; -1 at the end */
     int argc;           /* S_PRINTF: number of arguments */
     char fmt[256];      /* S_PRINTF: format string */
+    char name[VM_NAME_BYTES]; /* S_DECL: variable name */
 } Node;
 
 static Node nodes[VM_MAX_NODES];
@@ -457,6 +458,16 @@ static int parse_block(void)
     return block;
 }
 
+static void copy_name(char *dst, const char *src_name)
+{
+    size_t len = strlen(src_name);
+    if (len >= VM_NAME_BYTES) {
+        len = VM_NAME_BYTES - 1;
+    }
+    memcpy(dst, src_name, len);
+    dst[len] = 0;
+}
+
 /* A declaration, without its ';'. The variable is visible only after
  * its initializer, as in C. */
 static int parse_decl(void)
@@ -493,6 +504,7 @@ static int parse_decl(void)
     int n = new_node(S_DECL, line, col);
     nodes[n].slot = slot;
     nodes[n].a = init;
+    copy_name(nodes[n].name, name);
     return n;
 }
 
@@ -672,8 +684,35 @@ static void out_append(const char *s, const Node *at)
     out_buf[out_len] = 0;
 }
 
+/* The variables alive while the program runs: declared, and their block
+ * has not ended yet. Blocks restore this count when they finish. */
+static int live_slots[VM_MAX_VARS];
+static char live_names[VM_MAX_VARS][VM_NAME_BYTES];
+static int live_count;
+
+static VmSnapshot trace[VM_TRACE_STEPS];
+static int trace_count;
+static bool trace_truncated;
+
+static void record_snapshot(int line)
+{
+    if (trace_count >= VM_TRACE_STEPS) {
+        trace_truncated = true;
+        return;
+    }
+    VmSnapshot *snap = &trace[trace_count++];
+    snap->line = line;
+    snap->var_count = 0;
+    for (int i = 0; i < live_count && i < VM_TRACE_VARS; i++) {
+        copy_name(snap->names[i], live_names[i]);
+        snap->values[i] = slots[live_slots[i]];
+        snap->var_count++;
+    }
+}
+
 static void tick(const Node *n)
 {
+    record_snapshot(n->line);
     if (++steps > VM_STEP_LIMIT) {
         fail_at(n->line, n->col, "o programa passou de %d passos sem terminar (loop infinito?)", VM_STEP_LIMIT);
     }
@@ -757,6 +796,11 @@ static void exec(int idx)
     switch (n->kind) {
     case S_DECL:
         slots[n->slot] = n->a >= 0 ? eval(n->a) : 0;
+        if (live_count < VM_MAX_VARS) {
+            live_slots[live_count] = n->slot;
+            copy_name(live_names[live_count], n->name);
+            live_count++;
+        }
         break;
     case S_ASSIGN:
         slots[n->slot] = eval(n->a);
@@ -787,11 +831,14 @@ static void exec(int idx)
             }
         }
         break;
-    case S_BLOCK:
+    case S_BLOCK: {
+        int alive = live_count;
         for (int s = n->b; s >= 0 && !returning; s = nodes[s].next) {
             exec(s);
         }
+        live_count = alive;
         break;
+    }
     case S_RETURN:
         return_value = n->a >= 0 ? eval(n->a) : 0;
         returning = true;
@@ -812,6 +859,9 @@ static void reset_state(void)
     main_block = -1;
     memset(slots, 0, sizeof slots);
     steps = 0;
+    live_count = 0;
+    trace_count = 0;
+    trace_truncated = false;
     returning = false;
     return_value = 0;
     out_len = 0;
@@ -826,6 +876,9 @@ static void finish(VmResult *out, bool ok)
 {
     out->ok = ok;
     out->steps = steps;
+    out->trace_count = trace_count;
+    out->trace_truncated = trace_truncated;
+    memcpy(out->trace, trace, sizeof(VmSnapshot) * (size_t)trace_count);
     snprintf(out->output, sizeof out->output, "%s", out_buf);
     if (ok) {
         out->exit_code = return_value;

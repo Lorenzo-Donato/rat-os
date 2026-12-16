@@ -283,6 +283,24 @@ static void test_vm(void)
     /* short-circuit: the right side is not evaluated when the left decides */
     CHECK(vm_prints("int main(void) { int x = 0; if (x != 0 && 10 / x > 1) printf(\"sim\"); else printf(\"nao\"); return 0; }", "nao"));
 
+    /* memory trace: each step records the variables visible before it */
+    VmResult tr;
+    vm_run("int main(void) {\n  int a = 1;\n  int b = a + 2;\n  return b;\n}", &tr);
+    CHECK(tr.ok && tr.trace_count == tr.steps && !tr.trace_truncated);
+    CHECK(tr.trace[0].line == 1 && tr.trace[0].var_count == 0);   /* the block of main */
+    CHECK(tr.trace[1].line == 2 && tr.trace[1].var_count == 0);   /* before 'int a' */
+    CHECK(tr.trace[2].line == 3 && tr.trace[2].var_count == 1);   /* a is alive */
+    CHECK(strcmp(tr.trace[2].names[0], "a") == 0 && tr.trace[2].values[0] == 1);
+    CHECK(tr.trace[3].line == 4 && tr.trace[3].var_count == 2);   /* a and b */
+    CHECK(strcmp(tr.trace[3].names[1], "b") == 0 && tr.trace[3].values[1] == 3);
+    /* a block's variables stop being alive when the block ends */
+    vm_run("int main(void) { { int a = 1; } int b = 2; return b; }", &tr);
+    CHECK(tr.ok && tr.trace_count > 0);
+    CHECK(tr.trace[tr.trace_count - 1].line == 1 && tr.trace[tr.trace_count - 1].var_count == 1);
+    CHECK(strcmp(tr.trace[tr.trace_count - 1].names[0], "b") == 0);
+    vm_run("int main(void) { int i; for (i = 0; i < 200; i = i + 1) { } return 0; }", &tr);
+    CHECK(tr.ok && tr.trace_count == VM_TRACE_STEPS && tr.trace_truncated);
+
     /* scope: a block's variable does not leak out */
     CHECK(vm_fails("int main(void) { { int a = 1; } printf(\"%d\", a); return 0; }", "não foi declarado", 1));
 
