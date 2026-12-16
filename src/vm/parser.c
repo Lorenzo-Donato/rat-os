@@ -635,83 +635,108 @@ static int parse_params(char params[][VM_NAME_BYTES], int *lines, int *cols)
 }
 
 /* A prototype or a definition at the top of a file. */
-static void parse_function(void)
+/* "int soma(int a, int b)": what a prototype and a definition share. */
+typedef struct {
+    char name[VM_NAME_BYTES];
+    bool returns_void;
+    int line, col;
+    char params[VM_MAX_PARAMS][VM_NAME_BYTES];
+    int param_lines[VM_MAX_PARAMS];
+    int param_cols[VM_MAX_PARAMS];
+    int param_count;
+} Signature;
+
+static void parse_signature(Signature *sig)
 {
     if (!is_word("int") && !is_word("void")) {
         vm_fail_at(vm_tok.line, vm_tok.col, "esperava uma função, como 'int main(void) { ... }', antes de '%s'", tok_desc());
     }
-    bool returns_void = is_word("void");
+    sig->returns_void = is_word("void");
     vm_next_token();
     if (vm_tok.kind != TK_IDENT) {
         vm_fail_at(vm_tok.line, vm_tok.col, "esperado o nome da função antes de '%s'", tok_desc());
     }
-    char name[32];
-    snprintf(name, sizeof name, "%s", vm_tok.text);
-    int line = vm_tok.line;
-    int col = vm_tok.col;
+    vm_copy_name(sig->name, vm_tok.text);
+    sig->line = vm_tok.line;
+    sig->col = vm_tok.col;
     vm_next_token();
     if (!is_punct("(")) {
-        vm_fail_at(line, col, "variáveis globais ainda não existem na RatVM: declare '%s' dentro de uma função", name);
+        vm_fail_at(sig->line, sig->col, "variáveis globais ainda não existem na RatVM: declare '%s' dentro de uma função", sig->name);
     }
-    if (strcmp(name, "main") == 0 && returns_void) {
-        vm_fail_at(line, col, "o programa precisa começar com 'int main(void)': main devolve int");
+    if (strcmp(sig->name, "main") == 0 && sig->returns_void) {
+        vm_fail_at(sig->line, sig->col, "o programa precisa começar com 'int main(void)': main devolve int");
     }
-    if (lookup_host_func(name) >= 0) {
-        vm_fail_at(line, col, "'%s' já é uma função da API e não pode ser redefinida", name);
+    if (lookup_host_func(sig->name) >= 0) {
+        vm_fail_at(sig->line, sig->col, "'%s' já é uma função da API e não pode ser redefinida", sig->name);
     }
-    char params[VM_MAX_PARAMS][VM_NAME_BYTES];
-    int plines[VM_MAX_PARAMS];
-    int pcols[VM_MAX_PARAMS];
-    int count = parse_params(params, plines, pcols);
+    sig->param_count = parse_params(sig->params, sig->param_lines, sig->param_cols);
+}
 
-    int f = vm_lookup_func(name);
-    if (f < 0) {
-        if (vm_prog.func_count == VM_MAX_FUNCS) {
-            vm_fail_at(line, col, "funções demais (limite de %d)", VM_MAX_FUNCS);
+/* Finds the function or adds it, refusing a signature that disagrees
+ * with an earlier one. Returns its index. */
+static int declare_function(const Signature *sig)
+{
+    int f = vm_lookup_func(sig->name);
+    if (f >= 0) {
+        const FuncEntry *e = &vm_prog.funcs[f];
+        if (e->returns_void != sig->returns_void || e->param_count != sig->param_count) {
+            vm_fail_at(sig->line, sig->col, "tipos conflitantes para '%s' (declarada antes em %s:%d)",
+                       sig->name, vm_src.names[e->file], e->line);
         }
-        f = vm_prog.func_count++;
-        FuncEntry *e = &vm_prog.funcs[f];
-        memset(e, 0, sizeof *e);
-        vm_copy_name(e->name, name);
-        e->returns_void = returns_void;
-        e->param_count = count;
-        e->body = -1;
-        e->file = vm_tok.file;
-        e->line = line;
-        e->col = col;
-    } else if (vm_prog.funcs[f].returns_void != returns_void || vm_prog.funcs[f].param_count != count) {
-        vm_fail_at(line, col, "tipos conflitantes para '%s' (declarada antes em %s:%d)",
-                name, vm_src.names[vm_prog.funcs[f].file], vm_prog.funcs[f].line);
+        return f;
     }
-    visible[f] = true;
-
-    if (is_punct(";")) {
-        vm_next_token();
-        return;
+    if (vm_prog.func_count == VM_MAX_FUNCS) {
+        vm_fail_at(sig->line, sig->col, "funções demais (limite de %d)", VM_MAX_FUNCS);
     }
-    if (vm_prog.funcs[f].body >= 0) {
-        vm_fail_at(line, col, "múltipla definição de '%s'; a primeira está em %s:%d",
-                name, vm_src.names[vm_prog.funcs[f].file], vm_prog.funcs[f].line);
-    }
-    FuncEntry *e = &vm_prog.funcs[f];
-    for (int i = 0; i < count; i++) {
-        vm_copy_name(e->params[i], params[i]);
-    }
+    FuncEntry *e = &vm_prog.funcs[vm_prog.func_count];
+    memset(e, 0, sizeof *e);
+    vm_copy_name(e->name, sig->name);
+    e->returns_void = sig->returns_void;
+    e->param_count = sig->param_count;
+    e->body = -1;
     e->file = vm_tok.file;
-    e->line = line;
-    e->col = col;
+    e->line = sig->line;
+    e->col = sig->col;
+    return vm_prog.func_count++;
+}
+
+static void parse_body(int f, const Signature *sig)
+{
+    FuncEntry *e = &vm_prog.funcs[f];
+    if (e->body >= 0) {
+        vm_fail_at(sig->line, sig->col, "múltipla definição de '%s'; a primeira está em %s:%d",
+                   sig->name, vm_src.names[e->file], e->line);
+    }
+    memcpy(e->params, sig->params, sizeof e->params);
+    e->file = vm_tok.file;
+    e->line = sig->line;
+    e->col = sig->col;
     cur_func = f;
     var_count = 0;
     scope_depth = 0;
     slot_count = 0;
     scope_enter();
-    for (int i = 0; i < count; i++) {
-        declare_var(params[i], plines[i], pcols[i], true);
+    for (int i = 0; i < sig->param_count; i++) {
+        declare_var(sig->params[i], sig->param_lines[i], sig->param_cols[i], true);
         vars[var_count - 1].read = true; /* an unused parameter is not worth a warning */
     }
     e->body = parse_block();
     scope_exit();
     e->slot_count = slot_count;
+}
+
+static void parse_function(void)
+{
+    Signature sig;
+    memset(&sig, 0, sizeof sig);
+    parse_signature(&sig);
+    int f = declare_function(&sig);
+    visible[f] = true;
+    if (is_punct(";")) {
+        vm_next_token();
+    } else {
+        parse_body(f, &sig);
+    }
 }
 
 void vm_parse_unit(int file)

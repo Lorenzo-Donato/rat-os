@@ -137,6 +137,51 @@ static void update_vision(Arena *a)
     a->seen[a->nest_y][a->nest_x] = TILE_NEST;
 }
 
+/* Reads one character of the map. Returns false if it means nothing. */
+static bool place_tile(Arena *a, const ArenaScenario *sc, int x, int y)
+{
+    a->tile[y][x] = TILE_FLOOR;
+    switch (sc->rows[y][x]) {
+    case '#':
+        a->tile[y][x] = TILE_WALL;
+        return true;
+    case '*':
+        a->tile[y][x] = TILE_CRUMBS;
+        a->amount[y][x] = (uint8_t)sc->deposit_amount;
+        return true;
+    case 'N':
+        a->tile[y][x] = TILE_NEST;
+        a->nest_x = x;
+        a->nest_y = y;
+        return true;
+    case 'b':
+        if (a->spawn_count < ARENA_MAX_SPAWNS) {
+            a->spawn_x[a->spawn_count] = x;
+            a->spawn_y[a->spawn_count] = y;
+            a->spawn_count++;
+        }
+        return true;
+    case 'r':
+    case '.':
+        return true;
+    default:
+        return false;
+    }
+}
+
+/* Rats are numbered in reading order, so ids do not depend on anything else. */
+static bool place_rats(Arena *a, const ArenaScenario *sc)
+{
+    for (int y = 0; y < a->h; y++) {
+        for (int x = 0; x < a->w; x++) {
+            if (sc->rows[y][x] == 'r' && add_unit(a, SIDE_COLONY, x, y) < 0) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 bool arena_load(Arena *a, const ArenaScenario *sc, uint32_t seed)
 {
     memset(a, 0, sizeof *a);
@@ -161,33 +206,7 @@ bool arena_load(Arena *a, const ArenaScenario *sc, uint32_t seed)
             return false;
         }
         for (int x = 0; x < w; x++) {
-            char c = sc->rows[y][x];
-            a->tile[y][x] = TILE_FLOOR;
-            switch (c) {
-            case '#':
-                a->tile[y][x] = TILE_WALL;
-                break;
-            case '*':
-                a->tile[y][x] = TILE_CRUMBS;
-                a->amount[y][x] = (uint8_t)sc->deposit_amount;
-                break;
-            case 'N':
-                a->tile[y][x] = TILE_NEST;
-                a->nest_x = x;
-                a->nest_y = y;
-                break;
-            case 'b':
-                if (a->spawn_count < ARENA_MAX_SPAWNS) {
-                    a->spawn_x[a->spawn_count] = x;
-                    a->spawn_y[a->spawn_count] = y;
-                    a->spawn_count++;
-                }
-                break;
-            case 'r':
-                break;
-            case '.':
-                break;
-            default:
+            if (!place_tile(a, sc, x, y)) {
                 return false;
             }
         }
@@ -195,13 +214,8 @@ bool arena_load(Arena *a, const ArenaScenario *sc, uint32_t seed)
     if (a->nest_x < 0) {
         return false;
     }
-    /* rats are numbered in reading order, so ids do not depend on anything else */
-    for (int y = 0; y < h; y++) {
-        for (int x = 0; x < w; x++) {
-            if (sc->rows[y][x] == 'r' && add_unit(a, SIDE_COLONY, x, y) < 0) {
-                return false;
-            }
-        }
+    if (!place_rats(a, sc)) {
+        return false;
     }
     a->goal = sc->goal;
     a->max_turns = sc->max_turns;
@@ -375,88 +389,111 @@ static void emit(ArenaLog *log, EventKind kind, int unit, int other, int x, int 
     e->line = line;
 }
 
-static void resolve_moves(Arena *a, Intent *acts, ArenaLog *log)
-{
-    int n = a->unit_count;
-    int dest_x[ARENA_MAX_UNITS];
-    int dest_y[ARENA_MAX_UNITS];
+/* Where every unit wants to go this turn, and who cannot. */
+typedef struct {
+    int x[ARENA_MAX_UNITS];
+    int y[ARENA_MAX_UNITS];
     bool moving[ARENA_MAX_UNITS];
-    for (int i = 0; i < n; i++) {
-        Unit *u = &a->units[i];
-        moving[i] = u->alive && acts[i].kind == ACT_MOVE;
-        dest_x[i] = u->x + (moving[i] ? dir_dx(acts[i].dir) : 0);
-        dest_y[i] = u->y + (moving[i] ? dir_dy(acts[i].dir) : 0);
+    bool blocked[ARENA_MAX_UNITS];
+} MovePlan;
+
+static MovePlan plan_moves(const Arena *a, const Intent *acts)
+{
+    MovePlan p;
+    memset(&p, 0, sizeof p);
+    for (int i = 0; i < a->unit_count; i++) {
+        const Unit *u = &a->units[i];
+        p.moving[i] = u->alive && acts[i].kind == ACT_MOVE;
+        p.x[i] = u->x + (p.moving[i] ? dir_dx(acts[i].dir) : 0);
+        p.y[i] = u->y + (p.moving[i] ? dir_dy(acts[i].dir) : 0);
     }
-    bool blocked[ARENA_MAX_UNITS] = {false};
-    /* several want the same cell: one goes, chosen by a priority that
-     * rotates every turn, so a tie never repeats forever */
+    return p;
+}
+
+/* Several want the same cell: one goes, chosen by a priority that rotates
+ * every turn, so a tie never repeats forever. */
+static void block_contested(const Arena *a, const Intent *acts, MovePlan *p, ArenaLog *log)
+{
     bool grouped[ARENA_MAX_UNITS] = {false};
-    for (int i = 0; i < n; i++) {
-        if (!moving[i] || grouped[i]) {
+    for (int i = 0; i < a->unit_count; i++) {
+        if (!p->moving[i] || grouped[i]) {
             continue;
         }
         int group[ARENA_MAX_UNITS];
         int count = 0;
-        for (int j = i; j < n; j++) {
-            if (moving[j] && !grouped[j] && dest_x[j] == dest_x[i] && dest_y[j] == dest_y[i]) {
+        for (int j = i; j < a->unit_count; j++) {
+            if (p->moving[j] && !grouped[j] && p->x[j] == p->x[i] && p->y[j] == p->y[i]) {
                 group[count++] = j;
                 grouped[j] = true;
             }
-        }
-        if (count < 2) {
-            continue;
         }
         int winner = group[a->turn % count];
         for (int k = 0; k < count; k++) {
             int j = group[k];
             if (j != winner) {
-                blocked[j] = true;
-                emit(log, EV_COLLISION, a->units[j].id, a->units[winner].id, dest_x[j], dest_y[j], 0, acts[j].line);
+                p->blocked[j] = true;
+                emit(log, EV_COLLISION, a->units[j].id, a->units[winner].id, p->x[j], p->y[j], 0, acts[j].line);
             }
         }
     }
-    /* nobody walks through anybody: a swap stops both */
-    for (int i = 0; i < n; i++) {
-        for (int j = i + 1; j < n; j++) {
-            if (!moving[i] || !moving[j] || blocked[i] || blocked[j]) {
+}
+
+/* Nobody walks through anybody: a swap stops both. */
+static void block_swaps(const Arena *a, const Intent *acts, MovePlan *p, ArenaLog *log)
+{
+    for (int i = 0; i < a->unit_count; i++) {
+        for (int j = i + 1; j < a->unit_count; j++) {
+            if (!p->moving[i] || !p->moving[j] || p->blocked[i] || p->blocked[j]) {
                 continue;
             }
-            Unit *ui = &a->units[i];
-            Unit *uj = &a->units[j];
-            if (dest_x[i] == uj->x && dest_y[i] == uj->y && dest_x[j] == ui->x && dest_y[j] == ui->y) {
+            const Unit *ui = &a->units[i];
+            const Unit *uj = &a->units[j];
+            if (p->x[i] == uj->x && p->y[i] == uj->y && p->x[j] == ui->x && p->y[j] == ui->y) {
                 emit(log, EV_SWAP, ui->id, uj->id, ui->x, ui->y, 0, acts[i].line);
                 emit(log, EV_SWAP, uj->id, ui->id, uj->x, uj->y, 0, acts[j].line);
-                blocked[i] = blocked[j] = true;
+                p->blocked[i] = p->blocked[j] = true;
             }
         }
     }
-    /* a unit that stays blocks the cell; repeat until nothing changes */
+}
+
+/* A unit that stays blocks its cell; repeat until nothing changes. */
+static void block_occupied(const Arena *a, const Intent *acts, MovePlan *p, ArenaLog *log)
+{
     bool changed = true;
     while (changed) {
         changed = false;
-        for (int i = 0; i < n; i++) {
-            if (!moving[i] || blocked[i]) {
+        for (int i = 0; i < a->unit_count; i++) {
+            if (!p->moving[i] || p->blocked[i]) {
                 continue;
             }
-            int o = arena_unit_at(a, dest_x[i], dest_y[i]);
-            if (o >= 0 && (!moving[o] || blocked[o])) {
-                blocked[i] = true;
+            int o = arena_unit_at(a, p->x[i], p->y[i]);
+            if (o >= 0 && (!p->moving[o] || p->blocked[o])) {
+                p->blocked[i] = true;
                 changed = true;
-                emit(log, EV_BLOCKED, a->units[i].id, a->units[o].id, dest_x[i], dest_y[i], 0, acts[i].line);
+                emit(log, EV_BLOCKED, a->units[i].id, a->units[o].id, p->x[i], p->y[i], 0, acts[i].line);
             }
         }
     }
-    for (int i = 0; i < n; i++) {
+}
+
+static void resolve_moves(Arena *a, const Intent *acts, ArenaLog *log)
+{
+    MovePlan p = plan_moves(a, acts);
+    block_contested(a, acts, &p, log);
+    block_swaps(a, acts, &p, log);
+    block_occupied(a, acts, &p, log);
+    for (int i = 0; i < a->unit_count; i++) {
         Unit *u = &a->units[i];
-        if (!moving[i]) {
+        if (!p.moving[i]) {
             continue;
         }
-        if (blocked[i]) {
+        if (p.blocked[i]) {
             u->blocked++;
             continue;
         }
-        u->x = dest_x[i];
-        u->y = dest_y[i];
+        u->x = p.x[i];
+        u->y = p.y[i];
         emit(log, EV_MOVED, u->id, -1, u->x, u->y, 0, acts[i].line);
     }
 }
@@ -524,20 +561,10 @@ static void spawn_bugs(Arena *a, ArenaLog *log)
     }
 }
 
-void arena_resolve(Arena *a, const Intent intents[ARENA_MAX_UNITS], ArenaLog *log)
+/* Cancels what cannot be done, and says why. */
+static void refuse_impossible(Arena *a, Intent *acts, ArenaLog *log)
 {
-    log->count = 0;
-    log->dropped = 0;
-    if (a->outcome != OUTCOME_RUNNING) {
-        return;
-    }
-    a->turn++;
-    int n = a->unit_count;
-    Intent acts[ARENA_MAX_UNITS];
-    memcpy(acts, intents, sizeof acts);
-
-    /* 1. refuse what cannot be done */
-    for (int i = 0; i < n; i++) {
+    for (int i = 0; i < a->unit_count; i++) {
         Unit *u = &a->units[i];
         if (!u->alive) {
             acts[i].kind = ACT_NONE;
@@ -556,26 +583,11 @@ void arena_resolve(Arena *a, const Intent intents[ARENA_MAX_UNITS], ArenaLog *lo
             acts[i].kind = ACT_NONE;
         }
     }
+}
 
-    /* 2. bites land together, from where everyone stood */
-    int damage[ARENA_MAX_UNITS] = {0};
-    int gnaw[ARENA_MAX_UNITS] = {0};
-    for (int i = 0; i < n; i++) {
-        Unit *u = &a->units[i];
-        if (acts[i].kind != ACT_ATTACK) {
-            continue;
-        }
-        int x = u->x + dir_dx(acts[i].dir);
-        int y = u->y + dir_dy(acts[i].dir);
-        int o = arena_unit_at(a, x, y);
-        if (o >= 0) {
-            damage[o] += u->attack;
-            emit(log, EV_BITE, u->id, a->units[o].id, x, y, u->attack, acts[i].line);
-        } else {
-            gnaw[i] = 1;
-        }
-    }
-    for (int i = 0; i < n; i++) {
+static void hurt(Arena *a, const int *damage, Intent *acts, ArenaLog *log)
+{
+    for (int i = 0; i < a->unit_count; i++) {
         Unit *u = &a->units[i];
         if (damage[i] == 0) {
             continue;
@@ -590,15 +602,34 @@ void arena_resolve(Arena *a, const Intent intents[ARENA_MAX_UNITS], ArenaLog *lo
             emit(log, EV_DIED, u->id, -1, u->x, u->y, 0, 0);
         }
     }
+}
 
-    /* 3. moves */
-    resolve_moves(a, acts, log);
+/* Bites land together, from where everyone stood. A bite at an empty
+ * cell gnaws the nest, if it is there: see resolve_nest. */
+static void resolve_bites(Arena *a, Intent *acts, bool *gnaw, ArenaLog *log)
+{
+    int damage[ARENA_MAX_UNITS] = {0};
+    for (int i = 0; i < a->unit_count; i++) {
+        Unit *u = &a->units[i];
+        if (acts[i].kind != ACT_ATTACK) {
+            continue;
+        }
+        int x = u->x + dir_dx(acts[i].dir);
+        int y = u->y + dir_dy(acts[i].dir);
+        int o = arena_unit_at(a, x, y);
+        if (o >= 0) {
+            damage[o] += u->attack;
+            emit(log, EV_BITE, u->id, a->units[o].id, x, y, u->attack, acts[i].line);
+        } else {
+            gnaw[i] = true;
+        }
+    }
+    hurt(a, damage, acts, log);
+}
 
-    /* 4. gathering */
-    resolve_gathering(a, acts, log);
-
-    /* 5. the nest */
-    for (int i = 0; i < n; i++) {
+static void resolve_nest(Arena *a, const Intent *acts, const bool *gnaw, ArenaLog *log)
+{
+    for (int i = 0; i < a->unit_count; i++) {
         Unit *u = &a->units[i];
         if (u->alive && acts[i].kind == ACT_DROP) {
             int amount = u->cargo;
@@ -613,10 +644,11 @@ void arena_resolve(Arena *a, const Intent intents[ARENA_MAX_UNITS], ArenaLog *lo
             emit(log, EV_EATEN, u->id, -1, a->nest_x, a->nest_y, 1, 0);
         }
     }
+}
 
-    /* 6. new bugs, vision, outcome */
-    spawn_bugs(a, log);
-    update_vision(a);
+/* Reports the bugs that came into sight this turn. */
+static void spot_enemies(Arena *a, ArenaLog *log)
+{
     for (int i = 0; i < a->unit_count; i++) {
         Unit *u = &a->units[i];
         if (u->side != SIDE_BUGS) {
@@ -628,6 +660,10 @@ void arena_resolve(Arena *a, const Intent intents[ARENA_MAX_UNITS], ArenaLog *lo
         }
         u->seen = now;
     }
+}
+
+static void decide_outcome(Arena *a, ArenaLog *log)
+{
     if (a->stored >= a->goal) {
         a->outcome = OUTCOME_WON;
     } else if (arena_colony_alive(a) == 0) {
@@ -638,6 +674,29 @@ void arena_resolve(Arena *a, const Intent intents[ARENA_MAX_UNITS], ArenaLog *lo
     if (a->outcome != OUTCOME_RUNNING) {
         emit(log, EV_OUTCOME, -1, -1, 0, 0, (int)a->outcome, 0);
     }
+}
+
+void arena_resolve(Arena *a, const Intent intents[ARENA_MAX_UNITS], ArenaLog *log)
+{
+    log->count = 0;
+    log->dropped = 0;
+    if (a->outcome != OUTCOME_RUNNING) {
+        return;
+    }
+    a->turn++;
+    Intent acts[ARENA_MAX_UNITS];
+    bool gnaw[ARENA_MAX_UNITS] = {false};
+    memcpy(acts, intents, sizeof acts);
+
+    refuse_impossible(a, acts, log);
+    resolve_bites(a, acts, gnaw, log);
+    resolve_moves(a, acts, log);
+    resolve_gathering(a, acts, log);
+    resolve_nest(a, acts, gnaw, log);
+    spawn_bugs(a, log);
+    update_vision(a);
+    spot_enemies(a, log);
+    decide_outcome(a, log);
 }
 
 /* FNV-1a over every field that matters for the rules. */
