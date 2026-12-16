@@ -620,6 +620,42 @@ static const HandbookPage pages[] = {
       "- The match repeats exactly: change one thing at a time, F5, R, and compare.\n"
       "- F4 has the full documentation."},
      false},
+    {"batalha", {"Batalha de colônias", "Colony battles"},
+     {"Digite batalha na mesa, ou tecle B na Arena. Sua colônia contra outra, cada uma com um programa.\n"
+      "# Os primeiros passos\n"
+      "1. Escolha mapa, terreno e adversário com as setas. Comece pela Distraída, em 32 x 32. Enter começa.\n"
+      "2. M até o modo autônomo, Espaço, e + para acelerar.\n"
+      "3. No fim, leia o relatório: a coluna vermelha diz onde o rival foi melhor.\n"
+      "4. F2 abre o programa. Mude uma coisa, F5, e Espaço joga de novo no mesmo mapa.\n"
+      "# Boas primeiras mudanças\n"
+      "- build(dir, FARM) quando stored() passar do preço: bytes sem andar.\n"
+      "- recruit(WORKER) em on_colony_turn enquanto population() for menor que population_max().\n"
+      "- build(dir, TOWER) perto do ninho, se o rival ataca.\n"
+      "- share e shared para dois ratos não buscarem o mesmo depósito.\n"
+      "# No mapa\n"
+      "Z zoom, F10 ou Ctrl+0 mapa na tela toda, V visões, Tab outro rato, H replay.\n"
+      "Suas letras são claras e as do rival, vermelhas: r trabalhador, b batedor, s soldado, e engenheiro, c carregador, m médico. Instalações: A armazém, F fazenda, T torre, Q quartel, L laboratório, R radar, com o nível ao lado; ~ é obra.\n"
+      "# Contra um amigo\n"
+      "Cada um escreve a colônia no próprio save, neste computador. Em Adversário, escolha o jogo do outro.\n"
+      "F4 tem todas as funções e preços.",
+      "Type battle at the desk, or press B in the Arena. Your colony against another, each with a program.\n"
+      "# First steps\n"
+      "1. Choose map, terrain and opponent with the arrows. Start with the Scatterbrain, at 32 x 32. Enter starts.\n"
+      "2. M until the autonomous mode, Space, and + to speed up.\n"
+      "3. At the end, read the report: red numbers say where the rival did better.\n"
+      "4. F2 opens the program. Change one thing, F5, and Space plays again on the same map.\n"
+      "# Good first changes\n"
+      "- build(dir, FARM) when stored() goes past the price: bytes without walking.\n"
+      "- recruit(WORKER) in on_colony_turn while population() is below population_max().\n"
+      "- build(dir, TOWER) near the nest, if the rival attacks.\n"
+      "- share and shared so two rats do not go for the same deposit.\n"
+      "# On the map\n"
+      "Z zoom, F10 or Ctrl+0 the map on the whole screen, V views, Tab another rat, H replay.\n"
+      "Your letters are bright and the rival's are red: r worker, b scout, s soldier, e engineer, c carrier, m medic. Buildings: A store, F farm, T tower, Q barracks, L lab, R radar, with the level beside; ~ is being built.\n"
+      "# Against a friend\n"
+      "Each writes a colony in their own save, on this computer. In Opponent, choose the other's game.\n"
+      "F4 has every function and price."},
+     false},
     {"progresso", {"Fazenda, RatBrain e saves", "Farm, RatBrain and saves"},
      {"# Fazenda\n"
       "Cada missão concluída vira uma parcela que produz sozinha, mesmo com o jogo fechado, por até uma semana. Um programa com menos passos rende mais: de 1 a 3 por minuto. Cada parcela também paga 3 rodadas por dia.\n"
