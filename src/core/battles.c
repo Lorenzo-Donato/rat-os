@@ -36,7 +36,7 @@ static void parse_line(const char *line)
     if (sscanf(line, "next %d %d %d %d %d %u", &size, &terrain, &faults, &foe, &index, &seed) == 6) {
         bool known = terrain >= 0 && terrain < TERRAIN_COUNT && sound(foe, index) && foe != BY_NOBODY;
         if (known && (size == 12 || size == 32 || size == 64)) {
-            state.setup = (BattleSetup){.size = size, .terrain = (Terrain)terrain, .faults = faults != 0};
+            state.setup = (BattleSetup){.size = size, .terrain = (Terrain)terrain, .faults = faults != 0, .pace = state.setup.pace};
             state.foe = (Commander){(Author)foe, index};
             state.seed = seed;
         }
@@ -48,6 +48,8 @@ static void parse_line(const char *line)
     } else if (sscanf(line, "best %d %d %d %d %d", &r, &z, &b.wins, &b.best_lead, &b.best_cost) == 5 &&
                r >= 0 && r < BATTLE_RIVALS && z >= 0 && z < BATTLE_SIZES) {
         state.best[r][z] = b;
+    } else if (sscanf(line, "pace %d", &r) == 1) {
+        state.setup.pace = r >= 0 && r < PACE_COUNT ? (Pace)r : PACE_NORMAL;
     } else if (strncmp(line, "visitor ", 8) == 0) {
         snprintf(state.visitor, sizeof state.visitor, "%.24s", line + 8);
     }
@@ -62,7 +64,7 @@ Battles *battles(void)
     }
     loaded = true;
     memset(&state, 0, sizeof state);
-    state.setup = (BattleSetup){.size = 32, .terrain = TERRAIN_PLAIN};
+    state.setup = (BattleSetup){.size = 32, .terrain = TERRAIN_PLAIN, .pace = PACE_NORMAL};
     state.ally = (Commander){BY_NOBODY, 0};
     state.seed = ARENA_DEFAULT_SEED;
     if (save_file_path(FILE_NAME, path, sizeof path) && file_read_record(path, text, sizeof text)) {
@@ -81,8 +83,8 @@ void battles_save(void)
         return;
     }
     const BattleSetup *s = &state.setup;
-    int n = snprintf(text, sizeof text, "next %d %d %d %d %d %u\nwith %d %d %d\n", s->size, (int)s->terrain, s->faults, (int)state.foe.by,
-                     state.foe.index, (unsigned)state.seed, (int)state.ally.by, state.ally.index, state.conquest);
+    int n = snprintf(text, sizeof text, "next %d %d %d %d %d %u\nwith %d %d %d\npace %d\n", s->size, (int)s->terrain, s->faults, (int)state.foe.by,
+                     state.foe.index, (unsigned)state.seed, (int)state.ally.by, state.ally.index, state.conquest, (int)s->pace);
     if (state.visitor[0] != 0) {
         n += snprintf(text + n, sizeof text - (size_t)n, "visitor %s\n", state.visitor);
     }

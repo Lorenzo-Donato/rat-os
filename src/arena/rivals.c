@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "arena/rival_parts.h"
+
 /* The rivals are projects like the player's: the same RatVM, the same
  * calls, the same steps, the same fog. They share a body (colonia.c and
  * obras.c) and differ in a plan. */
@@ -180,7 +182,13 @@ static const char starter[] =
     "    // célula livre ao lado. Ela rende bytes sozinha\n"
     "    // e sustenta mais ratos. Repita a chamada até\n"
     "    // work_left() chegar a 0.\n"
-    "}\n";
+    "}\n"
+    "\n"
+    "// TODO: quando a rodada vira, o mapa muda e chega\n"
+    "// um contrato. Se existir, esta função é chamada:\n"
+    "//   void on_round_started(int event)\n"
+    "// event é COLD, DROUGHT, JAMMING... Que plano serve\n"
+    "// em cada um? O manual, F9, fala de todos.\n";
 
 static const char works_h[] =
     "// Onde a colônia constrói, e quando a obra acaba.\n"
@@ -193,7 +201,7 @@ static const char works[] =
     "\n"
     "// O mural da colônia:\n"
     "// 0 a obra, 1 e 2 onde, 3 o passo do plano,\n"
-    "// 4 quando a obra começou.\n"
+    "// 4 quando a obra começou, 5 se ela é do plano.\n"
     "\n"
     "int free_site(int x, int y) {\n"
     "    if (look(x, y) != FLOOR) { return 0; }\n"
@@ -233,29 +241,40 @@ static const char works[] =
     "    if (kind != 0 && here == kind\n"
     "        && work_left(shared(1), shared(2)) == 0) {\n"
     "        share(0, 0);\n"
-    "        share(3, shared(3) + 1);\n"
+    "        share(3, shared(3) + shared(5));\n"
     "    } else if (kind != 0 && late) {\n"
     "        share(0, 0);\n"
     "    }\n"
     "}\n";
 
 static const char core[] =
+    "#include \"contratos.h\"\n"
     "#include \"lib.h\"\n"
     "#include \"obras.h\"\n"
     "#include \"plan.h\"\n"
+    "#include \"rodada.h\"\n"
+    "\n"
+    "// O mapa mudou: o contrato novo vem primeiro, se\n"
+    "// houver passos para pensar nele.\n"
+    "void on_round_started(int event) {\n"
+    "    if (event != BLACKOUT) { solve_contract(); }\n"
+    "}\n"
     "\n"
     "void on_colony_turn(void) {\n"
     "    follow_works();\n"
-    "    int next = build_plan(shared(3));\n"
+    "    think_spell();\n"
+    "    int planned = build_plan(shared(3));\n"
+    "    int next = adapt_build(planned);\n"
     "    if (shared(0) == 0 && next != 0 &&\n"
     "        stored() >= price(next) + 2) {\n"
+    "        share(5, next == planned);\n"
     "        choose_site(next);\n"
     "    }\n"
     "    int saving = next != 0 && shared(0) != 0\n"
     "              && building_at(shared(1), shared(2)) == 0;\n"
     "    int rat = recruit_plan();\n"
     "    int left = saving ? price(next) : 3;\n"
-    "    if (rat != 0 && population() < population_max()\n"
+    "    if (rat != 0 && can_grow()\n"
     "        && stored() >= price(rat) + left) {\n"
     "        recruit(rat);\n"
     "    }\n"
@@ -302,14 +321,17 @@ static const char core[] =
     "        return;\n"
     "    }\n"
     "    d = find_beside(CRUMBS);\n"
-    "    int x = nearest_x(CRUMBS);\n"
+    "    int x;\n"
+    "    int y;\n"
     "    if (d >= 0) {\n"
     "        gather(d);\n"
-    "    } else if (my_cargo() > 0 && (x < 0 ||\n"
-    "        distance(x, nearest_y(CRUMBS)) > 6)) {\n"
+    "        return;\n"
+    "    }\n"
+    "    int found = seek(CRUMBS, &x, &y);\n"
+    "    if (my_cargo() > 0 && (!found || distance(x, y) > 6)) {\n"
     "        deliver();\n"
-    "    } else if (x >= 0) {\n"
-    "        walk_to(x, nearest_y(CRUMBS));\n"
+    "    } else if (found) {\n"
+    "        walk_to(x, y);\n"
     "    } else {\n"
     "        explore();\n"
     "    }\n"
@@ -344,7 +366,8 @@ static const char core[] =
     "void on_turn_started(void) {\n"
     "    slip();\n"
     "    int foe = enemy_beside();\n"
-    "    if (foe >= 0 && my_kind() != SCOUT) {\n"
+    "    if (foe >= 0 && my_kind() != SCOUT\n"
+    "        && spell() != SHIELD) {\n"
     "        attack(foe);\n"
     "    } else if (my_kind() == SOLDIER) {\n"
     "        fight();\n"
@@ -361,6 +384,7 @@ static const char plan_h[] =
     "int recruit_plan(void);\n"
     "int research_plan(void);\n"
     "int army_plan(void);\n"
+    "int spell_plan(void);\n"
     "void slip(void);\n";
 
 static const char distraida[] =
@@ -384,6 +408,10 @@ static const char distraida[] =
     "\n"
     "int army_plan(void) {\n"
     "    return 99;\n"
+    "}\n"
+    "\n"
+    "int spell_plan(void) {\n"
+    "    return 0;\n"
     "}\n"
     "\n"
     "void slip(void) {\n"
@@ -426,6 +454,10 @@ static const char coletora[] =
     "    return 99;\n"
     "}\n"
     "\n"
+    "int spell_plan(void) {\n"
+    "    return FLOW;\n"
+    "}\n"
+    "\n"
     "void slip(void) {\n"
     "}\n";
 
@@ -456,6 +488,10 @@ static const char muralha[] =
     "    return 99;\n"
     "}\n"
     "\n"
+    "int spell_plan(void) {\n"
+    "    return SHIELD;\n"
+    "}\n"
+    "\n"
     "void slip(void) {\n"
     "}\n";
 
@@ -484,18 +520,22 @@ static const char enxame[] =
     "    return 4;\n"
     "}\n"
     "\n"
+    "int spell_plan(void) {\n"
+    "    return RUSH;\n"
+    "}\n"
+    "\n"
     "void slip(void) {\n"
     "}\n";
 
 static const Rival rivals[] = {
     {{"Distraída", "Scatterbrain"},
-     {"Colhe devagar e erra ponteiros.", "Gathers slowly and gets pointers wrong."}, distraida},
+     {"Colhe devagar e erra ponteiros.", "Gathers slowly and gets pointers wrong."}, distraida, rival_contracts_none},
     {{"Coletora", "Gatherer"},
-     {"Fazendas, muitos braços, pouca briga.", "Farms, many hands, little fighting."}, coletora},
+     {"Fazendas, muitos braços, pouca briga.", "Farms, many hands, little fighting."}, coletora, rival_contracts_counter},
     {{"Muralha", "Rampart"},
-     {"Torres em volta do ninho, e cresce por dentro.", "Towers around the nest, growing from within."}, muralha},
+     {"Torres em volta do ninho, e cresce por dentro.", "Towers around the nest, growing from within."}, muralha, rival_contracts_tunnels},
     {{"Enxame", "Swarm"},
-     {"Quartel cedo e ataque direto ao ninho.", "Early barracks and a straight attack on the nest."}, enxame},
+     {"Quartel cedo e ataque direto ao ninho.", "Early barracks and a straight attack on the nest."}, enxame, rival_contracts_triage},
 };
 
 int rival_count(void)
@@ -516,6 +556,10 @@ void rival_project(int i, Worktree *wt)
     wt_write(wt, "plan.c", rival_at(i)->plan);
     wt_write(wt, "obras.h", works_h);
     wt_write(wt, "obras.c", works);
+    wt_write(wt, "rodada.h", rival_round_h);
+    wt_write(wt, "rodada.c", rival_round_c);
+    wt_write(wt, "contratos.h", rival_contracts_h);
+    wt_write(wt, "contratos.c", rival_at(i)->contracts);
     wt_write(wt, "colonia.c", core);
 }
 
@@ -535,6 +579,7 @@ bool rival_notes(int i, Worktree *wt)
     if (wt_find(wt, path) >= 0) {
         return false;
     }
-    snprintf(text, sizeof text, "// plan.c\n%s\n// obras.c\n%s\n// colonia.c\n%s", rival_at(i)->plan, works, core);
+    snprintf(text, sizeof text, "// plan.c\n%s\n// obras.c\n%s\n// rodada.c\n%s\n// contratos.c\n%s\n// colonia.c\n%s",
+             rival_at(i)->plan, works, rival_round_c, rival_at(i)->contracts, core);
     return (wt_is_dir(wt, "rivais") || wt_mkdir(wt, "rivais") == WT_OK) && wt_write(wt, path, text) == WT_OK;
 }

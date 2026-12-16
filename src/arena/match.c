@@ -45,6 +45,9 @@ static bool colony_knows(const Arena *a, const ArenaEvent *ev)
         }
         break;
     case EV_OUTCOME:
+    case EV_ROUND:
+    case EV_CAST: /* a spell is seen by everyone: that is how it can be answered */
+    case EV_STUMBLED:
         return true;
     case EV_ENEMY_SEEN: /* the rival's scouts keep it to themselves */
     case EV_INVALID:
@@ -53,6 +56,7 @@ static bool colony_knows(const Arena *a, const ArenaEvent *ev)
     case EV_FAULT:
     case EV_HUNGRY:
     case EV_RESEARCHED:
+    case EV_CONTRACT:
         return false;
     default:
         break;
@@ -128,6 +132,48 @@ static void turn_ended(Match *m, BotProgram *bot, Side side, int pilot)
     }
 }
 
+/* --- the rival's operator ------------------------------------------------------ */
+
+/* 0 to 99, the same for the same match, turn and rat. */
+static int luck(const Match *m, int turn, int who)
+{
+    uint32_t h = (m->start.seed + (uint32_t)turn * 7919u + (uint32_t)(who + 2) * 104729u) * 2654435761u;
+    h ^= h >> 15;
+    h *= 2246822519u;
+    h ^= h >> 13;
+    return (int)(h % 100u);
+}
+
+/* Slips of whoever runs the rival: a rat sent the wrong way or left
+ * waiting, and now and then a rewrite for the new round that does not
+ * build. What happened goes into the turn's input, so it is replayed. */
+static void rival_slips(Match *m, TurnInput *in)
+{
+    const Arena *a = &m->arena;
+    const RivalSlips *s = &m->start.slips;
+    bool turned = a->round_every > 0 && a->turn > 0 && a->turn % a->round_every == 0;
+    if (turned && luck(m, a->turn, -1) < s->broken) {
+        in->stumbled = s->turns;
+        m->rival_back = a->turn + s->turns;
+    }
+    bool stopped = a->turn < m->rival_back;
+    if (stopped) {
+        memset(&in->orders[SIDE_RIVAL], 0, sizeof in->orders[SIDE_RIVAL]);
+    }
+    for (int i = 0; i < a->unit_count; i++) {
+        Intent *it = &in->intents[i];
+        if (a->units[i].side != SIDE_RIVAL || it->kind == ACT_NONE) {
+            continue;
+        }
+        int n = luck(m, a->turn, i);
+        if (stopped || n < s->wrong / 2) {
+            memset(it, 0, sizeof *it);
+        } else if (n < s->wrong) {
+            it->dir = (it->dir + 1 + n % 3) % DIR_COUNT;
+        }
+    }
+}
+
 unsigned match_play_turn(Match *m, const Programs *p)
 {
     if (m->arena.outcome != OUTCOME_RUNNING) {
@@ -141,6 +187,10 @@ unsigned match_play_turn(Match *m, const Programs *p)
     plan(m, p->colony, SIDE_COLONY, mine, &in);
     plan(m, p->ally, SIDE_COLONY, 1, &in);
     plan(m, p->rival, SIDE_RIVAL, EVERY_PILOT, &in);
+    rival_slips(m, &in);
+    for (int c = 0; c < COLONIES; c++) {
+        bot_note_thrift(a, (Side)c, m->reports, &m->minds[c], &in);
+    }
     arena_bug_intents(a, in.intents);
     record_input(m, &in);
     arena_resolve_turn(a, &in, &m->log);

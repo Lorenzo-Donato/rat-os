@@ -30,6 +30,7 @@ typedef struct {
     const ArenaScenario *scenario;  /* NULL in a battle */
     BattleSetup setup;
     uint32_t seed;
+    RivalSlips slips;               /* none: the rival never errs */
 } MatchStart;
 
 typedef struct {
@@ -51,6 +52,7 @@ typedef struct {
     MatchStart start;
     TurnInput inputs[MATCH_MAX_TURNS];  /* what decided each turn: the replay */
     int from_x[ARENA_MAX_UNITS], from_y[ARENA_MAX_UNITS]; /* before the last turn */
+    int rival_back;                     /* its program does not run before this turn */
     bool by_hand;                       /* the operator drove: it does not count as won */
     int steps;                          /* RatVM steps, all turns */
     PastEvent events[MATCH_EVENTS];     /* rings: the newest overwrite the oldest */

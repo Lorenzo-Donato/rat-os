@@ -22,9 +22,14 @@
  *   void on_turn_started(void)          required
  *   void on_turn_ended(void)            after the turn; actions are ignored
  *   void on_colony_turn(void)           battles: once per turn, for the
- *                                       whole colony, before its rats */
+ *                                       whole colony, before its rats
+ *   void on_round_started(int event)    battles: when the map changed,
+ *                                       before on_colony_turn */
 
 #define BOT_STEP_BUDGET 6000     /* RatVM steps per rat per turn, on a small map */
+
+#define BOT_THRIFTY 600          /* a colony averaging less than this saves charge */
+#define BLACKOUT_SHARE 6         /* in a blackout, one step in this many */
 
 /* What a side may spend now: more on big maps and with a fast clock,
  * less with leaks to pay for. */
@@ -42,6 +47,7 @@ typedef enum {
     CB_TURN_STARTED,
     CB_TURN_ENDED,
     CB_COLONY_TURN,
+    CB_ROUND_STARTED,
     CB_COUNT
 } Callback;
 
@@ -122,6 +128,9 @@ const char *bot_source_at(const BotProgram *p, int index, const char **path);
 
 /* "lib.c:101", where the action of a report was asked for. */
 void bot_acted_at(const BotProgram *p, const BotReport *r, char *out, size_t size);
+
+/* Marks the order of a side whose programs thought with few steps. */
+void bot_note_thrift(const Arena *a, Side side, const BotReport reports[ARENA_MAX_UNITS], const BotReport *mind, TurnInput *in);
 
 /* Calls on_turn_ended for every rat of the pilot still standing. */
 void bot_turn_ended(BotProgram *p, Arena *a, Side side, int pilot, BotReport reports[ARENA_MAX_UNITS]);

@@ -139,7 +139,7 @@ static void test_economy(void)
     Colony *c = &world.colony[SIDE_COLONY];
     loner(UNIT_ENGINEER);
     c->stored = 100;
-    input.orders[SIDE_COLONY] = (ColonyOrder){UNIT_SOLDIER, TECH_CHEEKS + 1, 4};
+    input.orders[SIDE_COLONY] = (ColonyOrder){.recruit = UNIT_SOLDIER, .research = TECH_CHEEKS + 1, .line = 4};
     turn();
     CHECK(told(EV_ORDER_REFUSED, REFUSE_NEEDS_BARRACKS) && told(EV_ORDER_REFUSED, REFUSE_NEEDS_LAB));
     for (int i = 0; i < 3; i++) {
@@ -386,7 +386,7 @@ static Outcome fight(int program, int sector)
 /* The first sectors can be won, but not with the project as it comes. */
 static void test_first_sectors(void)
 {
-    for (int sector = 0; sector < 2; sector++) {
+    for (int sector = 0; sector < 3; sector++) {
         CHECK(fight(-1, sector) == OUTCOME_LOST_RIVAL);
         CHECK(fight(1, sector) == OUTCOME_WON);
     }

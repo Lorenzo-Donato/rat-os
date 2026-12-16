@@ -119,8 +119,7 @@ static void draw_ruins(Arena *a)
     }
 }
 
-/* Cells reachable on foot from the player's nest. */
-static int flood(const Arena *a, bool reached[ARENA_MAX_H][ARENA_MAX_W])
+int arena_flood(const Arena *a, bool reached[ARENA_MAX_H][ARENA_MAX_W])
 {
     static int16_t queue[ARENA_MAX_W * ARENA_MAX_H];
     int head = 0;
@@ -182,7 +181,7 @@ static void dig_way(Arena *a)
 static void close_pockets(Arena *a)
 {
     static bool reached[ARENA_MAX_H][ARENA_MAX_W];
-    flood(a, reached);
+    arena_flood(a, reached);
     for (int y = 1; y < a->h - 1; y++) {
         for (int x = 1; x < a->w - 1; x++) {
             if (a->tile[y][x] == TILE_FLOOR && !reached[y][x]) {
@@ -241,7 +240,7 @@ static void place_caves(Arena *a, Scale s)
 static bool playable(const Arena *a, Scale s)
 {
     static bool reached[ARENA_MAX_H][ARENA_MAX_W];
-    if (flood(a, reached) < a->w * a->h * 2 / 5) {
+    if (arena_flood(a, reached) < a->w * a->h * 2 / 5) {
         return false;
     }
     int deposits = 0;
@@ -308,10 +307,12 @@ void arena_generate(Arena *a, const BattleSetup *setup, uint32_t seed)
         a->colony[c].playing = true;
         a->colony[c].nest_hp = NEST_HP;
         a->colony[c].stored = 12 + setup->start[c].bytes;
+        a->forecast[c] = setup->start[c].forecast;
         for (int t = 0; t < TECH_COUNT; t++) {
             a->colony[c].tech[t] = (setup->start[c].techs >> t & 1u) != 0;
         }
     }
     place_rats(a);
+    rounds_begin(a, setup->pace);
     arena_update_vision(a);
 }

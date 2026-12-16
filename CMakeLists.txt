@@ -89,9 +89,13 @@ add_library(ratos_core STATIC
   src/arena/bugs.c
   src/arena/colony.c
   src/arena/faults.c
+  src/arena/rounds.c
+  src/arena/spells.c
+  src/arena/contracts.c
   src/arena/mapgen.c
   src/arena/route.c
   src/arena/rivals.c
+  src/arena/rival_parts.c
   src/arena/bot.c
   src/arena/bot_api.c
   src/arena/bot_tests.c
