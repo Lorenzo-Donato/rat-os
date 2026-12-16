@@ -93,6 +93,10 @@ O roadmap completo está em [docs/ROADMAP.md](docs/ROADMAP.md).
 
 Na mesa, digite `batalha` (ou tecle B na Arena). Duas colônias, o mesmo mapa espelhado, os mesmos recursos, e cada uma com o seu programa em C: ela constrói, recruta, pesquisa, colhe e luta pelo que o código decide.
 
+- **Rodadas:** de tempos em tempos o mapa muda para os dois lados (desabamento, seca, apagão, frio...). O jogo para, o editor marca em vermelho o que deixou de servir, e F6 leva à linha. O plano da rodada anterior raramente é o melhor da próxima.
+- **Feitiços:** ratos parados em certo desenho deixam a colônia lançar um efeito, com um preço e um lado ruim que a rival pode aproveitar.
+- **Contratos:** uma pergunta por rodada, que paga o dobro para quem usa a estrutura de dados que combina.
+- **Dificuldade:** iniciante, intermediário, avançado e purista, ao criar o jogo ou em Configurações. Muda o quanto a rival erra e o quanto R-07 ajuda na RatStudio.
 - Mapas de 12, 32 ou 64 células, gerados por seed; quatro rivais, o seu próprio campeão ou o código de outra pessoa.
 - **Conquista:** oito setores em fila, e a colônia leva adiante o que pesquisou. **Aliado:** dois programas na mesma colônia. **Liga (L):** o seu programa contra todos.
 - `H` volta no tempo, `Z` muda o zoom, `F10` abre o mapa inteiro, `V` troca a visão.
@@ -165,6 +169,7 @@ src/
 ├── core/brain.*        RatBrain: domínio, erros recorrentes e sugestões
 ├── core/battles.*, conquest.*, league.*  o que está montado para a próxima batalha, a conquista e a liga
 ├── core/history.*      versões de um projeto
+├── core/difficulty.*   o que cada dificuldade muda
 ├── core/farm.*         a fazenda: uma parcela por missão
 ├── shell/              comandos de arquivos da mesa
 ├── vm/                 RatVM: subconjunto de C, vários arquivos, API do hospedeiro, mensagens PT e EN
