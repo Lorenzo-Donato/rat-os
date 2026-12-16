@@ -54,6 +54,7 @@ add_library(ratos_core STATIC
   src/term/grid.c
   src/term/font.c
   src/term/palette.c
+  src/core/prefs.c
 )
 target_include_directories(ratos_core PUBLIC src)
 ratos_warnings(ratos_core)

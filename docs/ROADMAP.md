@@ -1,44 +1,47 @@
 # RatOS: roadmap
 
-O documento vivo, com diagrama e discussão, fica no projeto. Este arquivo é o resumo que acompanha o código.
+Resumo que acompanha o código. A versão completa, com o diagrama, fica no projeto.
 
-## Decisão de arquitetura
+## Visão
 
-O código C do jogador roda na **RatVM**, um interpretador próprio de um subconjunto crescente de C17. Ela deixa toda a memória visível, executa passo a passo e detecta acesso fora dos limites, use-after-free e vazamentos com precisão. Um compilador real (gcc/clang em sandbox) entra na F6 e, desde a F2, na CI: cada missão roda na RatVM e no gcc com `-fsanitize=address,undefined`, e as saídas precisam bater.
+RatOS é um jogo educacional de programação, automação e ciência da computação, no universo de *The Rats in the (seg)Fault*. Ratos digitais sobrevivem dentro de uma máquina decadente. O jogador aprende C, escreve código na RatStudio, executa na RatVM e constrói farms que funcionam de verdade.
 
-Modelo de máquina da RatVM: `char` 8 bits, `int` 32 bits, ponteiros 32 bits, little-endian.
+Ciclo do jogo: **Aprender → Praticar → Construir → Implantar → Manter → Otimizar.**
+
+Objetivo final: levar o jogador do primeiro programa até um sistema operacional próprio, com kernel educacional que pode rodar numa toolchain real e no QEMU.
+
+## Decisões de arquitetura
+
+- **C17 + raylib 6.2**, CMake, grade de caracteres. A simulação fica separada da renderização.
+- **RatVM**: interpretador próprio de um subconjunto crescente de C17, com memória visível, limites de recursos e diagnósticos no estilo gcc. Documenta o modelo de máquina (char 8 bits, int 32 bits, ponteiros 32 bits, little-endian).
+- **Testes diferenciais**: as missões rodam na RatVM e no gcc com `-fsanitize=address,undefined`, e as saídas precisam bater.
+- **Validação semântica**: aceita estratégias equivalentes, usa casos alternativos, testes procedurais e adversariais, invariantes estruturais e verificações de memória. Exige uma técnica específica só quando ela é objetivo pedagógico explícito.
+- **RatBrain**: registra domínio conceitual, pré-requisitos e erros recorrentes, e adapta a revisão.
+- **Farm Engine**: instalações persistentes e interdependentes, automatizadas por código. A qualidade do código afeta a produção.
+- **Economia computacional**: bytes, memória, ciclos, energia e processos.
+- **Acessibilidade**: PT-BR e EN, teclado ABNT2, navegação por teclado, efeitos CRT configuráveis.
 
 ## Fases
 
 | Fase | Entrega | Pronto quando |
 | --- | --- | --- |
-| **F0 Fundação** | CMake + raylib, grade de caracteres, fonte bitmap, paleta, CRT opcional, boot, CI Linux/Windows | compila nas duas plataformas, 60 fps, CRT liga e desliga com F2 |
-| F1 Shell do RatOS | terminal com comandos, janelas, editor de código, diálogos com ratos, save, configurações persistentes | dá para abrir, editar e salvar um `.c` no jogo e conversar com um rato |
-| F2 RatVM v0 | lexer, parser e interpretador do C do Ato 1, erros no estilo gcc em PT/EN, execução passo a passo | a primeira missão roda na RatVM e os testes diferenciais batem com o gcc |
-| F3 Fatia jogável (Atos 1–3) | 8 a 10 missões, validação, feedback explicativo, Torre da pilha, áudio | alguém sem experiência termina o Ato 1 sozinho num playtest |
-| F4 Memória (Atos 4–6) | arrays, ponteiros, heap, Memory Playground | cada erro de memória vira instabilidade visual com a explicação correta |
-| F5 Estruturas (Atos 7–8) | struct, listas, árvores, hash, arquivos, Fault Hunter | a RatVM desenha qualquer estrutura ligada do jogador |
-| F6 Kernel (Ato 9) | bits, union, ponteiros de função, mini-escalonador, Kernel Dreams | o jogador escreve um escalonador que mantém a colônia viva |
-| F7 Lançamento 1.0 | Creative Mode, acessibilidade completa, revisão PT/EN, instaladores | versão 1.0 publicada |
+| F0 Fundação (concluída, PR 1) | grade, fonte, paleta, CRT opcional, boot, CI | compila em Linux e Windows; CRT liga e desliga |
+| **F1 Fatia vertical** | configurações salvas, RatStudio mínima (editor, arquivos, compilar, executar), RatVM v0, uma missão do Ato 1 com farm persistente | o jogador escreve, roda, vê a memória e implanta uma farm que sobrevive a reinício |
+| F2 RatVM e validação | validação semântica, diagnósticos no estilo gcc, testes diferenciais na CI | a missão aceita duas soluções diferentes e recusa uma errada com contraexemplo |
+| F3 Primeira campanha (Atos 1–3) | fundamentos, automação, funções e modularização; RatBrain | alguém sem experiência termina o Ato 3 num playtest |
+| F4 Memória (Atos 4–6) | arrays, ponteiros, heap; Memory & Algorithm Vision | cada erro de memória aparece como evento visual e explicado |
+| F5 Estruturas e algoritmos (Atos 7–8) | listas, pilhas, filas, heaps, árvores, hash, grafos; busca, ordenação, recursão, complexidade | a RatVM desenha qualquer estrutura que o jogador montar |
+| F6 Sistemas (Atos 9–10) | arquitetura, administração, bootloader, kernel, QEMU | o jogador inicializa um kernel educacional no QEMU |
+| F7 Sandbox e 1.0 | criação livre de farms, bibliotecas e serviços; acessibilidade completa; revisão PT/EN | versão 1.0 publicada |
 
-## F0: checklist
+## Elenco
 
-- [x] CMake + raylib 6.2 via FetchContent, C17, avisos como erro na CI
-- [x] Grade de 100 × 30 células, UTF-8, caixas, janelas, arte em meio-bloco
-- [x] Fonte bitmap Terminus 8 × 16 embutida como C (Latim, caixas, blocos)
-- [x] Paleta oficial + alto contraste
-- [x] CRT opcional: persistência, brilho, scanlines, curvatura, vinheta, tremor
-- [x] Boot animado com falha do setor 7 e logo
-- [x] Mesa do operador: shell provisório, memória do setor 7, R-07 no corredor
-- [x] Sons sintetizados
-- [x] PT/EN, movimento reduzido, alto contraste, tela cheia
-- [x] Testes unitários sem janela + smoke test com capturas na CI
-- [ ] Confirmar 60 fps no Windows e no Linux de verdade (fora da CI)
+O universo é o mesmo de *The Rats in the (seg)Fault*. R-07 e Keith podem aparecer. Os personagens anteriores (Bolt, Kira, Echo, Dra. Mira, Dr. Voss) podem ser reaproveitados ou adaptados para a realidade de dentro do computador.
 
-## Próximo: F1
+## F1: checklist
 
-1. Configurações salvas em arquivo (idioma, CRT, contraste, movimento, escala).
-2. Gerenciador de janelas em texto (foco, sobreposição, redimensionar pelo teclado).
-3. Editor de código: buffer de linhas, cursor, seleção, desfazer, recuo automático, destaque de sintaxe C.
-4. Sistema de diálogo com retratos ASCII, ritmo de digitação por personagem e escolhas.
-5. Shell com sistema de arquivos virtual (`ls`, `cd`, `cat`, `edit`) onde ficam os `.c` do jogador.
+- [x] Configurações salvas em arquivo (idioma, CRT, contraste, movimento, som)
+- [ ] RatStudio mínima: buffer de linhas, cursor, desfazer, salvar `.c`
+- [ ] RatVM v0: lexer, parser e interpretador do subconjunto do Ato 1
+- [ ] Missão do Ato 1 ponta a ponta com farm persistente
+- [ ] Playtest com alguém de fora

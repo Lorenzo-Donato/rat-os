@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 
+#include "core/prefs.h"
 #include "fx/beep.h"
 #include "term/grid.h"
 
@@ -18,17 +19,11 @@ typedef enum {
 } SceneId;
 
 typedef struct {
-    bool crt;            /* CRT post-processing (decoration only) */
-    bool reduce_motion;  /* no blinking, trembling or flicker */
-    bool high_contrast;  /* high-contrast palette */
-    bool audio;          /* synthesized beeps */
-} Settings;
-
-typedef struct {
     int frames;              /* stop after this many frames (0 = run until closed) */
     const char *screenshot;  /* save the last frame to this PNG */
     SceneId start_scene;
     double boot_time;        /* start the boot sequence at this many seconds */
+    bool no_save;            /* do not read or write saved preferences */
 } SmokeOptions;
 
 typedef struct {

@@ -9,12 +9,14 @@
 
 #include <math.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "raylib.h"
 #include "rlgl.h"
 
 #include "app/app.h"
 #include "core/i18n.h"
+#include "core/prefs.h"
 #include "fx/crt.h"
 #include "scenes/scenes.h"
 #include "term/font.h"
@@ -89,7 +91,23 @@ int main(int argc, char **argv)
 {
     App app = {0};
     app.settings = settings_default();
-    SmokeOptions smoke = {0, NULL, SCENE_BOOT, 0.0};
+    SmokeOptions smoke = {0, NULL, SCENE_BOOT, 0.0, false};
+
+    /* Saved preferences first, so command-line flags can still override them. */
+    char prefs_path[512];
+    bool have_prefs = false;
+    Preferences prefs = {app.settings, LANG_PT};
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--no-save") == 0) {
+            smoke.no_save = true;
+        }
+    }
+    if (!smoke.no_save && prefs_default_path(prefs_path, sizeof prefs_path)) {
+        have_prefs = true;
+        prefs_load(prefs_path, &prefs);
+        app.settings = prefs.settings;
+        i18n_set_lang(prefs.lang);
+    }
     if (!settings_parse_args(argc, argv, &app.settings, &smoke)) {
         return 2;
     }
@@ -190,6 +208,11 @@ int main(int argc, char **argv)
         }
     }
 
+    if (have_prefs) {
+        prefs.settings = app.settings;
+        prefs.lang = i18n_lang();
+        prefs_save(prefs_path, &prefs);
+    }
     beeper_free(&app.beeper);
     crt_free(&crt);
     UnloadRenderTexture(screen);
