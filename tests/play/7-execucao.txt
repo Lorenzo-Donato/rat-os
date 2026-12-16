@@ -1,0 +1,16 @@
+# What ran: the turns of a loop and the values behind the action.
+key F2
+key Ctrl+A
+type void on_turn_started(void) { int d = EAST; int n = 0; while (n < 7) { n++; } move(d); }
+key F5
+wait 10
+key F7
+wait 5
+absent ×
+key Home
+wait 2
+expect ×7
+key F3
+wait 2
+expect Nessa hora: n=7  d=
+expect F fim

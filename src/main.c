@@ -17,6 +17,7 @@
 #include "app/app.h"
 #include "app/keys.h"
 #include "app/script.h"
+#include "app/window.h"
 #include "core/i18n.h"
 #include "core/prefs.h"
 #include "core/saves.h"
@@ -27,9 +28,6 @@
 #include "scenes/tutorial_view.h"
 #include "term/font.h"
 #include "term/render.h"
-
-#define LOGICAL_W (SCREEN_COLS * FONT_CELL_W)
-#define LOGICAL_H (SCREEN_ROWS * FONT_CELL_H)
 
 /* A stall (window drag, breakpoint) should not skip the story. */
 #define MAX_FRAME_SECONDS 0.1
@@ -88,19 +86,6 @@ static Rectangle fit(bool integer_scale)
     float h = (float)LOGICAL_H * scale;
     Rectangle r = {floorf((sw - w) * 0.5f), floorf((sh - h) * 0.5f), w, h};
     return r;
-}
-
-static void choose_window_size(void)
-{
-    int monitor = GetCurrentMonitor();
-    int mw = GetMonitorWidth(monitor);
-    int mh = GetMonitorHeight(monitor);
-    int scale = 2;
-    while (scale > 1 && (LOGICAL_W * scale > mw - 40 || LOGICAL_H * scale > mh - 120)) {
-        scale--;
-    }
-    SetWindowSize(LOGICAL_W * scale, LOGICAL_H * scale);
-    SetWindowPosition((mw - LOGICAL_W * scale) / 2, (mh - LOGICAL_H * scale) / 2);
 }
 
 /* F1-F4 switch language, CRT, motion and contrast. The Arena uses them
@@ -224,7 +209,7 @@ typedef struct {
     Crt crt;
 } Display;
 
-static bool open_window(const StartOptions *start)
+static bool open_window(const StartOptions *start, int scale)
 {
     bool hidden = start->dump_grid != NULL || start->script != NULL;
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT | (hidden ? FLAG_WINDOW_HIDDEN : 0));
@@ -235,7 +220,7 @@ static bool open_window(const StartOptions *start)
         return false;
     }
     if (start->frames == 0) {
-        choose_window_size();
+        window_set_scale(scale);
     }
     SetWindowMinSize(LOGICAL_W, LOGICAL_H);
     SetExitKey(KEY_NULL);
@@ -279,7 +264,7 @@ static void display_draw(Display *d, const App *app, const char *screenshot)
     EndTextureMode();
 
     bool use_crt = app->settings.crt && d->crt.ready;
-    CrtParams params = crt_params_default(app->settings.reduce_motion);
+    CrtParams params = crt_params(app->settings.crt_level, app->settings.reduce_motion);
     params.time = (float)app->time;
     if (use_crt) {
         crt_update(&d->crt, d->screen.texture, &params);
@@ -362,7 +347,7 @@ int main(int argc, char **argv)
     if (!configure(&app, &saved, argc, argv)) {
         return 2;
     }
-    if (!open_window(&app.start)) {
+    if (!open_window(&app.start, app.settings.window_scale)) {
         return 1;
     }
     if (!grid_init(&app.grid, SCREEN_COLS, SCREEN_ROWS)) {

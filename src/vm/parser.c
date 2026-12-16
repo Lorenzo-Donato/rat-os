@@ -290,6 +290,16 @@ static int parse_assign(void)
 
 static int parse_statement(void);
 
+static int loops_open;   /* around the statement being parsed */
+
+static int parse_loop_body(void)
+{
+    loops_open++;
+    int body = parse_statement();
+    loops_open--;
+    return body;
+}
+
 static int parse_block(void)
 {
     int block = node_new(S_BLOCK, vm_tok.line, vm_tok.col);
@@ -377,6 +387,33 @@ static int parse_printf(void)
     return n;
 }
 
+/* 'puts("ok");' is a printf of the text and a line break. */
+static int parse_puts(void)
+{
+    int n = node_new(S_PRINTF, vm_tok.line, vm_tok.col);
+    vm_next_token();
+    tok_expect("(");
+    if (vm_tok.kind != TK_STR) {
+        vm_fail_at(vm_tok.line, vm_tok.col, "puts espera um texto entre aspas");
+    }
+    char *fmt = at(n)->fmt;
+    size_t used = 0;
+    for (const char *p = vm_tok.str; *p != 0; p++) {
+        if (used + 4 > sizeof at(n)->fmt) {
+            vm_fail_at(vm_tok.line, vm_tok.col, "string longa demais (limite de %d bytes)", (int)used);
+        }
+        if (*p == '%') {
+            fmt[used++] = '%'; /* puts prints it as it is */
+        }
+        fmt[used++] = *p;
+    }
+    fmt[used] = '\n';
+    vm_next_token();
+    tok_expect(")");
+    tok_expect(";");
+    return n;
+}
+
 static int parse_if(void)
 {
     int n = node_new(S_IF, vm_tok.line, vm_tok.col);
@@ -399,8 +436,42 @@ static int parse_while(void)
     tok_expect("(");
     at(n)->a = parse_condition();
     tok_expect(")");
-    at(n)->b = parse_statement();
+    at(n)->b = parse_loop_body();
     return n;
+}
+
+static int parse_do(void)
+{
+    int n = node_new(S_DO, vm_tok.line, vm_tok.col);
+    vm_next_token();
+    at(n)->b = parse_loop_body();
+    if (!tok_word("while")) {
+        vm_fail_at(vm_tok.line, vm_tok.col, "esperado '%s' antes de '%s'", "while", tok_desc());
+    }
+    vm_next_token();
+    tok_expect("(");
+    at(n)->a = parse_condition();
+    tok_expect(")");
+    tok_expect(";");
+    return n;
+}
+
+/* 'break;' and 'continue;' */
+static int parse_jump(void)
+{
+    int n = node_new(tok_word("break") ? S_BREAK : S_CONTINUE, vm_tok.line, vm_tok.col);
+    if (loops_open == 0) {
+        vm_fail_at(vm_tok.line, vm_tok.col, "'%s' só existe dentro de um laço", vm_tok.text);
+    }
+    vm_next_token();
+    tok_expect(";");
+    return n;
+}
+
+/* Words of C that the RatVM has no meaning for, with a way around them. */
+static int parse_missing_word(void)
+{
+    vm_fail_at(vm_tok.line, vm_tok.col, "a RatVM ainda não conhece '%s': use if/else ou um laço", vm_tok.text);
 }
 
 static int parse_for(void)
@@ -423,7 +494,7 @@ static int parse_for(void)
         at(n)->c = parse_assign();
     }
     tok_expect(")");
-    at(n)->d = parse_statement();
+    at(n)->d = parse_loop_body();
     sym_scope_exit();
     return n;
 }
@@ -481,6 +552,8 @@ static int parse_statement(void)
     static const struct { const char *word; int (*parse)(void); } by_word[] = {
         {"printf", parse_printf}, {"if", parse_if}, {"while", parse_while},
         {"for", parse_for}, {"return", parse_return},
+        {"do", parse_do}, {"break", parse_jump}, {"continue", parse_jump}, {"puts", parse_puts},
+        {"switch", parse_missing_word}, {"goto", parse_missing_word},
     };
     for (size_t i = 0; i < sizeof by_word / sizeof by_word[0]; i++) {
         if (tok_word(by_word[i].word)) {
@@ -638,6 +711,7 @@ static void parse_body(int f, const Signature *sig)
     fn->line = sig->line;
     fn->col = sig->col;
     sym_function_begin(f);
+    loops_open = 0;
     sym_scope_enter();
     for (int i = 0; i < sig->param_count; i++) {
         VarEntry *v = sym_declare(sig->params[i].name, sig->params[i].type, 0, sig->param_lines[i], sig->param_cols[i]);
@@ -668,6 +742,68 @@ void vm_parse_unit(int file)
     vm_next_token();
     while (vm_tok.kind != TK_EOF) {
         parse_function();
+    }
+}
+
+static bool is_reading(const Node *n)
+{
+    return n->kind == N_VAR || n->kind == N_LOAD;
+}
+
+/* True if the expression, or a part of it, reads a variable. */
+static bool reads_variable(int e)
+{
+    if (e < 0) {
+        return false;
+    }
+    const Node *n = at(e);
+    if (is_reading(n)) {
+        return true;
+    }
+    if (n->kind == N_CALL || n->kind == N_HOST) {
+        for (int arg = n->b; arg >= 0; arg = at(arg)->next) {
+            if (reads_variable(arg)) {
+                return true;
+            }
+        }
+        return false;
+    }
+    return reads_variable(n->a) || reads_variable(n->b) || reads_variable(n->c);
+}
+
+static uint32_t add_shape(uint32_t h, const Node *n)
+{
+    const int parts[] = {(int)n->kind, (int)n->type, (int)n->op, n->value, n->slot, n->cells, n->argc};
+    for (size_t i = 0; i < sizeof parts / sizeof parts[0]; i++) {
+        h = (h ^ (uint32_t)parts[i]) * 16777619u;
+    }
+    for (const char *p = n->fmt; *p != 0; p++) {
+        h = (h ^ (unsigned char)*p) * 16777619u;
+    }
+    return h;
+}
+
+void vm_facts(int file, VmFacts *out)
+{
+    memset(out, 0, sizeof *out);
+    if (file < 0 || file >= vm_src.count) {
+        return;
+    }
+    out->includes = vm_src.included[file];
+    out->shape = 2166136261u;
+    for (int i = 0; i < vm_prog.node_count; i++) {
+        const Node *n = at(i);
+        if (n->file != file) {
+            continue;
+        }
+        out->shape = add_shape(out->shape, n);
+        out->variables += n->kind == S_DECL;
+        out->loops += n->kind == S_FOR || n->kind == S_WHILE || n->kind == S_DO;
+        out->branches += n->kind == S_IF || n->kind == N_COND;
+        out->allocations += n->kind == N_ALLOC;
+        for (int arg = n->kind == S_PRINTF ? n->b : -1; arg >= 0; arg = at(arg)->next) {
+            out->prints_variable = out->prints_variable || reads_variable(arg);
+        }
     }
 }
 

@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "core/files.h"
 #include "core/mission.h"
 
 #define AWAY_CAP_SECONDS (7LL * 24 * 60 * 60)
@@ -69,19 +70,14 @@ int farm_collect(Farm *farm, long long now)
 
 bool farm_save(const char *path, const Farm *farm)
 {
-    FILE *f = fopen(path, "w");
-    if (f == NULL) {
-        return false;
+    char text[4096];
+    int used = snprintf(text, sizeof text, "# RatOS farm\nunits=%d\nruns=%d\nlast_seen=%lld\nday=%lld\n", farm->units,
+                        farm->runs, farm->last_seen, farm->day);
+    for (int i = 0; i < mission_count() && used < (int)sizeof text; i++) {
+        used += snprintf(text + used, sizeof text - (size_t)used, "plot.%s=%d %d\n", mission_at(i)->id, farm->level[i],
+                         farm->today[i]);
     }
-    fprintf(f, "# RatOS farm\n");
-    fprintf(f, "units=%d\n", farm->units);
-    fprintf(f, "runs=%d\n", farm->runs);
-    fprintf(f, "last_seen=%lld\n", farm->last_seen);
-    fprintf(f, "day=%lld\n", farm->day);
-    for (int i = 0; i < mission_count(); i++) {
-        fprintf(f, "plot.%s=%d %d\n", mission_at(i)->id, farm->level[i], farm->today[i]);
-    }
-    return fclose(f) == 0;
+    return used < (int)sizeof text && file_write_record(path, text);
 }
 
 static long long read_number(const char *value, long long fallback, long long min, long long max)
@@ -126,18 +122,16 @@ static void load_entry(const char *key, const char *value, Farm *farm)
 
 bool farm_load(const char *path, Farm *farm)
 {
-    FILE *f = fopen(path, "r");
-    if (f == NULL) {
+    char text[4608];
+    if (!file_read_record(path, text, sizeof text)) {
         return false;
     }
-    char line[128];
-    while (fgets(line, sizeof line, f) != NULL) {
+    for (char *line = strtok(text, "\r\n"); line != NULL; line = strtok(NULL, "\r\n")) {
         char *eq = strchr(line, '=');
         if (eq != NULL && line[0] != '#') {
             *eq = 0;
             load_entry(line, eq + 1, farm);
         }
     }
-    fclose(f);
     return true;
 }

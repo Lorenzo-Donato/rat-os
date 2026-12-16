@@ -98,6 +98,7 @@ static void push_include(const char *name, int line, int col)
     if (lex_depth == VM_INCLUDE_DEPTH) {
         vm_fail_in(lex_file, line, col, "#include aninhado demais (um arquivo inclui a si mesmo?)");
     }
+    vm_src.included[lex_file] |= 1u << found;
     LexFrame *f = &lex_stack[lex_depth++];
     f->src = src;
     f->pos = lex_pos;
@@ -281,7 +282,7 @@ void vm_next_token(void)
             return;
         }
     }
-    if (strchr("(){}[];,=+-*/%<>!&", c) != NULL) {
+    if (strchr("(){}[];,=+-*/%<>!&?:", c) != NULL) {
         take_char();
         vm_tok.text[0] = (char)c;
         vm_tok.text[1] = 0;

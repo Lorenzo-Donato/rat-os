@@ -1,4 +1,5 @@
 /* Headless unit tests for the parts of RatOS that need no window. */
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -126,8 +127,32 @@ static void test_strings_in_font(void)
     i18n_set_lang(LANG_PT);
 }
 
+static double luminance(Rgb c)
+{
+    const double part[3] = {c.r / 255.0, c.g / 255.0, c.b / 255.0};
+    const double weight[3] = {0.2126, 0.7152, 0.0722};
+    double sum = 0.0;
+    for (int i = 0; i < 3; i++) {
+        sum += weight[i] * (part[i] <= 0.04045 ? part[i] / 12.92 : pow((part[i] + 0.055) / 1.055, 2.4));
+    }
+    return sum;
+}
+
+/* Every color used for text reads well on the background (WCAG AA). */
+static void test_contrast(void)
+{
+    for (int high = 0; high < 2; high++) {
+        double bg = luminance(palette_rgb(PAL_BG, high != 0));
+        for (int c = PAL_DIM; c < PAL_COUNT; c++) {
+            double ratio = (luminance(palette_rgb((PaletteIndex)c, high != 0)) + 0.05) / (bg + 0.05);
+            CHECK(ratio >= (high ? 7.0 : 4.5));
+        }
+    }
+}
+
 static void test_palette(void)
 {
+    test_contrast();
     Rgb bg = palette_rgb(PAL_BG, false);
     CHECK(bg.r == 0x08 && bg.g == 0x0C && bg.b == 0x09);
     Rgb amber = palette_rgb(PAL_AMBER, false);
@@ -139,27 +164,29 @@ static void test_palette(void)
 static void test_prefs(void)
 {
     const char *path = "ratos_test_prefs.ini";
-    Preferences saved = {{false, true, true, false, true}, LANG_EN};
+    Preferences saved = {{false, true, true, false, true, 3, 1}, LANG_EN};
     CHECK(prefs_save(path, &saved));
 
-    Preferences loaded = {{true, false, false, true, false}, LANG_PT};
+    Preferences loaded = {{true, false, false, true, false, 2, 0}, LANG_PT};
     CHECK(prefs_load(path, &loaded));
     CHECK(loaded.settings.crt == false);
     CHECK(loaded.settings.reduce_motion == true);
     CHECK(loaded.settings.high_contrast == true);
     CHECK(loaded.settings.audio == false && loaded.settings.ctrl_keys);
+    CHECK(loaded.settings.crt_level == 3 && loaded.settings.window_scale == 1);
     CHECK(loaded.lang == LANG_EN);
 
     /* damaged lines are skipped; unknown keys are ignored */
     FILE *f = fopen(path, "w");
     CHECK(f != NULL);
     if (f != NULL) {
-        fprintf(f, "crt=maybe\naudio=0\nfuture_key=1\nlang=klingon\n# comment\n");
+        fprintf(f, "crt=maybe\naudio=0\nfuture_key=1\nlang=klingon\ncrt_level=9\nwindow_scale=2x\n# comment\n");
         fclose(f);
     }
-    Preferences bad = {{true, false, false, true, false}, LANG_PT};
+    Preferences bad = {{true, false, false, true, false, 2, 0}, LANG_PT};
     CHECK(prefs_load(path, &bad));
     CHECK(bad.settings.crt == true);      /* bad value keeps default */
+    CHECK(bad.settings.crt_level == 2 && bad.settings.window_scale == 0);
     CHECK(bad.settings.audio == false);   /* good value applied */
     CHECK(bad.lang == LANG_PT);           /* unknown language keeps default */
 
@@ -368,7 +395,7 @@ static void test_first_mission(void)
         "  return 0;\n"
         "}\n";
     mission_check(&mission_acordar, cheat, &rep);
-    CHECK(rep.status == MISSION_HARDCODED);
+    CHECK(rep.status == MISSION_MISSING_CONCEPT);
 
     /* a compile-style error is reported with its position */
     mission_check(&mission_acordar, "int main(void) {\n  int ratos = 4\n  return 0;\n}", &rep);
@@ -393,6 +420,10 @@ int main(void)
     test_campaign();
     test_farm();
     test_brain();
+    test_freedom();
+    test_messages();
+    test_diff();
+    test_brain_repetition();
     test_vm_project();
     test_vm_memory();
     test_worktree();

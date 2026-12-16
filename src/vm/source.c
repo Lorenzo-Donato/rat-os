@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "vm/messages.h"
+
 VmSource vm_src;
 
 int vm_find_file(const char *name)
@@ -17,7 +19,7 @@ int vm_find_file(const char *name)
 
 RATOS_NORETURN void vm_vfail_in(int file, int line, int col, const char *fmt, va_list ap)
 {
-    vsnprintf(vm_src.diag.msg, sizeof vm_src.diag.msg, fmt, ap);
+    vsnprintf(vm_src.diag.msg, sizeof vm_src.diag.msg, vm_text(fmt), ap);
     snprintf(vm_src.diag.file, sizeof vm_src.diag.file, "%s",
              file >= 0 && file < vm_src.count ? vm_src.names[file] : "");
     vm_src.diag.kind = vm_src.phase;

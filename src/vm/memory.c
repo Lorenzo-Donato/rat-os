@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "vm/messages.h"
+
 #define STACK_OBJECTS 1024
 #define NO_OWNER (-1)
 
@@ -396,7 +398,7 @@ int mem_leaks(VmDiag *first)
             first->col = 1;
             first->kind = VM_ERR_MEMORY;
             first->fault = FAULT_LEAK;
-            snprintf(first->msg, sizeof first->msg, "vazamento: o bloco de %d bytes alocado aqui nunca foi liberado", o->bytes);
+            snprintf(first->msg, sizeof first->msg, vm_text("vazamento: o bloco de %d bytes alocado aqui nunca foi liberado"), o->bytes);
         }
     }
     return count;

@@ -61,6 +61,7 @@ add_library(ratos_core STATIC
   src/core/highlight.c
   src/core/complete.c
   src/vm/vm.c
+  src/vm/messages.c
   src/vm/source.c
   src/vm/lexer.c
   src/vm/symbols.c
@@ -68,6 +69,7 @@ add_library(ratos_core STATIC
   src/vm/parser.c
   src/vm/memory.c
   src/vm/machine.c
+  src/core/diff.c
   src/core/mission.c
   src/core/campaign.c
   src/core/brain.c
@@ -85,6 +87,7 @@ add_library(ratos_core STATIC
   src/core/trail.c
   src/core/progress.c
   src/arena/fields.c
+  src/shell/line.c
   src/shell/shell.c
 )
 target_include_directories(ratos_core PUBLIC src)
@@ -97,12 +100,14 @@ endif()
 add_executable(ratos
   src/main.c
   src/app/settings.c
+  src/app/window.c
   src/app/script.c
   src/term/render.c
   src/fx/crt.c
   src/fx/beep.c
   src/scenes/boot.c
   src/scenes/desk.c
+  src/scenes/terminal.c
   src/scenes/art.c
   src/scenes/studio/scene.c
   src/scenes/studio/panel.c
@@ -140,9 +145,13 @@ endif()
 # --- tests ------------------------------------------------------------------
 if(RATOS_BUILD_TESTS)
   enable_testing()
-  add_executable(ratos_tests tests/test_main.c tests/test_vm_project.c tests/test_worktree.c tests/test_arena.c
+  add_executable(ratos_tests tests/test_main.c tests/test_messages.c tests/test_vm_project.c tests/test_worktree.c tests/test_arena.c
     tests/test_match.c tests/test_vm_memory.c tests/test_shell.c tests/test_campaign.c tests/test_editor.c tests/test_player.c tests/test_trail.c)
   target_link_libraries(ratos_tests PRIVATE ratos_core)
+  target_compile_definitions(ratos_tests PRIVATE RATOS_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+  if(UNIX)
+    target_link_libraries(ratos_tests PRIVATE m)
+  endif()
   ratos_warnings(ratos_tests)
   add_test(NAME unit COMMAND ratos_tests)
   add_executable(ratvm tools/ratvm.c)

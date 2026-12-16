@@ -1,34 +1,57 @@
 #include "app/keys.h"
+#include "app/window.h"
 #include "scenes/title/title.h"
 
-typedef enum { OPT_LANG, OPT_KEYS, OPT_CRT, OPT_MOTION, OPT_CONTRAST, OPT_AUDIO, OPT_FULLSCREEN, OPT_COUNT } Option;
+typedef enum { OPT_LANG, OPT_KEYS, OPT_CRT, OPT_MOTION, OPT_CONTRAST, OPT_AUDIO, OPT_SIZE, OPT_FULLSCREEN, OPT_COUNT } Option;
 
 static int chosen;
 
-static void change(App *app, Option option)
+/* Off, soft, normal, strong and around again. */
+static void turn_crt(Settings *s, int step)
+{
+    int level = (s->crt ? s->crt_level : 0) + step;
+    level = level < 0 ? CRT_LEVELS : level > CRT_LEVELS ? 0 : level;
+    s->crt = level > 0;
+    s->crt_level = level > 0 ? level : s->crt_level;
+}
+
+/* Automatic, then each size that fits the monitor. */
+static void turn_size(Settings *s, int step)
+{
+    int max = window_max_scale();
+    int scale = s->window_scale + step;
+    s->window_scale = scale < 0 ? max : scale > max ? 0 : scale;
+    window_set_scale(s->window_scale);
+}
+
+static void change(App *app, Option option, int step)
 {
     Settings *s = &app->settings;
     switch (option) {
     case OPT_LANG: i18n_set_lang(i18n_lang() == LANG_PT ? LANG_EN : LANG_PT); break;
     case OPT_KEYS: s->ctrl_keys = !s->ctrl_keys; break;
-    case OPT_CRT: s->crt = !s->crt; break;
+    case OPT_CRT: turn_crt(s, step); break;
     case OPT_MOTION: s->reduce_motion = !s->reduce_motion; break;
     case OPT_CONTRAST: s->high_contrast = !s->high_contrast; break;
     case OPT_AUDIO: s->audio = !s->audio; break;
+    case OPT_SIZE: turn_size(s, step); break;
     default: ToggleBorderlessWindowed(); break;
     }
 }
 
 static const char *value_of(const App *app, Option option)
 {
+    static const StrId levels[CRT_LEVELS] = {S_OPT_CRT_SOFT, S_OPT_CRT_NORMAL, S_OPT_CRT_STRONG};
+    static const char *const sizes[WINDOW_SCALES] = {"1x", "2x", "3x", "4x"};
     const Settings *s = &app->settings;
     switch (option) {
     case OPT_LANG: return tr(S_OPT_LANG_NAME);
     case OPT_KEYS: return s->ctrl_keys ? "Ctrl+1 .. Ctrl+9" : "F1 .. F9";
-    case OPT_CRT: return tr(s->crt ? S_ON : S_OFF);
+    case OPT_CRT: return tr(s->crt ? levels[s->crt_level - 1] : S_OFF);
     case OPT_MOTION: return tr(s->reduce_motion ? S_ON : S_OFF);
     case OPT_CONTRAST: return tr(s->high_contrast ? S_ON : S_OFF);
     case OPT_AUDIO: return tr(s->audio ? S_ON : S_OFF);
+    case OPT_SIZE: return s->window_scale > 0 ? sizes[s->window_scale - 1] : tr(S_OPT_SIZE_AUTO);
     default: return tr(IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE) ? S_ON : S_OFF);
     }
 }
@@ -39,7 +62,7 @@ void options_input(App *app)
     if (IsKeyPressed(KEY_ESCAPE)) {
         title_go(PAGE_MENU);
     } else if (key_enter() || IsKeyPressed(KEY_SPACE) || IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_RIGHT)) {
-        change(app, (Option)chosen);
+        change(app, (Option)chosen, IsKeyPressed(KEY_LEFT) ? -1 : 1);
         beeper_play(&app->beeper, BEEP_TICK);
     }
     key_discard_text();
@@ -48,7 +71,8 @@ void options_input(App *app)
 void options_draw(App *app)
 {
     static const StrId labels[OPT_COUNT] = {
-        S_OPT_LANG, S_OPT_KEYS, S_OPT_CRT, S_OPT_MOTION, S_OPT_CONTRAST, S_OPT_AUDIO, S_OPT_FULLSCREEN,
+        S_OPT_LANG, S_OPT_KEYS, S_OPT_CRT, S_OPT_MOTION, S_OPT_CONTRAST, S_OPT_AUDIO,
+        S_OPT_SIZE, S_OPT_FULLSCREEN,
     };
     Grid *g = &app->grid;
     grid_window(g, PAGE_X, PAGE_Y, PAGE_W, PAGE_H, tr(S_TT_OPTIONS), BOX_SINGLE,
@@ -60,6 +84,6 @@ void options_draw(App *app)
         grid_print(g, PAGE_X + 4, y, tr(labels[i]), st);
         grid_print(g, PAGE_X + 40, y, value_of(app, (Option)i), st);
     }
-    grid_print_wrapped(g, PAGE_X + 4, PAGE_Y + 17, PAGE_W - 8, 3, tr(S_OPT_KEYS_NOTE),
+    grid_print_wrapped(g, PAGE_X + 4, PAGE_Y + 19, PAGE_W - 8, 2, tr(S_OPT_KEYS_NOTE),
                        style_of(PAL_DIM, PAL_BG, ATTR_NONE));
 }

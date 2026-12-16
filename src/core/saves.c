@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "arena/fields.h"
 #include "core/files.h"
 #include "core/mission.h"
 
@@ -27,20 +28,32 @@ bool save_file_path(const char *name, char *buf, size_t size)
     return saves_slot_path(current, name, buf, size);
 }
 
-/* Every file a save may hold, by index. False past the last. */
+/* Every file a save may hold, by index. False past the last. Each may
+ * have a .bak beside it. */
 static bool known_file(int i, char *out, size_t size)
 {
-    static const char *const fixed[] = {"save.ini", "campanha.dat", "fazenda.dat", "arena.wt", "arena.wt.bak"};
+    static const char *const fixed[] = {"save.ini", "campanha.dat", "fazenda.dat"};
     const int count = (int)(sizeof fixed / sizeof fixed[0]);
+    const int missions = mission_count();
     if (i < count) {
         snprintf(out, size, "%s", fixed[i]);
-        return true;
-    }
-    if (i - count < mission_count()) {
+    } else if (i < count + missions) {
         mission_file_name(i - count, out, size);
-        return true;
+    } else if (i < count + missions + field_count()) {
+        field_file_name(i - count - missions, out, size);
+    } else {
+        return false;
     }
-    return false;
+    return true;
+}
+
+static bool has_file(int slot, const char *name)
+{
+    char path[ROOT_BYTES + 128];
+    char backup[80];
+    snprintf(backup, sizeof backup, "%s.bak", name);
+    return (saves_slot_path(slot, name, path, sizeof path) && file_exists(path)) ||
+           (saves_slot_path(slot, backup, path, sizeof path) && file_exists(path));
 }
 
 /* --- save.ini ------------------------------------------------------------------- */
@@ -87,14 +100,14 @@ static void read_slot(int slot)
     SaveInfo *info = &slots[slot];
     memset(info, 0, sizeof *info);
     for (int i = 0; !info->used && known_file(i, name, sizeof name); i++) {
-        info->used = saves_slot_path(slot, name, path, sizeof path) && file_exists(path);
+        info->used = has_file(slot, name);
     }
     char text[1024];
     if (!info->used) {
         return;
     }
     snprintf(info->name, sizeof info->name, "Save %d", slot + 1);
-    if (!saves_slot_path(slot, "save.ini", path, sizeof path) || !file_read(path, text, sizeof text)) {
+    if (!saves_slot_path(slot, "save.ini", path, sizeof path) || !file_read_or_backup(path, text, sizeof text)) {
         return;
     }
     for (char *line = strtok(text, "\r\n"); line != NULL; line = strtok(NULL, "\r\n")) {
@@ -232,7 +245,7 @@ bool saves_delete(int slot)
     }
     for (int i = 0; known_file(i, name, sizeof name); i++) {
         if (saves_slot_path(slot, name, path, sizeof path)) {
-            remove(path);
+            file_remove_all(path);
         }
     }
     read_slot(slot);

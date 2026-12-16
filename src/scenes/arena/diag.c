@@ -87,6 +87,10 @@ static void draw_decision(const BotReport *r, DetailPen *pen)
         snprintf(line, sizeof line, "%s", tr(S_AR_D_NO_INTENT));
     }
     put(pen, line, st[ST_TEXT]);
+    if (r->intent.kind != ACT_NONE && r->seen[0] != 0) {
+        snprintf(line, sizeof line, tr(S_AR_D_SEEN), r->seen);
+        put(pen, line, st[ST_TEXT]);
+    }
     if (r->ignored > 0) {
         snprintf(line, sizeof line, tr(S_AR_D_IGNORED), r->ignored, r->ignored_line);
         put_wrapped(pen, line, st[ST_WARM]);
@@ -174,8 +178,8 @@ static void draw_turns(const Match *m, Grid *g)
     const int w = SCREEN_COLS - MATCH_W - 4;
     grid_window(g, MATCH_W, MATCH_Y, SCREEN_COLS - MATCH_W, MATCH_H, tr(S_AR_WIN_HISTORY), BOX_SINGLE, st[ST_FRAME]);
     grid_print_n(g, x, MATCH_Y + 1, tr(S_AR_D_HIST_HEAD), w, st[ST_DIM]);
-    grid_print_n(g, x, MATCH_Y + MATCH_H - 2, tr(S_AR_D_LEGEND), w, st[ST_DIM]);
-    int rows = MATCH_H - 4;
+    grid_print_wrapped(g, x, MATCH_Y + MATCH_H - 3, w, 2, tr(S_AR_D_LEGEND), st[ST_DIM]);
+    int rows = MATCH_H - 5;
     int kept = match_turns_kept(m);
     int first = kept > rows ? kept - rows : 0;
     for (int k = first; k < kept; k++) {

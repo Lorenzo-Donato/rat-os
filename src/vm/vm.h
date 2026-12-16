@@ -14,9 +14,10 @@
  * VM_MAX_PARAMS parameters, prototypes and recursion; int variables,
  * arrays (int v[4], int v[] = {1, 2}) and pointers (int *, int **,
  * void * from malloc); the operators + - * / % == != < > <= >= && || !
- * unary -, & * [] sizeof and casts between pointers; = += -= *= /= %=
- * ++ -- as statements; if/else, while, for, return; malloc, calloc,
- * free; and printf with %d, %p and %%.
+ * ?: unary -, & * [] sizeof and casts between pointers; = += -= *= /=
+ * %= ++ -- as statements; if/else, while, do, for, break, continue,
+ * return; malloc, calloc, free; puts with a literal and printf with %d,
+ * %p and %%.
  *
  * Memory is explicit: int and pointers take 4 bytes, the stack starts
  * at VM_STACK_BASE and the heap at VM_HEAP_BASE. Every variable, array
@@ -174,6 +175,20 @@ void vm_run(const char *source, VmResult *out);
  * The host must stay alive while the program is called. */
 int vm_compile(const VmFile *files, int file_count, const VmHost *host, VmResult *out);
 
+/* What the last program compiled is made of, file by file (an index in
+ * files). For a host that asks for a technique, not for a spelling. */
+typedef struct {
+    int variables;        /* declared */
+    int loops;            /* for, while, do */
+    int branches;         /* if, ?: */
+    int allocations;      /* calls to malloc and calloc */
+    bool prints_variable; /* a printf shows a value that came from a variable */
+    uint32_t includes;    /* bit i: includes the project's file i */
+    uint32_t shape;       /* the same for programs that differ only in names,
+                           * comments and layout */
+} VmFacts;
+void vm_facts(int file, VmFacts *out);
+
 /* True if the compiled program defines the function. */
 bool vm_has_function(int program, const char *name);
 
@@ -187,11 +202,13 @@ void vm_call(int program, const char *name, const int32_t *args, int argc, int s
 #define VM_COVER_LINES 512
 typedef struct {
     uint8_t ran[VM_COVER_FILES][VM_COVER_LINES / 8];
+    uint16_t turns[VM_COVER_FILES][VM_COVER_LINES]; /* of the loop that starts on the line */
 } VmCoverage;
 
 /* Every vm_call from now on adds its lines to c; NULL stops recording. */
 void vm_record_lines(VmCoverage *c);
 bool vm_line_ran(const VmCoverage *c, int file, int line);
+int vm_line_turns(const VmCoverage *c, int file, int line); /* 0 if no loop went around there */
 
 /* Called by a host function to stop the program with an error at the
  * call. Never returns. */
@@ -204,6 +221,10 @@ void vm_host_fail(const char *fmt, ...);
 
 /* The source line of the host call running now, or 0 outside one. */
 int vm_host_line(void);
+
+/* The memory at that moment, for a host function that wants to show why
+ * the program called it. */
+void vm_host_memory(VmSnapshot *out);
 
 /* "arquivo:linha:coluna: erro: mensagem". When the diagnostic names its
  * own file (projects), that name is used instead of filename. */

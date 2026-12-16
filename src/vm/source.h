@@ -19,6 +19,7 @@
 typedef struct {
     char names[VM_MAX_FILES][VM_FILE_BYTES];
     const char *texts[VM_MAX_FILES]; /* valid only while compiling */
+    uint32_t included[VM_MAX_FILES]; /* bit i: this file includes file i */
     int count;
     jmp_buf escape;
     VmDiag diag;

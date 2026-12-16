@@ -1,43 +1,73 @@
 #include "core/brain.h"
 
+#include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 
 #include "arena/fields.h"
+#include "core/files.h"
 
-#define HINT_AFTER 2        /* failures in a row */
+#define QUESTION_AFTER 2    /* failures in a row */
+#define HINT_AFTER 3
 #define REVIEW_AFTER 4
 #define SOLID_MASTERY 80    /* below this, a concept is worth a review */
 #define HABIT_AFTER 3
+#define FILE_BYTES 12288
 
+/* HABIT_COUNT for what says nothing about a habit. */
 static Habit habit_of(const MissionReport *rep)
 {
-    if (rep->status == MISSION_LEAKED) {
-        return HABIT_MEMORY;
+    switch (mission_mistake(rep)) {
+    case MISTAKE_SYNTAX: return HABIT_SYNTAX;
+    case MISTAKE_LOGIC: return HABIT_OUTPUT;
+    case MISTAKE_FORMAT: return HABIT_FORMAT;
+    case MISTAKE_MEMORY: return HABIT_MEMORY;
+    case MISTAKE_ENDLESS: return HABIT_LOOP;
+    case MISTAKE_RUNTIME: return HABIT_RUNTIME;
+    default: return HABIT_COUNT;
     }
-    if (rep->status != MISSION_VM_ERROR) {
-        return HABIT_OUTPUT;
+}
+
+static void record_failure(Brain *b, MissionRecord *r, const MissionReport *rep)
+{
+    if (rep->shape != 0 && rep->shape == r->failed) {
+        return;
     }
-    switch (rep->vm.diag.kind) {
-    case VM_ERR_COMPILE: return HABIT_SYNTAX;
-    case VM_ERR_STEPS: return HABIT_LOOP;
-    case VM_ERR_MEMORY: return HABIT_MEMORY;
-    default: return HABIT_RUNTIME;
+    r->failed = rep->shape;
+    Habit habit = habit_of(rep);
+    r->failures++;
+    if (habit < HABIT_COUNT) {
+        b->habits[habit]++;
     }
+    if (habit != HABIT_FORMAT) { /* a missing space is no doubt about the concept */
+        r->failures_in_row++;
+        r->failures_before += r->passes == 0;
+    }
+}
+
+static bool solved_before(const MissionRecord *r, uint32_t shape)
+{
+    for (int i = 0; i < BRAIN_SOLUTIONS; i++) {
+        if (shape != 0 && r->solved[i] == shape) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void brain_record(Brain *b, int mission, const MissionReport *rep)
 {
     MissionRecord *r = &b->missions[mission];
     if (rep->status != MISSION_PASSED) {
-        r->failures++;
-        r->failures_in_row++;
-        r->failures_before += r->passes == 0;
-        b->habits[habit_of(rep)]++;
+        record_failure(b, r, rep);
         return;
     }
     r->passes++;
+    r->failed = 0;
     r->failures_in_row = 0;
+    if (!solved_before(r, rep->shape)) {
+        r->solved[r->solutions++ % BRAIN_SOLUTIONS] = rep->shape;
+    }
     if (r->best_steps == 0 || rep->steps < r->best_steps) {
         r->best_steps = rep->steps;
     }
@@ -52,13 +82,14 @@ void brain_record_win(Brain *b, int field, int turns)
     }
 }
 
-/* A first pass after many failures counts less; passing again repairs it. */
+/* A first pass after many failures counts less; solving it again in
+ * another way repairs it. Running the same program again does not. */
 static int mission_mastery(const MissionRecord *r)
 {
     if (r->passes == 0) {
         return 0;
     }
-    int doubt = r->failures_before * 10 - (r->passes - 1) * 20;
+    int doubt = r->failures_before * 10 - (r->solutions - 1) * 20;
     return 100 - (doubt < 0 ? 0 : doubt > 50 ? 50 : doubt);
 }
 
@@ -115,9 +146,10 @@ Advice brain_advice(const Brain *b)
     return (Advice){ADVICE_NEXT, next, -1};
 }
 
-bool brain_wants_hint(const Brain *b, int mission)
+HelpLevel brain_help(const Brain *b, int mission)
 {
-    return b->missions[mission].failures_in_row >= HINT_AFTER;
+    int failures = b->missions[mission].failures_in_row;
+    return failures >= HINT_AFTER ? HELP_HINT : failures >= QUESTION_AFTER ? HELP_QUESTION : HELP_NONE;
 }
 
 Habit brain_habit(const Brain *b)
@@ -133,34 +165,74 @@ Habit brain_habit(const Brain *b)
 
 /* --- file --------------------------------------------------------------------- */
 
-static const char *const habit_keys[HABIT_COUNT] = {"syntax", "output", "loop", "memory", "runtime"};
+static const char *const habit_keys[HABIT_COUNT] = {"syntax", "output", "loop", "memory", "runtime", "format"};
+
+/* Adds a line to the text being built. */
+static void put(char *text, size_t size, const char *fmt, ...)
+{
+    size_t used = strlen(text);
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(text + used, size - used, fmt, ap);
+    va_end(ap);
+}
 
 bool brain_save(const char *path, const Brain *b)
 {
-    FILE *f = fopen(path, "w");
-    if (f == NULL) {
-        return false;
-    }
-    fprintf(f, "# RatOS campaign\nlast %s\n", mission_at(b->last)->id);
+    static char text[FILE_BYTES];
+    snprintf(text, sizeof text, "# RatOS campaign\nlast %s\n", mission_at(b->last)->id);
     for (int i = 0; i < mission_count(); i++) {
         const MissionRecord *r = &b->missions[i];
-        fprintf(f, "mission %s %d %d %d %d %d\n", mission_at(i)->id, r->passes, r->failures, r->failures_before,
-                r->failures_in_row, r->best_steps);
+        put(text, sizeof text, "mission %s %d %d %d %d %d %d", mission_at(i)->id, r->passes, r->failures,
+            r->failures_before, r->failures_in_row, r->best_steps, r->solutions);
+        for (int k = 0; k < BRAIN_SOLUTIONS; k++) {
+            put(text, sizeof text, " %x", (unsigned)r->solved[k]);
+        }
+        put(text, sizeof text, "\n");
     }
     for (int i = 0; i < HABIT_COUNT; i++) {
-        fprintf(f, "habit %s %d\n", habit_keys[i], b->habits[i]);
+        put(text, sizeof text, "habit %s %d\n", habit_keys[i], b->habits[i]);
     }
-    fprintf(f, "field-last %s\n", field_at(b->field)->scenario->id);
+    put(text, sizeof text, "field-last %s\n", field_at(b->field)->scenario->id);
     for (int i = 0; i < field_count(); i++) {
-        fprintf(f, "field %s %d %d\n", field_at(i)->scenario->id, b->fields[i].wins, b->fields[i].best_turns);
+        put(text, sizeof text, "field %s %d %d\n", field_at(i)->scenario->id, b->fields[i].wins, b->fields[i].best_turns);
     }
-    return fclose(f) == 0;
+    return file_write_record(path, text);
+}
+
+static void load_mission(const char *line, Brain *b)
+{
+    char name[32];
+    MissionRecord r;
+    unsigned solved[BRAIN_SOLUTIONS] = {0};
+    memset(&r, 0, sizeof r);
+    int got = sscanf(line, "mission %31s %d %d %d %d %d %d %x %x %x %x", name, &r.passes, &r.failures,
+                     &r.failures_before, &r.failures_in_row, &r.best_steps, &r.solutions, &solved[0], &solved[1],
+                     &solved[2], &solved[3]);
+    if (got < 6) {
+        return;
+    }
+    if (got == 6) {
+        r.solutions = r.passes; /* from before solutions were told apart */
+    }
+    for (int i = 0; i < BRAIN_SOLUTIONS; i++) {
+        r.solved[i] = solved[i];
+    }
+    const int numbers[] = {r.passes, r.failures, r.failures_before, r.failures_in_row, r.best_steps, r.solutions};
+    for (size_t i = 0; i < sizeof numbers / sizeof numbers[0]; i++) {
+        if (numbers[i] < 0 || numbers[i] > 1000000) {
+            return;
+        }
+    }
+    int i = mission_find(name);
+    if (i >= 0) {
+        b->missions[i] = r;
+    }
 }
 
 static void load_line(const char *line, Brain *b)
 {
     char name[32];
-    MissionRecord r;
     int count;
     FieldRecord won;
     if (sscanf(line, "field-last %31s", name) == 1) {
@@ -171,14 +243,8 @@ static void load_line(const char *line, Brain *b)
         if (i >= 0 && won.wins >= 0 && won.best_turns >= 0) {
             b->fields[i] = won;
         }
-    } else if (sscanf(line, "mission %31s %d %d %d %d %d", name, &r.passes, &r.failures, &r.failures_before,
-               &r.failures_in_row, &r.best_steps) == 6) {
-        int i = mission_find(name);
-        bool sane = r.passes >= 0 && r.failures >= 0 && r.failures_before >= 0 && r.failures_in_row >= 0 &&
-                    r.best_steps >= 0 && r.failures_before <= 1000000 && r.passes <= 1000000;
-        if (i >= 0 && sane) {
-            b->missions[i] = r;
-        }
+    } else if (strncmp(line, "mission ", 8) == 0) {
+        load_mission(line, b);
     } else if (sscanf(line, "habit %31s %d", name, &count) == 2) {
         for (int i = 0; i < HABIT_COUNT; i++) {
             if (strcmp(name, habit_keys[i]) == 0 && count >= 0) {
@@ -193,14 +259,12 @@ static void load_line(const char *line, Brain *b)
 
 bool brain_load(const char *path, Brain *b)
 {
-    FILE *f = fopen(path, "r");
-    if (f == NULL) {
+    static char text[FILE_BYTES];
+    if (!file_read_record(path, text, sizeof text)) {
         return false;
     }
-    char line[160];
-    while (fgets(line, sizeof line, f) != NULL) {
+    for (char *line = strtok(text, "\r\n"); line != NULL; line = strtok(NULL, "\r\n")) {
         load_line(line, b);
     }
-    fclose(f);
     return true;
 }

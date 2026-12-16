@@ -33,7 +33,8 @@ expect RATSTUDIO
 expect Aperte F5
 key Ctrl+5
 wait 5
-expect esperava "Terminal restaurado: 4
+expect LÓGICA
+expect esperado Terminal restaurado: 4
 expect Vá com as setas
 # an error first: R-07 reacts, the line is marked
 key Down

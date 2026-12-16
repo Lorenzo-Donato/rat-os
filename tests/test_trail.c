@@ -1,5 +1,6 @@
 #include "test.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -170,6 +171,25 @@ static void test_by_hand(void)
     const VmCoverage *c = &match.reports[0].lines;
     CHECK(vm_line_ran(c, 0, 2) && !vm_line_ran(c, 0, 3) && vm_line_ran(c, 0, 5));
     CHECK(!vm_line_ran(c, 99, 2) && !vm_line_ran(c, 0, 100000));
+    CHECK(match.reports[0].seen[0] == 0);
+
+    /* how many times a loop went around, and what the rat knew when it acted */
+    wt_write(&wt, "bot.c",
+             "void anda(int d) {\n  move(d);\n}\n"
+             "void on_turn_started(void) {\n  int sem_valor;\n  int v[2];\n  int dist = 0;\n"
+             "  while (dist < 5) {\n    dist++;\n    if (dist == 3) { break; }\n  }\n"
+             "  do { v[0] = 1; } while (0);\n  for (int i = 0; i < 0; i++) { }\n"
+             "  int d = EAST;\n  anda(d);\n}\n");
+    CHECK(bot_build(&bot, &wt));
+    match_play_turn(&match, &bot);
+    CHECK(vm_line_turns(c, 0, 8) == 3 && vm_line_turns(c, 0, 12) == 1);
+    CHECK(vm_line_turns(c, 0, 13) == 0 && vm_line_turns(c, 0, 9) == 0 && vm_line_turns(c, 99, 1) == 0);
+    char want[40];
+    snprintf(want, sizeof want, "d=%d  dist=3  sem_valor=0", DIR_EAST);
+    if (strcmp(match.reports[0].seen, want) != 0) {
+        fprintf(stderr, "  seen \"%s\", wanted \"%s\"\n", match.reports[0].seen, want);
+        CHECK(false);
+    }
     bot_free(&bot);
     wt_free(&wt);
 }

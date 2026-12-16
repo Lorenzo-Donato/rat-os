@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "vm/messages.h"
+
 /* --- inputs ------------------------------------------------------------------- */
 
 typedef struct {
@@ -43,21 +45,6 @@ void mission_input_text(const Mission *m, const MissionInput *in, char *out, siz
 
 /* --- feedback ----------------------------------------------------------------- */
 
-/* Shows a string with its line breaks spelled out. */
-static void show(const char *s, char *out, size_t size)
-{
-    size_t n = 0;
-    for (const char *p = s; *p != 0 && n + 3 < size; p++) {
-        if (*p == '\n') {
-            out[n++] = '\\';
-            out[n++] = 'n';
-        } else {
-            out[n++] = *p;
-        }
-    }
-    out[n] = 0;
-}
-
 static void input_prefix(const Mission *m, const MissionReport *rep, char *out, size_t size)
 {
     char in[200];
@@ -81,16 +68,17 @@ static void explain_vm_error(const Mission *m, MissionReport *rep)
     snprintf(rep->feedback, sizeof rep->feedback, "%s%s\n%s", prefix, where, tr(S_MI_FIX));
 }
 
-static void explain_wrong_output(const Mission *m, const char *expected, MissionReport *rep)
+static void explain_wrong_output(const Mission *m, MissionReport *rep)
 {
+    static const StrId why[] = {
+        [DIFF_SPACES] = S_MI_WRONG_SPACES, [DIFF_TEXT] = S_MI_WRONG_TEXT, [DIFF_VALUES] = S_MI_WRONG_VALUES,
+    };
+    const OutputDiff *d = &rep->diff;
     char prefix[240];
-    char want[160];
-    char got[160];
     input_prefix(m, rep, prefix, sizeof prefix);
-    show(expected, want, sizeof want);
-    show(rep->vm.output, got, sizeof got);
-    rep->status = MISSION_WRONG_OUTPUT;
-    snprintf(rep->feedback, sizeof rep->feedback, tr(S_MI_WRONG), prefix, want, got[0] != 0 ? got : tr(S_MI_NOTHING));
+    rep->status = d->kind == DIFF_VALUES ? MISSION_WRONG_OUTPUT : MISSION_FORMAT;
+    snprintf(rep->feedback, sizeof rep->feedback, tr(why[d->kind]), prefix, d->line,
+             d->want_ended ? tr(S_MI_NOTHING) : d->want, d->got_ended ? tr(S_MI_NOTHING) : d->got);
 }
 
 static void explain_leak(const Mission *m, MissionReport *rep)
@@ -119,7 +107,7 @@ static int compile(const Mission *m, const char *source, const VmHost *host, VmR
         out->ok = false;
         out->diag.line = 1;
         out->diag.col = 1;
-        snprintf(out->diag.msg, sizeof out->diag.msg, "o programa precisa começar com 'int main(void)'");
+        snprintf(out->diag.msg, sizeof out->diag.msg, "%s", vm_text("o programa precisa começar com 'int main(void)'"));
         return 0;
     }
     return program;
@@ -136,37 +124,72 @@ bool mission_compiles(const Mission *m, const char *source, VmDiag *diag)
     return strcmp(diag->file, "missao.c") != 0;
 }
 
-/* Rules about how the code is written. Returns false if one is broken. */
-static bool check_source(const Mission *m, const char *source, MissionReport *rep)
+/* The file the mission's header is in, or -1. The player's file is 0. */
+static int header_file(const Mission *m)
 {
-    if (m->must_use != NULL && strstr(source, m->must_use) == NULL) {
-        rep->status = MISSION_MISSING_CONCEPT;
-        snprintf(rep->feedback, sizeof rep->feedback, tr(S_MI_MUST_USE), m->must_use);
-        return false;
+    for (int i = 0; i < m->file_count; i++) {
+        const char *name = m->files[i].name;
+        if (strcmp(name + strlen(name) - 2, ".h") == 0) {
+            return i + 1;
+        }
     }
-    if (m->forbidden != NULL && strstr(source, m->forbidden) != NULL) {
-        rep->status = MISSION_HARDCODED;
-        snprintf(rep->feedback, sizeof rep->feedback, "%s", tr(S_MI_HARDCODED));
-        return false;
-    }
-    return true;
+    return -1;
 }
 
-/* The same inputs every time, so a result can be reproduced. */
-static uint32_t mission_seed(const Mission *m)
+/* Looks at the program just compiled. Returns false, explained, if what
+ * the mission trains is not in the player's file. */
+static bool check_need(const Mission *m, MissionReport *rep)
+{
+    VmFacts facts;
+    vm_facts(0, &facts);
+    bool ok = true;
+    StrId why = S_MI_NEED_VARIABLE;
+    if (m->need == NEED_SHOWN_VARIABLE) {
+        ok = facts.prints_variable;
+    } else if (m->need == NEED_HEADER) {
+        ok = (facts.includes >> header_file(m) & 1) != 0;
+        why = S_MI_NEED_HEADER;
+    } else if (m->need == NEED_HEAP) {
+        ok = facts.allocations > 0;
+        why = S_MI_NEED_HEAP;
+    }
+    if (!ok) {
+        rep->status = MISSION_MISSING_CONCEPT;
+        snprintf(rep->feedback, sizeof rep->feedback, "%s", tr(why));
+    }
+    return ok;
+}
+
+static uint32_t text_seed(const char *text)
 {
     uint32_t h = 2166136261u;
-    for (const char *p = m->id; *p != 0; p++) {
+    for (const char *p = text; *p != 0; p++) {
         h = (h ^ (unsigned char)*p) * 16777619u;
     }
     return h | 1u;
 }
 
-/* Runs one case into rep->vm. Returns false, explained, if it fails. */
-static bool run_case(const Mission *m, int program, Feed *feed, MissionReport *rep)
+/* The program's shape or, when it does not compile, its text. */
+static uint32_t shape_of(int program, const char *source)
 {
-    feed->in = &rep->input;
-    feed->next = 0;
+    VmFacts facts;
+    vm_facts(0, &facts);
+    return program != 0 ? facts.shape | 1u : text_seed(source);
+}
+
+/* Draws case i into rep->input, with what ler() will return. */
+static void draw_case(const Mission *m, int i, uint32_t *rng, Feed *feed, MissionReport *rep)
+{
+    memset(&rep->input, 0, sizeof rep->input);
+    if (m->make != NULL) {
+        m->make(i, rng, &rep->input);
+    }
+    *feed = (Feed){&rep->input, 0};
+}
+
+/* Runs the case drawn into rep->vm. Returns false, explained, if it fails. */
+static bool run_case(const Mission *m, int program, MissionReport *rep)
+{
     vm_call(program, "main", NULL, 0, 0, &rep->vm);
     if (!rep->vm.ok) {
         explain_vm_error(m, rep);
@@ -174,8 +197,9 @@ static bool run_case(const Mission *m, int program, Feed *feed, MissionReport *r
     }
     char expected[VM_OUTPUT_BYTES];
     m->expect(&rep->input, expected, sizeof expected);
-    if (strcmp(rep->vm.output, expected) != 0) {
-        explain_wrong_output(m, expected, rep);
+    output_diff(expected, rep->vm.output, &rep->diff);
+    if (rep->diff.kind != DIFF_NONE) {
+        explain_wrong_output(m, rep);
         return false;
     }
     if (rep->vm.leaked_blocks > 0) {
@@ -191,39 +215,55 @@ void mission_check(const Mission *m, const char *source, MissionReport *rep)
     Feed feed = {&rep->input, 0};
     const VmHost host = {host_funcs, 1, NULL, 0, &feed};
     int program = compile(m, source, &host, &rep->vm);
+    rep->shape = shape_of(program, source);
     if (program == 0) {
         explain_vm_error(m, rep);
         return;
     }
-    if (m->make == NULL) {
-        /* one case: run it even if a rule is broken, to show the output */
-        vm_call(program, "main", NULL, 0, 0, &rep->vm);
-    }
-    if ((m->make != NULL || rep->vm.ok) && !check_source(m, source, rep)) {
-        return;
-    }
-    int cases = m->make != NULL ? MISSION_CASES : 1;
-    uint32_t rng = mission_seed(m);
+    /* first the cases everybody gets, then others that depend on the text:
+     * learning the answers by heart does not pay */
+    int same = m->make != NULL ? MISSION_CASES : 1;
+    int cases = m->make != NULL ? same + MISSION_EXTRA_CASES : 1;
+    rep->planned = cases;
+    uint32_t rng = text_seed(m->id);
     long long steps = 0;
     for (int i = 0; i < cases; i++) {
-        memset(&rep->input, 0, sizeof rep->input);
-        if (m->make != NULL) {
-            m->make(i, &rng, &rep->input);
+        if (i == same) {
+            rng = text_seed(source);
         }
+        draw_case(m, i, &rng, &feed, rep);
         rep->cases = i + 1;
-        if (!run_case(m, program, &feed, rep)) {
+        if (!run_case(m, program, rep)) {
             return;
         }
-        steps += rep->vm.steps;
+        steps += i < same ? rep->vm.steps : 0;
+    }
+    if (!check_need(m, rep)) {
+        return;
     }
     /* the first case is small: the one worth watching in the memory view */
-    if (m->make != NULL) {
-        rng = mission_seed(m);
-        memset(&rep->input, 0, sizeof rep->input);
-        m->make(0, &rng, &rep->input);
-        run_case(m, program, &feed, rep);
-    }
+    rng = text_seed(m->id);
+    draw_case(m, 0, &rng, &feed, rep);
+    run_case(m, program, rep);
     rep->status = MISSION_PASSED;
-    rep->steps = (int)(steps / cases);
+    rep->steps = (int)(steps / same);
     snprintf(rep->feedback, sizeof rep->feedback, tr(S_MI_PASSED), rep->cases, rep->steps);
+}
+
+Mistake mission_mistake(const MissionReport *rep)
+{
+    switch (rep->status) {
+    case MISSION_PASSED: return MISTAKE_NONE;
+    case MISSION_MISSING_CONCEPT: return MISTAKE_GOAL;
+    case MISSION_WRONG_OUTPUT: return MISTAKE_LOGIC;
+    case MISSION_FORMAT: return MISTAKE_FORMAT;
+    case MISSION_LEAKED: return MISTAKE_MEMORY;
+    default: break;
+    }
+    switch (rep->vm.diag.kind) {
+    case VM_ERR_COMPILE: return MISTAKE_SYNTAX;
+    case VM_ERR_STEPS: return MISTAKE_ENDLESS;
+    case VM_ERR_MEMORY: return MISTAKE_MEMORY;
+    default: return MISTAKE_RUNTIME;
+    }
 }

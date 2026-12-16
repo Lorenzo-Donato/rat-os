@@ -28,6 +28,7 @@ typedef enum {
     N_OFFSET,   /* pointer a moved by b elements; op OP_ADD or OP_SUB */
     N_DISTANCE, /* elements between pointers a and b */
     N_BIN, N_NEG, N_NOT,
+    N_COND,     /* a ? b : c */
     N_CALL,     /* value: function index; b: arguments */
     N_HOST,     /* value: host function index; b: arguments */
     N_ALLOC,    /* a: count, b: size or -1; calloc when op is 1 */
@@ -36,6 +37,8 @@ typedef enum {
     S_ASSIGN,   /* slot op= a */
     S_STORE,    /* *a op= b */
     S_PRINTF, S_IF, S_WHILE, S_FOR, S_BLOCK, S_RETURN, S_CALL,
+    S_DO,       /* body b, then condition a */
+    S_BREAK, S_CONTINUE,
 } NodeKind;
 
 typedef struct {

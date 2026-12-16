@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "vm/messages.h"
+
 static bool visible[VM_MAX_FUNCS];
 static int cur_func;
 static VarEntry vars[VM_MAX_VARS];
@@ -148,7 +150,7 @@ const char *tok_desc(void)
     static char buf[48];
     switch (vm_tok.kind) {
     case TK_EOF:
-        return "fim do arquivo";
+        return vm_text("fim do arquivo");
     case TK_STR:
         return "string";
     default:
@@ -213,6 +215,6 @@ void parse_warn(int line, int col, const char *fmt, ...)
     w->col = col;
     va_list ap;
     va_start(ap, fmt);
-    vsnprintf(w->msg, sizeof w->msg, fmt, ap);
+    vsnprintf(w->msg, sizeof w->msg, vm_text(fmt), ap);
     va_end(ap);
 }

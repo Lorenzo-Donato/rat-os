@@ -50,12 +50,47 @@ typedef enum {
     X(S_STUDIO_OPENED, "Missão %d: %s", "Mission %d: %s") \
     X(S_MI_CALL, "Em %s: ", "On %s: ") \
     X(S_MI_INPUTS, "Com as leituras %s: ", "With the readings %s: ") \
-    X(S_MI_WRONG, "%sesperava \"%s\", recebi \"%s\".", "%sexpected \"%s\", got \"%s\".") \
+    X(S_MI_WRONG_VALUES, "%slinha %d: esperava \"%s\", saiu \"%s\".", "%sline %d: expected \"%s\", got \"%s\".") \
+    X(S_MI_WRONG_TEXT, "%slinha %d: os números estão certos, mas o texto não. Esperava \"%s\", saiu \"%s\".", \
+                       "%sline %d: the numbers are right, the text is not. Expected \"%s\", got \"%s\".") \
+    X(S_MI_WRONG_SPACES, "%slinha %d: só faltam ou sobram espaços ou quebras de linha (\\n). Esperava \"%s\", saiu \"%s\".", \
+                         "%sline %d: only spaces or line breaks (\\n) are missing or extra. Expected \"%s\", got \"%s\".") \
     X(S_MI_NOTHING, "(nada)", "(nothing)") \
     X(S_MI_FIX, "Corrija o erro e rode de novo.", "Fix the error and run again.") \
-    X(S_MI_MUST_USE, "O código precisa usar %s: é o que esta missão treina.", "The code must use %s: it is what this mission trains.") \
-    X(S_MI_HARDCODED, "O resultado foi escrito direto no texto. Calcule com variáveis e deixe o printf mostrar o valor.", \
-                      "The result was typed into the text. Compute it with variables and let printf show the value.") \
+    X(S_MI_NEED_VARIABLE, "A saída está certa, mas o número foi escrito pronto. Guarde a conta numa variável e mostre-a com %d.", \
+                          "The output is right, but the number was typed in. Keep the calculation in a variable and show it with %d.") \
+    X(S_MI_NEED_HEADER, "A saída está certa. Falta o que esta missão treina: trazer as declarações com #include \"sensores.h\".", \
+                        "The output is right. What this mission trains is missing: bring the declarations with #include \"sensores.h\".") \
+    X(S_MI_NEED_HEAP, "A saída está certa. Falta o que esta missão treina: pedir a memória com malloc ou calloc.", \
+                      "The output is right. What this mission trains is missing: ask for the memory with malloc or calloc.") \
+    X(S_MS_SYNTAX, "SINTAXE", "SYNTAX") \
+    X(S_MS_LOGIC, "LÓGICA", "LOGIC") \
+    X(S_MS_FORMAT, "FORMATAÇÃO", "FORMATTING") \
+    X(S_MS_MEMORY, "MEMÓRIA", "MEMORY") \
+    X(S_MS_ENDLESS, "LAÇO SEM FIM", "ENDLESS LOOP") \
+    X(S_MS_RUNTIME, "PAROU NO MEIO", "STOPPED MIDWAY") \
+    X(S_MS_GOAL, "OBJETIVO DA MISSÃO", "MISSION GOAL") \
+    X(S_MS_CASE, "%s · caso %d de %d", "%s · case %d of %d") \
+    X(S_DF_WANT, "esperado", "expected") \
+    X(S_DF_GOT, "saiu", "got") \
+    X(S_DF_LINE, "Linha %d da saída:", "Output line %d:") \
+    X(S_DF_NO_LINE, "(nada: falta esta linha)", "(nothing: this line is missing)") \
+    X(S_DF_EXTRA_LINE, "(nada: esta linha sobra)", "(nothing: this line is extra)") \
+    X(S_DF_SPACES, "Só espaços ou quebras de linha (\\n) diferem. · é um espaço.", "Only spaces or line breaks (\\n) differ. · is a space.") \
+    X(S_DF_TEXT, "Os números estão certos; o texto em volta, não.", "The numbers are right; the words around them are not.") \
+    X(S_ASK, "Pergunte-se: %s", "Ask yourself: %s") \
+    X(S_ASK_SYNTAX, "o que falta na linha marcada, ou no fim da linha de cima? Costuma ser ; ) ou }.", \
+                    "what is missing on the marked line, or at the end of the one above? Often ; ) or }.") \
+    X(S_ASK_LOGIC, "fazendo a conta no papel com essas leituras, em que linha o seu valor se separa do esperado?", \
+                   "working it out on paper with these readings, at which line does your value part from the expected one?") \
+    X(S_ASK_FORMAT, "letra por letra, o que muda entre o pedido e o que saiu?", "letter by letter, what changes between the request and the output?") \
+    X(S_ASK_MEMORY, "de quem é o endereço usado nessa linha? F7 volta até o passo em que ele foi guardado.", \
+                    "who owns the address used on that line? F7 goes back to the step where it was stored.") \
+    X(S_ASK_ENDLESS, "que variável da condição muda a cada volta? Se nenhuma muda, o laço não termina.", \
+                     "which variable in the condition changes on each turn? If none does, the loop never ends.") \
+    X(S_ASK_RUNTIME, "quantas vezes ler() é chamada? Algum divisor pode valer 0?", "how many times is ler() called? Can any divisor be 0?") \
+    X(S_MI_ROOM, "Está certo. Há programas com uns %d passos: gastar menos rende mais na fazenda.", \
+                 "It is right. Some programs take about %d steps: spending less makes the farm yield more.") \
     X(S_MI_PASSED, "Passou em %d caso(s), com %d passos em média.", "Passed %d case(s), %d steps on average.") \
     X(S_CONCEPT_VARIABLES, "variáveis", "variables") \
     X(S_CONCEPT_CONDITIONS, "condições", "conditions") \
@@ -69,8 +104,8 @@ typedef enum {
     X(S_BR_NEXT, "Siga com \"%s\". Ideia nova: %s.", "Go on with \"%s\". New idea: %s.") \
     X(S_BR_FIELD, "Hora de usar isso na Arena: \"%s\" (%s).", "Time to use it in the Arena: \"%s\" (%s).") \
     X(S_BR_STAGES, "%d de %d etapas", "%d of %d stages") \
-    X(S_BR_REVIEW, "\"%s\" está dura. Refaça \"%s\": ela treina %s, que esta missão usa.", \
-                   "\"%s\" is tough. Redo \"%s\": it trains %s, which this mission uses.") \
+    X(S_BR_REVIEW, "\"%s\" está dura. Refaça \"%s\" de outro jeito: ela treina %s, que esta missão usa.", \
+                   "\"%s\" is tough. Redo \"%s\" in another way: it trains %s, which this mission uses.") \
     X(S_BR_DONE, "Trilha completa. Cada missão ainda aceita um programa mais curto em passos, e cada campo, menos turnos.", \
                  "Trail complete. Each mission still takes a program with fewer steps, and each field, fewer turns.") \
     X(S_BR_HABIT, "Seu erro mais comum", "Your most common mistake") \
@@ -78,6 +113,7 @@ typedef enum {
     X(S_HABIT_OUTPUT, "saída diferente: teste à mão o caso que o retorno mostra.", "different output: work out by hand the case the feedback shows.") \
     X(S_HABIT_LOOP, "laço sem fim: confira o que muda a cada volta.", "endless loop: check what changes on each turn.") \
     X(S_HABIT_MEMORY, "memória: F7 mostra para onde cada endereço aponta.", "memory: F7 shows where each address points.") \
+    X(S_HABIT_FORMAT, "formatação: compare a saída com o pedido, letra por letra.", "formatting: compare the output with the request, letter by letter.") \
     X(S_HABIT_RUNTIME, "parou no meio: divisão por zero ou leitura a mais.", "stopped midway: division by zero or one reading too many.") \
     X(S_WIN_MEMVIEW, "VISÃO DE MEMÓRIA", "MEMORY VISION") \
     X(S_MV_STEP, "Passo %d/%d · linha %d", "Step %d/%d · line %d") \
@@ -172,8 +208,28 @@ typedef enum {
     X(S_REF_FRIENDLY, "não se morde um rato da própria colônia", "rats do not bite their own colony") \
     X(S_REF_INTO_THING, "(%d,%d) é um depósito ou o ninho: não dá para andar por cima", \
                         "(%d,%d) is a deposit or the nest: you cannot walk onto it") \
-    X(S_HELP_8, "  arena    abre Rats: Arena (ls, cd, tree, cat, mkdir, touch, rm, mv, build)", \
-                "  arena    opens Rats: Arena (ls, cd, tree, cat, mkdir, touch, rm, mv, build)") \
+    X(S_HELP_8, "  arena    abre Rats: Arena, onde o seu código move ratos", \
+                "  arena    opens Rats: Arena, where your code moves rats") \
+    X(S_HELP_12, "  edit bot.c   abre o arquivo no editor; build compila", \
+                 "  edit bot.c   opens the file in the editor; build compiles") \
+    X(S_HELP_13, "  ls cd pwd tree cat mkdir touch rm mv: os seus arquivos", \
+                 "  ls cd pwd tree cat mkdir touch rm mv: your files") \
+    X(S_HELP_14, "Tab completa o que você digita; ↑ traz de volta o anterior.", \
+                 "Tab completes what you type; ↑ brings back the last line.") \
+    X(S_SH_USAGE, "%s: falta dizer em quê. Exemplo: %s", "%s: it needs a name. Example: %s") \
+    X(S_SH_ONLY_ARENA, "Na pasta pessoal (~) só existe arena/. Entre nela com: cd arena", \
+                       "The home folder (~) only holds arena/. Enter it with: cd arena") \
+    X(S_SH_IS_SOURCE, "%s é código-fonte: um texto que você lê. A máquina só executa depois que ele é compilado.", \
+                      "%s is source code: text for you to read. The machine only runs it after it is compiled.") \
+    X(S_SH_IS_HEADER, "%s é um cabeçalho: só declara o que outros arquivos usam, e entra na compilação com #include.", \
+                      "%s is a header: it only declares what other files use, and joins the build through #include.") \
+    X(S_SH_HOW_TO_RUN, "Tente: edit %s para mudar, build para compilar, e arena para ver os ratos executarem (F7).", \
+                       "Try: edit %s to change it, build to compile, and arena to watch the rats run it (F7).") \
+    X(S_SH_LIST_FILES, "ls mostra os arquivos desta pasta.", "ls shows the files in this folder.") \
+    X(S_SH_NO_BINARY, "Aqui não há executáveis soltos: build compila o projeto todo, e os ratos o executam na arena.", \
+                      "There are no loose executables here: build compiles the whole project, and the rats run it in the arena.") \
+    X(S_SH_DID_YOU_MEAN, "Você quis dizer %s?", "Did you mean %s?") \
+    X(S_SH_SEE_HELP, "ajuda mostra os comandos.", "help shows the commands.") \
     X(S_STATUS_OPERATOR, "operador: %s", "operator: %s") \
     X(S_HELPBAR, "F1 idioma  F2 CRT  F3 movimento  F4 contraste  F9 manual  F11 tela cheia  ESC menu", \
                  "F1 language  F2 CRT  F3 motion  F4 contrast  F9 handbook  F11 fullscreen  ESC menu") \
@@ -217,6 +273,11 @@ typedef enum {
     X(S_OPT_MOTION, "Movimento reduzido", "Reduced motion") \
     X(S_OPT_CONTRAST, "Alto contraste", "High contrast") \
     X(S_OPT_AUDIO, "Som", "Sound") \
+    X(S_OPT_CRT_SOFT, "suave", "soft") \
+    X(S_OPT_CRT_NORMAL, "normal", "normal") \
+    X(S_OPT_CRT_STRONG, "forte", "strong") \
+    X(S_OPT_SIZE, "Tamanho da letra e da janela", "Text and window size") \
+    X(S_OPT_SIZE_AUTO, "automático", "automatic") \
     X(S_OPT_FULLSCREEN, "Tela cheia", "Fullscreen") \
     X(S_ON, "ligado", "on") \
     X(S_OFF, "desligado", "off") \
@@ -331,6 +392,17 @@ typedef enum {
     X(S_AR_SAVE_FAIL, "Não consegui salvar o projeto.", "Could not save the project.") \
     X(S_AR_RECOVERED, "O arquivo do projeto estava danificado; abri a cópia de segurança.", \
                       "The project file was damaged; the backup copy was opened.") \
+    X(S_UNSAVED, " NÃO SALVO ", " NOT SAVED ") \
+    X(S_AR_BUILD_OLD, "código mudou: F5 compila", "code changed: F5 builds") \
+    X(S_AR_LEAVE_UNSAVED, "Este campo não foi salvo: o que você mudou se perde. Peça de novo para sair assim mesmo.", \
+                          "This field was not saved: what you changed would be lost. Ask again to leave anyway.") \
+    X(S_STUDIO_TOO_BIG, "O arquivo passou de 16 KiB: nada foi executado nem salvo. Corte uma parte.", \
+                        "The file went over 16 KiB: nothing was run or saved. Cut a part of it.") \
+    X(S_STUDIO_LEAVE_UNSAVED, "Não consegui salvar esta missão. Peça de novo para trocar assim mesmo.", \
+                              "Could not save this mission. Ask again to switch anyway.") \
+    X(S_STUDIO_OLD_REPORT, "(do código de antes da última mudança)", "(from the code before your last change)") \
+    X(S_AR_LOST, "O projeto e a cópia estavam danificados. Guardei o que restou num arquivo .bad e abri o código inicial.", \
+                 "The project and its copy were damaged. What was left is in a .bad file, and the first code was opened.") \
     X(S_AR_R07_INTRO, "R-07: Estes ratos obedecem a código, não a gritos. E ensaia; F2 abre o programa.", \
                       "R-07: These rats obey code, not shouting. E rehearses; F2 opens the program.") \
     X(S_AR_R07_WON, "R-07: A despensa está cheia. Nunca vi esses ratos tão organizados.", \
@@ -368,6 +440,7 @@ typedef enum {
     X(S_AR_D_IGNORED, "Ações ignoradas: %d (a primeira na linha %d): um rato faz uma ação por turno", \
                       "Ignored actions: %d (the first at line %d): a rat does one action per turn") \
     X(S_AR_D_INTENT, "Intenção: %s (linha %d)", "Intent: %s (line %d)") \
+    X(S_AR_D_SEEN, "Nessa hora: %s", "At that moment: %s") \
     X(S_AR_D_NO_INTENT, "Intenção: nenhuma: o rato ficou parado", "Intent: none: the rat stood still") \
     X(S_AR_D_OUTPUT, "printf:", "printf:") \
     X(S_AR_D_MEMORY, "Memória (recall 0-7):", "Memory (recall 0-7):") \

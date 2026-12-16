@@ -50,6 +50,7 @@ typedef struct {
     int ignored;             /* actions after the first */
     int ignored_line;
     VmCoverage lines;        /* the path the program took */
+    char seen[96];           /* "d=2  dist=5": the variables when it asked for the action */
 } BotReport;
 
 typedef struct {
@@ -58,6 +59,7 @@ typedef struct {
     bool ok;
     VmResult result;         /* the build's error and warnings */
     int file_count;          /* files the build used */
+    uint64_t revision;       /* of those files; see bot_revision_add */
     bool has[CB_COUNT];
     Intent last[ARENA_MAX_UNITS]; /* what each rat asked last turn */
 } BotProgram;
@@ -67,6 +69,12 @@ void bot_free(BotProgram *p);
 
 /* Builds every .c and .h outside tests/. Returns p->ok. */
 bool bot_build(BotProgram *p, const Worktree *wt);
+
+/* What a build is made of, in one number: start from 0 and add every
+ * source file in the project's order. The same number means the same
+ * program; a file added, removed, renamed or changed gives another. */
+bool bot_is_source(const char *path);
+uint64_t bot_revision_add(uint64_t revision, const char *path, const char *text);
 
 /* Decides the colony's intents for the next turn. last is what the
  * previous arena_resolve reported, for the events. Bug intents are left

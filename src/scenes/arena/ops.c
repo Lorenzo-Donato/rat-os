@@ -47,10 +47,12 @@ static void turn_keys(ArenaSession *s, App *app)
         if (s->match.arena.outcome != OUTCOME_RUNNING) {
             restart_match(s, s->match.seed);
         } else if (s->play.mode == MODE_MANUAL) {
-            session_play_turn(s, app);
-        } else {
+            session_step(s, app);
+        } else if (s->play.running || session_refresh(s)) {
             s->play.running = !s->play.running;
             s->play.clock = 0.0;
+        } else {
+            beeper_play(&app->beeper, BEEP_FAULT);
         }
     }
     if (IsKeyPressed(KEY_M)) {
@@ -197,7 +199,9 @@ static void draw_control(const ArenaSession *s, Grid *g)
     char line[128];
     snprintf(line, sizeof line, tr(s->play.running ? S_AR_RUNNING : S_AR_PAUSED), playback_rate(&s->play));
     grid_print_n(g, BOARD_X + 2, y++, line, BOARD_W - 4, s->play.running ? st[ST_WARM] : st[ST_DIM]);
-    if (s->bot.ok) {
+    if (s->build_number > 0 && session_stale(s)) {
+        grid_print_n(g, BOARD_X + 2, y++, tr(S_AR_BUILD_OLD), BOARD_W - 4, st[ST_WARM]);
+    } else if (s->bot.ok) {
         snprintf(line, sizeof line, tr(S_AR_BUILD_SHORT), s->build_number, s->bot.result.warning_count);
         grid_print_n(g, BOARD_X + 2, y++, line, BOARD_W - 4, s->bot.result.warning_count > 0 ? st[ST_WARM] : st[ST_DIM]);
     } else {

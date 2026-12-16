@@ -289,6 +289,8 @@ static void draw_number(const EditorView *ev, const TextArea *a, int line, int y
     }
 }
 
+enum { TURNS_W = 8 }; /* " ×65535" and a margin */
+
 static void draw_line(const EditorView *ev, const TextArea *a, int line, int y, bool *in_comment)
 {
     const char *s = buffer_line(&ev->buf, line);
@@ -299,6 +301,11 @@ static void draw_line(const EditorView *ev, const TextArea *a, int line, int y, 
         grid_hline(a->g, a->x, y, a->cols, ' ', style_of(PAL_SIGNAL, bg, ATTR_NONE));
     }
     code_line_draw(a->g, a->x, y, ev->left, a->cols, s, kinds, bg);
+    /* the cursor and its bracket would cover part of the number */
+    bool cursor_there = line == ev->buf.row && ev->buf.col - ev->left >= a->cols - TURNS_W;
+    if (ev->lines != NULL && !cursor_there) {
+        code_turns_draw(a->g, a->x + a->cols, y, vm_line_turns(ev->lines, ev->lines_file, line + 1), bg);
+    }
 }
 
 /* Repaints the cell of a text position, if it is visible. */

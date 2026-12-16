@@ -23,7 +23,7 @@ O boot termina na tela inicial: **Continuar**, **Novo jogo**, **Carregar jogo**,
 
 ### RatStudio
 
-Na mesa, digite `estudio`. São 15 missões, de variáveis até `malloc` e `free`. O código roda em várias entradas: qualquer solução correta passa, e uma errada recebe a primeira entrada em que falha. O que falta em cada fase está no [roadmap](docs/ROADMAP.md).
+Na mesa, digite `estudio`. São 15 missões, de variáveis até `malloc` e `free`. O código roda em 48 entradas, metade delas sorteada a partir do próprio texto: qualquer solução correta passa, seja qual for o algoritmo, e uma errada recebe a primeira entrada em que falha, com a linha da saída que difere e o tipo do problema (sintaxe, lógica, formatação, memória...). Espaços a mais e a quebra de linha final não contam. Gastar menos passos rende mais na fazenda, mas nunca reprova. O que falta em cada fase está no [roadmap](docs/ROADMAP.md).
 
 | Tecla na RatStudio | Ação |
 | --- | --- |
@@ -61,7 +61,7 @@ Parênteses, chaves e aspas fecham sozinhos, e um erro de compilação aparece m
 - C17 + [raylib](https://www.raylib.com/) 6.2, build com CMake. A raylib é baixada automaticamente.
 - Tudo é uma grade lógica de **100 × 30 células** de 8 × 16 pixels (800 × 480), desenhada com uma fonte bitmap embutida (Terminus, OFL 1.1). Sem arquivos de textura.
 - Paleta oficial em índices, com variante de alto contraste.
-- Efeito CRT opcional como pós-processamento: persistência do fósforo, brilho, scanlines, curvatura, vinheta e um leve tremor. Desligado, a tela mostra exatamente a mesma informação.
+- Efeito CRT opcional como pós-processamento: persistência do fósforo, brilho, scanlines, curvatura, vinheta e um leve tremor. Tem três intensidades (suave, normal, forte). Desligado, a tela mostra exatamente a mesma informação.
 - Sequência de boot animada (BIOS, teste de memória, dispositivos, setor 7 falhando, logo) e uma primeira "mesa": terminal, memória do setor 7 se desfazendo e R-07 andando pelo corredor.
 - Sons sintetizados na hora (bipes, cliques de tecla, alarme), sem arquivos de áudio.
 - Português e inglês desde o primeiro texto.
@@ -110,7 +110,7 @@ Testes unitários (não abrem janela): `ctest --test-dir build` (no Windows, acr
 | Tecla | Ação |
 | --- | --- |
 | F1 | alterna português e inglês |
-| F2 | liga ou desliga o efeito CRT |
+| F2 | liga ou desliga o efeito CRT (a intensidade fica em Configurações) |
 | F3 | movimento reduzido (sem piscar, tremer ou cintilar) |
 | F4 | alto contraste |
 | Ctrl+F1..F4 | o mesmo, em qualquer tela (na Arena, F1..F4 trocam o espaço de trabalho) |
@@ -118,11 +118,11 @@ Testes unitários (não abrem janela): `ctest --test-dir build` (no Windows, acr
 | F9 | Manual do Operador |
 | ESC | volta uma tela; na mesa, vai para a tela inicial (o jogo só fecha em "Sair") |
 
-No terminal: `ajuda`, `limpar`, `idioma`, `crt`, `boot`, `sobre`, `estudio`, `arena`, `manual`, `tutorial`, `menu`, `sair` (ou os equivalentes em inglês), e, sobre o projeto da Arena em `~/arena`: `ls`, `cd`, `pwd`, `tree`, `cat`, `mkdir`, `touch`, `rm [-r]`, `mv`, `build`.
+No terminal: `ajuda`, `limpar`, `idioma`, `crt`, `boot`, `sobre`, `estudio`, `arena`, `manual`, `tutorial`, `menu`, `sair` (ou os equivalentes em inglês), e, sobre o projeto da Arena em `~/arena`: `ls`, `cd`, `pwd`, `tree`, `cat`, `mkdir`, `touch`, `rm [-r]`, `mv`, `edit`, `build`. ↑ e ↓ percorrem o histórico, e Tab completa comandos e caminhos.
 
 ## Opções de linha de comando
 
-`--lang en`, `--no-crt`, `--reduce-motion`, `--high-contrast`, `--no-audio`, `--no-save`, `--scene boot|title|desk|studio|arena`, `--data PASTA` (preferências e saves em outra pasta).
+`--lang en`, `--no-crt`, `--crt 1|2|3`, `--reduce-motion`, `--high-contrast`, `--no-audio`, `--no-save`, `--scene boot|title|desk|studio|arena`, `--data PASTA` (preferências e saves em outra pasta).
 Para testes automáticos e capturas: `--frames N --screenshot arquivo.png` roda N quadros com relógio fixo de 60 fps e salva o último; `--boot-time S` começa o boot em S segundos; `--field ID` abre a Arena num campo (`passo`, `curva`, ..., `migalhas`); `--workspace ops|code|diag|docs` e `--turns N` abrem a Arena num espaço de trabalho depois de N turnos; `--mission ID`, `--view mission|memory|campaign` e `--step N` abrem a RatStudio numa missão, numa visão e num passo da execução; `--dump-grid arquivo.txt` grava a tela como texto, sem mostrar a janela; `--title new|load|options` e `--tutorial N` abrem nessas telas.
 
 `--script arquivo.txt` joga sozinho: aperta teclas de verdade (`key Ctrl+S`, `type texto`, `wait quadros`) e confere a tela (`expect texto`, `absent texto`). Os roteiros em `tests/play` vão do boot ao fim do tutorial, e `tests/play.sh build/ratos` roda todos.
@@ -144,10 +144,11 @@ src/
 ├── core/trail.*        a ordem das etapas: missões e campos da Arena
 ├── core/progress.*     o progresso do jogador, o mesmo para as duas telas
 ├── core/mission.*      confere o código do jogador e monta o contraexemplo
+├── core/diff.*         compara saídas e diz o que difere
 ├── core/brain.*        RatBrain: domínio, erros recorrentes e sugestões
 ├── core/farm.*         a fazenda: uma parcela por missão
 ├── shell/              comandos de arquivos da mesa
-├── vm/                 RatVM: subconjunto de C, vários arquivos, API do hospedeiro
+├── vm/                 RatVM: subconjunto de C, vários arquivos, API do hospedeiro, mensagens PT e EN
 ├── arena/              Rats: Arena: regras determinísticas, API das tropas, setores
 ├── term/               grade de caracteres, UTF-8, paleta, fonte e renderizador
 ├── fx/                 efeito CRT (shaders) e sons sintetizados

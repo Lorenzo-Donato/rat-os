@@ -9,11 +9,24 @@
 bool file_exists(const char *path);
 bool file_make_dir(const char *path);   /* true if it is there afterwards */
 
-/* Writes path.tmp and then renames it, so a crash never leaves half a
- * file where a whole one was. */
+/* Writes path.tmp, keeps what was there as path.bak and renames, so a
+ * crash leaves the old file or the new one, never half of one. */
 bool file_write(const char *path, const char *text);
 
 /* Reads the whole file, NUL-terminated. False if missing or too big. */
 bool file_read(const char *path, char *out, size_t size);
+
+/* The same, or its .bak when the file is gone. */
+bool file_read_or_backup(const char *path, char *out, size_t size);
+
+/* Records are the game's own small files (the campaign, the farm). They
+ * end with a line that sums up the rest, so a cut or scrambled file is
+ * noticed and the .bak is read in its place. Files from before this line
+ * existed are accepted as they are. */
+bool file_write_record(const char *path, const char *text);
+bool file_read_record(const char *path, char *out, size_t size);
+
+/* Deletes the file, its .bak and its .tmp. */
+void file_remove_all(const char *path);
 
 #endif

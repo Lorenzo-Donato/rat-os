@@ -67,10 +67,12 @@ A VM ganhou o que a Arena precisava, e nada além disso:
 - O ensaio usa `match_play_by_hand`: as mesmas regras, com a intenção vinda do teclado para um rato.
 - `board.*` desenha o tabuleiro, o objetivo e a lente de código, para F1 e F2. O turno aparece em três fases, na ordem das regras; com `--reduce-motion`, só o resultado.
 - A RatVM anota as linhas executadas (`VmCoverage`). O editor só as acende enquanto o texto é igual ao que foi compilado.
+- Ela também conta as voltas de cada laço (`×7` no fim da linha) e entrega as variáveis vivas quando o rato pede a ação (`vm_host_memory`), que aparecem na lente e no F3.
+- Um turno nunca roda uma versão antiga do projeto: `BotProgram.revision` identifica as fontes da build, e o que não pôde ser salvo fica marcado como "NÃO SALVO".
 
-### Shell na mesa (`src/scenes/desk.c`)
+### Shell na mesa (`src/shell/`, `src/scenes/terminal.c`)
 
-`ls`, `cd`, `pwd`, `tree`, `cat`, `mkdir`, `touch`, `rm [-r]`, `mv` e `build` (também `cc`/`make`) trabalham sobre o projeto montado em `~/arena`. Os caminhos passam pelas mesmas regras da Worktree. Ao voltar para a Arena, as abas abertas recarregam o que o shell mudou.
+`ls`, `cd`, `pwd`, `tree`, `cat`, `mkdir`, `touch`, `rm [-r]`, `mv`, `edit` e `build` (também `cc`/`make`) trabalham sobre o projeto montado em `~/arena`. Os caminhos passam pelas mesmas regras da Worktree. Ao voltar para a Arena, as abas abertas recarregam o que o shell mudou.
 
 ## A progressão do setor 7
 

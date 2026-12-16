@@ -1,13 +1,18 @@
 #ifndef RATOS_MISSION_H
 #define RATOS_MISSION_H
 
+#include "core/diff.h"
 #include "core/i18n.h"
 #include "vm/vm.h"
 
 /* A mission runs the player's code on many inputs and compares what it
  * prints with what the reference computes. Any correct strategy passes;
  * a wrong one gets the first input where it fails, as a counterexample.
- * The inputs reach the program through ler(), one value per call. */
+ * The inputs reach the program through ler(), one value per call.
+ *
+ * A technique is asked for only when it is what the mission teaches, and
+ * it is looked up in the compiled program, never in the text. How fast
+ * the program is never fails it: that only changes what the farm yields. */
 
 typedef enum {
     CONCEPT_VARIABLES,
@@ -21,7 +26,16 @@ typedef enum {
 } Concept;
 
 #define MISSION_INPUTS 24
-#define MISSION_CASES 24
+#define MISSION_CASES 24        /* the same for every program: steps are compared on these */
+#define MISSION_EXTRA_CASES 24  /* drawn from the program's own text */
+
+/* What the code must do besides printing the right answer. */
+typedef enum {
+    NEED_NOTHING,
+    NEED_SHOWN_VARIABLE,  /* printf shows a variable, not a typed result */
+    NEED_HEADER,          /* includes the mission's header */
+    NEED_HEAP,            /* asks malloc or calloc for memory */
+} MissionNeed;
 
 typedef struct {
     int32_t v[MISSION_INPUTS];
@@ -42,17 +56,16 @@ typedef struct {
     /* Fills case i, small and telling first. NULL: one case, no inputs. */
     void (*make)(int i, uint32_t *rng, MissionInput *in);
     void (*expect)(const MissionInput *in, char *out, size_t size);
-    const char *must_use;  /* only when the concept itself is the goal */
-    const char *forbidden; /* the answer typed into a string */
+    MissionNeed need;
     int par;               /* RatVM steps of a good program, per case */
 } Mission;
 
 typedef enum {
     MISSION_PASSED,
     MISSION_VM_ERROR,       /* did not compile, or stopped while running */
-    MISSION_MISSING_CONCEPT,
-    MISSION_HARDCODED,
+    MISSION_MISSING_CONCEPT, /* right answer, without what the mission trains */
     MISSION_WRONG_OUTPUT,
+    MISSION_FORMAT,         /* right numbers, written another way */
     MISSION_LEAKED,
 } MissionStatus;
 
@@ -62,8 +75,24 @@ typedef struct {
     MissionInput input;     /* what that run read */
     int cases;              /* inputs tried */
     int steps;              /* average per case, when passed */
+    int planned;            /* how many inputs there were to try */
+    uint32_t shape;         /* of the player's program (VmFacts); 0 is unknown */
+    OutputDiff diff;        /* with WRONG_OUTPUT and FORMAT */
     char feedback[640];     /* in the player's language */
 } MissionReport;
+
+/* What kind of mistake a report is about, for the player and RatBrain. */
+typedef enum {
+    MISTAKE_NONE,
+    MISTAKE_SYNTAX,
+    MISTAKE_LOGIC,
+    MISTAKE_FORMAT,
+    MISTAKE_MEMORY,
+    MISTAKE_ENDLESS,    /* ran out of steps */
+    MISTAKE_RUNTIME,    /* stopped midway for another reason */
+    MISTAKE_GOAL,       /* missing concept */
+} Mistake;
+Mistake mission_mistake(const MissionReport *rep);
 
 void mission_check(const Mission *m, const char *source, MissionReport *rep);
 

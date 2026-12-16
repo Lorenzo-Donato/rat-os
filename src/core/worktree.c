@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "core/files.h"
 #include "core/i18n.h"
 
 #define WT_MAGIC "RATWT 1\n"
@@ -469,27 +470,9 @@ bool wt_save(const Worktree *wt, const char *path)
         return false;
     }
     wt_serialize(wt, data, need + 1);
-    char tmp[600];
-    char bak[600];
-    snprintf(tmp, sizeof tmp, "%s.tmp", path);
-    snprintf(bak, sizeof bak, "%s.bak", path);
-    FILE *f = fopen(tmp, "wb");
-    bool ok = f != NULL && fwrite(data, 1, need, f) == need;
-    if (f != NULL && fclose(f) != 0) {
-        ok = false;
-    }
+    bool ok = file_write(path, data);
     free(data);
-    if (!ok) {
-        remove(tmp);
-        return false;
-    }
-    remove(bak);
-    rename(path, bak);   /* fails harmlessly on the first save */
-    if (rename(tmp, path) != 0) {
-        rename(bak, path);
-        return false;
-    }
-    return true;
+    return ok;
 }
 
 bool wt_load(Worktree *wt, const char *path)

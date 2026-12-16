@@ -44,7 +44,7 @@ O universo é o mesmo de *The Rats in the (seg)Fault*. R-07 e Keith podem aparec
 - [x] Buffer do editor: UTF-8, quebra de linha com indentação, desfazer
 - [x] RatVM v0: int, variáveis e escopo, if/else, while, for, return, printf com %d e %%, && || com curto-circuito, diagnósticos no formato gcc
 - [x] RatStudio mínima: editor com rolagem e cursor, Ctrl+S, Ctrl+Z, F5 roda a missão
-- [x] Missão 1 "Acordar o terminal": confere a saída, exige variáveis e recusa a resposta digitada no texto
+- [x] Missão 1 "Acordar o terminal": confere a saída, exige que o printf mostre uma variável (olhando o programa compilado, não o texto)
 - [x] Fazenda: rodadas válidas geram unidades, código mais eficiente gera mais, salvo entre sessões
 - [x] Visualizar a memória da execução (variáveis vivas, passo a passo com PgUp/PgDn) na RatStudio.
 - [x] Implantar a farm como automação que roda sozinha depois de validada: produz no ritmo do melhor programa, mesmo com o jogo fechado, com teto de uma semana fora
@@ -54,7 +54,7 @@ O universo é o mesmo de *The Rats in the (seg)Fault*. R-07 e Keith podem aparec
 
 - [x] Avisos no estilo gcc: variável declarada e nunca lida; variável lida antes de receber valor
 - [x] Mostrar os avisos no painel da RatStudio
-- [x] Missão aceita duas soluções diferentes e recusa uma errada com contraexemplo: 24 entradas por missão, as primeiras escritas à mão e as outras sorteadas com semente fixa; um teste cobre isso em cada missão a partir da segunda (a primeira não tem entradas)
+- [x] Missão aceita duas soluções diferentes e recusa uma errada com contraexemplo: 48 entradas por missão: as primeiras escritas à mão, até 24 sorteadas com semente fixa e outras 24 com semente tirada do texto do jogador; um teste cobre isso em cada missão a partir da segunda (a primeira não tem entradas)
 - [x] Regra anti-abuso da fazenda: cada missão recompensa 3 rodadas por dia; a automação rende a soma do melhor nível de cada uma
 - [x] Testes diferenciais no ctest (Linux): `tests/c/*.c` na RatVM e no gcc com `-fsanitize=address,undefined`
 
@@ -62,10 +62,10 @@ O universo é o mesmo de *The Rats in the (seg)Fault*. R-07 e Keith podem aparec
 
 - [x] Atos 1 a 3, com 9 missões: variáveis, condições, repetição, funções, módulos com cabeçalho e recursão
 - [x] Textos das missões em PT e EN
-- [x] RatBrain: domínio por conceito, erro mais comum, dica depois de 2 falhas seguidas e revisão de um conceito anterior depois de 4. Sugere, nunca tranca
+- [x] RatBrain: domínio por conceito, erro mais comum, pergunta depois de 2 falhas seguidas, dica depois de 3 e revisão de um conceito anterior depois de 4. Sugere, nunca tranca
 - [x] Pilha de chamadas na visão de memória (F7)
 - [ ] Playtest: alguém sem experiência termina o Ato 3
-- [ ] Mensagens de erro da RatVM em inglês
+- [x] Mensagens de erro da RatVM em inglês; um teste lê o código-fonte e recusa mensagem sem tradução
 
 ## F4: checklist
 
@@ -98,6 +98,31 @@ O universo é o mesmo de *The Rats in the (seg)Fault*. R-07 e Keith podem aparec
 - [x] Erro de compilação marcado enquanto se escreve
 - [ ] Playtest da trilha com alguém que nunca programou
 
+## P0, estabilidade e experiência fundamental: checklist
+
+Implementado e coberto por testes automáticos:
+
+- [x] Shell: caminhos a partir de `~`, histórico, Tab, sugestão para comando errado, `edit`
+- [x] Saves: cada arquivo é gravado inteiro, selado com hash e com cópia `.bak`; apagar um save não deixa restos
+- [x] Arena: um turno nunca roda uma versão antiga do projeto; o que não pôde ser salvo é avisado
+- [x] RatVM: `break`, `continue`, `do/while`, `?:` e `puts`, conferidos contra o gcc
+- [x] Validação pelo comportamento: técnica só é exigida quando é o objetivo, e é procurada no programa compilado
+- [x] Retorno com linha que difere, espaços visíveis, contraexemplo e tipo do erro; certo separado de eficiente
+- [x] RatBrain: repetir o mesmo programa não conta como domínio, nem como falha; ajuda em degraus
+- [x] Contraste mínimo de 4,5:1 em toda cor de texto (7:1 no alto contraste)
+- [x] Voltas de cada laço e variáveis no momento da ação
+
+Implementado, mas só conferido à mão ou em captura de tela:
+
+- [x] Três intensidades do efeito CRT e tamanho da letra e da janela
+
+Parcial ou adiado:
+
+- [ ] Passo a passo dentro do turno de um rato: hoje há linhas, voltas e variáveis do turno, sem navegar passo a passo
+- [ ] Ajuda do RatBrain específica para cada erro de cada missão: as perguntas são por tipo de erro
+- [ ] Layout maior que 100×30: o tamanho da letra muda, a quantidade de texto na tela não
+- [ ] P1 (mapas maiores, tropas, bases, economia), P2 e P3: não começados
+
 ## Trilha paralela: Rats: Arena e Rat Worktree
 
 Detalhes em [ARENA.md](ARENA.md).
@@ -118,4 +143,4 @@ Detalhes em [ARENA.md](ARENA.md).
 
 ## Notas da fatia vertical
 
-- As mensagens de erro da RatVM, o acervo e os códigos iniciais das missões ainda estão só em português; a interface e os textos das missões têm PT e EN.
+- O acervo e os códigos iniciais das missões ainda estão só em português; a interface e os textos das missões têm PT e EN.

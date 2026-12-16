@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "vm/messages.h"
+
 /* What a host function needs to answer for one rat. */
 typedef struct {
     Arena *arena;
@@ -147,6 +149,39 @@ static int32_t api_unit_at(void *ctx, const int32_t *args, int argc)
 
 /* --- acting ------------------------------------------------------------------ */
 
+static bool named_after(const VmSnapshot *m, int i)
+{
+    for (int k = i + 1; k < m->object_count; k++) {
+        if (strcmp(m->objects[k].name, m->objects[i].name) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* Writes the plain variables alive now, innermost first. One hidden by
+ * another of the same name is left out, and so is one without a value. */
+static void note_variables(char *out, size_t size)
+{
+    VmSnapshot m;
+    vm_host_memory(&m);
+    out[0] = 0;
+    for (int i = m.object_count - 1; i >= 0; i--) {
+        const VmObject *o = &m.objects[i];
+        bool plain = !o->heap && !o->pointers && o->cells == 1 && o->shown == 1;
+        if (!plain || !m.written[o->first] || named_after(&m, i)) {
+            continue;
+        }
+        char item[VM_LABEL_BYTES + 16];
+        int n = snprintf(item, sizeof item, "%s%s=%d", out[0] != 0 ? "  " : "", o->name, (int)m.cells[o->first]);
+        size_t used = strlen(out);
+        if (used + (size_t)n + 1 > size) {
+            return;
+        }
+        memcpy(out + used, item, (size_t)n + 1);
+    }
+}
+
 static int32_t act(void *ctx, ActionKind kind, int dir)
 {
     BotCtx *c = ctx;
@@ -160,6 +195,7 @@ static int32_t act(void *ctx, ActionKind kind, int dir)
     c->intent->kind = kind;
     c->intent->dir = dir;
     c->intent->line = vm_host_line();
+    note_variables(c->report->seen, sizeof c->report->seen);
     return 0;
 }
 
@@ -322,11 +358,29 @@ static bool copy_tree(Worktree *dst, const Worktree *src_tree)
     return wt_deserialize(dst, data, need);
 }
 
+bool bot_is_source(const char *path)
+{
+    size_t len = strlen(path);
+    return len > 2 && path[len - 2] == '.' && (path[len - 1] == 'c' || path[len - 1] == 'h') &&
+           strncmp(path, "tests/", 6) != 0;
+}
+
 static bool is_source(const WtNode *n)
 {
-    size_t len = strlen(n->path);
-    bool c_file = len > 2 && n->path[len - 2] == '.' && (n->path[len - 1] == 'c' || n->path[len - 1] == 'h');
-    return !n->is_dir && c_file && strncmp(n->path, "tests/", 6) != 0;
+    return !n->is_dir && bot_is_source(n->path);
+}
+
+static uint64_t hash_text(uint64_t h, const char *s)
+{
+    do {
+        h = (h ^ (unsigned char)*s) * 1099511628211ull;
+    } while (*s++ != 0); /* with the NUL, so a name and a text do not run together */
+    return h;
+}
+
+uint64_t bot_revision_add(uint64_t revision, const char *path, const char *text)
+{
+    return hash_text(hash_text(revision ^ 14695981039346656037ull, path), text);
 }
 
 const char *bot_source(const BotProgram *p, const char *path, int *index)
@@ -345,15 +399,30 @@ const char *bot_source(const BotProgram *p, const char *path, int *index)
     return NULL;
 }
 
+/* A build that fails before the compiler has a line to point at. */
+static bool refuse(BotProgram *p, const char *why)
+{
+    p->ok = false;
+    p->program = 0;
+    memset(&p->result, 0, sizeof p->result);
+    snprintf(p->result.diag.msg, sizeof p->result.diag.msg, "%s", vm_text(why));
+    return false;
+}
+
 static bool compile_build(BotProgram *p)
 {
     VmFile files[VM_MAX_FILES];
     int count = 0;
-    for (int i = 0; i < p->build.count && count < VM_MAX_FILES; i++) {
+    p->revision = 0;
+    for (int i = 0; i < p->build.count; i++) {
         const WtNode *n = &p->build.nodes[i];
         if (!is_source(n)) {
             continue;
         }
+        if (count == VM_MAX_FILES) {
+            return refuse(p, "arquivos de código demais no projeto: a RatVM compila até 32");
+        }
+        p->revision = bot_revision_add(p->revision, n->path, n->text);
         files[count].name = n->path;
         files[count].text = n->text;
         count++;
@@ -366,8 +435,8 @@ static bool compile_build(BotProgram *p)
         p->program = 0;
         p->result.ok = false;
         memset(&p->result.diag, 0, sizeof p->result.diag);
-        snprintf(p->result.diag.msg, sizeof p->result.diag.msg,
-                 "falta 'void on_turn_started(void)': é a função que o jogo chama para cada rato a cada turno");
+        snprintf(p->result.diag.msg, sizeof p->result.diag.msg, "%s",
+                 vm_text("falta 'void on_turn_started(void)': é a função que o jogo chama para cada rato a cada turno"));
     }
     for (int cb = 0; cb < CB_COUNT; cb++) {
         p->has[cb] = p->ok && vm_has_function(p->program, callback_names[cb]);
@@ -378,11 +447,7 @@ static bool compile_build(BotProgram *p)
 bool bot_build(BotProgram *p, const Worktree *wt)
 {
     if (!copy_tree(&p->build, wt)) {
-        p->ok = false;
-        p->program = 0;
-        memset(&p->result, 0, sizeof p->result);
-        snprintf(p->result.diag.msg, sizeof p->result.diag.msg, "o projeto é grande demais para compilar");
-        return false;
+        return refuse(p, "o projeto é grande demais para compilar");
     }
     return compile_build(p);
 }

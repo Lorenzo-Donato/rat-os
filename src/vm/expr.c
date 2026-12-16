@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "vm/messages.h"
+
 /* --- types -------------------------------------------------------------------- */
 
 const char *type_name(VmType t)
@@ -90,7 +92,7 @@ void check_assignable(VmType want, int value, int line, int col, const char *wha
 {
     need_value(value);
     if (!assignable(want, value)) {
-        vm_fail_at(line, col, "tipos incompatíveis: %s é '%s' e recebeu '%s'", what, type_name(want),
+        vm_fail_at(line, col, "tipos incompatíveis: %s é '%s' e recebeu '%s'", vm_text(what), type_name(want),
                    type_name(at(value)->type));
     }
 }
@@ -179,7 +181,7 @@ static int parse_user_call(int f, int line, int col)
     int arg = at(n)->b;
     for (int i = 0; i < fn->param_count; i++, arg = at(arg)->next) {
         char what[VM_NAME_BYTES + 24];
-        snprintf(what, sizeof what, "o parâmetro '%s'", fn->params[i].name);
+        snprintf(what, sizeof what, vm_text("o parâmetro '%s'"), fn->params[i].name);
         check_assignable(fn->params[i].type, arg, at(arg)->line, at(arg)->col, what);
     }
     if (!fn->used) {
@@ -537,7 +539,30 @@ static int parse_binary_level(int level)
     }
 }
 
+/* "c ? a : b": both sides must be the same kind of thing. */
+static int parse_choice(int condition, int line, int col)
+{
+    need_value(condition);
+    int yes = parse_expr();
+    need_value(yes);
+    tok_expect(":");
+    int no = parse_expr();
+    need_value(no);
+    if (!assignable(at(yes)->type, no) && !assignable(at(no)->type, yes)) {
+        vm_fail_at(line, col, "os dois lados de '? :' têm tipos diferentes: '%s' e '%s'", type_name(at(yes)->type),
+                   type_name(at(no)->type));
+    }
+    int n = new_typed(N_COND, at(is_null(yes) ? no : yes)->type, line, col);
+    at(n)->a = condition;
+    at(n)->b = yes;
+    at(n)->c = no;
+    return n;
+}
+
 int parse_expr(void)
 {
-    return parse_binary_level(0);
+    int e = parse_binary_level(0);
+    int line = vm_tok.line;
+    int col = vm_tok.col;
+    return tok_accept("?") ? parse_choice(e, line, col) : e;
 }

@@ -1,5 +1,6 @@
 #include "test.h"
 
+#include <stdio.h>
 #include <string.h>
 
 #include "core/brain.h"
@@ -146,7 +147,7 @@ void test_campaign(void)
         CHECK(m >= 0);
         for (int k = 0; k < 2; k++) {
             CHECK(passes(m, t->good[k]));
-            CHECK(rep.cases == MISSION_CASES);
+            CHECK(rep.cases == MISSION_CASES + MISSION_EXTRA_CASES);
         }
         /* the best of the two earns the full yield */
         int steps = rep.steps;
@@ -174,8 +175,113 @@ void test_campaign(void)
     mission_check(mission_at(1), "int f(void) { return 1; }", &rep);
     CHECK(rep.status == MISSION_VM_ERROR && strstr(rep.feedback, "int main(void)") != NULL);
     mission_check(mission_at(mission_find("salas")),
-                  "int quantas_salas(void);\nint temperatura(void);\nint main(void) { return quantas_salas() + temperatura(); }", &rep);
+                  "/* #include \"sensores.h\" */\nint quantas_salas(void);\nint temperatura(void);\n"
+                  MAIN("int n = quantas_salas(); int q = 0; for (int i = 0; i < n; i++) { q += temperatura() > 30; } printf(\"Salas quentes: %d de %d\\n\", q, n);"), &rep);
     CHECK(rep.status == MISSION_MISSING_CONCEPT);
+}
+
+static MissionStatus status_of(const char *id, const char *source)
+{
+    mission_check(mission_at(mission_find(id)), source, &rep);
+    return rep.status;
+}
+
+/* Right is right, however it is written. */
+void test_freedom(void)
+{
+    /* other loops, other shapes of a choice, other ways to print */
+    CHECK(status_of("ronda", MAIN("int n = ler(); int s = 0; do { if (n == 0) break; s += ler(); } while (--n > 0); printf(\"Soma: %d\\n\", s);")) != MISSION_PASSED); /* --n as a value is not in the RatVM */
+    CHECK(status_of("ronda", MAIN("int n = ler(); int s = 0; while (1) { if (n == 0) { break; } n--; s += ler(); } printf(\"Soma: %d\\n\", s);")) == MISSION_PASSED);
+    CHECK(status_of("alarme", MAIN("int c = 0; int x; do { x = ler(); if (x <= 100) { continue; } c++; } while (x != -1); printf(\"Alarmes: %d\\n\", c);")) == MISSION_PASSED);
+    CHECK(status_of("limita", "int limita(int v, int a, int b) { return v < a ? a : v > b ? b : v; }") == MISSION_PASSED);
+    CHECK(status_of("porta", MAIN("int t = ler(); if (t > 70) puts(\"ventilar\"); else if (t < 10) puts(\"aquecer\"); else puts(\"ok\");")) == MISSION_PASSED);
+    /* spacing nobody asked about */
+    CHECK(status_of("porta", MAIN("int t = ler(); if (t > 70) printf(\"ventilar\"); else if (t < 10) printf(\"  aquecer  \\n\\n\"); else printf(\"ok \\n\");")) == MISSION_PASSED);
+    CHECK(status_of("inverter", MAIN(READ "for (int i = n - 1; i >= 0; i--) { printf(\"%d\", v[i]); if (i > 0) { printf(\" \"); } }")) == MISSION_PASSED);
+    /* a slow program wins all the same; only the farm notices */
+    CHECK(status_of("limita", "int limita(int v, int a, int b) { int x = a; for (int i = 0; i < 100; i++) { if (x < v && x < b) { x++; } } return x; }") == MISSION_PASSED);
+    CHECK(farm_yield(rep.steps, mission_at(mission_find("limita"))->par) == 1);
+
+    /* the concept is looked up in the program, not in the text */
+    CHECK(status_of("acordar", MAIN("int a = 1; int b = 3; printf(\"Terminal restaurado: %d ratos.\\n\", a + b);")) == MISSION_PASSED);
+    CHECK(status_of("acordar", MAIN("/* int */ printf(\"Terminal restaurado: %d ratos.\\n\", 2 * 2);")) == MISSION_MISSING_CONCEPT);
+    CHECK(status_of("acordar", MAIN("int x = 1; x++; printf(\"Terminal\"); printf(\" restaurado: 4 ratos.\\n\");")) == MISSION_MISSING_CONCEPT);
+    CHECK(status_of("filtro", MAIN("/* malloc */ int n = ler(); int p[20]; for (int i = 0; i < n; i++) { p[i] = ler(); } for (int i = n - 1; i >= 0; i--) { if (p[i] % 2 == 0) { printf(\"%d \", p[i]); } } printf(\"\\n\");")) == MISSION_MISSING_CONCEPT);
+
+    /* each kind of mistake has its name */
+    CHECK(status_of("racao", MAIN("int t = ler() + ler() + ler(); printf(\"Total: %d Media: %d\\n\", t, t / 3);")) == MISSION_FORMAT && rep.diff.kind == DIFF_SPACES);
+    CHECK(status_of("racao", MAIN("int t = ler() + ler() + ler(); printf(\"total = %d\\nmedia = %d\\n\", t, t / 3);")) == MISSION_FORMAT && rep.diff.kind == DIFF_TEXT);
+    CHECK(status_of("racao", MAIN("int t = ler() + ler(); printf(\"Total: %d\\nMedia: %d\\n\", t, t / 3);")) == MISSION_WRONG_OUTPUT);
+    CHECK(mission_mistake(&rep) == MISTAKE_LOGIC && rep.cases == 1 && rep.planned == MISSION_CASES + MISSION_EXTRA_CASES);
+    CHECK(status_of("racao", MAIN("while (1) { }")) == MISSION_VM_ERROR && mission_mistake(&rep) == MISTAKE_ENDLESS);
+    CHECK(status_of("racao", MAIN("int *p = NULL; *p = 1;")) == MISSION_VM_ERROR && mission_mistake(&rep) == MISTAKE_MEMORY);
+    CHECK(status_of("racao", MAIN("int a = 1")) == MISSION_VM_ERROR && mission_mistake(&rep) == MISTAKE_SYNTAX);
+    CHECK(status_of("racao", MAIN("int a = ler() / 0; a++;")) == MISSION_VM_ERROR && mission_mistake(&rep) == MISTAKE_RUNTIME);
+}
+
+static bool differs(const char *want, const char *got, DiffKind kind, int line, int col)
+{
+    OutputDiff d;
+    output_diff(want, got, &d);
+    bool ok = d.kind == kind && d.line == line && d.got_col == col;
+    if (!ok) {
+        fprintf(stderr, "  \"%s\" / \"%s\": kind %d, line %d, column %d\n", want, got, (int)d.kind, d.line, d.got_col);
+    }
+    return ok;
+}
+
+void test_diff(void)
+{
+    CHECK(differs("a b\n", "a b\n", DIFF_NONE, 0, 0));
+    CHECK(differs("a b\n", "a   b  \r\n\n", DIFF_NONE, 0, 0));
+    CHECK(differs("1 2 \n", "1 2", DIFF_NONE, 0, 0));
+    CHECK(differs("\n", "", DIFF_NONE, 0, 0));
+    CHECK(differs("1 2\n", "12\n", DIFF_SPACES, 1, 1));
+    CHECK(differs("a\nb\n", "a b\n", DIFF_SPACES, 1, 1));
+    CHECK(differs("Soma: 10\n", "soma: 10\n", DIFF_TEXT, 1, 0));
+    CHECK(differs("Soma: 10\n", "Soma: 11\n", DIFF_VALUES, 1, 7));
+    CHECK(differs("Soma: -1\n", "Soma: 1\n", DIFF_VALUES, 1, 6));
+    CHECK(differs("ok\n", "OK\n", DIFF_VALUES, 1, 0)); /* no numbers: the words are the answer */
+    CHECK(differs("a\nb\n", "a\n", DIFF_VALUES, 2, 0));
+    CHECK(differs("a\n", "a\nb\n", DIFF_VALUES, 2, 0));
+    CHECK(differs("pão 1\n", "pão 2\n", DIFF_VALUES, 1, 4));
+    OutputDiff d;
+    char big[600];
+    memset(big, 'x', sizeof big - 1);
+    big[sizeof big - 1] = 0;
+    output_diff("y", big, &d);
+    CHECK(strlen(d.got) == DIFF_LINE_BYTES - 1);
+    output_diff("a\n", "a\nb\n", &d);
+    CHECK(d.want_ended && !d.got_ended && strcmp(d.got, "b") == 0);
+}
+
+/* The same program again teaches nothing; another one does. */
+void test_brain_repetition(void)
+{
+    static Brain b;
+    memset(&b, 0, sizeof b);
+    const int m = mission_find("limita");
+    const char *one = "int limita(int v, int a, int b) { if (v < a) { return a; } if (v > b) { return b; } return v; }";
+    const char *renamed = "/* outra? */\nint limita(int valor, int min, int max) {\n if (valor < min) { return min; }\n if (valor > max) { return max; }\n return valor; }";
+    const char *other = "int limita(int v, int a, int b) { return v < a ? a : v > b ? b : v; }";
+    const char *bad = "int limita(int v, int a, int b) { return v; }";
+    for (int i = 0; i < 5; i++) { /* F5, F5, F5 */
+        mission_check(mission_at(m), bad, &rep);
+        brain_record(&b, m, &rep);
+    }
+    CHECK(b.missions[m].failures == 1 && brain_help(&b, m) == HELP_NONE);
+    b.missions[m].failures_before = 4;
+    mission_check(mission_at(m), one, &rep);
+    brain_record(&b, m, &rep);
+    int first = brain_mastery(&b, CONCEPT_FUNCTIONS);
+    brain_record(&b, m, &rep);
+    mission_check(mission_at(m), renamed, &rep);
+    brain_record(&b, m, &rep);
+    CHECK(b.missions[m].passes == 3 && b.missions[m].solutions == 1);
+    CHECK(brain_mastery(&b, CONCEPT_FUNCTIONS) == first);
+    mission_check(mission_at(m), other, &rep);
+    brain_record(&b, m, &rep);
+    CHECK(b.missions[m].solutions == 2 && brain_mastery(&b, CONCEPT_FUNCTIONS) > first);
 }
 
 void test_farm(void)
@@ -249,17 +355,20 @@ void test_brain(void)
     static Brain b;
     memset(&b, 0, sizeof b);
     CHECK(brain_advice(&b).kind == ADVICE_NEXT && brain_advice(&b).mission == 0);
-    CHECK(brain_habit(&b) == HABIT_COUNT && !brain_wants_hint(&b, 0));
+    CHECK(brain_habit(&b) == HABIT_COUNT && brain_help(&b, 0) == HELP_NONE);
     CHECK(brain_mastery(&b, CONCEPT_VARIABLES) == 0);
 
     /* an easy pass is worth more than a fought one; redoing repairs it */
     record(&b, 0, MISSION_PASSED, VM_ERR_COMPILE, 1);
     CHECK(brain_mastery(&b, CONCEPT_VARIABLES) == 50); /* one of two missions */
     record(&b, 1, MISSION_WRONG_OUTPUT, VM_ERR_COMPILE, 2);
-    CHECK(brain_wants_hint(&b, 1));
+    CHECK(brain_help(&b, 1) == HELP_QUESTION);
+    record(&b, 1, MISSION_FORMAT, VM_ERR_COMPILE, 1); /* a missing space is no doubt about the concept */
+    CHECK(brain_help(&b, 1) == HELP_QUESTION);
     record(&b, 1, MISSION_WRONG_OUTPUT, VM_ERR_COMPILE, 2);
+    CHECK(brain_help(&b, 1) == HELP_HINT);
     record(&b, 1, MISSION_PASSED, VM_ERR_COMPILE, 1);
-    CHECK(!brain_wants_hint(&b, 1));
+    CHECK(brain_help(&b, 1) == HELP_NONE);
     CHECK(brain_mastery(&b, CONCEPT_VARIABLES) == 80);
     CHECK(brain_advice(&b).mission == 2);
     CHECK(brain_habit(&b) == HABIT_OUTPUT);

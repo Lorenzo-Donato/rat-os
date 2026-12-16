@@ -13,6 +13,8 @@ Settings settings_default(void)
     s.high_contrast = false;
     s.audio = true;
     s.ctrl_keys = false;
+    s.crt_level = 2;
+    s.window_scale = 0;
     return s;
 }
 
@@ -23,6 +25,7 @@ static void usage(const char *exe)
             "usage: %s [options]\n"
             "  --lang pt|en          interface language (default pt)\n"
             "  --no-crt              start with the CRT effect off\n"
+            "  --crt 1|2|3           CRT effect: soft, normal or strong\n"
             "  --reduce-motion       no blinking, trembling or flicker\n"
             "  --high-contrast       high-contrast palette\n"
             "  --no-audio            no sound\n"
@@ -66,6 +69,11 @@ bool settings_parse_args(int argc, char **argv, Settings *settings, StartOptions
             i++;
         } else if (strcmp(arg, "--no-crt") == 0) {
             settings->crt = false;
+        } else if (strcmp(arg, "--crt") == 0 && next != NULL) {
+            int level = atoi(next);
+            settings->crt = level > 0;
+            settings->crt_level = level < 1 ? 1 : level > CRT_LEVELS ? CRT_LEVELS : level;
+            i++;
         } else if (strcmp(arg, "--reduce-motion") == 0) {
             settings->reduce_motion = true;
         } else if (strcmp(arg, "--high-contrast") == 0) {

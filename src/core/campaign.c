@@ -415,7 +415,7 @@ static const Mission missions[] = {
                    "    printf(\"Terminal restaurado: %d ratos.\\n\", ratos);\n"
                    "    return 0;\n"
                    "}\n",
-        .expect = acordar_expect, .must_use = "int ", .forbidden = "Terminal restaurado: 4", .par = 20,
+        .expect = acordar_expect, .need = NEED_SHOWN_VARIABLE, .par = 20,
     },
     {
         .id = "racao", .act = 1, .concept = CONCEPT_VARIABLES,
@@ -512,7 +512,7 @@ static const Mission missions[] = {
                    "int main(void) {\n    int n = quantas_salas();\n    int quentes = 0;\n\n"
                    "    printf(\"Salas quentes: %d de %d\\n\", quentes, n);\n    return 0;\n}\n",
         FILES(salas_files),
-        .make = salas_make, .expect = salas_expect, .must_use = "\"sensores.h\"", .par = 85,
+        .make = salas_make, .expect = salas_expect, .need = NEED_HEADER, .par = 85,
     },
     {
         .id = "mdc", .act = 3, .concept = CONCEPT_FUNCTIONS,
@@ -618,7 +618,7 @@ static const Mission missions[] = {
                    "        int x = ler();\n        if (x % 2 == 0) {\n            pares[quantos] = x;\n"
                    "            quantos++;\n        }\n    }\n    for (int i = quantos - 1; i >= 0; i--) {\n"
                    "        printf(\"%d \", pares[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}\n",
-        .make = filtro_make, .expect = filtro_expect, .must_use = "malloc", .par = 110,
+        .make = filtro_make, .expect = filtro_expect, .need = NEED_HEAP, .par = 110,
     },
 };
 

@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "arena/bot.h"
+#include "arena/fields.h"
 #include "core/files.h"
 #include "core/handbook.h"
 #include "core/mission.h"
@@ -34,6 +35,37 @@ static void write_in(const char *name, const char *text)
     char path[200];
     snprintf(path, sizeof path, "%s/%s", dir, name);
     CHECK(file_write(path, text));
+}
+
+static void test_records(void)
+{
+    const char *path = "ratos_test_record.dat";
+    char text[256];
+    file_remove_all(path);
+    CHECK(!file_read_record(path, text, sizeof text));
+    CHECK(file_write_record(path, "units=1\n") && file_write_record(path, "units=2\n"));
+    CHECK(file_read_record(path, text, sizeof text) && strstr(text, "units=2\n") != NULL);
+    /* cut short, or changed in the middle: the backup answers */
+    char whole[256];
+    CHECK(file_read(path, whole, sizeof whole));
+    for (int cut = 0; cut < 2; cut++) {
+        FILE *f = fopen(path, "wb");
+        if (cut == 0) {
+            whole[14] = '9';
+        } else {
+            whole[12] = 0;
+        }
+        fputs(whole, f);
+        fclose(f);
+        CHECK(file_read_record(path, text, sizeof text) && strstr(text, "units=1\n") != NULL);
+    }
+    /* a file from an older version has no seal */
+    FILE *f = fopen(path, "wb");
+    fputs("# RatOS farm\nunits=7\n", f);
+    fclose(f);
+    CHECK(file_read_record(path, text, sizeof text) && strstr(text, "units=7") != NULL);
+    file_remove_all(path);
+    CHECK(!file_read_or_backup(path, text, sizeof text));
 }
 
 static void test_saves(void)
@@ -73,6 +105,8 @@ static void test_saves(void)
 
     /* a damaged or missing save.ini does not free the slot */
     CHECK(saves_slot_path(0, "save.ini", path, sizeof path) && remove(path) == 0);
+    CHECK(saves_init(dir, "Antigo") && strcmp(saves_slot(0)->name, "Ana = 1") == 0); /* from the .bak */
+    file_remove_all(path);
     CHECK(saves_init(dir, "Antigo") && saves_slot(0)->used && strcmp(saves_slot(0)->name, "Save 1") == 0);
     write_in("saves/1/save.ini", "name\nseconds=-5\ntutorial=99999999999\n=\nlixo");
     CHECK(saves_init(dir, "Antigo") && saves_slot(0)->used);
@@ -88,6 +122,19 @@ static void test_saves(void)
     CHECK(saves_init(dir, "Antigo") && !saves_slot(3)->used);
 
     /* deleting clears the slot and closes the game if it was open */
+    CHECK(saves_open(2, 550));
+    for (int i = 0; i < field_count(); i++) { /* a deleted game leaves no code for the next one */
+        field_file_name(i, text, sizeof text);
+        CHECK(save_file_path(text, path, sizeof path) && file_write(path, "x") && file_write(path, "y"));
+    }
+    CHECK(saves_delete(2));
+    for (int i = 0; i < field_count(); i++) {
+        field_file_name(i, text, sizeof text);
+        CHECK(saves_slot_path(2, text, path, sizeof path) && !file_exists(path));
+        strcat(path, ".bak");
+        CHECK(!file_exists(path));
+    }
+    CHECK(saves_create(2, "Antigo", 1));
     CHECK(saves_open(2, 600) && saves_delete(2) && saves_current() == -1 && !saves_slot(2)->used);
     CHECK(!file_exists(path));
     CHECK(saves_delete(0) && saves_delete(1));
@@ -226,6 +273,7 @@ static void test_key_names(void)
 
 void test_player(void)
 {
+    test_records();
     test_saves();
     test_tutorial();
     test_handbook();
