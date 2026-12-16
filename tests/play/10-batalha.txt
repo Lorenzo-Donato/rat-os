@@ -1,0 +1,56 @@
+# A colony battle from the desk: setup, play to the end, report, replay.
+type batalha
+key Enter
+wait 5
+expect BATALHA DE COLÔNIAS
+expect 32 x 32
+# the smallest map, against the first rival
+key Left
+wait 2
+expect 12 x 12
+expect Distraída
+key Enter
+wait 3
+expect está do outro lado
+expect BATALHA · turno 0/
+key Z
+key F10
+wait 2
+expect MAPA INTEIRO
+key Ctrl+0
+wait 2
+absent MAPA INTEIRO
+key F2
+wait 2
+expect bot.c
+key F1
+wait 2
+key M
+key M
+type ++++++
+key Space
+wait 900
+expect RELATÓRIO DA BATALHA
+expect Passos VM/byte
+key H
+wait 2
+expect REPLAY
+key Home
+wait 2
+expect REPLAY · turno 0
+key Right
+wait 2
+expect REPLAY · turno 1 de
+key Esc
+wait 2
+absent REPLAY
+# the panel again, and out
+key B
+wait 2
+expect Adversário
+key Esc
+wait 2
+expect RELATÓRIO DA BATALHA
+key F4
+wait 2
+expect Batalha de colônias

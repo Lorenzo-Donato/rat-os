@@ -467,9 +467,14 @@ void code_draw(ArenaSession *s, Grid *g)
     if (in_tree(s)) {
         draw_tree(s, g);
     } else {
-        BoardLook look = {VIEW_MAP, false, 0, 0};
+        BoardLook look = {VIEW_MAP, ZOOM_NEAR, false, 0, 0};
         board_draw(s, g, &look);
-        objective_draw(s, g, 0, BOARD_Y + BOARD_H, BOARD_W, SCREEN_ROWS - 2 - BOARD_Y - BOARD_H);
+        int y0 = BOARD_Y + BOARD_H;
+        if (session_battle(s)) {
+            board_draw_minimap(s, g, &look, 0, y0, BOARD_W, SCREEN_ROWS - 2 - y0);
+        } else {
+            objective_draw(s, g, 0, y0, BOARD_W, SCREEN_ROWS - 2 - y0);
+        }
     }
     draw_tab_bar(&s->tabs, g, x + 1);
     draw_editor(s, tabs_current(&s->tabs), g, x, y, w, h);

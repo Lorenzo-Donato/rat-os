@@ -19,7 +19,8 @@ typedef struct {
     bool lesson;                     /* small: building starts the match again */
 } ArenaField;
 
-int field_count(void);
+int field_count(void);               /* those of the trail */
+int field_battle(void);              /* one more, after them: the colony battles */
 const ArenaField *field_at(int i);
 int field_find(const char *id);      /* index or -1 */
 

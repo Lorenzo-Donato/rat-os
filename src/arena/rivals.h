@@ -21,4 +21,8 @@ const Rival *rival_at(int i);
 void rival_project(int i, Worktree *wt);
 void battle_starter_project(Worktree *wt);
 
+/* Leaves a beaten rival's plan and body at rivais/<name>.txt, to be read.
+ * True if it was not there yet. */
+bool rival_notes(int i, Worktree *wt);
+
 #endif

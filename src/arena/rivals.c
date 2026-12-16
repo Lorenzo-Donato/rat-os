@@ -1,5 +1,6 @@
 #include "arena/rivals.h"
 
+#include <stdio.h>
 #include <string.h>
 
 /* The rivals are projects like the player's: the same RatVM, the same
@@ -507,4 +508,17 @@ void battle_starter_project(Worktree *wt)
     wt_write(wt, "lib.h", lib_h);
     wt_write(wt, "lib.c", lib_c);
     wt_write(wt, "bot.c", starter);
+}
+
+bool rival_notes(int i, Worktree *wt)
+{
+    static const char *const files[] = {"distraida", "coletora", "muralha", "enxame"};
+    static char text[WT_FILE_MAX];
+    char path[WT_PATH_BYTES];
+    snprintf(path, sizeof path, "rivais/%s.txt", files[i]);
+    if (wt_find(wt, path) >= 0) {
+        return false;
+    }
+    snprintf(text, sizeof text, "// plan.c\n%s\n// colonia.c\n%s", rival_at(i)->plan, core);
+    return (wt_is_dir(wt, "rivais") || wt_mkdir(wt, "rivais") == WT_OK) && wt_write(wt, path, text) == WT_OK;
 }

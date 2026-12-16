@@ -31,6 +31,8 @@ static const char *action_name(ActionKind k)
     case ACT_GATHER: return "gather";
     case ACT_DROP: return "drop";
     case ACT_ATTACK: return "attack";
+    case ACT_BUILD: return "build";
+    case ACT_REPAIR: return "repair";
     default: return "-";
     }
 }
@@ -40,7 +42,9 @@ PaletteIndex arena_op_color(ActionKind kind)
     switch (kind) {
     case ACT_MOVE: return PAL_SIGNAL;
     case ACT_GATHER:
-    case ACT_DROP: return PAL_AMBER;
+    case ACT_DROP:
+    case ACT_BUILD:
+    case ACT_REPAIR: return PAL_AMBER;
     case ACT_ATTACK: return PAL_FAULT;
     default: return PAL_PHOSPHOR;
     }
@@ -50,6 +54,9 @@ void arena_intent_text(const Intent *in, char *out, size_t size)
 {
     if (in->kind == ACT_NONE) {
         snprintf(out, size, "-");
+    } else if (in->kind == ACT_BUILD) {
+        static const char *const kinds[BUILD_END] = {"?", "STORE", "FARM", "TOWER", "BARRACKS", "LAB", "RADAR", "FENCE"};
+        snprintf(out, size, "build(%s, %s)", dir_name(in->dir), kinds[kind_is_building((Kind)in->what) ? in->what : 0]);
     } else {
         snprintf(out, size, "%s(%s)", action_name(in->kind), dir_name(in->dir));
     }

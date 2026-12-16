@@ -54,10 +54,18 @@ static void draw_rats(const Match *m, int chosen, Grid *g)
     const Style *st = arena_styles();
     grid_window(g, 0, 1, LIST_W, LIST_H, tr(S_AR_WIN_UNITS), BOX_SINGLE, st[ST_FRAME]);
     int y = 2;
+    int skip = 0; /* keeps the chosen one in the window */
+    for (int i = 0; i <= chosen && i < m->arena.unit_count; i++) {
+        skip += m->arena.units[i].side == SIDE_COLONY;
+    }
+    skip = skip > LIST_H - 2 ? skip - (LIST_H - 2) : 0;
     for (int i = 0; i < m->arena.unit_count && y < LIST_H; i++) {
         const Unit *u = &m->arena.units[i];
         const BotReport *r = &m->reports[i];
         if (u->side != SIDE_COLONY) {
+            continue;
+        }
+        if (skip-- > 0) {
             continue;
         }
         char state[32];
@@ -87,14 +95,14 @@ static void put_wrapped(DetailPen *pen, const char *line, Style st)
 }
 
 /* What the program did: calls, steps, the action, what went wrong. */
-static void draw_decision(const BotReport *r, DetailPen *pen)
+static void draw_decision(const BotReport *r, int budget, DetailPen *pen)
 {
     const Style *st = arena_styles();
     char line[400];
     snprintf(line, sizeof line, tr(S_AR_D_CALLED), r->called[0] != 0 ? r->called : "-");
     put(pen, line, st[ST_TEXT]);
-    snprintf(line, sizeof line, tr(S_AR_D_STEPS), r->steps, BOT_STEP_BUDGET);
-    put(pen, line, r->steps > BOT_STEP_BUDGET / 2 ? st[ST_WARM] : st[ST_TEXT]);
+    snprintf(line, sizeof line, tr(S_AR_D_STEPS), r->steps, budget);
+    put(pen, line, r->steps > budget / 2 ? st[ST_WARM] : st[ST_TEXT]);
     if (r->intent.kind != ACT_NONE) {
         char act[48];
         arena_intent_text(&r->intent, act, sizeof act);
@@ -181,7 +189,7 @@ static void draw_detail(const Match *m, const BotProgram *bot, int chosen, Grid 
     }
     const BotReport *r = &m->reports[chosen];
     DetailPen pen = {g, 2};
-    draw_decision(r, &pen);
+    draw_decision(r, bot_budget(&m->arena, SIDE_COLONY), &pen);
     draw_unit_state(u, &pen);
     put(&pen, tr(S_AR_D_OUTPUT), st[ST_DIM]);
     grid_print_wrapped(g, DETAIL_X, pen.y, DETAIL_TEXT_W, DETAIL_H - STEP_H - pen.y, r->output[0] != 0 ? r->output : "-", st[ST_TEXT]);

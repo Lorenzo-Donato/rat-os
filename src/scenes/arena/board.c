@@ -15,7 +15,10 @@
 typedef struct {
     uint32_t left, right;   /* two characters per cell keep the board square-ish */
     Style style;
+    int weight;             /* which cell stands for a block of them, far away */
 } CellLook;
+
+enum { WEIGHT_NONE, WEIGHT_FLOOR, WEIGHT_WALL, WEIGHT_CRUMBS, WEIGHT_THING, WEIGHT_UNIT, WEIGHT_MARK };
 
 static Style ink(PaletteIndex color)
 {
@@ -34,26 +37,53 @@ static CellLook look_api(const Arena *a, int x, int y)
     char num[16];
     snprintf(num, sizeof num, "%2d", v);
     PaletteIndex color = v == TILE_UNKNOWN || v == TILE_FLOOR ? PAL_DIM : v == TILE_WALL ? PAL_PHOSPHOR : PAL_AMBER;
-    return (CellLook){(uint32_t)(unsigned char)num[0], (uint32_t)(unsigned char)num[1], ink(color)};
+    return (CellLook){(uint32_t)(unsigned char)num[0], (uint32_t)(unsigned char)num[1], ink(color), v > TILE_FLOOR ? WEIGHT_WALL : WEIGHT_FLOOR};
 }
 
-static CellLook look_tile(const Arena *a, int x, int y, bool amounts)
+/* A building: its letter and its level, dim while it is not ready. */
+static CellLook look_building(const Building *b, bool health)
 {
+    static const char letters[BUILD_END] = {'?', 'A', 'F', 'T', 'Q', 'L', 'R', '#'};
+    bool ours = b->side == SIDE_COLONY;
+    char level = b->kind == BUILD_FENCE ? '#' : b->work > 0 ? '~' : (char)('0' + (health ? b->hp / 10 % 10 : b->level));
+    PaletteIndex color = !ours ? PAL_FAULT : b->work > 0 ? PAL_DIM : PAL_AMBER;
+    return (CellLook){(uint32_t)letters[b->kind], (uint32_t)level, style_of(color, PAL_CIRCUIT, ATTR_NONE), WEIGHT_THING};
+}
+
+static CellLook look_tile(const Arena *a, const Colony *c, int x, int y, BoardView view)
+{
+    int tile = c != NULL ? c->seen[y][x] : a->tile[y][x];
+    bool visible = c == NULL || c->visible[y][x];
+    int amount = a->amount[y][x];
     if (x == a->target_x && y == a->target_y) {
-        return (CellLook){'>', '<', ink(PAL_AMBER)}; /* shown from the start: it is the goal */
+        return (CellLook){'>', '<', ink(PAL_AMBER), WEIGHT_MARK}; /* shown from the start: it is the goal */
     }
-    if (a->colony[SIDE_COLONY].seen[y][x] == TILE_UNKNOWN) {
-        return (CellLook){0x2591, 0x2591, ink(PAL_CIRCUIT)};
-    }
-    switch (a->tile[y][x]) {
+    switch (tile) {
+    case TILE_UNKNOWN:
+        return (CellLook){0x2591, 0x2591, ink(PAL_CIRCUIT), WEIGHT_NONE};
     case TILE_WALL:
-        return (CellLook){0x2593, 0x2593, ink(PAL_PHOSPHOR)};
-    case TILE_CRUMBS:
-        return (CellLook){0x2666, amounts ? (uint32_t)('0' + a->amount[y][x] % 10) : ' ', ink(PAL_AMBER)};
+        return (CellLook){0x2593, 0x2593, ink(PAL_PHOSPHOR), WEIGHT_WALL};
+    case TILE_CRUMBS: {
+        uint32_t shown = view != VIEW_RESOURCES || !visible ? ' ' : amount > 9 ? '+' : (uint32_t)('0' + amount);
+        return (CellLook){0x2666, shown, ink(PAL_AMBER), WEIGHT_CRUMBS};
+    }
     case TILE_NEST:
-        return (CellLook){0x2302, amounts ? (uint32_t)('0' + a->colony[SIDE_COLONY].stored % 10) : 0x2302, ink(PAL_SIGNAL)};
+    case TILE_RIVAL_NEST: {
+        bool rival = tile == TILE_RIVAL_NEST || (c == NULL && arena_rival_half(a, x, y));
+        uint32_t stored = (uint32_t)('0' + a->colony[SIDE_COLONY].stored % 10);
+        return (CellLook){0x2302, view == VIEW_RESOURCES && !rival ? stored : 0x2302, ink(rival ? PAL_FAULT : PAL_SIGNAL), WEIGHT_MARK};
+    }
+    case TILE_BUILDING: {
+        int b = arena_building_at(a, x, y);
+        if (b >= 0 && visible) {
+            return look_building(&a->buildings[b], view == VIEW_HEALTH);
+        }
+        return (CellLook){'?', ' ', ink(PAL_DIM), WEIGHT_THING};
+    }
+    case TILE_CORRUPT:
+        return (CellLook){'%', '&', style_of(PAL_FAULT, PAL_CIRCUIT, ATTR_NONE), WEIGHT_THING};
     default:
-        return (CellLook){0xB7, ' ', ink(a->colony[SIDE_COLONY].visible[y][x] ? PAL_PHOSPHOR : PAL_DIM)};
+        return (CellLook){0xB7, ' ', ink(visible ? PAL_PHOSPHOR : PAL_DIM), WEIGHT_FLOOR};
     }
 }
 
@@ -89,7 +119,7 @@ typedef struct {
 /* "+3" or "-1" over a cell. */
 static void put_number(CellLook *c, char sign, int value, Style st)
 {
-    *c = (CellLook){(uint32_t)(unsigned char)sign, (uint32_t)('0' + value % 10), st};
+    *c = (CellLook){(uint32_t)(unsigned char)sign, (uint32_t)('0' + value % 10), st, WEIGHT_MARK};
 }
 
 static void mark_event(const ArenaSession *s, const ArenaEvent *ev, TurnStage now, Picture *p)
@@ -101,6 +131,8 @@ static void mark_event(const ArenaSession *s, const ArenaEvent *ev, TurnStage no
     CellLook *c = &p->cells[ev->y][ev->x];
     switch (ev->kind) {
     case EV_BITE:
+    case EV_SHOT:
+    case EV_STRUCK:
         if (now == STAGE_BITES) {
             put_number(c, '-', ev->value, stamp(PAL_FAULT));
         } else {
@@ -115,13 +147,19 @@ static void mark_event(const ArenaSession *s, const ArenaEvent *ev, TurnStage no
             c->style = style_of(PAL_AMBER, PAL_CIRCUIT, ATTR_NONE);
         }
         break;
+    case EV_BUILD_STARTED:
+    case EV_BUILT:
+    case EV_REPAIRED:
+    case EV_RECRUITED:
+        c->style = style_of(PAL_AMBER, PAL_CIRCUIT, ATTR_NONE);
+        break;
     case EV_INVALID:
     case EV_BLOCKED:
     case EV_COLLISION:
         c->style = stamp(PAL_FAULT);
         break;
     case EV_DIED:
-        *c = (CellLook){'x', 'x', now == STAGE_BITES ? stamp(PAL_FAULT) : ink(PAL_FAULT)};
+        *c = (CellLook){'x', 'x', now == STAGE_BITES ? stamp(PAL_FAULT) : ink(PAL_FAULT), WEIGHT_MARK};
         break;
     default:
         break;
@@ -137,14 +175,28 @@ static void unit_from(const Match *m, int i, int *x, int *y)
     *y = walked ? m->from_y[i] : u->y;
 }
 
-static void place_units(const ArenaSession *s, TurnStage now, Picture *p)
+/* A rat is its class and its number; the player's letters are bright, the
+ * rival's red. */
+static CellLook look_unit(const Unit *u, bool followed, bool health)
+{
+    static const char letters[KIND_END] = {[UNIT_WORKER] = 'r', [UNIT_SCOUT] = 'b', [UNIT_SOLDIER] = 's',
+                                           [UNIT_ENGINEER] = 'e', [UNIT_CARRIER] = 'c', [UNIT_MEDIC] = 'm'};
+    if (u->side == SIDE_BUGS) {
+        return (CellLook){0x0436 /* ж */, ' ', ink(PAL_FAULT), WEIGHT_UNIT};
+    }
+    Style st = u->side == SIDE_RIVAL ? ink(PAL_FAULT) : followed ? stamp(PAL_SIGNAL) : ink(PAL_SIGNAL);
+    uint32_t digit = (uint32_t)('0' + (health ? (u->hp > 9 ? 9 : u->hp) : u->id % 10));
+    return (CellLook){(uint32_t)letters[u->kind], digit, st, followed ? WEIGHT_MARK : WEIGHT_UNIT};
+}
+
+static void place_units(const ArenaSession *s, TurnStage now, bool health, Picture *p)
 {
     const Match *m = &s->match;
     const Arena *a = &m->arena;
     for (int i = 0; i < a->unit_count; i++) {
         const Unit *u = &a->units[i];
         bool rat = u->side == SIDE_COLONY;
-        if (!u->alive || (!rat && !a->colony[SIDE_COLONY].visible[u->y][u->x])) {
+        if (!u->alive || (!rat && !session_over(s) && !a->colony[SIDE_COLONY].visible[u->y][u->x])) {
             continue;
         }
         int x;
@@ -152,12 +204,35 @@ static void place_units(const ArenaSession *s, TurnStage now, Picture *p)
         unit_from(m, i, &x, &y);
         bool walked = x != u->x || y != u->y;
         if (walked && now != STAGE_BITES) {
-            p->cells[y][x] = (CellLook){arrow(u->x - x, u->y - y), ' ', ink(i == s->rat ? PAL_SIGNAL : PAL_DIM)};
+            p->cells[y][x] = (CellLook){arrow(u->x - x, u->y - y), ' ', ink(i == s->rat ? PAL_SIGNAL : PAL_DIM), WEIGHT_FLOOR};
             x = u->x;
             y = u->y;
         }
-        Style st = !rat ? ink(PAL_FAULT) : i == s->rat ? stamp(PAL_SIGNAL) : ink(PAL_SIGNAL);
-        p->cells[y][x] = rat ? (CellLook){'r', (uint32_t)('0' + u->id % 10), st} : (CellLook){0x0436 /* ж */, ' ', st};
+        p->cells[y][x] = look_unit(u, i == s->rat, health);
+    }
+}
+
+/* Cells an enemy in sight can hurt on its next turn. */
+static void mark_threats(const Arena *a, Picture *p)
+{
+    const Colony *c = &a->colony[SIDE_COLONY];
+    for (int y = 0; y < a->h; y++) {
+        for (int x = 0; x < a->w; x++) {
+            bool danger = false;
+            for (int i = 0; i < a->unit_count && !danger; i++) {
+                const Unit *u = &a->units[i];
+                danger = u->alive && u->side != SIDE_COLONY && u->attack > 0 && c->visible[u->y][u->x] &&
+                         abs(u->x - x) + abs(u->y - y) <= 2;
+            }
+            for (int i = 0; i < a->building_count && !danger; i++) {
+                const Building *b = &a->buildings[i];
+                danger = b->kind == BUILD_TOWER && b->side == SIDE_RIVAL && c->seen[b->y][b->x] == TILE_BUILDING &&
+                         abs(b->x - x) + abs(b->y - y) < TOWER_RANGE + b->level;
+            }
+            if (danger && c->seen[y][x] != TILE_WALL) {
+                p->cells[y][x].style = style_of(PAL_FAULT, PAL_CIRCUIT, ATTR_NONE);
+            }
+        }
     }
 }
 
@@ -168,17 +243,163 @@ static void paint(const ArenaSession *s, BoardView view, Picture *p)
     const Arena *a = &m->arena;
     for (int y = 0; y < a->h; y++) {
         for (int x = 0; x < a->w; x++) {
-            p->cells[y][x] = view == VIEW_API ? look_api(a, x, y) : look_tile(a, x, y, view == VIEW_RESOURCES);
+            p->cells[y][x] = view == VIEW_API ? look_api(a, x, y) : look_tile(a, session_over(s) ? NULL : &a->colony[SIDE_COLONY], x, y, view);
         }
     }
     if (view == VIEW_API) {
         return;
     }
     TurnStage now = stage_now(s);
-    place_units(s, now, p);
-    for (int i = match_events_kept(m) - 1; i >= 0 && match_event(m, i)->turn == a->turn; i--) {
-        mark_event(s, &match_event(m, i)->ev, now, p);
+    place_units(s, now, view == VIEW_HEALTH, p);
+    for (int i = match_events_kept(m) - 1; i >= 0 && match_event(m, i)->turn >= a->turn; i--) {
+        if (match_event(m, i)->turn == a->turn) {
+            mark_event(s, &match_event(m, i)->ev, now, p);
+        }
     }
+    if (view == VIEW_THREAT) {
+        mark_threats(a, p);
+    }
+}
+
+/* --- camera --------------------------------------------------------------------------- */
+
+/* Which cells a window shows, and how. */
+typedef struct {
+    int x, y, cols, rows;   /* the inside of the window, in characters */
+    int wide, tall;         /* cells in a character; wide 0: two characters a cell */
+    int ox, oy;             /* the first cell */
+    int cells_x, cells_y;   /* how many fit */
+} BoardCamera;
+
+static int clamp_origin(int center, int shown, int size)
+{
+    int o = center - shown / 2;
+    o = o > size - shown ? size - shown : o;
+    return o < 0 ? 0 : o;
+}
+
+static BoardCamera aim(const Arena *a, Zoom zoom, int cx, int cy, int x, int y, int cols, int rows)
+{
+    BoardCamera c = {.x = x, .y = y, .cols = cols, .rows = rows, .wide = zoom == ZOOM_NEAR ? 0 : 1, .tall = 1};
+    if (zoom == ZOOM_WHOLE) {
+        c.wide = (a->w + cols - 1) / cols;
+        c.tall = (a->h + rows - 1) / rows;
+        c.wide = a->w * 2 <= cols && c.tall == 1 ? 0 : c.wide; /* room to spare: show it near */
+    }
+    c.cells_x = c.wide == 0 ? cols / 2 : cols * c.wide;
+    c.cells_y = rows * c.tall;
+    c.ox = clamp_origin(cx, c.cells_x, a->w);
+    c.oy = clamp_origin(cy, c.cells_y, a->h);
+    return c;
+}
+
+/* The cell that matters most in the block a character stands for. */
+static CellLook heaviest(const Arena *a, const Picture *p, const BoardCamera *c, int x, int y)
+{
+    CellLook best = {' ', ' ', {0, 0, 0}, -1};
+    for (int dy = 0; dy < c->tall; dy++) {
+        for (int dx = 0; dx < c->wide; dx++) {
+            if (arena_in_bounds(a, x + dx, y + dy) && p->cells[y + dy][x + dx].weight > best.weight) {
+                best = p->cells[y + dy][x + dx];
+            }
+        }
+    }
+    return best;
+}
+
+static void show_cells(const Arena *a, const Picture *p, const BoardCamera *c, const BoardLook *look, Grid *g)
+{
+    int across = c->wide == 0 ? 1 : c->wide;
+    for (int y = c->oy; y < a->h && y < c->oy + c->cells_y; y += c->tall) {
+        for (int x = c->ox; x < a->w && x < c->ox + c->cells_x; x += across) {
+            CellLook cell = c->wide == 0 ? p->cells[y][x] : heaviest(a, p, c, x, y);
+            bool here = look->cursor && look->cur_x / across == x / across && look->cur_y / c->tall == y / c->tall;
+            if (here && cell.style.bg == PAL_BG) {
+                cell.style.bg = PAL_CIRCUIT;
+            }
+            int sx = c->x + (x - c->ox) * (c->wide == 0 ? 2 : 1) / across;
+            int sy = c->y + (y - c->oy) / c->tall;
+            grid_put(g, sx, sy, cell.left, cell.style);
+            if (c->wide == 0) {
+                grid_put(g, sx + 1, sy, cell.right, cell.style);
+            }
+        }
+    }
+}
+
+/* Coordinates along two sides; a digit per column keeps them apart. */
+static void show_rulers(const Arena *a, const BoardCamera *c, const BoardLook *look, Grid *g)
+{
+    const Style *st = arena_styles();
+    int step = c->wide == 0 ? 2 : 1;
+    char n[16];
+    for (int x = c->ox; x < a->w && x < c->ox + c->cells_x; x++) {
+        bool here = look->cursor && x == look->cur_x;
+        snprintf(n, sizeof n, "%d", x % 10);
+        if (c->wide == 0 || x % 5 == 0 || here) {
+            grid_print(g, c->x + (x - c->ox) * step, c->y - 1, n, st[here ? ST_TEXT : ST_DIM]);
+        }
+    }
+    for (int y = c->oy; y < a->h && y < c->oy + c->cells_y; y++) {
+        snprintf(n, sizeof n, "%2d", y);
+        grid_print(g, c->x - 3, c->y + y - c->oy, n, st[look->cursor && y == look->cur_y ? ST_TEXT : ST_DIM]);
+    }
+}
+
+static Picture picture;
+
+/* Where the camera looks: the cursor, or the rat followed. */
+static void focus_of(const ArenaSession *s, const BoardLook *look, int *x, int *y)
+{
+    const Unit *u = &s->match.arena.units[s->rat];
+    *x = look->cursor ? look->cur_x : u->x;
+    *y = look->cursor ? look->cur_y : u->y;
+}
+
+void board_draw_in(const ArenaSession *s, Grid *g, const BoardLook *look, int x, int y, int w, int h)
+{
+    static const StrId views[] = {S_AR_VIEW_MAP, S_AR_VIEW_API, S_AR_VIEW_RES, S_AR_VIEW_THREAT, S_AR_VIEW_HEALTH};
+    const Style *st = arena_styles();
+    const Arena *a = &s->match.arena;
+    const char *title = look->view == VIEW_MAP ? field_at(s->field)->title[i18n_lang()] : tr(views[look->view]);
+    grid_window(g, x, y, w, h, title, BOX_SINGLE, st[ST_FRAME]);
+    paint(s, look->view, &picture);
+    int cx;
+    int cy;
+    focus_of(s, look, &cx, &cy);
+    bool rulers = look->zoom != ZOOM_WHOLE;
+    BoardCamera c = rulers ? aim(a, look->zoom, cx, cy, x + 4, y + 2, w - 5, h - 3)
+                      : aim(a, look->zoom, cx, cy, x + 1, y + 1, w - 2, h - 2);
+    if (rulers) {
+        show_rulers(a, &c, look, g);
+    }
+    show_cells(a, &picture, &c, look, g);
+}
+
+void board_draw_minimap(const ArenaSession *s, Grid *g, const BoardLook *look, int x, int y, int w, int h)
+{
+    BoardLook whole = *look;
+    whole.zoom = ZOOM_WHOLE;
+    whole.view = VIEW_MAP;
+    grid_window(g, x, y, w, h, tr(S_AR_WIN_MINIMAP), BOX_SINGLE, arena_styles()[ST_DIM]);
+    paint(s, VIEW_MAP, &picture);
+    BoardCamera c = aim(&s->match.arena, ZOOM_WHOLE, 0, 0, x + 1, y + 1, w - 2, h - 2);
+    show_cells(&s->match.arena, &picture, &c, &whole, g);
+}
+
+void board_draw_preview(const Arena *a, Grid *g, int x, int y, int w, int h)
+{
+    char title[32];
+    snprintf(title, sizeof title, "%d x %d", a->w, a->h);
+    grid_window(g, x, y, w, h, title, BOX_SINGLE, arena_styles()[ST_DIM]);
+    for (int cy = 0; cy < a->h; cy++) {
+        for (int cx = 0; cx < a->w; cx++) {
+            picture.cells[cy][cx] = look_tile(a, NULL, cx, cy, VIEW_MAP);
+        }
+    }
+    BoardLook look = {VIEW_MAP, ZOOM_WHOLE, false, 0, 0};
+    BoardCamera c = aim(a, ZOOM_WHOLE, 0, 0, x + 1, y + 1, w - 2, h - 2);
+    show_cells(a, &picture, &c, &look, g);
 }
 
 /* The operations and their colors, on the bottom border. */
@@ -196,37 +417,7 @@ static void draw_legend(Grid *g)
 
 void board_draw(const ArenaSession *s, Grid *g, const BoardLook *look)
 {
-    static const StrId views[] = {S_AR_VIEW_MAP, S_AR_VIEW_API, S_AR_VIEW_RES};
-    static Picture picture;
-    const Style *st = arena_styles();
-    const Arena *a = &s->match.arena;
-    const char *title = look->view == VIEW_MAP ? field_at(s->field)->title[i18n_lang()] : tr(views[look->view]);
-    grid_window(g, BOARD_X, BOARD_Y, BOARD_W, BOARD_H, title, BOX_SINGLE, st[ST_FRAME]);
-    paint(s, look->view, &picture);
-    int cols = (BOARD_W - 2 - 3) / 2;
-    int rows = BOARD_H - 3;
-    int ox = look->cur_x >= cols ? look->cur_x - cols + 1 : 0;
-    int oy = look->cur_y >= rows ? look->cur_y - rows + 1 : 0;
-    for (int x = ox; x < ox + cols && x < a->w; x++) {
-        char n[16];
-        snprintf(n, sizeof n, "%d", x % 10);  /* one digit per column keeps them apart */
-        bool here = look->cursor && x == look->cur_x;
-        grid_print(g, BOARD_X + 4 + (x - ox) * 2, BOARD_Y + 1, n, st[here ? ST_TEXT : ST_DIM]);
-    }
-    for (int y = oy; y < oy + rows && y < a->h; y++) {
-        char n[16];
-        int sy = BOARD_Y + 2 + y - oy;
-        snprintf(n, sizeof n, "%2d", y);
-        grid_print(g, BOARD_X + 1, sy, n, st[look->cursor && y == look->cur_y ? ST_TEXT : ST_DIM]);
-        for (int x = ox; x < ox + cols && x < a->w; x++) {
-            CellLook c = picture.cells[y][x];
-            if (look->cursor && x == look->cur_x && y == look->cur_y && c.style.bg == PAL_BG) {
-                c.style.bg = PAL_CIRCUIT;
-            }
-            grid_put(g, BOARD_X + 4 + (x - ox) * 2, sy, c.left, c.style);
-            grid_put(g, BOARD_X + 5 + (x - ox) * 2, sy, c.right, c.style);
-        }
-    }
+    board_draw_in(s, g, look, BOARD_X, BOARD_Y, BOARD_W, BOARD_H);
     draw_legend(g);
 }
 
@@ -252,6 +443,68 @@ void objective_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
     }
     snprintf(line, sizeof line, tr(S_AR_PROGRESS), arena_progress(a), a->goal, a->turn, a->max_turns);
     grid_print_n(g, x + 2, last, line, w - 4, st[a->outcome == OUTCOME_WON ? ST_TEXT : ST_DIM]);
+}
+
+/* --- battle ------------------------------------------------------------------------- */
+
+static void foe_line(const ArenaSession *s, char *out, size_t size)
+{
+    const Colony *home = &s->match.arena.colony[SIDE_COLONY];
+    const Colony *rival = &s->match.arena.colony[SIDE_RIVAL];
+    if (session_over(s) || home->visible[rival->nest_y][rival->nest_x]) {
+        snprintf(out, size, tr(S_BT_FOE_SEEN), s->foe_name, rival->nest_hp > 0 ? rival->nest_hp : 0, NEST_HP);
+    } else {
+        snprintf(out, size, tr(S_BT_FOE_HIDDEN), s->foe_name);
+    }
+}
+
+void battle_small_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
+{
+    const Style *st = arena_styles();
+    const Arena *a = &s->match.arena;
+    const Colony *c = &a->colony[SIDE_COLONY];
+    char line[200];
+    snprintf(line, sizeof line, tr(S_BT_SMALL_TITLE), a->turn, a->max_turns);
+    grid_window(g, x, y, w, h, line, BOX_SINGLE, st[ST_FRAME]);
+    snprintf(line, sizeof line, tr(S_BT_SMALL_1), c->stored, arena_score(a, SIDE_COLONY));
+    grid_print_n(g, x + 2, y + 1, line, w - 3, st[ST_WARM]);
+    snprintf(line, sizeof line, tr(S_BT_SMALL_2), c->nest_hp > 0 ? c->nest_hp : 0, NEST_HP, arena_population(a, SIDE_COLONY),
+             arena_population_max(a, SIDE_COLONY));
+    grid_print_n(g, x + 2, y + 2, line, w - 3, st[ST_TEXT]);
+    snprintf(line, sizeof line, tr(S_BT_SMALL_3), arena_upkeep(a, SIDE_COLONY), c->debt);
+    grid_print_n(g, x + 2, y + 3, line, w - 3, st[c->debt > 0 ? ST_FAULT : ST_DIM]);
+    foe_line(s, line, sizeof line);
+    grid_print_wrapped(g, x + 2, y + 4, w - 3, 2, line, st[ST_DIM]);
+}
+
+void battle_state_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
+{
+    const Style *st = arena_styles();
+    const Arena *a = &s->match.arena;
+    const Colony *c = &a->colony[SIDE_COLONY];
+    char line[200];
+    snprintf(line, sizeof line, tr(S_BT_WIN_STATE), a->turn, a->max_turns);
+    grid_window(g, x, y, w, h, line, BOX_SINGLE, st[ST_FRAME]);
+    snprintf(line, sizeof line, tr(S_BT_STATE_1), c->stored, arena_score(a, SIDE_COLONY), c->nest_hp > 0 ? c->nest_hp : 0, NEST_HP);
+    grid_print_n(g, x + 2, y + 1, line, w - 4, st[ST_WARM]);
+    snprintf(line, sizeof line, tr(S_BT_STATE_2), arena_population(a, SIDE_COLONY), arena_population_max(a, SIDE_COLONY),
+             arena_upkeep(a, SIDE_COLONY), UPKEEP_EVERY);
+    grid_print_n(g, x + 2, y + 2, line, w - 4, st[ST_TEXT]);
+    snprintf(line, sizeof line, tr(S_BT_STATE_3), bot_budget(a, SIDE_COLONY), c->debt);
+    grid_print_n(g, x + 2, y + 3, line, w - 4, st[c->debt > 0 ? ST_FAULT : ST_DIM]);
+    foe_line(s, line, sizeof line);
+    grid_print_n(g, x + 2, y + 4, line, w - 4, st[ST_DIM]);
+    if (h > 6) {
+        int none = snprintf(line, sizeof line, "%s", tr(S_BT_WORKS));
+        int n = none;
+        for (int k = BUILD_STORE; k < BUILD_END && n < (int)sizeof line - 40; k++) {
+            int count = arena_count(a, SIDE_COLONY, (Kind)k);
+            n += count > 0 ? snprintf(line + n, sizeof line - (size_t)n, "  %s %d", kind_name((Kind)k), count) : 0;
+        }
+        if (n > none) {
+            grid_print_n(g, x + 2, y + 5, line, w - 4, st[ST_DIM]);
+        }
+    }
 }
 
 /* --- lens --------------------------------------------------------------------------- */

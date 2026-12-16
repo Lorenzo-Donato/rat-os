@@ -26,12 +26,17 @@ typedef struct {
     Project *project;
     TabSet tabs;
     BotProgram bot;
+    BotProgram foe;       /* the other colony's, in a battle */
+    char foe_name[80];
     int build_number;
     Match match;
     Playback play;
     int field;            /* see arena/fields.h */
     int rat;              /* the one being followed, an index in the units */
     int defeats;          /* in this field, since it was opened */
+    bool replaying;       /* match.arena shows replay_turn; present is the real state */
+    int replay_turn;
+    Arena present;
     double turn_age;      /* seconds since the last turn */
     double turn_progress; /* of its playback: 0 to 1 */
     bool by_hand;         /* rehearsing: the operator drives the rat */
@@ -61,6 +66,18 @@ bool session_stale(const ArenaSession *s);
 bool session_refresh(ArenaSession *s);
 
 void session_restart(ArenaSession *s, uint32_t seed);
+
+/* A battle of colonies, set up in core/battles.h. Starting one builds the
+ * foe; false if it cannot play. */
+bool session_battle(const ArenaSession *s);
+bool session_start_battle(ArenaSession *s);
+
+/* The match ended: the whole map, rival included, may be shown. */
+bool session_over(const ArenaSession *s);
+
+/* Looks back at the match, turn by turn, from what was recorded. */
+void session_replay(ArenaSession *s, bool on);
+void session_replay_to(ArenaSession *s, int turn);
 
 /* Turns per second at the current speed. */
 int playback_rate(const Playback *p);

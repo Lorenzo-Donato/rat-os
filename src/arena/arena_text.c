@@ -8,7 +8,7 @@ static void unit_name(const Arena *a, int id, char *out, size_t size)
 {
     const Unit *u = arena_unit_by_id(a, id);
     if (u == NULL) {
-        snprintf(out, size, "?");
+        snprintf(out, size, "%s", tr(S_UNIT_COLONY));
         return;
     }
     snprintf(out, size, tr(u->side == SIDE_COLONY ? S_UNIT_RAT : u->side == SIDE_RIVAL ? S_UNIT_RIVAL : S_UNIT_BUG), u->id);

@@ -72,6 +72,7 @@ add_library(ratos_core STATIC
   src/core/diff.c
   src/core/mission.c
   src/core/teaching.c
+  src/core/battles.c
   src/core/wrap.c
   src/core/starters.c
   src/core/campaign.c
@@ -139,6 +140,8 @@ add_executable(ratos
   src/scenes/arena/ui.c
   src/scenes/arena/ops.c
   src/scenes/arena/board.c
+  src/scenes/arena/setup.c
+  src/scenes/arena/report.c
   src/scenes/code_line.c
   src/scenes/arena/code.c
   src/scenes/arena/diag.c

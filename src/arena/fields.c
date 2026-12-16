@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "arena/rivals.h"
 #include "arena/scenarios.h"
 
 /* --- 1: one call ------------------------------------------------------------- */
@@ -283,6 +284,8 @@ static const char *const radar_bot =
 
 /* --- the table ------------------------------------------------------------------------ */
 
+static const ArenaScenario colonia = {.id = "colonia"};
+
 static const ArenaField fields[] = {
     {{"O primeiro passo", "The first step"},
      {"Leve o rato até a marca ><. O programa manda ele andar, mas para o lado errado.",
@@ -331,11 +334,18 @@ static const ArenaField fields[] = {
      {"O TODO rende 12. Os outros depósitos ficam atrás de paredes: o rato precisa lembrar de um desvio.",
       "The TODO yields 12. The other deposits are behind walls: the rat has to remember a detour."},
      &scenario_migalhas, &arena_starter_bot, false},
+    /* not on the trail: its map comes from battles.h, its files from rivals.h */
+    {{"Batalha de colônias", "Colony battle"}, {"", ""}, {"", ""}, &colonia, NULL, false},
 };
+
+int field_battle(void)
+{
+    return (int)(sizeof fields / sizeof fields[0]) - 1;
+}
 
 int field_count(void)
 {
-    return (int)(sizeof fields / sizeof fields[0]);
+    return field_battle();
 }
 
 const ArenaField *field_at(int i)
@@ -345,7 +355,7 @@ const ArenaField *field_at(int i)
 
 int field_find(const char *id)
 {
-    for (int i = 0; i < field_count(); i++) {
+    for (int i = 0; i <= field_battle(); i++) {
         if (strcmp(fields[i].scenario->id, id) == 0) {
             return i;
         }
@@ -355,12 +365,16 @@ int field_find(const char *id)
 
 void field_starter_project(int field, Worktree *wt)
 {
+    if (field == field_battle()) {
+        battle_starter_project(wt);
+        return;
+    }
     wt_write(wt, "bot.c", *fields[field].starter);
 }
 
 void field_file_name(int field, char *out, size_t size)
 {
-    if (fields[field].lesson) {
+    if (fields[field].lesson || field == field_battle()) {
         snprintf(out, size, "arena-%s.wt", fields[field].scenario->id);
     } else {
         snprintf(out, size, "arena.wt");

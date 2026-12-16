@@ -4,6 +4,9 @@
 
 #include "arena/match.h"
 #include "arena/rivals.h"
+#include "core/battles.h"
+#include "core/files.h"
+#include "core/saves.h"
 
 /* Battles of colonies: maps, works, economy, orders, faults, replay. */
 
@@ -260,8 +263,60 @@ static void test_battles(void)
     CHECK(battle(-1, 1, 32, 2, false) == OUTCOME_LOST_RIVAL); /* the starter is not enough */
 }
 
+/* What a save keeps: the setup, the records, the champion; and foes
+ * taken from another save. */
+static void test_records(void)
+{
+    static BotProgram foe;
+    Worktree wt;
+    char path[SAVE_PATH_BYTES];
+    CHECK(file_make_dir("battle_test_data") && saves_init("battle_test_data", "x"));
+    for (int i = 0; i < SAVE_SLOTS; i++) {
+        saves_delete(i);
+    }
+    CHECK(saves_create(1, "Bia", 1) && save_file_path("arena-colonia.wt", path, sizeof path));
+    wt_init(&wt);
+    battle_starter_project(&wt);
+    CHECK(wt_save(&wt, path));
+    CHECK(saves_create(0, "Ana", 2));
+    battles_forget();
+
+    Battles *b = battles();
+    CHECK(b->foe == FOE_RIVAL && b->foe_index == 0);
+    battle_next_foe(b, -1); /* around, past the empty saves and the open one */
+    CHECK(b->foe == FOE_SAVE && b->foe_index == 1);
+    CHECK(battle_build_foe(b, &foe));
+    battle_next_foe(b, 1);
+    CHECK(b->foe == FOE_RIVAL && b->foe_index == 0); /* no champion yet */
+
+    arena_generate(&world, &(BattleSetup){12, TERRAIN_PLAIN, false}, 1);
+    world.colony[SIDE_COLONY].stored += 30;
+    world.colony[SIDE_COLONY].stats.gathered = 10;
+    world.colony[SIDE_COLONY].stats.steps = 500;
+    CHECK(battle_record_win(b, &world, &wt) && !battle_record_win(b, &world, &wt));
+    b->setup = (BattleSetup){64, TERRAIN_RUINS, true};
+    battles_save();
+    battles_forget();
+    b = battles();
+    CHECK(b->best[0][0].wins == 2 && b->best[0][0].best_lead == 30 && b->best[0][0].best_cost == 50);
+    CHECK(b->setup.size == 64 && b->setup.terrain == TERRAIN_RUINS && b->setup.faults);
+    b->foe = FOE_CHAMPION;
+    CHECK(battle_build_foe(b, &foe));
+
+    CHECK(rival_notes(2, &wt) && !rival_notes(2, &wt) && wt_read(&wt, "rivais/muralha.txt") != NULL);
+    CHECK(bot_build(&foe, &wt)); /* reading material stays out of the build */
+
+    bot_free(&foe);
+    wt_free(&wt);
+    saves_delete(0);
+    saves_delete(1);
+    battles_forget();
+    CHECK(saves_init(NULL, "x") || !saves_enabled());
+}
+
 void test_battle(void)
 {
+    test_records();
     test_maps();
     test_works();
     test_economy();

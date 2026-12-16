@@ -308,6 +308,8 @@ static inline bool kind_is_unit(Kind k) { return k >= UNIT_WORKER && k < KIND_EN
 int tech_cost(Tech t);
 const char *kind_name(Kind kind);    /* in the player's language; KIND_NONE is the nest */
 const char *tech_name(Tech t);
+/* True on the rival's side of the diagonal between the nests. */
+static inline bool arena_rival_half(const Arena *a, int x, int y) { return x + y > a->w - 1; }
 int arena_building_at(const Arena *a, int x, int y);       /* index or -1 */
 int arena_count(const Arena *a, Side side, Kind kind);     /* alive or finished */
 int arena_population(const Arena *a, Side side);
