@@ -18,6 +18,13 @@
 
 #define SCRATCH "test-versions"
 
+#ifdef _WIN32 /* there, remove() is only for files */
+#include <direct.h>
+#define remove_dir _rmdir
+#else
+#define remove_dir remove
+#endif
+
 /* --- history ---------------------------------------------------------------------- */
 
 static void test_history(void)
@@ -243,7 +250,7 @@ static void test_shell_versions(void)
     project_forget();
     battles_forget();
     CHECK(saves_delete(0)); /* the versions and the visitor go with it */
-    CHECK(remove(SCRATCH "/trocas") == 0 && remove(SCRATCH "/saves/1") == 0);
+    CHECK(remove_dir(SCRATCH "/trocas") == 0 && remove_dir(SCRATCH "/saves/1") == 0); /* empty */
     saves_close();
     saves_init(NULL, "");
 }
