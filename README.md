@@ -28,9 +28,9 @@ Na mesa, digite `estudio`. São 15 missões, de variáveis até `malloc` e `free
 | Tecla na RatStudio | Ação |
 | --- | --- |
 | F5 | roda a missão |
-| F6 | lista de missões e o RatBrain, que sugere o próximo passo |
+| F6 | a trilha e o RatBrain, que sugere o próximo passo |
 | F7 | visão de memória: pilha, heap e para onde cada ponteiro aponta |
-| F8 | próxima missão |
+| F8 | próxima etapa da trilha (missão ou campo da Arena) |
 | PgUp / PgDn | anda passo a passo na execução |
 | Ctrl+R | volta ao código inicial (Ctrl+Z desfaz) |
 
@@ -66,11 +66,21 @@ Parênteses, chaves e aspas fecham sozinhos, e um erro de compilação aparece m
 - Sons sintetizados na hora (bipes, cliques de tecla, alarme), sem arquivos de áudio.
 - Português e inglês desde o primeiro texto.
 
+### A trilha
+
+Missões da RatStudio e campos da Arena formam uma sequência só, de 23 etapas. Cada etapa apresenta uma ideia nova: aprende-se na oficina e usa-se logo depois comandando um rato. F8 segue para a próxima, e F6 (na RatStudio) ou C (na Arena) mostra a trilha inteira. Nada fica trancado.
+
 ### Rats: Arena
 
 Na mesa, digite `arena`. Três ratos, um setor com migalhas, paredes e insetos. Você não move os ratos: escreve o programa em C que cada um roda a cada turno. F1 operações, F2 Worktree (arquivos e editor), F3 diagnóstico, F4 documentação. Detalhes, limites e próximos passos em [docs/ARENA.md](docs/ARENA.md).
 
 O roadmap completo está em [docs/ROADMAP.md](docs/ROADMAP.md).
+
+- **Ensaio (E):** dirija o rato com as setas; cada tecla mostra a chamada em C que faria o mesmo. Não conta como vitória.
+- **Um turno de cada vez (F7):** compila se o texto mudou e anda um turno, sem sair do editor. O mapa fica ao lado do código.
+- **Cores iguais no mapa e no código:** `move` claro, `gather` e `drop` âmbar, `attack` vermelho. As linhas que rodaram ganham uma barra, e a que agiu, uma seta.
+- **Erros enquanto você escreve:** um instante depois de parar de digitar, a linha com erro é marcada.
+- `Tab` escolhe o rato acompanhado no mapa, no código e no diagnóstico.
 
 ## Compilar e rodar
 
@@ -113,7 +123,7 @@ No terminal: `ajuda`, `limpar`, `idioma`, `crt`, `boot`, `sobre`, `estudio`, `ar
 ## Opções de linha de comando
 
 `--lang en`, `--no-crt`, `--reduce-motion`, `--high-contrast`, `--no-audio`, `--no-save`, `--scene boot|title|desk|studio|arena`, `--data PASTA` (preferências e saves em outra pasta).
-Para testes automáticos e capturas: `--frames N --screenshot arquivo.png` roda N quadros com relógio fixo de 60 fps e salva o último; `--boot-time S` começa o boot em S segundos; `--workspace ops|code|diag|docs` e `--turns N` abrem a Arena num espaço de trabalho depois de N turnos; `--mission ID`, `--view mission|memory|campaign` e `--step N` abrem a RatStudio numa missão, numa visão e num passo da execução; `--dump-grid arquivo.txt` grava a tela como texto, sem mostrar a janela; `--title new|load|options` e `--tutorial N` abrem nessas telas.
+Para testes automáticos e capturas: `--frames N --screenshot arquivo.png` roda N quadros com relógio fixo de 60 fps e salva o último; `--boot-time S` começa o boot em S segundos; `--field ID` abre a Arena num campo (`passo`, `curva`, ..., `migalhas`); `--workspace ops|code|diag|docs` e `--turns N` abrem a Arena num espaço de trabalho depois de N turnos; `--mission ID`, `--view mission|memory|campaign` e `--step N` abrem a RatStudio numa missão, numa visão e num passo da execução; `--dump-grid arquivo.txt` grava a tela como texto, sem mostrar a janela; `--title new|load|options` e `--tutorial N` abrem nessas telas.
 
 `--script arquivo.txt` joga sozinho: aperta teclas de verdade (`key Ctrl+S`, `type texto`, `wait quadros`) e confere a tela (`expect texto`, `absent texto`). Os roteiros em `tests/play` vão do boot ao fim do tutorial, e `tests/play.sh build/ratos` roda todos.
 
@@ -131,6 +141,8 @@ src/
 ├── core/complete.*     sugestões do editor
 ├── core/worktree.*     arquivos de projeto virtuais, caminhos seguros, salvamento atômico
 ├── core/campaign.c     as missões: textos, entradas e respostas de referência
+├── core/trail.*        a ordem das etapas: missões e campos da Arena
+├── core/progress.*     o progresso do jogador, o mesmo para as duas telas
 ├── core/mission.*      confere o código do jogador e monta o contraexemplo
 ├── core/brain.*        RatBrain: domínio, erros recorrentes e sugestões
 ├── core/farm.*         a fazenda: uma parcela por missão
