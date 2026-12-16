@@ -12,7 +12,7 @@ RatOS é um jogo educacional de programação em C ambientado dentro de um siste
 ![O relatório depois de uma solução correta](docs/img/explica.jpg)
 ![Terminal, memória do setor 7 e o corredor de dados](docs/img/desk.jpg)
 
-## Estado atual: campanha dos Atos 1 a 6 (fases F2 a F4)
+## Estado atual: campanha dos Atos 1 a 6 e batalhas de colônias
 
 ### Começar a jogar
 
@@ -88,6 +88,15 @@ O roadmap completo está em [docs/ROADMAP.md](docs/ROADMAP.md).
 - **Erros enquanto você escreve:** um instante depois de parar de digitar, a linha com erro é marcada.
 - `Tab` escolhe o rato acompanhado no mapa, no código e no diagnóstico.
 
+### Batalhas de colônias
+
+Na mesa, digite `batalha` (ou tecle B na Arena). Duas colônias, o mesmo mapa espelhado, os mesmos recursos, e cada uma com o seu programa em C: ela constrói, recruta, pesquisa, colhe e luta pelo que o código decide.
+
+- Mapas de 12, 32 ou 64 células, gerados por seed; quatro rivais, o seu próprio campeão ou o código de outra pessoa.
+- **Conquista:** oito setores em fila, e a colônia leva adiante o que pesquisou. **Aliado:** dois programas na mesma colônia. **Liga (L):** o seu programa contra todos.
+- `H` volta no tempo, `Z` muda o zoom, `F10` abre o mapa inteiro, `V` troca a visão.
+- Ferramentas: testes em `tests/` (Ctrl+R), paradas em linhas (Ctrl+B), custo por função (P no F3), e na mesa `commit`, `log`, `diff`, `restore`, `test`, `export`, `import` e `desafiar`.
+
 ## Compilar e rodar
 
 Requisitos: CMake 3.20+, um compilador C17 (GCC, Clang ou MSVC) e git.
@@ -124,7 +133,7 @@ Testes unitários (não abrem janela): `ctest --test-dir build` (no Windows, acr
 | F9 | Manual do Operador |
 | ESC | volta uma tela; na mesa, vai para a tela inicial (o jogo só fecha em "Sair") |
 
-No terminal: `ajuda`, `limpar`, `idioma`, `crt`, `boot`, `sobre`, `estudio`, `arena`, `manual`, `tutorial`, `menu`, `sair` (ou os equivalentes em inglês), e, sobre o projeto da Arena em `~/arena`: `ls`, `cd`, `pwd`, `tree`, `cat`, `mkdir`, `touch`, `rm [-r]`, `mv`, `edit`, `build`. ↑ e ↓ percorrem o histórico, e Tab completa comandos e caminhos.
+No terminal: `ajuda`, `limpar`, `idioma`, `crt`, `boot`, `sobre`, `estudio`, `arena`, `manual`, `tutorial`, `menu`, `sair` (ou os equivalentes em inglês), e, sobre o projeto da Arena em `~/arena`: `ls`, `cd`, `pwd`, `tree`, `cat`, `mkdir`, `touch`, `rm [-r]`, `mv`, `edit`, `build`, `batalha`, `test`, `commit`, `log`, `diff`, `restore`, `export`, `import`, `desafiar`. ↑ e ↓ percorrem o histórico, e Tab completa comandos e caminhos.
 
 ## Opções de linha de comando
 
@@ -153,6 +162,8 @@ src/
 ├── core/teaching.*     o que R-07 ensina: a ideia, os enganos comuns, a conta no papel e o porquê
 ├── core/diff.*         compara saídas e diz o que difere
 ├── core/brain.*        RatBrain: domínio, erros recorrentes e sugestões
+├── core/battles.*, conquest.*, league.*  o que está montado para a próxima batalha, a conquista e a liga
+├── core/history.*      versões de um projeto
 ├── core/farm.*         a fazenda: uma parcela por missão
 ├── shell/              comandos de arquivos da mesa
 ├── vm/                 RatVM: subconjunto de C, vários arquivos, API do hospedeiro, mensagens PT e EN

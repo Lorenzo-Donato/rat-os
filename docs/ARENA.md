@@ -19,6 +19,8 @@ A VM ganhou o que a Arena precisava, e nada além disso:
 - `vm_compile` + `vm_call`: compila uma vez e chama uma função com orçamento de passos. `vm_run` mantém o comportamento antigo, e as missões da RatStudio não mudaram.
 - Correção: antes, um programa com muitas declarações em blocos separados podia passar do limite de slots e escrever fora do vetor. Agora o compilador recusa.
 
+Depois vieram a v2 (vetores, ponteiros e heap) e a v3 (`char`, textos, structs, `enum`, `typedef`, `switch`, globais, matrizes, operadores de bits e `#define` sem parâmetros).
+
 ### Rat Worktree (`src/core/worktree.*`, `src/core/project.*`)
 
 - Os arquivos do projeto ficam na memória e são salvos como um único arquivo (`arena.wt`) na pasta de dados do jogador. A Worktree nunca vira pasta no disco do hospedeiro.
@@ -74,6 +76,34 @@ A VM ganhou o que a Arena precisava, e nada além disso:
 
 `ls`, `cd`, `pwd`, `tree`, `cat`, `mkdir`, `touch`, `rm [-r]`, `mv`, `edit` e `build` (também `cc`/`make`) trabalham sobre o projeto montado em `~/arena`. Os caminhos passam pelas mesmas regras da Worktree. Ao voltar para a Arena, as abas abertas recarregam o que o shell mudou.
 
+### Batalhas de colônias
+
+Na mesa, `batalha`; na Arena, B. As regras completas, com preços e chamadas, estão no F4.
+
+- **Mapas** (`mapgen.c`): 12, 32 ou 64 células de lado, em campo, cavernas ou ruínas, a partir de uma seed. Uma metade é a outra girada; um mapa em que algo não pode ser alcançado é descartado.
+- **Regras** (`colony.c`): sete instalações com nível, seis classes de ratos, quatro pesquisas, produção e manutenção. Tudo é pedido pelo programa: `build`, `repair`, `recruit`, `research`.
+- **Falhas** (`faults.c`): com a opção ligada, memória corrompida, vazamento e laço infinito viram problemas no mapa, para os dois lados. Nunca nos campos de lição nem na RatStudio.
+- **Rivais** (`rivals.c`): quatro projetos em C na mesma RatVM, com a mesma API, o mesmo orçamento e a mesma névoa. Um deles erra de propósito. Quem vence recebe o código.
+- **Mapa na tela:** câmera, zoom, minimapa, tela inteira e visões de ameaças, de vida e obras, e do que o código vê.
+- **Relatório e replay:** as duas colônias lado a lado, a partida anterior, e o replay turno a turno (H). O replay refaz a partida a partir das intenções gravadas, sem rodar os programas.
+- **Conquista** (`core/conquest.*`): oito setores em fila. A colônia leva adiante pesquisas e parte dos bytes; as rivais também começam com vantagem.
+- **Aliado:** dois programas na mesma colônia, ratos alternados, mural em comum.
+- **Liga** (`core/league.*`): o programa atual contra todos os adversários, no mesmo mapa.
+- **Adversários de gente:** o código de outro save deste computador, ou um arquivo recebido (`export`, `import`, `desafiar`).
+
+#### Equilíbrio medido
+
+O mesmo programa dos dois lados deve vencer metade das vezes. A primeira medição mostrou cerca de 75% para o canto de cima nos mapas 32 × 32. A causa eram empates resolvidos na ordem de varredura e rivais que exploravam como se nascessem sempre no mesmo canto. Depois de espelhar os empates, cada canto vence entre 40% e 62%, conforme a rival e o terreno, em 120 a 400 partidas por caso. `test_fair_ties` cobre as rotas.
+
+Os mapas da conquista foram escolhidos por simulação: em cada setor, pelo menos dois dos quatro programas das rivais vencem no lugar do jogador com alguma das reservas testadas, e o exemplo como vem não vence. Um teste confere os dois primeiros setores. Ninguém de fora jogou a conquista ainda.
+
+### Ferramentas do programador
+
+- **Testes** (`bot_tests.c`): funções `void test_*(void)` em `tests/` rodam numa sala de 12 × 12 com `put_tile`, `put_rat`, `asked`, `play_turn`, `expect` e `expect_equal`. Ctrl+R no F2, ou `test` na mesa.
+- **Paradas** (`breaks.c`): Ctrl+B marca uma linha; a partida para no fim do turno em que ela rodar, com as variáveis daquele momento. No modo semiautomático, as teclas 1 a 6 escolhem em que acontecimentos parar.
+- **Custo por função** (`profile.c`): P no F3.
+- **Versões** (`core/history.*`): `commit`, `log`, `diff` e `restore`, com até 20 versões por projeto.
+
 ## A progressão do setor 7
 
 O mapa foi desenhado e verificado por simulação, e o teste `test_determinism` garante que continua assim:
@@ -98,22 +128,18 @@ Dois ajustes vieram dessa simulação:
 - Caminhos são validados em toda entrada: editor, prompt da árvore, shell, `#include` e carga do arquivo salvo.
 - Testes de determinismo, conflitos, névoa, isolamento de falhas por rato, persistência, recuperação de arquivo danificado e travessia de caminho (`../../etc/passwd`).
 
-## O que não foi feito, e por quê
+## O que falta, e por quê
 
 | Item | Estado | Observação |
 | --- | --- | --- |
-| Vetores, ponteiros, heap | sim | Chegaram com a RatVM v2. Ainda não medimos se uma BFS no mapa inteiro cabe no orçamento de passos; o setor 7 é vencido com heurísticas. |
-| Structs, globais, `char` | não | Próximos na F4 do roadmap. |
-| Classes de tropas | não | Só trabalhadores. O `Unit` já tem os campos por unidade; falta o tipo e as regras. |
-| Estratégias adversárias | mínimo | Os insetos seguem um instinto determinístico simples. |
-| Replay em arquivo | parcial | A partida é reproduzível (seed + build), e o F3 compara com a anterior, mas não há arquivo de replay nem navegação turno a turno. |
-| Passo a passo por rato | sim | F3, com PgUp e PgDn: linha e variáveis de cada passo do último turno, até 150. |
-| Breakpoints | não | |
-| Histórico e snapshots da Worktree | não | Só o `.bak`. `wt_serialize` já é o formato para snapshots, exportação e importação. |
-| Testes automatizados do jogador (`tests/`) | não | A pasta é reservada e fica fora da build. Falta o executor. |
-| Mapas procedurais, outros modos (Survival, Resource Wars, Code vs Code, Optimization Trials) | não | O núcleo já recebe intenções de qualquer origem: Code vs Code é dar o lado dos insetos a outro `BotProgram`. |
-| Profiling detalhado | parcial | Passos por rato e por turno; sem perfil por função. |
+| Replay em arquivo | não | O replay existe na partida aberta e some com ela. As intenções gravadas já bastam para salvar. |
+| Breakpoint no meio do turno | parcial | A partida para no fim do turno; o passo a passo do F3 mostra até 150 passos dele. |
+| C da RatVM | parcial | Faltam `float`, `unsigned`, `union`, `goto`, ponteiros para função, macros com parâmetros e struct passada ou devolvida por valor. |
+| Duas pessoas ao mesmo tempo | adiado | Hoje cada uma escreve no próprio save, ou manda um arquivo. Não há rede. |
+| Fazenda e batalhas | adiado | Vencer batalhas não rende nada na fazenda da RatStudio. |
+| Survival, Resource Wars, Optimization Trials | não | A liga e a conquista cobrem parte da ideia. |
 | Layout dividido para telas grandes | não | A grade é fixa em 100×30. |
+| Integração com *The Rats in the (seg)Fault* | não | Ver abaixo. |
 
 ## Rats ↔ RatOS: viabilidade de um núcleo compartilhado
 
@@ -126,10 +152,7 @@ Este repositório só tem o RatOS. Nada aqui toca *The Rats in the (seg)Fault*. 
 
 ## Próximos passos sugeridos
 
-1. **P1 imediato**: replay navegável (guardar as intenções de cada turno; voltar e avançar no F1) e a comparação antes/depois turno a turno.
-2. Breakpoints, sobre o passo a passo por rato que já existe no F3.
-3. Uma segunda classe (explorador: visão maior, sem carga) e um segundo setor que exija dividir tarefas por `my_id()`.
-4. Snapshots da Worktree (`wt_serialize` com data) e restauração pelo F2.
-5. Executor de `tests/`: funções `int test_*(void)` chamadas com uma Arena de teste.
-6. Com os vetores da RatVM v2: medir uma BFS dentro do orçamento e criar um setor que só se vence bem com ela.
-7. Playtest com alguém de fora, ainda pendente desde a F1, agora com a Arena.
+1. Playtest com alguém de fora, pendente desde a F1: a trilha, uma batalha e os dois primeiros setores da conquista.
+2. Salvar o replay em arquivo, para mandar junto com o projeto.
+3. Struct por valor e macros com parâmetros na RatVM.
+4. Protótipo de equivalência com *The Rats in the (seg)Fault*.

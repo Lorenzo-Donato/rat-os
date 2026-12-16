@@ -74,7 +74,8 @@ O universo é o mesmo de *The Rats in the (seg)Fault*. R-07 e Keith podem aparec
 - [x] Visão de memória (F7): endereços, alvo de cada ponteiro, blocos do heap, o que mudou no passo e barras para vetores
 - [x] Atos 4 a 6, com 6 missões: vetores, ponteiros e heap
 - [ ] Destacar na visão de memória a célula exata do acesso que falhou
-- [ ] `char`, strings, structs, variáveis globais e vetores de mais de uma dimensão
+- [x] RatVM v3: `char`, strings, structs, `enum`, `typedef`, `switch`, variáveis globais, vetores de mais de uma dimensão, operadores de bits e `#define` sem parâmetros
+- [ ] Missões que ensinem strings e structs (hoje só o manual ensina)
 
 ## Primeira experiência: checklist
 
@@ -126,7 +127,34 @@ Implementado, mas só conferido à mão ou em captura de tela:
 Parcial ou adiado:
 
 - [ ] Layout maior que 100×30: o tamanho da letra muda, a quantidade de texto na tela não
-- [ ] P1 (mapas maiores, tropas, bases, economia), P2 e P3: não começados
+
+## P1, batalhas de colônias: checklist
+
+- [x] Mapas 12, 32 e 64, gerados por seed e espelhados; câmera, zoom, minimapa, inspeção e visões
+- [x] Instalações com custo, nível e manutenção; seis classes; recrutamento, pesquisa e produção por código
+- [x] Falhas de programa como mecânica do mapa, opcional, fora do tutorial e da RatStudio
+- [x] Quatro rivais em C, com as mesmas regras, limites e névoa; uma erra de propósito
+- [x] Relatório comparado, replay turno a turno e paradas configuráveis
+- [x] Equilíbrio entre os cantos medido com o mesmo programa dos dois lados
+- [ ] Playtest de uma batalha completa
+
+## P2, linguagem e ferramentas: checklist
+
+- [x] RatVM v3 (ver F4), conferida contra o gcc e com programas estragados de propósito
+- [x] Versões do projeto, importação e exportação, executor de `tests/`
+- [x] Breakpoints (param no fim do turno) e custo por função
+- [ ] `float`, `unsigned`, `union`, `goto`, ponteiros para função, macros com parâmetros, struct por valor
+
+## P3, persistência e competição: checklist
+
+- [x] Conquista: oito setores, com a colônia levando pesquisas e bytes
+- [x] Código contra código: outro save, arquivo recebido e o próprio campeão
+- [x] Dois programas na mesma colônia
+- [x] Liga contra todos os adversários no mesmo mapa
+- [ ] Replay salvo em arquivo
+- [ ] Batalhas rendendo bônus na fazenda
+- [ ] Partida com duas pessoas ao mesmo tempo
+- [ ] Integração com *The Rats in the (seg)Fault*
 
 ## Trilha paralela: Rats: Arena e Rat Worktree
 
@@ -139,11 +167,12 @@ Detalhes em [ARENA.md](ARENA.md).
 - [x] Espaços F1 Operações, F2 Worktree, F3 Diagnóstico, F4 Documentação; modos manual, semiautomático e autônomo
 - [x] Shell da mesa sobre o projeto (`ls`, `cd`, `tree`, `cat`, `mkdir`, `touch`, `rm`, `mv`, `build`)
 - [x] Setor 7 com progressão verificada por teste (exemplo 0, TODO 12/15, desvio vence)
-- [ ] Replay navegável e comparação turno a turno
+- [x] Replay navegável (H) e comparação com a partida anterior
 - [x] Passo a passo por rato (o `trace` da RatVM no F3)
-- [ ] Classes de tropas, segundo setor, adversários com estratégia
-- [ ] Snapshots, importação e exportação da Worktree; executor de `tests/`
-- [ ] Code vs Code, Survival, Resource Wars, Optimization Trials, mapas procedurais
+- [x] Classes de tropas, mapas gerados, adversários com estratégia
+- [x] Snapshots, importação e exportação da Worktree; executor de `tests/`
+- [x] Código contra código e mapas procedurais
+- [ ] Survival, Resource Wars, Optimization Trials
 - [ ] Núcleo compartilhado com *The Rats in the (seg)Fault* (ver viabilidade em ARENA.md)
 
 ## Notas da fatia vertical
