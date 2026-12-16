@@ -10,7 +10,13 @@
 static jmp_buf escape;
 static VmDiag diag_state;
 
-static void fail_at(int line, int col, const char *fmt, ...)
+#if defined(_MSC_VER)
+#  define RATOS_NORETURN __declspec(noreturn)
+#else
+#  define RATOS_NORETURN _Noreturn
+#endif
+
+static RATOS_NORETURN void fail_at(int line, int col, const char *fmt, ...)
 {
     va_list ap;
     va_start(ap, fmt);
@@ -341,7 +347,6 @@ static int parse_primary(void)
         return e;
     }
     fail_at(tok.line, tok.col, "esperava uma expressão antes de '%s'", tok_desc());
-    return -1;
 }
 
 static int parse_unary(void)
@@ -619,7 +624,6 @@ static int parse_statement(void)
         return s;
     }
     fail_at(tok.line, tok.col, "instrução não reconhecida antes de '%s'", tok_desc());
-    return -1;
 }
 
 static void parse_program(void)
