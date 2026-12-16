@@ -1,0 +1,20 @@
+#ifndef RATOS_PROFILE_H
+#define RATOS_PROFILE_H
+
+#include "arena/bot.h"
+
+/* Where a colony's program spent its steps in a turn, by function. */
+
+typedef struct {
+    const VmFunction *fn;
+    int steps;        /* in its own lines, not in the functions it calls */
+    int hot_line;     /* the most expensive of them */
+    int hot_steps;
+} ProfileRow;
+
+/* Adds up the rats of a side, most expensive first. Returns how many
+ * rows; total gets the steps of everyone. */
+int profile_turn(const BotProgram *bot, const Arena *a, Side side, const BotReport reports[ARENA_MAX_UNITS],
+                 ProfileRow out[VM_MAX_FUNCS], int *total);
+
+#endif

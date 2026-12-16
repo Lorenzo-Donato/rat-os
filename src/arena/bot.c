@@ -3,346 +3,18 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "arena/bot_api.h"
 #include "vm/messages.h"
-
-/* What a host function needs to answer for one rat. */
-typedef struct {
-    Arena *arena;
-    int index;
-    Intent *intent;
-    BotReport *report;
-    bool may_act;
-} BotCtx;
 
 static const char *const callback_names[CB_COUNT] = {
     "on_enemy_detected", "on_resource_depleted", "on_unit_damaged", "on_route_blocked",
-    "on_inventory_full", "on_turn_started", "on_turn_ended",
+    "on_inventory_full", "on_turn_started", "on_turn_ended", "on_colony_turn",
 };
 
 const char *bot_callback_name(Callback cb)
 {
     return cb >= 0 && cb < CB_COUNT ? callback_names[cb] : "";
 }
-
-static const Unit *me(const BotCtx *c)
-{
-    return &c->arena->units[c->index];
-}
-
-/* --- reading the world ------------------------------------------------------- */
-
-static int32_t api_my_id(void *ctx, const int32_t *args, int argc)
-{
-    (void)args; (void)argc;
-    return me(ctx)->id;
-}
-
-static int32_t api_my_x(void *ctx, const int32_t *args, int argc)
-{
-    (void)args; (void)argc;
-    return me(ctx)->x;
-}
-
-static int32_t api_my_y(void *ctx, const int32_t *args, int argc)
-{
-    (void)args; (void)argc;
-    return me(ctx)->y;
-}
-
-static int32_t api_my_hp(void *ctx, const int32_t *args, int argc)
-{
-    (void)args; (void)argc;
-    return me(ctx)->hp;
-}
-
-static int32_t api_my_cargo(void *ctx, const int32_t *args, int argc)
-{
-    (void)args; (void)argc;
-    return me(ctx)->cargo;
-}
-
-static int32_t api_cargo_max(void *ctx, const int32_t *args, int argc)
-{
-    (void)args; (void)argc;
-    return me(ctx)->cargo_max;
-}
-
-static int32_t api_turn(void *ctx, const int32_t *args, int argc)
-{
-    (void)args; (void)argc;
-    return ((BotCtx *)ctx)->arena->turn + 1;  /* the turn being decided */
-}
-
-static int32_t api_map_width(void *ctx, const int32_t *args, int argc)
-{
-    (void)args; (void)argc;
-    return ((BotCtx *)ctx)->arena->w;
-}
-
-static int32_t api_map_height(void *ctx, const int32_t *args, int argc)
-{
-    (void)args; (void)argc;
-    return ((BotCtx *)ctx)->arena->h;
-}
-
-static int32_t api_nest_x(void *ctx, const int32_t *args, int argc)
-{
-    (void)args; (void)argc;
-    return ((BotCtx *)ctx)->arena->nest_x;
-}
-
-static int32_t api_nest_y(void *ctx, const int32_t *args, int argc)
-{
-    (void)args; (void)argc;
-    return ((BotCtx *)ctx)->arena->nest_y;
-}
-
-static int32_t api_stored(void *ctx, const int32_t *args, int argc)
-{
-    (void)args; (void)argc;
-    return ((BotCtx *)ctx)->arena->stored;
-}
-
-static int32_t api_goal(void *ctx, const int32_t *args, int argc)
-{
-    (void)args; (void)argc;
-    return ((BotCtx *)ctx)->arena->goal;
-}
-
-/* The tile as the colony remembers it. Off the map reads as a wall. */
-static int32_t api_look(void *ctx, const int32_t *args, int argc)
-{
-    (void)argc;
-    const Arena *a = ((BotCtx *)ctx)->arena;
-    if (!arena_in_bounds(a, args[0], args[1])) {
-        return TILE_WALL;
-    }
-    return a->seen[args[1]][args[0]];
-}
-
-/* Bytes left in a deposit the colony can see now; -1 if it cannot. */
-static int32_t api_crumbs(void *ctx, const int32_t *args, int argc)
-{
-    (void)argc;
-    const Arena *a = ((BotCtx *)ctx)->arena;
-    if (!arena_in_bounds(a, args[0], args[1]) || !a->visible[args[1]][args[0]]) {
-        return -1;
-    }
-    return a->tile[args[1]][args[0]] == TILE_CRUMBS ? a->amount[args[1]][args[0]] : 0;
-}
-
-enum { WHO_UNKNOWN = -1, WHO_NOBODY = 0, WHO_ALLY = 1, WHO_ENEMY = 2 };
-
-static int32_t api_unit_at(void *ctx, const int32_t *args, int argc)
-{
-    (void)argc;
-    const Arena *a = ((BotCtx *)ctx)->arena;
-    if (!arena_in_bounds(a, args[0], args[1]) || !a->visible[args[1]][args[0]]) {
-        return WHO_UNKNOWN;
-    }
-    int u = arena_unit_at(a, args[0], args[1]);
-    if (u < 0) {
-        return WHO_NOBODY;
-    }
-    return a->units[u].side == SIDE_COLONY ? WHO_ALLY : WHO_ENEMY;
-}
-
-/* --- acting ------------------------------------------------------------------ */
-
-static bool named_after(const VmSnapshot *m, int i)
-{
-    for (int k = i + 1; k < m->object_count; k++) {
-        if (strcmp(m->objects[k].name, m->objects[i].name) == 0) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/* Writes the plain variables alive now, innermost first. One hidden by
- * another of the same name is left out, and so is one without a value. */
-static void note_variables(const VmSnapshot *m, char *out, size_t size)
-{
-    out[0] = 0;
-    for (int i = m->object_count - 1; i >= 0; i--) {
-        const VmObject *o = &m->objects[i];
-        bool plain = !o->heap && !o->pointers && o->cells == 1 && o->shown == 1;
-        if (!plain || !m->written[o->first] || named_after(m, i)) {
-            continue;
-        }
-        char item[VM_LABEL_BYTES + 16];
-        int n = snprintf(item, sizeof item, "%s%s=%d", out[0] != 0 ? "  " : "", o->name, (int)m->cells[o->first]);
-        size_t used = strlen(out);
-        if (used + (size_t)n + 1 > size) {
-            return;
-        }
-        memcpy(out + used, item, (size_t)n + 1);
-    }
-}
-
-/* Adds the steps of a call to the rat's turn, while they fit. */
-static void note_trail(BotReport *rep, const VmResult *run)
-{
-    for (int i = 0; i < run->trace_count && rep->trail_count < BOT_TRAIL; i++) {
-        BotStep *s = &rep->trail[rep->trail_count++];
-        s->file = (int16_t)run->trace[i].file;
-        s->line = (int16_t)run->trace[i].line;
-        note_variables(&run->trace[i], s->vars, sizeof s->vars);
-    }
-}
-
-static int32_t act(void *ctx, ActionKind kind, int dir)
-{
-    BotCtx *c = ctx;
-    if (!c->may_act || c->intent->kind != ACT_NONE) {
-        if (c->report->ignored == 0) {
-            c->report->ignored_line = vm_host_line();
-        }
-        c->report->ignored++;
-        return 0;
-    }
-    c->intent->kind = kind;
-    c->intent->dir = dir;
-    c->intent->line = vm_host_line();
-    VmSnapshot now;
-    vm_host_memory(&now);
-    note_variables(&now, c->report->seen, sizeof c->report->seen);
-    return 0;
-}
-
-static int32_t api_move(void *ctx, const int32_t *args, int argc)
-{
-    (void)argc;
-    return act(ctx, ACT_MOVE, args[0]);
-}
-
-static int32_t api_gather(void *ctx, const int32_t *args, int argc)
-{
-    (void)argc;
-    return act(ctx, ACT_GATHER, args[0]);
-}
-
-static int32_t api_drop(void *ctx, const int32_t *args, int argc)
-{
-    (void)argc;
-    return act(ctx, ACT_DROP, args[0]);
-}
-
-static int32_t api_attack(void *ctx, const int32_t *args, int argc)
-{
-    (void)argc;
-    return act(ctx, ACT_ATTACK, args[0]);
-}
-
-/* --- memory between turns -------------------------------------------------------- */
-
-static void check_slot(int32_t slot, const char *fn)
-{
-    if (slot < 0 || slot >= ARENA_MEMORY) {
-        vm_host_fail("%s(%d): a memória do rato tem %d posições, de 0 a %d", fn, slot, ARENA_MEMORY, ARENA_MEMORY - 1);
-    }
-}
-
-static int32_t api_recall(void *ctx, const int32_t *args, int argc)
-{
-    (void)argc;
-    check_slot(args[0], "recall");
-    return me(ctx)->memory[args[0]];
-}
-
-static int32_t api_remember(void *ctx, const int32_t *args, int argc)
-{
-    (void)argc;
-    check_slot(args[0], "remember");
-    BotCtx *c = ctx;
-    c->arena->units[c->index].memory[args[0]] = args[1];
-    return 0;
-}
-
-static const VmHostFunc api[] = {
-    {"my_id", 0, false, api_my_id},
-    {"my_x", 0, false, api_my_x},
-    {"my_y", 0, false, api_my_y},
-    {"my_hp", 0, false, api_my_hp},
-    {"my_cargo", 0, false, api_my_cargo},
-    {"cargo_max", 0, false, api_cargo_max},
-    {"turn", 0, false, api_turn},
-    {"map_width", 0, false, api_map_width},
-    {"map_height", 0, false, api_map_height},
-    {"nest_x", 0, false, api_nest_x},
-    {"nest_y", 0, false, api_nest_y},
-    {"stored", 0, false, api_stored},
-    {"goal", 0, false, api_goal},
-    {"look", 2, false, api_look},
-    {"crumbs", 2, false, api_crumbs},
-    {"unit_at", 2, false, api_unit_at},
-    {"move", 1, true, api_move},
-    {"gather", 1, true, api_gather},
-    {"drop", 1, true, api_drop},
-    {"attack", 1, true, api_attack},
-    {"recall", 1, false, api_recall},
-    {"remember", 2, true, api_remember},
-};
-
-static const VmConst consts[] = {
-    {"NORTH", DIR_NORTH}, {"EAST", DIR_EAST}, {"SOUTH", DIR_SOUTH}, {"WEST", DIR_WEST},
-    {"UNKNOWN", TILE_UNKNOWN}, {"FLOOR", TILE_FLOOR}, {"WALL", TILE_WALL},
-    {"CRUMBS", TILE_CRUMBS}, {"NEST", TILE_NEST},
-    {"NOBODY", WHO_NOBODY}, {"ALLY", WHO_ALLY}, {"ENEMY", WHO_ENEMY},
-    {"MEMORY_SLOTS", ARENA_MEMORY},
-};
-
-#define API_COUNT ((int)(sizeof api / sizeof api[0]))
-#define CONST_COUNT ((int)(sizeof consts / sizeof consts[0]))
-
-
-const KnownWord *bot_words(int *count)
-{
-    static const KnownWord words[] = {
-        {"my_id", "my_id()", HL_API}, {"my_x", "my_x()", HL_API}, {"my_y", "my_y()", HL_API},
-        {"my_hp", "my_hp()", HL_API}, {"my_cargo", "my_cargo()", HL_API},
-        {"cargo_max", "cargo_max()", HL_API}, {"turn", "turn()", HL_API},
-        {"map_width", "map_width()", HL_API}, {"map_height", "map_height()", HL_API},
-        {"nest_x", "nest_x()", HL_API}, {"nest_y", "nest_y()", HL_API}, {"stored", "stored()", HL_API},
-        {"goal", "goal()", HL_API}, {"look", "look(x, y)", HL_API}, {"crumbs", "crumbs(x, y)", HL_API},
-        {"unit_at", "unit_at(x, y)", HL_API}, {"move", "move(dir)", HL_MOVE},
-        {"gather", "gather(dir)", HL_CARGO}, {"drop", "drop(dir)", HL_CARGO},
-        {"attack", "attack(dir)", HL_FIGHT}, {"recall", "recall(i)", HL_API},
-        {"remember", "remember(i, value)", HL_API}, {"NORTH", NULL, HL_API}, {"EAST", NULL, HL_API},
-        {"SOUTH", NULL, HL_API}, {"WEST", NULL, HL_API}, {"UNKNOWN", NULL, HL_API}, {"FLOOR", NULL, HL_API},
-        {"WALL", NULL, HL_API}, {"CRUMBS", NULL, HL_API}, {"NEST", NULL, HL_API}, {"NOBODY", NULL, HL_API},
-        {"ALLY", NULL, HL_API}, {"ENEMY", NULL, HL_API}, {"MEMORY_SLOTS", NULL, HL_API},
-        {"on_enemy_detected", NULL, HL_API}, {"on_resource_depleted", NULL, HL_API},
-        {"on_unit_damaged", NULL, HL_API}, {"on_route_blocked", NULL, HL_API},
-        {"on_inventory_full", NULL, HL_API}, {"on_turn_started", NULL, HL_API},
-        {"on_turn_ended", NULL, HL_API},
-    };
-    *count = (int)(sizeof words / sizeof words[0]);
-    return words;
-}
-
-/* True if the list above names everything the game offers, in order. */
-bool bot_words_complete(void)
-{
-    int count;
-    const KnownWord *w = bot_words(&count);
-    if (count != API_COUNT + CONST_COUNT + CB_COUNT) {
-        return false;
-    }
-    for (int i = 0; i < count; i++) {
-        const char *name = i < API_COUNT               ? api[i].name
-                         : i < API_COUNT + CONST_COUNT ? consts[i - API_COUNT].name
-                                                       : bot_callback_name((Callback)(i - API_COUNT - CONST_COUNT));
-        if (strcmp(w[i].name, name) != 0) {
-            return false;
-        }
-    }
-    return true;
-}
-
-/* The host lives as long as the program: ctx points to the rat being run. */
-static BotCtx current;
-static const VmHost host = {api, API_COUNT, consts, CONST_COUNT, &current};
 
 /* --- building ------------------------------------------------------------------ */
 
@@ -422,6 +94,13 @@ const char *bot_source_at(const BotProgram *p, int index, const char **path)
     return NULL;
 }
 
+void bot_acted_at(const BotProgram *p, const BotReport *r, char *out, size_t size)
+{
+    const char *path = "?";
+    bot_source_at(p, r->acted_in, &path);
+    snprintf(out, size, "%s:%d", path, r->intent.line);
+}
+
 /* A build that fails before the compiler has a line to point at. */
 static bool refuse(BotProgram *p, const char *why)
 {
@@ -451,7 +130,7 @@ static bool compile_build(BotProgram *p)
         count++;
     }
     p->file_count = count;
-    p->program = vm_compile(files, count, &host, &p->result);
+    p->program = vm_compile(files, count, &bot_host, &p->result);
     p->ok = p->program != 0;
     if (p->ok && !vm_has_function(p->program, "on_turn_started")) {
         p->ok = false;
@@ -460,6 +139,10 @@ static bool compile_build(BotProgram *p)
         memset(&p->result.diag, 0, sizeof p->result.diag);
         snprintf(p->result.diag.msg, sizeof p->result.diag.msg, "%s",
                  vm_text("falta 'void on_turn_started(void)': é a função que o jogo chama para cada rato a cada turno"));
+    }
+    p->func_count = 0;
+    while (p->ok && p->func_count < VM_MAX_FUNCS && vm_function_at(p->program, p->func_count, &p->funcs[p->func_count])) {
+        p->func_count++;
     }
     for (int cb = 0; cb < CB_COUNT; cb++) {
         p->has[cb] = p->ok && vm_has_function(p->program, callback_names[cb]);
@@ -490,7 +173,25 @@ static bool ensure_program(BotProgram *p)
 
 /* --- running ------------------------------------------------------------------- */
 
-static VmResult run;
+
+/* Adds the steps of a call to the rat's turn, while they fit. */
+static void note_trail(BotReport *rep, const VmResult *run)
+{
+    for (int i = 0; i < run->trace_count && rep->trail_count < BOT_TRAIL; i++) {
+        BotStep *s = &rep->trail[rep->trail_count++];
+        s->file = (int16_t)run->trace[i].file;
+        s->line = (int16_t)run->trace[i].line;
+        bot_note_variables(&run->trace[i], s->vars, sizeof s->vars);
+    }
+}
+
+int bot_budget(const Arena *a, Side side)
+{
+    int steps = a->w > 24 ? 2 * BOT_STEP_BUDGET : BOT_STEP_BUDGET;
+    const Colony *c = &a->colony[side];
+    steps += c->tech[TECH_CLOCK] ? steps / 2 : 0;
+    return steps - steps * c->debt / 100;
+}
 
 static void append(char *dst, size_t size, const char *text)
 {
@@ -503,12 +204,14 @@ static void append(char *dst, size_t size, const char *text)
     dst[used + n] = 0;
 }
 
+static VmResult run;
+
 static bool call(BotProgram *p, BotReport *rep, Callback cb, const int32_t *args, int argc)
 {
     if (!p->has[cb] || rep->failed || rep->calls >= BOT_MAX_CALLS + 2) {
         return false;
     }
-    int budget = BOT_STEP_BUDGET - rep->steps;
+    int budget = bot_budget(bot_current.arena, bot_current.side) - rep->steps;
     if (budget <= 0) {
         return false;
     }
@@ -518,6 +221,7 @@ static bool call(BotProgram *p, BotReport *rep, Callback cb, const int32_t *args
     rep->ran = true;
     rep->calls++;
     rep->steps += run.steps;
+    rep->leaked += run.ok ? run.leaked_blocks : 0;
     note_trail(rep, &run);
     if (rep->called[0] != 0) {
         append(rep->called, sizeof rep->called, " ");
@@ -536,17 +240,19 @@ static void deliver_events(BotProgram *p, const Arena *a, int index, const Arena
 {
     const Unit *u = &a->units[index];
     int delivered = 0;
+    const Colony *home = &a->colony[u->side];
     for (int e = 0; e < last->count && delivered < BOT_MAX_CALLS && !rep->failed; e++) {
         const ArenaEvent *ev = &last->events[e];
         int32_t args[2] = {ev->x, ev->y};
         switch (ev->kind) {
         case EV_ENEMY_SEEN:
-            delivered += call(p, rep, CB_ENEMY_DETECTED, args, 2);
+            delivered += ev->side == u->side && call(p, rep, CB_ENEMY_DETECTED, args, 2);
             break;
         case EV_DEPLETED:
-            delivered += call(p, rep, CB_RESOURCE_DEPLETED, args, 2);
+            delivered += home->visible[ev->y][ev->x] && call(p, rep, CB_RESOURCE_DEPLETED, args, 2);
             break;
         case EV_BITE:
+        case EV_SHOT:
             if (ev->other == u->id) {
                 args[0] = ev->value;
                 delivered += call(p, rep, CB_UNIT_DAMAGED, args, 1);
@@ -577,84 +283,136 @@ static void deliver_events(BotProgram *p, const Arena *a, int index, const Arena
     }
 }
 
-void bot_plan(BotProgram *p, Arena *a, const ArenaLog *last, Intent intents[ARENA_MAX_UNITS],
-              BotReport reports[ARENA_MAX_UNITS])
+/* The fiction of a fault: which harm a real mistake in C does here. */
+static FaultEffect effect_of(const VmDiag *d)
 {
-    bool ready = ensure_program(p);
-    for (int i = 0; i < a->unit_count; i++) {
-        Unit *u = &a->units[i];
-        if (u->side != SIDE_COLONY) {
-            continue;
-        }
-        BotReport *rep = &reports[i];
-        memset(rep, 0, sizeof *rep);
-        memset(&intents[i], 0, sizeof intents[i]);
-        rep->unit_id = u->id;
-        if (!u->alive || !ready) {
-            continue;
-        }
-        current.arena = a;
-        current.index = i;
-        current.intent = &intents[i];
-        current.report = rep;
-        current.may_act = true;
-        if (last != NULL) {
-            deliver_events(p, a, i, last, rep);
-        }
-        call(p, rep, CB_TURN_STARTED, NULL, 0);
-        if (rep->failed) {
-            memset(&intents[i], 0, sizeof intents[i]); /* a crashed program does nothing */
-            intents[i].line = rep->error.line;
-        }
-        rep->intent = intents[i];
-        p->last[i] = intents[i];
+    if (d->kind != VM_ERR_MEMORY) {
+        return FAULT_STUN; /* an endless loop, a division by zero */
     }
-    current.arena = NULL;
+    switch (d->fault) {
+    case FAULT_OUT_OF_BOUNDS:
+    case FAULT_WILD: return FAULT_CORRUPT;
+    case FAULT_FREED:
+    case FAULT_DOUBLE_FREE:
+    case FAULT_BAD_FREE:
+    case FAULT_DEAD_FRAME: return FAULT_DAMAGE;
+    default: return FAULT_STUN;
+    }
 }
 
-void bot_turn_ended(BotProgram *p, Arena *a, BotReport reports[ARENA_MAX_UNITS])
+static void note_faults(const BotReport *rep, uint8_t *fault, uint8_t *leaks)
 {
-    if (!ensure_program(p) || !p->has[CB_TURN_ENDED]) {
-        return;
+    *fault = rep->failed ? (uint8_t)(effect_of(&rep->error) + 1) : 0;
+    *leaks = (uint8_t)(rep->leaked < 10 ? rep->leaked : 10);
+}
+
+/* Once per turn for the whole colony: orders, no actions. */
+static void plan_colony(BotProgram *p, Arena *a, TurnInput *in, BotReport *mind)
+{
+    Intent none;
+    memset(&none, 0, sizeof none);
+    memset(mind, 0, sizeof *mind);
+    bot_current.index = -1;
+    bot_current.intent = &none;
+    bot_current.report = mind;
+    bot_current.may_act = false;
+    if (a->goal_kind == GOAL_RIVAL) {
+        call(p, mind, CB_COLONY_TURN, NULL, 0);
+    }
+    if (mind->failed) {
+        in->orders[bot_current.side].recruit = in->orders[bot_current.side].research = 0;
+    }
+}
+
+static void plan_rat(BotProgram *p, const Arena *a, int i, const ArenaLog *last, TurnInput *in, BotReport *rep)
+{
+    Intent *intent = &in->intents[i];
+    bot_current.index = i;
+    bot_current.intent = intent;
+    bot_current.report = rep;
+    bot_current.may_act = true;
+    if (last != NULL) {
+        deliver_events(p, a, i, last, rep);
+    }
+    call(p, rep, CB_TURN_STARTED, NULL, 0);
+    if (rep->failed) {
+        memset(intent, 0, sizeof *intent); /* a crashed program does nothing */
+        intent->line = rep->error.line;
+    }
+    note_faults(rep, &in->faults[i], &in->leaks[i]);
+    rep->intent = *intent;
+    p->last[i] = *intent;
+}
+
+static bool runs(const Unit *u, Side side, int pilot)
+{
+    return u->side == side && (pilot == EVERY_PILOT || u->pilot == pilot);
+}
+
+void bot_plan(BotProgram *p, Arena *a, Side side, int pilot, const ArenaLog *last, TurnInput *in,
+              BotReport reports[ARENA_MAX_UNITS], BotReport *mind)
+{
+    bool ready = ensure_program(p);
+    bot_current.arena = a;
+    bot_current.side = side;
+    bot_current.order = &in->orders[side];
+    if (ready && (pilot == EVERY_PILOT || a->turn % 2 == pilot)) {
+        plan_colony(p, a, in, mind);
     }
     for (int i = 0; i < a->unit_count; i++) {
+        const Unit *u = &a->units[i];
+        if (!runs(u, side, pilot)) {
+            continue;
+        }
+        memset(&reports[i], 0, sizeof reports[i]);
+        memset(&in->intents[i], 0, sizeof in->intents[i]);
+        reports[i].unit_id = u->id;
+        reports[i].ally = pilot == 1;
+        if (u->alive && ready) {
+            plan_rat(p, a, i, last, in, &reports[i]);
+        }
+        a->colony[side].stats.steps += reports[i].steps;
+    }
+    bot_current.arena = NULL;
+}
+
+void bot_turn_ended(BotProgram *p, Arena *a, Side side, int pilot, BotReport reports[ARENA_MAX_UNITS])
+{
+    if (!p->has[CB_TURN_ENDED] || !ensure_program(p)) {
+        return;
+    }
+    ColonyOrder none = {0, 0, 0};
+    for (int i = 0; i < a->unit_count; i++) {
         Unit *u = &a->units[i];
-        if (u->side != SIDE_COLONY || !u->alive) {
+        if (!runs(u, side, pilot) || !u->alive) {
             continue;
         }
         Intent ignored;
         memset(&ignored, 0, sizeof ignored);
-        current.arena = a;
-        current.index = i;
-        current.intent = &ignored;
-        current.report = &reports[i];
-        current.may_act = false;
+        bot_current = (BotCtx){a, i, side, &ignored, &none, &reports[i], false};
         call(p, &reports[i], CB_TURN_ENDED, NULL, 0);
     }
-    current.arena = NULL;
+    bot_current.arena = NULL;
 }
 
 void bot_report_errors(const Arena *a, const BotReport reports[ARENA_MAX_UNITS], ArenaLog *log)
 {
     for (int i = 0; i < a->unit_count; i++) {
-        if (a->units[i].side == SIDE_COLONY && reports[i].failed && log->count < ARENA_MAX_EVENTS) {
-            ArenaEvent *e = &log->events[log->count++];
-            memset(e, 0, sizeof *e);
-            e->kind = EV_SCRIPT_ERROR;
-            e->unit = reports[i].unit_id;
-            e->other = -1;
-            e->line = reports[i].error.line;
+        if (a->units[i].side != SIDE_BUGS && reports[i].failed && log->count < ARENA_MAX_EVENTS) {
+            log->events[log->count++] = (ArenaEvent){.kind = EV_SCRIPT_ERROR, .unit = reports[i].unit_id, .other = -1,
+                                                     .line = reports[i].error.line, .side = a->units[i].side};
         }
     }
 }
 
 void bot_play_turn(BotProgram *p, Arena *a, ArenaLog *log, BotReport reports[ARENA_MAX_UNITS])
 {
-    Intent intents[ARENA_MAX_UNITS];
-    memset(intents, 0, sizeof intents);
-    bot_plan(p, a, log, intents, reports);
-    arena_bug_intents(a, intents);
-    arena_resolve(a, intents, log);
+    static BotReport mind;
+    TurnInput in;
+    memset(&in, 0, sizeof in);
+    bot_plan(p, a, SIDE_COLONY, EVERY_PILOT, log, &in, reports, &mind);
+    arena_bug_intents(a, in.intents);
+    arena_resolve_turn(a, &in, log);
     bot_report_errors(a, reports, log);
-    bot_turn_ended(p, a, reports);
+    bot_turn_ended(p, a, SIDE_COLONY, EVERY_PILOT, reports);
 }

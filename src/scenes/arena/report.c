@@ -1,0 +1,76 @@
+#include "scenes/arena/report.h"
+
+#include <stdio.h>
+
+#include "core/battles.h"
+#include "core/i18n.h"
+#include "scenes/arena/ui.h"
+
+typedef struct {
+    StrId name;
+    int value[3];       /* the player, the rival, the player's match before */
+    int better;         /* 1: more is better; -1: less is; 0: just a fact */
+} Row;
+
+static Row row_of(StrId name, int mine, int theirs, int before, int better)
+{
+    return (Row){name, {mine, theirs, before}, better};
+}
+
+static int fill(const Match *m, Row rows[])
+{
+    const Arena *a = &m->arena;
+    const ColonyStats *me = &a->colony[SIDE_COLONY].stats;
+    const ColonyStats *it = &a->colony[SIDE_RIVAL].stats;
+    const ColonyStats *old = &m->previous.stats;
+    int n = 0;
+    rows[n++] = row_of(S_RP_SCORE, arena_score(a, SIDE_COLONY), arena_score(a, SIDE_RIVAL), m->previous.score, 1);
+    rows[n++] = row_of(S_RP_GATHERED, me->gathered, it->gathered, old->gathered, 1);
+    rows[n++] = row_of(S_RP_PRODUCED, me->produced, it->produced, old->produced, 1);
+    rows[n++] = row_of(S_RP_SPENT, me->spent, it->spent, old->spent, 0);
+    rows[n++] = row_of(S_RP_BEATEN, me->beaten, it->beaten, old->beaten, 1);
+    rows[n++] = row_of(S_RP_LOST, me->lost, it->lost, old->lost, -1);
+    rows[n++] = row_of(S_RP_WALKED, me->walked, it->walked, old->walked, 0);
+    rows[n++] = row_of(S_RP_WASTED, me->refused + me->blocked, it->refused + it->blocked, old->refused + old->blocked, -1);
+    rows[n++] = row_of(S_RP_FAULTS, me->faults, it->faults, old->faults, -1);
+    rows[n++] = row_of(S_RP_COST, battle_cost(me), battle_cost(it), battle_cost(old), -1);
+    return n;
+}
+
+/* What to look at first: the widest gap against the rival. */
+static StrId advice(const Match *m)
+{
+    const ColonyStats *me = &m->arena.colony[SIDE_COLONY].stats;
+    const ColonyStats *it = &m->arena.colony[SIDE_RIVAL].stats;
+    int actions = me->walked + me->refused + me->blocked + 1;
+    if (me->faults > 0) return S_RP_TIP_FAULTS;
+    if (me->refused * 8 > actions) return S_RP_TIP_REFUSED;
+    if (me->blocked * 4 > actions) return S_RP_TIP_BLOCKED;
+    if (me->produced * 2 < it->produced) return S_RP_TIP_FARMS;
+    if (me->lost > it->lost + 2) return S_RP_TIP_LOSSES;
+    return S_RP_TIP_COST;
+}
+
+void report_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
+{
+    const Style *st = arena_styles();
+    const Match *m = &s->match;
+    Row rows[16];
+    char line[160];
+    int count = fill(m, rows);
+    grid_window(g, x, y, w, h, tr(S_RP_TITLE), BOX_SINGLE, st[ST_WARM]);
+    snprintf(line, sizeof line, "%26s %9s %9s", tr(S_RP_YOU), tr(S_RP_RIVAL), tr(S_RP_BEFORE));
+    grid_print_n(g, x + 2, y + 1, line, w - 4, st[ST_DIM]);
+    for (int i = 0; i < count && i < h - 5; i++) {
+        const Row *r = &rows[i];
+        int lead = (r->value[0] - r->value[1]) * r->better;
+        grid_print_n(g, x + 2, y + 2 + i, tr(r->name), 22, st[ST_TEXT]);
+        snprintf(line, sizeof line, "%8d", r->value[0]);
+        grid_print(g, x + 20, y + 2 + i, line, st[lead < 0 ? ST_FAULT : lead > 0 ? ST_WARM : ST_TEXT]);
+        snprintf(line, sizeof line, "%9d", r->value[1]);
+        grid_print(g, x + 29, y + 2 + i, line, st[ST_TEXT]);
+        snprintf(line, sizeof line, "%9d", r->value[2]);
+        grid_print(g, x + 39, y + 2 + i, m->previous.valid ? line : "        -", st[ST_DIM]);
+    }
+    grid_print_wrapped(g, x + 2, y + h - 3, w - 4, 2, tr(advice(m)), st[ST_WARM]);
+}

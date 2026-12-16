@@ -51,4 +51,8 @@ bool save_file_path(const char *name, char *buf, size_t size);
 /* A file of any slot, for the title screen's summary. */
 bool saves_slot_path(int slot, const char *name, char *buf, size_t size);
 
+/* Where projects are exchanged between saves and with other players:
+ * trocas/name.wt, in the data folder. False when saving is off. */
+bool saves_shared_path(const char *name, char *buf, size_t size);
+
 #endif

@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "vm/lib.h"
 #include "vm/memory.h"
 
 static int call_stack[VM_CALL_DEPTH]; /* indices in vm_prog.funcs */
@@ -45,6 +46,23 @@ void vm_host_fail(const char *fmt, ...)
 int vm_host_line(void)
 {
     return host_call != NULL ? host_call->line : 0;
+}
+
+int vm_host_file(void)
+{
+    return host_call != NULL ? host_call->file : -1;
+}
+
+/* How many bytes a value of this type takes in memory. */
+static int size_of(VmType t)
+{
+    return t == T_CHAR ? 1 : 4;
+}
+
+/* A value as a place of this type keeps it. */
+static int32_t fit(VmType t, int32_t value)
+{
+    return t == T_CHAR ? (int8_t)(uint8_t)((uint32_t)value & 0xFFu) : value;
 }
 
 static int32_t wrap32(int64_t v)
@@ -98,6 +116,8 @@ static void cover(const Node *n)
 {
     if (n->file >= 0 && n->file < VM_COVER_FILES && n->line > 0 && n->line < VM_COVER_LINES) {
         coverage->ran[n->file][n->line / 8] |= (uint8_t)(1 << (n->line % 8));
+        uint16_t *taken = &coverage->steps[n->file][n->line];
+        *taken = (uint16_t)(*taken + (*taken < UINT16_MAX));
     }
 }
 
@@ -145,10 +165,10 @@ static int32_t call_function(int f, const int32_t *args, int argc, const Node *f
     int mark = mem_scope_mark();
     call_stack[call_depth++] = f;
     for (int i = 0; i < argc; i++) {
-        mem_declare_param(&fn->params[i], i * 2, args[i]);
+        mem_declare_param(&fn->params[i], i * 2, fit(fn->params[i].type, args[i]));
     }
     exec(fn->body);
-    int32_t result = flow == FLOW_RETURN ? return_value : 0;
+    int32_t result = flow == FLOW_RETURN ? fit(fn->returns, return_value) : 0;
     flow = FLOW_NEXT;
     call_depth--;
     mem_scope_end(mark);
@@ -166,6 +186,12 @@ static int32_t eval_call(const Node *n)
     tick(n);
     if (n->kind == N_CALL) {
         return call_function(n->value, args, argc, n);
+    }
+    if (n->kind == N_LIB) {
+        int work = 0;
+        int32_t value = lib_call(n->value, args, n, &work);
+        steps += work / 4; /* a long text is not free */
+        return value;
     }
     const Node *saved = host_call;
     host_call = n;
@@ -212,6 +238,15 @@ static int32_t arithmetic(BinOp op, int64_t x, int64_t y, const Node *n)
     case OP_GE: return x >= y;
     case OP_EQ: return x == y;
     case OP_NE: return x != y;
+    case OP_BAND: return (int32_t)x & (int32_t)y;
+    case OP_BOR: return (int32_t)x | (int32_t)y;
+    case OP_XOR: return (int32_t)x ^ (int32_t)y;
+    case OP_SHL:
+    case OP_SHR:
+        if (y < 0 || y > 31) {
+            fail_node(n, "um int tem 32 bits: deslocar %d não faz sentido", (int)y);
+        }
+        return op == OP_SHL ? wrap32((int64_t)((uint64_t)x << y)) : (int32_t)(x >> y);
     default: return 0;
     }
 }
@@ -229,24 +264,32 @@ static int32_t eval_binary(const Node *n)
     return arithmetic(n->op, x, y, n);
 }
 
-static int32_t move_pointer(BinOp op, int32_t pointer, int64_t count, const Node *n)
+static int32_t move_pointer(BinOp op, int32_t pointer, int64_t count, int bytes, const Node *n)
 {
-    return mem_offset(pointer, op == OP_SUB ? -count : count, n);
+    return mem_offset(pointer, op == OP_SUB ? -count : count, bytes, n);
+}
+
+/* What "*p++" steps over: the size of what p points to. */
+static int pointed_bytes(VmType pointer)
+{
+    VmType t = pointer - 1;
+    return vm_is_struct(t) ? vm_prog.structs[t / 4 - BASE_STRUCT].bytes : size_of(t);
 }
 
 static int32_t updated(const Node *n, int32_t old, int32_t value)
 {
     if (n->op == OP_NONE) {
-        return value;
+        return fit(n->type, value);
     }
-    return vm_is_pointer(n->type) ? move_pointer(n->op, old, value, n) : arithmetic(n->op, old, value, n);
+    return vm_is_pointer(n->type) ? move_pointer(n->op, old, value, pointed_bytes(n->type), n)
+                                  : fit(n->type, arithmetic(n->op, old, value, n));
 }
 
 /* "x = e", "x += e" and "x++" used as values. */
 static int32_t eval_set(const Node *n)
 {
     int32_t value = eval(n->a);
-    int32_t old = n->op != OP_NONE ? mem_slot(n->slot) : 0;
+    int32_t old = n->op != OP_NONE ? fit(n->type, mem_slot(n->slot)) : 0;
     int32_t now = updated(n, old, value);
     mem_set_slot(n->slot, now);
     return n->value != 0 ? old : now;
@@ -256,10 +299,20 @@ static int32_t eval_put(const Node *n)
 {
     int32_t addr = eval(n->a);
     int32_t value = eval(n->b);
-    int32_t old = n->op != OP_NONE ? mem_load(addr, n) : 0;
+    int32_t old = n->op != OP_NONE ? mem_load(addr, size_of(n->type), n) : 0;
     int32_t now = updated(n, old, value);
-    mem_store(addr, now, n);
+    mem_store(addr, now, size_of(n->type), n);
     return n->value != 0 ? old : now;
+}
+
+static int32_t eval_offset(const Node *n)
+{
+    int32_t pointer = eval(n->a);
+    int32_t count = eval(n->b);
+    if (n->cells > 0) {
+        mem_check_index(count, n->cells, n->strict, n);
+    }
+    return move_pointer(n->op, pointer, count, n->value, n);
 }
 
 static int32_t eval(int idx)
@@ -267,16 +320,16 @@ static int32_t eval(int idx)
     const Node *n = at(idx);
     switch (n->kind) {
     case N_NUM: return n->value;
-    case N_VAR: return mem_slot(n->slot);
+    case N_VAR: return fit(n->type, mem_slot(n->slot));
     case N_ADDR: return mem_slot_address(n->slot);
-    case N_LOAD: return mem_load(eval(n->a), n);
-    case N_OFFSET: {
-        int32_t pointer = eval(n->a);
-        return move_pointer(n->op, pointer, eval(n->b), n);
-    }
+    case N_STATIC: return n->value;
+    case N_LOAD: return vm_is_struct(n->type) ? eval(n->a) : mem_load(eval(n->a), size_of(n->type), n);
+    case N_FIELD: return mem_field(eval(n->a), n->value, n->cells, n);
+    case N_CAST: return fit(n->type, eval(n->a));
+    case N_OFFSET: return eval_offset(n);
     case N_DISTANCE: {
         int32_t a = eval(n->a);
-        return mem_distance(a, eval(n->b), n);
+        return mem_distance(a, eval(n->b), n->value, n);
     }
     case N_NEG: return wrap32(-(int64_t)eval(n->a));
     case N_NOT: return eval(n->a) == 0;
@@ -285,6 +338,7 @@ static int32_t eval(int idx)
     case N_SET: return eval_set(n);
     case N_PUT: return eval_put(n);
     case N_CALL:
+    case N_LIB:
     case N_HOST: return eval_call(n);
     case N_ALLOC: return eval_alloc(n);
     case N_FREE: return eval_free(n);
@@ -298,15 +352,34 @@ static void exec_printf(const Node *n)
 {
     int arg = n->b;
     for (const char *p = n->fmt; *p != 0; p++) {
-        char text[16] = {*p, 0};
-        if (*p == '%') {
-            p++;
-            if (*p != '%') { /* 'd' or 'p': the parser checked the arguments */
-                snprintf(text, sizeof text, *p == 'p' ? "0x%X" : "%d", (unsigned)eval(arg));
-                arg = at(arg)->next;
-            }
+        char text[2] = {*p, 0};
+        if (*p != '%' || *++p == '%') {
+            out_append(text, n);
+            continue;
         }
-        out_append(text, n);
+        int length = lib_specifier(p); /* the parser checked the arguments */
+        int32_t value = eval(arg);     /* may print too: before lib_format */
+        out_append(lib_format(p, length, value, n), n);
+        p += length - 1;
+        arg = at(arg)->next;
+    }
+}
+
+/* The values of an array, a struct or a global, from its address. */
+static void run_inits(int first, int32_t base)
+{
+    for (int i = first; i >= 0; i = at(i)->next) {
+        const Node *n = at(i);
+        int32_t addr = base + n->value;
+        if (n->a < 0) {
+            for (int k = 0; k < n->bytes; k++) {
+                mem_store(addr + k, n->fmt[k], 1, n);
+            }
+        } else if (vm_is_struct(n->type)) {
+            mem_copy(addr, eval(n->a), n->bytes, n);
+        } else {
+            mem_store(addr, eval(n->a), size_of(n->type), n);
+        }
     }
 }
 
@@ -315,15 +388,12 @@ static void exec_decl(const Node *n)
     if (n->a >= 0) {
         int32_t value = eval(n->a);
         mem_declare(n, true);
-        mem_set_slot(n->slot, value);
+        mem_set_slot(n->slot, fit(n->type, value));
     } else {
         /* "int x;" reads as 0 with a warning; an array's cells have no
          * value until written, unless it has a {...} list */
         mem_declare(n, !n->array || n->listed);
-        int slot = n->slot;
-        for (int e = n->b; e >= 0; e = at(e)->next) {
-            mem_set_slot(slot++, eval(e));
-        }
+        run_inits(n->b, mem_slot_address(n->slot));
     }
     if (n->d >= 0) {
         exec_decl(at(n->d));
@@ -334,8 +404,35 @@ static void exec_store(const Node *n)
 {
     int32_t addr = eval(n->a);
     int32_t value = eval(n->b);
-    int32_t old = n->op != OP_NONE ? mem_load(addr, n) : 0;
-    mem_store(addr, updated(n, old, value), n);
+    int32_t old = n->op != OP_NONE ? mem_load(addr, size_of(n->type), n) : 0;
+    mem_store(addr, updated(n, old, value), size_of(n->type), n);
+}
+
+static void exec_copy(const Node *n)
+{
+    int32_t to = eval(n->a);
+    mem_copy(to, eval(n->b), n->value, n);
+}
+
+/* From the label that matches, or the default, down to a break. */
+static void exec_switch(const Node *n)
+{
+    int32_t value = eval(n->a);
+    int from = -1;
+    for (int s = n->b; s >= 0; s = at(s)->next) {
+        if (at(s)->kind == S_CASE && (at(s)->listed ? from < 0 : at(s)->value == value)) {
+            from = s;
+            if (!at(s)->listed) {
+                break;
+            }
+        }
+    }
+    int mark = mem_scope_mark();
+    for (int s = from; s >= 0 && flow == FLOW_NEXT; s = at(s)->next) {
+        exec(s);
+    }
+    mem_scope_end(mark);
+    flow = flow == FLOW_BREAK ? FLOW_NEXT : flow;
 }
 
 /* One turn of a loop. Returns false if the loop is over. */
@@ -393,10 +490,12 @@ static void exec(int idx)
     case S_DECL: exec_decl(n); break;
     case S_ASSIGN: {
         int32_t value = eval(n->a);
-        mem_set_slot(n->slot, updated(n, mem_slot(n->slot), value));
+        mem_set_slot(n->slot, updated(n, fit(n->type, mem_slot(n->slot)), value));
         break;
     }
     case S_STORE: exec_store(n); break;
+    case S_COPY: exec_copy(n); break;
+    case S_SWITCH: exec_switch(n); break;
     case S_PRINTF: exec_printf(n); break;
     case S_CALL: eval(n->a); break;
     case S_IF: exec(eval(n->a) != 0 ? n->b : n->c); break;
@@ -446,6 +545,15 @@ void vm_machine_run(int func, const int32_t *args, int argc)
     from.file = fn->file;
     from.line = fn->line;
     from.col = fn->col;
+    for (int i = 0; i < vm_prog.text_count; i++) {
+        mem_declare_text(&vm_prog.text_at[i], vm_prog.texts + vm_prog.text_at[i].first);
+    }
+    for (int i = 0; i < vm_prog.global_count; i++) {
+        mem_declare_global(&vm_prog.globals[i]);
+    }
+    for (int i = 0; i < vm_prog.global_count; i++) {
+        run_inits(vm_prog.globals[i].inits, vm_prog.globals[i].address);
+    }
     return_value = call_function(func, args, argc, &from);
 }
 

@@ -1,0 +1,47 @@
+#ifndef RATOS_ARENA_RULES_H
+#define RATOS_ARENA_RULES_H
+
+#include "arena/arena.h"
+
+/* What the files that make up the rules share. Only they include it. */
+
+uint32_t arena_random(Arena *a);
+int arena_add_unit(Arena *a, Side side, Kind kind, int x, int y); /* slot or -1 */
+void arena_update_vision(Arena *a);
+void arena_emit(ArenaLog *log, ArenaEvent ev);
+void arena_hurt_unit(Arena *a, int index, int damage, ArenaLog *log);
+
+static inline bool side_is_colony(Side s)
+{
+    return s != SIDE_BUGS;
+}
+
+static inline Side side_other(Side s)
+{
+    return s == SIDE_COLONY ? SIDE_RIVAL : SIDE_COLONY;
+}
+
+/* An event about a unit. */
+static inline ArenaEvent unit_event(const Unit *u, EventKind kind, int value, int line)
+{
+    return (ArenaEvent){.kind = kind, .unit = u->id, .other = -1, .x = u->x, .y = u->y,
+                        .value = value, .line = line, .side = u->side};
+}
+
+/* The colony whose nest is at a cell; COLONIES if none. */
+int arena_nest_at(const Arena *a, int x, int y);
+
+/* colony.c: what only a battle has. */
+ArenaRefusal works_check(const Arena *a, int index, const Intent *in, int x, int y);
+void works_resolve(Arena *a, const Intent *acts, ArenaLog *log);
+void works_shoot(Arena *a, int damage[ARENA_MAX_UNITS], ArenaLog *log);
+void works_strike(Arena *a, const Unit *u, int x, int y, int line, ArenaLog *log);
+void works_economy(Arena *a, ArenaLog *log);
+void works_orders(Arena *a, const ColonyOrder orders[COLONIES], ArenaLog *log);
+
+/* faults.c */
+void faults_apply(Arena *a, const TurnInput *in, ArenaLog *log);
+void faults_spread(Arena *a, ArenaLog *log);
+#define CORRUPT_WORK 6   /* to clean a cell */
+
+#endif

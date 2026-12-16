@@ -156,8 +156,8 @@ static void test_english(void)
 
 void test_messages(void)
 {
-    static const char *const sources[] = {"vm/expr.c", "vm/lexer.c", "vm/machine.c", "vm/memory.c", "vm/parser.c",
-                                          "vm/source.c", "vm/symbols.c", "vm/vm.c", "arena/bot.c", "core/mission.c"};
+    static const char *const sources[] = {"vm/expr.c", "vm/lexer.c", "vm/machine.c", "vm/memory.c", "vm/parser.c", "vm/types.c", "vm/decl.c", "vm/print.c", "vm/lib.c",
+                                          "vm/source.c", "vm/symbols.c", "vm/vm.c", "arena/bot.c", "arena/bot_api.c", "arena/bot_tests.c", "core/mission.c"};
     test_table();
     int found = 0;
     for (size_t i = 0; i < sizeof sources / sizeof sources[0]; i++) {

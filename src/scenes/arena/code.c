@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "app/keys.h"
+#include "arena/bot_tests.h"
 #include "scenes/arena/board.h"
 #include "scenes/arena/ui.h"
 
@@ -65,13 +66,9 @@ void code_open(ArenaSession *s, const char *path)
     }
 }
 
-static void go_to_error(ArenaSession *s)
+/* Opens the file of a message at its line, with the message below. */
+static void show_diag(ArenaSession *s, const VmDiag *d)
 {
-    const VmDiag *d = &s->bot.result.diag;
-    if (s->bot.ok || d->file[0] == 0) {
-        session_say(s, "%s", tr(S_AR_NO_ERROR));
-        return;
-    }
     code_open(s, d->file);
     int i = tabs_find(&s->tabs, d->file);
     if (i < 0) {
@@ -81,6 +78,49 @@ static void go_to_error(ArenaSession *s)
     char line[VM_MSG_BYTES + 96];
     vm_format_diag(d, "arena", line, sizeof line);
     session_say(s, "%s", line);
+}
+
+static void go_to_error(ArenaSession *s)
+{
+    const VmDiag *d = &s->bot.result.diag;
+    if (s->bot.ok || d->file[0] == 0) {
+        session_say(s, "%s", tr(S_AR_NO_ERROR));
+    } else {
+        show_diag(s, d);
+    }
+}
+
+/* Runs the player's tests and opens the first that fails. */
+static void run_tests(ArenaSession *s, App *app)
+{
+    static BotTests run; /* large */
+    if (!session_save(s, true)) {
+        return;
+    }
+    bot_tests_run(&s->project->wt, &run);
+    bool good = run.built && run.passed == run.count;
+    beeper_play(&app->beeper, good ? BEEP_TICK : BEEP_FAULT);
+    if (!run.built) {
+        show_diag(s, &run.error);
+    } else if (run.count == 0) {
+        session_say(s, "%s", tr(S_VC_NO_TESTS));
+    } else {
+        session_say(s, tr(S_VC_TESTS), run.passed, run.count);
+    }
+    for (int i = 0; i < run.count && !good; i++) {
+        if (!run.at[i].passed) {
+            show_diag(s, &run.at[i].why);
+            return;
+        }
+    }
+}
+
+static void mark_line(ArenaSession *s)
+{
+    Tab *t = tabs_current(&s->tabs);
+    if (!breaks_toggle(&s->breaks, t->path, t->ed.buf.row + 1)) {
+        session_say(s, tr(S_AR_BREAKS_FULL), BREAKS_MAX);
+    }
 }
 
 /* The folder new files go into: the selected folder, or the folder of
@@ -289,6 +329,8 @@ static bool tab_shortcuts(ArenaSession *s)
         prompt_start(PROMPT_FIND, code.find_text);
     } else if (IsKeyPressed(KEY_G)) {
         find_next(s);
+    } else if (IsKeyPressed(KEY_B)) {
+        mark_line(s);
     } else {
         return false;
     }
@@ -307,7 +349,11 @@ static void editor_input(ArenaSession *s, App *app)
         editor_view_page(ed, rows, page);
         return;
     }
+    int before = buffer_line_count(&ed->buf);
+    int row = ed->buf.row;
     if (editor_view_input(ed, app) != 0) {
+        int top = ed->buf.row < row ? ed->buf.row : row;
+        breaks_shift(&s->breaks, tabs_current(&s->tabs)->path, top + 1, buffer_line_count(&ed->buf) - before);
         code.unchecked = true;
         code.idle = 0.0;
         s->mistake[0] = 0;
@@ -342,6 +388,8 @@ void code_input(ArenaSession *s, App *app)
         go_to_error(s);
     } else if (key_ctrl() && IsKeyPressed(KEY_S)) {
         session_save(s, false);
+    } else if (key_ctrl() && IsKeyPressed(KEY_R)) {
+        run_tests(s, app);
     } else if (in_tree(s)) {
         code.tree_focus = true;
         tree_input(s);
@@ -404,7 +452,7 @@ static void light_last_turn(const ArenaSession *s, Tab *t)
         return;
     }
     t->ed.lines = &r->lines;
-    if (r->intent.kind != ACT_NONE && vm_line_ran(&r->lines, t->ed.lines_file, r->intent.line)) {
+    if (r->intent.kind != ACT_NONE && r->acted_in == t->ed.lines_file) {
         t->ed.mark = r->intent.line;
         t->ed.mark_color = arena_op_color(r->intent.kind);
     }
@@ -449,9 +497,14 @@ static void draw_editor(const ArenaSession *s, Tab *t, Grid *g, int x, int y, in
     const VmDiag *d = s->mistake[0] != 0 ? &code.mistake : &s->bot.result.diag;
     bool wrong = s->mistake[0] != 0 || (!s->bot.ok && !session_stale(s));
     t->ed.error = wrong && strcmp(d->file, t->path) == 0 ? d->line : 0;
+    int marked[BREAKS_MAX];
+    t->ed.breaks = marked;
+    t->ed.break_count = breaks_in(&s->breaks, t->path, marked);
     light_last_turn(s, t);
     scroll_editor(s, &t->ed, h - 2, w - 2 - EDITOR_GUTTER);
     editor_view_draw(&t->ed, g, x, y, w, h, title, !code.tree_focus);
+    t->ed.break_count = 0;
+    t->ed.breaks = NULL;
 }
 
 void code_draw(ArenaSession *s, Grid *g)
@@ -467,9 +520,14 @@ void code_draw(ArenaSession *s, Grid *g)
     if (in_tree(s)) {
         draw_tree(s, g);
     } else {
-        BoardLook look = {VIEW_MAP, false, 0, 0};
+        BoardLook look = {VIEW_MAP, ZOOM_NEAR, false, 0, 0};
         board_draw(s, g, &look);
-        objective_draw(s, g, 0, BOARD_Y + BOARD_H, BOARD_W, SCREEN_ROWS - 2 - BOARD_Y - BOARD_H);
+        int y0 = BOARD_Y + BOARD_H;
+        if (session_battle(s)) {
+            board_draw_minimap(s, g, &look, 0, y0, BOARD_W, SCREEN_ROWS - 2 - y0);
+        } else {
+            objective_draw(s, g, 0, y0, BOARD_W, SCREEN_ROWS - 2 - y0);
+        }
     }
     draw_tab_bar(&s->tabs, g, x + 1);
     draw_editor(s, tabs_current(&s->tabs), g, x, y, w, h);

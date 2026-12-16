@@ -1,0 +1,48 @@
+# The conquest, an ally and the league, with the project as it comes.
+type batalha
+key Enter
+wait 5
+expect avulsa
+# every rival in a row, on the smallest map
+key Down
+key Left
+key L
+wait 600
+expect LIGA
+expect custo
+expect Distraída
+expect Enxame
+expect vitória(s) em 4
+absent na fila
+key L
+wait 2
+absent LIGA
+# the conquest decides the map and the rival, not the ally
+key Up
+key Right
+wait 2
+expect conquista
+expect Setor 1 de 8: Copa
+key Down
+key Right
+wait 2
+expect 12 x 12
+key Down
+key Down
+key Down
+key Right
+wait 2
+expect < Distraída >
+key Enter
+wait 3
+expect está do outro lado
+expect (do aliado)
+key M
+key M
+type ++++++
+key Space
+wait 900
+expect RELATÓRIO DA BATALHA
+key B
+wait 2
+expect 1 batalha(s)

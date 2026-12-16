@@ -8,18 +8,21 @@
 
 int parse_expr(void);
 int parse_call(const char *name, int line, int col); /* at '(' */
-int parse_place(void);     /* what can be assigned: *p, v[i]; an N_LOAD */
-int parse_index(int base); /* zero or more [i] after base */
+int parse_place(void);     /* what can be assigned: *p, v[i], s.x; an N_LOAD */
+int parse_index(int base); /* zero or more [i], .x and ->x after base */
+int new_load(int address, int line, int col);
+int variable_node(const VarEntry *v, int line, int col); /* read, or to be given a value */
+int parse_text(char *out, size_t size);  /* quoted; returns its length */
+
+/* The value of an expression made only of constants. */
+bool fold(int node, int32_t *value);
+int32_t parse_constant(void);
 
 /* "= e", "+= e" or "++". Returns the value node and sets op, or -1 if
  * the current token assigns nothing. */
 int parse_new_value(BinOp *op);
 /* The place's type against the new value's. */
 void check_new_value(VmType type, BinOp op, int value, int line, int col, const char *what);
-
-bool at_type(void);        /* the current token starts a type */
-VmType parse_type(void);   /* int, int *, int **, void, void * */
-const char *type_name(VmType t);
 
 /* Fails unless a value can be stored in a place of type want. what names
  * the place in the message. */

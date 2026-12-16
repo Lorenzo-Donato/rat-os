@@ -66,12 +66,18 @@ add_library(ratos_core STATIC
   src/vm/lexer.c
   src/vm/symbols.c
   src/vm/expr.c
+  src/vm/types.c
+  src/vm/decl.c
+  src/vm/print.c
+  src/vm/lib.c
+  src/vm/facts.c
   src/vm/parser.c
   src/vm/memory.c
   src/vm/machine.c
   src/core/diff.c
   src/core/mission.c
   src/core/teaching.c
+  src/core/battles.c
   src/core/wrap.c
   src/core/starters.c
   src/core/campaign.c
@@ -79,7 +85,18 @@ add_library(ratos_core STATIC
   src/core/farm.c
   src/core/worktree.c
   src/arena/arena.c
+  src/arena/arena_text.c
+  src/arena/bugs.c
+  src/arena/colony.c
+  src/arena/faults.c
+  src/arena/mapgen.c
+  src/arena/route.c
+  src/arena/rivals.c
   src/arena/bot.c
+  src/arena/bot_api.c
+  src/arena/bot_tests.c
+  src/arena/profile.c
+  src/arena/breaks.c
   src/arena/match.c
   src/arena/scenarios.c
   src/core/project.c
@@ -92,6 +109,11 @@ add_library(ratos_core STATIC
   src/arena/fields.c
   src/shell/line.c
   src/shell/shell.c
+  src/shell/versions.c
+  src/core/history.c
+  src/core/conquest.c
+  src/core/league.c
+  src/core/line_diff.c
 )
 target_include_directories(ratos_core PUBLIC src)
 ratos_warnings(ratos_core)
@@ -132,6 +154,9 @@ add_executable(ratos
   src/scenes/arena/ui.c
   src/scenes/arena/ops.c
   src/scenes/arena/board.c
+  src/scenes/arena/setup.c
+  src/scenes/arena/league_view.c
+  src/scenes/arena/report.c
   src/scenes/code_line.c
   src/scenes/arena/code.c
   src/scenes/arena/diag.c
@@ -151,7 +176,8 @@ endif()
 if(RATOS_BUILD_TESTS)
   enable_testing()
   add_executable(ratos_tests tests/test_main.c tests/test_messages.c tests/test_vm_project.c tests/test_worktree.c tests/test_arena.c
-    tests/test_match.c tests/test_vm_memory.c tests/test_shell.c tests/test_campaign.c tests/test_teaching.c tests/test_editor.c tests/test_player.c tests/test_trail.c)
+    tests/test_match.c tests/test_vm_memory.c tests/test_vm_types.c tests/test_shell.c tests/test_versions.c tests/test_campaign.c tests/test_teaching.c tests/test_editor.c tests/test_player.c tests/test_trail.c
+    tests/test_battle.c)
   target_link_libraries(ratos_tests PRIVATE ratos_core)
   target_compile_definitions(ratos_tests PRIVATE RATOS_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
   if(UNIX)

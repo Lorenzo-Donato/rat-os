@@ -7,40 +7,61 @@
  * hands to the machine. Fixed arrays: a program can be refused for being
  * too big, but it never takes memory from the game. */
 
-typedef enum { T_VOID, T_INT, T_INT_PTR, T_INT_PTR2, T_VOID_PTR } VmType;
+/* A type is a base and how many '*' follow it: base * 4 + stars. */
+typedef int VmType;
 
-static inline bool vm_is_pointer(VmType t)
-{
-    return t == T_INT_PTR || t == T_INT_PTR2 || t == T_VOID_PTR;
-}
+enum {
+    BASE_VOID, BASE_INT, BASE_CHAR,
+    BASE_STRUCT,   /* BASE_STRUCT + i is vm_prog.structs[i] */
+};
+
+enum {
+    T_VOID = BASE_VOID * 4, T_VOID_PTR,
+    T_INT = BASE_INT * 4, T_INT_PTR, T_INT_PTR2,
+    T_CHAR = BASE_CHAR * 4, T_CHAR_PTR, T_CHAR_PTR2,
+    VM_MAX_STARS = 2,
+};
+
+static inline bool vm_is_pointer(VmType t) { return t % 4 > 0; }
+static inline bool vm_is_struct(VmType t) { return t % 4 == 0 && t / 4 >= BASE_STRUCT; }
+static inline bool vm_is_number(VmType t) { return t == T_INT || t == T_CHAR; }
 
 typedef enum {
     OP_NONE,
     OP_ADD, OP_SUB, OP_MUL, OP_DIV, OP_MOD,
     OP_LT, OP_GT, OP_LE, OP_GE, OP_EQ, OP_NE, OP_AND, OP_OR,
+    OP_BAND, OP_BOR, OP_XOR, OP_SHL, OP_SHR,
 } BinOp;
 
 typedef enum {
     N_NUM,      /* value */
     N_VAR,      /* the value in slot */
     N_ADDR,     /* the address of slot */
-    N_LOAD,     /* the value at address a */
-    N_OFFSET,   /* pointer a moved by b elements; op OP_ADD or OP_SUB */
-    N_DISTANCE, /* elements between pointers a and b */
+    N_STATIC,   /* value: the address of a global or of a quoted text */
+    N_LOAD,     /* the value at address a; of a struct, its address */
+    N_FIELD,    /* the address a of a struct, moved to the field at byte value */
+    N_OFFSET,   /* pointer a moved by b elements of value bytes; op OP_ADD or OP_SUB */
+    N_DISTANCE, /* elements of value bytes between pointers a and b */
+    N_CAST,     /* a as another type */
     N_BIN, N_NEG, N_NOT,
     N_COND,     /* a ? b : c */
     N_SET,      /* slot op= a, as a value; the old one when value is 1 (x++) */
     N_PUT,      /* *a op= b, the same way */
     N_CALL,     /* value: function index; b: arguments */
     N_HOST,     /* value: host function index; b: arguments */
+    N_LIB,      /* value: index in lib.h; b: arguments */
     N_ALLOC,    /* a: count, b: size or -1; calloc when op is 1 */
     N_FREE,     /* a: address */
-    S_DECL,     /* slot, cells, name; a: initializer; b: array initializer; d: next declarator */
+    S_DECL,     /* slot, cells, name; a: initializer; b: S_INIT list; d: next declarator */
+    S_INIT,     /* a, or the text fmt, at byte value of what is being declared */
     S_ASSIGN,   /* slot op= a */
     S_STORE,    /* *a op= b */
     S_PRINTF, S_IF, S_WHILE, S_FOR, S_BLOCK, S_RETURN, S_CALL,
     S_DO,       /* body b, then condition a */
     S_BREAK, S_CONTINUE,
+    S_COPY,     /* the struct at address a = the one at b; value: bytes */
+    S_SWITCH,   /* a: value; b: statements and their S_CASE labels */
+    S_CASE,     /* value; listed when it is the default */
 } NodeKind;
 
 typedef struct {
@@ -52,9 +73,14 @@ typedef struct {
     BinOp op;
     int32_t value;
     int slot;
-    int cells;
+    int cells;          /* S_DECL: elements; N_OFFSET: how many there are to index, if known */
+    int bytes;          /* S_DECL */
+    int row;            /* a pointer to whole rows: elements in each */
+    int limit;          /* an address inside a struct or a matrix: elements from there on */
+    int whole;          /* an array used as an address: its size in bytes, for sizeof */
     bool array;         /* S_DECL */
-    bool listed;        /* S_DECL: has a {...} initializer; N_SET, N_PUT: in parentheses */
+    bool strict;        /* N_OFFSET: one past the end is already out of bounds */
+    bool listed;        /* S_DECL: has a {...} or text initializer; N_SET, N_PUT: in parentheses */
     int a, b, c, d;     /* children; -1 when absent */
     int next;           /* next statement, or next argument; -1 at the end */
     int argc;           /* S_PRINTF, N_CALL, N_HOST: number of arguments */
@@ -65,13 +91,52 @@ typedef struct {
 typedef struct {
     char name[VM_NAME_BYTES];
     VmType type;
+    int row;            /* int m[][row] */
 } Param;
+
+typedef struct {
+    char name[VM_NAME_BYTES];
+    VmType type;        /* of one element */
+    int length, row;    /* 0 when it is not an array, or not a matrix */
+    int offset;         /* bytes from the start of the struct */
+} VmField;
+
+typedef struct {
+    char name[VM_NAME_BYTES];   /* the tag, or the typedef's name */
+    VmField fields[VM_MAX_FIELDS];
+    int field_count;
+    int bytes;          /* 0 while only mentioned */
+    int file, line;
+} VmStruct;
+
+/* A variable outside functions, or a static one: lives from start to end. */
+typedef struct {
+    char name[VM_NAME_BYTES];
+    VmType type;
+    int length, row;
+    int unit;           /* the only file that sees it, or -1 */
+    int32_t address;
+    int bytes;
+    int inits;          /* S_INIT list; -1 without one */
+    int file, line;
+    bool defined;       /* false: only an extern was seen */
+    bool used;
+    int use_file, use_line, use_col;
+} VmGlobal;
+
+/* A text between quotes, as the program sees it: read-only memory. */
+typedef struct {
+    int32_t address;
+    int first;          /* in VmProgram.texts */
+    int bytes;          /* with its \0 */
+} VmText;
 
 typedef struct {
     char name[VM_NAME_BYTES];
     VmType returns;
     int param_count;
     Param params[VM_MAX_PARAMS];  /* parameter i lives in slot i * 2 */
+    int unit;          /* the only file that sees a static one, or -1 */
     int body;          /* block node, or -1 while only declared */
     int cells;         /* of its frame */
     int file, line, col;          /* where it was defined (or declared) */
@@ -84,6 +149,16 @@ typedef struct {
     int node_count;
     FuncEntry funcs[VM_MAX_FUNCS];
     int func_count;
+    VmStruct structs[VM_MAX_STRUCTS];
+    int struct_count;
+    VmGlobal globals[VM_MAX_GLOBALS];
+    int global_count;
+    int global_cells;
+    VmText text_at[VM_MAX_TEXTS];
+    int text_count;
+    int text_cells;
+    char texts[VM_TEXT_BYTES];
+    int text_bytes;
     const VmHost *host;
     VmDiag warnings[VM_MAX_WARNINGS]; /* never stop the program */
     int warning_count;
@@ -91,7 +166,7 @@ typedef struct {
 
 extern VmProgram vm_prog;
 
-int vm_lookup_func(const char *name); /* index or -1 */
+int vm_lookup_func(const char *name, int unit); /* as that file sees it; index or -1 */
 void vm_copy_name(char *dst, const char *src);
 
 #endif

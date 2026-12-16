@@ -7,24 +7,51 @@
 
 static bool visible[VM_MAX_FUNCS];
 static int cur_func;
-static VarEntry vars[VM_MAX_VARS];
+static VarEntry vars[VM_MAX_GLOBALS + VM_MAX_VARS]; /* the globals this file knows come first */
+static int outer_count;
+static int unit;
 static int var_count;
 static int scope_depth;
 static int cell_count;
 
 /* --- unit and function -------------------------------------------------------- */
 
-void sym_unit_begin(void)
+void sym_unit_begin(int file)
 {
     memset(visible, 0, sizeof visible);
+    unit = file;
+    cur_func = -1;
+    outer_count = 0;
+    var_count = 0;
+    scope_depth = 0;
 }
 
 void sym_function_begin(int func)
 {
+    if (cur_func < 0) {
+        outer_count = var_count;
+    }
     cur_func = func;
-    var_count = 0;
+    var_count = outer_count;
     scope_depth = 0;
     cell_count = 0;
+}
+
+void sym_function_end(void)
+{
+    var_count = outer_count;
+    cur_func = -1;
+    scope_depth = 0;
+}
+
+int sym_unit(void)
+{
+    return unit;
+}
+
+bool sym_outside(void)
+{
+    return cur_func < 0;
 }
 
 int sym_function(void)
@@ -51,7 +78,7 @@ void sym_scope_enter(void)
 
 void sym_scope_exit(void)
 {
-    while (var_count > 0 && vars[var_count - 1].depth >= scope_depth) {
+    while (var_count > outer_count && vars[var_count - 1].depth >= scope_depth) {
         var_count--;
         if (!vars[var_count].read) {
             parse_warn(vars[var_count].line, vars[var_count].col,
@@ -71,31 +98,49 @@ VarEntry *sym_var(const char *name)
     return NULL;
 }
 
-VarEntry *sym_declare(const char *name, VmType type, int length, int line, int col)
+static VarEntry *add_name(const char *name, VmType type, int length, int row, int line, int col)
 {
     const VarEntry *other = sym_var(name);
     if (other != NULL && other->depth == scope_depth) {
         vm_fail_at(line, col, "redeclaração de '%s' no mesmo escopo", name);
     }
-    /* one empty cell after each variable: "one past the end" of an array
-     * is never the address of its neighbor */
-    int cells = (length > 0 ? length : 1) + 1;
-    if (var_count == VM_MAX_VARS) {
+    if (cur_func < 0 ? var_count == VM_MAX_GLOBALS : var_count - outer_count == VM_MAX_VARS) {
         vm_fail_at(line, col, "variáveis demais numa função (limite de %d)", VM_MAX_VARS);
-    }
-    if (cell_count + cells > VM_FRAME_CELLS) {
-        vm_fail_at(line, col, "as variáveis desta função não cabem na pilha (limite de %d bytes)", VM_FRAME_CELLS * 4);
     }
     VarEntry *v = &vars[var_count++];
     memset(v, 0, sizeof *v);
     vm_copy_name(v->name, name);
     v->type = type;
     v->length = length;
+    v->row = row;
     v->depth = scope_depth;
-    v->slot = cell_count;
     v->line = line;
     v->col = col;
+    return v;
+}
+
+VarEntry *sym_declare(const char *name, VmType type, int length, int row, int line, int col)
+{
+    int bytes = type_bytes(type) * (length > 0 ? length : 1) * (row > 0 ? row : 1);
+    /* one empty cell after each variable: "one past the end" of an array
+     * is never the address of its neighbor */
+    int cells = (bytes + 3) / 4 + 1;
+    VarEntry *v = add_name(name, type, length, row, line, col);
+    if (cell_count + cells > VM_FRAME_CELLS) {
+        vm_fail_at(line, col, "as variáveis desta função não cabem na pilha (limite de %d bytes)", VM_FRAME_CELLS * 4);
+    }
+    v->slot = cell_count;
     cell_count += cells;
+    return v;
+}
+
+VarEntry *sym_declare_static(int global, int line, int col)
+{
+    const VmGlobal *g = &vm_prog.globals[global];
+    VarEntry *v = add_name(g->name, g->type, g->length, g->row, line, col);
+    v->address = g->address;
+    v->global = global;
+    v->assigned = true; /* they start at zero */
     return v;
 }
 
@@ -103,7 +148,7 @@ VarEntry *sym_declare(const char *name, VmType type, int length, int line, int c
 
 int sym_visible_func(const char *name)
 {
-    int f = vm_lookup_func(name);
+    int f = vm_lookup_func(name, unit);
     return f >= 0 && visible[f] ? f : -1;
 }
 

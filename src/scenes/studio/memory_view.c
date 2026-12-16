@@ -48,7 +48,7 @@ static const VmObject *object_at(const VmSnapshot *s, int32_t addr)
 {
     for (int i = 0; i < s->object_count; i++) {
         const VmObject *o = &s->objects[i];
-        if (addr >= o->addr && addr <= o->addr + o->cells * 4) { /* one past the end counts */
+        if (addr >= o->addr && addr <= o->addr + o->cells * o->unit) { /* one past the end counts */
             return o;
         }
     }
@@ -73,7 +73,7 @@ static void target_text(const VmSnapshot *s, int32_t addr, char *out, size_t siz
     } else {
         snprintf(name, sizeof name, "0x%X", (unsigned)o->addr);
     }
-    int index = (addr - o->addr) / 4;
+    int index = (addr - o->addr) / o->unit;
     const char *freed = o->freed ? tr(S_MV_FREED) : "";
     if (o->cells == 1 && index == 0) {
         snprintf(out, size, "%s %s", name, freed);
@@ -98,6 +98,16 @@ static bool changed(const VmSnapshot *now, const VmSnapshot *before, const VmObj
     return true; /* it did not exist */
 }
 
+/* A text reads as one: "rato" and the \0 that ends it. */
+static void char_text(int32_t c, char *out, size_t size)
+{
+    if (c == 0 || c == '\n') {
+        snprintf(out, size, c == 0 ? "\\0" : "\\n");
+    } else {
+        snprintf(out, size, "%c", c >= ' ' && c < 127 ? (int)c : '.');
+    }
+}
+
 static void draw_object(Grid *g, int y, const VmSnapshot *s, const VmSnapshot *before, const VmObject *o)
 {
     char text[80];
@@ -113,6 +123,8 @@ static void draw_object(Grid *g, int y, const VmSnapshot *s, const VmSnapshot *b
             char target[60];
             target_text(s, v, target, sizeof target);
             snprintf(text, sizeof text, "\xe2\x86\x92 %s ", target);
+        } else if (o->unit == 1 && o->cells > 1) {
+            char_text(v, text, sizeof text);
         } else {
             snprintf(text, sizeof text, "%d ", (int)v);
         }
@@ -134,7 +146,7 @@ static const VmObject *longest_array(const VmSnapshot *s)
     const VmObject *best = NULL;
     for (int i = 0; i < s->object_count; i++) {
         const VmObject *o = &s->objects[i];
-        bool fits = o->shown >= 3 && !o->pointers && !o->freed;
+        bool fits = o->shown >= 3 && o->unit == 4 && !o->record && !o->pointers && !o->freed;
         if (fits && (best == NULL || o->shown > best->shown)) {
             best = o;
         }

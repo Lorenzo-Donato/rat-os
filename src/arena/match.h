@@ -8,8 +8,9 @@
  * diagnostics read. No screen and no clock: the scene decides when a turn
  * is played. */
 
-#define MATCH_EVENTS 256
+#define MATCH_EVENTS 1024
 #define MATCH_TURNS 64
+#define MATCH_MAX_TURNS 500   /* kept for the replay */
 
 typedef struct {
     int turn;
@@ -24,6 +25,13 @@ typedef struct {
     unsigned triggers;
 } TurnSummary;
 
+/* How a match begins: a field's scenario, or a battle's setup. */
+typedef struct {
+    const ArenaScenario *scenario;  /* NULL in a battle */
+    BattleSetup setup;
+    uint32_t seed;
+} MatchStart;
+
 typedef struct {
     bool valid;
     int build;
@@ -31,15 +39,19 @@ typedef struct {
     int stored;
     int steps;
     int refused;
+    int score;
+    ColonyStats stats;
 } MatchSummary;
 
 typedef struct {
     Arena arena;
     ArenaLog log;                       /* the last turn */
     BotReport reports[ARENA_MAX_UNITS]; /* the last turn */
+    BotReport minds[COLONIES];          /* on_colony_turn of each side */
+    MatchStart start;
+    TurnInput inputs[MATCH_MAX_TURNS];  /* what decided each turn: the replay */
     int from_x[ARENA_MAX_UNITS], from_y[ARENA_MAX_UNITS]; /* before the last turn */
     bool by_hand;                       /* the operator drove: it does not count as won */
-    uint32_t seed;
     int steps;                          /* RatVM steps, all turns */
     PastEvent events[MATCH_EVENTS];     /* rings: the newest overwrite the oldest */
     int event_count;                    /* total ever added */
@@ -49,11 +61,22 @@ typedef struct {
 } Match;
 
 /* Starts over. build labels the match being left, kept in previous. */
-void match_restart(Match *m, const ArenaScenario *sc, uint32_t seed, int build);
+void match_restart(Match *m, const MatchStart *start, int build);
 
-/* Plays one turn with a built program and records it. Returns the
- * STOP_* flags of what happened. Does nothing once the match is over. */
-unsigned match_play_turn(Match *m, BotProgram *bot);
+/* The built programs of a match. */
+typedef struct {
+    BotProgram *colony;
+    BotProgram *ally;    /* shares the colony with the player's, or NULL */
+    BotProgram *rival;   /* NULL in a field */
+} Programs;
+
+/* Plays one turn and records it. Returns the STOP_* flags of what happened.
+ * Does nothing once the match is over. */
+unsigned match_play_turn(Match *m, const Programs *p);
+
+/* The state after a turn, 0 being the start, played again from what was
+ * recorded. The programs do not run. */
+void match_state_at(const Match *m, int turn, Arena *out);
 
 /* The same, but unit does what the operator says and the other rats
  * wait. For rehearsing a move before writing the code. */

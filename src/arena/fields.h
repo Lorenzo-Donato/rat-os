@@ -19,7 +19,8 @@ typedef struct {
     bool lesson;                     /* small: building starts the match again */
 } ArenaField;
 
-int field_count(void);
+int field_count(void);               /* those of the trail */
+int field_battle(void);              /* one more, after them: the colony battles */
 const ArenaField *field_at(int i);
 int field_find(const char *id);      /* index or -1 */
 
@@ -28,5 +29,6 @@ void field_starter_project(int field, Worktree *wt);
 
 /* "arena-passo.wt"; the sector keeps its name from before the fields. */
 void field_file_name(int field, char *out, size_t size);
+void field_history_name(int field, char *out, size_t size);  /* "arena-passo.hist" */
 
 #endif

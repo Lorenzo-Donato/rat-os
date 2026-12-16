@@ -1,0 +1,76 @@
+#include "scenes/arena/league_view.h"
+
+#include <stdio.h>
+
+#include "app/keys.h"
+#include "core/i18n.h"
+#include "core/league.h"
+#include "scenes/arena/ui.h"
+
+enum { TURNS_PER_FRAME = 8, NAME_COLS = 20 };
+
+static struct {
+    bool open;
+    League league; /* large */
+} view;
+
+void league_view_close(void)
+{
+    if (view.open) {
+        league_free(&view.league);
+        view.open = false;
+    }
+}
+
+bool league_view_input(ArenaSession *s)
+{
+    if (IsKeyPressed(KEY_L) && view.open) {
+        league_view_close();
+        key_discard_text();
+        return true;
+    }
+    if (IsKeyPressed(KEY_L) && session_save(s, true)) {
+        view.open = league_start(&view.league, battles(), &s->project->wt);
+        session_say(s, "%s", view.open ? "" : tr(S_LG_NO_BUILD));
+    }
+    if (view.open) {
+        league_step(&view.league, TURNS_PER_FRAME);
+        key_discard_text();
+    }
+    return view.open;
+}
+
+static void draw_row(const LeagueRow *r, bool now, Grid *g, int x, int y, int w)
+{
+    const Style *st = arena_styles();
+    char line[160];
+    Style look = st[ST_DIM];
+    grid_print_n(g, x, y, r->name, NAME_COLS - 1, st[now ? ST_SEL : ST_TEXT]);
+    if (r->played) {
+        snprintf(line, sizeof line, "%6d%6d%6d%7d", r->mine, r->theirs, r->turns, r->cost);
+        look = st[r->outcome == OUTCOME_WON ? ST_WARM : r->outcome == OUTCOME_DRAW ? ST_TEXT : ST_FAULT];
+    } else {
+        snprintf(line, sizeof line, "  %s", tr(r->broken ? S_LG_BROKEN : now ? S_LG_PLAYING : S_LG_WAITING));
+    }
+    grid_print_n(g, x + NAME_COLS, y, line, w - NAME_COLS, look);
+}
+
+bool league_view_draw(Grid *g, int x, int y, int w, int h)
+{
+    const Style *st = arena_styles();
+    const League *l = &view.league;
+    if (!view.open) {
+        return false;
+    }
+    char line[160];
+    int played = 0;
+    grid_window(g, x, y, w, h, tr(S_LG_TITLE), BOX_SINGLE, st[ST_WARM]);
+    grid_print_n(g, x + 2, y + 1, tr(S_LG_HEAD), w - 4, st[ST_DIM]);
+    for (int i = 0; i < l->count; i++) {
+        draw_row(&l->at[i], i == l->now, g, x + 2, y + 2 + i, w - 4);
+        played += l->at[i].played;
+    }
+    snprintf(line, sizeof line, tr(S_LG_TOTAL), league_wins(l), played);
+    grid_print_wrapped(g, x + 2, y + h - 3, w - 4, 2, line, st[ST_WARM]);
+    return true;
+}

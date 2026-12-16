@@ -195,6 +195,63 @@ typedef enum {
                    "R-07: Its addresses point nowhere. We need someone who speaks C.") \
     X(S_UNIT_RAT, "rato %d", "rat %d") \
     X(S_UNIT_BUG, "inseto %d", "bug %d") \
+    X(S_UNIT_RIVAL, "rival %d", "rival %d") \
+    X(S_EV_GAVE, "%s passou %d byte(s) para %s.", "%s handed %d byte(s) to %s.") \
+    X(S_EV_BUILD_STARTED, "%s começou: %s, nível %d, em (%d,%d).", "%s started: %s, level %d, at (%d,%d).") \
+    X(S_EV_BUILT, "%s terminou: %s, nível %d, em (%d,%d).", "%s finished: %s, level %d, at (%d,%d).") \
+    X(S_EV_REPAIRED, "%s consertou %d em (%d,%d).", "%s mended %d at (%d,%d).") \
+    X(S_EV_STRUCK, "%s bateu em (%d,%d): -%d.", "%s struck (%d,%d): -%d.") \
+    X(S_EV_SHOT, "A torre acertou %s: -%d de vida.", "The tower hit %s: -%d health.") \
+    X(S_EV_RUINED, "%s em (%d,%d) veio abaixo.", "%s at (%d,%d) came down.") \
+    X(S_EV_RECRUITED, "%s chegou à colônia: %s.", "%s joined the colony: %s.") \
+    X(S_EV_RESEARCHED, "Pesquisa pronta: %s.", "Research done: %s.") \
+    X(S_EV_ORDER_REFUSED, "Pedido recusado (linha %d), %s: %s.", "Order refused (line %d), %s: %s.") \
+    X(S_EV_HUNGRY, "Faltaram %d byte(s) para a manutenção: todos perderam 1 de vida.", \
+                   "Upkeep was %d byte(s) short: everyone lost 1 health.") \
+    X(S_EV_FAULT_STUN, "%s: o programa travou, e o rato perde também o próximo turno.", \
+                       "%s: the program hung, and the rat loses the next turn too.") \
+    X(S_EV_FAULT_CORRUPT, "%s escreveu fora dos limites: uma célula ao lado corrompeu.", \
+                          "%s wrote out of bounds: a cell beside it got corrupted.") \
+    X(S_EV_FAULT_DAMAGE, "%s usou memória já liberada: a instalação mais próxima sofreu.", \
+                         "%s used freed memory: the nearest building took the damage.") \
+    X(S_EV_FAULT_DEBT, "%s vazou %d bloco(s): a colônia tem menos passos para pensar.", \
+                       "%s leaked %d block(s): the colony has fewer steps to think.") \
+    X(S_EV_CORRUPTED, "A célula (%d,%d) corrompeu.", "Cell (%d,%d) got corrupted.") \
+    X(S_EV_CLEANED, "%s limpou a célula (%d,%d).", "%s cleaned cell (%d,%d).") \
+    X(S_EV_WON_RIVAL, "Sua colônia superou a rival: %d a %d. Vitória.", "Your colony beat the rival: %d to %d. Victory.") \
+    X(S_EV_LOST_RIVAL, "A colônia rival levou a melhor: %d a %d.", "The rival colony came out ahead: %d to %d.") \
+    X(S_EV_DRAW, "Empate: %d a %d.", "A draw: %d to %d.") \
+    X(S_REF_CLASS, "esta classe de rato não faz isso", "this class of rat cannot do that") \
+    X(S_REF_NO_WORKS, "só se constrói e conserta em batalha de colônias", "building and mending are for colony battles") \
+    X(S_REF_POOR, "não há bytes guardados que cheguem", "there are not enough bytes in stock") \
+    X(S_REF_OCCUPIED, "não dá para construir em (%d,%d)", "nothing can be built at (%d,%d)") \
+    X(S_REF_MAX_LEVEL, "já está no nível máximo", "it is at the top level already") \
+    X(S_REF_NOTHING_BROKEN, "não há o que consertar em (%d,%d)", "there is nothing to mend at (%d,%d)") \
+    X(S_REF_NEEDS_BARRACKS, "soldado só sai de um quartel pronto", "soldiers need a finished barracks") \
+    X(S_REF_NEEDS_LAB, "falta um laboratório pronto", "it takes a finished lab") \
+    X(S_REF_CROWDED, "a colônia está cheia: fazendas sustentam mais ratos", "the colony is full: farms feed more rats") \
+    X(S_REF_NO_ROOM, "não há célula livre ao lado", "there is no free cell beside it") \
+    X(S_REF_KNOWN, "já foi pesquisado", "it is researched already") \
+    X(S_REF_STUNNED, "o programa travou no turno passado", "the program hung last turn") \
+    X(S_REF_BAD_KIND, "isso não existe na lista", "there is no such thing on the list") \
+    X(S_KIND_NEST, "ninho", "nest") \
+    X(S_KIND_STORE, "armazém", "store") \
+    X(S_KIND_FARM, "fazenda", "farm") \
+    X(S_KIND_TOWER, "torre", "tower") \
+    X(S_KIND_BARRACKS, "quartel", "barracks") \
+    X(S_KIND_LAB, "laboratório", "lab") \
+    X(S_KIND_RADAR, "radar", "radar") \
+    X(S_KIND_FENCE, "cerca", "fence") \
+    X(S_KIND_WORKER, "trabalhador", "worker") \
+    X(S_KIND_SCOUT, "batedor", "scout") \
+    X(S_KIND_SOLDIER, "soldado", "soldier") \
+    X(S_KIND_ENGINEER, "engenheiro", "engineer") \
+    X(S_KIND_CARRIER, "carregador", "carrier") \
+    X(S_KIND_MEDIC, "médico", "medic") \
+    X(S_TECH_MAP, "cartografia", "cartography") \
+    X(S_TECH_CHEEKS, "bochecha grande", "big cheeks") \
+    X(S_TECH_TEETH, "dentes afiados", "sharp teeth") \
+    X(S_TECH_CLOCK, "relógio rápido", "fast clock") \
     X(S_EV_MOVED, "%s andou para (%d,%d).", "%s moved to (%d,%d).") \
     X(S_EV_INVALID, "%s: ação recusada (linha %d): %s.", "%s: action refused (line %d): %s.") \
     X(S_EV_COLLISION, "%s ficou parado: %s também queria (%d,%d) e teve a vez neste turno.", \
@@ -234,6 +291,8 @@ typedef enum {
                         "(%d,%d) is a deposit or the nest: you cannot walk onto it") \
     X(S_HELP_8, "  arena    abre Rats: Arena, onde o seu código move ratos", \
                 "  arena    opens Rats: Arena, where your code moves rats") \
+    X(S_HELP_15, "  batalha  sua colônia contra outra, cada uma com o seu programa", \
+                 "  battle   your colony against another, each with its own program") \
     X(S_HELP_12, "  edit bot.c   abre o arquivo no editor; build compila", \
                  "  edit bot.c   opens the file in the editor; build compiles") \
     X(S_HELP_13, "  ls cd pwd tree cat mkdir touch rm mv: os seus arquivos", \
@@ -253,6 +312,37 @@ typedef enum {
     X(S_SH_NO_BINARY, "Aqui não há executáveis soltos: build compila o projeto todo, e os ratos o executam na arena.", \
                       "There are no loose executables here: build compiles the whole project, and the rats run it in the arena.") \
     X(S_SH_DID_YOU_MEAN, "Você quis dizer %s?", "Did you mean %s?") \
+    X(S_VC_KEPT, "Versão %d guardada.", "Version %d kept.") \
+    X(S_VC_NOT_KEPT, "Não consegui guardar a versão. Nada mudou.", "Could not keep the version. Nothing changed.") \
+    X(S_VC_SAME, "Nada mudou desde a última versão.", "Nothing changed since the last version.") \
+    X(S_VC_EMPTY, "Nenhuma versão ainda. Guarde uma com: commit o que mudou", \
+                  "No versions yet. Keep one with: commit what changed") \
+    X(S_VC_LOG_HINT, "diff 2 mostra o que mudou desde a versão 2; restore 2 volta para ela.", \
+                     "diff 2 shows what changed since version 2; restore 2 goes back to it.") \
+    X(S_VC_NO_VERSION, "Essa versão não existe. log mostra as que há.", "There is no such version. log shows them.") \
+    X(S_VC_NEW_FILE, "(novo)", "(new)") \
+    X(S_VC_GONE_FILE, "(apagado)", "(deleted)") \
+    X(S_VC_MORE, "... e mais %d linha(s)", "... and %d more line(s)") \
+    X(S_VC_NO_CHANGE, "Nada mudou desde a versão %d.", "Nothing changed since version %d.") \
+    X(S_VC_BEFORE_RESTORE, "antes de voltar para a versão %d", "before going back to version %d") \
+    X(S_VC_RESTORED, "O projeto voltou para a versão %d.", "The project went back to version %d.") \
+    X(S_VC_BAD_NAME, "Um nome tem até 24 letras, números, - ou _, sem espaços.", \
+                     "A name has up to 24 letters, digits, - or _, without spaces.") \
+    X(S_VC_NO_FOLDER, "O jogo está sem pasta de dados (--no-save).", "The game has no data folder (--no-save).") \
+    X(S_VC_EXPORTED, "Projeto escrito em trocas/%s.wt, na pasta de dados do jogo:", "Project written to trocas/%s.wt, in the game's data folder:") \
+    X(S_VC_NOT_WRITTEN, "Não consegui escrever %s", "Could not write %s") \
+    X(S_VC_NOT_READ, "Não há um projeto inteiro em %s", "There is no whole project in %s") \
+    X(S_VC_BEFORE_IMPORT, "antes de importar %.24s", "before importing %.24s") \
+    X(S_VC_IMPORTED, "%s agora é o seu projeto neste campo.", "%s is now your project in this field.") \
+    X(S_VC_CHALLENGED, "%s é o próximo rival. batalha abre a partida.", "%s is the next rival. battle opens the match.") \
+    X(S_VC_NO_TESTS, "Nenhum teste. Crie tests/bot.c com funções void test_nome(void); F4 na Arena mostra como.", \
+                     "No tests. Create tests/bot.c with functions void test_name(void); F4 in the Arena shows how.") \
+    X(S_VC_FAILED, "erro", "fail") \
+    X(S_VC_TESTS, "%d de %d teste(s) passaram", "%d of %d test(s) passed") \
+    X(S_BT_VISITOR, "Visita: %s", "Visitor: %s") \
+    X(S_HELP_16, "  test         roda os testes da pasta tests/", "  test         runs the tests in tests/") \
+    X(S_HELP_17, "  commit log diff restore: versões do seu projeto", "  commit log diff restore: versions of your project") \
+    X(S_HELP_18, "  export import desafiar: troque projetos com amigos", "  export import challenge: trade projects with friends") \
     X(S_SH_SEE_HELP, "ajuda mostra os comandos.", "help shows the commands.") \
     X(S_STATUS_OPERATOR, "operador: %s", "operator: %s") \
     X(S_HELPBAR, "F1 idioma  F2 CRT  F3 movimento  F4 contraste  F9 manual  F11 tela cheia  ESC menu", \
@@ -354,13 +444,13 @@ typedef enum {
                       "Arrows act  Space waits  R starts over  Tab rat  E ends the rehearsal  F2 program") \
     X(S_AR_HELP_TREE, "Enter abrir  N arquivo  D pasta  R renomear/mover  Del apagar  Ctrl+T editor  ESC sair", \
                       "Enter open  N file  D folder  R rename/move  Del delete  Ctrl+T editor  ESC leave") \
-    X(S_AR_HELP_DIAG, "↑↓ escolher rato  PgUp/PgDn passo do turno  F7 turno  F5 compilar  Ctrl+F1..F4 tela  ESC sair", \
-                      "↑↓ pick a rat  PgUp/PgDn step of the turn  F7 turn  F5 build  Ctrl+F1..F4 display  ESC leave") \
+    X(S_AR_HELP_DIAG, "↑↓ escolher rato  PgUp/PgDn passo do turno  P custo  F7 turno  F5 compilar  ESC sair", \
+                      "↑↓ pick a rat  PgUp/PgDn step of the turn  P cost  F7 turn  F5 build  ESC leave") \
     X(S_AR_HELP_DOCS, "↑↓ página  PgUp/PgDn rolar  ESC sair", "↑↓ page  PgUp/PgDn scroll  ESC leave") \
     X(S_AR_WIN_GOAL, "OBJETIVO · etapa %d/%d", "GOAL · stage %d/%d") \
     X(S_AR_HINT, "Dica: %s", "Hint: %s") \
     X(S_AR_PROGRESS, "Feito %d/%d · turno %d/%d", "Done %d/%d · turn %d/%d") \
-    X(S_AR_WIN_LENS, "CÓDIGO DE r%d · %s", "CODE OF r%d · %s") \
+    X(S_AR_WIN_LENS, "CÓDIGO DE r%d · %s%s%s", "CODE OF r%d · %s%s%s") \
     X(S_AR_LENS_EMPTY, "Aperte Espaço: as linhas que o rato executar acendem aqui.", "Press Space: the lines the rat runs light up here.") \
     X(S_AR_LENS_IDLE, "O programa terminou sem pedir ação: o rato ficou parado.", "The program ended without asking for an action: the rat stood still.") \
     X(S_AR_WIN_HAND, "ENSAIO · você é r%d", "REHEARSAL · you are r%d") \
@@ -373,10 +463,117 @@ typedef enum {
     X(S_AR_HAND_LOST, "O ensaio acabou sem chegar lá. Uma seta começa outro.", "The rehearsal ended before the goal. An arrow starts another.") \
     X(S_AR_REFUSED, "Recusado: %s.", "Refused: %s.") \
     X(S_AR_STOOD, "Ficou parado.", "Stood still.") \
-    X(S_AR_STORY, "Turno %d: %s, linha %d. %s", "Turn %d: %s, line %d. %s") \
+    X(S_AR_STORY, "Turno %d: %s, em %s. %s", "Turn %d: %s, at %s. %s") \
     X(S_AR_STORY_HAND, "Turno %d: %s. %s", "Turn %d: %s. %s") \
     X(S_AR_LESSON_BUILD, "Build %d pronta, partida do começo. F7 anda um turno.", "Build %d ready, match from the start. F7 plays a turn.") \
     X(S_AR_WON_NEXT, "Campo vencido em %d turnos! F8 segue a trilha: %s.", "Field won in %d turns! F8 follows the trail: %s.") \
+    X(S_BT_TITLE, "BATALHA DE COLÔNIAS", "COLONY BATTLE") \
+    X(S_BT_INTRO, "Duas colônias, o mesmo mapa, as mesmas regras. Cada uma tem o seu programa. Vence quem derrubar o ninho rival, ou quem valer mais no último turno.", \
+                  "Two colonies, the same map, the same rules. Each one has its own program. Bring the rival nest down, or be worth more on the last turn.") \
+    X(S_BT_SIZE, "Mapa", "Map") \
+    X(S_BT_TERRAIN, "Terreno", "Terrain") \
+    X(S_BT_FOE, "Adversário", "Opponent") \
+    X(S_BT_MODE, "Partida", "Match") \
+    X(S_BT_SINGLE, "avulsa", "on its own") \
+    X(S_BT_CONQUEST, "conquista", "conquest") \
+    X(S_BT_ALLY, "Aliado", "Ally") \
+    X(S_BT_NOBODY, "ninguém", "nobody") \
+    X(S_BT_ALLY_RAT, "(do aliado)", "(the ally's)") \
+    X(S_BT_ALLY_BROKEN, "O programa do aliado não compila. Escolha outro.", "The ally's program does not build. Choose another.") \
+    X(S_BT_NOTE_MODE, "Avulsa: você escolhe tudo. Conquista: oito setores em fila, e a colônia leva adiante o que pesquisou.", \
+                      "On its own: you choose everything. Conquest: eight sectors in a row, and the colony takes along what it researched.") \
+    X(S_BT_NOTE_ALLY, "Dois programas na mesma colônia: um rato para cada um, e on_colony_turn em turnos alternados. Combinem pelo quadro: share() e shared().", \
+                      "Two programs in one colony: a rat for each, and on_colony_turn every other turn. Agree on the board: share() and shared().") \
+    X(S_CQ_STATE, "Setor %d de %d: %s. Contra %s, que traz %d byte(s) a mais e %d pesquisa(s).", \
+                  "Sector %d of %d: %s. Against %s, which brings %d more byte(s) and %d technology(ies).") \
+    X(S_CQ_CARRY, "A sua colônia leva %d byte(s) e %d pesquisa(s). %d batalha(s), %d vitória(s).", \
+                  "Your colony takes %d byte(s) and %d technology(ies). %d battle(s), %d won.") \
+    X(S_CQ_WON, "%s conquistado, %d a %d. A colônia leva %d byte(s). Espaço vai ao próximo setor.", \
+                "%s conquered, %d to %d. The colony takes %d byte(s). Space goes to the next sector.") \
+    X(S_CQ_ALL, "%s conquistado, %d a %d. A casa inteira é da sua colônia, com %d byte(s) de sobra.", \
+                "%s conquered, %d to %d. The whole house is your colony's, with %d byte(s) to spare.") \
+    X(S_CQ_LOST, "%s resistiu, %d a %d. Nada do que a colônia trouxe se perdeu. Espaço tenta de novo.", \
+                 "%s held out, %d to %d. Nothing the colony brought is lost. Space tries again.") \
+    X(S_LG_TITLE, "LIGA", "LEAGUE") \
+    X(S_LG_HEAD, "adversário            você rival turno  custo", "opponent               you rival turns   cost") \
+    X(S_LG_PLAYING, "jogando...", "playing...") \
+    X(S_LG_WAITING, "na fila", "waiting") \
+    X(S_LG_BROKEN, "não compila", "does not build") \
+    X(S_LG_TOTAL, "%d vitória(s) em %d. Mesmo mapa para todos. L volta.", "%d win(s) in %d. The same map for everyone. L goes back.") \
+    X(S_LG_NO_BUILD, "O seu programa não compila: F2 e F6 mostram onde.", "Your program does not build: F2 and F6 show where.") \
+    X(S_BT_FAULTS, "Falhas", "Faults") \
+    X(S_BT_SEED, "Seed", "Seed") \
+    X(S_BT_PLAIN, "campo", "plain") \
+    X(S_BT_CAVES, "cavernas", "caves") \
+    X(S_BT_RUINS, "ruínas", "ruins") \
+    X(S_BT_FAULTS_ON, "ferem a colônia", "hurt the colony") \
+    X(S_BT_FAULTS_OFF, "só param o rato", "only stop the rat") \
+    X(S_BT_CHAMPION, "Seu campeão", "Your champion") \
+    X(S_BT_SAVE, "Jogo de %s", "%s's game") \
+    X(S_BT_NOTE_SIZE, "12: partida rápida. 32: logística e instalações. 64: muitos ratos, e cada passo do programa conta.", \
+                      "12: a quick match. 32: logistics and buildings. 64: many rats, and every step of the program counts.") \
+    X(S_BT_NOTE_TERRAIN, "Campo tem muros curtos; cavernas têm gargantas; ruínas têm salas e portas.", \
+                         "Plains have short walls; caves have narrow throats; ruins have rooms and doors.") \
+    X(S_BT_NOTE_FOE, "A última versão sua que venceu, ou a colônia de outro jogo salvo neste computador: código contra código.", \
+                     "Your last version that won, or the colony of another game saved on this computer: code against code.") \
+    X(S_BT_NOTE_FAULTS, "Laço sem fim trava o rato. Escrita fora do limite corrompe uma célula. Usar memória liberada quebra instalações. Vazamento tira passos de todos. Engenheiros consertam com repair().", \
+                        "An endless loop hangs the rat. An out-of-bounds write corrupts a cell. Using freed memory breaks buildings. A leak takes steps from everyone. Engineers mend with repair().") \
+    X(S_BT_NOTE_SEED, "A mesma seed faz o mesmo mapa. Troque para ver se o seu programa vale em qualquer lugar.", \
+                      "The same seed makes the same map. Change it to see whether your program holds anywhere.") \
+    X(S_BT_RECORD, "Vitórias: %d. Maior vantagem: %d. Menor custo: %d passos por byte.", "Wins: %d. Best lead: %d. Lowest cost: %d steps per byte.") \
+    X(S_BT_NO_RECORD, "Você ainda não venceu esta colônia neste tamanho.", "You have not beaten this colony at this size yet.") \
+    X(S_BT_HELP, "↑ ↓ escolhem  ← → mudam  Enter começa a batalha  L liga contra todos  ESC volta", "↑ ↓ choose  ← → change  Enter starts the battle  L league against all  ESC goes back") \
+    X(S_BT_STARTED, "R-07: %s está do outro lado. F2 abre o programa; Espaço anda um turno.", "R-07: %s is across the map. F2 opens the program; Space plays a turn.") \
+    X(S_BT_FOE_BROKEN, "O programa do adversário não compila. Escolha outro.", "The opponent's program does not build. Choose another.") \
+    X(S_BT_WON, "Vitória por %d a %d. O código do rival está em rivais/, no F2. B monta a próxima.", "Victory, %d to %d. The rival's code is in rivais/, in F2. B sets up the next one.") \
+    X(S_BT_WON_BEST, "Vitória com recorde, %d a %d. O código do rival está em rivais/, no F2. B: a próxima.", "A record victory, %d to %d. The rival's code is in rivais/, in F2. B: the next one.") \
+    X(S_BT_LOST, "R-07: %d a %d. Compare as colunas, mude uma coisa e tente de novo com Espaço.", "R-07: %d to %d. Compare the columns, change one thing and try again with Space.") \
+    X(S_BT_WIN_STATE, "BATALHA · turno %d/%d", "BATTLE · turn %d/%d") \
+    X(S_BT_STATE_1, "Bytes %d · vale %d · ninho %d/%d", "Bytes %d · worth %d · nest %d/%d") \
+    X(S_BT_STATE_2, "Ratos %d/%d · manutenção %d a cada %d turnos", "Rats %d/%d · upkeep %d every %d turns") \
+    X(S_BT_STATE_3, "Passos por rato %d · dívida %d%%", "Steps per rat %d · debt %d%%") \
+    X(S_BT_FOE_SEEN, "Contra %s · ninho rival %d/%d", "Against %s · rival nest %d/%d") \
+    X(S_BT_FOE_HIDDEN, "Contra %s · ninho fora da vista", "Against %s · nest out of sight") \
+    X(S_BT_SMALL_TITLE, "TURNO %d/%d", "TURN %d/%d") \
+    X(S_BT_SMALL_1, "%d bytes · vale %d", "%d bytes · worth %d") \
+    X(S_BT_SMALL_2, "ninho %d/%d · ratos %d/%d", "nest %d/%d · rats %d/%d") \
+    X(S_BT_SMALL_3, "manutenção %d · dívida %d%%", "upkeep %d · debt %d%%") \
+    X(S_BT_WORKS, "Obras:", "Works:") \
+    X(S_BT_COLONY_FAILED, "on_colony_turn falhou na linha %d: %s", "on_colony_turn failed at line %d: %s") \
+    X(S_BT_REPLAY, "REPLAY · turno %d de %d · ← → andam, PgUp/PgDn 10, Home/End, Espaço roda, H sai", \
+                   "REPLAY · turn %d of %d · ← → step, PgUp/PgDn 10, Home/End, Space plays, H leaves") \
+    X(S_BT_NO_REPLAY, "Ainda não há turnos para rever.", "There are no turns to look back at yet.") \
+    X(S_BT_HELP_OPS, "Espaço turno  M modo  +/- ritmo  Z zoom  F10 mapa  V visão  Tab rato  H replay  B batalha", \
+                     "Space turn  M mode  +/- pace  Z zoom  F10 map  V view  Tab rat  H replay  B battle") \
+    X(S_RP_TITLE, "RELATÓRIO DA BATALHA", "BATTLE REPORT") \
+    X(S_RP_YOU, "você", "you") \
+    X(S_RP_RIVAL, "rival", "rival") \
+    X(S_RP_BEFORE, "antes", "before") \
+    X(S_RP_SCORE, "Valor da colônia", "Worth") \
+    X(S_RP_GATHERED, "Bytes colhidos", "Bytes gathered") \
+    X(S_RP_PRODUCED, "Bytes produzidos", "Bytes produced") \
+    X(S_RP_SPENT, "Bytes gastos", "Bytes spent") \
+    X(S_RP_BEATEN, "Inimigos caídos", "Enemies beaten") \
+    X(S_RP_LOST, "Ratos perdidos", "Rats lost") \
+    X(S_RP_WALKED, "Passos andados", "Cells walked") \
+    X(S_RP_WASTED, "Ações perdidas", "Wasted actions") \
+    X(S_RP_FAULTS, "Falhas", "Faults") \
+    X(S_RP_COST, "Passos VM/byte", "VM steps/byte") \
+    X(S_RP_TIP_FAULTS, "Comece pelas falhas: o F3 mostra a linha de cada uma.", "Start with the faults: F3 shows the line of each one.") \
+    X(S_RP_TIP_REFUSED, "Muitas ações recusadas: teste a célula antes de agir.", "Many refused actions: test the cell before acting.") \
+    X(S_RP_TIP_BLOCKED, "Os ratos se atrapalham: dê a cada um um alvo, com share() e my_id().", "The rats get in each other's way: give each a target, with share() and my_id().") \
+    X(S_RP_TIP_FARMS, "A rival produziu bem mais: experimente fazendas mais cedo.", "The rival produced far more: try farms earlier.") \
+    X(S_RP_TIP_LOSSES, "Ratos demais caíram: torres, ou recuar quando a vida baixa.", "Too many rats fell: towers, or falling back when health is low.") \
+    X(S_RP_TIP_COST, "Para ir além: menos passos da VM por byte. Guarde alvos em vez de procurar de novo.", "To go further: fewer VM steps per byte. Remember targets instead of searching again.") \
+    X(S_AR_VIEW_THREAT, "ameaças à vista", "threats in sight") \
+    X(S_AR_VIEW_HEALTH, "vida e obras", "health and works") \
+    X(S_AR_WIN_MINIMAP, "MAPA INTEIRO", "WHOLE MAP") \
+    X(S_AR_TILE_BUILDING, "%s · nível %d · vida %d", "%s · level %d · health %d") \
+    X(S_AR_TILE_SITE, "%s em obras · falta %d", "%s being built · %d left") \
+    X(S_AR_TILE_BUILDING_FAR, "uma instalação", "a building") \
+    X(S_AR_TILE_CORRUPT, "célula corrompida · falta limpar %d", "corrupted cell · %d to clean") \
+    X(S_AR_TILE_RIVAL_NEST, "ninho rival", "rival nest") \
+    X(S_UNIT_COLONY, "a colônia", "the colony") \
     X(S_AR_VIEW_MAP, "mapa", "map") \
     X(S_AR_VIEW_API, "o que o código vê: look()", "what the code sees: look()") \
     X(S_AR_VIEW_RES, "bytes nos depósitos", "bytes in deposits") \
@@ -385,7 +582,7 @@ typedef enum {
     X(S_AR_WIN_COLONY, "COLÔNIA · ratos de pé: %d", "COLONY · rats standing: %d") \
     X(S_AR_WIN_EVENTS, "ACONTECIMENTOS", "EVENTS") \
     X(S_AR_MODE_MANUAL, "manual: Espaço resolve um turno", "manual: Space resolves one turn") \
-    X(S_AR_MODE_SEMI, "semiautomático: para quando algo acontece", "semi-automatic: stops when something happens") \
+    X(S_AR_MODE_SEMI, "semiautomático: para em", "semi-automatic: stops at") \
     X(S_AR_MODE_AUTO, "autônomo: vai até o fim da partida", "autonomous: runs to the end of the match") \
     X(S_AR_RUNNING, "rodando · %d turno(s)/s", "running · %d turn(s)/s") \
     X(S_AR_PAUSED, "parado · %d turno(s)/s", "paused · %d turn(s)/s") \
@@ -397,7 +594,7 @@ typedef enum {
     X(S_AR_TILE_FLOOR, "chão", "floor") \
     X(S_AR_TILE_WALL, "parede", "wall") \
     X(S_AR_TILE_CRUMBS, "migalhas: %d byte(s)", "crumbs: %d byte(s)") \
-    X(S_AR_TILE_NEST, "ninho: %d byte(s) guardados", "nest: %d byte(s) stored") \
+    X(S_AR_TILE_NEST, "ninho com %d byte(s)", "nest with %d byte(s)") \
     X(S_AR_CELL_POS, "(%d,%d)  look(%d, %d) = %d", "(%d,%d)  look(%d, %d) = %d") \
     X(S_AR_UNIT_LINE, "%s vida %d/%d carga %d/%d", "%s health %d/%d cargo %d/%d") \
     X(S_AR_NOBODY, "ninguém aqui", "nobody here") \
@@ -409,6 +606,22 @@ typedef enum {
     X(S_AR_WHY_ENEMY, "um inseto apareceu", "a bug came into view") \
     X(S_AR_WHY_ERROR, "um programa falhou", "a program failed") \
     X(S_AR_WHY_END, "a partida terminou", "the match ended") \
+    X(S_AR_WHY_REFUSED, "uma ação foi recusada", "an action was refused") \
+    X(S_AR_WHY_DEPLETED, "um depósito acabou", "a deposit ran out") \
+    X(S_AR_WHY_DELIVERED, "chegaram bytes ao ninho", "bytes reached the nest") \
+    X(S_AR_STOP_ERROR, "erro", "error") \
+    X(S_AR_STOP_DAMAGE, "dano", "bite") \
+    X(S_AR_STOP_ENEMY, "inseto", "bug") \
+    X(S_AR_STOP_REFUSED, "recusa", "refusal") \
+    X(S_AR_STOP_DEPLETED, "vazio", "empty") \
+    X(S_AR_STOP_DELIVERED, "ninho", "nest") \
+    X(S_AR_BREAK, "Turno %d: %s:%d, rato %d. Variáveis: %s. F3 mostra esse passo.", "Turn %d: %s:%d, rat %d. Variables: %s. F3 shows that step.") \
+    X(S_AR_BREAK_FAR, "Turno %d: %s:%d, rato %d. Variáveis: %s", "Turn %d: %s:%d, rat %d. Variables: %s") \
+    X(S_AR_BREAKS_FULL, "Só cabem %d pontos de parada. Ctrl+B numa linha marcada a desmarca.", \
+                        "Only %d breakpoints fit. Ctrl+B on a marked line clears it.") \
+    X(S_AR_WIN_COSTS, "CUSTO POR FUNÇÃO", "COST BY FUNCTION") \
+    X(S_AR_COST_TOTAL, "%d passos da colônia no turno %d. P volta ao rato.", "%d steps of the colony in turn %d. P goes back to the rat.") \
+    X(S_AR_COST_HEAD, "função             passos         linha mais cara", "function            steps         costliest line") \
     X(S_AR_PAUSED_BY, "Pausado no turno %d: %s.", "Paused at turn %d: %s.") \
     X(S_AR_RESTARTED, "Partida reiniciada com a seed %u.", "Match restarted with seed %u.") \
     X(S_AR_NEW_BUILD, "Build %d vale a partir do turno %d. R reinicia para comparar do zero.", \
@@ -464,7 +677,7 @@ typedef enum {
     X(S_AR_D_STEPS, "Passos: %d de %d", "Steps: %d of %d") \
     X(S_AR_D_IGNORED, "Ações ignoradas: %d (a primeira na linha %d): um rato faz uma ação por turno", \
                       "Ignored actions: %d (the first at line %d): a rat does one action per turn") \
-    X(S_AR_D_INTENT, "Intenção: %s (linha %d)", "Intent: %s (line %d)") \
+    X(S_AR_D_INTENT, "Intenção: %s (%s)", "Intent: %s (%s)") \
     X(S_AR_D_SEEN, "Nessa hora: %s", "At that moment: %s") \
     X(S_AR_D_STEP, "Passo a passo: %d de %d  (PgUp e PgDn andam)", "Step by step: %d of %d  (PgUp and PgDn walk)") \
     X(S_AR_D_STEP_MORE, "Passo a passo: %d de %d  (PgUp e PgDn; o turno teve %d)", "Step by step: %d of %d  (PgUp and PgDn; the turn had %d)") \

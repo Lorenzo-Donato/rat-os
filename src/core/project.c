@@ -13,10 +13,11 @@ static Project arena_project;
 
 static void set_aside(const char *path)
 {
-    char bad[600];
-    snprintf(bad, sizeof bad, "%s.bad", path);
-    remove(bad);
-    rename(path, bad);
+    char bad[sizeof arena_project.path + 8];
+    if (snprintf(bad, sizeof bad, "%s.bad", path) < (int)sizeof bad) {
+        remove(bad);
+        rename(path, bad);
+    }
 }
 
 Project *project_arena(void)
@@ -55,8 +56,38 @@ bool project_save(Project *p)
     return wt_save(&p->wt, p->path);
 }
 
+/* "arena.wt" keeps its versions in "arena.hist"; see field_history_name. */
+static bool history_path(const Project *p, char *out, size_t size)
+{
+    size_t n = strlen(p->path);
+    return n > 3 && snprintf(out, size, "%.*s.hist", (int)(n - 3), p->path) < (int)size;
+}
+
+Versions *project_history(Project *p)
+{
+    char path[sizeof p->path + 8];
+    if (!p->history_loaded) {
+        history_init(&p->history);
+        p->history_loaded = true;
+        if (history_path(p, path, sizeof path)) {
+            history_load(&p->history, path);
+        }
+    }
+    return &p->history;
+}
+
+bool project_save_history(Project *p)
+{
+    char path[sizeof p->path + 8];
+    return !history_path(p, path, sizeof path) || history_save(project_history(p), path);
+}
+
 void project_forget(void)
 {
+    if (arena_project.history_loaded) {
+        history_free(&arena_project.history);
+        arena_project.history_loaded = false;
+    }
     if (arena_project.loaded) {
         wt_free(&arena_project.wt);
         arena_project.loaded = false;

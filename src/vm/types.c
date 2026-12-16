@@ -1,0 +1,398 @@
+#include "vm/types.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "vm/expr.h"
+
+#define MAX_TYPEDEFS (VM_MAX_NAMES / 2)
+
+static struct {
+    char name[VM_NAME_BYTES];
+    VmType type;
+} typedefs[MAX_TYPEDEFS];
+static int typedef_count;
+
+static struct {
+    char name[VM_NAME_BYTES];
+    int32_t value;
+} constants[VM_MAX_NAMES];
+static int constant_count;
+
+static bool complete[VM_MAX_STRUCTS]; /* this file has seen its fields */
+
+void types_unit_begin(void)
+{
+    typedef_count = 0;
+    constant_count = 0;
+    memset(complete, 0, sizeof complete);
+}
+
+static const VmStruct *struct_of(VmType t)
+{
+    return &vm_prog.structs[t / 4 - BASE_STRUCT];
+}
+
+/* --- names -------------------------------------------------------------------- */
+
+const char *type_name(VmType t)
+{
+    static char buffers[4][VM_NAME_BYTES + 16]; /* one message may name several */
+    static int turn;
+    static const char *const stars[] = {"", " *", " **", " ***"};
+    static const char *const basic[] = {"void", "int", "char"};
+    char *out = buffers[turn = (turn + 1) % 4];
+    int base = t / 4;
+    if (base < BASE_STRUCT) {
+        snprintf(out, sizeof buffers[0], "%s%s", basic[base], stars[t % 4]);
+    } else {
+        const char *name = struct_of(t)->name;
+        snprintf(out, sizeof buffers[0], "%s%s%s", name[0] == '#' ? "" : "struct ", name + (name[0] == '#'), stars[t % 4]);
+    }
+    return out;
+}
+
+static int find_typedef(const char *name)
+{
+    for (int i = typedef_count - 1; i >= 0; i--) {
+        if (strcmp(typedefs[i].name, name) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+bool type_constant(const char *name, int32_t *value)
+{
+    for (int i = 0; i < constant_count; i++) {
+        if (strcmp(constants[i].name, name) == 0) {
+            *value = constants[i].value;
+            return true;
+        }
+    }
+    return false;
+}
+
+/* --- questions ---------------------------------------------------------------- */
+
+bool at_type(void)
+{
+    static const char *const words[] = {"int", "void", "char", "struct", "enum", "const"};
+    for (size_t i = 0; i < sizeof words / sizeof words[0]; i++) {
+        if (tok_word(words[i])) {
+            return true;
+        }
+    }
+    return vm_tok.kind == TK_IDENT && find_typedef(vm_tok.text) >= 0 && sym_var(vm_tok.text) == NULL;
+}
+
+int type_bytes(VmType t)
+{
+    if (t == T_VOID) {
+        vm_fail_at(vm_tok.line, vm_tok.col, "'void' não tem tamanho");
+    }
+    if (!vm_is_struct(t)) {
+        return t == T_CHAR ? 1 : 4;
+    }
+    if (!complete[t / 4 - BASE_STRUCT]) {
+        vm_fail_at(vm_tok.line, vm_tok.col, "'%s' ainda não tem campos neste arquivo: defina antes, ou inclua o cabeçalho", type_name(t));
+    }
+    return struct_of(t)->bytes;
+}
+
+VmType pointer_to(VmType t, int line, int col)
+{
+    int most = t / 4 == BASE_VOID ? 1 : VM_MAX_STARS;
+    if (t % 4 >= most) {
+        vm_fail_at(line, col, "a RatVM conhece até '%s'", type_name(t));
+    }
+    return t + 1;
+}
+
+const VmField *type_field(VmType t, const char *name)
+{
+    type_bytes(t);
+    const VmStruct *s = struct_of(t);
+    for (int i = 0; i < s->field_count; i++) {
+        if (strcmp(s->fields[i].name, name) == 0) {
+            return &s->fields[i];
+        }
+    }
+    return NULL;
+}
+
+/* --- struct ------------------------------------------------------------------- */
+
+static int find_struct(const char *name)
+{
+    for (int i = 0; i < vm_prog.struct_count; i++) {
+        if (strcmp(vm_prog.structs[i].name, name) == 0) {
+            return i;
+        }
+    }
+    if (vm_prog.struct_count == VM_MAX_STRUCTS) {
+        vm_fail_at(vm_tok.line, vm_tok.col, "structs demais (limite de %d)", VM_MAX_STRUCTS);
+    }
+    VmStruct *s = &vm_prog.structs[vm_prog.struct_count];
+    memset(s, 0, sizeof *s);
+    vm_copy_name(s->name, name);
+    complete[vm_prog.struct_count] = false;
+    return vm_prog.struct_count++;
+}
+
+static void add_field(VmStruct *s, VmType type)
+{
+    if (vm_tok.kind != TK_IDENT) {
+        vm_fail_at(vm_tok.line, vm_tok.col, "esperado o nome do campo antes de '%s'", tok_desc());
+    }
+    if (s->field_count == VM_MAX_FIELDS) {
+        vm_fail_at(vm_tok.line, vm_tok.col, "campos demais (limite de %d)", VM_MAX_FIELDS);
+    }
+    for (int i = 0; i < s->field_count; i++) {
+        if (strcmp(s->fields[i].name, vm_tok.text) == 0) {
+            vm_fail_at(vm_tok.line, vm_tok.col, "o campo '%s' aparece duas vezes", vm_tok.text);
+        }
+    }
+    VmField *f = &s->fields[s->field_count++];
+    vm_copy_name(f->name, vm_tok.text);
+    f->type = type;
+    vm_next_token();
+    int size = type_bytes(type);
+    if (tok_is("[")) {
+        parse_dimensions(&f->length, &f->row);
+        if (f->length == 0) {
+            vm_fail_at(vm_tok.line, vm_tok.col, "falta o tamanho de '%s': int %s[8]", f->name, f->name);
+        }
+    }
+    int align = type == T_CHAR ? 1 : 4;
+    f->offset = (s->bytes + align - 1) / align * align;
+    s->bytes = f->offset + size * (f->length > 0 ? f->length : 1) * (f->row > 0 ? f->row : 1);
+}
+
+/* "{ int x; char name[8]; struct S *next; }" */
+static void parse_fields(VmStruct *s)
+{
+    tok_expect("{");
+    while (!tok_is("}")) {
+        if (!at_type()) {
+            vm_fail_at(vm_tok.line, vm_tok.col, "esperado o tipo de um campo antes de '%s'", tok_desc());
+        }
+        VmType base = parse_base();
+        do {
+            add_field(s, parse_stars(base));
+        } while (tok_accept(","));
+        tok_expect(";");
+    }
+    vm_next_token();
+    if (s->field_count == 0) {
+        vm_fail_at(vm_tok.line, vm_tok.col, "uma struct precisa de pelo menos um campo");
+    }
+    bool words = false;
+    for (int i = 0; i < s->field_count; i++) {
+        words = words || s->fields[i].type != T_CHAR;
+    }
+    s->bytes = words ? (s->bytes + 3) / 4 * 4 : s->bytes;
+}
+
+static bool same_fields(const VmStruct *a, const VmStruct *b)
+{
+    bool same = a->field_count == b->field_count && a->bytes == b->bytes;
+    for (int i = 0; same && i < a->field_count; i++) {
+        const VmField *f = &a->fields[i];
+        const VmField *g = &b->fields[i];
+        same = strcmp(f->name, g->name) == 0 && f->type == g->type && f->length == g->length && f->row == g->row;
+    }
+    return same;
+}
+
+/* Other files that include the same header define the same struct. */
+static void define_struct(int index, const VmStruct *fields, int line, int col)
+{
+    VmStruct *s = &vm_prog.structs[index];
+    if (complete[index]) {
+        vm_fail_at(line, col, "'%s' já foi definida na linha %d (falta um #ifndef ou #pragma once no cabeçalho?)",
+                   s->name + (s->name[0] == '#'), s->line);
+    }
+    if (s->bytes > 0 && !same_fields(s, fields)) {
+        vm_fail_at(line, col, "'%s' tem outros campos em %s:%d", s->name + (s->name[0] == '#'), vm_src.names[s->file], s->line);
+    }
+    memcpy(s->fields, fields->fields, sizeof s->fields);
+    s->field_count = fields->field_count;
+    s->bytes = fields->bytes;
+    s->file = vm_tok.file;
+    s->line = line;
+    complete[index] = true;
+}
+
+static VmType parse_struct(void)
+{
+    int line = vm_tok.line;
+    int col = vm_tok.col;
+    int index = -1;
+    vm_next_token();
+    if (vm_tok.kind == TK_IDENT) {
+        index = find_struct(vm_tok.text);
+        vm_next_token();
+    }
+    if (tok_is("{")) {
+        VmStruct fields; /* fields may already point to the struct itself */
+        memset(&fields, 0, sizeof fields);
+        parse_fields(&fields);
+        if (index < 0) { /* "typedef struct {...} Name;" */
+            char name[VM_NAME_BYTES + 12];
+            snprintf(name, sizeof name, "#%.*s", VM_NAME_BYTES - 2, vm_tok.kind == TK_IDENT ? vm_tok.text : "struct");
+            index = find_struct(name);
+        }
+        define_struct(index, &fields, line, col);
+    } else if (index < 0) {
+        vm_fail_at(vm_tok.line, vm_tok.col, "esperado o nome da struct antes de '%s'", tok_desc());
+    }
+    return (BASE_STRUCT + index) * 4;
+}
+
+/* --- enum and typedef --------------------------------------------------------- */
+
+static void add_constant(int32_t value, const char *name, int line, int col)
+{
+    int32_t other;
+    if (type_constant(name, &other)) {
+        vm_fail_at(line, col, "redeclaração de '%s' no mesmo escopo", name);
+    }
+    if (constant_count == VM_MAX_NAMES) {
+        vm_fail_at(line, col, "nomes demais neste arquivo (limite de %d)", VM_MAX_NAMES);
+    }
+    vm_copy_name(constants[constant_count].name, name);
+    constants[constant_count++].value = value;
+}
+
+static VmType parse_enum(void)
+{
+    vm_next_token();
+    if (vm_tok.kind == TK_IDENT) {
+        vm_next_token(); /* the tag names no more than int */
+    }
+    if (!tok_accept("{")) {
+        return T_INT;
+    }
+    int32_t value = 0;
+    while (!tok_is("}")) {
+        char name[VM_NAME_BYTES];
+        int line = vm_tok.line;
+        int col = vm_tok.col;
+        if (vm_tok.kind != TK_IDENT) {
+            vm_fail_at(line, col, "esperado um nome antes de '%s'", tok_desc());
+        }
+        vm_copy_name(name, vm_tok.text);
+        vm_next_token();
+        if (tok_accept("=")) {
+            value = parse_constant();
+        }
+        add_constant(value, name, line, col);
+        value = (int32_t)((uint32_t)value + 1u);
+        if (!tok_accept(",")) {
+            break;
+        }
+    }
+    tok_expect("}");
+    return T_INT;
+}
+
+void parse_typedef(void)
+{
+    if (!at_type()) {
+        vm_fail_at(vm_tok.line, vm_tok.col, "esperado um tipo antes de '%s'", tok_desc());
+    }
+    VmType type = parse_type();
+    if (vm_tok.kind != TK_IDENT) {
+        vm_fail_at(vm_tok.line, vm_tok.col, "esperado um nome antes de '%s'", tok_desc());
+    }
+    int known = find_typedef(vm_tok.text);
+    if (known >= 0 && typedefs[known].type != type) {
+        vm_fail_at(vm_tok.line, vm_tok.col, "redeclaração de '%s' no mesmo escopo", vm_tok.text);
+    }
+    if (typedef_count == MAX_TYPEDEFS) {
+        vm_fail_at(vm_tok.line, vm_tok.col, "nomes demais neste arquivo (limite de %d)", MAX_TYPEDEFS);
+    }
+    vm_copy_name(typedefs[typedef_count].name, vm_tok.text);
+    typedefs[typedef_count++].type = type;
+    vm_next_token();
+    tok_expect(";");
+}
+
+/* --- reading a type ------------------------------------------------------------ */
+
+static void skip_const(void)
+{
+    while (tok_word("const")) {
+        vm_next_token();
+    }
+}
+
+VmType parse_base(void)
+{
+    VmType t;
+    skip_const();
+    if (tok_word("struct")) {
+        t = parse_struct();
+    } else if (tok_word("enum")) {
+        t = parse_enum();
+    } else {
+        int known = vm_tok.kind == TK_IDENT ? find_typedef(vm_tok.text) : -1;
+        if (known < 0 && !tok_word("int") && !tok_word("char") && !tok_word("void")) {
+            vm_fail_at(vm_tok.line, vm_tok.col, "esperado um tipo antes de '%s'", tok_desc());
+        }
+        t = known >= 0 ? typedefs[known].type : tok_word("int") ? T_INT : tok_word("char") ? T_CHAR : T_VOID;
+        vm_next_token();
+    }
+    skip_const();
+    return t;
+}
+
+VmType parse_stars(VmType base)
+{
+    int line = vm_tok.line;
+    int col = vm_tok.col;
+    while (tok_accept("*")) {
+        base = pointer_to(base, line, col);
+        skip_const();
+    }
+    return base;
+}
+
+VmType parse_type(void)
+{
+    return parse_stars(parse_base());
+}
+
+static int parse_length(void)
+{
+    tok_expect("[");
+    if (tok_accept("]")) {
+        return 0;
+    }
+    int line = vm_tok.line;
+    int col = vm_tok.col;
+    int32_t length;
+    if (!fold(parse_expr(), &length)) {
+        vm_fail_at(line, col, "o tamanho do vetor precisa ser um número, como em int v[8]");
+    }
+    if (length < 1 || length > VM_MAX_ARRAY) {
+        vm_fail_at(line, col, "um vetor da RatVM tem de 1 a %d elementos", VM_MAX_ARRAY);
+    }
+    tok_expect("]");
+    return length;
+}
+
+void parse_dimensions(int *length, int *row)
+{
+    int line = vm_tok.line;
+    int col = vm_tok.col;
+    *length = parse_length();
+    *row = tok_is("[") ? parse_length() : 0;
+    if (tok_is("[")) {
+        vm_fail_at(vm_tok.line, vm_tok.col, "a RatVM conhece até duas dimensões");
+    }
+    if (*length * *row > VM_MAX_ARRAY) {
+        vm_fail_at(line, col, "um vetor da RatVM tem de 1 a %d elementos", VM_MAX_ARRAY);
+    }
+}

@@ -28,9 +28,9 @@ static Outcome play(int field, const char *source)
     Outcome end = OUTCOME_LOST_COLONY;
     if (bot_build(&bot, &wt)) {
         memset(&match, 0, sizeof match);
-        match_restart(&match, field_at(field)->scenario, ARENA_DEFAULT_SEED, 1);
+        match_restart(&match, &(MatchStart){.scenario = field_at(field)->scenario, .seed = ARENA_DEFAULT_SEED}, 1);
         while (match.arena.outcome == OUTCOME_RUNNING) {
-            match_play_turn(&match, &bot);
+            match_play_turn(&match, &(Programs){.colony = &bot});
         }
         end = match.arena.outcome;
     } else {
@@ -179,14 +179,14 @@ static void test_by_hand(void)
 {
     static BotProgram bot;
     memset(&match, 0, sizeof match);
-    match_restart(&match, field_at(0)->scenario, 1, 0);
-    unsigned t = match_play_by_hand(&match, 0, (Intent){ACT_MOVE, DIR_WEST, 0});
+    match_restart(&match, &(MatchStart){.scenario = field_at(0)->scenario, .seed = 1}, 0);
+    unsigned t = match_play_by_hand(&match, 0, (Intent){ACT_MOVE, DIR_WEST, 0, 0});
     CHECK((t & STOP_REFUSED) != 0 && match.arena.units[0].x == 2);
     for (int i = 0; i < 5; i++) {
-        match_play_by_hand(&match, 0, (Intent){ACT_MOVE, DIR_EAST, 0});
+        match_play_by_hand(&match, 0, (Intent){ACT_MOVE, DIR_EAST, 0, 0});
     }
     CHECK(match.arena.outcome == OUTCOME_WON && match.by_hand && match.from_x[0] == 6);
-    match_restart(&match, field_at(0)->scenario, 1, 0);
+    match_restart(&match, &(MatchStart){.scenario = field_at(0)->scenario, .seed = 1}, 0);
     CHECK(!match.by_hand);
 
     /* the lines that ran: the call, but not the branch not taken */
@@ -195,7 +195,7 @@ static void test_by_hand(void)
     wt_write(&wt, "bot.c", "void on_turn_started(void) {\n  if (my_x() > 90) {\n    move(WEST);\n  }\n  move(EAST);\n}\n");
     bot_init(&bot);
     CHECK(bot_build(&bot, &wt));
-    match_play_turn(&match, &bot);
+    match_play_turn(&match, &(Programs){.colony = &bot});
     int file = -1;
     CHECK(bot_source(&bot, "bot.c", &file) != NULL && file == 0);
     CHECK(bot_source(&bot, "nada.c", &file) == NULL);
@@ -212,7 +212,7 @@ static void test_by_hand(void)
              "  do { v[0] = 1; } while (0);\n  for (int i = 0; i < 0; i++) { }\n"
              "  int d = EAST;\n  anda(d);\n}\n");
     CHECK(bot_build(&bot, &wt));
-    match_play_turn(&match, &bot);
+    match_play_turn(&match, &(Programs){.colony = &bot});
     CHECK(vm_line_turns(c, 0, 8) == 3 && vm_line_turns(c, 0, 12) == 1);
     CHECK(vm_line_turns(c, 0, 13) == 0 && vm_line_turns(c, 0, 9) == 0 && vm_line_turns(c, 99, 1) == 0);
     char want[40];

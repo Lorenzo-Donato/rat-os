@@ -24,6 +24,7 @@ void studio_draw(App *app);
 void studio_open_mission(App *app, int mission);   /* goes there */
 void studio_open_trail(App *app, int stage);       /* the list, on a stage */
 void arena_open_field(App *app, int field);
+void arena_open_battle(App *app); /* the colony battles, at their setup */
 void arena_open_file(App *app, const char *path);  /* in the editor, with the project as it is */
 const char *studio_hint(void);  /* of the open mission, or NULL if it is done */
 

@@ -30,7 +30,7 @@ static const ArenaEvent *find_event(const ArenaLog *log, EventKind kind, int uni
 
 static Intent move_to(int dir)
 {
-    Intent in = {ACT_MOVE, dir, 0};
+    Intent in = {ACT_MOVE, dir, 0, 0};
     return in;
 }
 
@@ -83,10 +83,10 @@ static void test_rules(void)
 
     /* the first sector is 12 x 12 with three rats and a nest */
     CHECK(arena_load(&a, &scenario_migalhas, ARENA_DEFAULT_SEED));
-    CHECK(a.w == 12 && a.h == 12 && a.unit_count == 3 && a.nest_x == 1 && a.nest_y == 1);
+    CHECK(a.w == 12 && a.h == 12 && a.unit_count == 3 && a.colony[SIDE_COLONY].nest_x == 1 && a.colony[SIDE_COLONY].nest_y == 1);
     CHECK(a.units[0].id == 1 && a.units[0].x == 3 && a.units[0].y == 1);
-    CHECK(a.known[1][3] && !a.known[10][10]);     /* fog: the far corner is unknown */
-    CHECK(a.seen[10][10] == TILE_UNKNOWN && a.seen[1][1] == TILE_NEST);
+    CHECK(a.colony[SIDE_COLONY].seen[1][3] != TILE_UNKNOWN);     /* fog: the far corner is unknown */
+    CHECK(a.colony[SIDE_COLONY].seen[10][10] == TILE_UNKNOWN && a.colony[SIDE_COLONY].seen[1][1] == TILE_NEST);
 
     /* two rats into the same cell: one goes, the other is told why */
     arena_load(&a, &small, 1);
@@ -199,7 +199,7 @@ static void test_rules(void)
     memset(in, 0, sizeof in);
     in[0].kind = ACT_DROP; in[0].dir = DIR_WEST;
     arena_resolve(&a, in, &log);
-    CHECK(a.stored == 3 && a.units[0].cargo == 0 && has_event(&log, EV_DELIVERED, 1));
+    CHECK(a.colony[SIDE_COLONY].stored == 3 && a.units[0].cargo == 0 && has_event(&log, EV_DELIVERED, 1));
 
     /* bites land together: two units that bite each other both lose health */
     arena_load(&a, &small, 1);
@@ -473,14 +473,14 @@ static void test_determinism(void)
     uint32_t h1 = play(arena_starter_bot, ARENA_DEFAULT_SEED, 200, &a1);
     uint32_t h2 = play(arena_starter_bot, ARENA_DEFAULT_SEED, 200, &a2);
     CHECK(h1 == h2 && arena_hash(&a1) == arena_hash(&a2));
-    CHECK(a1.stored == 0 && a1.outcome == OUTCOME_LOST_TIME);
+    CHECK(a1.colony[SIDE_COLONY].stored == 0 && a1.outcome == OUTCOME_LOST_TIME);
 
     char *fixed = replace_once(arena_starter_bot, "    // 1. Migalhas do lado? Pegue.\n", return_home);
     CHECK(fixed != NULL);
     uint32_t s1 = play(fixed, ARENA_DEFAULT_SEED, 200, &a1);
     uint32_t s2 = play(fixed, ARENA_DEFAULT_SEED, 200, &a2);
     CHECK(s1 == s2);
-    CHECK(a1.stored >= 9 && a1.stored < a1.goal && a1.outcome == OUTCOME_LOST_TIME);
+    CHECK(a1.colony[SIDE_COLONY].stored >= 9 && a1.colony[SIDE_COLONY].stored < a1.goal && a1.outcome == OUTCOME_LOST_TIME);
 
     char *renamed = replace_once(fixed, "int step_toward(int tx, int ty) {", "int straight(int tx, int ty) {");
     char *smart = renamed != NULL ? replace_once(renamed, "void on_turn_started(void) {", detour) : NULL;
@@ -488,7 +488,7 @@ static void test_determinism(void)
     if (smart != NULL) {
         play(smart, ARENA_DEFAULT_SEED, 200, &a1);
         CHECK(a1.outcome == OUTCOME_WON);
-        printf("  arena: starter 0, TODO done %d, detour wins on turn %d\n", a2.stored, a1.turn);
+        printf("  arena: starter 0, TODO done %d, detour wins on turn %d\n", a2.colony[SIDE_COLONY].stored, a1.turn);
     }
     free(smart);
     free(renamed);

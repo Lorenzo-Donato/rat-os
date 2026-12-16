@@ -3,6 +3,7 @@
 #include "app/keys.h"
 #include "arena/fields.h"
 #include "arena/scenarios.h"
+#include "core/battles.h"
 #include "core/i18n.h"
 #include "core/progress.h"
 #include "core/trail.h"
@@ -10,6 +11,7 @@
 #include "scenes/arena/diag.h"
 #include "scenes/arena/docs.h"
 #include "scenes/arena/ops.h"
+#include "scenes/arena/setup.h"
 #include "scenes/arena/ui.h"
 #include "scenes/game.h"
 #include "scenes/scenes.h"
@@ -42,6 +44,7 @@ static bool visited;
 static int open_ws;
 static char asked_file[WT_PATH_BYTES]; /* to open on arrival */
 static double since_save;
+static bool ask_setup; /* the battle's panel, on arrival */
 
 /* --- scene ------------------------------------------------------------------ */
 
@@ -54,13 +57,13 @@ static void first_visit(App *app)
         visited = true;
     }
     session_build(&session);
-    session_restart(&session, ARENA_DEFAULT_SEED);
+    session_restart(&session, session_battle(&session) ? session.battle.seed : ARENA_DEFAULT_SEED);
     if (session.project->from_backup) {
         session_say(&session, "%s", tr(S_AR_RECOVERED));
     } else if (session.project->lost) {
         session_say(&session, "%s", tr(S_AR_LOST));
     } else {
-        session_say(&session, "%s", tr(S_AR_R07_INTRO));
+        session_say(&session, "%s", session_battle(&session) ? session.status : tr(S_AR_R07_INTRO));
     }
     for (; app->start.arena_turns > 0; app->start.arena_turns--) {
         session_play_turn(&session, app);
@@ -74,6 +77,11 @@ void arena_enter(App *app)
         tabs_reload(&session.tabs, &session.project->wt); /* the shell may have changed files */
     } else {
         first_visit(app);
+    }
+    if (ask_setup) {
+        ask_setup = false;
+        open_ws = WS_OPS;
+        setup_open(&session);
     }
     if (asked_file[0] != 0) {
         open_ws = WS_CODE;
@@ -102,7 +110,10 @@ void arena_reset(void)
 static bool may_leave_field(App *app, int field)
 {
     static int insisted = -1;
-    if (!ready || session_save(&session, true) || insisted == field) {
+    /* from outside, the tabs are already in the project, and the terminal
+     * may have changed it since: writing them again would undo that */
+    bool tabs_rule = app->scene == SCENE_ARENA || session.unsaved;
+    if (!ready || (tabs_rule ? session_save(&session, true) : project_save(session.project)) || insisted == field) {
         insisted = -1;
         return true;
     }
@@ -126,6 +137,17 @@ void arena_open_field(App *app, int field)
         first_visit(app); /* already here */
     } else {
         app->next_scene = SCENE_ARENA;
+    }
+}
+
+void arena_open_battle(App *app)
+{
+    arena_open_field(app, field_battle());
+    if (session.field == field_battle() && ready) {
+        open_ws = WS_OPS;
+        setup_open(&session);
+    } else {
+        ask_setup = app->next_scene == SCENE_ARENA && progress()->field == field_battle();
     }
 }
 
@@ -162,6 +184,11 @@ static void next_stage(App *app)
 {
     if (tour_holds(app)) {
         session_say(&session, "%s", tr(S_TU_HOLDS));
+        return;
+    }
+    if (session_battle(&session)) {
+        setup_open(&session);
+        open_ws = WS_OPS;
         return;
     }
     int next = trail_of(STAGE_FIELD, session.field) + 1;
@@ -203,6 +230,9 @@ void arena_update(App *app, double dt)
             code_show_board();
             return;
         }
+        if (open_ws == WS_OPS && ops_escape(&session)) {
+            return;
+        }
         app->next_scene = SCENE_DESK;
         return;
     }
@@ -222,7 +252,7 @@ void arena_update(App *app, double dt)
 static StrId help_line(void)
 {
     switch (open_ws) {
-    case WS_OPS: return session.by_hand ? S_AR_HELP_HAND : S_AR_HELP_OPS;
+    case WS_OPS: return ops_help(&session);
     case WS_CODE: return code_help(&session);
     case WS_DIAG: return S_AR_HELP_DIAG;
     default: return S_AR_HELP_DOCS;

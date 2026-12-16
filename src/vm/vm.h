@@ -10,17 +10,23 @@
  * memory outside the VM's own fixed arrays. Every error is reported as
  * "arquivo:linha:coluna: erro: mensagem", like gcc.
  *
- * Subset (v2): functions returning int, int * or void with up to
- * VM_MAX_PARAMS parameters, prototypes and recursion; int variables,
- * arrays (int v[4], int v[] = {1, 2}) and pointers (int *, int **,
- * void * from malloc); the operators + - * / % == != < > <= >= && || !
- * ?: unary -, & * [] sizeof and casts between pointers; = += -= *= /=
- * %= ++ -- as statements or values; if/else, while, do, for, break, continue,
- * return; malloc, calloc, free; puts with a literal and printf with %d,
- * %p and %%.
+ * Subset (v3): functions with up to VM_MAX_PARAMS parameters, prototypes
+ * and recursion; int, char, struct, enum and typedef; up to two '*';
+ * arrays of one or two dimensions with {...} or "text" initializers;
+ * variables inside functions, static and global ones (extern too); all of
+ * C's operators but the comma and &&= friends; if/else, switch, while,
+ * do, for, break, continue, return; malloc, calloc, free; printf with %d,
+ * %c, %s, %x, %p, %% and a width; puts, putchar and the functions of
+ * lib.h (strlen, strcmp...). #include of project files, #define of a
+ * name, #ifdef, #ifndef, #undef and #pragma once.
  *
- * Memory is explicit: int and pointers take 4 bytes, the stack starts
- * at VM_STACK_BASE and the heap at VM_HEAP_BASE. Every variable, array
+ * Left out, with a message that says so: float, unsigned and other sizes
+ * of int, unions, goto, macros with parameters, pointers to functions,
+ * and structs passed or returned by value.
+ *
+ * Memory is explicit: int and pointers take 4 bytes and char takes 1;
+ * the stack starts at VM_STACK_BASE, globals at VM_GLOBAL_BASE, the heap
+ * at VM_HEAP_BASE and quoted texts, read-only, at VM_TEXT_BASE. Every variable, array
  * and heap block is an object with known bounds, so a bad access stops
  * the program at the line that made it and says what it hit.
  *
@@ -29,27 +35,38 @@
  * header, or by its definition) before a call in that file. Then the
  * "linker" joins the units: a call to a function defined nowhere, or
  * two definitions of the same name, is an error, as with ld.
- * '#include "x.h"' pastes a header from the project; every other line
- * starting with '#' is skipped, so #include <stdio.h> and include guards
- * are accepted.
+ * '#include "x.h"' pastes a header from the project; <stdio.h> and
+ * friends are accepted and skipped, for the RatVM already knows them.
+ *
+ * Every vm_call starts over: globals go back to their initial values.
  *
  * A host (the Arena, for instance) can add functions and named
  * constants that the program calls like any other function. The host
  * decides what they do; the program never sees the host's memory. */
 
 #define VM_MAX_VARS 64       /* variables of one function */
-#define VM_MAX_NODES 2048
+#define VM_MAX_NODES 4096
+#define VM_MAX_STRUCTS 24
+#define VM_MAX_FIELDS 16
+#define VM_MAX_GLOBALS 64
+#define VM_MAX_TEXTS 128
+#define VM_TEXT_BYTES 8192
+#define VM_MAX_NAMES 128     /* enum constants of one file; typedefs and macros, half */
 #define VM_MAX_FUNCS 48
 #define VM_MAX_PARAMS 6
 #define VM_MAX_FILES 32
 #define VM_CALL_DEPTH 48
 #define VM_STACK_SLOTS 4096  /* 4-byte cells of the stack */
-#define VM_FRAME_CELLS 600   /* cells of one function's variables */
-#define VM_MAX_ARRAY 256     /* elements of one array */
+#define VM_FRAME_CELLS 1100  /* cells of one function's variables */
+#define VM_MAX_ARRAY 1024    /* elements of one array */
+#define VM_GLOBAL_CELLS 2048
 #define VM_HEAP_CELLS 4096
 #define VM_HEAP_BLOCKS 256   /* malloc calls the heap remembers */
 #define VM_STACK_BASE 0x1000
+#define VM_GLOBAL_BASE 0x6000
 #define VM_HEAP_BASE 0x8000
+#define VM_TEXT_BASE 0x10000
+#define VM_TEXT_CELLS 2304   /* the texts, and an empty cell after each */
 #define VM_INCLUDE_DEPTH 8
 #define VM_OUTPUT_BYTES 4096
 #define VM_STEP_LIMIT 100000
@@ -68,7 +85,9 @@
 typedef struct {
     char name[VM_LABEL_BYTES]; /* cut if longer; heap blocks have none */
     int32_t addr;
-    int16_t cells;             /* its size */
+    int16_t cells;             /* how many values it holds */
+    uint8_t unit;              /* bytes of each: 4, or 1 for char */
+    bool record;               /* a struct, shown as 4-byte pieces */
     int16_t first, shown;      /* its values in VmSnapshot.cells */
     bool heap;
     bool freed;
@@ -109,6 +128,7 @@ typedef enum {
     FAULT_UNWRITTEN,     /* read a cell never given a value */
     FAULT_WILD,          /* an address that is nothing */
     FAULT_LEAK,          /* ended with blocks still allocated */
+    FAULT_READ_ONLY,     /* wrote on a quoted text */
     FAULT_COUNT
 } VmFault;
 
@@ -192,6 +212,18 @@ void vm_facts(int file, VmFacts *out);
 /* True if the compiled program defines the function. */
 bool vm_has_function(int program, const char *name);
 
+/* The functions a program defines, by index. False past the last. */
+typedef struct {
+    char name[VM_NAME_BYTES];
+    char file[VM_FILE_BYTES];
+    int file_index;       /* as in the coverage */
+    int line;
+    bool is_static;       /* vm_call cannot reach it */
+    int params;
+    bool returns;         /* a value */
+} VmFunction;
+bool vm_function_at(int program, int index, VmFunction *out);
+
 /* Runs one function of a compiled program from a fresh stack. Stops
  * with an error after step_limit steps (0 means VM_STEP_LIMIT). */
 void vm_call(int program, const char *name, const int32_t *args, int argc, int step_limit, VmResult *out);
@@ -202,6 +234,7 @@ void vm_call(int program, const char *name, const int32_t *args, int argc, int s
 #define VM_COVER_LINES 512
 typedef struct {
     uint8_t ran[VM_COVER_FILES][VM_COVER_LINES / 8];
+    uint16_t steps[VM_COVER_FILES][VM_COVER_LINES]; /* taken on the line */
     uint16_t turns[VM_COVER_FILES][VM_COVER_LINES]; /* of the loop that starts on the line */
 } VmCoverage;
 
@@ -219,8 +252,10 @@ _Noreturn
 #endif
 void vm_host_fail(const char *fmt, ...);
 
-/* The source line of the host call running now, or 0 outside one. */
+/* Where the host call running now is in the source: its line, or 0
+ * outside one, and its file, counted as the coverage does, or -1. */
 int vm_host_line(void);
+int vm_host_file(void);
 
 /* The memory at that moment, for a host function that wants to show why
  * the program called it. */
