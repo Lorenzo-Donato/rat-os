@@ -153,6 +153,12 @@ static void test_tidy_comments(void)
     CHECK(buffer_undo(&b) && b.count == 5);
     set("int distancia_ate_o_ninho = 1000; // ainda nao sabemos", 0, 0);
     CHECK(buffer_format(&b) && text_is("// ainda nao sabemos\nint distancia_ate_o_ninho = 1000;"));
+
+    /* a switch, and braces inside characters */
+    buffer_set_text(&b, "switch (n) {\ncase 1:\nif (c == '{') {\nn++;\n}\nbreak;\ndefault:\nn--;\n}\nn = 2;");
+    CHECK(buffer_format(&b));
+    CHECK(text_is("switch (n) {\n    case 1:\n        if (c == '{') {\n            n++;\n        }\n        break;\n    default:\n        n--;\n}\nn = 2;"));
+    CHECK(!buffer_format(&b));
     /* code around a block, a glued line and commented code stay safe */
     static const char *const same[] = {
         "a(); /* um\n  dois */\nb();", "/* um\n  dois */ b();", "/* fim \\ */\nb();", "//\n//     x = 1;",

@@ -140,12 +140,12 @@ static const DocPage pages[] = {
       "\n"
       "O F3 mostra os passos de cada rato. Percorrer o mapa inteiro com dois for a cada turno custa caro; lembrar um alvo com remember custa quase nada. Código mais barato é um rato que pensa mais rápido, e a fase de otimização vai cobrar isso.\n"
       "\n"
-      "Outros limites: 48 chamadas aninhadas, 64 variáveis por função, 32 arquivos por build, 16 KiB por arquivo.",
+      "Outros limites: 48 chamadas aninhadas, 64 variáveis por função, 8 KiB de variáveis globais (que recomeçam a cada turno), 32 arquivos por build, 16 KiB por arquivo.",
       "Each rat has 6000 RatVM steps per turn, counting events and on_turn_started. Going over stops that rat's program, for that turn only.\n"
       "\n"
       "F3 shows each rat's steps. Scanning the whole map with two for loops every turn is expensive; remembering a target with remember costs almost nothing. Cheaper code is a rat that thinks faster, and the optimisation trials will ask for it.\n"
       "\n"
-      "Other limits: 48 nested calls, 64 variables per function, 32 files per build, 16 KiB per file."}},
+      "Other limits: 48 nested calls, 64 variables per function, 8 KiB of globals (which start over every turn), 32 files per build, 16 KiB per file."}},
     {{"Quando o caminho reto falha", "When the straight path fails"},
      {"O exemplo anda primeiro no eixo x, depois no y. Com uma parede no meio, ele para, volta, para de novo. O problema tem várias saídas, e nenhuma é a única certa:\n"
       "\n"

@@ -14,6 +14,8 @@ static const struct {
     {"printf", "printf(\"$\\n\");"},
     {"main", "int main(void) {\n    $\n    return 0;\n}"},
     {"include", "#include <$>"},
+    {"switch", "switch ($) {\n    case 0:\n        break;\n    default:\n        break;\n}"},
+    {"struct", "struct $ {\n    int x;\n};"},
 };
 
 static bool ident_char(char c)

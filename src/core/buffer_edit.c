@@ -76,6 +76,8 @@ bool buffer_type(Buffer *buf, uint32_t cp)
     return buffer_insert_codepoint(buf, cp);
 }
 
+static bool is_case(const char *line);
+
 bool buffer_newline(Buffer *buf)
 {
     TextPos from;
@@ -84,8 +86,8 @@ bool buffer_newline(Buffer *buf)
     const char *line = buffer_line(buf, from.row);
     int indent = indent_of(line) < from.col ? indent_of(line) : from.col;
     uint32_t previous = from.col > 0 ? buffer_char(buf, (TextPos){from.row, from.col - 1}) : 0;
-    bool opens = previous == '{';
-    bool split = opens && buffer_char(buf, to) == '}';
+    bool opens = previous == '{' || (previous == ':' && is_case(line));
+    bool split = previous == '{' && buffer_char(buf, to) == '}';
     char text[BUFFER_LINE_BYTES * 2 + 8];
     int inner = indent + (opens ? BUFFER_INDENT : 0);
     if (split) { /* {|} becomes a block with an empty line inside */
@@ -459,11 +461,36 @@ static void tidy_code(Tidy *t, int indent, const char *line, const unsigned char
     tidy_line(t, indent, text);
 }
 
+enum { MOST_LEVELS = 64 };
+
+static bool starts_with_word(const char *line, const char *word)
+{
+    const char *p = line + indent_of(line);
+    size_t n = strlen(word);
+    return strncmp(p, word, n) == 0 && strchr(" (:{", p[n]) != NULL;
+}
+
+static bool is_case(const char *line)
+{
+    return starts_with_word(line, "case") || starts_with_word(line, "default");
+}
+
+/* Inside a switch, what follows a case goes one step further in. */
+static int switch_steps(const bool *in_switch, int level, const char *line)
+{
+    int steps = 0;
+    for (int i = 1; i <= level && i < MOST_LEVELS; i++) {
+        steps += in_switch[i];
+    }
+    return steps - (level > 0 && level < MOST_LEVELS && in_switch[level] && is_case(line));
+}
+
 bool buffer_format(Buffer *buf)
 {
     static char before[WORK_BYTES];
     Tidy t = {.cursor_row = buf->row};
     int depth = 0;
+    bool in_switch[MOST_LEVELS] = {false};
     bool comment = false;
     bool rewrite = false; /* the comment this line belongs to */
     work[0] = 0;
@@ -477,7 +504,11 @@ bool buffer_format(Buffer *buf)
         bool closes_first;
         count_braces(line, kinds, &opens, &closes_first);
         int level = depth - (closes_first && kinds[indent_of(line)] == HL_TEXT ? 1 : 0);
+        level += switch_steps(in_switch, level, line);
         depth = depth + opens < 0 ? 0 : depth + opens;
+        if (opens > 0 && depth < MOST_LEVELS) {
+            in_switch[depth] = starts_with_word(line, "switch");
+        }
         int indent = (level < 0 ? 0 : level) * BUFFER_INDENT;
         t.cursor_now = r == t.cursor_row ? t.rows : t.cursor_now;
         if (rewrite) {
