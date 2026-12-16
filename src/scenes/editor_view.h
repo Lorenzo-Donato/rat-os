@@ -5,25 +5,42 @@
 
 #include "app/app.h"
 #include "core/buffer.h"
+#include "core/complete.h"
 
 /* The code editor that RatStudio and the Arena's Worktree share: a
- * buffer, its scroll position, keyboard editing and a drawing with line
- * numbers and C highlighting. Page keys are left to the scene. */
+ * buffer, its scroll position, the keyboard, the autocomplete list and a
+ * drawing with line numbers and C highlighting. Page keys, Ctrl+S and
+ * the like are left to the scene. */
+
+#define EDITOR_GUTTER 5
 
 typedef struct {
     Buffer buf;
     int top;    /* first visible line */
     int left;   /* first visible column */
     int mark;   /* line (from 1) marked as running, 0 for none */
+    int error;  /* line (from 1) with an error, 0 for none */
+    const KnownWord *words;  /* the game's names: highlighted and suggested */
+    int word_count;
+    Suggestions suggestions;
+    bool suggesting;         /* the list is open */
+    int chosen;
+    bool browsed;            /* the player moved in the list, so Enter accepts */
     bool ready;
 } EditorView;
 
-bool editor_view_init(EditorView *ev);
+bool editor_view_init(EditorView *ev, const KnownWord *words, int word_count);
 void editor_view_free(EditorView *ev);
 
-/* Typing, Enter, Tab, Backspace, Delete, arrows, Home, End and Ctrl+Z.
- * Returns true if the text changed. */
-bool editor_view_input(EditorView *ev, App *app);
+/* What a frame of input did; 0 if nothing changed. */
+enum { EDIT_CHANGED = 1, EDIT_COMPLETED = 2, EDIT_MOVED_LINE = 4 };
+
+/* All the editing keys; the manual (core/handbook.c) lists them. */
+int editor_view_input(EditorView *ev, App *app);
+
+/* ESC belongs to the suggestion list while it is open: closes it and
+ * returns true. Ask before using ESC for anything else. */
+bool editor_view_escape(EditorView *ev);
 
 /* Moves the cursor a page up (dir < 0) or down. */
 void editor_view_page(EditorView *ev, int rows, int dir);
@@ -32,11 +49,7 @@ void editor_view_page(EditorView *ev, int rows, int dir);
 void editor_view_follow(EditorView *ev, int rows, int cols);
 
 /* Draws the text inside the box (x, y, w, h), border included, with the
- * title on the border. Highlights C keywords, comments, strings,
- * numbers and the names in extra_words (may be NULL). */
-void editor_view_draw(const EditorView *ev, Grid *g, int x, int y, int w, int h, const char *title,
-                      bool focused, const char *const *extra_words, int extra_count);
-
-#define EDITOR_GUTTER 5
+ * title on the border. */
+void editor_view_draw(const EditorView *ev, Grid *g, int x, int y, int w, int h, const char *title, bool focused);
 
 #endif

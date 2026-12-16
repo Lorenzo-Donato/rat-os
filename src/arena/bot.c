@@ -248,10 +248,44 @@ static const VmConst consts[] = {
 #define API_COUNT ((int)(sizeof api / sizeof api[0]))
 #define CONST_COUNT ((int)(sizeof consts / sizeof consts[0]))
 
-int bot_api_count(void) { return API_COUNT; }
-const char *bot_api_name(int i) { return i >= 0 && i < API_COUNT ? api[i].name : ""; }
-int bot_const_count(void) { return CONST_COUNT; }
-const char *bot_const_name(int i) { return i >= 0 && i < CONST_COUNT ? consts[i].name : ""; }
+
+const KnownWord *bot_words(int *count)
+{
+    static const KnownWord words[] = {
+        {"my_id", "my_id()"}, {"my_x", "my_x()"}, {"my_y", "my_y()"}, {"my_hp", "my_hp()"},
+        {"my_cargo", "my_cargo()"}, {"cargo_max", "cargo_max()"}, {"turn", "turn()"},
+        {"map_width", "map_width()"}, {"map_height", "map_height()"}, {"nest_x", "nest_x()"},
+        {"nest_y", "nest_y()"}, {"stored", "stored()"}, {"goal", "goal()"}, {"look", "look(x, y)"},
+        {"crumbs", "crumbs(x, y)"}, {"unit_at", "unit_at(x, y)"}, {"move", "move(dir)"},
+        {"gather", "gather(dir)"}, {"drop", "drop(dir)"}, {"attack", "attack(dir)"}, {"recall", "recall(i)"},
+        {"remember", "remember(i, value)"}, {"NORTH", NULL}, {"EAST", NULL}, {"SOUTH", NULL}, {"WEST", NULL},
+        {"UNKNOWN", NULL}, {"FLOOR", NULL}, {"WALL", NULL}, {"CRUMBS", NULL}, {"NEST", NULL},
+        {"NOBODY", NULL}, {"ALLY", NULL}, {"ENEMY", NULL}, {"MEMORY_SLOTS", NULL},
+        {"on_enemy_detected", NULL}, {"on_resource_depleted", NULL}, {"on_unit_damaged", NULL},
+        {"on_route_blocked", NULL}, {"on_inventory_full", NULL}, {"on_turn_started", NULL}, {"on_turn_ended", NULL},
+    };
+    *count = (int)(sizeof words / sizeof words[0]);
+    return words;
+}
+
+/* True if the list above names everything the game offers, in order. */
+bool bot_words_complete(void)
+{
+    int count;
+    const KnownWord *w = bot_words(&count);
+    if (count != API_COUNT + CONST_COUNT + CB_COUNT) {
+        return false;
+    }
+    for (int i = 0; i < count; i++) {
+        const char *name = i < API_COUNT               ? api[i].name
+                         : i < API_COUNT + CONST_COUNT ? consts[i - API_COUNT].name
+                                                       : bot_callback_name((Callback)(i - API_COUNT - CONST_COUNT));
+        if (strcmp(w[i].name, name) != 0) {
+            return false;
+        }
+    }
+    return true;
+}
 
 /* The host lives as long as the program: ctx points to the rat being run. */
 static BotCtx current;

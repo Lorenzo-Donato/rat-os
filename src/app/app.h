@@ -4,6 +4,7 @@
 #include <stdbool.h>
 
 #include "core/prefs.h"
+#include "core/tutorial.h"
 #include "fx/beep.h"
 #include "term/grid.h"
 
@@ -15,6 +16,7 @@
 
 typedef enum {
     SCENE_BOOT,
+    SCENE_TITLE,
     SCENE_DESK,
     SCENE_STUDIO,
     SCENE_ARENA,
@@ -24,6 +26,8 @@ typedef enum {
 typedef struct {
     int frames;              /* stop after this many frames (0 = run until closed) */
     const char *screenshot;  /* save the last frame to this PNG */
+    const char *script;      /* plays the game from this file (app/script.h) */
+    const char *data;        /* keep preferences and saves in this folder */
     const char *dump_grid;   /* write the last frame's cells here; the window stays hidden */
     SceneId scene;           /* the first one */
     double boot_time;        /* start the boot sequence at this many seconds */
@@ -31,6 +35,8 @@ typedef struct {
     int arena_workspace;     /* 0-3: the Arena opens on F1..F4 */
     int arena_turns;         /* turns the Arena plays when it opens */
     const char *mission;     /* RatStudio opens this mission, or NULL */
+    int tutorial;            /* start the tutorial at this step; -1 does not */
+    const char *title_view;  /* the title opens on "new", "load" or "options" */
     int studio_view;         /* 0 mission, 1 memory, 2 campaign */
     int studio_step;         /* run the mission and show this step; -1 does not run */
 } StartOptions;
@@ -43,6 +49,7 @@ typedef struct {
     SceneId scene;
     SceneId next_scene;  /* set by a scene to request a switch */
     bool quit;
+    Tutorial tutorial;   /* of the open save */
     StartOptions start;
 } App;
 

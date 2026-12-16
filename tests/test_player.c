@@ -1,0 +1,234 @@
+#include "test.h"
+
+#include <stdlib.h>
+#include <string.h>
+
+#include "arena/bot.h"
+#include "core/files.h"
+#include "core/handbook.h"
+#include "core/mission.h"
+#include "core/saves.h"
+#include "core/tutorial.h"
+#include "term/font.h"
+#include "term/grid.h"
+#include "term/utf8.h"
+
+/* What surrounds the missions: saves, the tutorial and the handbook. */
+
+static const char *const dir = "ratos_test_saves";
+
+static bool drawable(const char *s)
+{
+    uint32_t cp;
+    for (size_t used; (used = utf8_decode(s, &cp)) > 0; s += used) {
+        if (cp != '\n' && !font_has_glyph(cp)) {
+            fprintf(stderr, "  U+%04X is not in the font\n", (unsigned)cp);
+            return false;
+        }
+    }
+    return true;
+}
+
+static void write_in(const char *name, const char *text)
+{
+    char path[200];
+    snprintf(path, sizeof path, "%s/%s", dir, name);
+    CHECK(file_write(path, text));
+}
+
+static void test_saves(void)
+{
+    char path[700];
+    char text[200];
+    CHECK(file_make_dir(dir));
+    CHECK(saves_init(dir, "Antigo"));
+    for (int i = 0; i < SAVE_SLOTS; i++) {
+        saves_delete(i); /* left by a run that was interrupted */
+    }
+    CHECK(saves_enabled() && saves_latest() == -1 && saves_free_slot() == 0);
+    CHECK(!save_file_path("x", path, sizeof path)); /* none is open */
+    CHECK(!saves_open(0, 1) && !saves_create(SAVE_SLOTS, "x", 1));
+
+    /* two games do not mix */
+    CHECK(saves_create(0, "Ana = 1", 100) && saves_current() == 0);
+    CHECK(save_file_path("missao1.c", path, sizeof path) && file_write(path, "int a;"));
+    saves_info()->tutorial = 4;
+    saves_info()->seconds = 125.7;
+    CHECK(saves_write(200));
+    CHECK(saves_create(1, "Bia", 300));
+    CHECK(save_file_path("missao1.c", path, sizeof path) && !file_exists(path));
+    CHECK(!saves_create(0, "Outra", 400)); /* never over a used slot */
+    CHECK(saves_write(200) && saves_latest() == 1); /* a tie, or a clock set back */
+    CHECK(saves_write(300));
+
+    /* everything comes back from the disk */
+    CHECK(saves_init(dir, "Antigo"));
+    const SaveInfo *a = saves_slot(0);
+    CHECK(a->used && strcmp(a->name, "Ana = 1") == 0 && a->created == 100 && a->played_at == 200);
+    CHECK(a->tutorial == 4 && (int)a->seconds == 125);
+    CHECK(saves_latest() == 1 && saves_free_slot() == 2 && saves_current() == -1);
+    CHECK(saves_open(0, 500) && saves_latest() == 0);
+    CHECK(save_file_path("missao1.c", path, sizeof path) && file_read(path, text, sizeof text));
+    CHECK(strcmp(text, "int a;") == 0);
+
+    /* a damaged or missing save.ini does not free the slot */
+    CHECK(saves_slot_path(0, "save.ini", path, sizeof path) && remove(path) == 0);
+    CHECK(saves_init(dir, "Antigo") && saves_slot(0)->used && strcmp(saves_slot(0)->name, "Save 1") == 0);
+    write_in("saves/1/save.ini", "name\nseconds=-5\ntutorial=99999999999\n=\nlixo");
+    CHECK(saves_init(dir, "Antigo") && saves_slot(0)->used);
+    CHECK(saves_slot(0)->seconds >= 0 && saves_slot(0)->tutorial <= 1000);
+
+    /* files from before the saves become one, and only once */
+    write_in("missao1.c", "int antigo;");
+    write_in("fazenda.dat", "units=5\n");
+    CHECK(saves_init(dir, "Antigo"));
+    CHECK(strcmp(saves_slot(2)->name, "Antigo") == 0 && saves_slot(2)->tutorial >= tutorial_count());
+    CHECK(saves_slot_path(2, "missao1.c", path, sizeof path) && file_read(path, text, sizeof text));
+    CHECK(strcmp(text, "int antigo;") == 0);
+    CHECK(saves_init(dir, "Antigo") && !saves_slot(3)->used);
+
+    /* deleting clears the slot and closes the game if it was open */
+    CHECK(saves_open(2, 600) && saves_delete(2) && saves_current() == -1 && !saves_slot(2)->used);
+    CHECK(!file_exists(path));
+    CHECK(saves_delete(0) && saves_delete(1));
+
+    /* without a folder the game goes on in memory */
+    CHECK(!saves_init(NULL, "x") && !saves_enabled() && !saves_create(0, "x", 1) && !saves_write(1));
+    saves_info()->tutorial = 3;
+    CHECK(saves_info()->tutorial == 3);
+}
+
+static bool speech_fits(Grid *g, const char *text, int cols, int rows)
+{
+    int used = grid_print_wrapped(g, 0, 0, cols, 40, text, style_of(PAL_SIGNAL, PAL_BG, ATTR_NONE));
+    if (used > rows || !drawable(text)) {
+        fprintf(stderr, "  %d rows of %d: %s\n", used, rows, text);
+        return false;
+    }
+    return true;
+}
+
+static void test_tutorial(void)
+{
+    Grid g;
+    CHECK(grid_init(&g, 100, 40));
+    Tutorial t = {0, false};
+    while (tutorial_step(&t) != NULL) {
+        const TutorialStep *s = tutorial_step(&t);
+        /* a step that may happen anywhere must fit the smallest box */
+        TutorialBox b = tutorial_box(s->place == AT_ANY ? AT_STUDIO : s->place);
+        for (int lang = 0; lang < LANG_COUNT; lang++) {
+            CHECK(speech_fits(&g, s->text[lang], b.w - 11, b.h - 3));
+            CHECK(speech_fits(&g, s->ask[lang], b.w - 13, 1));
+            if (s->oops != TE_NEVER) {
+                CHECK(speech_fits(&g, s->oops_text[lang], b.w - 11, b.h - 3));
+            }
+        }
+        int step = t.step;
+        CHECK(!tutorial_event(&t, TE_NEVER) || t.step == step);
+        if (s->oops != TE_NEVER) {
+            CHECK(tutorial_event(&t, s->oops) && t.oops && t.step == step);
+            CHECK(!tutorial_event(&t, s->oops)); /* said once */
+        }
+        CHECK(tutorial_event(&t, s->done) && t.step == step + 1 && !t.oops);
+    }
+    CHECK(t.step == tutorial_count());
+    CHECK(!tutorial_event(&t, TE_CONTINUE) && !tutorial_waits(&t));
+    Tutorial damaged = {-7, false};
+    CHECK(tutorial_step(&damaged) == NULL);
+    grid_free(&g);
+}
+
+/* --- handbook ------------------------------------------------------------------- */
+
+static int32_t no_input(void *ctx, const int32_t *args, int argc)
+{
+    (void)ctx;
+    (void)args;
+    (void)argc;
+    return -1;
+}
+
+/* The indented lines of a page, as a program. */
+static bool code_compiles(const char *body)
+{
+    static char code[8192];
+    static VmResult result;
+    static const VmHostFunc funcs[] = {{"ler", 0, false, no_input}};
+    static const VmHost host = {funcs, 1, NULL, 0, NULL};
+    bool whole = strstr(body, "int main(void)") != NULL;
+    size_t n = (size_t)snprintf(code, sizeof code, "%s", whole ? "" : "#include <stdio.h>\n#include <stdlib.h>\nint main(void) {\n");
+    while (*body != 0) {
+        size_t len = strcspn(body, "\n");
+        if (strncmp(body, "  ", 2) == 0) {
+            n += (size_t)snprintf(code + n, sizeof code - n, "%.*s\n", (int)len, body);
+        }
+        body += len + (body[len] == '\n');
+    }
+    snprintf(code + n, sizeof code - n, "%s", whole ? "" : "return 0;\n}\n");
+    VmFile file = {"pagina.c", code};
+    if (vm_compile(&file, 1, &host, &result) == 0) {
+        char line[VM_MSG_BYTES + 96];
+        vm_format_diag(&result.diag, "", line, sizeof line);
+        fprintf(stderr, "  %s\n", line);
+        return false;
+    }
+    return true;
+}
+
+static bool code_lines_fit(const char *body)
+{
+    for (; *body != 0; body += strcspn(body, "\n"), body += *body == '\n') {
+        char line[512];
+        snprintf(line, sizeof line, "%.*s", (int)strcspn(body, "\n"), body);
+        if (strncmp(line, "  ", 2) == 0 && utf8_length(line) > 62) {
+            fprintf(stderr, "  too wide: %s\n", line);
+            return false;
+        }
+    }
+    return true;
+}
+
+static void test_handbook(void)
+{
+    int found[64];
+    CHECK(handbook_count() <= 32);
+    for (int i = 0; i < handbook_count(); i++) {
+        const HandbookPage *p = handbook_page(i);
+        CHECK(handbook_index(p->id) == i);
+        for (int lang = 0; lang < LANG_COUNT; lang++) {
+            CHECK(drawable(p->title[lang]) && drawable(p->body[lang]) && code_lines_fit(p->body[lang]));
+            CHECK(utf8_length(p->title[lang]) <= 30);
+            if (p->code && !code_compiles(p->body[lang])) {
+                fprintf(stderr, "  handbook page %s, language %d\n", p->id, lang);
+                CHECK(false);
+            }
+        }
+    }
+    CHECK(handbook_find("", LANG_PT, found) == handbook_count());
+    CHECK(handbook_find("FUNCOES", LANG_PT, found) > 0 && found[0] == handbook_index("funcoes"));
+    CHECK(handbook_find("malloc", LANG_EN, found) > 0 && found[0] == handbook_index("heap"));
+    CHECK(handbook_find("xyzzy", LANG_PT, found) == 0);
+}
+
+static void test_key_names(void)
+{
+    char out[200];
+    i18n_key_names("F5 roda", out, sizeof out);
+    CHECK(strcmp(out, "F5 roda") == 0);
+    i18n_show_ctrl_keys(true);
+    i18n_key_names("F5 roda (F6), F11 e Ctrl+F1..F4, 0xF5 e F7/F8", out, sizeof out);
+    CHECK(strcmp(out, "^5 roda (^6), F11 e Ctrl+F1..F4, 0xF5 e ^7/^8") == 0);
+    CHECK(strncmp(tr(S_STUDIO_HELP), "^5", 2) == 0);
+    i18n_show_ctrl_keys(false);
+    CHECK(strncmp(tr(S_STUDIO_HELP), "F5", 2) == 0);
+}
+
+void test_player(void)
+{
+    test_saves();
+    test_tutorial();
+    test_handbook();
+    test_key_names();
+    CHECK(bot_words_complete());
+}

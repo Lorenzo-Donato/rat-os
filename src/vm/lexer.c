@@ -216,7 +216,7 @@ static void lex_string(void)
             case '\\': c = '\\'; break;
             case '"': c = '"'; break;
             default:
-                vm_fail_at(lex_line, lex_col - 1, "sequência de vm_src.escape desconhecida: \\%c", e ? e : '?');
+                vm_fail_at(lex_line, lex_col - 1, "sequência de escape desconhecida: \\%c", e ? e : '?');
             }
         }
         if (n + 1 >= sizeof vm_tok.str) {

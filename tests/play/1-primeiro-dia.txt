@@ -1,0 +1,102 @@
+# From the boot to the end of the tutorial, doing what R-07 asks, with
+# the keys a laptop without free F keys would use here and there.
+key Space
+wait 5
+expect ▄▄▄▄▄▄
+key Space
+wait 5
+expect Novo jogo
+absent Continuar
+key Enter
+expect Nome:
+type João
+expect João
+key Enter
+wait 60
+expect R-07 · 1/21
+expect operador: João
+key Enter
+expect Digite ajuda
+type ajuda
+key Enter
+expect manual   o Manual
+expect Digite cd arena
+type cd arena
+key Enter
+type ls
+key Enter
+expect Digite estudio
+type estudio
+key Enter
+wait 5
+expect RATSTUDIO
+expect Aperte F5
+key Ctrl+5
+wait 5
+expect esperava "Terminal restaurado: 4
+expect Vá com as setas
+# an error first: R-07 reacts, the line is marked
+key Down
+key Down
+key Down
+key Down
+key End
+key Backspace
+key Backspace
+type 2 * 2
+key F5
+wait 60
+expect Quase!
+expect ✗
+type ;
+key Ctrl+Enter
+wait 5
+expect Passou em 1 caso
+expect F8 abre a próxima missão
+key F7
+expect VISÃO DE MEMÓRIA
+key Alt+Right
+expect Passo 2/
+expect Aperte F8
+key F8
+expect missao-racao.c
+key F7
+key Down
+key Down
+key Down
+key End
+key Enter
+type int b = le
+expect ler()
+key Tab
+expect int b = ler()
+type ;
+key Alt+Up
+wait 5
+expect Aperte F6
+key Ctrl+Z
+key F6
+expect CAMPANHA
+expect RATBRAIN
+key Esc
+key Esc
+wait 5
+expect digite arena
+type arena
+key Enter
+wait 5
+expect RATS: ARENA
+expect Aperte Espaço
+key Space
+key F2
+key Ctrl+5
+key F3
+key Ctrl+4
+expect Aperte F9
+key F9
+expect MANUAL DO OPERADOR
+key Esc
+expect ENTER termina
+key Enter
+wait 5
+absent R-07 · 21

@@ -28,6 +28,7 @@ TabOpen tabs_open(TabSet *t, const Worktree *wt, const char *path);
 void tabs_close_current(TabSet *t);           /* sync first */
 void tabs_next(TabSet *t);
 bool tabs_dirty(const TabSet *t);
+void tabs_free(TabSet *t);
 
 /* Writes every open tab into the worktree. On failure returns the error
  * and, in failed, the tab that did not fit. */

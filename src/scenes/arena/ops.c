@@ -29,7 +29,7 @@ static void restart_match(ArenaSession *s, uint32_t seed)
 
 static void turn_keys(ArenaSession *s, App *app)
 {
-    if (IsKeyPressed(KEY_SPACE) || IsKeyPressed(KEY_ENTER)) {
+    if (IsKeyPressed(KEY_SPACE) || key_enter()) {
         if (s->play.mode == MODE_MANUAL) {
             session_play_turn(s, app);
         } else {
@@ -51,7 +51,7 @@ static void turn_keys(ArenaSession *s, App *app)
         restart_match(s, s->match.seed + 1);
     }
     int ch;
-    while ((ch = GetCharPressed()) != 0) {
+    while ((ch = key_char()) != 0) {
         if (ch == '+' || ch == '=') {
             playback_faster(&s->play);
         } else if (ch == '-') {
@@ -62,6 +62,7 @@ static void turn_keys(ArenaSession *s, App *app)
 
 static void cursor_keys(const Arena *a)
 {
+    if (key_alt()) return; /* page keys */
     if (key_hit(KEY_LEFT) && ops.cur_x > 0) ops.cur_x--;
     if (key_hit(KEY_RIGHT) && ops.cur_x < a->w - 1) ops.cur_x++;
     if (key_hit(KEY_UP) && ops.cur_y > 0) ops.cur_y--;
@@ -70,11 +71,12 @@ static void cursor_keys(const Arena *a)
 
 static void log_keys(int shown)
 {
-    if (key_hit(KEY_PAGE_UP)) {
+    int page = key_page();
+    if (page < 0) {
         int oldest = shown > 0 ? shown - 1 : 0;
         ops.log_scroll = ops.log_scroll + 8 < shown ? ops.log_scroll + 8 : oldest;
     }
-    if (key_hit(KEY_PAGE_DOWN)) {
+    if (page > 0) {
         ops.log_scroll = ops.log_scroll > 8 ? ops.log_scroll - 8 : 0;
     }
 }

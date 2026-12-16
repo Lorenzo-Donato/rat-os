@@ -125,6 +125,17 @@ static int compile(const Mission *m, const char *source, const VmHost *host, VmR
     return program;
 }
 
+bool mission_compiles(const Mission *m, const char *source, VmDiag *diag)
+{
+    static VmResult result; /* large */
+    static const VmHost host = {host_funcs, 1, NULL, 0, NULL};
+    if (compile(m, source, &host, &result) != 0) {
+        return true;
+    }
+    *diag = result.diag;
+    return strcmp(diag->file, "missao.c") != 0;
+}
+
 /* Rules about how the code is written. Returns false if one is broken. */
 static bool check_source(const Mission *m, const char *source, MissionReport *rep)
 {

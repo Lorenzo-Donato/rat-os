@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "app/keys.h"
 #include "core/i18n.h"
 #include "scenes/scenes.h"
 #include "term/utf8.h"
@@ -40,7 +41,7 @@ enum {
     T_LOGO,
     T_TAGLINE_END,
     T_SUBTAGLINE,
-    T_PROMPT,
+    T_TITLE,
     T_COUNT
 };
 
@@ -53,7 +54,7 @@ static const double timeline[T_COUNT] = {
     [T_LOGO] = 6.2,
     [T_TAGLINE_END] = 7.8,
     [T_SUBTAGLINE] = 8.2,
-    [T_PROMPT] = 8.8,
+    [T_TITLE] = 10.0,
 };
 
 #define MEMORY_KB 640
@@ -83,7 +84,7 @@ static bool any_key_pressed(void)
             any = true;
         }
     }
-    while (GetCharPressed() != 0) {
+    while (key_char() != 0) {
         any = true;
     }
     return any;
@@ -92,15 +93,14 @@ static bool any_key_pressed(void)
 void boot_update(App *app, double dt)
 {
     double before = clock_s;
-    bool enter = IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER);
-
-    if (clock_s >= timeline[T_PROMPT] && enter) {
-        app->next_scene = SCENE_DESK;
+    bool logo = clock_s >= timeline[T_LOGO];
+    bool key = any_key_pressed();
+    if (clock_s >= timeline[T_TITLE] || (logo && key)) {
+        app->next_scene = SCENE_TITLE;
         return;
     }
-    if (any_key_pressed() || enter) {
-        /* first press jumps to the logo, a second one to the prompt */
-        clock_s = clock_s < timeline[T_LOGO] ? timeline[T_LOGO] : timeline[T_PROMPT];
+    if (key) {
+        clock_s = timeline[T_LOGO];
         return;
     }
 
@@ -215,7 +215,6 @@ static void draw_logo(App *app)
     Style logo = style_of(PAL_SIGNAL, PAL_BG, ATTR_NONE);
     Style text = style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE);
     Style dim = style_of(PAL_DIM, PAL_BG, ATTR_NONE);
-    Style amber = style_of(PAL_AMBER, PAL_BG, ATTR_NONE);
 
     int logo_x = (SCREEN_COLS - art_logo_width()) / 2;
     art_logo(g, logo_x, 6, logo);
@@ -228,13 +227,6 @@ static void draw_logo(App *app)
     if (clock_s >= timeline[T_SUBTAGLINE]) {
         const char *sub = tr(S_SUBTAGLINE);
         grid_print(g, (SCREEN_COLS - (int)utf8_length(sub)) / 2, 16, sub, dim);
-    }
-    if (clock_s >= timeline[T_PROMPT]) {
-        const char *prompt = tr(S_PRESS_ENTER);
-        int len = (int)utf8_length(prompt);
-        Style blink = style_of(PAL_AMBER, PAL_BG, ATTR_BLINK);
-        grid_print(g, (SCREEN_COLS - len) / 2, 21, prompt, blink);
-        grid_print(g, (SCREEN_COLS - len) / 2 - 2, 21, ">", amber);
     }
 }
 

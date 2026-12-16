@@ -1,0 +1,257 @@
+#include "core/saves.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "core/files.h"
+#include "core/mission.h"
+
+#define ROOT_BYTES 512
+
+static char root[ROOT_BYTES];        /* empty while saving is off */
+static SaveInfo slots[SAVE_SLOTS];
+static SaveInfo scratch;             /* stands for the save when none is open */
+static int current = -1;
+
+/* --- paths ---------------------------------------------------------------------- */
+
+bool saves_slot_path(int slot, const char *name, char *buf, size_t size)
+{
+    return root[0] != 0 && slot >= 0 && slot < SAVE_SLOTS &&
+           snprintf(buf, size, "%s/saves/%d/%s", root, slot + 1, name) < (int)size;
+}
+
+bool save_file_path(const char *name, char *buf, size_t size)
+{
+    return saves_slot_path(current, name, buf, size);
+}
+
+/* Every file a save may hold, by index. False past the last. */
+static bool known_file(int i, char *out, size_t size)
+{
+    static const char *const fixed[] = {"save.ini", "campanha.dat", "fazenda.dat", "arena.wt", "arena.wt.bak"};
+    const int count = (int)(sizeof fixed / sizeof fixed[0]);
+    if (i < count) {
+        snprintf(out, size, "%s", fixed[i]);
+        return true;
+    }
+    if (i - count < mission_count()) {
+        mission_file_name(i - count, out, size);
+        return true;
+    }
+    return false;
+}
+
+/* --- save.ini ------------------------------------------------------------------- */
+
+static void set_name(SaveInfo *info, const char *name)
+{
+    snprintf(info->name, sizeof info->name, "%s", name);
+    info->name[strcspn(info->name, "\r\n")] = 0;
+}
+
+static void read_entry(SaveInfo *info, const char *key, const char *value)
+{
+    long long number = strtoll(value, NULL, 10);
+    number = number < 0 ? 0 : number;
+    if (strcmp(key, "name") == 0) {
+        set_name(info, value);
+    } else if (strcmp(key, "created") == 0) {
+        info->created = number;
+    } else if (strcmp(key, "played_at") == 0) {
+        info->played_at = number;
+    } else if (strcmp(key, "seconds") == 0) {
+        info->seconds = (double)number;
+    } else if (strcmp(key, "tutorial") == 0) {
+        info->tutorial = (int)(number < 1000 ? number : 1000);
+    }
+}
+
+static bool write_info(int slot)
+{
+    const SaveInfo *s = &slots[slot];
+    char path[ROOT_BYTES + 64];
+    char text[512];
+    snprintf(text, sizeof text, "# RatOS save\nname=%s\ncreated=%lld\nplayed_at=%lld\nseconds=%lld\ntutorial=%d\n",
+             s->name, s->created, s->played_at, (long long)s->seconds, s->tutorial);
+    return saves_slot_path(slot, "save.ini", path, sizeof path) && file_write(path, text);
+}
+
+/* A slot is used if any of its files is there, so a lost save.ini never
+ * makes the game write over somebody's progress. */
+static void read_slot(int slot)
+{
+    char name[64];
+    char path[ROOT_BYTES + 128];
+    SaveInfo *info = &slots[slot];
+    memset(info, 0, sizeof *info);
+    for (int i = 0; !info->used && known_file(i, name, sizeof name); i++) {
+        info->used = saves_slot_path(slot, name, path, sizeof path) && file_exists(path);
+    }
+    char text[1024];
+    if (!info->used) {
+        return;
+    }
+    snprintf(info->name, sizeof info->name, "Save %d", slot + 1);
+    if (!saves_slot_path(slot, "save.ini", path, sizeof path) || !file_read(path, text, sizeof text)) {
+        return;
+    }
+    for (char *line = strtok(text, "\r\n"); line != NULL; line = strtok(NULL, "\r\n")) {
+        char *eq = strchr(line, '=');
+        if (eq != NULL && line[0] != '#') {
+            *eq = 0;
+            read_entry(info, line, eq + 1);
+        }
+    }
+}
+
+/* --- slots ---------------------------------------------------------------------- */
+
+static bool make_slot_dir(int slot)
+{
+    char path[ROOT_BYTES + 32];
+    snprintf(path, sizeof path, "%s/saves/%d", root, slot + 1);
+    return file_make_dir(path);
+}
+
+/* Before there were saves, the files lived directly in the folder. */
+static void adopt_legacy(const char *name)
+{
+    char file[64];
+    char from[ROOT_BYTES + 128];
+    char to[ROOT_BYTES + 128];
+    int slot = saves_free_slot();
+    bool moved = false;
+    for (int i = 0; slot >= 0 && known_file(i, file, sizeof file); i++) {
+        snprintf(from, sizeof from, "%s/%s", root, file);
+        if (file_exists(from) && make_slot_dir(slot) && saves_slot_path(slot, file, to, sizeof to)) {
+            moved = rename(from, to) == 0 || moved;
+        }
+    }
+    if (moved) {
+        read_slot(slot);
+        set_name(&slots[slot], name);
+        slots[slot].tutorial = 1000; /* whoever has files already played */
+        write_info(slot);
+    }
+}
+
+bool saves_init(const char *dir, const char *legacy_name)
+{
+    char path[ROOT_BYTES + 16];
+    current = -1;
+    memset(slots, 0, sizeof slots);
+    memset(&scratch, 0, sizeof scratch);
+    root[0] = 0;
+    if (dir == NULL || strlen(dir) >= sizeof root) {
+        return false;
+    }
+    snprintf(path, sizeof path, "%s/saves", dir);
+    if (!file_make_dir(path)) {
+        return false;
+    }
+    snprintf(root, sizeof root, "%s", dir);
+    for (int i = 0; i < SAVE_SLOTS; i++) {
+        read_slot(i);
+    }
+    adopt_legacy(legacy_name);
+    return true;
+}
+
+bool saves_enabled(void)
+{
+    return root[0] != 0;
+}
+
+const SaveInfo *saves_slot(int slot)
+{
+    return &slots[slot];
+}
+
+int saves_latest(void)
+{
+    if (current >= 0) {
+        return current; /* whatever the clock says */
+    }
+    int latest = -1;
+    for (int i = 0; i < SAVE_SLOTS; i++) {
+        if (slots[i].used && (latest < 0 || slots[i].played_at > slots[latest].played_at)) {
+            latest = i;
+        }
+    }
+    return latest;
+}
+
+int saves_free_slot(void)
+{
+    for (int i = 0; i < SAVE_SLOTS; i++) {
+        if (!slots[i].used) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+int saves_current(void)
+{
+    return current;
+}
+
+bool saves_create(int slot, const char *name, long long now)
+{
+    if (root[0] == 0 || slot < 0 || slot >= SAVE_SLOTS || slots[slot].used || !make_slot_dir(slot)) {
+        return false;
+    }
+    SaveInfo fresh = {.used = true, .created = now, .played_at = now};
+    slots[slot] = fresh;
+    set_name(&slots[slot], name);
+    if (!write_info(slot)) {
+        slots[slot].used = false;
+        return false;
+    }
+    current = slot;
+    return true;
+}
+
+bool saves_open(int slot, long long now)
+{
+    if (root[0] == 0 || slot < 0 || slot >= SAVE_SLOTS || !slots[slot].used) {
+        return false;
+    }
+    current = slot;
+    return saves_write(now);
+}
+
+bool saves_delete(int slot)
+{
+    char name[64];
+    char path[ROOT_BYTES + 128];
+    if (root[0] == 0 || slot < 0 || slot >= SAVE_SLOTS) {
+        return false;
+    }
+    for (int i = 0; known_file(i, name, sizeof name); i++) {
+        if (saves_slot_path(slot, name, path, sizeof path)) {
+            remove(path);
+        }
+    }
+    read_slot(slot);
+    if (current == slot) {
+        current = -1;
+    }
+    return !slots[slot].used;
+}
+
+SaveInfo *saves_info(void)
+{
+    return current >= 0 ? &slots[current] : &scratch;
+}
+
+bool saves_write(long long now)
+{
+    if (current < 0) {
+        return false;
+    }
+    slots[current].played_at = now;
+    return write_info(current);
+}

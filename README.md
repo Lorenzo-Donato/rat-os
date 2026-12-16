@@ -7,10 +7,21 @@ RatOS é um jogo educacional de programação em C ambientado dentro de um siste
 *Uma máquina obsoleta. Um sistema impossível. Uma colônia de ratos mantendo tudo vivo.*
 
 ![Boot do RatOS](docs/img/bios.jpg)
-![Logo](docs/img/logo.jpg)
+![Tela inicial](docs/img/title.jpg)
+![R-07 ensinando na RatStudio](docs/img/tutorial.jpg)
 ![Terminal, memória do setor 7 e o corredor de dados](docs/img/desk.jpg)
 
 ## Estado atual: campanha dos Atos 1 a 6 (fases F2 a F4)
+
+### Começar a jogar
+
+O boot termina na tela inicial: **Continuar**, **Novo jogo**, **Carregar jogo**, **Manual do Operador**, **Configurações** e **Sair**.
+
+- **Saves:** seis espaços, cada um com nome, missões, fazenda e tempo de jogo. O jogo salva sozinho; código da missão, campanha, fazenda, projeto da Arena e ponto do tutorial ficam juntos no save. O progresso de versões antigas vira um save na primeira vez que o jogo abre.
+- **Tutorial:** num jogo novo, R-07 guia da primeira linha de código até a Arena, e cada passo espera você fazer de verdade. `Ctrl+Q` pula; o comando `tutorial` recomeça.
+- **Manual (F9):** abre por cima de qualquer tela, com busca: teclas, C em exemplos curtos, o que cada erro quer dizer e o que fazer quando travar.
+
+### RatStudio
 
 Na mesa, digite `estudio`. São 15 missões, de variáveis até `malloc` e `free`. O código roda em várias entradas: qualquer solução correta passa, e uma errada recebe a primeira entrada em que falha. O que falta em cada fase está no [roadmap](docs/ROADMAP.md).
 
@@ -19,7 +30,30 @@ Na mesa, digite `estudio`. São 15 missões, de variáveis até `malloc` e `free
 | F5 | roda a missão |
 | F6 | lista de missões e o RatBrain, que sugere o próximo passo |
 | F7 | visão de memória: pilha, heap e para onde cada ponteiro aponta |
+| F8 | próxima missão |
 | PgUp / PgDn | anda passo a passo na execução |
+| Ctrl+R | volta ao código inicial (Ctrl+Z desfaz) |
+
+### Teclas em qualquer teclado
+
+Em muitos notebooks, F1 a F12 mudam brilho e volume. Por isso todo atalho tem um par: **Ctrl+1 a Ctrl+9 valem por F1 a F9**, **Ctrl+Enter** roda, **Alt+← e Alt+→** valem por PgUp e PgDn e **Alt+Enter** é tela cheia. Em Configurações, "Teclas mostradas" troca os textos do jogo de `F5` para `^5` (Ctrl+5).
+
+### O editor (RatStudio e Arena)
+
+| Tecla | Ação |
+| --- | --- |
+| Tab | aceita a sugestão, ou indenta; Shift+Tab desindenta |
+| Ctrl+Espaço | abre as sugestões |
+| Alt+↑ / Alt+↓ | move a linha ou a seleção |
+| Ctrl+D | duplica a linha |
+| Ctrl+Shift+K | apaga a linha |
+| Ctrl+K | comenta ou descomenta |
+| Shift+setas, Ctrl+A | seleciona |
+| Ctrl+C / X / V | copia, recorta, cola |
+| Ctrl+Z / Ctrl+Y | desfaz, refaz |
+| Ctrl+← / Ctrl+→ | anda por palavras |
+
+Parênteses, chaves e aspas fecham sozinhos, e um erro de compilação aparece marcado na linha logo depois que você para de digitar.
 
 ### Base
 
@@ -28,7 +62,7 @@ Na mesa, digite `estudio`. São 15 missões, de variáveis até `malloc` e `free
 - Tudo é uma grade lógica de **100 × 30 células** de 8 × 16 pixels (800 × 480), desenhada com uma fonte bitmap embutida (Terminus, OFL 1.1). Sem arquivos de textura.
 - Paleta oficial em índices, com variante de alto contraste.
 - Efeito CRT opcional como pós-processamento: persistência do fósforo, brilho, scanlines, curvatura, vinheta e um leve tremor. Desligado, a tela mostra exatamente a mesma informação.
-- Sequência de boot animada (BIOS, teste de memória, dispositivos, setor 7 falhando, logo) e uma primeira "mesa": shell provisório, memória do setor 7 se desfazendo e R-07 andando pelo corredor.
+- Sequência de boot animada (BIOS, teste de memória, dispositivos, setor 7 falhando, logo) e uma primeira "mesa": terminal, memória do setor 7 se desfazendo e R-07 andando pelo corredor.
 - Sons sintetizados na hora (bipes, cliques de tecla, alarme), sem arquivos de áudio.
 - Português e inglês desde o primeiro texto.
 
@@ -71,22 +105,30 @@ Testes unitários (não abrem janela): `ctest --test-dir build` (no Windows, acr
 | F4 | alto contraste |
 | Ctrl+F1..F4 | o mesmo, em qualquer tela (na Arena, F1..F4 trocam o espaço de trabalho) |
 | F11 | tela cheia |
-| ESC | sair |
+| F9 | Manual do Operador |
+| ESC | volta uma tela; na mesa, vai para a tela inicial (o jogo só fecha em "Sair") |
 
-No terminal: `ajuda`, `limpar`, `idioma`, `crt`, `boot`, `sobre`, `estudio`, `arena`, `sair` (ou os equivalentes em inglês), e, sobre o projeto da Arena em `~/arena`: `ls`, `cd`, `pwd`, `tree`, `cat`, `mkdir`, `touch`, `rm [-r]`, `mv`, `build`.
+No terminal: `ajuda`, `limpar`, `idioma`, `crt`, `boot`, `sobre`, `estudio`, `arena`, `manual`, `tutorial`, `menu`, `sair` (ou os equivalentes em inglês), e, sobre o projeto da Arena em `~/arena`: `ls`, `cd`, `pwd`, `tree`, `cat`, `mkdir`, `touch`, `rm [-r]`, `mv`, `build`.
 
 ## Opções de linha de comando
 
-`--lang en`, `--no-crt`, `--reduce-motion`, `--high-contrast`, `--no-audio`, `--no-save`, `--scene boot|desk|studio|arena`.
-Para testes automáticos e capturas: `--frames N --screenshot arquivo.png` roda N quadros com relógio fixo de 60 fps e salva o último; `--boot-time S` começa o boot em S segundos; `--workspace ops|code|diag|docs` e `--turns N` abrem a Arena num espaço de trabalho depois de N turnos; `--mission ID`, `--view mission|memory|campaign` e `--step N` abrem a RatStudio numa missão, numa visão e num passo da execução; `--dump-grid arquivo.txt` grava a tela como texto, sem mostrar a janela.
+`--lang en`, `--no-crt`, `--reduce-motion`, `--high-contrast`, `--no-audio`, `--no-save`, `--scene boot|title|desk|studio|arena`, `--data PASTA` (preferências e saves em outra pasta).
+Para testes automáticos e capturas: `--frames N --screenshot arquivo.png` roda N quadros com relógio fixo de 60 fps e salva o último; `--boot-time S` começa o boot em S segundos; `--workspace ops|code|diag|docs` e `--turns N` abrem a Arena num espaço de trabalho depois de N turnos; `--mission ID`, `--view mission|memory|campaign` e `--step N` abrem a RatStudio numa missão, numa visão e num passo da execução; `--dump-grid arquivo.txt` grava a tela como texto, sem mostrar a janela; `--title new|load|options` e `--tutorial N` abrem nessas telas.
+
+`--script arquivo.txt` joga sozinho: aperta teclas de verdade (`key Ctrl+S`, `type texto`, `wait quadros`) e confere a tela (`expect texto`, `absent texto`). Os roteiros em `tests/play` vão do boot ao fim do tutorial, e `tests/play.sh build/ratos` roda todos.
 
 ## Organização
 
 ```text
 src/
 ├── main.c              pipeline: cena → grade → textura → CRT → janela
-├── app/                configurações e argumentos
+├── app/                configurações, argumentos, teclas e roteiros de teste
 ├── core/i18n.*         todas as strings, PT e EN lado a lado
+├── core/saves.*        os seis saves e a adoção do progresso antigo
+├── core/tutorial.*     os passos do tutorial, como dados
+├── core/handbook.*     as páginas do manual e a busca
+├── core/buffer*.c      texto do editor: seleção, desfazer, operações de linha
+├── core/complete.*     sugestões do editor
 ├── core/worktree.*     arquivos de projeto virtuais, caminhos seguros, salvamento atômico
 ├── core/campaign.c     as missões: textos, entradas e respostas de referência
 ├── core/mission.*      confere o código do jogador e monta o contraexemplo
@@ -97,8 +139,8 @@ src/
 ├── arena/              Rats: Arena: regras determinísticas, API das tropas, setores
 ├── term/               grade de caracteres, UTF-8, paleta, fonte e renderizador
 ├── fx/                 efeito CRT (shaders) e sons sintetizados
-└── scenes/             boot, mesa, RatStudio, Arena, editor compartilhado
-tests/                  testes unitários sem janela
+└── scenes/             boot, tela inicial, mesa, RatStudio, Arena; editor, manual e tutorial compartilhados
+tests/                  testes unitários sem janela; tests/play, roteiros com teclas reais
 tools/ratvm.c           RatVM na linha de comando (testes diferenciais)
 tools/psf2c.py          converte fontes de console PSF em C
 assets/fonts/OFL.txt    licença da fonte Terminus

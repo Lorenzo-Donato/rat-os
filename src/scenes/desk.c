@@ -6,14 +6,15 @@
 #include "app/keys.h"
 #include "core/i18n.h"
 #include "core/project.h"
+#include "core/saves.h"
+#include "scenes/handbook_view.h"
 #include "scenes/scenes.h"
 #include "shell/shell.h"
 #include "term/utf8.h"
 
 /* The first "desktop" of the machine: a provisional shell, a memory
  * sector that is coming apart, and a corridor where a rat walks by.
- * It exists to prove the grid, the input and the living-machine feel;
- * the real shell and editor arrive in phase F1. */
+ * Everywhere else in the game starts here, by typing its name. */
 
 /* --- layout ---------------------------------------------------------------- */
 enum {
@@ -104,6 +105,8 @@ static bool is_cmd(const char *cmd, const char *pt, const char *en)
 
 static void term_run(App *app, const char *line)
 {
+    static const StrId help[] = {S_HELP_1, S_HELP_7, S_HELP_8, S_HELP_9,  S_HELP_10, S_HELP_6,
+                                 S_HELP_2, S_HELP_3, S_HELP_4, S_HELP_5, S_HELP_11};
     char echo[TERM_LINE_BYTES * 2];
     snprintf(echo, sizeof echo, "%s%s", prompt(), line);
     term_add(echo, PAL_PHOSPHOR);
@@ -119,18 +122,19 @@ static void term_run(App *app, const char *line)
     if (len == 0) {
         return;
     }
-    if (shell_run(&shell, project_arena(!app->start.no_save), cmd)) {
+    if (shell_run(&shell, project_arena(), cmd)) {
+        if (shell.in_arena && strncmp(cmd, "cd", 2) == 0) {
+            tutorial_event(&app->tutorial, TE_CMD_CD);
+        } else if (strncmp(cmd, "ls", 2) == 0) {
+            tutorial_event(&app->tutorial, TE_CMD_LS);
+        }
         return;
     }
     if (is_cmd(cmd, "ajuda", "help")) {
-        term_add(tr(S_HELP_1), PAL_PHOSPHOR);
-        term_add(tr(S_HELP_2), PAL_PHOSPHOR);
-        term_add(tr(S_HELP_3), PAL_PHOSPHOR);
-        term_add(tr(S_HELP_4), PAL_PHOSPHOR);
-        term_add(tr(S_HELP_5), PAL_PHOSPHOR);
-        term_add(tr(S_HELP_6), PAL_PHOSPHOR);
-        term_add(tr(S_HELP_7), PAL_PHOSPHOR);
-        term_add(tr(S_HELP_8), PAL_PHOSPHOR);
+        for (size_t i = 0; i < sizeof help / sizeof help[0]; i++) {
+            term_add(tr(help[i]), PAL_PHOSPHOR);
+        }
+        tutorial_event(&app->tutorial, TE_CMD_HELP);
     } else if (is_cmd(cmd, "limpar", "clear")) {
         term.count = 0;
     } else if (is_cmd(cmd, "idioma", "lang")) {
@@ -147,6 +151,12 @@ static void term_run(App *app, const char *line)
         app->next_scene = SCENE_STUDIO;
     } else if (strcmp(cmd, "arena") == 0) {
         app->next_scene = SCENE_ARENA;
+    } else if (is_cmd(cmd, "manual", "handbook")) {
+        handbook_open("terminal", NULL);
+    } else if (strcmp(cmd, "tutorial") == 0) {
+        app->tutorial = (Tutorial){0, false};
+    } else if (strcmp(cmd, "menu") == 0) {
+        app->next_scene = SCENE_TITLE;
     } else if (is_cmd(cmd, "sobre", "about")) {
         term_add(tr(S_TERM_ABOUT), PAL_PHOSPHOR);
     } else {
@@ -173,7 +183,7 @@ static void term_update(App *app, double dt)
 {
     term.since_enter += dt;
     int ch;
-    while ((ch = GetCharPressed()) != 0) {
+    while ((ch = key_char()) != 0) {
         if (ch < 32 || utf8_length(term.input) >= INPUT_MAX_CODEPOINTS) {
             continue;
         }
@@ -188,7 +198,7 @@ static void term_update(App *app, double dt)
     if (key_hit(KEY_BACKSPACE)) {
         input_pop();
     }
-    if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER)) {
+    if (key_enter()) {
         char line[TERM_LINE_BYTES];
         copy_text(line, sizeof line, term.input);
         term.input[0] = 0;
@@ -352,9 +362,12 @@ static void bars_draw(App *app)
     Style bar_dim = style_of(PAL_PHOSPHOR, PAL_CIRCUIT, ATTR_NONE);
     grid_hline(g, 0, 0, SCREEN_COLS, ' ', bar);
 
+    char operator_name[SAVE_NAME_BYTES + 16];
+    const char *name = saves_info()->name;
+    snprintf(operator_name, sizeof operator_name, tr(S_STATUS_OPERATOR), name[0] != 0 ? name : tr(S_NEW_DEFAULT));
     char buf[160];
     snprintf(buf, sizeof buf, " RatOS %s \xe2\x94\x82 %s \xe2\x94\x82 MEM 640K \xe2\x94\x82 CRT %s \xe2\x94\x82 %s",
-             RATOS_VERSION, tr(S_STATUS_OPERATOR), app->settings.crt ? "ON" : "OFF",
+             RATOS_VERSION, operator_name, app->settings.crt ? "ON" : "OFF",
              i18n_lang_code(i18n_lang()));
     grid_print(g, 0, 0, buf, bar);
 
@@ -367,6 +380,12 @@ static void bars_draw(App *app)
 
     grid_hline(g, 0, SCREEN_ROWS - 1, SCREEN_COLS, ' ', bar_dim);
     grid_print(g, 1, SCREEN_ROWS - 1, tr(S_HELPBAR), bar_dim);
+}
+
+void desk_reset(void)
+{
+    shell.in_arena = false;
+    shell.cwd[0] = 0;
 }
 
 /* --- scene ---------------------------------------------------------------- */
@@ -382,6 +401,10 @@ void desk_enter(App *app)
 void desk_update(App *app, double dt)
 {
     desk_clock += dt;
+    if (IsKeyPressed(KEY_ESCAPE)) {
+        app->next_scene = SCENE_TITLE;
+        return;
+    }
     term_update(app, dt);
 }
 

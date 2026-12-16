@@ -2,6 +2,7 @@
 #define RATOS_BOT_H
 
 #include "arena/arena.h"
+#include "core/highlight.h"
 #include "core/worktree.h"
 #include "vm/vm.h"
 
@@ -83,11 +84,10 @@ void bot_report_errors(const Arena *a, const BotReport reports[ARENA_MAX_UNITS],
  * turn's events on entry (for the callbacks) and this turn's on return. */
 void bot_play_turn(BotProgram *p, Arena *a, ArenaLog *log, BotReport reports[ARENA_MAX_UNITS]);
 
-/* The API, for the documentation and the editor's highlighting. */
-int bot_api_count(void);
-const char *bot_api_name(int i);
-int bot_const_count(void);
-const char *bot_const_name(int i);
+/* The names the editor highlights and suggests: the API, with how each
+ * function is called, the constants and the callbacks. */
+const KnownWord *bot_words(int *count);
+bool bot_words_complete(void);  /* for the tests */
 const char *bot_callback_name(Callback cb);
 
 #endif

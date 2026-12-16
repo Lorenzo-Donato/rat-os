@@ -16,16 +16,16 @@
 
 typedef struct {
     StrId name;
-    int key;
+    TutorialEvent event;
     void (*input)(ArenaSession *s, App *app);
     void (*draw)(ArenaSession *s, Grid *g);
 } Workspace;
 
 static const Workspace workspaces[] = {
-    {S_AR_WS_OPS, KEY_F1, ops_input, ops_draw},
-    {S_AR_WS_CODE, KEY_F2, code_input, code_draw},
-    {S_AR_WS_DIAG, KEY_F3, diag_input, diag_draw},
-    {S_AR_WS_DOCS, KEY_F4, docs_input, docs_draw},
+    {S_AR_WS_OPS, TE_NEVER, ops_input, ops_draw},
+    {S_AR_WS_CODE, TE_WS_CODE, code_input, code_draw},
+    {S_AR_WS_DIAG, TE_WS_DIAG, diag_input, diag_draw},
+    {S_AR_WS_DOCS, TE_WS_DOCS, docs_input, docs_draw},
 };
 enum { WS_OPS, WS_CODE, WS_DIAG, WS_DOCS, WS_COUNT };
 
@@ -38,7 +38,7 @@ static double since_save;
 
 static void first_visit(App *app)
 {
-    session_init(&session, !app->start.no_save);
+    session_init(&session);
     code_open(&session, "bot.c");
     open_ws = app->start.arena_workspace;
     session_build(&session);
@@ -58,6 +58,14 @@ void arena_enter(App *app)
     }
 }
 
+void arena_reset(void)
+{
+    if (ready) {
+        session_free(&session);
+        ready = false;
+    }
+}
+
 void arena_leave(App *app)
 {
     (void)app;
@@ -70,12 +78,14 @@ void arena_leave(App *app)
 
 static void shared_keys(App *app)
 {
-    for (int i = 0; i < WS_COUNT && !key_ctrl(); i++) {
-        if (IsKeyPressed(workspaces[i].key)) {
+    for (int i = 0; i < WS_COUNT; i++) {
+        if (key_f(i + 1)) {
             open_ws = i;
+            tutorial_event(&app->tutorial, workspaces[i].event);
         }
     }
-    if (IsKeyPressed(KEY_F5)) {
+    if (key_run()) {
+        tutorial_event(&app->tutorial, TE_BUILD);
         beeper_play(&app->beeper, session_build(&session) ? BEEP_TICK : BEEP_FAULT);
     }
 }
@@ -98,6 +108,9 @@ void arena_update(App *app, double dt)
         return;
     }
     if (IsKeyPressed(KEY_ESCAPE)) {
+        if (open_ws == WS_CODE && code_escape(&session)) {
+            return;
+        }
         app->next_scene = SCENE_DESK;
         return;
     }
@@ -131,6 +144,7 @@ static void draw_bars(Grid *g)
         grid_print(g, x, 0, " ", tab);
         x += 2;
     }
+    grid_print(g, SCREEN_COLS - 11, 0, tr(S_KEY_HANDBOOK), st[ST_BAR_DIM]);
     grid_print_n(g, 1, SCREEN_ROWS - 2, session.status, SCREEN_COLS - 2, st[ST_WARM]);
     grid_hline(g, 0, SCREEN_ROWS - 1, SCREEN_COLS, ' ', st[ST_BAR_DIM]);
     grid_print_n(g, 1, SCREEN_ROWS - 1, tr(help_line()), SCREEN_COLS - 2, st[ST_BAR_DIM]);
@@ -140,6 +154,7 @@ void arena_draw(App *app)
 {
     Grid *g = &app->grid;
     grid_clear(g, arena_styles()[ST_FRAME]);
+    session.bottom = tutorial_floor(&app->tutorial, AT_ARENA, SCREEN_ROWS - 2);
     workspaces[open_ws].draw(&session, g);
     draw_bars(g);
     code_prompt_draw(&session, g);

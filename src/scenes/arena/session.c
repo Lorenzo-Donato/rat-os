@@ -13,14 +13,20 @@
 static const int speeds[] = {1, 2, 4, 8, 20};
 #define SPEED_COUNT ((int)(sizeof speeds / sizeof speeds[0]))
 
-void session_init(ArenaSession *s, bool persist)
+void session_init(ArenaSession *s)
 {
     memset(s, 0, sizeof *s);
     bot_init(&s->bot);
-    s->project = project_arena(persist);
+    s->project = project_arena();
     s->play.speed = 1;
     s->play.mode = MODE_MANUAL;
     session_restart(s, ARENA_DEFAULT_SEED);
+}
+
+void session_free(ArenaSession *s)
+{
+    tabs_free(&s->tabs);
+    bot_free(&s->bot);
 }
 
 void session_say(ArenaSession *s, const char *fmt, ...)
@@ -119,6 +125,7 @@ void session_play_turn(ArenaSession *s, App *app)
         return;
     }
     unsigned t = match_play_turn(&s->match, &s->bot);
+    tutorial_event(&app->tutorial, TE_TURN);
     if (a->outcome != OUTCOME_RUNNING) {
         bool won = a->outcome == OUTCOME_WON;
         s->play.running = false;

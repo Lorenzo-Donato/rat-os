@@ -190,7 +190,7 @@ static void delete_selected(ArenaSession *s)
 /* Any key answers; only yes deletes. */
 static void confirm_delete_input(ArenaSession *s)
 {
-    int ch = GetCharPressed();
+    int ch = key_char();
     if (ch == 0) {
         return;
     }
@@ -211,7 +211,7 @@ void code_prompt_input(ArenaSession *s)
         return;
     }
     int ch;
-    while ((ch = GetCharPressed()) != 0) {
+    while ((ch = key_char()) != 0) {
         size_t len = strlen(prompt.text);
         if (ch >= 32 && ch < 127 && len + 1 < sizeof prompt.text) {
             prompt.text[len] = (char)ch;
@@ -222,7 +222,7 @@ void code_prompt_input(ArenaSession *s)
     if (key_hit(KEY_BACKSPACE) && len > 0) {
         prompt.text[len - 1] = 0;
     }
-    if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER)) {
+    if (key_enter()) {
         prompt_finish(s);
     }
 }
@@ -282,12 +282,11 @@ static void editor_input(ArenaSession *s, App *app)
         return;
     }
     EditorView *ed = &tabs_current(&s->tabs)->ed;
-    int rows = SCREEN_ROWS - 2 - BUILD_H - 1;
-    if (key_hit(KEY_PAGE_UP)) {
-        editor_view_page(ed, rows, -1);
-    }
-    if (key_hit(KEY_PAGE_DOWN)) {
-        editor_view_page(ed, rows, 1);
+    int rows = s->bottom - BUILD_H - 4;
+    int page = key_page();
+    if (page != 0) {
+        editor_view_page(ed, rows, page);
+        return;
     }
     editor_view_input(ed, app);
 }
@@ -296,7 +295,7 @@ void code_input(ArenaSession *s, App *app)
 {
     if (key_ctrl() && IsKeyPressed(KEY_T)) {
         code.tree_focus = !in_tree(s) || tabs_current(&s->tabs) == NULL;
-    } else if (IsKeyPressed(KEY_F6)) {
+    } else if (key_f(6)) {
         go_to_error(s);
     } else if (key_ctrl() && IsKeyPressed(KEY_S)) {
         session_save(s, false);
@@ -336,27 +335,6 @@ static void draw_tree(const ArenaSession *s, Grid *g)
     grid_print_n(g, 2, h, usage, TREE_W - 4, st[ST_DIM]);
 }
 
-/* The names the editor highlights: functions, constants and callbacks. */
-static int api_words(const char *const **words)
-{
-    static const char *list[64];
-    static int n;
-    const int max = (int)(sizeof list / sizeof list[0]);
-    if (n == 0) {
-        for (int i = 0; i < bot_api_count() && n < max; i++) {
-            list[n++] = bot_api_name(i);
-        }
-        for (int i = 0; i < bot_const_count() && n < max; i++) {
-            list[n++] = bot_const_name(i);
-        }
-        for (int i = 0; i < CB_COUNT && n < max; i++) {
-            list[n++] = bot_callback_name((Callback)i);
-        }
-    }
-    *words = list;
-    return n;
-}
-
 static void draw_tab_bar(const TabSet *tabs, Grid *g, int x)
 {
     const Style *st = arena_styles();
@@ -371,7 +349,7 @@ static void draw_tab_bar(const TabSet *tabs, Grid *g, int x)
     }
 }
 
-static void draw_editor(Tab *t, Grid *g, int x, int y, int w, int h)
+static void draw_editor(const ArenaSession *s, Tab *t, Grid *g, int x, int y, int w, int h)
 {
     const Style *st = arena_styles();
     if (t == NULL) {
@@ -381,10 +359,10 @@ static void draw_editor(Tab *t, Grid *g, int x, int y, int w, int h)
     }
     char title[WT_PATH_BYTES + 8];
     snprintf(title, sizeof title, "%s%s", t->path, t->ed.buf.dirty ? " *" : "");
-    const char *const *words;
-    int word_count = api_words(&words);
+    const VmDiag *d = &s->bot.result.diag;
+    t->ed.error = !s->bot.ok && strcmp(d->file, t->path) == 0 ? d->line : 0;
     editor_view_follow(&t->ed, h - 2, w - 2 - EDITOR_GUTTER);
-    editor_view_draw(&t->ed, g, x, y, w, h, title, !code.tree_focus, words, word_count);
+    editor_view_draw(&t->ed, g, x, y, w, h, title, !code.tree_focus);
 }
 
 void code_draw(ArenaSession *s, Grid *g)
@@ -392,11 +370,17 @@ void code_draw(ArenaSession *s, Grid *g)
     int x = TREE_W;
     int w = SCREEN_COLS - TREE_W;
     int y = 2;
-    int h = SCREEN_ROWS - 2 - y - BUILD_H;
+    int h = s->bottom - y - BUILD_H;
     draw_tree(s, g);
     draw_tab_bar(&s->tabs, g, x + 1);
-    draw_editor(tabs_current(&s->tabs), g, x, y, w, h);
+    draw_editor(s, tabs_current(&s->tabs), g, x, y, w, h);
     arena_draw_build(s, g, x, y + h, w, BUILD_H);
+}
+
+bool code_escape(ArenaSession *s)
+{
+    Tab *t = tabs_current(&s->tabs);
+    return !in_tree(s) && t != NULL && editor_view_escape(&t->ed);
 }
 
 StrId code_help(ArenaSession *s)

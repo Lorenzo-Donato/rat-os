@@ -1,0 +1,75 @@
+# The game left by the first script is there; a second one does not mix.
+key Space
+wait 3
+key Space
+wait 3
+expect Continuar: João
+key Enter
+wait 3
+expect operador: João
+absent Ctrl+Q pula
+type estudio
+key Enter
+wait 3
+# the mission left open, with the code that was never run
+expect missao-racao.c
+expect int b = ler();
+key Esc
+wait 2
+key Esc
+wait 2
+expect Carregar jogo
+key Down
+key Enter
+key Enter
+wait 3
+expect operador: Rato 313
+key Ctrl+Q
+wait 3
+absent R-07 · 1/
+type studio
+key Enter
+wait 3
+expect missao1.c
+expect int ratos = 0;
+key Esc
+wait 2
+type menu
+key Enter
+wait 2
+key Down
+key Down
+key Enter
+expect 1 de 15 missões
+expect 0 de 15 missões
+expect espaço livre
+key Down
+key Up
+key Delete
+expect para sempre?
+type n
+absent para sempre?
+key Delete
+type s
+expect Save apagado
+key Esc
+expect Continuar: João
+# settings: show Ctrl+5 instead of F5 (the menu remembers Load)
+key Down
+key Down
+key Enter
+expect Teclas mostradas
+key Down
+key Enter
+expect Ctrl+1 .. Ctrl+9
+key Esc
+key Up
+key Up
+key Up
+key Up
+key Enter
+wait 3
+type estudio
+key Enter
+wait 3
+expect ^5 rodar

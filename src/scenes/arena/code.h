@@ -11,6 +11,7 @@ void code_open(ArenaSession *s, const char *path);
 void code_input(ArenaSession *s, App *app);
 void code_draw(ArenaSession *s, Grid *g);
 StrId code_help(ArenaSession *s);
+bool code_escape(ArenaSession *s);   /* ESC closed something of the editor */
 
 /* While a prompt is open it takes every key. */
 bool code_prompt_open(void);

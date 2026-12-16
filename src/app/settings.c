@@ -12,6 +12,7 @@ Settings settings_default(void)
     s.reduce_motion = false;
     s.high_contrast = false;
     s.audio = true;
+    s.ctrl_keys = false;
     return s;
 }
 
@@ -26,17 +27,32 @@ static void usage(const char *exe)
             "  --high-contrast       high-contrast palette\n"
             "  --no-audio            no sound\n"
             "  --no-save             do not read or write saved preferences\n"
-            "  --scene boot|desk|studio|arena  first scene (default boot)\n"
+            "  --scene boot|title|desk|studio|arena  first scene (default boot)\n"
             "  --boot-time SECONDS   start the boot sequence this far in\n"
             "  --workspace ops|code|diag|docs  the Arena opens on this workspace\n"
             "  --turns N             the Arena plays N turns when it opens\n"
             "  --mission ID          RatStudio opens this mission\n"
             "  --view mission|memory|campaign  what RatStudio shows beside the code\n"
             "  --step N              RatStudio runs the mission and shows step N\n"
+            "  --title new|load|options  the title screen opens here\n"
+            "  --tutorial N          starts the tutorial at step N\n"
+            "  --data DIR            keeps preferences and saves in DIR\n"
+            "  --script FILE         plays the game from a file of keys and checks\n"
             "  --frames N            quit after N frames (fixed 60 fps clock)\n"
             "  --screenshot FILE     save the last frame as PNG (with --frames)\n"
             "  --dump-grid FILE      write the last frame's cells as text, window hidden (with --frames)\n",
             exe);
+}
+
+static SceneId scene_named(const char *name)
+{
+    static const char *const names[] = {"boot", "title", "desk", "studio", "arena"}; /* like SceneId */
+    for (int i = 0; i < (int)(sizeof names / sizeof names[0]); i++) {
+        if (strcmp(names[i], name) == 0) {
+            return (SceneId)i;
+        }
+    }
+    return SCENE_BOOT;
 }
 
 bool settings_parse_args(int argc, char **argv, Settings *settings, StartOptions *start)
@@ -58,10 +74,7 @@ bool settings_parse_args(int argc, char **argv, Settings *settings, StartOptions
         } else if (strcmp(arg, "--no-audio") == 0) {
             settings->audio = false;
         } else if (strcmp(arg, "--scene") == 0 && next != NULL) {
-            start->scene = strcmp(next, "desk") == 0     ? SCENE_DESK
-                               : strcmp(next, "studio") == 0 ? SCENE_STUDIO
-                               : strcmp(next, "arena") == 0  ? SCENE_ARENA
-                                                             : SCENE_BOOT;
+            start->scene = scene_named(next);
             i++;
         } else if (strcmp(arg, "--boot-time") == 0 && next != NULL) {
             start->boot_time = atof(next);
@@ -81,6 +94,18 @@ bool settings_parse_args(int argc, char **argv, Settings *settings, StartOptions
             i++;
         } else if (strcmp(arg, "--step") == 0 && next != NULL) {
             start->studio_step = atoi(next);
+            i++;
+        } else if (strcmp(arg, "--tutorial") == 0 && next != NULL) {
+            start->tutorial = atoi(next);
+            i++;
+        } else if (strcmp(arg, "--title") == 0 && next != NULL) {
+            start->title_view = next;
+            i++;
+        } else if (strcmp(arg, "--script") == 0 && next != NULL) {
+            start->script = next;
+            i++;
+        } else if (strcmp(arg, "--data") == 0 && next != NULL) {
+            start->data = next;
             i++;
         } else if (strcmp(arg, "--frames") == 0 && next != NULL) {
             start->frames = atoi(next);

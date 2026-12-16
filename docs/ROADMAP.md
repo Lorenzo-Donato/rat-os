@@ -76,6 +76,18 @@ O universo é o mesmo de *The Rats in the (seg)Fault*. R-07 e Keith podem aparec
 - [ ] Destacar na visão de memória a célula exata do acesso que falhou
 - [ ] `char`, strings, structs, variáveis globais e vetores de mais de uma dimensão
 
+## Primeira experiência: checklist
+
+- [x] Tela inicial: continuar, novo jogo, carregar, manual, configurações e sair
+- [x] Seis saves separados, com adoção do progresso de versões sem saves
+- [x] Tutorial de 21 passos com R-07, da primeira missão até a Arena
+- [x] Manual do Operador (F9) com busca; um teste compila os exemplos de C das páginas
+- [x] Editor: sugestões, seleção, área de transferência, mover e duplicar linhas, comentar, erro marcado enquanto se digita
+- [x] Todas as teclas F com alternativa em Ctrl, para notebooks
+- [x] Roteiros que jogam com teclas reais na CI (Linux)
+- [ ] Playtest do tutorial com alguém que nunca programou
+- [ ] Mouse no editor (a curvatura do CRT precisa ser desfeita na posição)
+
 ## Trilha paralela: Rats: Arena e Rat Worktree
 
 Detalhes em [ARENA.md](ARENA.md).
