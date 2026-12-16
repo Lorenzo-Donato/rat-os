@@ -31,6 +31,7 @@ typedef struct {
     char status[240];
     MissionReport report;
     bool has_report;
+    int mem_step;  /* step shown by the memory panel */
     Farm farm;
     char save_path[512];
     char farm_path[512];
@@ -168,6 +169,16 @@ void studio_update(App *app, double dt)
     }
     if (IsKeyPressed(KEY_F5)) {
         run_mission(app);
+        studio.mem_step = 0;
+    }
+    if (studio.has_report && studio.report.vm.trace_count > 0) {
+        int last = studio.report.vm.trace_count - 1;
+        if (IsKeyPressed(KEY_PAGE_DOWN) && studio.mem_step < last) {
+            studio.mem_step++;
+        }
+        if (IsKeyPressed(KEY_PAGE_UP) && studio.mem_step > 0) {
+            studio.mem_step--;
+        }
     }
     if (ctrl && IsKeyPressed(KEY_S)) {
         save_source();
@@ -307,6 +318,39 @@ static void draw_editor(App *app)
     }
 }
 
+/* The variables alive before the chosen step, so the player can watch
+ * the memory change while the program runs. */
+static void draw_memory(Grid *g, int inner)
+{
+    Style dim = style_of(PAL_DIM, PAL_BG, ATTR_NONE);
+    Style value = style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE);
+    Style head = style_of(PAL_SIGNAL, PAL_BG, ATTR_NONE);
+    int y = EDITOR_Y + EDITOR_H - 6;
+    const VmResult *vm = studio.has_report ? &studio.report.vm : NULL;
+    if (vm == NULL || vm->trace_count == 0) {
+        grid_print_n(g, PANEL_X + 2, y, tr(S_MEM_EMPTY), inner, dim);
+        return;
+    }
+    const VmSnapshot *snap = &vm->trace[studio.mem_step];
+    char header[64];
+    snprintf(header, sizeof header, tr(S_MEM_HEADER), studio.mem_step + 1, vm->trace_count, snap->line);
+    grid_print_n(g, PANEL_X + 2, y, header, inner, head);
+    if (snap->var_count == 0) {
+        grid_print_n(g, PANEL_X + 2, y + 1, tr(S_MEM_NONE), inner, dim);
+        return;
+    }
+    char row[128] = "";
+    for (int i = 0; i < snap->var_count; i++) {
+        char item[48];
+        snprintf(item, sizeof item, "%s=%d ", snap->names[i], snap->values[i]);
+        size_t used = strlen(row);
+        if (used + strlen(item) < sizeof row) {
+            memcpy(row + used, item, strlen(item) + 1);
+        }
+    }
+    grid_print_n(g, PANEL_X + 2, y + 1, row, inner, value);
+}
+
 static void draw_panel(App *app)
 {
     Grid *g = &app->grid;
@@ -356,6 +400,8 @@ static void draw_panel(App *app)
             s = nl + 1;
         }
     }
+
+    draw_memory(g, inner);
 
     char farm[120];
     snprintf(farm, sizeof farm, tr(S_FARM_LINE), studio.farm.units, studio.farm.runs);

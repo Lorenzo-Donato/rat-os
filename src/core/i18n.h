@@ -50,6 +50,9 @@ typedef enum {
     X(S_STUDIO_FAIL, "Ainda não. Veja o retorno ao lado.", "Not yet. See the feedback on the side.") \
     X(S_FARM_LINE, "Fazenda: %d unidades · %d rodadas", "Farm: %d units · %d runs") \
     X(S_FARM_IDLE, "Enquanto você estava fora, a fazenda produziu %d unidades.", "While you were away, the farm produced %d units.") \
+    X(S_MEM_HEADER, "Memória %d/%d · linha %d", "Memory %d/%d · line %d") \
+    X(S_MEM_NONE, "(nenhuma variável viva)", "(no live variables)") \
+    X(S_MEM_EMPTY, "Memória: F5 roda e PgUp/PgDn anda", "Memory: F5 runs, PgUp/PgDn steps") \
     X(S_HELP_7, "  estudio  abre a RatStudio: editor e primeira missão", \
                 "  studio   opens RatStudio: editor and the first mission") \
     X(S_HELPBAR, "F1 idioma  F2 CRT  F3 movimento  F4 contraste  F11 tela cheia  ESC sair", \
