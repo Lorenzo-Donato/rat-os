@@ -795,7 +795,6 @@ void arena_resolve_turn(Arena *a, const TurnInput *in, ArenaLog *log)
         works_resolve(a, acts, log);
         works_economy(a, log);
         works_orders(a, in->orders, log);
-        contracts_orders(a, in->orders, log);
         spells_orders(a, in->orders, log);
         spells_pass(a);
         rounds_advance(a, log);
@@ -826,7 +825,7 @@ uint32_t arena_hash(const Arena *a)
     for (int c = 0; c < COLONIES; c++) {
         const Colony *o = &a->colony[c];
         int fields[] = {o->stored, o->nest_hp, o->debt, o->tech[0], o->tech[1], o->tech[2], o->tech[3],
-                        o->charge, (int)o->spell, o->spell_left, o->answered};
+                        o->charge, (int)o->spell, o->spell_left};
         h = fnv(h, fields, sizeof fields);
     }
     int round[] = {a->round, (int)a->now, (int)a->next, (int)a->on_sale};

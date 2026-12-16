@@ -392,7 +392,7 @@ void bot_note_thrift(const Arena *a, Side side, const BotReport reports[ARENA_MA
             rats += reports[i].ran;
         }
     }
-    in->orders[side].idle = rats > 0 && steps < BOT_THRIFTY * rats;
+    in->orders[side].thrift = rats == 0 || steps >= BOT_THRIFTY * rats ? 0 : steps < BOT_VERY_THRIFTY * rats ? THRIFT_MUCH : THRIFT_SOME;
 }
 
 void bot_turn_ended(BotProgram *p, Arena *a, Side side, int pilot, BotReport reports[ARENA_MAX_UNITS])

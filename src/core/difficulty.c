@@ -6,7 +6,7 @@
 static const LevelRules rules[LEVEL_COUNT] = {
     [LEVEL_BEGINNER] = {.slips = {.wrong = 25, .broken = 50, .turns = 5}, .bytes = 8, .forecast = true, .advice = true,
                         .structure = true, .hints = true, .most_help = HELP_HINT, .sooner = 1},
-    [LEVEL_INTERMEDIATE] = {.slips = {.wrong = 10, .broken = 25, .turns = 3}, .advice = true, .structure = true,
+    [LEVEL_INTERMEDIATE] = {.slips = {.wrong = 5, .broken = 15, .turns = 3}, .advice = true, .structure = true,
                             .hints = true, .most_help = HELP_HINT},
     [LEVEL_ADVANCED] = {.slips = {.wrong = 2, .broken = 8, .turns = 2}, .advice = true, .most_help = HELP_QUESTION},
     [LEVEL_PURIST] = {.most_help = HELP_NONE},

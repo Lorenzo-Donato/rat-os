@@ -57,10 +57,7 @@ int spell_attack(const Arena *a, const Unit *u);
 int spell_damage(const Arena *a, Side side, int damage); /* what gets through to a side */
 void repertoire_add(Arena *a, Side side, int what);      /* a bit, see spells.c */
 void charge_add(Arena *a, Side side, int amount);
-enum { REPERTOIRE_BUILD = 0, REPERTOIRE_SPELL = BUILD_END, REPERTOIRE_CONTRACT = BUILD_END + SPELL_COUNT };
-
-/* contracts.c */
-void contracts_orders(Arena *a, const ColonyOrder orders[COLONIES], ArenaLog *log);
+enum { REPERTOIRE_BUILD = 0, REPERTOIRE_SPELL = BUILD_END };
 
 /* faults.c */
 void faults_apply(Arena *a, const TurnInput *in, ArenaLog *log);

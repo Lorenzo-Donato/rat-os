@@ -28,7 +28,8 @@
 
 #define BOT_STEP_BUDGET 6000     /* RatVM steps per rat per turn, on a small map */
 
-#define BOT_THRIFTY 600          /* a colony averaging less than this saves charge */
+#define BOT_THRIFTY 350          /* a colony averaging less than this saves charge */
+#define BOT_VERY_THRIFTY 200     /* and under this, twice as much */
 #define BLACKOUT_SHARE 6         /* in a blackout, one step in this many */
 
 /* What a side may spend now: more on big maps and with a fast clock,

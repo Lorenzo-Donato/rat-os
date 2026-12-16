@@ -92,7 +92,6 @@ add_library(ratos_core STATIC
   src/arena/rounds.c
   src/arena/round_words.c
   src/arena/spells.c
-  src/arena/contracts.c
   src/arena/mapgen.c
   src/arena/route.c
   src/arena/rivals.c

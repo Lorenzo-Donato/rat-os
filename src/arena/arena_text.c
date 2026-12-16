@@ -53,12 +53,6 @@ const char *spell_name(Spell s)
     return s >= SPELL_NONE && s < SPELL_COUNT ? tr(names[s]) : "?";
 }
 
-const char *contract_name(ContractKind k)
-{
-    static const StrId names[CONTRACT_KINDS] = {S_CT_NONE, S_CT_VALVES, S_CT_COUNTER, S_CT_LABELS, S_CT_PIPELINE, S_CT_TUNNELS, S_CT_TRIAGE};
-    return k >= CONTRACT_NONE && k < CONTRACT_KINDS ? tr(names[k]) : "?";
-}
-
 /* Refusals that need no place or number. */
 static const char *plain_refusal(ArenaRefusal why)
 {
@@ -112,7 +106,7 @@ static const char *order_name(int what)
                                         : spell_name((Spell)(what - KIND_END - TECH_COUNT));
 }
 
-/* Rounds, spells and contracts. */
+/* Rounds and spells. */
 static bool round_event_text(const ArenaEvent *ev, const char *who, char *out, size_t size)
 {
     const char *side = tr(ev->side == SIDE_RIVAL ? S_UNIT_FOES : S_UNIT_COLONY);
@@ -121,13 +115,6 @@ static bool round_event_text(const ArenaEvent *ev, const char *who, char *out, s
     case EV_HEALED: snprintf(out, size, tr(S_EV_HEALED), who, ev->value); break;
     case EV_ROUND: snprintf(out, size, tr(S_EV_ROUND), round_name((RoundKind)ev->value)); break;
     case EV_CAST: snprintf(out, size, tr(S_EV_CAST), side, spell_name((Spell)ev->value)); break;
-    case EV_CONTRACT:
-        if (ev->value > 0) {
-            snprintf(out, size, tr(ev->other > 0 ? S_EV_CONTRACT_FAST : S_EV_CONTRACT), ev->value);
-        } else {
-            snprintf(out, size, tr(S_EV_CONTRACT_WRONG), ev->line);
-        }
-        break;
     case EV_STUMBLED: snprintf(out, size, tr(S_EV_STUMBLED), ev->value); break;
     default: return false;
     }

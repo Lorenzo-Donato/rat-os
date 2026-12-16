@@ -59,9 +59,6 @@ const KnownWord *round_words(const Arena *a, int *count)
     if (a->now == ROUND_SALE && kind_is_building(a->on_sale)) {
         paint(words, *count, on_sale[a->on_sale], HL_UP);
     }
-    if (a->contract.kind != CONTRACT_NONE && !c->answered) {
-        paint(words, *count, "answer", HL_UP);
-    }
     if (a->colony[SIDE_RIVAL].spell == SPELL_RUSH) {
         paint(words, *count, "SHIELD", HL_UP);
     }

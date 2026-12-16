@@ -181,11 +181,12 @@ static const char starter[] =
     "    // TODO: build(dir, FARM) ergue uma fazenda numa\n"
     "    // célula livre ao lado. Ela rende bytes sozinha\n"
     "    // e sustenta mais ratos. Repita a chamada até\n"
-    "    // work_left() chegar a 0.\n"
+    "    // work_left() chegar a 0. Byte parado no ninho\n"
+    "    // vale só metade no fim: melhor investir.\n"
     "}\n"
     "\n"
-    "// TODO: quando a rodada vira, o mapa muda e chega\n"
-    "// um contrato. Se existir, esta função é chamada:\n"
+    "// TODO: quando a rodada vira, o mapa muda. Se\n"
+    "// existir, esta função é chamada:\n"
     "//   void on_round_started(int event)\n"
     "// event é COLD, DROUGHT, JAMMING... Que plano serve\n"
     "// em cada um? O manual, F9, fala de todos.\n";
@@ -248,17 +249,10 @@ static const char works[] =
     "}\n";
 
 static const char core[] =
-    "#include \"contratos.h\"\n"
     "#include \"lib.h\"\n"
     "#include \"obras.h\"\n"
     "#include \"plan.h\"\n"
     "#include \"rodada.h\"\n"
-    "\n"
-    "// O mapa mudou: o contrato novo vem primeiro, se\n"
-    "// houver passos para pensar nele.\n"
-    "void on_round_started(int event) {\n"
-    "    if (event != BLACKOUT) { solve_contract(); }\n"
-    "}\n"
     "\n"
     "void on_colony_turn(void) {\n"
     "    follow_works();\n"
@@ -500,7 +494,7 @@ static const char enxame[] =
     "#include \"plan.h\"\n"
     "\n"
     "int build_plan(int step) {\n"
-    "    int plan[4] = {BARRACKS, FARM, FARM, BARRACKS};\n"
+    "    int plan[4] = {FARM, BARRACKS, FARM, FARM};\n"
     "    if (step < 4) { return plan[step]; }\n"
     "    return 0;\n"
     "}\n"
@@ -516,7 +510,7 @@ static const char enxame[] =
     "}\n"
     "\n"
     "int army_plan(void) {\n"
-    "    if (map_width() < 20) { return 2; }\n"
+    "    if (map_width() < 20) { return 3; }\n"
     "    return 4;\n"
     "}\n"
     "\n"
@@ -529,13 +523,13 @@ static const char enxame[] =
 
 static const Rival rivals[] = {
     {{"Distraída", "Scatterbrain"},
-     {"Colhe devagar e erra ponteiros.", "Gathers slowly and gets pointers wrong."}, distraida, rival_contracts_none},
+     {"Colhe devagar e erra ponteiros.", "Gathers slowly and gets pointers wrong."}, distraida},
     {{"Coletora", "Gatherer"},
-     {"Fazendas, muitos braços, pouca briga.", "Farms, many hands, little fighting."}, coletora, rival_contracts_counter},
+     {"Fazendas, muitos braços, pouca briga.", "Farms, many hands, little fighting."}, coletora},
     {{"Muralha", "Rampart"},
-     {"Torres em volta do ninho, e cresce por dentro.", "Towers around the nest, growing from within."}, muralha, rival_contracts_tunnels},
+     {"Torres em volta do ninho, e cresce por dentro.", "Towers around the nest, growing from within."}, muralha},
     {{"Enxame", "Swarm"},
-     {"Quartel cedo e ataque direto ao ninho.", "Early barracks and a straight attack on the nest."}, enxame, rival_contracts_triage},
+     {"Quartel cedo e ataque direto ao ninho.", "Early barracks and a straight attack on the nest."}, enxame},
 };
 
 int rival_count(void)
@@ -558,8 +552,6 @@ void rival_project(int i, Worktree *wt)
     wt_write(wt, "obras.c", works);
     wt_write(wt, "rodada.h", rival_round_h);
     wt_write(wt, "rodada.c", rival_round_c);
-    wt_write(wt, "contratos.h", rival_contracts_h);
-    wt_write(wt, "contratos.c", rival_at(i)->contracts);
     wt_write(wt, "colonia.c", core);
 }
 
@@ -579,7 +571,7 @@ bool rival_notes(int i, Worktree *wt)
     if (wt_find(wt, path) >= 0) {
         return false;
     }
-    snprintf(text, sizeof text, "// plan.c\n%s\n// obras.c\n%s\n// rodada.c\n%s\n// contratos.c\n%s\n// colonia.c\n%s",
-             rival_at(i)->plan, works, rival_round_c, rival_at(i)->contracts, core);
+    snprintf(text, sizeof text, "// plan.c\n%s\n// obras.c\n%s\n// rodada.c\n%s\n// colonia.c\n%s",
+             rival_at(i)->plan, works, rival_round_c, core);
     return (wt_is_dir(wt, "rivais") || wt_mkdir(wt, "rivais") == WT_OK) && wt_write(wt, path, text) == WT_OK;
 }

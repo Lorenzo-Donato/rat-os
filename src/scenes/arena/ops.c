@@ -414,7 +414,6 @@ static Style event_style(EventKind kind)
     case EV_OUTCOME:
     case EV_ROUND:
     case EV_CAST:
-    case EV_CONTRACT:
         return st[ST_WARM];
     case EV_MOVED:
         return st[ST_DIM];

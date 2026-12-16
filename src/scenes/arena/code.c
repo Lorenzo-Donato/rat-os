@@ -548,7 +548,7 @@ void code_draw(ArenaSession *s, Grid *g)
     draw_editor(s, tabs_current(&s->tabs), g, x, y, w, h);
     arena_draw_build(s, g, x, y + h, w, BUILD_H);
     if (s->bot.ok && s->bot.result.warning_count == 0 && s->mistake[0] == 0) {
-        round_contract_draw(s, g, x + 2, y + h + 2, w - 4, BUILD_H - 3);
+        round_idea_draw(s, g, x + 2, y + h + 2, w - 4, BUILD_H - 3);
     }
 }
 

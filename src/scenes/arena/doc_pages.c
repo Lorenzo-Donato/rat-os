@@ -229,7 +229,7 @@ static const DocPage pages[] = {
     {{"Batalha de colônias", "Colony battles"},
      {"Na mesa, digite batalha; na Arena, tecle B. Duas colônias, em lados opostos de um mapa simétrico, com as mesmas regras, os mesmos bytes e a mesma névoa. Cada uma é dirigida por um programa em C.\n"
       "\n"
-      "Vence quem derrubar o ninho rival (40 de vida). Se o tempo acabar, vence quem valer mais: bytes guardados + custo dos ratos de pé, das instalações prontas (vezes o nível) e das pesquisas.\n"
+      "Vence quem derrubar o ninho rival (40 de vida). Se o tempo acabar, vence quem valer mais: metade dos bytes guardados + custo dos ratos de pé, das instalações prontas (vezes o nível) e das pesquisas.\n"
       "\n"
       "Mapas: 12 x 12, 32 x 32 e 64 x 64, em campo, cavernas ou ruínas. A seed repete o mapa.\n"
       "\n"
@@ -240,7 +240,7 @@ static const DocPage pages[] = {
       "O relatório compara as duas colônias e a sua partida anterior. Passos VM/byte é o preço do seu código: quanto a RatVM trabalhou por byte ganho. Quem vence leva o código do rival, em rivais/.",
       "At the desk, type battle; in the Arena, press B. Two colonies, on opposite sides of a symmetric map, with the same rules, the same bytes and the same fog. Each is run by a program in C.\n"
       "\n"
-      "Whoever brings the rival nest down (40 health) wins. If time runs out, whoever is worth more does: stored bytes + the cost of standing rats, of finished buildings (times the level) and of research.\n"
+      "Whoever brings the rival nest down (40 health) wins. If time runs out, whoever is worth more does: half the stored bytes + the cost of standing rats, of finished buildings (times the level) and of research.\n"
       "\n"
       "Maps: 12 x 12, 32 x 32 and 64 x 64, as plains, caves or ruins. The seed repeats the map.\n"
       "\n"
@@ -358,7 +358,7 @@ static const DocPage pages[] = {
       "New actions: build(dir, KIND), repair(dir) and dig(dir), which opens a wall in 4 turns (an ENGINEER, in 2). piped(x, y) tells whether the pipe there leads anywhere.\n"
       "\n"
       "Idea: in on_colony_turn decide what is missing and write it on the board; in the rats, read the board and act. Then no two choose the same target."}},
-    {{"Rodadas e contratos", "Rounds and contracts"},
+    {{"Rodadas", "Rounds"},
      {"Na tela da batalha, Rodadas diz de quantos em quantos turnos o mapa muda:\n"
       "\n"
       "  mapa        longas  normais  curtas\n"
@@ -366,20 +366,14 @@ static const DocPage pages[] = {
       "  32 x 32       75      40       20\n"
       "  64 x 64      100      60       30\n"
       "\n"
-      "Cada virada traz um evento e um contrato, e muda algumas paredes. Tudo acontece numa célula e na espelhada, e nenhum desabamento fecha um caminho.\n"
+      "Cada virada traz um evento, e muda algumas paredes. Tudo acontece numa célula e na espelhada, e nenhum desabamento fecha um caminho.\n"
       "\n"
       "  event()  round_left()  next_event()\n"
       "  void on_round_started(int event)\n"
       "\n"
       "CALM CAVE_IN OPENING FEAST DROUGHT BLACKOUT JAMMING COLD SWARM SALE. next_event() responde -1 sem um RADAR pronto.\n"
       "\n"
-      "Contratos:\n"
-      "  contract()  contract_size()  contract_item(i)\n"
-      "  contract_key()  answer(valor)\n"
-      "\n"
-      "VALVES COUNTER LABELS PIPELINE TUNNELS TRIAGE. Certo paga 3, 8 ou 14 bytes conforme o mapa, e o dobro dentro do limite de passos que o painel mostra. Os passos contam desde o começo do turno da colônia, com on_round_started. Errado custa 2 bytes.\n"
-      "\n"
-      "O manual (F9) explica cada evento, cada pergunta e as estruturas que as respondem.",
+      "O manual (F9) explica cada evento, e que estrutura de dados ajuda em cada um.",
       "On the battle screen, Rounds says how many turns go by until the map changes:\n"
       "\n"
       "  map         long   normal   short\n"
@@ -387,20 +381,14 @@ static const DocPage pages[] = {
       "  32 x 32       75      40       20\n"
       "  64 x 64      100      60       30\n"
       "\n"
-      "Each turn of a round brings an event and a contract, and moves a few walls. Everything happens to a cell and to its mirror, and no cave-in closes a way.\n"
+      "Each turn of a round brings an event, and moves a few walls. Everything happens to a cell and to its mirror, and no cave-in closes a way.\n"
       "\n"
       "  event()  round_left()  next_event()\n"
       "  void on_round_started(int event)\n"
       "\n"
       "CALM CAVE_IN OPENING FEAST DROUGHT BLACKOUT JAMMING COLD SWARM SALE. next_event() answers -1 without a finished RADAR.\n"
       "\n"
-      "Contracts:\n"
-      "  contract()  contract_size()  contract_item(i)\n"
-      "  contract_key()  answer(value)\n"
-      "\n"
-      "VALVES COUNTER LABELS PIPELINE TUNNELS TRIAGE. Right pays 3, 8 or 14 bytes depending on the map, and double within the steps the panel shows. Steps count from the start of the colony's turn, on_round_started included. Wrong costs 2 bytes.\n"
-      "\n"
-      "The handbook (F9) explains each event, each question and the structures that answer them."}},
+      "The handbook (F9) explains each event, and which data structure helps in each."}},
     {{"Feitiços e repertório", "Spells and repertoire"},
      {"cast(FEITIÇO), em on_colony_turn, vale se houver ratos no desenho e carga que chegue:\n"
       "\n"
@@ -415,9 +403,9 @@ static const DocPage pages[] = {
       "  formed(F)  spell_price(F)  charge()\n"
       "  spell()  rival_spell()\n"
       "\n"
-      "Carga: 1 a cada 8 turnos com média abaixo de 600 passos por rato, 2 por contrato certo (4 se rápido), 1 por novidade. O máximo é 20.\n"
+      "Carga, a cada 8 turnos: 1 com média abaixo de 350 passos por rato, 2 abaixo de 200. Mais 1 por novidade. O máximo é 20.\n"
       "\n"
-      "Novidade é a primeira instalação de cada tipo, o primeiro lançamento de cada feitiço e o primeiro acerto de cada contrato. Cada uma também vale 1 ponto no valor da colônia: é o Repertório do relatório.",
+      "Novidade é a primeira instalação de cada tipo e o primeiro lançamento de cada feitiço. Cada uma também vale 1 ponto no valor da colônia: é o Repertório do relatório.",
       "cast(SPELL), in on_colony_turn, works if rats stand in the pattern and there is charge enough:\n"
       "\n"
       "  FLOW    3   in a line     12 turns\n"
@@ -431,9 +419,9 @@ static const DocPage pages[] = {
       "  formed(S)  spell_price(S)  charge()\n"
       "  spell()  rival_spell()\n"
       "\n"
-      "Charge: 1 every 8 turns averaging under 600 steps per rat, 2 for a right contract (4 if fast), 1 for something new. The most is 20.\n"
+      "Charge, every 8 turns: 1 averaging under 350 steps per rat, 2 under 200. And 1 for something new. The most is 20.\n"
       "\n"
-      "Something new is the first building of each kind, the first cast of each spell and the first right answer to each contract. Each is also worth 1 point of the colony's worth: the report's Repertoire."}},
+      "Something new is the first building of each kind and the first cast of each spell. Each is also worth 1 point of the colony's worth: the report's Repertoire."}},
     {{"Falhas que ferem a colônia", "Faults that hurt the colony"},
      {"Na batalha, com Falhas em \"ferem a colônia\", um erro do programa vira um problema no mapa, para os dois lados:\n"
       "\n"

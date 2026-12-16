@@ -292,7 +292,8 @@ static void test_records(void)
     CHECK(b->foe.by == BY_RIVAL && b->foe.index == 0); /* no champion yet */
 
     arena_generate(&world, &(BattleSetup){.size = 12}, 1);
-    world.colony[SIDE_COLONY].stored += 30;
+    world.colony[SIDE_COLONY].stored += 30 * IDLE_BYTES; /* in the nest, they count for less */
+    CHECK(arena_score(&world, SIDE_COLONY) - arena_score(&world, SIDE_RIVAL) == 30);
     world.colony[SIDE_COLONY].stats.gathered = 10;
     world.colony[SIDE_COLONY].stats.steps = 500;
     CHECK(battle_record_win(b, &world) && !battle_record_win(b, &world));

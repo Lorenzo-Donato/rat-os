@@ -56,7 +56,6 @@ static bool colony_knows(const Arena *a, const ArenaEvent *ev)
     case EV_FAULT:
     case EV_HUNGRY:
     case EV_RESEARCHED:
-    case EV_CONTRACT:
         return false;
     default:
         break;
