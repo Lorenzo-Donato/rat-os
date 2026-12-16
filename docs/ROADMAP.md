@@ -46,7 +46,7 @@ O universo é o mesmo de *The Rats in the (seg)Fault*. R-07 e Keith podem aparec
 - [x] RatStudio mínima: editor com rolagem e cursor, Ctrl+S, Ctrl+Z, F5 roda a missão
 - [x] Missão 1 "Acordar o terminal": confere a saída, exige variáveis e recusa a resposta digitada no texto
 - [x] Fazenda: rodadas válidas geram unidades, código mais eficiente gera mais, salvo entre sessões
-- [ ] Visualizar a memória da execução (variáveis e pilha) na RatStudio
+- [x] Visualizar a memória da execução (variáveis vivas, passo a passo com PgUp/PgDn) na RatStudio. A pilha de chamadas fica para a F2, quando houver funções
 - [x] Implantar a farm como automação que roda sozinha depois de validada: produz no ritmo do melhor programa, mesmo com o jogo fechado, com teto de uma semana fora
 - [ ] Playtest com alguém de fora
 
