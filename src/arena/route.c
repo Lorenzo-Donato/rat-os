@@ -35,7 +35,10 @@ int arena_route(const Arena *a, Side side, int x, int y, int tx, int ty)
             }
         }
     }
-    for (int d = 0; d < DIR_COUNT && dist[y][x] > 0; d++) {
+    /* equal ways: each colony prefers the mirror of the other's */
+    const int first = side == SIDE_RIVAL ? DIR_SOUTH : DIR_NORTH;
+    for (int k = 0; k < DIR_COUNT && dist[y][x] > 0; k++) {
+        int d = (first + k) % DIR_COUNT;
         int nx = x + dir_dx(d);
         int ny = y + dir_dy(d);
         if (arena_in_bounds(a, nx, ny) && dist[ny][nx] == dist[y][x] - 1 && dist[ny][nx] >= 0) {

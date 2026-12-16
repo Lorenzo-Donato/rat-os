@@ -4,8 +4,8 @@
 #include <string.h>
 
 /* The rivals are projects like the player's: the same RatVM, the same
- * calls, the same steps, the same fog. They share a body (colonia.c) and
- * differ in a plan. */
+ * calls, the same steps, the same fog. They share a body (colonia.c and
+ * obras.c) and differ in a plan. */
 
 static const char lib_h[] =
     "// O que vários arquivos usam. Cada .c que chama\n"
@@ -182,9 +182,14 @@ static const char starter[] =
     "    // work_left() chegar a 0.\n"
     "}\n";
 
-static const char core[] =
+static const char works_h[] =
+    "// Onde a colônia constrói, e quando a obra acaba.\n"
+    "void choose_site(int kind);\n"
+    "void follow_works(void);\n";
+
+static const char works[] =
     "#include \"lib.h\"\n"
-    "#include \"plan.h\"\n"
+    "#include \"obras.h\"\n"
     "\n"
     "// O mural da colônia:\n"
     "// 0 a obra, 1 e 2 onde, 3 o passo do plano,\n"
@@ -200,13 +205,15 @@ static const char core[] =
     "    return open >= 3;\n"
     "}\n"
     "\n"
+    "// Começa pelo lado do centro, de onde quer que seja.\n"
     "void choose_site(int kind) {\n"
+    "    int way = nest_x() < map_width() / 2 ? 1 : -1;\n"
     "    for (int r = 2; r < 7; r++) {\n"
     "        for (int a = -r; a <= r; a++) {\n"
     "            for (int s = -1; s <= 1; s += 2) {\n"
     "                int b = a < 0 ? r + a : r - a;\n"
-    "                int x = nest_x() + a;\n"
-    "                int y = nest_y() + s * b;\n"
+    "                int x = nest_x() - way * a;\n"
+    "                int y = nest_y() + way * s * b;\n"
     "                if ((x + y) % 2 == 0 && free_site(x, y)) {\n"
     "                    share(0, kind);\n"
     "                    share(1, x);\n"
@@ -230,7 +237,12 @@ static const char core[] =
     "    } else if (kind != 0 && late) {\n"
     "        share(0, 0);\n"
     "    }\n"
-    "}\n"
+    "}\n";
+
+static const char core[] =
+    "#include \"lib.h\"\n"
+    "#include \"obras.h\"\n"
+    "#include \"plan.h\"\n"
     "\n"
     "void on_colony_turn(void) {\n"
     "    follow_works();\n"
@@ -269,7 +281,9 @@ static const char core[] =
     "    if (leg == 0) { walk_to(w - 1 - nest_x(), nest_y()); }\n"
     "    if (leg == 1) { walk_to(w / 2, h / 2); }\n"
     "    if (leg == 2) { walk_to(nest_x(), h - 1 - nest_y()); }\n"
-    "    if (leg == 3) { walk_to(w - 4, h - 4); }\n"
+    "    if (leg == 3) {\n"
+    "        walk_to(w - 1 - nest_x(), h - 1 - nest_y());\n"
+    "    }\n"
     "}\n"
     "\n"
     "void work(void) {\n"
@@ -500,6 +514,8 @@ void rival_project(int i, Worktree *wt)
     wt_write(wt, "lib.c", lib_c);
     wt_write(wt, "plan.h", plan_h);
     wt_write(wt, "plan.c", rival_at(i)->plan);
+    wt_write(wt, "obras.h", works_h);
+    wt_write(wt, "obras.c", works);
     wt_write(wt, "colonia.c", core);
 }
 
@@ -519,6 +535,6 @@ bool rival_notes(int i, Worktree *wt)
     if (wt_find(wt, path) >= 0) {
         return false;
     }
-    snprintf(text, sizeof text, "// plan.c\n%s\n// colonia.c\n%s", rival_at(i)->plan, core);
+    snprintf(text, sizeof text, "// plan.c\n%s\n// obras.c\n%s\n// colonia.c\n%s", rival_at(i)->plan, works, core);
     return (wt_is_dir(wt, "rivais") || wt_mkdir(wt, "rivais") == WT_OK) && wt_write(wt, path, text) == WT_OK;
 }

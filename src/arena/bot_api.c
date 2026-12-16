@@ -153,20 +153,24 @@ static int distance(const Unit *u, int x, int y)
     return dx + dy;
 }
 
-/* The nearest cell the colony remembers with this on it. */
+/* The nearest cell the colony remembers with this on it. Ties go to the
+ * one nearer the colony's own corner, so both sides of a mirrored map
+ * get mirrored answers. */
 static bool nearest_cell(const BotCtx *c, int what, int *fx, int *fy)
 {
     const Arena *a = c->arena;
     const Unit *u = me(c);
+    const int cells = a->w * a->h;
     int best = ARENA_MAX_W + ARENA_MAX_H;
-    for (int y = 0; y < a->h; y++) {
-        for (int x = 0; x < a->w; x++) {
-            int dist = distance(u, x, y);
-            if (ours(c)->seen[y][x] == what && dist < best && dist > 0) {
-                best = dist;
-                *fx = x;
-                *fy = y;
-            }
+    for (int i = 0; i < cells; i++) {
+        int at = c->side == SIDE_RIVAL ? cells - 1 - i : i;
+        int x = at % a->w;
+        int y = at / a->w;
+        int dist = distance(u, x, y);
+        if (ours(c)->seen[y][x] == what && dist < best && dist > 0) {
+            best = dist;
+            *fx = x;
+            *fy = y;
         }
     }
     return best < ARENA_MAX_W + ARENA_MAX_H;
