@@ -2,6 +2,8 @@
 
 #include <time.h>
 
+#include "arena/fields.h"
+#include "core/progress.h"
 #include "core/project.h"
 #include "core/saves.h"
 #include "scenes/scenes.h"
@@ -12,6 +14,7 @@ void game_begin(App *app)
     studio_reset();
     arena_reset();
     project_forget();
+    progress_forget();
     app->tutorial = (Tutorial){saves_info()->tutorial, false};
     app->next_scene = SCENE_DESK;
 }
@@ -24,6 +27,10 @@ void game_begin_directly(App *app)
         saves_open(latest, now);
     } else {
         saves_create(0, tr(S_NEW_DEFAULT), now);
+    }
+    int field = app->start.field != NULL ? field_find(app->start.field) : -1;
+    if (field >= 0) {
+        progress()->field = field;
     }
     bool asked = app->start.tutorial >= 0;
     bool in_memory = saves_current() < 0; /* tests and screenshots: no tour unless asked for */

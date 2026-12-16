@@ -3,16 +3,16 @@
 #include <time.h>
 
 #include "app/keys.h"
-#include "core/brain.h"
 #include "core/farm.h"
 #include "core/saves.h"
+#include "core/trail.h"
 #include "scenes/game.h"
 #include "scenes/title/title.h"
 #include "term/font.h"
 #include "term/utf8.h"
 
 typedef struct {
-    int passed;  /* missions */
+    int passed;  /* stages of the trail */
     int units;   /* of the farm */
 } Summary;
 
@@ -38,9 +38,7 @@ static Summary summarize(int slot)
     if (saves_slot_path(slot, "fazenda.dat", path, sizeof path)) {
         farm_load(path, &farm);
     }
-    for (int i = 0; i < mission_count(); i++) {
-        s.passed += brain.missions[i].passes > 0;
-    }
+    s.passed = trail_done_count(&brain);
     s.units = farm.units;
     return s;
 }
@@ -119,7 +117,7 @@ static void draw_slot(Grid *g, int slot)
     if (!s->used) {
         return;
     }
-    snprintf(line, sizeof line, tr(S_SV_MISSIONS), summaries[slot].passed, mission_count());
+    snprintf(line, sizeof line, tr(S_SV_MISSIONS), summaries[slot].passed, trail_count());
     grid_print(g, PAGE_X + PAGE_W - 4 - (int)utf8_length(line), y, line, st);
     char date[40] = "-";
     time_t when = (time_t)s->played_at;

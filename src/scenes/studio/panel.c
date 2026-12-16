@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "core/trail.h"
 #include "scenes/studio/views.h"
 
 enum { TEXT_X = PANEL_X + 2, TEXT_W = PANEL_W - 4, FOOTER_H = 4, LAST_ROW = STUDIO_Y + STUDIO_H - 2 - FOOTER_H };
@@ -104,20 +105,22 @@ void panel_draw(Grid *g, const PanelData *d)
     const Mission *m = mission_at(d->mission);
     Lang lang = i18n_lang();
     char line[400];
+    int stage = trail_of(STAGE_MISSION, d->mission);
     Pen pen = {g, STUDIO_Y + 1};
     grid_window(g, PANEL_X, STUDIO_Y, PANEL_W, STUDIO_H, tr(S_WIN_MISSION), BOX_SINGLE, ink(PAL_PHOSPHOR));
     section(&pen, 1, m->title[lang], ink(PAL_SIGNAL));
-    snprintf(line, sizeof line, tr(S_STUDIO_ACT), m->act, tr(concept_name(m->concept)), d->mission + 1, mission_count());
+    snprintf(line, sizeof line, tr(S_STUDIO_ACT), m->act, tr(concept_name(m->concept)), stage + 1, trail_count());
     section(&pen, 1, line, ink(PAL_DIM));
+    snprintf(line, sizeof line, tr(S_STUDIO_IDEA), trail_at(stage).idea[lang]);
+    section(&pen, 1, line, ink(PAL_AMBER));
     section(&pen, 9, m->brief[lang], ink(PAL_PHOSPHOR));
     if (d->report != NULL) {
         pen.y++;
         draw_feedback(&pen, d->report);
         draw_warnings(&pen, &d->report->vm);
         if (d->report->status == MISSION_PASSED) {
-            bool last = d->mission + 1 >= mission_count();
-            snprintf(line, sizeof line, tr(last ? S_STUDIO_LAST : S_STUDIO_NEXT),
-                     last ? "" : mission_at(d->mission + 1)->title[lang]);
+            Stage next = trail_at(stage + 1); /* the trail ends in the Arena, not here */
+            snprintf(line, sizeof line, tr(next.kind == STAGE_FIELD ? S_STUDIO_NEXT_FIELD : S_STUDIO_NEXT), next.title[lang]);
             section(&pen, 3, line, ink(PAL_AMBER));
         }
     }
