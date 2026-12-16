@@ -33,6 +33,8 @@ static int fill(const Match *m, Row rows[])
     rows[n++] = row_of(S_RP_WALKED, me->walked, it->walked, old->walked, 0);
     rows[n++] = row_of(S_RP_WASTED, me->refused + me->blocked, it->refused + it->blocked, old->refused + old->blocked, -1);
     rows[n++] = row_of(S_RP_FAULTS, me->faults, it->faults, old->faults, -1);
+    rows[n++] = row_of(S_RP_CONTRACTS, me->answers, it->answers, old->answers, 1);
+    rows[n++] = row_of(S_RP_REPERTOIRE, arena_repertoire(me), arena_repertoire(it), arena_repertoire(old), 1);
     rows[n++] = row_of(S_RP_COST, battle_cost(me), battle_cost(it), battle_cost(old), -1);
     return n;
 }
@@ -48,6 +50,9 @@ static StrId advice(const Match *m)
     if (me->blocked * 4 > actions) return S_RP_TIP_BLOCKED;
     if (me->produced * 2 < it->produced) return S_RP_TIP_FARMS;
     if (me->lost > it->lost + 2) return S_RP_TIP_LOSSES;
+    if (me->answers == 0 && m->arena.round > 0) return S_RP_TIP_CONTRACTS;
+    if (me->answers > 2 * me->fast) return S_RP_TIP_SLOW;
+    if (arena_repertoire(me) < arena_repertoire(it)) return S_RP_TIP_REPERTOIRE;
     return S_RP_TIP_COST;
 }
 

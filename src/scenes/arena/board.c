@@ -7,6 +7,7 @@
 #include "arena/fields.h"
 #include "core/i18n.h"
 #include "core/trail.h"
+#include "scenes/arena/round_view.h"
 #include "scenes/arena/ui.h"
 #include "scenes/code_line.h"
 
@@ -43,9 +44,9 @@ static CellLook look_api(const Arena *a, int x, int y)
 /* A building: its letter and its level, dim while it is not ready. */
 static CellLook look_building(const Building *b, bool health)
 {
-    static const char letters[BUILD_END] = {'?', 'A', 'F', 'T', 'Q', 'L', 'R', '#'};
+    static const char letters[BUILD_END] = {'?', 'A', 'F', 'T', 'Q', 'L', 'R', '#', 'E', '='};
     bool ours = b->side == SIDE_COLONY;
-    char level = b->kind == BUILD_FENCE ? '#' : b->work > 0 ? '~' : (char)('0' + (health ? b->hp / 10 % 10 : b->level));
+    char level = b->kind == BUILD_FENCE ? '#' : b->kind == BUILD_PIPE && b->work == 0 ? '=' : b->work > 0 ? '~' : (char)('0' + (health ? b->hp / 10 % 10 : b->level));
     PaletteIndex color = !ours ? PAL_FAULT : b->work > 0 ? PAL_DIM : PAL_AMBER;
     return (CellLook){(uint32_t)letters[b->kind], (uint32_t)level, style_of(color, PAL_CIRCUIT, ATTR_NONE), WEIGHT_THING};
 }
@@ -149,6 +150,8 @@ static void mark_event(const ArenaSession *s, const ArenaEvent *ev, TurnStage no
         break;
     case EV_BUILD_STARTED:
     case EV_BUILT:
+    case EV_DUG:
+    case EV_HEALED:
     case EV_REPAIRED:
     case EV_RECRUITED:
         c->style = style_of(PAL_AMBER, PAL_CIRCUIT, ATTR_NONE);
@@ -473,8 +476,12 @@ void battle_small_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int 
     grid_print_n(g, x + 2, y + 2, line, w - 3, st[ST_TEXT]);
     snprintf(line, sizeof line, tr(S_BT_SMALL_3), arena_upkeep(a, SIDE_COLONY), c->debt);
     grid_print_n(g, x + 2, y + 3, line, w - 3, st[c->debt > 0 ? ST_FAULT : ST_DIM]);
+    if (a->round_every > 0) {
+        snprintf(line, sizeof line, tr(S_RD_SMALL), round_name(a->now), arena_round_left(a));
+        grid_print_n(g, x + 2, y + 4, line, w - 3, st[ST_WARM]);
+    }
     foe_line(s, line, sizeof line);
-    grid_print_wrapped(g, x + 2, y + 4, w - 3, 2, line, st[ST_DIM]);
+    grid_print_wrapped(g, x + 2, y + 5, w - 3, h - 6, line, st[ST_DIM]);
 }
 
 void battle_state_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
@@ -494,7 +501,9 @@ void battle_state_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int 
     grid_print_n(g, x + 2, y + 3, line, w - 4, st[c->debt > 0 ? ST_FAULT : ST_DIM]);
     foe_line(s, line, sizeof line);
     grid_print_n(g, x + 2, y + 4, line, w - 4, st[ST_DIM]);
-    if (h > 6) {
+    round_line(s, line, sizeof line);
+    grid_print_n(g, x + 2, y + 5, line, w - 4, st[ST_WARM]);
+    if (h > 7) {
         int none = snprintf(line, sizeof line, "%s", tr(S_BT_WORKS));
         int n = none;
         for (int k = BUILD_STORE; k < BUILD_END && n < (int)sizeof line - 40; k++) {
@@ -502,7 +511,7 @@ void battle_state_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int 
             n += count > 0 ? snprintf(line + n, sizeof line - (size_t)n, "  %s %d", kind_name((Kind)k), count) : 0;
         }
         if (n > none) {
-            grid_print_n(g, x + 2, y + 5, line, w - 4, st[ST_DIM]);
+            grid_print_n(g, x + 2, y + 6, line, w - 4, st[ST_DIM]);
         }
     }
 }

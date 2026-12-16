@@ -2,15 +2,19 @@
 
 #include <stdio.h>
 
+#include <time.h>
+
 #include "app/keys.h"
 #include "arena/rivals.h"
 #include "core/conquest.h"
+#include "core/difficulty.h"
 #include "core/i18n.h"
+#include "core/saves.h"
 #include "scenes/arena/board.h"
 #include "scenes/arena/league_view.h"
 #include "scenes/arena/ui.h"
 
-typedef enum { ROW_MODE, ROW_SIZE, ROW_TERRAIN, ROW_FOE, ROW_ALLY, ROW_FAULTS, ROW_SEED, ROW_COUNT } Row;
+typedef enum { ROW_MODE, ROW_LEVEL, ROW_SIZE, ROW_TERRAIN, ROW_PACE, ROW_FOE, ROW_ALLY, ROW_FAULTS, ROW_SEED, ROW_COUNT } Row;
 
 static struct {
     bool open;
@@ -42,17 +46,28 @@ void setup_close(void)
     setup.open = false;
 }
 
+/* The sector of a conquest decides everything else. */
+static bool free_row(int row)
+{
+    return row == ROW_MODE || row == ROW_LEVEL || row == ROW_ALLY;
+}
+
 /* Left and right on the chosen row. */
 static void change(int dir)
 {
     static const int sizes[BATTLE_SIZES] = {12, 32, 64};
     Battles *b = battles();
-    if (b->conquest && setup.row != ROW_MODE && setup.row != ROW_ALLY) {
-        return; /* the sector decides */
+    if (b->conquest && !free_row(setup.row)) {
+        return;
     }
     switch (setup.row) {
     case ROW_MODE: b->conquest = !b->conquest; break;
     case ROW_ALLY: b->ally = commander_next(b->ally, dir, true); break;
+    case ROW_LEVEL:
+        level_set((Level)(((int)level_now() + dir + LEVEL_COUNT) % LEVEL_COUNT));
+        saves_write((long long)time(NULL));
+        break;
+    case ROW_PACE: b->setup.pace = (Pace)(((int)b->setup.pace + dir + PACE_COUNT) % PACE_COUNT); break;
     case ROW_SIZE: b->setup.size = sizes[(battle_size_index(b->setup.size) + dir + BATTLE_SIZES) % BATTLE_SIZES]; break;
     case ROW_TERRAIN: b->setup.terrain = (Terrain)(((int)b->setup.terrain + dir + TERRAIN_COUNT) % TERRAIN_COUNT); break;
     case ROW_FOE: b->foe = commander_next(b->foe, dir, false); break;
@@ -84,7 +99,10 @@ void setup_input(ArenaSession *s, App *app)
 static void row_value(const Battles *b, int row, char *out, size_t size)
 {
     static const StrId terrains[TERRAIN_COUNT] = {S_BT_PLAIN, S_BT_CAVES, S_BT_RUINS};
+    static const StrId paces[PACE_COUNT] = {S_BT_PACE_STILL, S_BT_PACE_CALM, S_BT_PACE_NORMAL, S_BT_PACE_WILD};
     switch (row) {
+    case ROW_LEVEL: snprintf(out, size, "%s", level_name(level_now())); break;
+    case ROW_PACE: snprintf(out, size, "%s", tr(paces[b->setup.pace])); break;
     case ROW_MODE: snprintf(out, size, "%s", tr(b->conquest ? S_BT_CONQUEST : S_BT_SINGLE)); break;
     case ROW_ALLY: commander_name(b->ally, out, size); break;
     case ROW_SIZE: snprintf(out, size, "%d x %d", b->setup.size, b->setup.size); break;
@@ -123,9 +141,11 @@ static void draw_conquest(const Battles *b, Grid *g, int x, int y, int w)
 /* What the chosen row means, or how the foe plays and what was won. */
 static void draw_notes(const Battles *b, Grid *g, int x, int y, int w)
 {
-    static const StrId notes[ROW_COUNT] = {S_BT_NOTE_MODE, S_BT_NOTE_SIZE, S_BT_NOTE_TERRAIN, S_BT_NOTE_FOE, S_BT_NOTE_ALLY, S_BT_NOTE_FAULTS, S_BT_NOTE_SEED};
+    static const StrId notes[ROW_COUNT] = {S_BT_NOTE_MODE, S_BT_NOTE_MODE, S_BT_NOTE_SIZE, S_BT_NOTE_TERRAIN, S_BT_NOTE_PACE, S_BT_NOTE_FOE, S_BT_NOTE_ALLY, S_BT_NOTE_FAULTS, S_BT_NOTE_SEED};
     const Style *st = arena_styles();
-    if (setup.row == ROW_FOE && b->foe.by == BY_RIVAL) {
+    if (setup.row == ROW_LEVEL) {
+        y += grid_print_wrapped(g, x, y, w, 6, level_about(level_now()), st[ST_WARM]);
+    } else if (setup.row == ROW_FOE && b->foe.by == BY_RIVAL) {
         y += grid_print_wrapped(g, x, y, w, 3, rival_at(b->foe.index)->style[i18n_lang()], st[ST_WARM]);
     } else {
         y += grid_print_wrapped(g, x, y, w, 5, tr(notes[setup.row]), st[ST_WARM]);
@@ -146,7 +166,7 @@ static void draw_notes(const Battles *b, Grid *g, int x, int y, int w)
 
 void setup_draw(const ArenaSession *s, Grid *g)
 {
-    static const StrId names[ROW_COUNT] = {S_BT_MODE, S_BT_SIZE, S_BT_TERRAIN, S_BT_FOE, S_BT_ALLY, S_BT_FAULTS, S_BT_SEED};
+    static const StrId names[ROW_COUNT] = {S_BT_MODE, S_LV_LABEL, S_BT_SIZE, S_BT_TERRAIN, S_BT_PACE, S_BT_FOE, S_BT_ALLY, S_BT_FAULTS, S_BT_SEED};
     (void)s;
     const Style *st = arena_styles();
     const Battles next = battle_next();
@@ -158,7 +178,7 @@ void setup_draw(const ArenaSession *s, Grid *g)
         char value[80];
         char line[160];
         row_value(b, i, value, sizeof value);
-        bool fixed = b->conquest && i != ROW_MODE && i != ROW_ALLY;
+        bool fixed = b->conquest && !free_row(i);
         snprintf(line, sizeof line, fixed ? "  %s" : "< %s >", value);
         bool here = i == setup.row;
         grid_print(g, 2, y, tr(names[i]), st[here ? ST_TEXT : ST_DIM]);

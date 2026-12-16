@@ -9,9 +9,11 @@
 #include "arena/rivals.h"
 #include "core/battles.h"
 #include "core/conquest.h"
+#include "core/difficulty.h"
 #include "core/i18n.h"
 #include "core/progress.h"
 #include "core/trail.h"
+#include "scenes/arena/round_view.h"
 #include "scenes/arena/ui.h"
 
 #define STOP_USUAL (STOP_DAMAGE | STOP_ENEMY | STOP_ERROR)
@@ -213,7 +215,9 @@ void session_restart(ArenaSession *s, uint32_t seed)
     MatchStart start = {.scenario = field_at(s->field)->scenario, .seed = seed};
     if (session_battle(s)) {
         /* a sector of the conquest is always the same map */
-        start = (MatchStart){.setup = s->battle.setup, .seed = s->battle.conquest ? s->battle.seed : seed};
+        start = (MatchStart){.setup = s->battle.setup, .seed = s->battle.conquest ? s->battle.seed : seed,
+                             .slips = level_rules(level_now())->slips};
+        level_setup(level_now(), &start.setup);
     }
     session_replay(s, false);
     match_restart(&s->match, &start, s->build_number);
@@ -377,7 +381,7 @@ static void finish_battle(ArenaSession *s, App *app)
         return;
     }
     /* a record is of one program, on equal terms */
-    bool best = won && !s->allied && battles()->foe.by == s->battle.foe.by && battles()->foe.index == s->battle.foe.index &&
+    bool best = won && !s->allied && s->match.start.setup.start[SIDE_COLONY].bytes == s->battle.setup.start[SIDE_COLONY].bytes && battles()->foe.by == s->battle.foe.by && battles()->foe.index == s->battle.foe.index &&
                 battle_record_win(battles(), a);
     session_say(s, tr(best ? S_BT_WON_BEST : won ? S_BT_WON : S_BT_LOST), mine, theirs);
 }
@@ -464,6 +468,10 @@ void session_play_turn(ArenaSession *s, App *app)
         s->play.running = s->play.running && s->play.mode == MODE_AUTO;
         session_say(s, tr(S_BT_COLONY_FAILED), d->line, d->msg);
     } else if (stop_at_break(s)) {
+        beeper_play(&app->beeper, BEEP_TICK);
+    } else if ((t & STOP_ROUND) != 0) {
+        s->play.running = s->play.running && s->play.mode == MODE_AUTO; /* time to rewrite */
+        round_tell(s);
         beeper_play(&app->beeper, BEEP_TICK);
     } else if (!s->play.running) {
         tell_turn(s);

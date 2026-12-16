@@ -90,6 +90,7 @@ add_library(ratos_core STATIC
   src/arena/colony.c
   src/arena/faults.c
   src/arena/rounds.c
+  src/arena/round_words.c
   src/arena/spells.c
   src/arena/contracts.c
   src/arena/mapgen.c
@@ -162,6 +163,7 @@ add_executable(ratos
   src/scenes/arena/setup.c
   src/scenes/arena/league_view.c
   src/scenes/arena/report.c
+  src/scenes/arena/round_view.c
   src/scenes/code_line.c
   src/scenes/arena/code.c
   src/scenes/arena/diag.c

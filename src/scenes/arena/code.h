@@ -8,6 +8,10 @@
 
 void code_open(ArenaSession *s, const char *path);
 
+/* To the mistake, if the build has one; otherwise, to the first line the
+ * round put out of order. */
+void code_go_to_error(ArenaSession *s);
+
 void code_input(ArenaSession *s, App *app);
 void code_draw(ArenaSession *s, Grid *g);
 bool code_alone(ArenaSession *s);    /* the editor has the whole screen */

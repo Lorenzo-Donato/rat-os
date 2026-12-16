@@ -5,7 +5,9 @@
 
 #include "app/keys.h"
 #include "arena/bot_tests.h"
+#include "arena/round_words.h"
 #include "scenes/arena/board.h"
+#include "scenes/arena/round_view.h"
 #include "scenes/arena/ui.h"
 
 typedef enum { PROMPT_NONE, PROMPT_NEW_FILE, PROMPT_NEW_DIR, PROMPT_MOVE, PROMPT_FIND, PROMPT_DELETE } PromptKind;
@@ -80,13 +82,23 @@ static void show_diag(ArenaSession *s, const VmDiag *d)
     session_say(s, "%s", line);
 }
 
-static void go_to_error(ArenaSession *s)
+void code_go_to_error(ArenaSession *s)
 {
     const VmDiag *d = &s->bot.result.diag;
-    if (s->bot.ok || d->file[0] == 0) {
-        session_say(s, "%s", tr(S_AR_NO_ERROR));
-    } else {
+    RoundHit hit;
+    if (!s->bot.ok && d->file[0] != 0) {
         show_diag(s, d);
+    } else if (session_battle(s) && round_hit(&s->project->wt, &s->match.arena, &hit)) {
+        code_open(s, hit.path);
+        int i = tabs_find(&s->tabs, hit.path);
+        if (i >= 0) {
+            tab_go_to(&s->tabs.at[i], hit.line, 1);
+            code.seen_turn = s->match.arena.turn; /* this line, not the one that acted */
+            code.show_action = false;
+        }
+        round_tell(s);
+    } else {
+        session_say(s, "%s", tr(S_AR_NO_ERROR));
     }
 }
 
@@ -385,7 +397,7 @@ void code_input(ArenaSession *s, App *app)
     } else if (key_ctrl() && IsKeyPressed(KEY_T)) {
         code.tree_focus = !in_tree(s) || tabs_current(&s->tabs) == NULL;
     } else if (key_f(6)) {
-        go_to_error(s);
+        code_go_to_error(s);
     } else if (key_ctrl() && IsKeyPressed(KEY_S)) {
         session_save(s, false);
     } else if (key_ctrl() && IsKeyPressed(KEY_R)) {
@@ -501,6 +513,7 @@ static void draw_editor(const ArenaSession *s, Tab *t, Grid *g, int x, int y, in
     t->ed.breaks = marked;
     t->ed.break_count = breaks_in(&s->breaks, t->path, marked);
     light_last_turn(s, t);
+    t->ed.words = round_words(&s->match.arena, &t->ed.word_count);
     scroll_editor(s, &t->ed, h - 2, w - 2 - EDITOR_GUTTER);
     editor_view_draw(&t->ed, g, x, y, w, h, title, !code.tree_focus);
     t->ed.break_count = 0;
@@ -523,7 +536,9 @@ void code_draw(ArenaSession *s, Grid *g)
         BoardLook look = {VIEW_MAP, ZOOM_NEAR, false, 0, 0};
         board_draw(s, g, &look);
         int y0 = BOARD_Y + BOARD_H;
-        if (session_battle(s)) {
+        if (session_battle(s) && s->match.arena.round_every > 0) {
+            round_small_draw(s, g, 0, y0, BOARD_W, SCREEN_ROWS - 2 - y0);
+        } else if (session_battle(s)) {
             board_draw_minimap(s, g, &look, 0, y0, BOARD_W, SCREEN_ROWS - 2 - y0);
         } else {
             objective_draw(s, g, 0, y0, BOARD_W, SCREEN_ROWS - 2 - y0);
@@ -532,6 +547,9 @@ void code_draw(ArenaSession *s, Grid *g)
     draw_tab_bar(&s->tabs, g, x + 1);
     draw_editor(s, tabs_current(&s->tabs), g, x, y, w, h);
     arena_draw_build(s, g, x, y + h, w, BUILD_H);
+    if (s->bot.ok && s->bot.result.warning_count == 0 && s->mistake[0] == 0) {
+        round_contract_draw(s, g, x + 2, y + h + 2, w - 4, BUILD_H - 3);
+    }
 }
 
 bool code_escape(ArenaSession *s)
