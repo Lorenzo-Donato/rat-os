@@ -1,0 +1,34 @@
+#ifndef RATOS_VM_SOURCE_H
+#define RATOS_VM_SOURCE_H
+
+#include <setjmp.h>
+#include <stdarg.h>
+
+#include "vm/vm.h"
+
+/* Internal to the RatVM: the files being compiled and the one way to
+ * stop. A failure records a diagnostic and jumps back to the entry point
+ * that set vm_src.escape. */
+
+#if defined(_MSC_VER)
+#  define RATOS_NORETURN __declspec(noreturn)
+#else
+#  define RATOS_NORETURN _Noreturn
+#endif
+
+typedef struct {
+    char names[VM_MAX_FILES][VM_FILE_BYTES];
+    const char *texts[VM_MAX_FILES]; /* valid only while compiling */
+    int count;
+    jmp_buf escape;
+    VmDiag diag;
+} VmSource;
+
+extern VmSource vm_src;
+
+int vm_find_file(const char *name); /* index or -1 */
+
+RATOS_NORETURN void vm_vfail_in(int file, int line, int col, const char *fmt, va_list ap);
+RATOS_NORETURN void vm_fail_in(int file, int line, int col, const char *fmt, ...);
+
+#endif

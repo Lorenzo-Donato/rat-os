@@ -57,6 +57,10 @@ add_library(ratos_core STATIC
   src/core/prefs.c
   src/core/buffer.c
   src/vm/vm.c
+  src/vm/source.c
+  src/vm/lexer.c
+  src/vm/parser.c
+  src/vm/machine.c
   src/core/mission.c
   src/core/farm.c
   src/core/worktree.c
