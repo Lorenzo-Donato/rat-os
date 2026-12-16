@@ -440,6 +440,8 @@ int main(void)
     test_vm_project();
     test_worktree();
     test_arena();
+    test_match();
+    test_shell();
     printf("%d checks, %d failures\n", checks, failures);
     return failures == 0 ? 0 : 1;
 }

@@ -19,5 +19,7 @@ extern int checks;
 void test_vm_project(void);
 void test_worktree(void);
 void test_arena(void);
+void test_match(void);
+void test_shell(void);
 
 #endif

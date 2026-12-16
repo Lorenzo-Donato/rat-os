@@ -3,10 +3,11 @@
 #include <string.h>
 #include <time.h>
 
-#include "arena/bot.h"
+#include "app/keys.h"
 #include "core/i18n.h"
 #include "core/project.h"
 #include "scenes/scenes.h"
+#include "shell/shell.h"
 #include "term/utf8.h"
 
 /* The first "desktop" of the machine: a provisional shell, a memory
@@ -68,19 +69,23 @@ static void term_add(const char *text, PaletteIndex color)
     term.count++;
 }
 
-/* The shell works on the Arena's project, mounted at ~/arena. */
-static char shell_cwd[WT_PATH_BYTES];
-static bool shell_in_arena;
+static void shell_print(void *ctx, const char *text, ShellTone tone);
+
+/* Works on the Arena's project, mounted at ~/arena. */
+static Shell shell = {.print = shell_print, .width = TERM_W - 6, .height = TERM_LINES - 4};
+
+/* The shell writes its lines here. */
+static void shell_print(void *ctx, const char *text, ShellTone tone)
+{
+    static const PaletteIndex colors[] = {PAL_PHOSPHOR, PAL_AMBER, PAL_SIGNAL, PAL_FAULT};
+    (void)ctx;
+    term_add(text, colors[tone]);
+}
 
 static const char *prompt(void)
 {
     static char buf[WT_PATH_BYTES + 40];
-    const char *who = i18n_lang() == LANG_EN ? "operator" : "operador";
-    if (!shell_in_arena) {
-        snprintf(buf, sizeof buf, "%s@ratos:~$ ", who);
-    } else {
-        snprintf(buf, sizeof buf, "%s@ratos:~/arena%s%s$ ", who, shell_cwd[0] ? "/" : "", shell_cwd);
-    }
+    shell_prompt(&shell, buf, sizeof buf);
     return buf;
 }
 
@@ -95,223 +100,6 @@ static void term_welcome(void)
 static bool is_cmd(const char *cmd, const char *pt, const char *en)
 {
     return strcmp(cmd, pt) == 0 || strcmp(cmd, en) == 0;
-}
-
-static const char *wt_message(WtError e)
-{
-    static const StrId ids[] = {
-        S_WT_BAD_PATH, S_WT_EXISTS, S_WT_NOT_FOUND, S_WT_NO_PARENT, S_WT_NOT_DIR,
-        S_WT_IS_DIR, S_WT_NOT_EMPTY, S_WT_FULL, S_WT_TOO_BIG, S_WT_INTO_ITSELF,
-    };
-    return e >= WT_BAD_PATH && e <= WT_INTO_ITSELF ? tr(ids[e - WT_BAD_PATH]) : "";
-}
-
-static void shell_error(const char *cmd, const char *arg, WtError e)
-{
-    char msg[TERM_LINE_BYTES];
-    snprintf(msg, sizeof msg, "%s: %s: %s", cmd, arg, wt_message(e));
-    term_add(msg, PAL_FAULT);
-}
-
-/* Resolves a shell argument. "~" and "~/arena" are the project's root. */
-static WtError shell_path(const char *arg, char *out, size_t size)
-{
-    if (strcmp(arg, "~") == 0 || strcmp(arg, "~/arena") == 0) {
-        out[0] = 0;
-        return WT_OK;
-    }
-    if (strncmp(arg, "~/arena/", 8) == 0) {
-        return wt_resolve("", arg + 8, out, size);
-    }
-    return wt_resolve(shell_in_arena ? shell_cwd : "", arg, out, size);
-}
-
-static void shell_tree(const Worktree *wt)
-{
-    term_add("arena/", PAL_AMBER);
-    for (int i = 0; i < wt->count; i++) {
-        const WtNode *n = &wt->nodes[i];
-        int depth = wt_depth(n->path);
-        bool last = true;
-        for (int j = i + 1; j < wt->count; j++) {
-            int d = wt_depth(wt->nodes[j].path);
-            if (d < depth) {
-                break;
-            }
-            if (d == depth) {
-                last = false;
-                break;
-            }
-        }
-        char line[TERM_LINE_BYTES];
-        size_t used = 0;
-        for (int d = 0; d < depth; d++) {
-            used += (size_t)snprintf(line + used, sizeof line - used, "\xe2\x94\x82   ");
-        }
-        snprintf(line + used, sizeof line - used, "%s %s%s", last ? "\xe2\x94\x94\xe2\x94\x80\xe2\x94\x80" : "\xe2\x94\x9c\xe2\x94\x80\xe2\x94\x80",
-                 wt_basename(n->path), n->is_dir ? "/" : "");
-        term_add(line, n->is_dir ? PAL_AMBER : PAL_PHOSPHOR);
-    }
-}
-
-static void shell_cat(const char *text)
-{
-    char line[TERM_LINE_BYTES];
-    int shown = 0;
-    while (*text != 0 && shown < TERM_LINES - 4) {
-        const char *nl = strchr(text, '\n');
-        size_t len = nl != NULL ? (size_t)(nl - text) : strlen(text);
-        if (len >= sizeof line) {
-            len = sizeof line - 1;
-        }
-        memcpy(line, text, len);
-        line[len] = 0;
-        term_add(line, PAL_PHOSPHOR);
-        shown++;
-        if (nl == NULL) {
-            break;
-        }
-        text = nl + 1;
-    }
-}
-
-static void shell_build(Project *p)
-{
-    static BotProgram prog;
-    bot_init(&prog);
-    bool ok = bot_build(&prog, &p->wt);
-    char line[VM_MSG_BYTES + 96];
-    for (int i = 0; i < prog.result.warning_count; i++) {
-        vm_format_warning(&prog.result.warnings[i], "arena", line, sizeof line);
-        term_add(line, PAL_AMBER);
-    }
-    if (ok) {
-        snprintf(line, sizeof line, tr(S_AR_BUILD_OK), 1, prog.file_count, prog.result.warning_count);
-        term_add(line, PAL_SIGNAL);
-    } else {
-        vm_format_diag(&prog.result.diag, "arena", line, sizeof line);
-        term_add(line, PAL_FAULT);
-    }
-    bot_free(&prog);
-}
-
-/* The file commands. Returns false if cmd is not one of them. */
-static bool shell_run(App *app, const char *cmd, const char *a1, const char *a2)
-{
-    static const char *const names[] = {"ls", "cd", "pwd", "tree", "cat", "mkdir", "touch", "rm", "mv", "build", "make"};
-    bool known = false;
-    for (size_t i = 0; i < sizeof names / sizeof names[0]; i++) {
-        known = known || strcmp(cmd, names[i]) == 0;
-    }
-    if (!known) {
-        return false;
-    }
-    Project *p = project_arena(app->persist);
-    Worktree *wt = &p->wt;
-    char path[WT_PATH_BYTES];
-    WtError e = WT_OK;
-    bool changed = false;
-    if (strcmp(cmd, "pwd") == 0) {
-        char line[WT_PATH_BYTES + 16];
-        snprintf(line, sizeof line, shell_in_arena ? "~/arena%s%s" : "~", shell_cwd[0] ? "/" : "", shell_cwd);
-        term_add(line, PAL_PHOSPHOR);
-    } else if (strcmp(cmd, "cd") == 0) {
-        if (a1[0] == 0 || strcmp(a1, "~") == 0) {
-            shell_in_arena = false;
-            shell_cwd[0] = 0;
-        } else if (!shell_in_arena && strcmp(a1, "..") == 0) {
-            /* already at the top of what the operator can see */
-        } else if ((e = shell_path(a1, path, sizeof path)) == WT_OK) {
-            if (!wt_is_dir(wt, path)) {
-                e = wt_find(wt, path) >= 0 ? WT_NOT_DIR : WT_NOT_FOUND;
-            } else {
-                shell_in_arena = true;
-                snprintf(shell_cwd, sizeof shell_cwd, "%s", path);
-            }
-        }
-    } else if (!shell_in_arena && (strcmp(cmd, "ls") == 0 && a1[0] == 0)) {
-        term_add("arena/", PAL_AMBER);
-    } else if (strcmp(cmd, "ls") == 0) {
-        if ((e = shell_path(a1, path, sizeof path)) == WT_OK) {
-            if (!wt_is_dir(wt, path)) {
-                e = wt_find(wt, path) >= 0 ? WT_NOT_DIR : WT_NOT_FOUND;
-            } else {
-                int kids[WT_MAX_NODES];
-                int n = wt_list(wt, path, kids, WT_MAX_NODES);
-                char line[TERM_LINE_BYTES] = "";
-                for (int i = 0; i < n; i++) {
-                    const WtNode *node = &wt->nodes[kids[i]];
-                    char item[WT_PATH_BYTES + 4];
-                    snprintf(item, sizeof item, "%s%s  ", wt_basename(node->path), node->is_dir ? "/" : "");
-                    if (strlen(line) + strlen(item) >= (size_t)(TERM_W - 6)) {
-                        term_add(line, PAL_PHOSPHOR);
-                        line[0] = 0;
-                    }
-                    strncat(line, item, sizeof line - strlen(line) - 1);
-                }
-                if (line[0] != 0) {
-                    term_add(line, PAL_PHOSPHOR);
-                }
-            }
-        }
-    } else if (strcmp(cmd, "tree") == 0) {
-        shell_tree(wt);
-    } else if (strcmp(cmd, "build") == 0 || strcmp(cmd, "make") == 0) {
-        shell_build(p);
-    } else if (a1[0] == 0) {
-        char line[64];
-        snprintf(line, sizeof line, "%s: ?", cmd);
-        term_add(line, PAL_FAULT);
-        return true;
-    } else if (strcmp(cmd, "cat") == 0) {
-        if ((e = shell_path(a1, path, sizeof path)) == WT_OK) {
-            const char *text = wt_read(wt, path);
-            if (text == NULL) {
-                e = wt_find(wt, path) >= 0 ? WT_IS_DIR : WT_NOT_FOUND;
-            } else {
-                shell_cat(text);
-            }
-        }
-    } else if (strcmp(cmd, "mkdir") == 0) {
-        if ((e = shell_path(a1, path, sizeof path)) == WT_OK) {
-            e = wt_mkdir(wt, path);
-            changed = e == WT_OK;
-        }
-    } else if (strcmp(cmd, "touch") == 0) {
-        if ((e = shell_path(a1, path, sizeof path)) == WT_OK) {
-            e = wt_touch(wt, path);
-            changed = e == WT_OK;
-        }
-    } else if (strcmp(cmd, "rm") == 0) {
-        bool recursive = strcmp(a1, "-r") == 0;
-        const char *target = recursive ? a2 : a1;
-        if ((e = shell_path(target, path, sizeof path)) == WT_OK) {
-            e = wt_remove(wt, path, recursive);
-            changed = e == WT_OK;
-        }
-        a1 = target;
-    } else if (strcmp(cmd, "mv") == 0) {
-        char to[WT_PATH_BYTES];
-        if ((e = shell_path(a1, path, sizeof path)) == WT_OK && (e = shell_path(a2, to, sizeof to)) == WT_OK) {
-            /* "mv a.c src" puts a.c inside the folder src */
-            if (wt_is_dir(wt, to) && to[0] != 0) {
-                char inside[WT_PATH_BYTES * 2];
-                snprintf(inside, sizeof inside, "%s/%s", to, wt_basename(path));
-                e = wt_resolve("", inside, to, sizeof to);
-            }
-            if (e == WT_OK) {
-                e = wt_move(wt, path, to);
-                changed = e == WT_OK;
-            }
-        }
-    }
-    if (e != WT_OK) {
-        shell_error(cmd, a1, e);
-    }
-    if (changed && !project_save(p)) {
-        term_add(tr(S_AR_SAVE_FAIL), PAL_FAULT);
-    }
-    return true;
 }
 
 static void term_run(App *app, const char *line)
@@ -331,11 +119,7 @@ static void term_run(App *app, const char *line)
     if (len == 0) {
         return;
     }
-    char word[TERM_LINE_BYTES] = "";
-    char a1[TERM_LINE_BYTES] = "";
-    char a2[TERM_LINE_BYTES] = "";
-    sscanf(cmd, "%255s %255s %255s", word, a1, a2);
-    if (shell_run(app, word, a1, a2)) {
+    if (shell_run(&shell, project_arena(app->persist), cmd)) {
         return;
     }
     if (is_cmd(cmd, "ajuda", "help")) {
@@ -365,8 +149,6 @@ static void term_run(App *app, const char *line)
         app->next_scene = SCENE_ARENA;
     } else if (is_cmd(cmd, "sobre", "about")) {
         term_add(tr(S_TERM_ABOUT), PAL_PHOSPHOR);
-    } else if (strcmp(cmd, "cc") == 0 || strcmp(cmd, "gcc") == 0 || is_cmd(cmd, "compilar", "compile")) {
-        shell_build(project_arena(app->persist));
     } else {
         char msg[TERM_LINE_BYTES * 2];
         snprintf(msg, sizeof msg, "%s%s", tr(S_TERM_UNKNOWN), cmd);
@@ -403,7 +185,7 @@ static void term_update(App *app, double dt)
             beeper_play(&app->beeper, BEEP_KEY);
         }
     }
-    if (IsKeyPressed(KEY_BACKSPACE) || IsKeyPressedRepeat(KEY_BACKSPACE)) {
+    if (key_hit(KEY_BACKSPACE)) {
         input_pop();
     }
     if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER)) {
