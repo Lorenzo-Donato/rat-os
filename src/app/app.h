@@ -27,6 +27,7 @@ typedef struct {
     int frames;              /* stop after this many frames (0 = run until closed) */
     const char *screenshot;  /* save the last frame to this PNG */
     const char *script;      /* plays the game from this file (app/script.h) */
+    const char *record;      /* records frames and sound to this file (app/record.h) */
     const char *data;        /* keep preferences and saves in this folder */
     const char *dump_grid;   /* write the last frame's cells here; the window stays hidden */
     SceneId scene;           /* the first one */

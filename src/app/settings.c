@@ -42,6 +42,7 @@ static void usage(const char *exe)
             "  --tutorial N          starts the tutorial at step N\n"
             "  --data DIR            keeps preferences and saves in DIR\n"
             "  --script FILE         plays the game from a file of keys and checks\n"
+            "  --record FILE         with --script: frames to FILE (raw RGBA, 60 fps), sound to FILE.wav\n"
             "  --frames N            quit after N frames (fixed 60 fps clock)\n"
             "  --screenshot FILE     save the last frame as PNG (with --frames)\n"
             "  --dump-grid FILE      write the last frame's cells as text, window hidden (with --frames)\n",
@@ -115,6 +116,9 @@ bool settings_parse_args(int argc, char **argv, Settings *settings, StartOptions
             i++;
         } else if (strcmp(arg, "--script") == 0 && next != NULL) {
             start->script = next;
+            i++;
+        } else if (strcmp(arg, "--record") == 0 && next != NULL) {
+            start->record = next;
             i++;
         } else if (strcmp(arg, "--data") == 0 && next != NULL) {
             start->data = next;

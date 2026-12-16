@@ -19,7 +19,11 @@ typedef struct {
     int held_count;
     const char *typing; /* what is left of a "type" line */
     uint32_t typed;     /* the character of this frame */
+    int pause;          /* frames between two typed characters */
+    int patience;       /* frames an "until" may still wait */
 } Script;
+
+enum { UNTIL_FRAMES = 3600 };
 
 static Script script;
 
@@ -143,6 +147,7 @@ static bool next_line(void)
 
 static void type_next(void)
 {
+    script.wait = script.pause;
     size_t used = utf8_decode(script.typing, &script.typed);
     script.typing += used;
     if (used == 0 || *script.typing == 0) {
@@ -163,6 +168,9 @@ void script_press(void)
         script.wait--;
         return;
     }
+    if (script.patience > 0) {
+        return; /* script_check looks for the text */
+    }
     if (script.typing != NULL) {
         type_next();
         return;
@@ -182,6 +190,10 @@ void script_press(void)
         type_next();
     } else if ((arg = argument("wait")) != NULL) {
         script.wait = atoi(arg);
+    } else if ((arg = argument("slow")) != NULL) {
+        script.pause = atoi(arg) - 1;
+    } else if (argument("until") != NULL) {
+        script.patience = UNTIL_FRAMES;
     }
 }
 
@@ -222,6 +234,15 @@ void script_check(const Grid *grid)
     if (!script.active || busy) {
         return;
     }
+    const char *awaited = argument("until");
+    if (awaited != NULL) {
+        bool there = on_screen(grid, awaited);
+        script.patience = there ? 0 : script.patience - 1;
+        if (!there && script.patience == 0) {
+            fail(grid, "never came to the screen");
+        }
+        return;
+    }
     const char *wanted = argument("expect");
     const char *banned = argument("absent");
     if (wanted != NULL && !on_screen(grid, wanted)) {
@@ -229,7 +250,7 @@ void script_check(const Grid *grid)
     } else if (banned != NULL && on_screen(grid, banned)) {
         fail(grid, "still on the screen");
     } else if (wanted == NULL && banned == NULL && argument("key") == NULL && argument("type") == NULL &&
-               argument("wait") == NULL) {
+               argument("wait") == NULL && argument("slow") == NULL) {
         fail(NULL, "unknown command");
     }
 }

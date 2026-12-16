@@ -14,7 +14,7 @@ typedef struct {
     float noise;     /* 0..1 */
 } Tone;
 
-static Sound synth(const Tone *tones, int count)
+static Wave synth(const Tone *tones, int count)
 {
     int frames = 0;
     for (int i = 0; i < count; i++) {
@@ -22,7 +22,7 @@ static Sound synth(const Tone *tones, int count)
     }
     short *data = calloc((size_t)frames, sizeof(short));
     if (data == NULL) {
-        Sound none = {0};
+        Wave none = {0};
         return none;
     }
 
@@ -57,23 +57,13 @@ static Sound synth(const Tone *tones, int count)
     wave.sampleSize = 16;
     wave.channels = 1;
     wave.data = data;
-    Sound sound = LoadSoundFromWave(wave);
-    free(data);
-    return sound;
+    return wave;
 }
 
 void beeper_init(Beeper *beeper, bool enabled)
 {
     beeper->ready = false;
     beeper->enabled = enabled;
-    if (!enabled) {
-        return; /* --no-audio: do not even open the device */
-    }
-    InitAudioDevice();
-    if (!IsAudioDeviceReady()) {
-        return;
-    }
-
     const Tone boot[] = {
         {880.0f, 0.09f, 0.30f, 0.6f, 0.0f, 0.0f},
         {1320.0f, 0.16f, 0.30f, 0.6f, 0.0f, 0.0f},
@@ -84,10 +74,20 @@ void beeper_init(Beeper *beeper, bool enabled)
         {196.0f, 0.18f, 0.25f, 1.0f, -20.0f, 0.05f},
         {147.0f, 0.26f, 0.25f, 1.0f, -20.0f, 0.05f},
     };
-    beeper->sounds[BEEP_BOOT] = synth(boot, 2);
-    beeper->sounds[BEEP_TICK] = synth(tick, 1);
-    beeper->sounds[BEEP_KEY] = synth(key, 1);
-    beeper->sounds[BEEP_FAULT] = synth(fault, 2);
+    beeper->waves[BEEP_BOOT] = synth(boot, 2);
+    beeper->waves[BEEP_TICK] = synth(tick, 1);
+    beeper->waves[BEEP_KEY] = synth(key, 1);
+    beeper->waves[BEEP_FAULT] = synth(fault, 2);
+    if (!enabled) {
+        return; /* --no-audio: do not even open the device */
+    }
+    InitAudioDevice();
+    if (!IsAudioDeviceReady()) {
+        return;
+    }
+    for (int i = 0; i < BEEP_COUNT; i++) {
+        beeper->sounds[i] = LoadSoundFromWave(beeper->waves[i]);
+    }
     beeper->ready = true;
 }
 
@@ -99,6 +99,10 @@ void beeper_free(Beeper *beeper)
         }
         beeper->ready = false;
     }
+    for (int i = 0; i < BEEP_COUNT; i++) {
+        free(beeper->waves[i].data);
+        beeper->waves[i].data = NULL;
+    }
     if (IsAudioDeviceReady()) {
         CloseAudioDevice();
     }
@@ -106,7 +110,13 @@ void beeper_free(Beeper *beeper)
 
 void beeper_play(Beeper *beeper, BeepKind kind)
 {
-    if (beeper->ready && beeper->enabled && kind >= 0 && kind < BEEP_COUNT) {
+    if (kind < 0 || kind >= BEEP_COUNT) {
+        return;
+    }
+    if (beeper->heard != NULL) {
+        beeper->heard(&beeper->waves[kind]);
+    }
+    if (beeper->ready && beeper->enabled) {
         PlaySound(beeper->sounds[kind]);
     }
 }
