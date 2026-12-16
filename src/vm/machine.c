@@ -80,9 +80,32 @@ static void take_snapshot(VmSnapshot *snap)
     mem_snapshot(snap);
 }
 
+static VmCoverage *coverage;
+
+void vm_record_lines(VmCoverage *c)
+{
+    coverage = c;
+}
+
+bool vm_line_ran(const VmCoverage *c, int file, int line)
+{
+    bool inside = file >= 0 && file < VM_COVER_FILES && line > 0 && line < VM_COVER_LINES;
+    return inside && (c->ran[file][line / 8] >> (line % 8) & 1) != 0;
+}
+
+static void cover(const Node *n)
+{
+    if (n->file >= 0 && n->file < VM_COVER_FILES && n->line > 0 && n->line < VM_COVER_LINES) {
+        coverage->ran[n->file][n->line / 8] |= (uint8_t)(1 << (n->line % 8));
+    }
+}
+
 static void tick(const Node *n)
 {
     last_node = n;
+    if (coverage != NULL) {
+        cover(n);
+    }
     if (trace_count < VM_TRACE_STEPS) {
         take_snapshot(&trace[trace_count++]);
     } else {
