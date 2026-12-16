@@ -56,6 +56,8 @@ static void first_visit(App *app)
     session_restart(&session, ARENA_DEFAULT_SEED);
     if (session.project->from_backup) {
         session_say(&session, "%s", tr(S_AR_RECOVERED));
+    } else if (session.project->lost) {
+        session_say(&session, "%s", tr(S_AR_LOST));
     } else {
         session_say(&session, "%s", tr(S_AR_R07_INTRO));
     }

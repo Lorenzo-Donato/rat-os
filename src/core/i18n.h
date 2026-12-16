@@ -351,6 +351,8 @@ typedef enum {
     X(S_AR_SAVE_FAIL, "Não consegui salvar o projeto.", "Could not save the project.") \
     X(S_AR_RECOVERED, "O arquivo do projeto estava danificado; abri a cópia de segurança.", \
                       "The project file was damaged; the backup copy was opened.") \
+    X(S_AR_LOST, "O projeto e a cópia estavam danificados. Guardei o que restou num arquivo .bad e abri o código inicial.", \
+                 "The project and its copy were damaged. What was left is in a .bad file, and the first code was opened.") \
     X(S_AR_R07_INTRO, "R-07: Estes ratos obedecem a código, não a gritos. E ensaia; F2 abre o programa.", \
                       "R-07: These rats obey code, not shouting. E rehearses; F2 opens the program.") \
     X(S_AR_R07_WON, "R-07: A despensa está cheia. Nunca vi esses ratos tão organizados.", \

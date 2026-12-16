@@ -1,14 +1,17 @@
 #include "core/brain.h"
 
+#include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 
 #include "arena/fields.h"
+#include "core/files.h"
 
 #define HINT_AFTER 2        /* failures in a row */
 #define REVIEW_AFTER 4
 #define SOLID_MASTERY 80    /* below this, a concept is worth a review */
 #define HABIT_AFTER 3
+#define FILE_BYTES 12288
 
 static Habit habit_of(const MissionReport *rep)
 {
@@ -135,26 +138,33 @@ Habit brain_habit(const Brain *b)
 
 static const char *const habit_keys[HABIT_COUNT] = {"syntax", "output", "loop", "memory", "runtime"};
 
+/* Adds a line to the text being built. */
+static void put(char *text, size_t size, const char *fmt, ...)
+{
+    size_t used = strlen(text);
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(text + used, size - used, fmt, ap);
+    va_end(ap);
+}
+
 bool brain_save(const char *path, const Brain *b)
 {
-    FILE *f = fopen(path, "w");
-    if (f == NULL) {
-        return false;
-    }
-    fprintf(f, "# RatOS campaign\nlast %s\n", mission_at(b->last)->id);
+    static char text[FILE_BYTES];
+    snprintf(text, sizeof text, "# RatOS campaign\nlast %s\n", mission_at(b->last)->id);
     for (int i = 0; i < mission_count(); i++) {
         const MissionRecord *r = &b->missions[i];
-        fprintf(f, "mission %s %d %d %d %d %d\n", mission_at(i)->id, r->passes, r->failures, r->failures_before,
-                r->failures_in_row, r->best_steps);
+        put(text, sizeof text, "mission %s %d %d %d %d %d\n", mission_at(i)->id, r->passes, r->failures,
+            r->failures_before, r->failures_in_row, r->best_steps);
     }
     for (int i = 0; i < HABIT_COUNT; i++) {
-        fprintf(f, "habit %s %d\n", habit_keys[i], b->habits[i]);
+        put(text, sizeof text, "habit %s %d\n", habit_keys[i], b->habits[i]);
     }
-    fprintf(f, "field-last %s\n", field_at(b->field)->scenario->id);
+    put(text, sizeof text, "field-last %s\n", field_at(b->field)->scenario->id);
     for (int i = 0; i < field_count(); i++) {
-        fprintf(f, "field %s %d %d\n", field_at(i)->scenario->id, b->fields[i].wins, b->fields[i].best_turns);
+        put(text, sizeof text, "field %s %d %d\n", field_at(i)->scenario->id, b->fields[i].wins, b->fields[i].best_turns);
     }
-    return fclose(f) == 0;
+    return file_write_record(path, text);
 }
 
 static void load_line(const char *line, Brain *b)
@@ -193,14 +203,12 @@ static void load_line(const char *line, Brain *b)
 
 bool brain_load(const char *path, Brain *b)
 {
-    FILE *f = fopen(path, "r");
-    if (f == NULL) {
+    static char text[FILE_BYTES];
+    if (!file_read_record(path, text, sizeof text)) {
         return false;
     }
-    char line[160];
-    while (fgets(line, sizeof line, f) != NULL) {
+    for (char *line = strtok(text, "\r\n"); line != NULL; line = strtok(NULL, "\r\n")) {
         load_line(line, b);
     }
-    fclose(f);
     return true;
 }

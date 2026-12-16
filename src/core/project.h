@@ -15,6 +15,7 @@ typedef struct {
     char path[512];     /* empty when nothing is saved (--no-save) */
     bool loaded;
     bool from_backup;   /* the main file was damaged; the .bak was used */
+    bool lost;          /* both were damaged: kept aside as .bad, and started over */
 } Project;
 
 /* From the open save; in memory when there is none. */

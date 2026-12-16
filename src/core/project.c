@@ -4,10 +4,19 @@
 #include <string.h>
 
 #include "arena/fields.h"
+#include "core/files.h"
 #include "core/progress.h"
 #include "core/saves.h"
 
 static Project arena_project;
+
+static void set_aside(const char *path)
+{
+    char bad[600];
+    snprintf(bad, sizeof bad, "%s.bad", path);
+    remove(bad);
+    rename(path, bad);
+}
 
 Project *project_arena(void)
 {
@@ -16,15 +25,17 @@ Project *project_arena(void)
         return p;
     }
     wt_init(&p->wt);
-    p->from_backup = false;
+    p->from_backup = p->lost = false;
     char name[64];
     int field = progress()->field;
     field_file_name(field, name, sizeof name);
     if (!save_file_path(name, p->path, sizeof p->path)) {
         p->path[0] = 0;
-    } else {
-        if (!wt_load(&p->wt, p->path)) {
-            p->from_backup = wt_load_or_backup(&p->wt, p->path);
+    } else if (!wt_load(&p->wt, p->path)) {
+        p->from_backup = wt_load_or_backup(&p->wt, p->path);
+        p->lost = !p->from_backup && file_exists(p->path);
+        if (p->lost) {
+            set_aside(p->path); /* the next save must not write over what is left of it */
         }
     }
     if (p->wt.count == 0) {
