@@ -19,6 +19,7 @@ typedef struct {
 
 typedef struct {
     bool tree_focus;
+    bool alone;          /* focus: the editor takes the whole screen */
     int tree_sel;
     char find_text[64];
     bool unchecked;      /* the text changed and was not compiled yet */
@@ -42,6 +43,16 @@ static const WtNode *selected(const Worktree *wt)
 static bool in_tree(ArenaSession *s)
 {
     return code.tree_focus || tabs_current(&s->tabs) == NULL;
+}
+
+bool code_alone(ArenaSession *s)
+{
+    return code.alone && !in_tree(s);
+}
+
+void code_show_board(void)
+{
+    code.alone = false;
 }
 
 void code_open(ArenaSession *s, const char *path)
@@ -290,7 +301,7 @@ static void editor_input(ArenaSession *s, App *app)
         return;
     }
     EditorView *ed = &tabs_current(&s->tabs)->ed;
-    int rows = s->bottom - BUILD_H - 4;
+    int rows = code_alone(s) ? s->bottom - 2 : s->bottom - BUILD_H - 4;
     int page = key_page();
     if (page != 0) {
         editor_view_page(ed, rows, page);
@@ -322,7 +333,10 @@ void code_check(ArenaSession *s, double dt)
 
 void code_input(ArenaSession *s, App *app)
 {
-    if (key_ctrl() && IsKeyPressed(KEY_T)) {
+    if (key_focus()) {
+        code.alone = !code_alone(s);
+        code.tree_focus = false;
+    } else if (key_ctrl() && IsKeyPressed(KEY_T)) {
         code.tree_focus = !in_tree(s) || tabs_current(&s->tabs) == NULL;
     } else if (key_f(6)) {
         go_to_error(s);
@@ -442,6 +456,10 @@ static void draw_editor(const ArenaSession *s, Tab *t, Grid *g, int x, int y, in
 
 void code_draw(ArenaSession *s, Grid *g)
 {
+    if (code_alone(s)) {
+        draw_editor(s, tabs_current(&s->tabs), g, 0, 0, SCREEN_COLS, s->bottom);
+        return;
+    }
     int x = TREE_W;
     int w = SCREEN_COLS - TREE_W;
     int y = 2;
@@ -466,7 +484,7 @@ bool code_escape(ArenaSession *s)
 
 StrId code_help(ArenaSession *s)
 {
-    return in_tree(s) ? S_AR_HELP_TREE : S_AR_HELP_CODE;
+    return in_tree(s) ? S_AR_HELP_TREE : code_alone(s) ? S_FOCUS_HELP : S_AR_HELP_CODE;
 }
 
 static StrId prompt_label(PromptKind kind)

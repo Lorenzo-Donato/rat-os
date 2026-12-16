@@ -51,6 +51,8 @@ Em muitos notebooks, F1 a F12 mudam brilho e volume. Por isso todo atalho tem um
 | Alt+↑ / Alt+↓ | move a linha ou a seleção |
 | Ctrl+D | duplica a linha |
 | Ctrl+Shift+K | apaga a linha |
+| F10 ou Ctrl+0 | modo foco: o editor ocupa a tela inteira; ESC volta |
+| Alt+Shift+F | arruma a indentação; comentários viram linhas `//` que cabem na tela |
 | Ctrl+K | comenta ou descomenta |
 | Shift+setas, Ctrl+A | seleciona |
 | Ctrl+C / X / V | copia, recorta, cola |

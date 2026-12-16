@@ -50,6 +50,12 @@ static bool digit(char c)
     return c >= '0' && c <= '9';
 }
 
+/* "F10" is Ctrl+0. */
+static bool names_focus(const char *text, const char *p)
+{
+    return strncmp(p, "F10", 3) == 0 && (p == text || p[-1] == ' ') && !digit(p[3]);
+}
+
 /* "F5", but not the one in F12, Ctrl+F5 or 0xF5. */
 static bool names_key(const char *text, const char *p)
 {
@@ -62,7 +68,9 @@ void i18n_key_names(const char *text, char *out, size_t size)
 {
     size_t n = 0;
     for (const char *p = text; *p != 0 && n + 1 < size; p++) {
-        out[n++] = ctrl_keys && names_key(text, p) ? '^' : *p;
+        bool focus = ctrl_keys && names_focus(text, p);
+        out[n++] = focus || (ctrl_keys && names_key(text, p)) ? '^' : *p;
+        p += focus; /* the 1 goes away: ^0 */
     }
     out[n] = 0;
 }

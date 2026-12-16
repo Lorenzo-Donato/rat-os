@@ -46,6 +46,8 @@ typedef enum {
     X(S_STUDIO_IDEA, "Ideia nova: %s", "New idea: %s") \
     X(S_STUDIO_HINT, "Dica: %s", "Hint: %s") \
     X(S_MI_PAPER, "No papel: %s", "On paper: %s") \
+    X(S_FOCUS_HELP, "F10 sai do foco  F5 rodar  Alt+Shift+F arrumar  Ctrl+K comentar  Ctrl+Z desfazer  F9 manual", \
+                    "F10 leaves focus  F5 run  Alt+Shift+F tidy  Ctrl+K comment  Ctrl+Z undo  F9 handbook") \
     X(S_WIN_LESSON, "R-07 EXPLICA", "R-07 EXPLAINS") \
     X(S_LS_IDEA, "A IDEIA", "THE IDEA") \
     X(S_LS_TRY_T, "PARA COMEÇAR", "TO START") \
@@ -166,7 +168,7 @@ typedef enum {
     X(S_STUDIO_SAVED, "Salvo em %s.", "Saved to %s.") \
     X(S_STUDIO_SAVE_FAIL, "Não consegui salvar o arquivo.", "Could not save the file.") \
     X(S_STUDIO_FAIL, "Ainda não. Veja o retorno ao lado.", "Not yet. See the feedback on the side.") \
-    X(S_FARM_LINE, "Fazenda: %d unidades · %d por minuto", "Farm: %d units · %d a minute") \
+    X(S_FARM_LINE, "Fazenda: %d un. · %d/min", "Farm: %d units · %d/min") \
     X(S_FARM_IDLE, "Enquanto você estava fora, a fazenda produziu %d unidades.", "While you were away, the farm produced %d units.") \
     X(S_MEM_NONE, "(nenhuma variável viva)", "(no live variables)") \
     X(S_MEM_EMPTY, "Memória: F5 roda e PgUp/PgDn anda", "Memory: F5 runs, PgUp/PgDn steps") \
@@ -261,8 +263,8 @@ typedef enum {
     X(S_HELP_10, "  tutorial o treino com R-07 (salva e sai do jogo)", "  tutorial the practice with R-07 (saves and leaves)") \
     X(S_HELP_11, "  sair     desliga o RatOS", "  exit     shuts RatOS down") \
     X(S_KEY_HANDBOOK, "F9 manual", "F9 help") \
-    X(S_STUDIO_HELP, "F5 rodar  F6 trilha  F7 memória  F8 próxima  Ctrl+E explicar  PgUp/PgDn passo  Ctrl+R refazer", \
-                     "F5 run  F6 trail  F7 memory  F8 next  Ctrl+E explain  PgUp/PgDn step  Ctrl+R start over  ESC") \
+    X(S_STUDIO_HELP, "F5 rodar  F6 trilha  F7 memória  F8 próxima  F10 foco  Ctrl+E explicar  PgUp/PgDn passo", \
+                     "F5 run  F6 trail  F7 memory  F8 next  F10 focus  Ctrl+E explain  PgUp/PgDn step") \
     X(S_STUDIO_HELP_LIST, "↑↓ escolhem  Enter abre  ESC ou F6 fecha", "↑↓ choose  Enter opens  ESC or F6 closes") \
     X(S_STUDIO_READY, "Pronto. F5 roda a missão; F6 mostra a trilha; F9 abre o manual.", \
                       "Ready. F5 runs the mission; F6 shows the trail; F9 opens the handbook.") \
@@ -275,8 +277,8 @@ typedef enum {
     X(S_STUDIO_LINT, "Linha %d: %s", "Line %d: %s") \
     X(S_ED_BLOCK, "bloco", "block") \
     X(S_ED_SUGGEST_HELP, "Tab aceita  ↑↓ escolhem", "Tab accepts  ↑↓ choose") \
-    X(S_AR_HELP_CODE, "F7 anda um turno  F5 compilar  F6 erro  F8 próxima  Ctrl+T arquivos  Ctrl+F buscar  Ctrl+Tab aba", \
-                      "F7 plays a turn  F5 build  F6 error  F8 next  Ctrl+T files  Ctrl+F find  Ctrl+Tab tab") \
+    X(S_AR_HELP_CODE, "F7 turno  F5 compilar  F6 erro  F8 próxima  F10 foco  Ctrl+T arquivos  Ctrl+F buscar  Ctrl+Tab aba", \
+                      "F7 turn  F5 build  F6 error  F8 next  F10 focus  Ctrl+T files  Ctrl+F find  Ctrl+Tab tab") \
     X(S_TT_CONTINUE, "Continuar: %s", "Continue: %s") \
     X(S_TT_NEW, "Novo jogo", "New game") \
     X(S_TT_LOAD, "Carregar jogo", "Load game") \

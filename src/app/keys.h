@@ -49,6 +49,12 @@ static inline bool key_f(int n)
     return key_ctrl() ? IsKeyPressed(KEY_ZERO + n) : IsKeyPressed(KEY_F1 + n - 1);
 }
 
+/* The editor alone on the screen. */
+static inline bool key_focus(void)
+{
+    return key_ctrl() ? IsKeyPressed(KEY_ZERO) : IsKeyPressed(KEY_F10);
+}
+
 /* Runs the mission or builds the project. */
 static inline bool key_run(void)
 {

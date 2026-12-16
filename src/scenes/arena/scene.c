@@ -153,6 +153,7 @@ static void shared_keys(App *app)
         tutorial_event(&app->tutorial, built ? TE_NEVER : TE_BUILD_FAIL);
     }
     if (key_f(7)) {
+        code_show_board(); /* a turn is worth watching */
         session_step(&session, app);
     }
 }
@@ -198,6 +199,10 @@ void arena_update(App *app, double dt)
         if (open_ws == WS_CODE && code_escape(&session)) {
             return;
         }
+        if (open_ws == WS_CODE && code_alone(&session)) {
+            code_show_board();
+            return;
+        }
         app->next_scene = SCENE_DESK;
         return;
     }
@@ -224,7 +229,7 @@ static StrId help_line(void)
     }
 }
 
-static void draw_bars(Grid *g)
+static void draw_top_bar(Grid *g)
 {
     const Style *st = arena_styles();
     grid_hline(g, 0, 0, SCREEN_COLS, ' ', st[ST_BAR]);
@@ -239,6 +244,14 @@ static void draw_bars(Grid *g)
     grid_print(g, SCREEN_COLS - 11, 0, tr(S_KEY_HANDBOOK), st[ST_BAR_DIM]);
     if (session.unsaved) {
         grid_print(g, SCREEN_COLS - 25, 0, tr(S_UNSAVED), st[ST_FAULT]);
+    }
+}
+
+static void draw_bars(Grid *g)
+{
+    const Style *st = arena_styles();
+    if (!(open_ws == WS_CODE && code_alone(&session))) {
+        draw_top_bar(g);
     }
     bool typing = open_ws == WS_CODE && session.mistake[0] != 0;
     grid_print_n(g, 1, SCREEN_ROWS - 2, typing ? session.mistake : session.status, SCREEN_COLS - 2,

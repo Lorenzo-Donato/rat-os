@@ -83,6 +83,8 @@ O universo é o mesmo de *The Rats in the (seg)Fault*. R-07 e Keith podem aparec
 - [x] Tutorial de 13 passos com R-07, num modo à parte: o essencial da RatStudio e da Arena, sem tocar em nenhum save
 - [x] Manual do Operador (F9) com busca; um teste compila os exemplos de C das páginas
 - [x] Editor: sugestões, seleção, área de transferência, mover e duplicar linhas, comentar, erro marcado enquanto se digita
+- [x] Nada some na borda do editor: linha comprida continua embaixo, e o modo foco (F10 ou Ctrl+0) usa a tela inteira
+- [x] Códigos iniciais com linhas curtas e comentários `//` em linha própria (um teste confere); o save só recebe a versão nova se o código não foi mexido
 - [x] Todas as teclas F com alternativa em Ctrl, para notebooks
 - [x] Roteiros que jogam com teclas reais na CI (Linux)
 - [ ] Playtest do tutorial com alguém que nunca programou

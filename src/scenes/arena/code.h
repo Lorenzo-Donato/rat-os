@@ -10,6 +10,8 @@ void code_open(ArenaSession *s, const char *path);
 
 void code_input(ArenaSession *s, App *app);
 void code_draw(ArenaSession *s, Grid *g);
+bool code_alone(ArenaSession *s);    /* the editor has the whole screen */
+void code_show_board(void);          /* gives the map its place back */
 StrId code_help(ArenaSession *s);
 void code_check(ArenaSession *s, double dt);
 bool code_escape(ArenaSession *s);   /* ESC closed something of the editor */
