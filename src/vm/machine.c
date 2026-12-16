@@ -101,6 +101,16 @@ static void cover(const Node *n)
     }
 }
 
+int vm_line_turns(const VmCoverage *c, int file, int line)
+{
+    return vm_line_ran(c, file, line) ? c->turns[file][line] : 0;
+}
+
+void vm_host_memory(VmSnapshot *out)
+{
+    take_snapshot(out);
+}
+
 static void tick(const Node *n)
 {
     last_node = n;
@@ -307,8 +317,15 @@ static void exec_store(const Node *n)
 }
 
 /* One turn of a loop. Returns false if the loop is over. */
-static bool exec_turn(int body)
+static bool exec_turn(const Node *loop, int body)
 {
+    if (coverage != NULL && loop->file >= 0 && loop->file < VM_COVER_FILES && loop->line > 0 &&
+        loop->line < VM_COVER_LINES) {
+        uint16_t *turns = &coverage->turns[loop->file][loop->line];
+        if (*turns < UINT16_MAX) {
+            (*turns)++;
+        }
+    }
     exec(body);
     if (flow == FLOW_BREAK) {
         flow = FLOW_NEXT;
@@ -326,7 +343,7 @@ static void exec_for(const Node *n)
     if (n->a >= 0) {
         exec(n->a);
     }
-    while ((n->b < 0 || eval(n->b) != 0) && exec_turn(n->d)) {
+    while ((n->b < 0 || eval(n->b) != 0) && exec_turn(n, n->d)) {
         if (n->c >= 0) {
             exec(n->c);
         }
@@ -362,11 +379,11 @@ static void exec(int idx)
     case S_CALL: eval(n->a); break;
     case S_IF: exec(eval(n->a) != 0 ? n->b : n->c); break;
     case S_WHILE:
-        while (eval(n->a) != 0 && exec_turn(n->b)) {
+        while (eval(n->a) != 0 && exec_turn(n, n->b)) {
         }
         break;
     case S_DO:
-        while (exec_turn(n->b) && eval(n->a) != 0) {
+        while (exec_turn(n, n->b) && eval(n->a) != 0) {
         }
         break;
     case S_BREAK: flow = FLOW_BREAK; break;

@@ -312,6 +312,10 @@ void lens_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
         return;
     }
     int rows = h - 2;
+    if (!r->failed && r->seen[0] != 0) { /* the values that led to the action */
+        rows--;
+        grid_print_n(g, x + 2, y + h - 2, r->seen, w - 4, st[ST_WARM]);
+    }
     int first = action - rows / 2 > 1 ? action - rows / 2 : 1;
     int count;
     const KnownWord *words = bot_words(&count);
@@ -337,5 +341,6 @@ void lens_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
         grid_print(g, x + 1, sy, number, style_of(here ? color : ran ? PAL_SIGNAL : PAL_DIM, bg, ATTR_NONE));
         grid_put(g, x + 5, sy, here ? 0x25B8 : ran ? 0x2502 : ' ', style_of(here ? color : PAL_PHOSPHOR, bg, ATTR_NONE));
         code_line_draw(g, x + 7, sy, 0, w - 9, line, kinds, bg);
+        code_turns_draw(g, x + w - 2, sy, vm_line_turns(&r->lines, file, n), bg);
     }
 }

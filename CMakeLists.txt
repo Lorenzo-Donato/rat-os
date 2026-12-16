@@ -99,6 +99,7 @@ endif()
 add_executable(ratos
   src/main.c
   src/app/settings.c
+  src/app/window.c
   src/app/script.c
   src/term/render.c
   src/fx/crt.c
@@ -146,6 +147,9 @@ if(RATOS_BUILD_TESTS)
   add_executable(ratos_tests tests/test_main.c tests/test_vm_project.c tests/test_worktree.c tests/test_arena.c
     tests/test_match.c tests/test_vm_memory.c tests/test_shell.c tests/test_campaign.c tests/test_editor.c tests/test_player.c tests/test_trail.c)
   target_link_libraries(ratos_tests PRIVATE ratos_core)
+  if(UNIX)
+    target_link_libraries(ratos_tests PRIVATE m)
+  endif()
   ratos_warnings(ratos_tests)
   add_test(NAME unit COMMAND ratos_tests)
   add_executable(ratvm tools/ratvm.c)

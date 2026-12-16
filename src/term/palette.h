@@ -9,11 +9,11 @@
 typedef enum {
     PAL_BG,       /* near-black terminal background   #080C09 */
     PAL_CIRCUIT,  /* dark circuitry green              #17251B */
-    PAL_DIM,      /* faint phosphor, for decoration    #3F6B45 */
+    PAL_DIM,      /* faint phosphor, still readable    #568A5E */
     PAL_PHOSPHOR, /* primary phosphor green            #78B878 */
     PAL_SIGNAL,   /* bright readable signal green      #C4E5B5 */
     PAL_AMBER,    /* vintage amber, warnings           #E9B45F */
-    PAL_FAULT,    /* critical fault red                #B74D47 */
+    PAL_FAULT,    /* critical fault red                #D0625A */
     PAL_COUNT
 } PaletteIndex;
 

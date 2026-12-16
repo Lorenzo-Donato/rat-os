@@ -24,6 +24,7 @@ typedef struct {
     int loc_glow;
     int loc_flicker;
     int loc_noise;
+    int loc_vignette;
 } Crt;
 
 typedef struct {
@@ -34,9 +35,11 @@ typedef struct {
     float glow;
     float flicker;
     float noise;
+    float vignette;  /* darkening toward the corners, 0 to 1 */
 } CrtParams;
 
-CrtParams crt_params_default(bool reduce_motion);
+/* level 1 is soft, for reading; 3 is an old monitor. */
+CrtParams crt_params(int level, bool reduce_motion);
 
 bool crt_init(Crt *crt, int width, int height);
 void crt_free(Crt *crt);

@@ -19,13 +19,25 @@ static bool parse_bool(const char *v, bool *out)
     return false;
 }
 
+/* Takes the whole value or nothing. */
+static void parse_level(const char *v, int min, int max, int *out)
+{
+    char *end;
+    long n = strtol(v, &end, 10);
+    if (end != v && *end == 0 && n >= min && n <= max) {
+        *out = (int)n;
+    }
+}
+
 bool prefs_save(const char *path, const Preferences *prefs)
 {
     const Settings *s = &prefs->settings;
     char text[512];
     snprintf(text, sizeof text,
-             "# RatOS preferences\nlang=%s\ncrt=%d\nreduce_motion=%d\nhigh_contrast=%d\naudio=%d\nctrl_keys=%d\n",
-             prefs->lang == LANG_EN ? "en" : "pt", s->crt, s->reduce_motion, s->high_contrast, s->audio, s->ctrl_keys);
+             "# RatOS preferences\nlang=%s\ncrt=%d\nreduce_motion=%d\nhigh_contrast=%d\naudio=%d\nctrl_keys=%d\n"
+             "crt_level=%d\nwindow_scale=%d\n",
+             prefs->lang == LANG_EN ? "en" : "pt", s->crt, s->reduce_motion, s->high_contrast, s->audio, s->ctrl_keys,
+             s->crt_level, s->window_scale);
     return file_write(path, text);
 }
 
@@ -64,6 +76,10 @@ bool prefs_load(const char *path, Preferences *prefs)
             prefs->settings.audio = b;
         } else if (strcmp(line, "ctrl_keys") == 0 && parse_bool(value, &b)) {
             prefs->settings.ctrl_keys = b;
+        } else if (strcmp(line, "crt_level") == 0) {
+            parse_level(value, 1, CRT_LEVELS, &prefs->settings.crt_level);
+        } else if (strcmp(line, "window_scale") == 0) {
+            parse_level(value, 0, WINDOW_SCALES, &prefs->settings.window_scale);
         }
     }
     fclose(f);

@@ -50,6 +50,7 @@ typedef struct {
     int ignored;             /* actions after the first */
     int ignored_line;
     VmCoverage lines;        /* the path the program took */
+    char seen[96];           /* "d=2  dist=5": the variables when it asked for the action */
 } BotReport;
 
 typedef struct {

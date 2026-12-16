@@ -1,5 +1,7 @@
 #include "scenes/code_line.h"
 
+#include <stdio.h>
+
 #include "term/utf8.h"
 
 Style code_style(Highlight h, PaletteIndex bg)
@@ -28,5 +30,14 @@ void code_line_draw(Grid *g, int x, int y, int left, int cols, const char *line,
         if (col >= left) {
             grid_put(g, x + col - left, y, cp, code_style((Highlight)kinds[at], bg));
         }
+    }
+}
+
+void code_turns_draw(Grid *g, int right, int y, int turns, PaletteIndex bg)
+{
+    if (turns > 0) {
+        char text[16];
+        int n = snprintf(text, sizeof text, " \xc3\x97%d" /* × */, turns) - 1;
+        grid_print(g, right - n, y, text, style_of(PAL_AMBER, bg, ATTR_NONE));
     }
 }

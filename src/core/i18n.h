@@ -273,6 +273,11 @@ typedef enum {
     X(S_OPT_MOTION, "Movimento reduzido", "Reduced motion") \
     X(S_OPT_CONTRAST, "Alto contraste", "High contrast") \
     X(S_OPT_AUDIO, "Som", "Sound") \
+    X(S_OPT_CRT_SOFT, "suave", "soft") \
+    X(S_OPT_CRT_NORMAL, "normal", "normal") \
+    X(S_OPT_CRT_STRONG, "forte", "strong") \
+    X(S_OPT_SIZE, "Tamanho da letra e da janela", "Text and window size") \
+    X(S_OPT_SIZE_AUTO, "automático", "automatic") \
     X(S_OPT_FULLSCREEN, "Tela cheia", "Fullscreen") \
     X(S_ON, "ligado", "on") \
     X(S_OFF, "desligado", "off") \
@@ -435,6 +440,7 @@ typedef enum {
     X(S_AR_D_IGNORED, "Ações ignoradas: %d (a primeira na linha %d): um rato faz uma ação por turno", \
                       "Ignored actions: %d (the first at line %d): a rat does one action per turn") \
     X(S_AR_D_INTENT, "Intenção: %s (linha %d)", "Intent: %s (line %d)") \
+    X(S_AR_D_SEEN, "Nessa hora: %s", "At that moment: %s") \
     X(S_AR_D_NO_INTENT, "Intenção: nenhuma: o rato ficou parado", "Intent: none: the rat stood still") \
     X(S_AR_D_OUTPUT, "printf:", "printf:") \
     X(S_AR_D_MEMORY, "Memória (recall 0-7):", "Memory (recall 0-7):") \

@@ -15,4 +15,7 @@ Style code_style(Highlight h, PaletteIndex bg);
 void code_line_draw(Grid *g, int x, int y, int left, int cols, const char *line, const unsigned char *kinds,
                     PaletteIndex bg);
 
+/* How many times the loop on this line went around, at the right end. */
+void code_turns_draw(Grid *g, int right, int y, int turns, PaletteIndex bg);
+
 #endif

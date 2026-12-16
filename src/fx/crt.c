@@ -30,6 +30,7 @@ static const char *crt_fs =
     "uniform float glow;\n"
     "uniform float flicker;\n"
     "uniform float noise;\n"
+    "uniform float vignette;\n"
     "out vec4 finalColor;\n"
     "float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\n"
     "void main() {\n"
@@ -54,22 +55,25 @@ static const char *crt_fs =
     "    color *= 1.0 - scanlines * (1.0 - line * line);\n"
     /* vignette */
     "    vec2 v = uv * (1.0 - uv);\n"
-    "    color *= clamp(pow(v.x * v.y * 18.0, 0.22), 0.0, 1.0);\n"
+    "    color *= mix(1.0, clamp(pow(v.x * v.y * 18.0, 0.22), 0.0, 1.0), vignette);\n"
     "    color *= 1.0 - flicker * (0.5 + 0.5 * sin(time * 47.0));\n"
     "    color += noise * (hash(uv * srcSize + fract(time) * 91.0) - 0.5);\n"
     "    finalColor = vec4(color, 1.0);\n"
     "}\n";
 
-CrtParams crt_params_default(bool reduce_motion)
+CrtParams crt_params(int level, bool reduce_motion)
 {
-    CrtParams p;
-    p.time = 0.0f;
-    p.decay = 0.62f;
-    p.curvature = 0.10f;
-    p.scanlines = 0.32f;
-    p.glow = 0.55f;
-    p.flicker = reduce_motion ? 0.0f : 0.012f;
-    p.noise = reduce_motion ? 0.0f : 0.025f;
+    /* time, decay, curvature, scanlines, glow, flicker, noise, vignette */
+    static const CrtParams looks[] = {
+        {0.0f, 0.30f, 0.00f, 0.10f, 0.25f, 0.000f, 0.000f, 0.25f},
+        {0.0f, 0.50f, 0.05f, 0.20f, 0.42f, 0.008f, 0.015f, 0.60f},
+        {0.0f, 0.62f, 0.10f, 0.32f, 0.55f, 0.012f, 0.025f, 1.00f},
+    };
+    CrtParams p = looks[level < 1 ? 0 : level > 3 ? 2 : level - 1];
+    if (reduce_motion) {
+        p.flicker = 0.0f;
+        p.noise = 0.0f;
+    }
     return p;
 }
 
@@ -106,6 +110,7 @@ bool crt_init(Crt *crt, int width, int height)
     crt->loc_glow = GetShaderLocation(crt->crt, "glow");
     crt->loc_flicker = GetShaderLocation(crt->crt, "flicker");
     crt->loc_noise = GetShaderLocation(crt->crt, "noise");
+    crt->loc_vignette = GetShaderLocation(crt->crt, "vignette");
 
     float size[2] = {(float)width, (float)height};
     SetShaderValue(crt->crt, crt->loc_src_size, size, SHADER_UNIFORM_VEC2);
@@ -165,6 +170,7 @@ void crt_draw(Crt *crt, Rectangle dest, const CrtParams *params)
     SetShaderValue(crt->crt, crt->loc_glow, &params->glow, SHADER_UNIFORM_FLOAT);
     SetShaderValue(crt->crt, crt->loc_flicker, &params->flicker, SHADER_UNIFORM_FLOAT);
     SetShaderValue(crt->crt, crt->loc_noise, &params->noise, SHADER_UNIFORM_FLOAT);
+    SetShaderValue(crt->crt, crt->loc_vignette, &params->vignette, SHADER_UNIFORM_FLOAT);
     DrawTexturePro(frame, src, dest, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
     EndShaderMode();
 }

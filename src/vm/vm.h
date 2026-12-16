@@ -202,11 +202,13 @@ void vm_call(int program, const char *name, const int32_t *args, int argc, int s
 #define VM_COVER_LINES 512
 typedef struct {
     uint8_t ran[VM_COVER_FILES][VM_COVER_LINES / 8];
+    uint16_t turns[VM_COVER_FILES][VM_COVER_LINES]; /* of the loop that starts on the line */
 } VmCoverage;
 
 /* Every vm_call from now on adds its lines to c; NULL stops recording. */
 void vm_record_lines(VmCoverage *c);
 bool vm_line_ran(const VmCoverage *c, int file, int line);
+int vm_line_turns(const VmCoverage *c, int file, int line); /* 0 if no loop went around there */
 
 /* Called by a host function to stop the program with an error at the
  * call. Never returns. */
@@ -219,6 +221,10 @@ void vm_host_fail(const char *fmt, ...);
 
 /* The source line of the host call running now, or 0 outside one. */
 int vm_host_line(void);
+
+/* The memory at that moment, for a host function that wants to show why
+ * the program called it. */
+void vm_host_memory(VmSnapshot *out);
 
 /* "arquivo:linha:coluna: erro: mensagem". When the diagnostic names its
  * own file (projects), that name is used instead of filename. */
