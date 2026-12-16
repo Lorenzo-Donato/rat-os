@@ -106,6 +106,7 @@ int arena_add_unit(Arena *a, Side side, Kind kind, int x, int y)
     u->attack = f->attack;
     if (side_is_colony(side)) {
         const bool *tech = a->colony[side].tech;
+        u->pilot = a->colony[side].born++ % 2;
         u->cargo_max += tech[TECH_CHEEKS] && f->cargo > 0 ? 2 : 0;
         u->attack += tech[TECH_TEETH] && kind == UNIT_SOLDIER ? 1 : 0;
     }

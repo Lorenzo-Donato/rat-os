@@ -158,7 +158,7 @@ static void test_profile_and_breaks(void)
     CHECK(bot_build(&bot, &wt));
     MatchStart start = {.scenario = &scenario_migalhas, .seed = 1};
     match_restart(&m, &start, 1);
-    match_play_turn(&m, &bot, NULL);
+    match_play_turn(&m, &(Programs){.colony = &bot});
 
     int total;
     int n = profile_turn(&bot, &m.arena, SIDE_COLONY, m.reports, rows, &total);
@@ -234,8 +234,8 @@ static void test_shell_versions(void)
     run("desafiar minha");
     battles_forget();
     char name[64];
-    battle_foe_name(battles(), name, sizeof name);
-    CHECK(battles()->foe == FOE_VISITOR && strcmp(name, "Visita: minha") == 0);
+    commander_name(battles()->foe, name, sizeof name);
+    CHECK(battles()->foe.by == BY_VISITOR && strcmp(name, "Visita: minha") == 0);
 
     char path[SAVE_PATH_BYTES];
     CHECK(saves_shared_path("minha", path, sizeof path));

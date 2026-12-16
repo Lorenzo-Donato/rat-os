@@ -11,7 +11,7 @@ static void add_up(const Arena *a, Side side, const BotReport reports[ARENA_MAX_
     memset(line_steps, 0, sizeof line_steps);
     *total = 0;
     for (int u = 0; u < a->unit_count; u++) {
-        if (a->units[u].side != side || !reports[u].ran) {
+        if (a->units[u].side != side || !reports[u].ran || reports[u].ally) {
             continue;
         }
         *total += reports[u].steps;

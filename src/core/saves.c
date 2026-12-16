@@ -32,7 +32,7 @@ bool save_file_path(const char *name, char *buf, size_t size)
  * have a .bak beside it. */
 static bool known_file(int i, char *out, size_t size)
 {
-    static const char *const fixed[] = {"save.ini", "campanha.dat", "fazenda.dat", "batalhas.dat", "arena-campeao.wt", "arena-visita.wt"};
+    static const char *const fixed[] = {"save.ini", "campanha.dat", "fazenda.dat", "batalhas.dat", "arena-campeao.wt", "arena-visita.wt", "conquista.dat"};
     const int count = (int)(sizeof fixed / sizeof fixed[0]);
     const int missions = mission_count();
     if (i < count) {

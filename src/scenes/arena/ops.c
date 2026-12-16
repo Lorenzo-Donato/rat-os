@@ -27,8 +27,12 @@ static OpsView ops = {.look.cursor = true};
 
 static void restart_match(ArenaSession *s, uint32_t seed)
 {
-    session_restart(s, seed);
-    session_say(s, tr(S_AR_RESTARTED), seed);
+    if (s->match.arena.outcome != OUTCOME_RUNNING && seed == s->match.start.seed) {
+        session_again(s);
+    } else {
+        session_restart(s, seed);
+        session_say(s, tr(S_AR_RESTARTED), s->match.start.seed);
+    }
     ops.log_scroll = 0;
 }
 
@@ -356,7 +360,11 @@ static void draw_rat_row(const ArenaSession *s, Grid *g, int i, int y)
     const BotReport *r = &s->match.reports[i];
     char act[48];
     char line[160];
-    doing_text(u, r, act, sizeof act);
+    if (session_runs(s, i)) {
+        doing_text(u, r, act, sizeof act);
+    } else {
+        snprintf(act, sizeof act, "%s", tr(S_BT_ALLY_RAT));
+    }
     snprintf(line, sizeof line, "%c%-5d %d/%-3d %d/%-4d (%2d,%2d)  %-18s %5d", class_letter(u->kind), u->id, u->hp, u->max_hp,
              u->cargo, u->cargo_max, u->x, u->y, act, r->steps);
     Style row = i == s->rat && u->alive ? st[ST_SEL] : !u->alive ? st[ST_DIM] : r->failed ? st[ST_FAULT] : st[ST_TEXT];

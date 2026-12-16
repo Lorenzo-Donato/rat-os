@@ -5,7 +5,9 @@
 #include "arena/match.h"
 #include "arena/rivals.h"
 #include "core/battles.h"
+#include "core/conquest.h"
 #include "core/files.h"
+#include "core/league.h"
 #include "core/saves.h"
 
 /* Battles of colonies: maps, works, economy, orders, faults, replay. */
@@ -33,7 +35,7 @@ static void turn(void)
 
 static void open_field(bool faults)
 {
-    arena_generate(&world, &(BattleSetup){12, TERRAIN_PLAIN, faults}, 5);
+    arena_generate(&world, &(BattleSetup){.size = 12, .faults = faults}, 5);
     for (int y = 1; y < world.h - 1; y++) {
         for (int x = 1; x < world.w - 1; x++) {
             world.tile[y][x] = world.tile[y][x] == TILE_NEST ? TILE_NEST : TILE_FLOOR;
@@ -64,7 +66,7 @@ static void test_maps(void)
     static const int sizes[] = {12, 32, 64};
     static Arena again;
     for (int i = 0; i < 3 * TERRAIN_COUNT * 12; i++) {
-        BattleSetup setup = {sizes[i % 3], (Terrain)(i / 3 % TERRAIN_COUNT), false};
+        BattleSetup setup = {.size = sizes[i % 3], .terrain = (Terrain)(i / 3 % TERRAIN_COUNT)};
         uint32_t seed = (uint32_t)(i / 9 + 1);
         arena_generate(&world, &setup, seed);
         arena_generate(&again, &setup, seed);
@@ -239,7 +241,7 @@ static Outcome battle(int home, int rival, int size, uint32_t seed, bool faults)
     CHECK(ready(&a, home) && ready(&b, rival));
     match_restart(&match, &(MatchStart){.setup = {size, TERRAIN_CAVES, faults}, .seed = seed}, 1);
     while (match.arena.outcome == OUTCOME_RUNNING) {
-        match_play_turn(&match, &a, &b);
+        match_play_turn(&match, &(Programs){.colony = &a, .rival = &b});
     }
     bot_free(&a);
     bot_free(&b);
@@ -282,26 +284,27 @@ static void test_records(void)
     battles_forget();
 
     Battles *b = battles();
-    CHECK(b->foe == FOE_RIVAL && b->foe_index == 0);
-    battle_next_foe(b, -1); /* around, past the empty saves and the open one */
-    CHECK(b->foe == FOE_SAVE && b->foe_index == 1);
-    CHECK(battle_build_foe(b, &foe));
-    battle_next_foe(b, 1);
-    CHECK(b->foe == FOE_RIVAL && b->foe_index == 0); /* no champion yet */
+    CHECK(b->foe.by == BY_RIVAL && b->foe.index == 0);
+    b->foe = commander_next(b->foe, -1, false); /* around, past the empty saves and the open one */
+    CHECK(b->foe.by == BY_SAVE && b->foe.index == 1);
+    CHECK(commander_build(b->foe, &foe));
+    b->foe = commander_next(b->foe, 1, false);
+    CHECK(b->foe.by == BY_RIVAL && b->foe.index == 0); /* no champion yet */
 
-    arena_generate(&world, &(BattleSetup){12, TERRAIN_PLAIN, false}, 1);
+    arena_generate(&world, &(BattleSetup){.size = 12}, 1);
     world.colony[SIDE_COLONY].stored += 30;
     world.colony[SIDE_COLONY].stats.gathered = 10;
     world.colony[SIDE_COLONY].stats.steps = 500;
-    CHECK(battle_record_win(b, &world, &wt) && !battle_record_win(b, &world, &wt));
-    b->setup = (BattleSetup){64, TERRAIN_RUINS, true};
+    CHECK(battle_record_win(b, &world) && !battle_record_win(b, &world));
+    b->setup = (BattleSetup){.size = 64, .terrain = TERRAIN_RUINS, .faults = true};
     battles_save();
     battles_forget();
     b = battles();
     CHECK(b->best[0][0].wins == 2 && b->best[0][0].best_lead == 30 && b->best[0][0].best_cost == 50);
     CHECK(b->setup.size == 64 && b->setup.terrain == TERRAIN_RUINS && b->setup.faults);
-    b->foe = FOE_CHAMPION;
-    CHECK(battle_build_foe(b, &foe));
+    battle_crown(&wt);
+    b->foe = (Commander){BY_CHAMPION, 0};
+    CHECK(commander_build(b->foe, &foe));
 
     CHECK(rival_notes(2, &wt) && !rival_notes(2, &wt) && wt_read(&wt, "rivais/muralha.txt") != NULL);
     CHECK(bot_build(&foe, &wt)); /* reading material stays out of the build */
@@ -314,8 +317,174 @@ static void test_records(void)
     CHECK(saves_init(NULL, "x") || !saves_enabled());
 }
 
+/* A colony keeps what it won, also on disk; the rival starts ahead. */
+static void test_conquest(void)
+{
+    CHECK(file_make_dir("battle_test_data") && saves_init("battle_test_data", "x") && saves_create(0, "Ana", 2));
+    battles_forget();
+    conquest_forget();
+    for (int i = 0; i < sector_count(); i++) {
+        const Sector *s = sector_at(i);
+        arena_generate(&world, &s->setup, s->seed);
+        CHECK(s->rival < rival_count() && world.w == s->setup.size);
+        CHECK(world.colony[SIDE_RIVAL].stored == 12 + s->setup.start[SIDE_RIVAL].bytes && world.colony[SIDE_COLONY].stored == 12);
+    }
+    battles()->conquest = true;
+    Battles next = battle_next();
+    CHECK(next.setup.size == 12 && next.foe.by == BY_RIVAL && next.foe.index == 0 && next.setup.start[SIDE_COLONY].bytes == 0);
+
+    arena_generate(&world, &next.setup, next.seed);
+    world.outcome = OUTCOME_LOST_RIVAL;
+    conquest_record(conquest(), &world);
+    CHECK(conquest()->held == 0 && conquest()->battles == 1);
+    world.outcome = OUTCOME_WON;
+    world.colony[SIDE_COLONY].stored = 41;
+    world.colony[SIDE_COLONY].tech[TECH_TEETH] = true;
+    conquest_record(conquest(), &world);
+    battles_save();
+    battles_forget();
+    conquest_forget();
+    CHECK(battles()->conquest && conquest()->held == 1 && conquest()->bytes == 10 && conquest()->wins == 1);
+    next = battle_next();
+    arena_generate(&world, &next.setup, next.seed);
+    CHECK(world.colony[SIDE_COLONY].stored == 22 && world.colony[SIDE_COLONY].tech[TECH_TEETH] && !world.colony[SIDE_RIVAL].tech[TECH_TEETH]);
+    for (int i = 0; i < 2 * sector_count(); i++) {
+        world.outcome = OUTCOME_WON;
+        conquest_record(conquest(), &world);
+    }
+    CHECK(conquest()->held == sector_count() && conquest_sector(conquest()) == sector_count() - 1);
+    saves_delete(0);
+    battles_forget();
+    conquest_forget();
+    CHECK(saves_init(NULL, "x") || !saves_enabled());
+}
+
+static Outcome fight(int program, int sector)
+{
+    static BotProgram me;
+    static BotProgram foe;
+    Worktree wt;
+    const Conquest c = {.held = sector, .bytes = sector > 0 ? CONQUEST_LEAST : 0};
+    const Battles b = conquest_battle(&c, battles());
+    wt_init(&wt);
+    program < 0 ? battle_starter_project(&wt) : rival_project(program, &wt);
+    CHECK(bot_build(&me, &wt));
+    wt_free(&wt);
+    wt_init(&wt);
+    rival_project(b.foe.index, &wt);
+    CHECK(bot_build(&foe, &wt));
+    match_restart(&match, &(MatchStart){.setup = b.setup, .seed = b.seed}, 1);
+    while (match.arena.outcome == OUTCOME_RUNNING) {
+        match_play_turn(&match, &(Programs){.colony = &me, .rival = &foe});
+    }
+    bot_free(&me);
+    bot_free(&foe);
+    wt_free(&wt);
+    return match.arena.outcome;
+}
+
+/* The first sectors can be won, but not with the project as it comes. */
+static void test_first_sectors(void)
+{
+    for (int sector = 0; sector < 2; sector++) {
+        CHECK(fight(-1, sector) == OUTCOME_LOST_RIVAL);
+        CHECK(fight(1, sector) == OUTCOME_WON);
+    }
+}
+
+/* The same program on both sides of a mirrored map answers the mirror
+ * of the same thing: ties do not favour a corner. */
+static void test_fair_ties(void)
+{
+    open_field(false);
+    const int last = world.w - 1;
+    for (int c = 0; c < COLONIES; c++) {
+        memset(world.colony[c].visible, 0, sizeof world.colony[c].visible);
+        for (int y = 0; y <= last; y++) {
+            for (int x = 0; x <= last; x++) {
+                world.colony[c].seen[y][x] = world.tile[y][x];
+            }
+        }
+    }
+    for (int y = 1; y < last; y++) {
+        for (int x = 1; x < last; x++) {
+            if (world.tile[y][x] != TILE_FLOOR) {
+                continue;
+            }
+            int ours = arena_route(&world, SIDE_COLONY, x, y, 6, 5);
+            int theirs = arena_route(&world, SIDE_RIVAL, last - x, last - y, last - 6, last - 5);
+            CHECK(ours < 0 ? theirs < 0 : theirs == (ours + 2) % DIR_COUNT);
+        }
+    }
+}
+
+/* Two programs in one colony: each runs its own rats, and only them. */
+static void test_allies(void)
+{
+    static BotProgram me;
+    static BotProgram ally;
+    static BotProgram foe;
+    Worktree wt;
+    wt_init(&wt);
+    wt_write(&wt, "bot.c", "void on_turn_started(void) { if (look(my_x() + 1, my_y()) == FLOOR) { move(EAST); } }\n"
+                           "void on_colony_turn(void) { share(0, shared(0) + 1); }");
+    CHECK(bot_build(&me, &wt));
+    wt_write(&wt, "bot.c", "void on_turn_started(void) { }\nvoid on_colony_turn(void) { share(1, shared(1) + 1); }");
+    CHECK(bot_build(&ally, &wt) && bot_build(&foe, &wt));
+    MatchStart start = {.setup = {.size = 12}, .seed = 5};
+    const Programs p = {&me, &ally, &foe};
+    match_restart(&match, &start, 1);
+    for (int i = 0; i < 10; i++) {
+        match_play_turn(&match, &p);
+    }
+    int mine = 0;
+    int theirs = 0;
+    for (int i = 0; i < match.arena.unit_count; i++) {
+        if (match.arena.units[i].side == SIDE_COLONY) {
+            CHECK(match.reports[i].ally == (match.arena.units[i].pilot == 1) && match.reports[i].ran);
+            mine += match.arena.units[i].pilot == 0;
+            theirs += match.arena.units[i].pilot == 1;
+        }
+    }
+    CHECK(mine == 2 && theirs == 1);
+    CHECK(match.arena.colony[SIDE_COLONY].shared[0] == 5 && match.arena.colony[SIDE_COLONY].shared[1] == 5);
+    match_state_at(&match, 10, &world);
+    CHECK(arena_hash(&world) == arena_hash(&match.arena)); /* the replay needs no programs */
+    bot_free(&me);
+    bot_free(&ally);
+    bot_free(&foe);
+    wt_free(&wt);
+}
+
+static void test_league(void)
+{
+    static League l;
+    Worktree wt;
+    wt_init(&wt);
+    Battles b = {.setup = {.size = 12}, .seed = 5};
+    wt_write(&wt, "bot.c", "int x");
+    CHECK(!league_start(&l, &b, &wt) && l.match == NULL);
+    battle_starter_project(&wt);
+    CHECK(league_start(&l, &b, &wt) && l.count == rival_count());
+    int guard = 0;
+    while (league_step(&l, 50) && guard++ < 1000) {
+    }
+    CHECK(l.now == l.count && l.match == NULL);
+    for (int i = 0; i < l.count; i++) {
+        CHECK(l.at[i].played && l.at[i].turns > 0 && l.at[i].outcome != OUTCOME_RUNNING);
+    }
+    CHECK(league_wins(&l) <= l.count);
+    league_free(&l);
+    wt_free(&wt);
+}
+
 void test_battle(void)
 {
+    test_conquest();
+    test_first_sectors();
+    test_fair_ties();
+    test_allies();
+    test_league();
     test_records();
     test_maps();
     test_works();

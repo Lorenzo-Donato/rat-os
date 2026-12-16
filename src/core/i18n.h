@@ -473,6 +473,34 @@ typedef enum {
     X(S_BT_SIZE, "Mapa", "Map") \
     X(S_BT_TERRAIN, "Terreno", "Terrain") \
     X(S_BT_FOE, "Adversário", "Opponent") \
+    X(S_BT_MODE, "Partida", "Match") \
+    X(S_BT_SINGLE, "avulsa", "on its own") \
+    X(S_BT_CONQUEST, "conquista", "conquest") \
+    X(S_BT_ALLY, "Aliado", "Ally") \
+    X(S_BT_NOBODY, "ninguém", "nobody") \
+    X(S_BT_ALLY_RAT, "(do aliado)", "(the ally's)") \
+    X(S_BT_ALLY_BROKEN, "O programa do aliado não compila. Escolha outro.", "The ally's program does not build. Choose another.") \
+    X(S_BT_NOTE_MODE, "Avulsa: você escolhe tudo. Conquista: oito setores em fila, e a colônia leva adiante o que pesquisou.", \
+                      "On its own: you choose everything. Conquest: eight sectors in a row, and the colony takes along what it researched.") \
+    X(S_BT_NOTE_ALLY, "Dois programas na mesma colônia: um rato para cada um, e on_colony_turn em turnos alternados. Combinem pelo quadro: share() e shared().", \
+                      "Two programs in one colony: a rat for each, and on_colony_turn every other turn. Agree on the board: share() and shared().") \
+    X(S_CQ_STATE, "Setor %d de %d: %s. Contra %s, que traz %d byte(s) a mais e %d pesquisa(s).", \
+                  "Sector %d of %d: %s. Against %s, which brings %d more byte(s) and %d technology(ies).") \
+    X(S_CQ_CARRY, "A sua colônia leva %d byte(s) e %d pesquisa(s). %d batalha(s), %d vitória(s).", \
+                  "Your colony takes %d byte(s) and %d technology(ies). %d battle(s), %d won.") \
+    X(S_CQ_WON, "%s conquistado, %d a %d. A colônia leva %d byte(s). Espaço vai ao próximo setor.", \
+                "%s conquered, %d to %d. The colony takes %d byte(s). Space goes to the next sector.") \
+    X(S_CQ_ALL, "%s conquistado, %d a %d. A casa inteira é da sua colônia, com %d byte(s) de sobra.", \
+                "%s conquered, %d to %d. The whole house is your colony's, with %d byte(s) to spare.") \
+    X(S_CQ_LOST, "%s resistiu, %d a %d. Nada do que a colônia trouxe se perdeu. Espaço tenta de novo.", \
+                 "%s held out, %d to %d. Nothing the colony brought is lost. Space tries again.") \
+    X(S_LG_TITLE, "LIGA", "LEAGUE") \
+    X(S_LG_HEAD, "adversário            você rival turno  custo", "opponent               you rival turns   cost") \
+    X(S_LG_PLAYING, "jogando...", "playing...") \
+    X(S_LG_WAITING, "na fila", "waiting") \
+    X(S_LG_BROKEN, "não compila", "does not build") \
+    X(S_LG_TOTAL, "%d vitória(s) em %d. Mesmo mapa para todos. L volta.", "%d win(s) in %d. The same map for everyone. L goes back.") \
+    X(S_LG_NO_BUILD, "O seu programa não compila: F2 e F6 mostram onde.", "Your program does not build: F2 and F6 show where.") \
     X(S_BT_FAULTS, "Falhas", "Faults") \
     X(S_BT_SEED, "Seed", "Seed") \
     X(S_BT_PLAIN, "campo", "plain") \
@@ -494,7 +522,7 @@ typedef enum {
                       "The same seed makes the same map. Change it to see whether your program holds anywhere.") \
     X(S_BT_RECORD, "Vitórias: %d. Maior vantagem: %d. Menor custo: %d passos por byte.", "Wins: %d. Best lead: %d. Lowest cost: %d steps per byte.") \
     X(S_BT_NO_RECORD, "Você ainda não venceu esta colônia neste tamanho.", "You have not beaten this colony at this size yet.") \
-    X(S_BT_HELP, "↑ ↓ escolhem  ← → mudam  Enter começa a batalha  ESC volta", "↑ ↓ choose  ← → change  Enter starts the battle  ESC goes back") \
+    X(S_BT_HELP, "↑ ↓ escolhem  ← → mudam  Enter começa a batalha  L liga contra todos  ESC volta", "↑ ↓ choose  ← → change  Enter starts the battle  L league against all  ESC goes back") \
     X(S_BT_STARTED, "R-07: %s está do outro lado. F2 abre o programa; Espaço anda um turno.", "R-07: %s is across the map. F2 opens the program; Space plays a turn.") \
     X(S_BT_FOE_BROKEN, "O programa do adversário não compila. Escolha outro.", "The opponent's program does not build. Choose another.") \
     X(S_BT_WON, "Vitória por %d a %d. O código do rival está em rivais/, no F2. B monta a próxima.", "Victory, %d to %d. The rival's code is in rivais/, in F2. B sets up the next one.") \

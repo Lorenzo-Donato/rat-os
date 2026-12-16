@@ -5,6 +5,8 @@ wait 5
 expect BATALHA DE COLÔNIAS
 expect 32 x 32
 # the smallest map, against the first rival
+expect avulsa
+key Down
 key Left
 wait 2
 expect 12 x 12

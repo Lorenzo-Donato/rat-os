@@ -57,6 +57,7 @@ typedef struct {
 
 typedef struct {
     int unit_id;
+    bool ally;               /* another program than the player's decided */
     bool ran;
     bool failed;
     VmDiag error;
@@ -102,8 +103,12 @@ uint64_t bot_revision_add(uint64_t revision, const char *path, const char *text)
 /* Decides a colony's intents and orders for the next turn. last is what
  * the previous turn reported, for the events. Other sides are left alone.
  * reports is indexed like a->units, with what the colony as a whole did
- * in mind. */
-void bot_plan(BotProgram *p, Arena *a, Side side, const ArenaLog *last, TurnInput *in,
+ * in mind.
+ *
+ * Two programs can run one colony: pilot 0 or 1 plans only its own rats,
+ * and on_colony_turn every other turn. EVERY_PILOT plans them all. */
+#define EVERY_PILOT (-1)
+void bot_plan(BotProgram *p, Arena *a, Side side, int pilot, const ArenaLog *last, TurnInput *in,
               BotReport reports[ARENA_MAX_UNITS], BotReport *mind);
 
 /* The text of a file as it was built, and its index in the coverage of
@@ -114,8 +119,8 @@ const char *bot_source(const BotProgram *p, const char *path, int *index);
  * path; NULL if there is none. */
 const char *bot_source_at(const BotProgram *p, int index, const char **path);
 
-/* Calls on_turn_ended for every rat of the side still standing. */
-void bot_turn_ended(BotProgram *p, Arena *a, Side side, BotReport reports[ARENA_MAX_UNITS]);
+/* Calls on_turn_ended for every rat of the pilot still standing. */
+void bot_turn_ended(BotProgram *p, Arena *a, Side side, int pilot, BotReport reports[ARENA_MAX_UNITS]);
 
 /* Adds an EV_SCRIPT_ERROR for every rat whose program failed. */
 void bot_report_errors(const Arena *a, const BotReport reports[ARENA_MAX_UNITS], ArenaLog *log);

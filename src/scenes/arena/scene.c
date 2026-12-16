@@ -57,7 +57,7 @@ static void first_visit(App *app)
         visited = true;
     }
     session_build(&session);
-    session_restart(&session, session_battle(&session) ? battles()->seed : ARENA_DEFAULT_SEED);
+    session_restart(&session, session_battle(&session) ? session.battle.seed : ARENA_DEFAULT_SEED);
     if (session.project->from_backup) {
         session_say(&session, "%s", tr(S_AR_RECOVERED));
     } else if (session.project->lost) {

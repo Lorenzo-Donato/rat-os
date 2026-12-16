@@ -8,6 +8,7 @@
 #include "arena/scenarios.h"
 #include "arena/rivals.h"
 #include "core/battles.h"
+#include "core/conquest.h"
 #include "core/i18n.h"
 #include "core/progress.h"
 #include "core/trail.h"
@@ -24,6 +25,7 @@ void session_init(ArenaSession *s)
     memset(s, 0, sizeof *s);
     bot_init(&s->bot);
     bot_init(&s->foe);
+    bot_init(&s->ally);
     s->project = project_arena();
     s->field = progress()->field;
     s->play.speed = 1;
@@ -41,6 +43,7 @@ void session_free(ArenaSession *s)
     tabs_free(&s->tabs);
     bot_free(&s->bot);
     bot_free(&s->foe);
+    bot_free(&s->ally);
 }
 
 void session_say(ArenaSession *s, const char *fmt, ...)
@@ -140,12 +143,29 @@ bool session_battle(const ArenaSession *s)
 
 bool session_start_battle(ArenaSession *s)
 {
-    const Battles *b = battles();
-    battle_foe_name(b, s->foe_name, sizeof s->foe_name);
-    bool ready = battle_build_foe(b, &s->foe);
-    session_restart(s, b->seed);
-    session_say(s, tr(ready ? S_BT_STARTED : S_BT_FOE_BROKEN), s->foe_name);
-    return ready;
+    s->battle = battle_next();
+    commander_name(s->battle.foe, s->foe_name, sizeof s->foe_name);
+    bool ready = commander_build(s->battle.foe, &s->foe);
+    s->allied = s->battle.ally.by != BY_NOBODY;
+    bool joined = !s->allied || commander_build(s->battle.ally, &s->ally);
+    session_restart(s, s->battle.seed);
+    session_say(s, tr(!joined ? S_BT_ALLY_BROKEN : ready ? S_BT_STARTED : S_BT_FOE_BROKEN), s->foe_name);
+    return ready && joined;
+}
+
+void session_again(ArenaSession *s)
+{
+    if (session_battle(s) && s->battle.conquest) {
+        session_start_battle(s);
+    } else {
+        session_restart(s, s->match.start.seed);
+    }
+}
+
+bool session_runs(const ArenaSession *s, int unit)
+{
+    const Unit *u = &s->match.arena.units[unit];
+    return u->side == SIDE_COLONY && !(session_battle(s) && s->allied && u->pilot == 1);
 }
 
 bool session_over(const ArenaSession *s)
@@ -192,7 +212,8 @@ void session_restart(ArenaSession *s, uint32_t seed)
 {
     MatchStart start = {.scenario = field_at(s->field)->scenario, .seed = seed};
     if (session_battle(s)) {
-        start = (MatchStart){.setup = battles()->setup, .seed = seed};
+        /* a sector of the conquest is always the same map */
+        start = (MatchStart){.setup = s->battle.setup, .seed = s->battle.conquest ? s->battle.seed : seed};
     }
     session_replay(s, false);
     match_restart(&s->match, &start, s->build_number);
@@ -230,7 +251,7 @@ void session_next_rat(ArenaSession *s)
     const Arena *a = &s->match.arena;
     for (int k = 1; k <= a->unit_count; k++) {
         int i = (s->rat + k) % a->unit_count;
-        if (a->units[i].side == SIDE_COLONY && a->units[i].alive) {
+        if (session_runs(s, i) && a->units[i].alive) {
             s->rat = i;
             return;
         }
@@ -322,6 +343,18 @@ void session_drive(ArenaSession *s, App *app, int dir)
 
 /* --- turns -------------------------------------------------------------------------- */
 
+static void finish_conquest(ArenaSession *s, int mine, int theirs)
+{
+    Conquest *c = conquest();
+    const char *name = sector_at(conquest_sector(c))->name[i18n_lang()];
+    conquest_record(c, &s->match.arena);
+    if (s->match.arena.outcome == OUTCOME_WON) {
+        session_say(s, tr(c->held == sector_count() ? S_CQ_ALL : S_CQ_WON), name, mine, theirs, c->bytes);
+    } else {
+        session_say(s, tr(S_CQ_LOST), name, mine, theirs);
+    }
+}
+
 /* A battle's end: the record, and what the numbers say. */
 static void finish_battle(ArenaSession *s, App *app)
 {
@@ -331,10 +364,19 @@ static void finish_battle(ArenaSession *s, App *app)
     bool won = a->outcome == OUTCOME_WON;
     s->play.running = false;
     beeper_play(&app->beeper, won ? BEEP_TICK : BEEP_FAULT);
-    bool best = won && battle_record_win(battles(), a, &s->project->wt);
-    if (won && battles()->foe == FOE_RIVAL && rival_notes(battles()->foe_index, &s->project->wt)) {
+    if (won) {
+        battle_crown(&s->project->wt);
+    }
+    if (won && s->battle.foe.by == BY_RIVAL && rival_notes(s->battle.foe.index, &s->project->wt)) {
         s->unsaved = !project_save(s->project);
     }
+    if (s->battle.conquest) {
+        finish_conquest(s, mine, theirs);
+        return;
+    }
+    /* a record is of one program, on equal terms */
+    bool best = won && !s->allied && battles()->foe.by == s->battle.foe.by && battles()->foe.index == s->battle.foe.index &&
+                battle_record_win(battles(), a);
     session_say(s, tr(best ? S_BT_WON_BEST : won ? S_BT_WON : S_BT_LOST), mine, theirs);
 }
 
@@ -405,7 +447,9 @@ void session_play_turn(ArenaSession *s, App *app)
         beeper_play(&app->beeper, BEEP_FAULT);
         return;
     }
-    unsigned t = match_play_turn(&s->match, &s->bot, session_battle(s) ? &s->foe : NULL);
+    bool battle = session_battle(s);
+    const Programs programs = {&s->bot, battle && s->allied ? &s->ally : NULL, battle ? &s->foe : NULL};
+    unsigned t = match_play_turn(&s->match, &programs);
     tutorial_event(&app->tutorial, (t & STOP_REFUSED) != 0 ? TE_REFUSED : TE_NEVER);
     s->turn_age = 0.0;
     if (!a->units[s->rat].alive) {
@@ -441,7 +485,7 @@ void session_step(ArenaSession *s, App *app)
         return;
     }
     if (s->match.arena.outcome != OUTCOME_RUNNING) {
-        session_restart(s, s->match.start.seed); /* again, from the start */
+        session_again(s); /* again, from the start */
     }
     session_play_turn(s, app);
 }

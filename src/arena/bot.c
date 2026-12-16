@@ -337,24 +337,30 @@ static void plan_rat(BotProgram *p, const Arena *a, int i, const ArenaLog *last,
     p->last[i] = *intent;
 }
 
-void bot_plan(BotProgram *p, Arena *a, Side side, const ArenaLog *last, TurnInput *in,
+static bool runs(const Unit *u, Side side, int pilot)
+{
+    return u->side == side && (pilot == EVERY_PILOT || u->pilot == pilot);
+}
+
+void bot_plan(BotProgram *p, Arena *a, Side side, int pilot, const ArenaLog *last, TurnInput *in,
               BotReport reports[ARENA_MAX_UNITS], BotReport *mind)
 {
     bool ready = ensure_program(p);
     bot_current.arena = a;
     bot_current.side = side;
     bot_current.order = &in->orders[side];
-    if (ready) {
+    if (ready && (pilot == EVERY_PILOT || a->turn % 2 == pilot)) {
         plan_colony(p, a, in, mind);
     }
     for (int i = 0; i < a->unit_count; i++) {
         const Unit *u = &a->units[i];
-        if (u->side != side) {
+        if (!runs(u, side, pilot)) {
             continue;
         }
         memset(&reports[i], 0, sizeof reports[i]);
         memset(&in->intents[i], 0, sizeof in->intents[i]);
         reports[i].unit_id = u->id;
+        reports[i].ally = pilot == 1;
         if (u->alive && ready) {
             plan_rat(p, a, i, last, in, &reports[i]);
         }
@@ -363,7 +369,7 @@ void bot_plan(BotProgram *p, Arena *a, Side side, const ArenaLog *last, TurnInpu
     bot_current.arena = NULL;
 }
 
-void bot_turn_ended(BotProgram *p, Arena *a, Side side, BotReport reports[ARENA_MAX_UNITS])
+void bot_turn_ended(BotProgram *p, Arena *a, Side side, int pilot, BotReport reports[ARENA_MAX_UNITS])
 {
     if (!p->has[CB_TURN_ENDED] || !ensure_program(p)) {
         return;
@@ -371,7 +377,7 @@ void bot_turn_ended(BotProgram *p, Arena *a, Side side, BotReport reports[ARENA_
     ColonyOrder none = {0, 0, 0};
     for (int i = 0; i < a->unit_count; i++) {
         Unit *u = &a->units[i];
-        if (u->side != side || !u->alive) {
+        if (!runs(u, side, pilot) || !u->alive) {
             continue;
         }
         Intent ignored;
@@ -397,9 +403,9 @@ void bot_play_turn(BotProgram *p, Arena *a, ArenaLog *log, BotReport reports[ARE
     static BotReport mind;
     TurnInput in;
     memset(&in, 0, sizeof in);
-    bot_plan(p, a, SIDE_COLONY, log, &in, reports, &mind);
+    bot_plan(p, a, SIDE_COLONY, EVERY_PILOT, log, &in, reports, &mind);
     arena_bug_intents(a, in.intents);
     arena_resolve_turn(a, &in, log);
     bot_report_errors(a, reports, log);
-    bot_turn_ended(p, a, SIDE_COLONY, reports);
+    bot_turn_ended(p, a, SIDE_COLONY, EVERY_PILOT, reports);
 }

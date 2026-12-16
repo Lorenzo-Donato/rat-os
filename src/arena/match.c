@@ -114,7 +114,21 @@ void match_state_at(const Match *m, int turn, Arena *out)
     }
 }
 
-unsigned match_play_turn(Match *m, BotProgram *bot, BotProgram *rival)
+static void plan(Match *m, BotProgram *bot, Side side, int pilot, TurnInput *in)
+{
+    if (bot != NULL) {
+        bot_plan(bot, &m->arena, side, pilot, &m->log, in, m->reports, &m->minds[side]);
+    }
+}
+
+static void turn_ended(Match *m, BotProgram *bot, Side side, int pilot)
+{
+    if (bot != NULL) {
+        bot_turn_ended(bot, &m->arena, side, pilot, m->reports);
+    }
+}
+
+unsigned match_play_turn(Match *m, const Programs *p)
 {
     if (m->arena.outcome != OUTCOME_RUNNING) {
         return 0;
@@ -123,18 +137,17 @@ unsigned match_play_turn(Match *m, BotProgram *bot, BotProgram *rival)
     Arena *a = &m->arena;
     TurnInput in;
     memset(&in, 0, sizeof in);
-    bot_plan(bot, a, SIDE_COLONY, &m->log, &in, m->reports, &m->minds[SIDE_COLONY]);
-    if (rival != NULL) {
-        bot_plan(rival, a, SIDE_RIVAL, &m->log, &in, m->reports, &m->minds[SIDE_RIVAL]);
-    }
+    const int mine = p->ally != NULL ? 0 : EVERY_PILOT;
+    plan(m, p->colony, SIDE_COLONY, mine, &in);
+    plan(m, p->ally, SIDE_COLONY, 1, &in);
+    plan(m, p->rival, SIDE_RIVAL, EVERY_PILOT, &in);
     arena_bug_intents(a, in.intents);
     record_input(m, &in);
     arena_resolve_turn(a, &in, &m->log);
     bot_report_errors(a, m->reports, &m->log);
-    bot_turn_ended(bot, a, SIDE_COLONY, m->reports);
-    if (rival != NULL) {
-        bot_turn_ended(rival, a, SIDE_RIVAL, m->reports);
-    }
+    turn_ended(m, p->colony, SIDE_COLONY, mine);
+    turn_ended(m, p->ally, SIDE_COLONY, 1);
+    turn_ended(m, p->rival, SIDE_RIVAL, EVERY_PILOT);
     return finish_turn(m);
 }
 

@@ -22,7 +22,7 @@ void test_match(void)
 
     /* the ring keeps the newest turns, oldest first */
     for (int i = 0; i < MATCH_TURNS + 10; i++) {
-        match_play_turn(&m, &bot, NULL);
+        match_play_turn(&m, &(Programs){.colony = &bot});
     }
     CHECK(match_turns_kept(&m) == MATCH_TURNS);
     CHECK(match_turn(&m, 0)->turn == 11);
@@ -41,10 +41,10 @@ void test_match(void)
 
     /* once over, nothing more happens */
     while (m.arena.outcome == OUTCOME_RUNNING) {
-        match_play_turn(&m, &bot, NULL);
+        match_play_turn(&m, &(Programs){.colony = &bot});
     }
     int turn = m.arena.turn;
-    CHECK(match_play_turn(&m, &bot, NULL) == 0 && m.arena.turn == turn);
+    CHECK(match_play_turn(&m, &(Programs){.colony = &bot}) == 0 && m.arena.turn == turn);
     bot_free(&bot);
     wt_free(&wt);
 }

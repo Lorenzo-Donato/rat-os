@@ -17,6 +17,11 @@
 static Battles state;
 static bool loaded;
 
+static bool sound(int by, int index)
+{
+    return by >= BY_RIVAL && by <= BY_NOBODY && index >= 0 && index < (by == BY_RIVAL ? rival_count() : by == BY_SAVE ? SAVE_SLOTS : 1);
+}
+
 static void parse_line(const char *line)
 {
     int size;
@@ -29,13 +34,17 @@ static void parse_line(const char *line)
     unsigned seed;
     BattleRecord b;
     if (sscanf(line, "next %d %d %d %d %d %u", &size, &terrain, &faults, &foe, &index, &seed) == 6) {
-        bool known = terrain >= 0 && terrain < TERRAIN_COUNT && foe >= FOE_RIVAL && foe <= FOE_VISITOR && index >= 0;
-        if (known && (size == 12 || size == 32 || size == 64) && (foe != FOE_RIVAL || index < rival_count())) {
-            state.setup = (BattleSetup){size, (Terrain)terrain, faults != 0};
-            state.foe = (FoeKind)foe;
-            state.foe_index = index;
+        bool known = terrain >= 0 && terrain < TERRAIN_COUNT && sound(foe, index) && foe != BY_NOBODY;
+        if (known && (size == 12 || size == 32 || size == 64)) {
+            state.setup = (BattleSetup){.size = size, .terrain = (Terrain)terrain, .faults = faults != 0};
+            state.foe = (Commander){(Author)foe, index};
             state.seed = seed;
         }
+    } else if (sscanf(line, "with %d %d %d", &foe, &index, &faults) == 3) {
+        if (sound(foe, index)) {
+            state.ally = (Commander){(Author)foe, index};
+        }
+        state.conquest = faults != 0;
     } else if (sscanf(line, "best %d %d %d %d %d", &r, &z, &b.wins, &b.best_lead, &b.best_cost) == 5 &&
                r >= 0 && r < BATTLE_RIVALS && z >= 0 && z < BATTLE_SIZES) {
         state.best[r][z] = b;
@@ -53,7 +62,8 @@ Battles *battles(void)
     }
     loaded = true;
     memset(&state, 0, sizeof state);
-    state.setup = (BattleSetup){32, TERRAIN_PLAIN, false};
+    state.setup = (BattleSetup){.size = 32, .terrain = TERRAIN_PLAIN};
+    state.ally = (Commander){BY_NOBODY, 0};
     state.seed = ARENA_DEFAULT_SEED;
     if (save_file_path(FILE_NAME, path, sizeof path) && file_read_record(path, text, sizeof text)) {
         for (char *line = strtok(text, "\n"); line != NULL; line = strtok(NULL, "\n")) {
@@ -71,8 +81,8 @@ void battles_save(void)
         return;
     }
     const BattleSetup *s = &state.setup;
-    int n = snprintf(text, sizeof text, "next %d %d %d %d %d %u\n", s->size, (int)s->terrain, s->faults, (int)state.foe,
-                     state.foe_index, (unsigned)state.seed);
+    int n = snprintf(text, sizeof text, "next %d %d %d %d %d %u\nwith %d %d %d\n", s->size, (int)s->terrain, s->faults, (int)state.foe.by,
+                     state.foe.index, (unsigned)state.seed, (int)state.ally.by, state.ally.index, state.conquest);
     if (state.visitor[0] != 0) {
         n += snprintf(text + n, sizeof text - (size_t)n, "visitor %s\n", state.visitor);
     }
@@ -97,49 +107,89 @@ int battle_size_index(int size)
     return size <= 12 ? 0 : size <= 32 ? 1 : 2;
 }
 
-void battle_foe_name(const Battles *b, char *out, size_t size)
+/* --- whose program ------------------------------------------------------------ */
+
+void commander_name(Commander c, char *out, size_t size)
 {
-    if (b->foe == FOE_CHAMPION) {
-        snprintf(out, size, "%s", tr(S_BT_CHAMPION));
-    } else if (b->foe == FOE_SAVE) {
-        const SaveInfo *save = saves_slot(b->foe_index);
-        snprintf(out, size, tr(S_BT_SAVE), save != NULL ? save->name : "?");
-    } else if (b->foe == FOE_VISITOR) {
-        snprintf(out, size, tr(S_BT_VISITOR), b->visitor);
-    } else {
-        snprintf(out, size, "%s", rival_at(b->foe_index)->name[i18n_lang()]);
+    switch (c.by) {
+    case BY_CHAMPION: snprintf(out, size, "%s", tr(S_BT_CHAMPION)); break;
+    case BY_SAVE: snprintf(out, size, tr(S_BT_SAVE), saves_slot(c.index)->name); break;
+    case BY_VISITOR: snprintf(out, size, tr(S_BT_VISITOR), battles()->visitor); break;
+    case BY_NOBODY: snprintf(out, size, "%s", tr(S_BT_NOBODY)); break;
+    default: snprintf(out, size, "%s", rival_at(c.index)->name[i18n_lang()]); break;
     }
 }
 
-static bool foe_path(const Battles *b, char *path, size_t size)
+static bool archive_of(Commander c, char *path, size_t size)
 {
-    switch (b->foe) {
-    case FOE_CHAMPION: return save_file_path(CHAMPION, path, size);
-    case FOE_VISITOR: return save_file_path(VISITOR, path, size);
-    case FOE_SAVE: return saves_slot_path(b->foe_index, COLONY, path, size);
+    switch (c.by) {
+    case BY_CHAMPION: return save_file_path(CHAMPION, path, size);
+    case BY_VISITOR: return save_file_path(VISITOR, path, size);
+    case BY_SAVE: return saves_slot_path(c.index, COLONY, path, size);
     default: return false;
     }
 }
 
-static bool foe_exists(const Battles *b)
+/* Everyone in one line: the rivals, the champion, the visitor, the saves,
+ * nobody. */
+static int place_of(Commander c)
 {
-    char path[SAVE_PATH_BYTES];
-    return b->foe == FOE_RIVAL || (foe_path(b, path, sizeof path) && file_exists(path));
+    const int rivals = rival_count();
+    switch (c.by) {
+    case BY_CHAMPION: return rivals;
+    case BY_VISITOR: return rivals + 1;
+    case BY_SAVE: return rivals + 2 + c.index;
+    case BY_NOBODY: return rivals + 2 + SAVE_SLOTS;
+    default: return c.index;
+    }
 }
 
-void battle_next_foe(Battles *b, int dir)
+static Commander at_place(int at)
 {
-    /* one line of foes: the rivals, the champion, the visitor, the saves */
-    const int champion = rival_count();
-    const int visitor = champion + 1;
-    const int first_save = visitor + 1;
-    const int total = first_save + SAVE_SLOTS;
-    int at = b->foe == FOE_RIVAL ? b->foe_index : b->foe == FOE_CHAMPION ? champion : b->foe == FOE_VISITOR ? visitor : first_save + b->foe_index;
+    const int rivals = rival_count();
+    if (at < rivals) {
+        return (Commander){BY_RIVAL, at};
+    }
+    at -= rivals;
+    return at == 0 ? (Commander){BY_CHAMPION, 0} : at == 1 ? (Commander){BY_VISITOR, 0}
+         : at < 2 + SAVE_SLOTS ? (Commander){BY_SAVE, at - 2} : (Commander){BY_NOBODY, 0};
+}
+
+static bool exists(Commander c, bool or_nobody)
+{
+    char path[SAVE_PATH_BYTES];
+    if (c.by == BY_RIVAL || c.by == BY_NOBODY) {
+        return c.by == BY_RIVAL || or_nobody;
+    }
+    bool open_one = c.by == BY_SAVE && c.index == saves_current();
+    return !open_one && archive_of(c, path, sizeof path) && file_exists(path);
+}
+
+Commander commander_next(Commander c, int dir, bool or_nobody)
+{
+    const int total = rival_count() + 3 + SAVE_SLOTS;
+    int at = place_of(c);
     do {
         at = (at + dir + total) % total;
-        b->foe = at < champion ? FOE_RIVAL : at == champion ? FOE_CHAMPION : at == visitor ? FOE_VISITOR : FOE_SAVE;
-        b->foe_index = b->foe == FOE_RIVAL ? at : b->foe == FOE_SAVE ? at - first_save : 0;
-    } while (!foe_exists(b) || (b->foe == FOE_SAVE && b->foe_index == saves_current()));
+        c = at_place(at);
+    } while (!exists(c, or_nobody));
+    return c;
+}
+
+bool commander_build(Commander c, BotProgram *out)
+{
+    char path[SAVE_PATH_BYTES];
+    Worktree wt;
+    wt_init(&wt);
+    bool found = true;
+    if (c.by == BY_RIVAL) {
+        rival_project(c.index, &wt);
+    } else {
+        found = archive_of(c, path, sizeof path) && wt_load_or_backup(&wt, path);
+    }
+    bool ok = found && bot_build(out, &wt);
+    wt_free(&wt);
+    return ok;
 }
 
 bool battle_invite(Battles *b, const Worktree *project, const char *name)
@@ -149,27 +199,13 @@ bool battle_invite(Battles *b, const Worktree *project, const char *name)
         return false;
     }
     snprintf(b->visitor, sizeof b->visitor, "%.24s", name);
-    b->foe = FOE_VISITOR;
-    b->foe_index = 0;
+    b->foe = (Commander){BY_VISITOR, 0};
+    b->conquest = false;
     battles_save();
     return true;
 }
 
-bool battle_build_foe(const Battles *b, BotProgram *out)
-{
-    char path[SAVE_PATH_BYTES];
-    Worktree wt;
-    wt_init(&wt);
-    bool found = true;
-    if (b->foe == FOE_RIVAL) {
-        rival_project(b->foe_index, &wt);
-    } else {
-        found = foe_path(b, path, sizeof path) && (wt_load(&wt, path) || wt_load_or_backup(&wt, path));
-    }
-    bool ok = found && bot_build(out, &wt);
-    wt_free(&wt);
-    return ok;
-}
+/* --- results ------------------------------------------------------------------- */
 
 int battle_cost(const ColonyStats *s)
 {
@@ -177,16 +213,20 @@ int battle_cost(const ColonyStats *s)
     return earned > 0 ? s->steps / earned : 0;
 }
 
-bool battle_record_win(Battles *b, const Arena *a, const Worktree *project)
+void battle_crown(const Worktree *project)
 {
     char path[SAVE_PATH_BYTES];
     if (save_file_path(CHAMPION, path, sizeof path)) {
         wt_save(project, path);
     }
-    if (b->foe != FOE_RIVAL) {
+}
+
+bool battle_record_win(Battles *b, const Arena *a)
+{
+    if (b->foe.by != BY_RIVAL) {
         return false;
     }
-    BattleRecord *r = &b->best[b->foe_index][battle_size_index(a->w)];
+    BattleRecord *r = &b->best[b->foe.index][battle_size_index(a->w)];
     int lead = arena_score(a, SIDE_COLONY) - arena_score(a, SIDE_RIVAL);
     int cost = battle_cost(&a->colony[SIDE_COLONY].stats);
     bool better = r->wins == 0 || lead > r->best_lead || cost < r->best_cost;

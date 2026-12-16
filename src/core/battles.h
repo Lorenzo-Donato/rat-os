@@ -5,15 +5,20 @@
 #include "arena/bot.h"
 
 /* The colony battles of the open save: how the next one is set up, whom
- * against, and the best result in each. */
+ * against and with whom, and the best result in each. */
 
 #define BATTLE_RIVALS 8        /* room for more than there are */
 #define BATTLE_SIZES 3         /* 12, 32, 64 */
 
-/* Whom to play against: one of the game's colonies (see rivals.h), the
- * player's own last winning program, the project of another save, or one
- * that another player sent (see battle_invite). */
-typedef enum { FOE_RIVAL, FOE_CHAMPION, FOE_SAVE, FOE_VISITOR } FoeKind;
+/* Whose program: one of the game's colonies (see rivals.h), the player's
+ * own last winning one, the project of another save, or one that another
+ * player sent (see battle_invite). */
+typedef enum { BY_RIVAL, BY_CHAMPION, BY_SAVE, BY_VISITOR, BY_NOBODY } Author;
+
+typedef struct {
+    Author by;
+    int index;                 /* a rival, or a save slot */
+} Commander;
 
 typedef struct {
     int wins;
@@ -24,8 +29,9 @@ typedef struct {
 typedef struct {
     BattleSetup setup;
     uint32_t seed;
-    FoeKind foe;
-    int foe_index;             /* a rival, or a save slot */
+    Commander foe;
+    Commander ally;            /* BY_NOBODY: the player's program alone */
+    bool conquest;             /* the next one is a sector of the conquest */
     char visitor[WT_NAME_MAX + 1];
     BattleRecord best[BATTLE_RIVALS][BATTLE_SIZES];
 } Battles;
@@ -36,23 +42,26 @@ void battles_forget(void);     /* another save is about to be opened */
 
 int battle_size_index(int size);
 
-/* The foe's name, in the player's language. */
-void battle_foe_name(const Battles *b, char *out, size_t size);
+/* The program's name, in the player's language. */
+void commander_name(Commander c, char *out, size_t size);
 
-/* The next or previous foe there is; saves without a colony are skipped. */
-void battle_next_foe(Battles *b, int dir);
+/* The next or previous there is; saves without a colony are skipped.
+ * BY_NOBODY is one of them when asked for. */
+Commander commander_next(Commander c, int dir, bool or_nobody);
+
+/* Builds the program. False if it does not compile or is gone. */
+bool commander_build(Commander c, BotProgram *out);
 
 /* Keeps a copy of a project that came from outside as the next foe. */
 bool battle_invite(Battles *b, const Worktree *project, const char *name);
 
-/* Builds the foe's program. False if it does not compile or is gone. */
-bool battle_build_foe(const Battles *b, BotProgram *out);
-
 /* RatVM steps for each byte gathered or produced; 0 without any. */
 int battle_cost(const ColonyStats *s);
 
-/* Keeps a win against b's foe, and the project as the new champion.
- * True if it beat an earlier record. */
-bool battle_record_win(Battles *b, const Arena *a, const Worktree *project);
+/* Keeps the project as the new champion. */
+void battle_crown(const Worktree *project);
+
+/* Keeps a win against b's foe. True if it beat an earlier record. */
+bool battle_record_win(Battles *b, const Arena *a);
 
 #endif

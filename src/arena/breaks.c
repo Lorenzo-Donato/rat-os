@@ -70,7 +70,7 @@ bool breaks_hit(const Breaks *b, const BotProgram *bot, const Arena *a, const Bo
             continue;
         }
         for (int u = 0; u < a->unit_count; u++) {
-            if (a->units[u].side == SIDE_COLONY && reports[u].ran && vm_line_ran(&reports[u].lines, file, b->at[i].line)) {
+            if (a->units[u].side == SIDE_COLONY && reports[u].ran && !reports[u].ally && vm_line_ran(&reports[u].lines, file, b->at[i].line)) {
                 out->which = i;
                 out->unit = u;
                 find_step(&reports[u], file, b->at[i].line, out);

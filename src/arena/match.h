@@ -63,10 +63,16 @@ typedef struct {
 /* Starts over. build labels the match being left, kept in previous. */
 void match_restart(Match *m, const MatchStart *start, int build);
 
-/* Plays one turn with a built program, against rival in a battle (NULL
- * in a field), and records it. Returns the STOP_* flags of what happened.
+/* The built programs of a match. */
+typedef struct {
+    BotProgram *colony;
+    BotProgram *ally;    /* shares the colony with the player's, or NULL */
+    BotProgram *rival;   /* NULL in a field */
+} Programs;
+
+/* Plays one turn and records it. Returns the STOP_* flags of what happened.
  * Does nothing once the match is over. */
-unsigned match_play_turn(Match *m, BotProgram *bot, BotProgram *rival);
+unsigned match_play_turn(Match *m, const Programs *p);
 
 /* The state after a turn, 0 being the start, played again from what was
  * recorded. The programs do not run. */

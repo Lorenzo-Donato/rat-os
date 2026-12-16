@@ -86,6 +86,7 @@ typedef struct {
     int attack;
     int32_t memory[ARENA_MEMORY]; /* kept by the engine between turns */
     bool seen[COLONIES]; /* by the other colony, at the end of the last turn */
+    int pilot;        /* 0 or 1, by turns: with an ally, which program runs it */
     int stunned;      /* turns it still loses after a fault */
     /* totals, for the diagnostics */
     int gathered, delivered, invalid, blocked, damage_taken;
@@ -199,6 +200,7 @@ typedef struct {
     int8_t seen[ARENA_MAX_H][ARENA_MAX_W];  /* the tile as last seen, or TILE_UNKNOWN */
     bool visible[ARENA_MAX_H][ARENA_MAX_W]; /* seen right now */
     bool tech[TECH_COUNT];
+    int born;              /* rats so far */
     int debt;              /* 0 to 90: percent of the steps lost to leaks */
     int32_t shared[ARENA_SHARED]; /* what its rats tell each other */
     ColonyStats stats;
@@ -285,10 +287,17 @@ void arena_resolve_turn(Arena *a, const TurnInput *in, ArenaLog *log);
 
 typedef enum { TERRAIN_PLAIN, TERRAIN_CAVES, TERRAIN_RUINS, TERRAIN_COUNT } Terrain;
 
+/* What a colony brings from earlier battles. */
+typedef struct {
+    int bytes;            /* besides those everyone starts with */
+    unsigned techs;       /* bit t: it already knows Tech t */
+} HeadStart;
+
 typedef struct {
     int size;             /* 12, 32 or 64 */
     Terrain terrain;
     bool faults;
+    HeadStart start[COLONIES]; /* all zero: the same for both */
 } BattleSetup;
 
 /* A map from a seed: the same for both colonies, seen from opposite

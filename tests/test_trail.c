@@ -30,7 +30,7 @@ static Outcome play(int field, const char *source)
         memset(&match, 0, sizeof match);
         match_restart(&match, &(MatchStart){.scenario = field_at(field)->scenario, .seed = ARENA_DEFAULT_SEED}, 1);
         while (match.arena.outcome == OUTCOME_RUNNING) {
-            match_play_turn(&match, &bot, NULL);
+            match_play_turn(&match, &(Programs){.colony = &bot});
         }
         end = match.arena.outcome;
     } else {
@@ -195,7 +195,7 @@ static void test_by_hand(void)
     wt_write(&wt, "bot.c", "void on_turn_started(void) {\n  if (my_x() > 90) {\n    move(WEST);\n  }\n  move(EAST);\n}\n");
     bot_init(&bot);
     CHECK(bot_build(&bot, &wt));
-    match_play_turn(&match, &bot, NULL);
+    match_play_turn(&match, &(Programs){.colony = &bot});
     int file = -1;
     CHECK(bot_source(&bot, "bot.c", &file) != NULL && file == 0);
     CHECK(bot_source(&bot, "nada.c", &file) == NULL);
@@ -212,7 +212,7 @@ static void test_by_hand(void)
              "  do { v[0] = 1; } while (0);\n  for (int i = 0; i < 0; i++) { }\n"
              "  int d = EAST;\n  anda(d);\n}\n");
     CHECK(bot_build(&bot, &wt));
-    match_play_turn(&match, &bot, NULL);
+    match_play_turn(&match, &(Programs){.colony = &bot});
     CHECK(vm_line_turns(c, 0, 8) == 3 && vm_line_turns(c, 0, 12) == 1);
     CHECK(vm_line_turns(c, 0, 13) == 0 && vm_line_turns(c, 0, 9) == 0 && vm_line_turns(c, 99, 1) == 0);
     char want[40];

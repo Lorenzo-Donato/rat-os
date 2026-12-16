@@ -21,10 +21,10 @@ enum { STEP_H = 4, LIST_W = 30, LIST_H = 10, DETAIL_H = 17, MATCH_Y = 18, MATCH_
 /* --- input ------------------------------------------------------------------ */
 
 /* The next colony unit in a direction, or the same one at the end. */
-static int neighbor_rat(const Arena *a, int from, int step)
+static int neighbor_rat(const ArenaSession *s, int from, int step)
 {
-    for (int i = from + step; i >= 0 && i < a->unit_count; i += step) {
-        if (a->units[i].side == SIDE_COLONY) {
+    for (int i = from + step; i >= 0 && i < s->match.arena.unit_count; i += step) {
+        if (session_runs(s, i)) {
             return i;
         }
     }
@@ -36,8 +36,8 @@ void diag_input(ArenaSession *s, App *app)
     (void)app;
     const Arena *a = &s->match.arena;
     if (IsKeyPressed(KEY_P)) walk.costs = !walk.costs;
-    if (key_hit(KEY_UP)) s->rat = neighbor_rat(a, s->rat, -1);
-    if (key_hit(KEY_DOWN)) s->rat = neighbor_rat(a, s->rat, 1);
+    if (key_hit(KEY_UP)) s->rat = neighbor_rat(s, s->rat, -1);
+    if (key_hit(KEY_DOWN)) s->rat = neighbor_rat(s, s->rat, 1);
     if (walk.turn != a->turn || walk.rat != s->rat) {
         walk.step = s->stop_step; /* another turn, or another rat */
         walk.turn = a->turn;

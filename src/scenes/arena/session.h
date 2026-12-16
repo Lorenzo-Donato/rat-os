@@ -4,6 +4,7 @@
 #include "app/app.h"
 #include "arena/bot.h"
 #include "arena/match.h"
+#include "core/battles.h"
 #include "core/project.h"
 #include "arena/breaks.h"
 #include "scenes/arena/tabs.h"
@@ -29,6 +30,9 @@ typedef struct {
     TabSet tabs;
     BotProgram bot;
     BotProgram foe;       /* the other colony's, in a battle */
+    BotProgram ally;      /* shares the player's colony, when there is one */
+    bool allied;
+    Battles battle;       /* the one being played */
     char foe_name[80];
     int build_number;
     Match match;
@@ -75,6 +79,12 @@ void session_restart(ArenaSession *s, uint32_t seed);
  * foe; false if it cannot play. */
 bool session_battle(const ArenaSession *s);
 bool session_start_battle(ArenaSession *s);
+
+/* After the end: the same match, or the next battle of a conquest. */
+void session_again(ArenaSession *s);
+
+/* True for a rat that the player's own program runs. */
+bool session_runs(const ArenaSession *s, int unit);
 
 /* The match ended: the whole map, rival included, may be shown. */
 bool session_over(const ArenaSession *s);

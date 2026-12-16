@@ -4,6 +4,7 @@
 
 #include "arena/fields.h"
 #include "core/battles.h"
+#include "core/conquest.h"
 #include "core/progress.h"
 #include "core/project.h"
 #include "core/saves.h"
@@ -18,6 +19,7 @@ static void forget_all(void)
     project_forget();
     progress_forget();
     battles_forget();
+    conquest_forget();
 }
 
 void game_begin(App *app)

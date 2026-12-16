@@ -111,6 +111,8 @@ add_library(ratos_core STATIC
   src/shell/shell.c
   src/shell/versions.c
   src/core/history.c
+  src/core/conquest.c
+  src/core/league.c
   src/core/line_diff.c
 )
 target_include_directories(ratos_core PUBLIC src)
@@ -153,6 +155,7 @@ add_executable(ratos
   src/scenes/arena/ops.c
   src/scenes/arena/board.c
   src/scenes/arena/setup.c
+  src/scenes/arena/league_view.c
   src/scenes/arena/report.c
   src/scenes/code_line.c
   src/scenes/arena/code.c

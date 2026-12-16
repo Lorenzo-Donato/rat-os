@@ -307,7 +307,10 @@ void arena_generate(Arena *a, const BattleSetup *setup, uint32_t seed)
         memset(a->colony[c].seen, TILE_UNKNOWN, sizeof a->colony[c].seen);
         a->colony[c].playing = true;
         a->colony[c].nest_hp = NEST_HP;
-        a->colony[c].stored = 12;
+        a->colony[c].stored = 12 + setup->start[c].bytes;
+        for (int t = 0; t < TECH_COUNT; t++) {
+            a->colony[c].tech[t] = (setup->start[c].techs >> t & 1u) != 0;
+        }
     }
     place_rats(a);
     arena_update_vision(a);
