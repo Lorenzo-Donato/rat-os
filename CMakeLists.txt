@@ -56,6 +56,7 @@ add_library(ratos_core STATIC
   src/term/palette.c
   src/core/prefs.c
   src/core/buffer.c
+  src/vm/vm.c
 )
 target_include_directories(ratos_core PUBLIC src)
 ratos_warnings(ratos_core)
