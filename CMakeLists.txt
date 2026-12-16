@@ -82,6 +82,9 @@ add_library(ratos_core STATIC
   src/core/saves.c
   src/core/tutorial.c
   src/core/handbook.c
+  src/core/trail.c
+  src/core/progress.c
+  src/arena/fields.c
   src/shell/shell.c
 )
 target_include_directories(ratos_core PUBLIC src)
@@ -118,6 +121,8 @@ add_executable(ratos
   src/scenes/arena/tabs.c
   src/scenes/arena/ui.c
   src/scenes/arena/ops.c
+  src/scenes/arena/board.c
+  src/scenes/code_line.c
   src/scenes/arena/code.c
   src/scenes/arena/diag.c
   src/scenes/arena/docs.c
@@ -136,7 +141,7 @@ endif()
 if(RATOS_BUILD_TESTS)
   enable_testing()
   add_executable(ratos_tests tests/test_main.c tests/test_vm_project.c tests/test_worktree.c tests/test_arena.c
-    tests/test_match.c tests/test_vm_memory.c tests/test_shell.c tests/test_campaign.c tests/test_editor.c tests/test_player.c)
+    tests/test_match.c tests/test_vm_memory.c tests/test_shell.c tests/test_campaign.c tests/test_editor.c tests/test_player.c tests/test_trail.c)
   target_link_libraries(ratos_tests PRIVATE ratos_core)
   ratos_warnings(ratos_tests)
   add_test(NAME unit COMMAND ratos_tests)

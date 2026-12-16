@@ -30,6 +30,7 @@ static void usage(const char *exe)
             "  --scene boot|title|desk|studio|arena  first scene (default boot)\n"
             "  --boot-time SECONDS   start the boot sequence this far in\n"
             "  --workspace ops|code|diag|docs  the Arena opens on this workspace\n"
+            "  --field ID            the Arena opens this field (passo, curva ... migalhas)\n"
             "  --turns N             the Arena plays N turns when it opens\n"
             "  --mission ID          RatStudio opens this mission\n"
             "  --view mission|memory|campaign  what RatStudio shows beside the code\n"
@@ -97,6 +98,9 @@ bool settings_parse_args(int argc, char **argv, Settings *settings, StartOptions
             i++;
         } else if (strcmp(arg, "--tutorial") == 0 && next != NULL) {
             start->tutorial = atoi(next);
+            i++;
+        } else if (strcmp(arg, "--field") == 0 && next != NULL) {
+            start->field = next;
             i++;
         } else if (strcmp(arg, "--title") == 0 && next != NULL) {
             start->title_view = next;

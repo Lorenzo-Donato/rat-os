@@ -1,6 +1,6 @@
 # Rats: Arena e Rat Worktree
 
-Estado em 16/12/2026, branch `arena-p0`. Este documento registra o que foi construído, como as peças se encaixam, o que ficou de fora e por quê.
+Estado em 16/12/2026. Este documento registra o que foi construído, como as peças se encaixam, o que ficou de fora e por quê.
 
 ## Em uma frase
 
@@ -58,6 +58,15 @@ A VM ganhou o que a Arena precisava, e nada além disso:
 - Autonomia: manual (Espaço resolve um turno), semiautomático (para em mordida, inimigo, erro ou fim) e autônomo (vai até o fim). Velocidade de 1 a 20 turnos/s, R reinicia com a mesma seed e N troca a seed.
 - O log do operador só mostra o que a colônia poderia saber.
 - O editor da RatStudio virou um componente compartilhado (`editor_view`), com destaque de sintaxe nas duas telas.
+
+### Campos, ensaio e turno animado
+
+- `fields.*` descreve os campos como dados: mapa, objetivo, dica e programa inicial. Há três tipos de objetivo: guardar bytes, chegar à marca `><` e derrubar insetos. Cada campo tem seu próprio projeto (`arena-<id>.wt`); o setor 7 continua em `arena.wt`.
+- `core/trail.*` intercala esses campos com as missões. Só uma vitória do programa conta; o ensaio não.
+- Nos campos de lição, compilar recomeça a partida. No setor 7, a build nova entra com a partida em andamento.
+- O ensaio usa `match_play_by_hand`: as mesmas regras, com a intenção vinda do teclado para um rato.
+- `board.*` desenha o tabuleiro, o objetivo e a lente de código, para F1 e F2. O turno aparece em três fases, na ordem das regras; com `--reduce-motion`, só o resultado.
+- A RatVM anota as linhas executadas (`VmCoverage`). O editor só as acende enquanto o texto é igual ao que foi compilado.
 
 ### Shell na mesa (`src/scenes/desk.c`)
 

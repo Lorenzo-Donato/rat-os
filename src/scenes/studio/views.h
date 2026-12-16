@@ -30,7 +30,7 @@ void memory_line(const MissionReport *report, int step, char *out, size_t size);
 /* Memory vision: the stack, the heap and where each pointer leads. */
 void memory_view_draw(Grid *g, const PanelData *d);
 
-/* The list of missions and what RatBrain thinks. */
+/* The trail and what RatBrain thinks. selected and open are stages. */
 void campaign_view_draw(Grid *g, const Brain *brain, int selected, int open);
 
 StrId concept_name(Concept c);

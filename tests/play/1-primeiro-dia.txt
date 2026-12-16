@@ -13,7 +13,7 @@ type João
 expect João
 key Enter
 wait 60
-expect R-07 · 1/21
+expect R-07 · 1/19
 expect operador: João
 key Enter
 expect Digite ajuda
@@ -76,7 +76,7 @@ wait 5
 expect Aperte F6
 key Ctrl+Z
 key F6
-expect CAMPANHA
+expect TRILHA
 expect RATBRAIN
 key Esc
 key Esc
@@ -86,17 +86,75 @@ type arena
 key Enter
 wait 5
 expect RATS: ARENA
-expect Aperte Espaço
-key Space
+expect O primeiro passo
+# by hand first: each arrow writes its call
+expect Aperte E, depois
+key E
+key Right
+expect ENSAIO
+expect move(EAST);
+expect Aperte F2
 key F2
-key Ctrl+5
-key F3
-key Ctrl+4
+expect Corrija o código
+# as it comes, the program walks into the nest
+key Ctrl+7
+expect Recusado
+key Down
+key Down
+key Down
+key End
+key Ctrl+Left
+key Ctrl+Left
+key Ctrl+Home
+key Down
+key Down
+key Down
+key Home
+key Ctrl+Right
+key Ctrl+Right
+key Ctrl+Shift+K
+type     move(EAST);
+key F7
+expect andou para (3,1)
+expect ▸    move(EAST);
+key F7
+key F7
+key F7
+key F7
+expect Campo vencido em 5 turnos! F8 segue a trilha: A porta térmica
 expect Aperte F9
 key F9
 expect MANUAL DO OPERADOR
+expect Como jogar um campo
 key Esc
 expect ENTER termina
 key Enter
 wait 5
-absent R-07 · 21
+absent R-07 · 19
+# the trail goes on in the workshop, and comes back
+key F8
+wait 5
+expect RATSTUDIO
+expect missao-porta.c
+expect etapa 4/23
+key F8
+wait 5
+expect A curva
+expect etapa 5/23
+key Esc
+wait 2
+type estudio
+key Enter
+wait 3
+key F6
+expect ♦ O primeiro passo
+expect ▸ Dividir a ração
+expect 2 de 23 etapas
+key Up
+key Up
+key Up
+key Enter
+wait 2
+expect missao1.c
+key F8
+wait 2

@@ -181,6 +181,18 @@ bool vm_has_function(int program, const char *name);
  * with an error after step_limit steps (0 means VM_STEP_LIMIT). */
 void vm_call(int program, const char *name, const int32_t *args, int argc, int step_limit, VmResult *out);
 
+/* Which lines ran, for a host that wants to light them up. Files and
+ * lines beyond the limits are not recorded. */
+#define VM_COVER_FILES 8
+#define VM_COVER_LINES 512
+typedef struct {
+    uint8_t ran[VM_COVER_FILES][VM_COVER_LINES / 8];
+} VmCoverage;
+
+/* Every vm_call from now on adds its lines to c; NULL stops recording. */
+void vm_record_lines(VmCoverage *c);
+bool vm_line_ran(const VmCoverage *c, int file, int line);
+
 /* Called by a host function to stop the program with an error at the
  * call. Never returns. */
 #if defined(_MSC_VER)

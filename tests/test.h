@@ -27,5 +27,6 @@ void test_farm(void);
 void test_brain(void);
 void test_editor(void);
 void test_player(void);
+void test_trail(void);
 
 #endif

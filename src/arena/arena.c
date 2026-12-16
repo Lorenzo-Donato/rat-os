@@ -161,7 +161,12 @@ static bool place_tile(Arena *a, const ArenaScenario *sc, int x, int y)
             a->spawn_count++;
         }
         return true;
+    case 'X':
+        a->target_x = x;
+        a->target_y = y;
+        return true;
     case 'r':
+    case 'B':
     case '.':
         return true;
     default:
@@ -169,12 +174,13 @@ static bool place_tile(Arena *a, const ArenaScenario *sc, int x, int y)
     }
 }
 
-/* Rats are numbered in reading order, so ids do not depend on anything else. */
-static bool place_rats(Arena *a, const ArenaScenario *sc)
+/* Units are numbered in reading order, rats first, so ids do not depend on
+ * anything else. */
+static bool place_units(Arena *a, const ArenaScenario *sc, char mark, Side side)
 {
     for (int y = 0; y < a->h; y++) {
         for (int x = 0; x < a->w; x++) {
-            if (sc->rows[y][x] == 'r' && add_unit(a, SIDE_COLONY, x, y) < 0) {
+            if (sc->rows[y][x] == mark && add_unit(a, side, x, y) < 0) {
                 return false;
             }
         }
@@ -199,7 +205,7 @@ bool arena_load(Arena *a, const ArenaScenario *sc, uint32_t seed)
     a->w = w;
     a->h = h;
     memset(a->seen, TILE_UNKNOWN, sizeof a->seen);
-    a->nest_x = -1;
+    a->nest_x = a->target_x = a->target_y = -1;
     a->next_id = 1;
     for (int y = 0; y < h; y++) {
         if ((int)strlen(sc->rows[y]) != w) {
@@ -214,10 +220,11 @@ bool arena_load(Arena *a, const ArenaScenario *sc, uint32_t seed)
     if (a->nest_x < 0) {
         return false;
     }
-    if (!place_rats(a, sc)) {
+    if (!place_units(a, sc, 'r', SIDE_COLONY) || !place_units(a, sc, 'B', SIDE_BUGS)) {
         return false;
     }
-    a->goal = sc->goal;
+    a->goal_kind = sc->goal_kind;
+    a->goal = sc->goal_kind == GOAL_REACH ? 1 : sc->goal;
     a->max_turns = sc->max_turns;
     a->bug_first_turn = sc->bug_first_turn;
     a->bug_every = sc->bug_every > 0 ? sc->bug_every : 1;
@@ -599,6 +606,7 @@ static void hurt(Arena *a, const int *damage, Intent *acts, ArenaLog *log)
             u->alive = false;
             u->cargo = 0;  /* what it carried is lost */
             acts[i].kind = ACT_NONE;
+            a->defeated += u->side == SIDE_BUGS;
             emit(log, EV_DIED, u->id, -1, u->x, u->y, 0, 0);
         }
     }
@@ -662,9 +670,21 @@ static void spot_enemies(Arena *a, ArenaLog *log)
     }
 }
 
+int arena_progress(const Arena *a)
+{
+    if (a->goal_kind == GOAL_DEFEAT) {
+        return a->defeated;
+    }
+    if (a->goal_kind == GOAL_REACH) {
+        int u = arena_unit_at(a, a->target_x, a->target_y);
+        return u >= 0 && a->units[u].side == SIDE_COLONY ? 1 : 0;
+    }
+    return a->stored;
+}
+
 static void decide_outcome(Arena *a, ArenaLog *log)
 {
-    if (a->stored >= a->goal) {
+    if (arena_progress(a) >= a->goal) {
         a->outcome = OUTCOME_WON;
     } else if (arena_colony_alive(a) == 0) {
         a->outcome = OUTCOME_LOST_COLONY;
@@ -738,7 +758,7 @@ static void unit_name(const Arena *a, int id, char *out, size_t size)
     snprintf(out, size, tr(u->side == SIDE_COLONY ? S_UNIT_RAT : S_UNIT_BUG), u->id);
 }
 
-static void refusal_text(const Arena *a, const ArenaEvent *ev, char *out, size_t size)
+void arena_refusal_text(const Arena *a, const ArenaEvent *ev, char *out, size_t size)
 {
     const Unit *u = arena_unit_by_id(a, ev->unit);
     int cargo = u != NULL ? u->cargo : 0;
@@ -769,7 +789,7 @@ void arena_event_text(const Arena *a, const ArenaEvent *ev, char *out, size_t si
     switch (ev->kind) {
     case EV_MOVED: snprintf(out, size, tr(S_EV_MOVED), who, ev->x, ev->y); break;
     case EV_INVALID:
-        refusal_text(a, ev, why, sizeof why);
+        arena_refusal_text(a, ev, why, sizeof why);
         snprintf(out, size, tr(S_EV_INVALID), who, ev->line, why);
         break;
     case EV_COLLISION: snprintf(out, size, tr(S_EV_COLLISION), who, other, ev->x, ev->y); break;
@@ -788,9 +808,10 @@ void arena_event_text(const Arena *a, const ArenaEvent *ev, char *out, size_t si
     case EV_SCRIPT_ERROR: snprintf(out, size, tr(S_EV_SCRIPT), who, ev->line); break;
     case EV_OUTCOME:
         if (ev->value == OUTCOME_WON) {
-            snprintf(out, size, tr(S_EV_WON), a->stored);
+            static const StrId won[] = {S_EV_WON, S_EV_WON_REACH, S_EV_WON_DEFEAT}; /* like GoalKind */
+            snprintf(out, size, "%s", tr(won[a->goal_kind]));
         } else if (ev->value == OUTCOME_LOST_TIME) {
-            snprintf(out, size, tr(S_EV_LOST_TIME), a->stored, a->goal);
+            snprintf(out, size, tr(S_EV_LOST_TIME), arena_progress(a), a->goal);
         } else {
             snprintf(out, size, "%s", tr(S_EV_LOST_COLONY));
         }

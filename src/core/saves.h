@@ -12,6 +12,7 @@
  * stays in memory. */
 
 #define SAVE_SLOTS 6
+#define SAVE_PATH_BYTES 700
 #define SAVE_NAME_BYTES 48
 #define SAVE_NAME_MAX 16     /* characters the player may type */
 

@@ -1,5 +1,6 @@
 #include <stdio.h>
 
+#include "core/trail.h"
 #include "scenes/studio/views.h"
 
 static Style ink(PaletteIndex color)
@@ -16,27 +17,31 @@ StrId concept_name(Concept c)
     return ids[c];
 }
 
-static void draw_missions(Grid *g, const Brain *brain, int selected, int open)
+/* One stage per row: the act when it changes, what kind of stage, the
+ * title and the idea that is new there. Fields of the Arena are amber. */
+static void draw_trail(Grid *g, const Brain *brain, int selected, int open)
 {
     grid_window(g, 0, STUDIO_Y, EDITOR_W, STUDIO_H, tr(S_WIN_CAMPAIGN), BOX_SINGLE, ink(PAL_PHOSPHOR));
-    int y = STUDIO_Y + 1;
     int act = 0;
-    for (int i = 0; i < mission_count(); i++) {
-        const Mission *m = mission_at(i);
-        const MissionRecord *r = &brain->missions[i];
+    int next = trail_first_open(brain);
+    for (int i = 0; i < trail_count(); i++) {
+        Stage s = trail_at(i);
+        bool field = s.kind == STAGE_FIELD;
+        bool done = trail_done(brain, i);
+        int y = STUDIO_Y + 1 + i;
         char line[160];
-        snprintf(line, sizeof line, "%d", m->act);
-        if (m->act != act) {
-            act = m->act;
+        if (s.act != act) {
+            act = s.act;
+            snprintf(line, sizeof line, "%d", act);
             grid_print(g, 2, y, line, ink(PAL_DIM));
         }
-        snprintf(line, sizeof line, " %s %s%s", r->passes > 0 ? "\xe2\x99\xa6" : "\xc2\xb7", m->title[i18n_lang()],
-                 i == open ? " *" : "");
-        Style st = i == selected ? style_of(PAL_BG, PAL_SIGNAL, ATTR_NONE) : ink(r->passes > 0 ? PAL_SIGNAL : PAL_PHOSPHOR);
+        Style st = i == selected ? style_of(PAL_BG, field ? PAL_AMBER : PAL_SIGNAL, ATTR_NONE)
+                                 : ink(field ? PAL_AMBER : done ? PAL_SIGNAL : PAL_PHOSPHOR);
+        const char *state = done ? "\xe2\x99\xa6" /* ♦ */ : i == next ? "\xe2\x96\xb8" /* ▸ */ : "\xc2\xb7" /* · */;
+        snprintf(line, sizeof line, " %s %s%s", state, s.title[i18n_lang()], i == open ? " *" : "");
         grid_hline(g, 4, y, EDITOR_W - 6, ' ', st);
-        grid_print_n(g, 4, y, line, 34, st);
-        grid_print_n(g, 40, y, tr(concept_name(m->concept)), 16, st);
-        y++;
+        grid_print_n(g, 4, y, line, 31, st);
+        grid_print_n(g, 36, y, s.idea[i18n_lang()], 22, st);
     }
 }
 
@@ -53,14 +58,17 @@ static void advice_text(const Brain *brain, char *out, size_t size)
 {
     Advice a = brain_advice(brain);
     Lang lang = i18n_lang();
-    const char *next = mission_at(a.mission)->title[lang];
-    if (a.kind == ADVICE_DONE) {
+    int open = trail_first_open(brain);
+    if (open < 0) {
         snprintf(out, size, "%s", tr(S_BR_DONE));
-    } else if (a.kind == ADVICE_NEXT) {
-        snprintf(out, size, tr(S_BR_NEXT), next);
-    } else {
+        return;
+    }
+    Stage next = trail_at(open);
+    if (a.kind == ADVICE_REVIEW && next.kind == STAGE_MISSION) {
         const Mission *review = mission_at(a.review);
-        snprintf(out, size, tr(S_BR_REVIEW), next, review->title[lang], tr(concept_name(review->concept)));
+        snprintf(out, size, tr(S_BR_REVIEW), next.title[lang], review->title[lang], tr(concept_name(review->concept)));
+    } else {
+        snprintf(out, size, tr(next.kind == STAGE_FIELD ? S_BR_FIELD : S_BR_NEXT), next.title[lang], next.idea[lang]);
     }
 }
 
@@ -82,6 +90,9 @@ static void draw_brain(Grid *g, const Brain *brain)
     char text[400];
     advice_text(brain, text, sizeof text);
     y += 1 + grid_print_wrapped(g, x, y + 1, w, 6, text, ink(PAL_AMBER));
+    char done[80];
+    snprintf(done, sizeof done, tr(S_BR_STAGES), trail_done_count(brain), trail_count());
+    y += 1 + grid_print_wrapped(g, x, y + 1, w, 1, done, ink(PAL_SIGNAL));
     Habit habit = brain_habit(brain);
     if (habit != HABIT_COUNT) {
         grid_print(g, x, y + 1, tr(S_BR_HABIT), ink(PAL_DIM));
@@ -91,6 +102,6 @@ static void draw_brain(Grid *g, const Brain *brain)
 
 void campaign_view_draw(Grid *g, const Brain *brain, int selected, int open)
 {
-    draw_missions(g, brain, selected, open);
+    draw_trail(g, brain, selected, open);
     draw_brain(g, brain);
 }

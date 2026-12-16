@@ -252,17 +252,23 @@ static const VmConst consts[] = {
 const KnownWord *bot_words(int *count)
 {
     static const KnownWord words[] = {
-        {"my_id", "my_id()"}, {"my_x", "my_x()"}, {"my_y", "my_y()"}, {"my_hp", "my_hp()"},
-        {"my_cargo", "my_cargo()"}, {"cargo_max", "cargo_max()"}, {"turn", "turn()"},
-        {"map_width", "map_width()"}, {"map_height", "map_height()"}, {"nest_x", "nest_x()"},
-        {"nest_y", "nest_y()"}, {"stored", "stored()"}, {"goal", "goal()"}, {"look", "look(x, y)"},
-        {"crumbs", "crumbs(x, y)"}, {"unit_at", "unit_at(x, y)"}, {"move", "move(dir)"},
-        {"gather", "gather(dir)"}, {"drop", "drop(dir)"}, {"attack", "attack(dir)"}, {"recall", "recall(i)"},
-        {"remember", "remember(i, value)"}, {"NORTH", NULL}, {"EAST", NULL}, {"SOUTH", NULL}, {"WEST", NULL},
-        {"UNKNOWN", NULL}, {"FLOOR", NULL}, {"WALL", NULL}, {"CRUMBS", NULL}, {"NEST", NULL},
-        {"NOBODY", NULL}, {"ALLY", NULL}, {"ENEMY", NULL}, {"MEMORY_SLOTS", NULL},
-        {"on_enemy_detected", NULL}, {"on_resource_depleted", NULL}, {"on_unit_damaged", NULL},
-        {"on_route_blocked", NULL}, {"on_inventory_full", NULL}, {"on_turn_started", NULL}, {"on_turn_ended", NULL},
+        {"my_id", "my_id()", HL_API}, {"my_x", "my_x()", HL_API}, {"my_y", "my_y()", HL_API},
+        {"my_hp", "my_hp()", HL_API}, {"my_cargo", "my_cargo()", HL_API},
+        {"cargo_max", "cargo_max()", HL_API}, {"turn", "turn()", HL_API},
+        {"map_width", "map_width()", HL_API}, {"map_height", "map_height()", HL_API},
+        {"nest_x", "nest_x()", HL_API}, {"nest_y", "nest_y()", HL_API}, {"stored", "stored()", HL_API},
+        {"goal", "goal()", HL_API}, {"look", "look(x, y)", HL_API}, {"crumbs", "crumbs(x, y)", HL_API},
+        {"unit_at", "unit_at(x, y)", HL_API}, {"move", "move(dir)", HL_MOVE},
+        {"gather", "gather(dir)", HL_CARGO}, {"drop", "drop(dir)", HL_CARGO},
+        {"attack", "attack(dir)", HL_FIGHT}, {"recall", "recall(i)", HL_API},
+        {"remember", "remember(i, value)", HL_API}, {"NORTH", NULL, HL_API}, {"EAST", NULL, HL_API},
+        {"SOUTH", NULL, HL_API}, {"WEST", NULL, HL_API}, {"UNKNOWN", NULL, HL_API}, {"FLOOR", NULL, HL_API},
+        {"WALL", NULL, HL_API}, {"CRUMBS", NULL, HL_API}, {"NEST", NULL, HL_API}, {"NOBODY", NULL, HL_API},
+        {"ALLY", NULL, HL_API}, {"ENEMY", NULL, HL_API}, {"MEMORY_SLOTS", NULL, HL_API},
+        {"on_enemy_detected", NULL, HL_API}, {"on_resource_depleted", NULL, HL_API},
+        {"on_unit_damaged", NULL, HL_API}, {"on_route_blocked", NULL, HL_API},
+        {"on_inventory_full", NULL, HL_API}, {"on_turn_started", NULL, HL_API},
+        {"on_turn_ended", NULL, HL_API},
     };
     *count = (int)(sizeof words / sizeof words[0]);
     return words;
@@ -316,15 +322,36 @@ static bool copy_tree(Worktree *dst, const Worktree *src_tree)
     return wt_deserialize(dst, data, need);
 }
 
+static bool is_source(const WtNode *n)
+{
+    size_t len = strlen(n->path);
+    bool c_file = len > 2 && n->path[len - 2] == '.' && (n->path[len - 1] == 'c' || n->path[len - 1] == 'h');
+    return !n->is_dir && c_file && strncmp(n->path, "tests/", 6) != 0;
+}
+
+const char *bot_source(const BotProgram *p, const char *path, int *index)
+{
+    int count = 0;
+    for (int i = 0; i < p->build.count; i++) {
+        const WtNode *n = &p->build.nodes[i];
+        if (is_source(n)) {
+            if (strcmp(n->path, path) == 0) {
+                *index = count;
+                return n->text;
+            }
+            count++;
+        }
+    }
+    return NULL;
+}
+
 static bool compile_build(BotProgram *p)
 {
     VmFile files[VM_MAX_FILES];
     int count = 0;
     for (int i = 0; i < p->build.count && count < VM_MAX_FILES; i++) {
         const WtNode *n = &p->build.nodes[i];
-        size_t len = strlen(n->path);
-        bool source = len > 2 && n->path[len - 2] == '.' && (n->path[len - 1] == 'c' || n->path[len - 1] == 'h');
-        if (n->is_dir || !source || strncmp(n->path, "tests/", 6) == 0) {
+        if (!is_source(n)) {
             continue;
         }
         files[count].name = n->path;
@@ -397,7 +424,9 @@ static bool call(BotProgram *p, BotReport *rep, Callback cb, const int32_t *args
     if (budget <= 0) {
         return false;
     }
+    vm_record_lines(&rep->lines);
     vm_call(p->program, callback_names[cb], args, argc, budget, &run);
+    vm_record_lines(NULL);
     rep->ran = true;
     rep->calls++;
     rep->steps += run.steps;

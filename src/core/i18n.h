@@ -42,7 +42,8 @@ typedef enum {
     X(S_WIN_EDITOR, "CÓDIGO · %s", "CODE · %s") \
     X(S_WIN_MISSION, "MISSÃO", "MISSION") \
     X(S_WIN_OUTPUT, "SAÍDA", "OUTPUT") \
-    X(S_STUDIO_ACT, "Ato %d · %s · missão %d/%d", "Act %d · %s · mission %d/%d") \
+    X(S_STUDIO_ACT, "Ato %d · %s · etapa %d/%d", "Act %d · %s · stage %d/%d") \
+    X(S_STUDIO_IDEA, "Ideia nova: %s", "New idea: %s") \
     X(S_STUDIO_HINT, "Dica: %s", "Hint: %s") \
     X(S_STUDIO_WARNINGS, "AVISOS", "WARNINGS") \
     X(S_STUDIO_MORE_WARNINGS, "e mais %d aviso(s)", "and %d more warning(s)") \
@@ -63,13 +64,15 @@ typedef enum {
     X(S_CONCEPT_ARRAYS, "vetores", "arrays") \
     X(S_CONCEPT_POINTERS, "ponteiros", "pointers") \
     X(S_CONCEPT_HEAP, "heap", "heap") \
-    X(S_WIN_CAMPAIGN, "CAMPANHA", "CAMPAIGN") \
+    X(S_WIN_CAMPAIGN, "TRILHA", "TRAIL") \
     X(S_WIN_BRAIN, "RATBRAIN", "RATBRAIN") \
-    X(S_BR_NEXT, "Siga com \"%s\".", "Go on with \"%s\".") \
+    X(S_BR_NEXT, "Siga com \"%s\". Ideia nova: %s.", "Go on with \"%s\". New idea: %s.") \
+    X(S_BR_FIELD, "Hora de usar isso na Arena: \"%s\" (%s).", "Time to use it in the Arena: \"%s\" (%s).") \
+    X(S_BR_STAGES, "%d de %d etapas", "%d of %d stages") \
     X(S_BR_REVIEW, "\"%s\" está dura. Refaça \"%s\": ela treina %s, que esta missão usa.", \
                    "\"%s\" is tough. Redo \"%s\": it trains %s, which this mission uses.") \
-    X(S_BR_DONE, "Campanha completa. Cada missão ainda aceita um programa mais curto em passos.", \
-                 "Campaign complete. Every mission still welcomes a program with fewer steps.") \
+    X(S_BR_DONE, "Trilha completa. Cada missão ainda aceita um programa mais curto em passos, e cada campo, menos turnos.", \
+                 "Trail complete. Each mission still takes a program with fewer steps, and each field, fewer turns.") \
     X(S_BR_HABIT, "Seu erro mais comum", "Your most common mistake") \
     X(S_HABIT_SYNTAX, "sintaxe: leia o primeiro erro; os outros costumam vir dele.", "syntax: read the first error; the others often come from it.") \
     X(S_HABIT_OUTPUT, "saída diferente: teste à mão o caso que o retorno mostra.", "different output: work out by hand the case the feedback shows.") \
@@ -152,8 +155,10 @@ typedef enum {
     X(S_EV_SEEN, "A colônia avistou %s em (%d,%d).", "The colony spotted %s at (%d,%d).") \
     X(S_EV_SCRIPT, "%s: o programa falhou na linha %d e o rato ficou parado. Veja F3.", \
                   "%s: the program failed at line %d and the rat stood still. See F3.") \
-    X(S_EV_WON, "A colônia guardou %d bytes. Vitória.", "The colony stored %d bytes. Victory.") \
-    X(S_EV_LOST_TIME, "O tempo acabou com %d de %d bytes guardados.", "Time ran out with %d of %d bytes stored.") \
+    X(S_EV_WON, "A colônia guardou o que precisava. Vitória.", "The colony stored what it needed. Victory.") \
+    X(S_EV_WON_REACH, "Um rato chegou à marca. Vitória.", "A rat reached the mark. Victory.") \
+    X(S_EV_WON_DEFEAT, "O último inseto caiu. Vitória.", "The last bug fell. Victory.") \
+    X(S_EV_LOST_TIME, "O tempo acabou com %d de %d do objetivo.", "Time ran out with %d of %d of the goal.") \
     X(S_EV_LOST_COLONY, "Nenhum rato de pé. A colônia perdeu o setor.", "No rat left standing. The colony lost the sector.") \
     X(S_REF_BAD_DIR, "a direção %d não existe (use NORTH, EAST, SOUTH ou WEST)", \
                      "direction %d does not exist (use NORTH, EAST, SOUTH or WEST)") \
@@ -178,22 +183,22 @@ typedef enum {
     X(S_HELP_10, "  tutorial recomeça o tutorial com R-07", "  tutorial starts R-07's tutorial again") \
     X(S_HELP_11, "  sair     desliga o RatOS", "  exit     shuts RatOS down") \
     X(S_KEY_HANDBOOK, "F9 manual", "F9 help") \
-    X(S_STUDIO_HELP, "F5 rodar  F6 missões  F7 memória  F8 próxima  PgUp/PgDn passo  Ctrl+R recomeçar  ESC voltar", \
-                     "F5 run  F6 missions  F7 memory  F8 next  PgUp/PgDn step  Ctrl+R start over  ESC back") \
+    X(S_STUDIO_HELP, "F5 rodar  F6 trilha  F7 memória  F8 próxima  PgUp/PgDn passo  Ctrl+R recomeçar  ESC voltar", \
+                     "F5 run  F6 trail  F7 memory  F8 next  PgUp/PgDn step  Ctrl+R start over  ESC back") \
     X(S_STUDIO_HELP_LIST, "↑↓ escolhem  Enter abre  ESC ou F6 fecha", "↑↓ choose  Enter opens  ESC or F6 closes") \
-    X(S_STUDIO_READY, "Pronto. F5 roda a missão; F6 mostra a campanha; F9 abre o manual.", \
-                      "Ready. F5 runs the mission; F6 shows the campaign; F9 opens the handbook.") \
+    X(S_STUDIO_READY, "Pronto. F5 roda a missão; F6 mostra a trilha; F9 abre o manual.", \
+                      "Ready. F5 runs the mission; F6 shows the trail; F9 opens the handbook.") \
     X(S_STUDIO_PASS, "Missão concluída. A fazenda produziu. F8 abre a próxima.", "Mission complete. The farm produced. F8 opens the next one.") \
     X(S_STUDIO_DAILY, "Missão concluída. Esta parcela já rendeu o máximo de hoje. F8 abre a próxima.", \
                       "Mission complete. This plot already gave its best today. F8 opens the next one.") \
     X(S_STUDIO_NEXT, "F8 abre a próxima missão: %s.", "F8 opens the next mission: %s.") \
-    X(S_STUDIO_LAST, "Era a última missão. Um programa com menos passos rende mais.", "That was the last mission. A program with fewer steps yields more.") \
+    X(S_STUDIO_NEXT_FIELD, "F8 leva essa ideia para a Arena: %s.", "F8 takes this idea to the Arena: %s.") \
     X(S_STUDIO_RESET, "Código inicial de volta. Ctrl+Z desfaz.", "Back to the first code. Ctrl+Z undoes it.") \
     X(S_STUDIO_LINT, "Linha %d: %s", "Line %d: %s") \
     X(S_ED_BLOCK, "bloco", "block") \
     X(S_ED_SUGGEST_HELP, "Tab aceita  ↑↓ escolhem", "Tab accepts  ↑↓ choose") \
-    X(S_AR_HELP_CODE, "Ctrl+T árvore  Ctrl+S salvar  F5 compilar  F6 erro  Ctrl+F/G buscar  Ctrl+Tab aba  Ctrl+W fechar", \
-                      "Ctrl+T tree  Ctrl+S save  F5 build  F6 error  Ctrl+F/G find  Ctrl+Tab tab  Ctrl+W close") \
+    X(S_AR_HELP_CODE, "F7 anda um turno  F5 compilar  F6 erro  F8 próxima  Ctrl+T arquivos  Ctrl+F buscar  Ctrl+Tab aba", \
+                      "F7 plays a turn  F5 build  F6 error  F8 next  Ctrl+T files  Ctrl+F find  Ctrl+Tab tab") \
     X(S_TT_CONTINUE, "Continuar: %s", "Continue: %s") \
     X(S_TT_NEW, "Novo jogo", "New game") \
     X(S_TT_LOAD, "Carregar jogo", "Load game") \
@@ -216,7 +221,7 @@ typedef enum {
     X(S_ON, "ligado", "on") \
     X(S_OFF, "desligado", "off") \
     X(S_SV_EMPTY, "espaço livre", "free slot") \
-    X(S_SV_MISSIONS, "%d de %d missões", "%d of %d missions") \
+    X(S_SV_MISSIONS, "%d de %d etapas", "%d of %d stages") \
     X(S_SV_DETAIL, "%s · %dh%02d de jogo · fazenda: %d unidades", "%s · %dh%02d played · farm: %d units") \
     X(S_SV_DATE, "%d/%m/%Y %H:%M", "%Y-%m-%d %H:%M") \
     X(S_SV_HELP, "↑↓ escolhem  Enter joga  Del apaga  ESC volta", "↑↓ choose  Enter plays  Del deletes  ESC goes back") \
@@ -257,20 +262,41 @@ typedef enum {
     X(S_AR_WS_CODE, "F2 Worktree", "F2 Worktree") \
     X(S_AR_WS_DIAG, "F3 Diagnóstico", "F3 Diagnostics") \
     X(S_AR_WS_DOCS, "F4 Documentação", "F4 Docs") \
-    X(S_AR_HELP_OPS, "Espaço turno/rodar  M modo  +/- velocidade  V visão  R reiniciar  N seed  F5 compilar  ESC sair", \
-                     "Space turn/run  M mode  +/- speed  V view  R restart  N seed  F5 build  ESC leave") \
+    X(S_AR_HELP_OPS, "Espaço turno  E ensaio  Tab rato  M modo  +/- ritmo  V visão  R recomeçar  C trilha  F8 próxima", \
+                     "Space turn  E rehearse  Tab rat  M mode  +/- pace  V view  R restart  C trail  F8 next") \
+    X(S_AR_HELP_HAND, "Setas agem  Espaço espera  R recomeça  Tab rato  E termina o ensaio  F2 programa", \
+                      "Arrows act  Space waits  R starts over  Tab rat  E ends the rehearsal  F2 program") \
     X(S_AR_HELP_TREE, "Enter abrir  N arquivo  D pasta  R renomear/mover  Del apagar  Ctrl+T editor  ESC sair", \
                       "Enter open  N file  D folder  R rename/move  Del delete  Ctrl+T editor  ESC leave") \
     X(S_AR_HELP_DIAG, "↑↓ escolher rato  F5 compilar  Ctrl+F1..F4 opções da tela  ESC sair", \
                       "↑↓ pick a rat  F5 build  Ctrl+F1..F4 display options  ESC leave") \
     X(S_AR_HELP_DOCS, "↑↓ página  PgUp/PgDn rolar  ESC sair", "↑↓ page  PgUp/PgDn scroll  ESC leave") \
-    X(S_AR_WIN_BOARD, "SETOR 7 · %s", "SECTOR 7 · %s") \
+    X(S_AR_WIN_GOAL, "OBJETIVO · etapa %d/%d", "GOAL · stage %d/%d") \
+    X(S_AR_HINT, "Dica: %s", "Hint: %s") \
+    X(S_AR_PROGRESS, "Feito %d/%d · turno %d/%d", "Done %d/%d · turn %d/%d") \
+    X(S_AR_WIN_LENS, "CÓDIGO DE r%d · %s", "CODE OF r%d · %s") \
+    X(S_AR_LENS_EMPTY, "Aperte Espaço: as linhas que o rato executar acendem aqui.", "Press Space: the lines the rat runs light up here.") \
+    X(S_AR_LENS_IDLE, "O programa terminou sem pedir ação: o rato ficou parado.", "The program ended without asking for an action: the rat stood still.") \
+    X(S_AR_WIN_HAND, "ENSAIO · você é r%d", "REHEARSAL · you are r%d") \
+    X(S_AR_HAND_HELP, "Dirija com as setas. Chão: anda. Migalhas: pega. Ninho: entrega. Inseto: morde. Cada tecla vale um turno e mostra aqui a chamada em C.", \
+                      "Drive with the arrows. Floor: walk. Crumbs: gather. Nest: deliver. Bug: bite. Each key takes a turn and shows its C call here.") \
+    X(S_AR_HAND_THIS, "o que a sua tecla escreveria no programa", "what your key would write in the program") \
+    X(S_AR_HAND_ON, "Ensaio: não vale vitória, vale aprender o caminho.", "Rehearsal: it does not count as a win, it teaches the way.") \
+    X(S_AR_HAND_OFF, "Fim do ensaio. Agora quem dirige é o programa.", "Rehearsal over. Now the program drives.") \
+    X(S_AR_HAND_WON, "Você chegou lá na mão. Agora ensine o programa: F2.", "You got there by hand. Now teach the program: F2.") \
+    X(S_AR_HAND_LOST, "O ensaio acabou sem chegar lá. Uma seta começa outro.", "The rehearsal ended before the goal. An arrow starts another.") \
+    X(S_AR_REFUSED, "Recusado: %s.", "Refused: %s.") \
+    X(S_AR_STOOD, "Ficou parado.", "Stood still.") \
+    X(S_AR_STORY, "Turno %d: %s, linha %d. %s", "Turn %d: %s, line %d. %s") \
+    X(S_AR_STORY_HAND, "Turno %d: %s. %s", "Turn %d: %s. %s") \
+    X(S_AR_LESSON_BUILD, "Build %d pronta, partida do começo. F7 anda um turno.", "Build %d ready, match from the start. F7 plays a turn.") \
+    X(S_AR_WON_NEXT, "Campo vencido em %d turnos! F8 segue a trilha: %s.", "Field won in %d turns! F8 follows the trail: %s.") \
     X(S_AR_VIEW_MAP, "mapa", "map") \
     X(S_AR_VIEW_API, "o que o código vê: look()", "what the code sees: look()") \
     X(S_AR_VIEW_RES, "bytes nos depósitos", "bytes in deposits") \
     X(S_AR_WIN_CELL, "CÉLULA", "CELL") \
     X(S_AR_WIN_CONTROL, "CONTROLE", "CONTROL") \
-    X(S_AR_WIN_COLONY, "COLÔNIA · turno %d/%d · bytes %d/%d · ratos %d", "COLONY · turn %d/%d · bytes %d/%d · rats %d") \
+    X(S_AR_WIN_COLONY, "COLÔNIA · ratos de pé: %d", "COLONY · rats standing: %d") \
     X(S_AR_WIN_EVENTS, "ACONTECIMENTOS", "EVENTS") \
     X(S_AR_MODE_MANUAL, "manual: Espaço resolve um turno", "manual: Space resolves one turn") \
     X(S_AR_MODE_SEMI, "semiautomático: para quando algo acontece", "semi-automatic: stops when something happens") \
@@ -305,8 +331,8 @@ typedef enum {
     X(S_AR_SAVE_FAIL, "Não consegui salvar o projeto.", "Could not save the project.") \
     X(S_AR_RECOVERED, "O arquivo do projeto estava danificado; abri a cópia de segurança.", \
                       "The project file was damaged; the backup copy was opened.") \
-    X(S_AR_R07_INTRO, "R-07: Estes ratos obedecem a código, não a gritos. Espaço roda um turno; F2 abre o programa.", \
-                      "R-07: These rats obey code, not shouting. Space runs a turn; F2 opens the program.") \
+    X(S_AR_R07_INTRO, "R-07: Estes ratos obedecem a código, não a gritos. E ensaia; F2 abre o programa.", \
+                      "R-07: These rats obey code, not shouting. E rehearses; F2 opens the program.") \
     X(S_AR_R07_WON, "R-07: A despensa está cheia. Nunca vi esses ratos tão organizados.", \
                     "R-07: The pantry is full. I have never seen these rats so organised.") \
     X(S_AR_R07_LOST, "R-07: Não deu desta vez. O F3 mostra o que cada rato decidiu e por quê.", \

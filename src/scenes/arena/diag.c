@@ -9,8 +9,6 @@
 
 enum { LIST_W = 30, LIST_H = 10, DETAIL_H = 17, MATCH_Y = 18, MATCH_W = 58, MATCH_H = SCREEN_ROWS - 2 - MATCH_Y };
 
-static int chosen;  /* index in arena.units */
-
 /* --- input ------------------------------------------------------------------ */
 
 /* The next colony unit in a direction, or the same one at the end. */
@@ -28,17 +26,14 @@ void diag_input(ArenaSession *s, App *app)
 {
     (void)app;
     const Arena *a = &s->match.arena;
-    if (chosen >= a->unit_count || a->units[chosen].side != SIDE_COLONY) {
-        chosen = neighbor_rat(a, -1, 1);
-    }
-    if (key_hit(KEY_UP)) chosen = neighbor_rat(a, chosen, -1);
-    if (key_hit(KEY_DOWN)) chosen = neighbor_rat(a, chosen, 1);
+    if (key_hit(KEY_UP)) s->rat = neighbor_rat(a, s->rat, -1);
+    if (key_hit(KEY_DOWN)) s->rat = neighbor_rat(a, s->rat, 1);
     key_discard_text();
 }
 
 /* --- drawing ---------------------------------------------------------------- */
 
-static void draw_rats(const Match *m, Grid *g)
+static void draw_rats(const Match *m, int chosen, Grid *g)
 {
     const Style *st = arena_styles();
     grid_window(g, 0, 1, LIST_W, LIST_H, tr(S_AR_WIN_UNITS), BOX_SINGLE, st[ST_FRAME]);
@@ -119,7 +114,7 @@ static void draw_unit_state(const Unit *u, DetailPen *pen)
     put(pen, line, st[ST_TEXT]);
 }
 
-static void draw_detail(const Match *m, Grid *g)
+static void draw_detail(const Match *m, int chosen, Grid *g)
 {
     const Style *st = arena_styles();
     const Unit *u = chosen < m->arena.unit_count ? &m->arena.units[chosen] : NULL;
@@ -196,8 +191,8 @@ static void draw_turns(const Match *m, Grid *g)
 
 void diag_draw(ArenaSession *s, Grid *g)
 {
-    draw_rats(&s->match, g);
-    draw_detail(&s->match, g);
+    draw_rats(&s->match, s->rat, g);
+    draw_detail(&s->match, s->rat, g);
     arena_draw_build(s, g, 0, 1 + LIST_H, LIST_W, DETAIL_H - LIST_H);
     draw_comparison(s, g);
     draw_turns(&s->match, g);

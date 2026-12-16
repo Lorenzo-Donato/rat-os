@@ -35,6 +35,7 @@ typedef struct {
     int arena_workspace;     /* 0-3: the Arena opens on F1..F4 */
     int arena_turns;         /* turns the Arena plays when it opens */
     const char *mission;     /* RatStudio opens this mission, or NULL */
+    const char *field;       /* the Arena opens this field */
     int tutorial;            /* start the tutorial at this step; -1 does not */
     const char *title_view;  /* the title opens on "new", "load" or "options" */
     int studio_view;         /* 0 mission, 1 memory, 2 campaign */

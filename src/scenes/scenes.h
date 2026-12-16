@@ -21,6 +21,9 @@ void studio_enter(App *app);
 void studio_leave(App *app);  /* saves the code and the farm */
 void studio_update(App *app, double dt);
 void studio_draw(App *app);
+void studio_open_mission(App *app, int mission);   /* goes there */
+void studio_open_trail(App *app, int stage);       /* the list, on a stage */
+void arena_open_field(App *app, int field);
 const char *studio_hint(void);  /* of the open mission, or NULL if it is done */
 
 void arena_enter(App *app);

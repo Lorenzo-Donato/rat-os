@@ -4,6 +4,8 @@
 
 #include "app/keys.h"
 #include "core/files.h"
+#include "core/progress.h"
+#include "core/trail.h"
 #include "core/saves.h"
 #include "scenes/editor_view.h"
 #include "scenes/scenes.h"
@@ -34,7 +36,6 @@ typedef struct {
     bool unchecked;    /* the text changed and was not compiled yet */
     double idle;       /* seconds since the last change */
     VmDiag mistake;    /* what the compiler says about line ed.error */
-    Brain brain;
     Farm farm;
 } Studio;
 
@@ -77,20 +78,15 @@ static void save_progress(void)
     if (save_file_path("fazenda.dat", path, sizeof path)) {
         farm_save(path, &studio.farm);
     }
-    if (save_file_path("campanha.dat", path, sizeof path)) {
-        studio.brain.last = studio.mission;
-        brain_save(path, &studio.brain);
-    }
+    progress()->last = studio.mission;
+    progress_save();
 }
 
-static void load_progress(void)
+static void load_farm(void)
 {
     char path[PATH_BYTES];
     if (save_file_path("fazenda.dat", path, sizeof path)) {
         farm_load(path, &studio.farm);
-    }
-    if (save_file_path("campanha.dat", path, sizeof path)) {
-        brain_load(path, &studio.brain);
     }
 }
 
@@ -99,7 +95,6 @@ static void load_progress(void)
 static void open_mission(int mission)
 {
     studio.mission = mission;
-    studio.selected = mission;
     studio.has_report = false;
     studio.step = 0;
     load_source();
@@ -116,10 +111,22 @@ static void switch_mission(int mission)
     studio.view = VIEW_MISSION;
 }
 
-static void next_mission(void)
+/* Opens a stage of the trail: a mission here, or a field in the Arena. */
+static void open_stage(App *app, int stage)
 {
-    if (studio.mission + 1 < mission_count()) {
-        switch_mission(studio.mission + 1);
+    Stage s = trail_at(stage);
+    if (s.kind == STAGE_MISSION) {
+        switch_mission(s.index);
+    } else {
+        arena_open_field(app, s.index);
+    }
+}
+
+static void next_stage(App *app)
+{
+    int next = trail_of(STAGE_MISSION, studio.mission) + 1;
+    if (next < trail_count()) {
+        open_stage(app, next);
     } else {
         studio.view = VIEW_CAMPAIGN;
     }
@@ -162,7 +169,7 @@ static void run_mission(App *app)
     mission_check(mission_at(studio.mission), source, &studio.report);
     studio.has_report = true;
     studio.edited = false;
-    brain_record(&studio.brain, studio.mission, &studio.report);
+    brain_record(progress(), studio.mission, &studio.report);
     bool passed = studio.report.status == MISSION_PASSED;
     tutorial_event(&app->tutorial, passed ? TE_PASS : TE_FAIL);
     check_source();
@@ -187,7 +194,7 @@ static void apply_start(App *app)
 {
     const StartOptions *o = &app->start;
     int asked = o->mission != NULL ? mission_find(o->mission) : -1;
-    open_mission(asked >= 0 ? asked : studio.brain.last);
+    open_mission(asked >= 0 ? asked : progress()->last);
     if (o->studio_step >= 0) {
         run_mission(app);
         int last = memory_steps(&studio.report) - 1;
@@ -196,20 +203,24 @@ static void apply_start(App *app)
         snprintf(studio.status, sizeof studio.status, "%s", tr(S_STUDIO_READY));
     }
     studio.view = (View)o->studio_view;
+    app->start.studio_view = VIEW_MISSION;
 }
 
 void studio_enter(App *app)
 {
     if (!studio.ready) {
         static const KnownWord words[] = {
-            {"ler", "ler()"},     {"malloc", "malloc(bytes)"}, {"calloc", "calloc(n, bytes)"},
-            {"free", "free(p)"},  {"NULL", NULL},
+            {"ler", "ler()", HL_API},
+            {"malloc", "malloc(bytes)", HL_API},
+            {"calloc", "calloc(n, bytes)", HL_API},
+            {"free", "free(p)", HL_API},
+            {"NULL", NULL, HL_API},
         };
         if (!editor_view_init(&studio.ed, words, (int)(sizeof words / sizeof words[0]))) {
             return;
         }
         studio.ready = true;
-        load_progress();
+        load_farm();
         apply_start(app);
     }
     /* the farm keeps producing while the player is elsewhere */
@@ -221,8 +232,27 @@ void studio_enter(App *app)
 
 const char *studio_hint(void)
 {
-    bool open = studio.ready && studio.brain.missions[studio.mission].passes == 0;
+    bool open = studio.ready && progress()->missions[studio.mission].passes == 0;
     return open ? mission_at(studio.mission)->hint[i18n_lang()] : NULL;
+}
+
+/* Only writes down what to open: the scene may not exist yet. */
+void studio_open_mission(App *app, int mission)
+{
+    if (studio.ready) {
+        switch_mission(mission);
+    } else {
+        progress()->last = mission;
+    }
+    app->next_scene = SCENE_STUDIO;
+}
+
+void studio_open_trail(App *app, int stage)
+{
+    app->next_scene = SCENE_STUDIO;
+    app->start.studio_view = VIEW_CAMPAIGN; /* if this is the first visit */
+    studio.view = VIEW_CAMPAIGN;
+    studio.selected = stage;
 }
 
 void studio_reset(void)
@@ -248,11 +278,12 @@ static void campaign_input(App *app)
     if (IsKeyPressed(KEY_ESCAPE) || key_f(6)) {
         studio.view = VIEW_MISSION;
     } else if (key_enter()) {
-        switch_mission(studio.selected);
+        studio.view = VIEW_MISSION;
+        open_stage(app, studio.selected);
         tutorial_event(&app->tutorial, TE_OPEN_MISSION);
     } else if (key_hit(KEY_UP) && studio.selected > 0) {
         studio.selected--;
-    } else if (key_hit(KEY_DOWN) && studio.selected < mission_count() - 1) {
+    } else if (key_hit(KEY_DOWN) && studio.selected < trail_count() - 1) {
         studio.selected++;
     }
     key_discard_text();
@@ -268,6 +299,12 @@ static void step_input(App *app)
     }
 }
 
+static void show_trail(void)
+{
+    studio.selected = trail_of(STAGE_MISSION, studio.mission);
+    studio.view = VIEW_CAMPAIGN;
+}
+
 /* The keys that are not the editor's. Returns false if the scene or the
  * view changed and the frame is over. */
 static bool command_input(App *app)
@@ -280,8 +317,7 @@ static bool command_input(App *app)
         run_mission(app);
     }
     if (key_f(6)) {
-        studio.selected = studio.mission;
-        studio.view = VIEW_CAMPAIGN;
+        show_trail();
         tutorial_event(&app->tutorial, TE_CAMPAIGN);
         return false;
     }
@@ -290,7 +326,7 @@ static bool command_input(App *app)
         tutorial_event(&app->tutorial, TE_MEMORY);
     }
     if (key_f(8)) {
-        next_mission();
+        next_stage(app);
         tutorial_event(&app->tutorial, TE_OPEN_MISSION);
         return false;
     }
@@ -393,9 +429,9 @@ void studio_draw(App *app)
         grid_print(g, 2, 2, "RatStudio: sem memória para o editor.", style_of(PAL_FAULT, PAL_BG, ATTR_NONE));
         return;
     }
-    PanelData data = {studio.mission, studio.has_report ? &studio.report : NULL, studio.step, &studio.brain, &studio.farm};
+    PanelData data = {studio.mission, studio.has_report ? &studio.report : NULL, studio.step, progress(), &studio.farm};
     if (studio.view == VIEW_CAMPAIGN) {
-        campaign_view_draw(g, &studio.brain, studio.selected, studio.mission);
+        campaign_view_draw(g, progress(), studio.selected, trail_of(STAGE_MISSION, studio.mission));
     } else {
         draw_editor(app, g);
         (studio.view == VIEW_MEMORY ? memory_view_draw : panel_draw)(g, &data);

@@ -22,14 +22,15 @@ static const char *const migalhas_rows[] = {
 };
 
 const ArenaScenario scenario_migalhas = {
-    "migalhas",
-    migalhas_rows,
-    4,     /* bytes per deposit: 6 deposits, 24 bytes */
-    15,    /* to store */
-    160,   /* turns */
-    45,    /* the first bug */
-    30,    /* then one every 30 turns */
-    2,     /* at most this many at once */
+    .id = "migalhas",
+    .rows = migalhas_rows,
+    .deposit_amount = 4,     /* 6 deposits, 24 bytes */
+    .goal_kind = GOAL_STORE,
+    .goal = 15,
+    .max_turns = 160,
+    .bug_first_turn = 45,
+    .bug_every = 30,
+    .bug_max = 2,
 };
 
 const char *const arena_starter_bot =

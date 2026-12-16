@@ -23,3 +23,4 @@ play() {
 play 1-primeiro-dia.txt story
 play 2-saves.txt story # goes on from the save the first one left
 play 3-editor.txt editor --scene desk --tutorial 1000
+play 4-arena.txt arena --scene arena --field curva --tutorial 1000

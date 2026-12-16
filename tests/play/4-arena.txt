@@ -1,0 +1,51 @@
+# The Arena alone: following, fighting, mistakes while typing, restarting.
+expect A curva
+key E
+key Right
+key Right
+key Right
+key Right
+expect Recusado
+key Down
+key Down
+key Down
+expect Você chegou lá na mão
+# a win by hand does not count
+key C
+wait 2
+expect 0 de 23 etapas
+key Enter
+wait 2
+expect A curva
+key F2
+key Ctrl+End
+type x
+wait 60
+expect erro
+expect ✗
+key Backspace
+wait 60
+absent ✗
+key Ctrl+Home
+key Down
+key Down
+key Down
+key Down
+key Down
+key End
+type  else { move(SOUTH); }
+key F7
+key F7
+key F7
+expect andou para (5,1)
+key F7
+expect linha 6
+key F7
+key F7
+expect Campo vencido em 6 turnos
+key F8
+wait 2
+expect Bochecha cheia
+key F1
+key Space
+expect CÓDIGO DE r1 · move(EAST)

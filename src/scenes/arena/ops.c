@@ -4,19 +4,20 @@
 
 #include "app/keys.h"
 #include "core/i18n.h"
+#include "core/trail.h"
+#include "scenes/arena/board.h"
 #include "scenes/arena/ui.h"
-
-typedef enum { VIEW_MAP, VIEW_API, VIEW_RESOURCES, VIEW_COUNT } BoardView;
+#include "scenes/scenes.h"
 
 typedef struct {
     bool placed;        /* the cursor started on the nest */
-    int cur_x, cur_y;
-    BoardView view;
+    int field;          /* where it was placed */
+    BoardLook look;
     int log_scroll;
     int log_turn;       /* a new turn brings the log back to the bottom */
 } OpsView;
 
-static OpsView ops;
+static OpsView ops = {.look.cursor = true};
 
 /* --- input ------------------------------------------------------------------ */
 
@@ -29,11 +30,26 @@ static void restart_match(ArenaSession *s, uint32_t seed)
 
 static void turn_keys(ArenaSession *s, App *app)
 {
-    if (IsKeyPressed(KEY_SPACE) || key_enter()) {
-        if (s->play.mode == MODE_MANUAL) {
+    if (IsKeyPressed(KEY_E)) {
+        session_rehearse(s, !s->by_hand);
+    }
+    if (IsKeyPressed(KEY_TAB)) {
+        session_next_rat(s);
+    }
+    if (IsKeyPressed(KEY_C)) {
+        studio_open_trail(app, trail_of(STAGE_FIELD, s->field));
+    }
+    if (s->by_hand) {
+        if (IsKeyPressed(KEY_SPACE)) {
+            session_drive(s, app, -1);
+        }
+    } else if (IsKeyPressed(KEY_SPACE) || key_enter()) {
+        if (s->match.arena.outcome != OUTCOME_RUNNING) {
+            restart_match(s, s->match.seed);
+        } else if (s->play.mode == MODE_MANUAL) {
             session_play_turn(s, app);
         } else {
-            s->play.running = !s->play.running && s->match.arena.outcome == OUTCOME_RUNNING;
+            s->play.running = !s->play.running;
             s->play.clock = 0.0;
         }
     }
@@ -42,7 +58,7 @@ static void turn_keys(ArenaSession *s, App *app)
         s->play.running = false;
     }
     if (IsKeyPressed(KEY_V)) {
-        ops.view = (BoardView)((ops.view + 1) % VIEW_COUNT);
+        ops.look.view = (BoardView)((ops.look.view + 1) % VIEW_COUNT);
     }
     if (IsKeyPressed(KEY_R)) {
         restart_match(s, s->match.seed);
@@ -63,10 +79,21 @@ static void turn_keys(ArenaSession *s, App *app)
 static void cursor_keys(const Arena *a)
 {
     if (key_alt()) return; /* page keys */
-    if (key_hit(KEY_LEFT) && ops.cur_x > 0) ops.cur_x--;
-    if (key_hit(KEY_RIGHT) && ops.cur_x < a->w - 1) ops.cur_x++;
-    if (key_hit(KEY_UP) && ops.cur_y > 0) ops.cur_y--;
-    if (key_hit(KEY_DOWN) && ops.cur_y < a->h - 1) ops.cur_y++;
+    if (key_hit(KEY_LEFT) && ops.look.cur_x > 0) ops.look.cur_x--;
+    if (key_hit(KEY_RIGHT) && ops.look.cur_x < a->w - 1) ops.look.cur_x++;
+    if (key_hit(KEY_UP) && ops.look.cur_y > 0) ops.look.cur_y--;
+    if (key_hit(KEY_DOWN) && ops.look.cur_y < a->h - 1) ops.look.cur_y++;
+}
+
+static void drive_keys(ArenaSession *s, App *app)
+{
+    static const int keys[DIR_COUNT] = {KEY_UP, KEY_RIGHT, KEY_DOWN, KEY_LEFT}; /* like Dir */
+    for (int d = 0; d < DIR_COUNT && !key_alt(); d++) {
+        if (key_hit(keys[d])) {
+            session_drive(s, app, d);
+            return;
+        }
+    }
 }
 
 static void log_keys(int shown)
@@ -84,105 +111,21 @@ static void log_keys(int shown)
 void ops_input(ArenaSession *s, App *app)
 {
     turn_keys(s, app);
-    cursor_keys(&s->match.arena);
+    if (s->by_hand) {
+        drive_keys(s, app);
+    } else {
+        cursor_keys(&s->match.arena);
+    }
     log_keys(match_events_kept(&s->match));
 }
 
 /* --- drawing ---------------------------------------------------------------- */
 
-enum { BOARD_X = 0, BOARD_Y = 1, BOARD_W = 29, BOARD_H = 15, SIDE_X = 29, SIDE_W = 71 };
+enum { SIDE_X = BOARD_W, SIDE_W = SCREEN_COLS - BOARD_W, GOAL_H = 7, LENS_H = 7 };
 
 static void unit_label(const Unit *u, char *out, size_t size)
 {
     snprintf(out, size, tr(u->side == SIDE_COLONY ? S_UNIT_RAT : S_UNIT_BUG), u->id);
-}
-
-typedef struct {
-    uint32_t left, right;   /* two characters per cell keep the board square-ish */
-    PaletteIndex color;
-} CellLook;
-
-/* What look() would tell the program. */
-static CellLook look_api(const Arena *a, int x, int y)
-{
-    int v = a->seen[y][x];
-    char num[16];
-    snprintf(num, sizeof num, "%2d", v);
-    PaletteIndex color = v == TILE_UNKNOWN || v == TILE_FLOOR ? PAL_DIM : v == TILE_WALL ? PAL_PHOSPHOR : PAL_AMBER;
-    return (CellLook){(uint32_t)(unsigned char)num[0], (uint32_t)(unsigned char)num[1], color};
-}
-
-static CellLook look_unit(const Unit *u)
-{
-    if (u->side == SIDE_COLONY) {
-        return (CellLook){'r', (uint32_t)('0' + u->id % 10), PAL_SIGNAL};
-    }
-    return (CellLook){0x0436, ' ', PAL_FAULT};
-}
-
-static CellLook look_tile(const Arena *a, int x, int y, bool amounts)
-{
-    if (!a->known[y][x]) {
-        return (CellLook){0x2591, 0x2591, PAL_CIRCUIT};
-    }
-    switch (a->tile[y][x]) {
-    case TILE_WALL:
-        return (CellLook){0x2593, 0x2593, PAL_PHOSPHOR};
-    case TILE_CRUMBS:
-        return (CellLook){0x2666, amounts ? (uint32_t)('0' + a->amount[y][x] % 10) : ' ', PAL_AMBER};
-    case TILE_NEST:
-        return (CellLook){0x2302, amounts ? (uint32_t)('0' + a->stored % 10) : 0x2302, PAL_SIGNAL};
-    default:
-        return (CellLook){0xB7, ' ', a->visible[y][x] ? PAL_PHOSPHOR : PAL_DIM};
-    }
-}
-
-/* The unit the operator can see at a cell, or NULL. */
-static const Unit *shown_unit(const Arena *a, int x, int y)
-{
-    int u = arena_unit_at(a, x, y);
-    if (u < 0 || (!a->visible[y][x] && a->units[u].side != SIDE_COLONY)) {
-        return NULL;
-    }
-    return &a->units[u];
-}
-
-static void draw_cell(const Arena *a, Grid *g, int sx, int sy, int x, int y)
-{
-    const Unit *u = a->known[y][x] ? shown_unit(a, x, y) : NULL;
-    CellLook look = ops.view == VIEW_API ? look_api(a, x, y)
-                  : u != NULL ? look_unit(u)
-                              : look_tile(a, x, y, ops.view == VIEW_RESOURCES);
-    bool cursor = x == ops.cur_x && y == ops.cur_y;
-    Style st = style_of(look.color, cursor ? PAL_CIRCUIT : PAL_BG, ATTR_NONE);
-    grid_put(g, sx, sy, look.left, st);
-    grid_put(g, sx + 1, sy, look.right, st);
-}
-
-static void draw_board(const Arena *a, Grid *g)
-{
-    const Style *st = arena_styles();
-    const StrId views[] = {S_AR_VIEW_MAP, S_AR_VIEW_API, S_AR_VIEW_RES};
-    char title[96];
-    snprintf(title, sizeof title, tr(S_AR_WIN_BOARD), tr(views[ops.view]));
-    grid_window(g, BOARD_X, BOARD_Y, BOARD_W, BOARD_H, title, BOX_SINGLE, st[ST_FRAME]);
-    int cols = (BOARD_W - 2 - 3) / 2;
-    int rows = BOARD_H - 3;
-    int ox = ops.cur_x >= cols ? ops.cur_x - cols + 1 : 0;
-    int oy = ops.cur_y >= rows ? ops.cur_y - rows + 1 : 0;
-    for (int x = 0; x < cols && ox + x < a->w; x++) {
-        char n[16];
-        snprintf(n, sizeof n, "%d", (ox + x) % 10);  /* one digit per column keeps them apart */
-        grid_print(g, BOARD_X + 4 + x * 2, BOARD_Y + 1, n, (ox + x) == ops.cur_x ? st[ST_TEXT] : st[ST_DIM]);
-    }
-    for (int y = 0; y < rows && oy + y < a->h; y++) {
-        char n[16];
-        snprintf(n, sizeof n, "%2d", oy + y);
-        grid_print(g, BOARD_X + 1, BOARD_Y + 2 + y, n, (oy + y) == ops.cur_y ? st[ST_TEXT] : st[ST_DIM]);
-        for (int x = 0; x < cols && ox + x < a->w; x++) {
-            draw_cell(a, g, BOARD_X + 4 + x * 2, BOARD_Y + 2 + y, ox + x, oy + y);
-        }
-    }
 }
 
 static void tile_text(const Arena *a, int x, int y, char *out, size_t size)
@@ -199,24 +142,44 @@ static void tile_text(const Arena *a, int x, int y, char *out, size_t size)
     }
 }
 
-static void draw_cell_info(const Arena *a, Grid *g)
+/* The call that would act on the cell, if it is beside the rat followed. */
+static bool call_for_cell(const ArenaSession *s, int x, int y, char *out, size_t size)
 {
+    const Arena *a = &s->match.arena;
+    const Unit *rat = &a->units[s->rat];
+    for (int d = 0; d < DIR_COUNT && rat->alive; d++) {
+        if (rat->x + dir_dx(d) == x && rat->y + dir_dy(d) == y) {
+            char call[40];
+            Intent in = {session_natural_action(a, x, y), d, 0};
+            arena_intent_text(&in, call, sizeof call);
+            snprintf(out, size, "r%d: %s", rat->id, call);
+            return true;
+        }
+    }
+    return false;
+}
+
+static void draw_cell_info(const ArenaSession *s, Grid *g)
+{
+    const Arena *a = &s->match.arena;
     const Style *st = arena_styles();
     int y0 = BOARD_Y + BOARD_H;
     grid_window(g, BOARD_X, y0, BOARD_W, 6, tr(S_AR_WIN_CELL), BOX_SINGLE, st[ST_FRAME]);
-    int x = ops.cur_x;
-    int y = ops.cur_y;
+    int x = ops.look.cur_x;
+    int y = ops.look.cur_y;
     char line[128];
     snprintf(line, sizeof line, tr(S_AR_CELL_POS), x, y, x, y, a->seen[y][x]);
     grid_print_n(g, BOARD_X + 2, y0 + 1, line, BOARD_W - 4, st[ST_TEXT]);
     tile_text(a, x, y, line, sizeof line);
     grid_print_n(g, BOARD_X + 2, y0 + 2, line, BOARD_W - 4, st[ST_WARM]);
-    const Unit *un = shown_unit(a, x, y);
+    const Unit *un = board_unit(a, x, y);
     if (un != NULL) {
         char name[32];
         unit_label(un, name, sizeof name);
         snprintf(line, sizeof line, tr(S_AR_UNIT_LINE), name, un->hp, un->max_hp, un->cargo, un->cargo_max);
         grid_print_wrapped(g, BOARD_X + 2, y0 + 3, BOARD_W - 4, 2, line, st[ST_TEXT]);
+    } else if (call_for_cell(s, x, y, line, sizeof line)) {
+        grid_print_n(g, BOARD_X + 2, y0 + 3, line, BOARD_W - 4, st[ST_TEXT]);
     } else {
         grid_print_wrapped(g, BOARD_X + 2, y0 + 3, BOARD_W - 4, 2, tr(a->visible[y][x] ? S_AR_NOBODY : S_AR_HIDDEN), st[ST_DIM]);
     }
@@ -257,7 +220,7 @@ static void doing_text(const Unit *u, const BotReport *r, char *out, size_t size
     } else {
         char act[32];
         arena_intent_text(&r->intent, act, sizeof act);
-        if (r->intent.kind == ACT_NONE) {
+        if (r->intent.kind == ACT_NONE || r->intent.line == 0) {
             snprintf(out, size, "%s", act);
         } else {
             snprintf(out, size, "%s l.%d", act, r->intent.line);
@@ -265,13 +228,17 @@ static void doing_text(const Unit *u, const BotReport *r, char *out, size_t size
     }
 }
 
-static void draw_colony(const Match *m, Grid *g)
+/* Returns the height it took. */
+static int draw_colony(const ArenaSession *s, Grid *g)
 {
+    const Match *m = &s->match;
     const Style *st = arena_styles();
-    int h = 9;
+    int h = 3;
+    for (int i = 0; i < m->arena.unit_count; i++) {
+        h += m->arena.units[i].side == SIDE_COLONY;
+    }
     char title[120];
-    snprintf(title, sizeof title, tr(S_AR_WIN_COLONY), m->arena.turn, m->arena.max_turns, m->arena.stored, m->arena.goal,
-             arena_colony_alive(&m->arena));
+    snprintf(title, sizeof title, tr(S_AR_WIN_COLONY), arena_colony_alive(&m->arena));
     grid_window(g, SIDE_X, BOARD_Y, SIDE_W, h, title, BOX_SINGLE, st[ST_FRAME]);
     grid_print_n(g, SIDE_X + 2, BOARD_Y + 1, tr(S_AR_COL_HEADER), SIDE_W - 4, st[ST_DIM]);
     int y = BOARD_Y + 2;
@@ -286,9 +253,10 @@ static void draw_colony(const Match *m, Grid *g)
         char line[160];
         snprintf(line, sizeof line, "r%-5d %d/%-3d %d/%-4d (%2d,%2d)  %-18s %5d", u->id, u->hp, u->max_hp, u->cargo,
                  u->cargo_max, u->x, u->y, act, r->steps);
-        Style row = !u->alive ? st[ST_DIM] : r->failed ? st[ST_FAULT] : st[ST_TEXT];
+        Style row = i == s->rat && u->alive ? st[ST_SEL] : !u->alive ? st[ST_DIM] : r->failed ? st[ST_FAULT] : st[ST_TEXT];
         grid_print_n(g, SIDE_X + 2, y++, line, SIDE_W - 4, row);
     }
+    return h;
 }
 
 static Style event_style(EventKind kind)
@@ -310,10 +278,9 @@ static Style event_style(EventKind kind)
     }
 }
 
-static void draw_events(const Match *m, Grid *g)
+static void draw_events(const Match *m, Grid *g, int y0)
 {
     const Style *st = arena_styles();
-    int y0 = BOARD_Y + 9;
     int h = SCREEN_ROWS - 2 - y0;
     grid_window(g, SIDE_X, y0, SIDE_W, h, tr(S_AR_WIN_EVENTS), BOX_SINGLE, st[ST_FRAME]);
     int rows = h - 2;
@@ -338,18 +305,22 @@ static void draw_events(const Match *m, Grid *g)
 void ops_draw(ArenaSession *s, Grid *g)
 {
     const Match *m = &s->match;
-    if (!ops.placed) {
+    if (!ops.placed || ops.field != s->field) {
         ops.placed = true;
-        ops.cur_x = m->arena.nest_x;
-        ops.cur_y = m->arena.nest_y;
+        ops.field = s->field;
+        ops.look.cur_x = m->arena.nest_x;
+        ops.look.cur_y = m->arena.nest_y;
     }
     if (ops.log_turn != m->arena.turn) {
         ops.log_turn = m->arena.turn;
         ops.log_scroll = 0;
     }
-    draw_board(&m->arena, g);
-    draw_cell_info(&m->arena, g);
+    ops.look.cursor = !s->by_hand;
+    board_draw(s, g, &ops.look);
+    draw_cell_info(s, g);
     draw_control(s, g);
-    draw_colony(m, g);
-    draw_events(m, g);
+    int y = BOARD_Y + draw_colony(s, g);
+    objective_draw(s, g, SIDE_X, y, SIDE_W, GOAL_H);
+    lens_draw(s, g, SIDE_X, y + GOAL_H, SIDE_W, LENS_H);
+    draw_events(m, g, y + GOAL_H + LENS_H);
 }

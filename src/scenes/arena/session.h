@@ -20,6 +20,8 @@ typedef struct {
     int speed;      /* index; see playback_rate */
 } Playback;
 
+#define HAND_CALLS 8    /* kept while rehearsing */
+
 typedef struct {
     Project *project;
     TabSet tabs;
@@ -27,7 +29,16 @@ typedef struct {
     int build_number;
     Match match;
     Playback play;
+    int field;            /* see arena/fields.h */
+    int rat;              /* the one being followed, an index in the units */
+    int defeats;          /* in this field, since it was opened */
+    double turn_age;      /* seconds since the last turn */
+    double turn_progress; /* of its playback: 0 to 1 */
+    bool by_hand;         /* rehearsing: the operator drives the rat */
+    Intent hand[HAND_CALLS];
+    int hand_count;
     char status[240];
+    char mistake[240];    /* what the compiler says of the text being typed */
     int bottom;           /* the first row the workspaces may not draw on */
 } ArenaSession;
 
@@ -39,8 +50,11 @@ void session_say(ArenaSession *s, const char *fmt, ...);
 bool session_sync(ArenaSession *s);
 bool session_save(ArenaSession *s, bool quiet);
 
-/* Saves, then builds. */
+/* Saves, then builds. In a lesson the match starts again. */
 bool session_build(ArenaSession *s);
+
+/* True if an open file changed since the build. */
+bool session_stale(const ArenaSession *s);
 
 void session_restart(ArenaSession *s, uint32_t seed);
 
@@ -48,6 +62,20 @@ void session_restart(ArenaSession *s, uint32_t seed);
 int playback_rate(const Playback *p);
 void playback_faster(Playback *p);
 void playback_slower(Playback *p);
+
+/* Follows the next living rat. */
+void session_next_rat(ArenaSession *s);
+
+/* Rehearsal: the arrows drive the rat and the game writes the call each
+ * key stands for. Entering and leaving start the match again. */
+void session_rehearse(ArenaSession *s, bool on);
+void session_drive(ArenaSession *s, App *app, int dir);  /* -1 waits */
+
+/* What a person walking into a cell would do there. */
+ActionKind session_natural_action(const Arena *a, int x, int y);
+
+/* One turn now, whatever the mode; builds first if the text changed. */
+void session_step(ArenaSession *s, App *app);
 
 /* Plays one turn; pauses and explains why when the mode asks for it. */
 void session_play_turn(ArenaSession *s, App *app);

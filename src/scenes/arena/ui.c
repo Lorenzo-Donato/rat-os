@@ -35,6 +35,17 @@ static const char *action_name(ActionKind k)
     }
 }
 
+PaletteIndex arena_op_color(ActionKind kind)
+{
+    switch (kind) {
+    case ACT_MOVE: return PAL_SIGNAL;
+    case ACT_GATHER:
+    case ACT_DROP: return PAL_AMBER;
+    case ACT_ATTACK: return PAL_FAULT;
+    default: return PAL_PHOSPHOR;
+    }
+}
+
 void arena_intent_text(const Intent *in, char *out, size_t size)
 {
     if (in->kind == ACT_NONE) {
