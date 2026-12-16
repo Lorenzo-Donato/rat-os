@@ -1,5 +1,6 @@
-#include "shell/shell.h"
+#include "shell/command.h"
 
+#include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -9,18 +10,19 @@
 #define TEXT_BYTES 256
 #define ARG_BYTES 256
 
-/* What one command works with. */
-typedef struct {
-    Shell *sh;
-    Project *project;
-    Worktree *wt;
-    const char *args[2];      /* "" when missing */
-    const char *blame;        /* the argument an error is about */
-} Call;
-
-static void say(const Call *c, const char *text, ShellTone tone)
+void shell_say(const Call *c, const char *text, ShellTone tone)
 {
     c->sh->print(c->sh->ctx, text, tone);
+}
+
+void shell_sayf(const Call *c, ShellTone tone, const char *fmt, ...)
+{
+    char text[1024];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(text, sizeof text, fmt, ap);
+    va_end(ap);
+    shell_say(c, text, tone);
 }
 
 void shell_prompt(const Shell *sh, char *out, size_t size)
@@ -114,7 +116,7 @@ static WtError cmd_pwd(Call *c)
 {
     char line[WT_PATH_BYTES + 16];
     snprintf(line, sizeof line, c->sh->in_arena ? "~/arena%s%s" : "~", c->sh->cwd[0] ? "/" : "", c->sh->cwd);
-    say(c, line, TONE_PLAIN);
+    shell_say(c, line, TONE_PLAIN);
     return WT_OK;
 }
 
@@ -143,7 +145,7 @@ static WtError cmd_ls(Call *c)
         return e;
     }
     if (home) {
-        say(c, "arena/", TONE_FOLDER);
+        shell_say(c, "arena/", TONE_FOLDER);
         return WT_OK;
     }
     int kids[WT_MAX_NODES];
@@ -154,13 +156,13 @@ static WtError cmd_ls(Call *c)
         char item[WT_PATH_BYTES + 4];
         snprintf(item, sizeof item, "%s%s  ", wt_basename(node->path), node->is_dir ? "/" : "");
         if (strlen(line) + strlen(item) >= (size_t)c->sh->width) {
-            say(c, line, TONE_PLAIN);
+            shell_say(c, line, TONE_PLAIN);
             line[0] = 0;
         }
         strncat(line, item, sizeof line - strlen(line) - 1);
     }
     if (line[0] != 0) {
-        say(c, line, TONE_PLAIN);
+        shell_say(c, line, TONE_PLAIN);
     }
     return WT_OK;
 }
@@ -180,7 +182,7 @@ static bool last_in_folder(const Worktree *wt, int i)
 
 static WtError cmd_tree(Call *c)
 {
-    say(c, "arena/", TONE_FOLDER);
+    shell_say(c, "arena/", TONE_FOLDER);
     for (int i = 0; i < c->wt->count; i++) {
         const WtNode *n = &c->wt->nodes[i];
         char line[TEXT_BYTES];
@@ -191,7 +193,7 @@ static WtError cmd_tree(Call *c)
         snprintf(line + used, sizeof line - used, "%s %s%s",
                  last_in_folder(c->wt, i) ? "\xe2\x94\x94\xe2\x94\x80\xe2\x94\x80" : "\xe2\x94\x9c\xe2\x94\x80\xe2\x94\x80",
                  wt_basename(n->path), n->is_dir ? "/" : "");
-        say(c, line, n->is_dir ? TONE_FOLDER : TONE_PLAIN);
+        shell_say(c, line, n->is_dir ? TONE_FOLDER : TONE_PLAIN);
     }
     return WT_OK;
 }
@@ -211,7 +213,7 @@ static WtError cmd_cat(Call *c)
         size_t len = strcspn(text, "\n");
         char line[TEXT_BYTES];
         snprintf(line, sizeof line, "%.*s", (int)(len < sizeof line ? len : sizeof line - 1), text);
-        say(c, line, TONE_PLAIN);
+        shell_say(c, line, TONE_PLAIN);
         text += len + (text[len] == '\n');
     }
     return WT_OK;
@@ -291,14 +293,14 @@ static WtError cmd_build(Call *c)
     char line[VM_MSG_BYTES + 96];
     for (int i = 0; i < prog.result.warning_count; i++) {
         vm_format_warning(&prog.result.warnings[i], "arena", line, sizeof line);
-        say(c, line, TONE_FOLDER);
+        shell_say(c, line, TONE_FOLDER);
     }
     if (ok) {
         snprintf(line, sizeof line, tr(S_AR_BUILD_OK), 1, prog.file_count, prog.result.warning_count);
     } else {
         vm_format_diag(&prog.result.diag, "arena", line, sizeof line);
     }
-    say(c, line, ok ? TONE_GOOD : TONE_ERROR);
+    shell_say(c, line, ok ? TONE_GOOD : TONE_ERROR);
     bot_free(&prog);
     return WT_OK;
 }
@@ -330,6 +332,15 @@ static const Command commands[] = {
     {"gcc", cmd_build, 0, false, "gcc"},
     {"compile", cmd_build, 0, false, "compile"},
     {"compilar", cmd_build, 0, false, "compilar"},
+    {"test", cmd_test, 0, false, "test"},
+    {"commit", cmd_commit, 1, false, "commit busca migalhas"},
+    {"log", cmd_log, 0, false, "log"},
+    {"diff", cmd_diff, 0, false, "diff 2"},
+    {"restore", cmd_restore, 1, true, "restore 2"},
+    {"export", cmd_export, 1, false, "export minha-colonia"},
+    {"import", cmd_import, 1, true, "import minha-colonia"},
+    {"desafiar", cmd_challenge, 1, false, "desafiar colonia-da-ana"},
+    {"challenge", cmd_challenge, 1, false, "challenge annas-colony"},
 };
 #define COMMAND_COUNT ((int)(sizeof commands / sizeof commands[0]))
 
@@ -362,22 +373,24 @@ bool shell_run(Shell *sh, Project *p, const char *line)
     if (cmd == NULL) {
         return false;
     }
-    Call call = {sh, p, &p->wt, {a1, a2}, a1};
+    const char *rest = line + strspn(line, " ");
+    rest += strcspn(rest, " ");
+    Call call = {sh, p, &p->wt, {a1, a2}, rest + strspn(rest, " "), a1};
     char msg[ARG_BYTES * 2 + 128];
     if (words - 1 < cmd->min_args) {
         snprintf(msg, sizeof msg, tr(S_SH_USAGE), word, cmd->usage);
-        say(&call, msg, TONE_ERROR);
+        shell_say(&call, msg, TONE_ERROR);
         return true;
     }
     WtError e = cmd->run(&call);
     if (e != WT_OK) {
         snprintf(msg, sizeof msg, "%s: %s: %s", word, call.blame, wt_error_text(e));
-        say(&call, msg, TONE_ERROR);
+        shell_say(&call, msg, TONE_ERROR);
         if (!sh->in_arena) {
-            say(&call, tr(S_SH_ONLY_ARENA), TONE_FOLDER);
+            shell_say(&call, tr(S_SH_ONLY_ARENA), TONE_FOLDER);
         }
     } else if (cmd->changes && !project_save(p)) {
-        say(&call, tr(S_AR_SAVE_FAIL), TONE_ERROR);
+        shell_say(&call, tr(S_AR_SAVE_FAIL), TONE_ERROR);
     }
     return true;
 }
@@ -443,14 +456,14 @@ static void explain_source(Call *c, const char *word)
     char msg[ARG_BYTES + 256];
     bool there = resolve(c, file, path) == WT_OK && wt_read(c->wt, path) != NULL;
     snprintf(msg, sizeof msg, tr(ends_with(file, ".h") ? S_SH_IS_HEADER : S_SH_IS_SOURCE), file);
-    say(c, msg, TONE_ERROR);
+    shell_say(c, msg, TONE_ERROR);
     if (there) {
         snprintf(msg, sizeof msg, tr(S_SH_HOW_TO_RUN), file);
-        say(c, msg, TONE_FOLDER);
+        shell_say(c, msg, TONE_FOLDER);
     } else {
         snprintf(msg, sizeof msg, "%s: %s", file, wt_error_text(WT_NOT_FOUND));
-        say(c, msg, TONE_ERROR);
-        say(c, tr(c->sh->in_arena ? S_SH_LIST_FILES : S_SH_ONLY_ARENA), TONE_FOLDER);
+        shell_say(c, msg, TONE_ERROR);
+        shell_say(c, tr(c->sh->in_arena ? S_SH_LIST_FILES : S_SH_ONLY_ARENA), TONE_FOLDER);
     }
 }
 
@@ -459,22 +472,22 @@ void shell_explain(Shell *sh, Project *p, const char *line)
     char word[ARG_BYTES] = "";
     char msg[ARG_BYTES + 128];
     sscanf(line, "%255s", word);
-    Call call = {sh, p, &p->wt, {"", ""}, word};
+    Call call = {sh, p, &p->wt, {"", ""}, "", word};
     if (ends_with(word, ".c") || ends_with(word, ".h")) {
         explain_source(&call, word);
         return;
     }
     if (strncmp(word, "./", 2) == 0) {
-        say(&call, tr(S_SH_NO_BINARY), TONE_ERROR);
+        shell_say(&call, tr(S_SH_NO_BINARY), TONE_ERROR);
         return;
     }
     snprintf(msg, sizeof msg, "%s%s", tr(S_TERM_UNKNOWN), word);
-    say(&call, msg, TONE_ERROR);
+    shell_say(&call, msg, TONE_ERROR);
     const char *meant = closest_command(sh, word);
     if (meant != NULL) {
         snprintf(msg, sizeof msg, tr(S_SH_DID_YOU_MEAN), meant);
     }
-    say(&call, meant != NULL ? msg : tr(S_SH_SEE_HELP), TONE_FOLDER);
+    shell_say(&call, meant != NULL ? msg : tr(S_SH_SEE_HELP), TONE_FOLDER);
 }
 
 /* --- Tab -------------------------------------------------------------------- */

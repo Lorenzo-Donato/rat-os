@@ -329,6 +329,16 @@ static bool place_of(const TextArea *a, TextPos at, int *x, int *y)
     return false;
 }
 
+static bool has_break(const EditorView *ev, int line)
+{
+    for (int i = 0; i < ev->break_count; i++) {
+        if (ev->breaks[i] == line) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* The line that acts now stands out; lines that ran have a bright number
  * and a bar; an error wins over both. */
 static void draw_number(const EditorView *ev, const TextArea *a, int line, int y)
@@ -345,7 +355,7 @@ static void draw_number(const EditorView *ev, const TextArea *a, int line, int y
                        : line == ev->buf.row    ? PAL_PHOSPHOR
                                                 : PAL_DIM;
     Style st = style_of(color, PAL_BG, ATTR_NONE);
-    grid_print(a->g, a->x - EDITOR_GUTTER, y, num, st);
+    grid_print_n(a->g, a->x - EDITOR_GUTTER, y, num, 3, has_break(ev, line + 1) ? style_of(PAL_BG, PAL_FAULT, ATTR_NONE) : st);
     if (wrong || marked || ran) {
         grid_put(a->g, a->x - 1, y, wrong ? 0x2717 /* ✗ */ : marked ? 0x25B8 /* ▸ */ : 0x2502 /* │ */,
                  wrong || marked ? st : style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));

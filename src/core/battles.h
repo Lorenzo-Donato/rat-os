@@ -11,8 +11,9 @@
 #define BATTLE_SIZES 3         /* 12, 32, 64 */
 
 /* Whom to play against: one of the game's colonies (see rivals.h), the
- * player's own last winning program, or the project of another save. */
-typedef enum { FOE_RIVAL, FOE_CHAMPION, FOE_SAVE } FoeKind;
+ * player's own last winning program, the project of another save, or one
+ * that another player sent (see battle_invite). */
+typedef enum { FOE_RIVAL, FOE_CHAMPION, FOE_SAVE, FOE_VISITOR } FoeKind;
 
 typedef struct {
     int wins;
@@ -25,6 +26,7 @@ typedef struct {
     uint32_t seed;
     FoeKind foe;
     int foe_index;             /* a rival, or a save slot */
+    char visitor[WT_NAME_MAX + 1];
     BattleRecord best[BATTLE_RIVALS][BATTLE_SIZES];
 } Battles;
 
@@ -39,6 +41,9 @@ void battle_foe_name(const Battles *b, char *out, size_t size);
 
 /* The next or previous foe there is; saves without a colony are skipped. */
 void battle_next_foe(Battles *b, int dir);
+
+/* Keeps a copy of a project that came from outside as the next foe. */
+bool battle_invite(Battles *b, const Worktree *project, const char *name);
 
 /* Builds the foe's program. False if it does not compile or is gone. */
 bool battle_build_foe(const Battles *b, BotProgram *out);

@@ -32,6 +32,12 @@ static void restart_match(ArenaSession *s, uint32_t seed)
     ops.log_scroll = 0;
 }
 
+/* Ctrl and a letter belongs to the editor. */
+static bool letter(int key)
+{
+    return IsKeyPressed(key) && !key_ctrl();
+}
+
 /* Looking back: the arrows walk the turns. */
 static void replay_keys(ArenaSession *s)
 {
@@ -49,10 +55,10 @@ static void replay_keys(ArenaSession *s)
 
 static void look_keys(ArenaSession *s, App *app)
 {
-    if (IsKeyPressed(KEY_V)) {
+    if (letter(KEY_V)) {
         ops.look.view = (BoardView)((ops.look.view + 1) % VIEW_COUNT);
     }
-    if (IsKeyPressed(KEY_Z)) {
+    if (letter(KEY_Z)) {
         ops.look.zoom = (Zoom)((ops.look.zoom + 1) % ZOOM_COUNT);
     }
     if (key_focus()) {
@@ -63,10 +69,10 @@ static void look_keys(ArenaSession *s, App *app)
         ops.look.cur_x = s->match.arena.units[s->rat].x;
         ops.look.cur_y = s->match.arena.units[s->rat].y;
     }
-    if (IsKeyPressed(KEY_H)) {
+    if (letter(KEY_H)) {
         session_replay(s, !s->replaying);
     }
-    if (IsKeyPressed(KEY_B) && !tour_holds(app)) {
+    if (letter(KEY_B) && !tour_holds(app)) {
         if (session_battle(s)) {
             setup_open(s);
         } else {
@@ -74,6 +80,10 @@ static void look_keys(ArenaSession *s, App *app)
         }
     }
 }
+
+/* What the semi-automatic mode may stop for, by the key that chooses it. */
+enum { STOP_CHOICES = 6 };
+static const unsigned stop_flags[STOP_CHOICES] = {STOP_ERROR, STOP_DAMAGE, STOP_ENEMY, STOP_REFUSED, STOP_DEPLETED, STOP_DELIVERED};
 
 static void pace_keys(ArenaSession *s)
 {
@@ -83,16 +93,18 @@ static void pace_keys(ArenaSession *s)
             playback_faster(&s->play);
         } else if (ch == '-') {
             playback_slower(&s->play);
+        } else if (ch >= '1' && ch < '1' + STOP_CHOICES && s->play.mode == MODE_SEMI) {
+            s->play.stops ^= stop_flags[ch - '1'];
         }
     }
 }
 
 static void turn_keys(ArenaSession *s, App *app)
 {
-    if (IsKeyPressed(KEY_E)) {
+    if (letter(KEY_E)) {
         session_rehearse(s, !s->by_hand);
     }
-    if (IsKeyPressed(KEY_C) && !tour_holds(app)) {
+    if (letter(KEY_C) && !tour_holds(app)) {
         studio_open_trail(app, trail_of(STAGE_FIELD, s->field));
     }
     if (s->by_hand) {
@@ -111,14 +123,14 @@ static void turn_keys(ArenaSession *s, App *app)
             beeper_play(&app->beeper, BEEP_FAULT);
         }
     }
-    if (IsKeyPressed(KEY_M)) {
+    if (letter(KEY_M)) {
         s->play.mode = (Autonomy)((s->play.mode + 1) % MODE_COUNT);
         s->play.running = false;
     }
-    if (IsKeyPressed(KEY_R)) {
+    if (letter(KEY_R)) {
         restart_match(s, s->match.start.seed);
     }
-    if (IsKeyPressed(KEY_N)) {
+    if (letter(KEY_N)) {
         restart_match(s, s->match.start.seed + 1);
     }
 }
@@ -262,6 +274,22 @@ static void draw_cell_info(const ArenaSession *s, Grid *g, int x0, int y0, int w
     }
 }
 
+/* "1 erro  2 dano ...", the chosen ones bright. Returns the rows used. */
+static int draw_stops(const Playback *p, Grid *g, int x, int y)
+{
+    static const StrId names[STOP_CHOICES] = {S_AR_STOP_ERROR, S_AR_STOP_DAMAGE, S_AR_STOP_ENEMY,
+                                              S_AR_STOP_REFUSED, S_AR_STOP_DEPLETED, S_AR_STOP_DELIVERED};
+    const Style *st = arena_styles();
+    int at = x;
+    for (int i = 0; i < STOP_CHOICES; i++) {
+        char label[24];
+        snprintf(label, sizeof label, "%d %s ", i + 1, tr(names[i]));
+        at = i == STOP_CHOICES / 2 ? x : at;
+        at += grid_print(g, at, y + i / (STOP_CHOICES / 2), label, (p->stops & stop_flags[i]) != 0 ? st[ST_WARM] : st[ST_DIM]);
+    }
+    return 2;
+}
+
 static void draw_control(const ArenaSession *s, Grid *g)
 {
     const Style *st = arena_styles();
@@ -271,9 +299,15 @@ static void draw_control(const ArenaSession *s, Grid *g)
     const StrId modes[] = {S_AR_MODE_MANUAL, S_AR_MODE_SEMI, S_AR_MODE_AUTO};
     int y = y0 + 1;
     y += grid_print_wrapped(g, BOARD_X + 2, y, BOARD_W - 4, 2, tr(modes[s->play.mode]), st[ST_TEXT]);
+    if (s->play.mode == MODE_SEMI) {
+        y += draw_stops(&s->play, g, BOARD_X + 2, y);
+    }
     char line[128];
     snprintf(line, sizeof line, tr(s->play.running ? S_AR_RUNNING : S_AR_PAUSED), playback_rate(&s->play));
     grid_print_n(g, BOARD_X + 2, y++, line, BOARD_W - 4, s->play.running ? st[ST_WARM] : st[ST_DIM]);
+    if (y >= y0 + h - 1) {
+        return; /* the stops took the room */
+    }
     if (s->build_number > 0 && session_stale(s)) {
         grid_print_n(g, BOARD_X + 2, y++, tr(S_AR_BUILD_OLD), BOARD_W - 4, st[ST_WARM]);
     } else if (s->bot.ok) {

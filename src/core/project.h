@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 
+#include "core/history.h"
 #include "core/worktree.h"
 
 /* The Arena's project, shared by the shell on the desk (ls, cd, cat...)
@@ -14,6 +15,8 @@ typedef struct {
     Worktree wt;
     char path[512];     /* empty when nothing is saved (--no-save) */
     bool loaded;
+    Versions history;    /* see project_history */
+    bool history_loaded;
     bool from_backup;   /* the main file was damaged; the .bak was used */
     bool lost;          /* both were damaged: kept aside as .bad, and started over */
 } Project;
@@ -26,5 +29,9 @@ void project_forget(void);
 
 /* Saves if the project has a path. Returns false on I/O failure. */
 bool project_save(Project *p);
+
+/* Its versions, read from beside it on first use. */
+Versions *project_history(Project *p);
+bool project_save_history(Project *p);
 
 #endif

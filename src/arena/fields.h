@@ -29,5 +29,6 @@ void field_starter_project(int field, Worktree *wt);
 
 /* "arena-passo.wt"; the sector keeps its name from before the fields. */
 void field_file_name(int field, char *out, size_t size);
+void field_history_name(int field, char *out, size_t size);  /* "arena-passo.hist" */
 
 #endif

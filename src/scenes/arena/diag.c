@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "app/keys.h"
+#include "arena/profile.h"
 #include "core/i18n.h"
 #include "scenes/arena/ui.h"
 
@@ -12,6 +13,7 @@ static struct {
     int step;
     int turn;
     int rat;
+    bool costs;   /* the profile in place of the rat's turn */
 } walk;
 
 enum { STEP_H = 4, LIST_W = 30, LIST_H = 10, DETAIL_H = 17, MATCH_Y = 18, MATCH_W = 58, MATCH_H = SCREEN_ROWS - 2 - MATCH_Y };
@@ -33,10 +35,11 @@ void diag_input(ArenaSession *s, App *app)
 {
     (void)app;
     const Arena *a = &s->match.arena;
+    if (IsKeyPressed(KEY_P)) walk.costs = !walk.costs;
     if (key_hit(KEY_UP)) s->rat = neighbor_rat(a, s->rat, -1);
     if (key_hit(KEY_DOWN)) s->rat = neighbor_rat(a, s->rat, 1);
     if (walk.turn != a->turn || walk.rat != s->rat) {
-        walk.step = 0; /* another turn, or another rat */
+        walk.step = s->stop_step; /* another turn, or another rat */
         walk.turn = a->turn;
         walk.rat = s->rat;
     }
@@ -197,6 +200,33 @@ static void draw_detail(const Match *m, const BotProgram *bot, int chosen, Grid 
     draw_step(bot, r, &pen);
 }
 
+/* Which functions the last turn's steps went to, all rats together. */
+static void draw_costs(const Match *m, const BotProgram *bot, Grid *g)
+{
+    static ProfileRow rows[VM_MAX_FUNCS];
+    const Style *st = arena_styles();
+    int total;
+    int count = profile_turn(bot, &m->arena, SIDE_COLONY, m->reports, rows, &total);
+    char line[300];
+    DetailPen pen = {g, 2};
+    grid_window(g, LIST_W, 1, SCREEN_COLS - LIST_W, DETAIL_H, tr(S_AR_WIN_COSTS), BOX_SINGLE, st[ST_FRAME]);
+    snprintf(line, sizeof line, tr(S_AR_COST_TOTAL), total, m->arena.turn);
+    put(&pen, line, st[ST_TEXT]);
+    put(&pen, tr(S_AR_COST_HEAD), st[ST_DIM]);
+    for (int i = 0; i < count && pen.y < DETAIL_H; i++) {
+        const ProfileRow *r = &rows[i];
+        const char *path;
+        char code[160] = "";
+        const char *text = bot_source_at(bot, r->fn->file_index, &path);
+        if (text != NULL) {
+            copy_line(text, r->hot_line, code, sizeof code);
+        }
+        snprintf(line, sizeof line, "%-18.18s %6d %3d%%  %4d: %s", r->fn->name, r->steps,
+                 total > 0 ? (int)(100LL * r->steps / total) : 0, r->hot_line, code);
+        put(&pen, line, st[i == 0 ? ST_WARM : ST_TEXT]);
+    }
+}
+
 static void draw_match_row(Grid *g, int y, const char *label, const MatchSummary *m, Style st)
 {
     char line[200];
@@ -257,7 +287,11 @@ static void draw_turns(const Match *m, Grid *g)
 void diag_draw(ArenaSession *s, Grid *g)
 {
     draw_rats(&s->match, s->rat, g);
-    draw_detail(&s->match, &s->bot, s->rat, g);
+    if (walk.costs) {
+        draw_costs(&s->match, &s->bot, g);
+    } else {
+        draw_detail(&s->match, &s->bot, s->rat, g);
+    }
     arena_draw_build(s, g, 0, 1 + LIST_H, LIST_W, DETAIL_H - LIST_H);
     draw_comparison(s, g);
     draw_turns(&s->match, g);

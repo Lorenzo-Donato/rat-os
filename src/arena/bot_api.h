@@ -1,0 +1,28 @@
+#ifndef RATOS_BOT_API_H
+#define RATOS_BOT_API_H
+
+#include "arena/bot.h"
+
+/* The functions the game offers to a colony's program: what a rat can
+ * see, remember and ask for. Only bot.c and bot_tests.c, which run the
+ * programs, need this. */
+
+/* What a function of the API needs to answer for one rat. */
+typedef struct {
+    Arena *arena;
+    int index;
+    Side side;
+    Intent *intent;
+    ColonyOrder *order;
+    BotReport *report;
+    bool may_act;
+} BotCtx;
+
+/* The host lives as long as the program: bot_current is the rat being run. */
+extern BotCtx bot_current;
+extern const VmHost bot_host;
+
+/* Writes the plain variables alive now, innermost first: "n=7  d=1". */
+void bot_note_variables(const VmSnapshot *m, char *out, size_t size);
+
+#endif

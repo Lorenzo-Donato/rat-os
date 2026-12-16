@@ -380,3 +380,10 @@ void field_file_name(int field, char *out, size_t size)
         snprintf(out, size, "arena.wt");
     }
 }
+
+void field_history_name(int field, char *out, size_t size)
+{
+    char name[64];
+    field_file_name(field, name, sizeof name);
+    snprintf(out, size, "%.*s.hist", (int)strlen(name) - 3, name);
+}

@@ -312,6 +312,37 @@ typedef enum {
     X(S_SH_NO_BINARY, "Aqui não há executáveis soltos: build compila o projeto todo, e os ratos o executam na arena.", \
                       "There are no loose executables here: build compiles the whole project, and the rats run it in the arena.") \
     X(S_SH_DID_YOU_MEAN, "Você quis dizer %s?", "Did you mean %s?") \
+    X(S_VC_KEPT, "Versão %d guardada.", "Version %d kept.") \
+    X(S_VC_NOT_KEPT, "Não consegui guardar a versão. Nada mudou.", "Could not keep the version. Nothing changed.") \
+    X(S_VC_SAME, "Nada mudou desde a última versão.", "Nothing changed since the last version.") \
+    X(S_VC_EMPTY, "Nenhuma versão ainda. Guarde uma com: commit o que mudou", \
+                  "No versions yet. Keep one with: commit what changed") \
+    X(S_VC_LOG_HINT, "diff 2 mostra o que mudou desde a versão 2; restore 2 volta para ela.", \
+                     "diff 2 shows what changed since version 2; restore 2 goes back to it.") \
+    X(S_VC_NO_VERSION, "Essa versão não existe. log mostra as que há.", "There is no such version. log shows them.") \
+    X(S_VC_NEW_FILE, "(novo)", "(new)") \
+    X(S_VC_GONE_FILE, "(apagado)", "(deleted)") \
+    X(S_VC_MORE, "... e mais %d linha(s)", "... and %d more line(s)") \
+    X(S_VC_NO_CHANGE, "Nada mudou desde a versão %d.", "Nothing changed since version %d.") \
+    X(S_VC_BEFORE_RESTORE, "antes de voltar para a versão %d", "before going back to version %d") \
+    X(S_VC_RESTORED, "O projeto voltou para a versão %d.", "The project went back to version %d.") \
+    X(S_VC_BAD_NAME, "Um nome tem até 24 letras, números, - ou _, sem espaços.", \
+                     "A name has up to 24 letters, digits, - or _, without spaces.") \
+    X(S_VC_NO_FOLDER, "O jogo está sem pasta de dados (--no-save).", "The game has no data folder (--no-save).") \
+    X(S_VC_EXPORTED, "Projeto escrito em trocas/%s.wt, na pasta de dados do jogo:", "Project written to trocas/%s.wt, in the game's data folder:") \
+    X(S_VC_NOT_WRITTEN, "Não consegui escrever %s", "Could not write %s") \
+    X(S_VC_NOT_READ, "Não há um projeto inteiro em %s", "There is no whole project in %s") \
+    X(S_VC_BEFORE_IMPORT, "antes de importar %.24s", "before importing %.24s") \
+    X(S_VC_IMPORTED, "%s agora é o seu projeto neste campo.", "%s is now your project in this field.") \
+    X(S_VC_CHALLENGED, "%s é o próximo rival. batalha abre a partida.", "%s is the next rival. battle opens the match.") \
+    X(S_VC_NO_TESTS, "Nenhum teste. Crie tests/bot.c com funções void test_nome(void); F4 na Arena mostra como.", \
+                     "No tests. Create tests/bot.c with functions void test_name(void); F4 in the Arena shows how.") \
+    X(S_VC_FAILED, "erro", "fail") \
+    X(S_VC_TESTS, "%d de %d teste(s) passaram", "%d of %d test(s) passed") \
+    X(S_BT_VISITOR, "Visita: %s", "Visitor: %s") \
+    X(S_HELP_16, "  test         roda os testes da pasta tests/", "  test         runs the tests in tests/") \
+    X(S_HELP_17, "  commit log diff restore: versões do seu projeto", "  commit log diff restore: versions of your project") \
+    X(S_HELP_18, "  export import desafiar: troque projetos com amigos", "  export import challenge: trade projects with friends") \
     X(S_SH_SEE_HELP, "ajuda mostra os comandos.", "help shows the commands.") \
     X(S_STATUS_OPERATOR, "operador: %s", "operator: %s") \
     X(S_HELPBAR, "F1 idioma  F2 CRT  F3 movimento  F4 contraste  F9 manual  F11 tela cheia  ESC menu", \
@@ -413,8 +444,8 @@ typedef enum {
                       "Arrows act  Space waits  R starts over  Tab rat  E ends the rehearsal  F2 program") \
     X(S_AR_HELP_TREE, "Enter abrir  N arquivo  D pasta  R renomear/mover  Del apagar  Ctrl+T editor  ESC sair", \
                       "Enter open  N file  D folder  R rename/move  Del delete  Ctrl+T editor  ESC leave") \
-    X(S_AR_HELP_DIAG, "↑↓ escolher rato  PgUp/PgDn passo do turno  F7 turno  F5 compilar  Ctrl+F1..F4 tela  ESC sair", \
-                      "↑↓ pick a rat  PgUp/PgDn step of the turn  F7 turn  F5 build  Ctrl+F1..F4 display  ESC leave") \
+    X(S_AR_HELP_DIAG, "↑↓ escolher rato  PgUp/PgDn passo do turno  P custo  F7 turno  F5 compilar  ESC sair", \
+                      "↑↓ pick a rat  PgUp/PgDn step of the turn  P cost  F7 turn  F5 build  ESC leave") \
     X(S_AR_HELP_DOCS, "↑↓ página  PgUp/PgDn rolar  ESC sair", "↑↓ page  PgUp/PgDn scroll  ESC leave") \
     X(S_AR_WIN_GOAL, "OBJETIVO · etapa %d/%d", "GOAL · stage %d/%d") \
     X(S_AR_HINT, "Dica: %s", "Hint: %s") \
@@ -523,7 +554,7 @@ typedef enum {
     X(S_AR_WIN_COLONY, "COLÔNIA · ratos de pé: %d", "COLONY · rats standing: %d") \
     X(S_AR_WIN_EVENTS, "ACONTECIMENTOS", "EVENTS") \
     X(S_AR_MODE_MANUAL, "manual: Espaço resolve um turno", "manual: Space resolves one turn") \
-    X(S_AR_MODE_SEMI, "semiautomático: para quando algo acontece", "semi-automatic: stops when something happens") \
+    X(S_AR_MODE_SEMI, "semiautomático: para em", "semi-automatic: stops at") \
     X(S_AR_MODE_AUTO, "autônomo: vai até o fim da partida", "autonomous: runs to the end of the match") \
     X(S_AR_RUNNING, "rodando · %d turno(s)/s", "running · %d turn(s)/s") \
     X(S_AR_PAUSED, "parado · %d turno(s)/s", "paused · %d turn(s)/s") \
@@ -547,6 +578,22 @@ typedef enum {
     X(S_AR_WHY_ENEMY, "um inseto apareceu", "a bug came into view") \
     X(S_AR_WHY_ERROR, "um programa falhou", "a program failed") \
     X(S_AR_WHY_END, "a partida terminou", "the match ended") \
+    X(S_AR_WHY_REFUSED, "uma ação foi recusada", "an action was refused") \
+    X(S_AR_WHY_DEPLETED, "um depósito acabou", "a deposit ran out") \
+    X(S_AR_WHY_DELIVERED, "chegaram bytes ao ninho", "bytes reached the nest") \
+    X(S_AR_STOP_ERROR, "erro", "error") \
+    X(S_AR_STOP_DAMAGE, "dano", "bite") \
+    X(S_AR_STOP_ENEMY, "inseto", "bug") \
+    X(S_AR_STOP_REFUSED, "recusa", "refusal") \
+    X(S_AR_STOP_DEPLETED, "vazio", "empty") \
+    X(S_AR_STOP_DELIVERED, "ninho", "nest") \
+    X(S_AR_BREAK, "Turno %d: %s:%d, rato %d. Variáveis: %s. F3 mostra esse passo.", "Turn %d: %s:%d, rat %d. Variables: %s. F3 shows that step.") \
+    X(S_AR_BREAK_FAR, "Turno %d: %s:%d, rato %d. Variáveis: %s", "Turn %d: %s:%d, rat %d. Variables: %s") \
+    X(S_AR_BREAKS_FULL, "Só cabem %d pontos de parada. Ctrl+B numa linha marcada a desmarca.", \
+                        "Only %d breakpoints fit. Ctrl+B on a marked line clears it.") \
+    X(S_AR_WIN_COSTS, "CUSTO POR FUNÇÃO", "COST BY FUNCTION") \
+    X(S_AR_COST_TOTAL, "%d passos da colônia no turno %d. P volta ao rato.", "%d steps of the colony in turn %d. P goes back to the rat.") \
+    X(S_AR_COST_HEAD, "função             passos         linha mais cara", "function            steps         costliest line") \
     X(S_AR_PAUSED_BY, "Pausado no turno %d: %s.", "Paused at turn %d: %s.") \
     X(S_AR_RESTARTED, "Partida reiniciada com a seed %u.", "Match restarted with seed %u.") \
     X(S_AR_NEW_BUILD, "Build %d vale a partir do turno %d. R reinicia para comparar do zero.", \

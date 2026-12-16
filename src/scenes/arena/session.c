@@ -13,7 +13,7 @@
 #include "core/trail.h"
 #include "scenes/arena/ui.h"
 
-#define STOP_SEMI (STOP_DAMAGE | STOP_ENEMY | STOP_ERROR | STOP_END)
+#define STOP_USUAL (STOP_DAMAGE | STOP_ENEMY | STOP_ERROR)
 #define MAX_TURNS_PER_FRAME 8
 
 static const int speeds[] = {1, 2, 4, 8, 20};
@@ -28,6 +28,7 @@ void session_init(ArenaSession *s)
     s->field = progress()->field;
     s->play.speed = 1;
     s->play.mode = MODE_MANUAL;
+    s->play.stops = STOP_USUAL;
     if (session_battle(s)) {
         session_start_battle(s);
     } else {
@@ -369,7 +370,26 @@ static const char *trigger_reason(unsigned t)
     if (t & STOP_END) return tr(S_AR_WHY_END);
     if (t & STOP_ERROR) return tr(S_AR_WHY_ERROR);
     if (t & STOP_DAMAGE) return tr(S_AR_WHY_DAMAGE);
-    return tr(S_AR_WHY_ENEMY);
+    if (t & STOP_ENEMY) return tr(S_AR_WHY_ENEMY);
+    if (t & STOP_REFUSED) return tr(S_AR_WHY_REFUSED);
+    if (t & STOP_DEPLETED) return tr(S_AR_WHY_DEPLETED);
+    return tr(S_AR_WHY_DELIVERED);
+}
+
+/* A marked line ran: follows its rat and says what it was holding. */
+static bool stop_at_break(ArenaSession *s)
+{
+    BreakHit hit;
+    s->stop_step = 0;
+    if (!breaks_hit(&s->breaks, &s->bot, &s->match.arena, s->match.reports, &hit)) {
+        return false;
+    }
+    s->play.running = false;
+    s->rat = hit.unit;
+    s->stop_step = hit.step > 0 ? hit.step : 0;
+    session_say(s, tr(hit.step >= 0 ? S_AR_BREAK : S_AR_BREAK_FAR), s->match.arena.turn, s->breaks.at[hit.which].path, s->breaks.at[hit.which].line,
+                s->match.arena.units[hit.unit].id, hit.vars[0] != 0 ? hit.vars : tr(S_MEM_NONE));
+    return true;
 }
 
 void session_play_turn(ArenaSession *s, App *app)
@@ -397,11 +417,13 @@ void session_play_turn(ArenaSession *s, App *app)
         const VmDiag *d = &s->match.minds[SIDE_COLONY].error;
         s->play.running = s->play.running && s->play.mode == MODE_AUTO;
         session_say(s, tr(S_BT_COLONY_FAILED), d->line, d->msg);
+    } else if (stop_at_break(s)) {
+        beeper_play(&app->beeper, BEEP_TICK);
     } else if (!s->play.running) {
         tell_turn(s);
-    } else if (s->play.mode == MODE_SEMI && (t & STOP_SEMI) != 0) {
+    } else if (s->play.mode == MODE_SEMI && (t & s->play.stops) != 0) {
         s->play.running = false;
-        session_say(s, tr(S_AR_PAUSED_BY), a->turn, trigger_reason(t));
+        session_say(s, tr(S_AR_PAUSED_BY), a->turn, trigger_reason(t & s->play.stops));
         beeper_play(&app->beeper, BEEP_TICK);
     }
 }

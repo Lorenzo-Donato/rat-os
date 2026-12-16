@@ -67,6 +67,18 @@ static const VmMessage table[] = {
      "the call stack overflowed: no room for the variables of '%s'"},
     {"divisão por zero: o divisor é 0 neste ponto", "division by zero: the divisor is 0 here"},
 
+    /* the player's tests */
+    {"%s(%d, %d): a sala de testes vai de 0 a %d", "%s(%d, %d): the test room goes from 0 to %d"},
+    {"put_tile só põe FLOOR ou WALL; para migalhas, use put_crumbs", "put_tile only puts FLOOR or WALL; for crumbs, use put_crumbs"},
+    {"o ninho da sala de testes fica em (%d, %d)", "the test room's nest is at (%d, %d)"},
+    {"um depósito tem de 1 a %d bytes", "a deposit has 1 to %d bytes"},
+    {"o rato carrega de 0 a %d bytes", "the rat carries 0 to %d bytes"},
+    {"não cabem mais insetos na sala de testes", "no more bugs fit in the test room"},
+    {"isto devia ser verdade, e é falso", "this should be true, and it is false"},
+    {"veio %d, e devia ser %d", "got %d, and it should be %d"},
+    {"um teste é 'void %s(void)': quem diz se deu certo é expect()", "a test is 'void %s(void)': expect() is what says if it went right"},
+    {"este teste não confere nada: falta um expect()", "this test checks nothing: an expect() is missing"},
+
     /* memory */
     {"acesso pelo endereço NULL: este ponteiro não aponta para nada", "access through the NULL address: this pointer points to nothing"},
     {"o endereço 0x%X não é de nenhuma variável nem bloco", "address 0x%X belongs to no variable or block"},

@@ -32,7 +32,7 @@ bool save_file_path(const char *name, char *buf, size_t size)
  * have a .bak beside it. */
 static bool known_file(int i, char *out, size_t size)
 {
-    static const char *const fixed[] = {"save.ini", "campanha.dat", "fazenda.dat", "batalhas.dat", "arena-campeao.wt"};
+    static const char *const fixed[] = {"save.ini", "campanha.dat", "fazenda.dat", "batalhas.dat", "arena-campeao.wt", "arena-visita.wt"};
     const int count = (int)(sizeof fixed / sizeof fixed[0]);
     const int missions = mission_count();
     if (i < count) {
@@ -41,10 +41,19 @@ static bool known_file(int i, char *out, size_t size)
         mission_file_name(i - count, out, size);
     } else if (i < count + missions + field_battle() + 1) {
         field_file_name(i - count - missions, out, size);
+    } else if (i < count + missions + 2 * (field_battle() + 1)) {
+        field_history_name(i - count - missions - field_battle() - 1, out, size);
     } else {
         return false;
     }
     return true;
+}
+
+bool saves_shared_path(const char *name, char *buf, size_t size)
+{
+    char folder[ROOT_BYTES + 16];
+    snprintf(folder, sizeof folder, "%s/trocas", root);
+    return root[0] != 0 && file_make_dir(folder) && snprintf(buf, size, "%s/%s.wt", folder, name) < (int)size;
 }
 
 static bool has_file(int slot, const char *name)

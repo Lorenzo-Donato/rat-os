@@ -30,3 +30,4 @@ play 7-execucao.txt execucao --scene arena --field passo
 play 8-explica.txt explica --scene studio --mission ronda
 play 9-foco.txt foco --scene studio --mission salas
 play 10-batalha.txt batalha --scene desk
+play 11-ferramentas.txt ferramentas --scene desk

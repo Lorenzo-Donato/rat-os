@@ -111,6 +111,8 @@ static void cover(const Node *n)
 {
     if (n->file >= 0 && n->file < VM_COVER_FILES && n->line > 0 && n->line < VM_COVER_LINES) {
         coverage->ran[n->file][n->line / 8] |= (uint8_t)(1 << (n->line % 8));
+        uint16_t *taken = &coverage->steps[n->file][n->line];
+        *taken = (uint16_t)(*taken + (*taken < UINT16_MAX));
     }
 }
 

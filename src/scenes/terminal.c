@@ -78,7 +78,7 @@ static void print_shell(void *ctx, const char *text, ShellTone tone)
 
 static void run_help(App *app)
 {
-    static const StrId lines[] = {S_HELP_1,  S_HELP_7, S_HELP_8, S_HELP_15, S_HELP_12, S_HELP_13, S_HELP_9, S_HELP_10,
+    static const StrId lines[] = {S_HELP_1,  S_HELP_7, S_HELP_8, S_HELP_15, S_HELP_12, S_HELP_16, S_HELP_13, S_HELP_17, S_HELP_18, S_HELP_9, S_HELP_10,
                                   S_HELP_6,  S_HELP_2, S_HELP_3, S_HELP_4,  S_HELP_5,  S_HELP_11, S_HELP_14};
     for (size_t i = 0; i < sizeof lines / sizeof lines[0]; i++) {
         print_text(tr(lines[i]), PAL_PHOSPHOR);

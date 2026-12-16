@@ -1,0 +1,68 @@
+# The programmer's tools: tests, breakpoints, the cost by function, chosen
+# stops, versions and trading a project.
+type commit o exemplo
+key Enter
+expect Versão 1 guardada
+type mkdir arena/tests
+key Enter
+type edit arena/tests/bot.c
+key Enter
+wait 5
+type void test_certo(void) { expect(1 + 1 == 2); }
+key Enter
+type void test_errado(void) { expect_equal(my_x(), 6); }
+key Ctrl+R
+wait 3
+expect veio 5, e devia ser 6
+expect tests/bot.c:2
+# a breakpoint on the line that moves
+key Esc
+wait 3
+type edit arena/bot.c
+key Enter
+wait 5
+key Ctrl+F
+type move(WEST)
+key Enter
+key Ctrl+B
+key F7
+wait 5
+expect Turno 1: bot.c:
+expect rato 1
+key F3
+wait 2
+expect Passo a passo
+key P
+wait 2
+expect CUSTO POR FUNÇÃO
+expect on_turn_started
+key P
+key F1
+key M
+wait 2
+expect para em
+expect 4 recusa
+key Esc
+wait 3
+type diff 1
+key Enter
+expect (novo)
+type restore 1
+key Enter
+expect voltou para a versão 1
+type log
+key Enter
+expect antes de voltar
+type test
+key Enter
+expect Nenhum teste
+type export minha-colonia
+key Enter
+expect minha-colonia.wt
+type desafiar minha-colonia
+key Enter
+expect é o próximo rival
+type batalha
+key Enter
+wait 5
+expect Visita: minha-colonia

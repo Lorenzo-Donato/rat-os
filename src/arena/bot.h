@@ -82,6 +82,8 @@ typedef struct {
     int file_count;          /* files the build used */
     uint64_t revision;       /* of those files; see bot_revision_add */
     bool has[CB_COUNT];
+    VmFunction funcs[VM_MAX_FUNCS]; /* for the profile */
+    int func_count;
     Intent last[ARENA_MAX_UNITS]; /* what each rat asked last turn */
 } BotProgram;
 

@@ -212,6 +212,18 @@ void vm_facts(int file, VmFacts *out);
 /* True if the compiled program defines the function. */
 bool vm_has_function(int program, const char *name);
 
+/* The functions a program defines, by index. False past the last. */
+typedef struct {
+    char name[VM_NAME_BYTES];
+    char file[VM_FILE_BYTES];
+    int file_index;       /* as in the coverage */
+    int line;
+    bool is_static;       /* vm_call cannot reach it */
+    int params;
+    bool returns;         /* a value */
+} VmFunction;
+bool vm_function_at(int program, int index, VmFunction *out);
+
 /* Runs one function of a compiled program from a fresh stack. Stops
  * with an error after step_limit steps (0 means VM_STEP_LIMIT). */
 void vm_call(int program, const char *name, const int32_t *args, int argc, int step_limit, VmResult *out);
@@ -222,6 +234,7 @@ void vm_call(int program, const char *name, const int32_t *args, int argc, int s
 #define VM_COVER_LINES 512
 typedef struct {
     uint8_t ran[VM_COVER_FILES][VM_COVER_LINES / 8];
+    uint16_t steps[VM_COVER_FILES][VM_COVER_LINES]; /* taken on the line */
     uint16_t turns[VM_COVER_FILES][VM_COVER_LINES]; /* of the loop that starts on the line */
 } VmCoverage;
 

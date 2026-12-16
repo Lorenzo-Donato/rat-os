@@ -23,6 +23,8 @@ typedef struct {
     PaletteIndex mark_color; /* PAL_BG: the usual amber */
     const VmCoverage *lines; /* the lines that ran, or NULL */
     int lines_file;          /* this file's index in them */
+    const int *breaks;       /* lines with a breakpoint */
+    int break_count;
     int error;  /* line (from 1) with an error, 0 for none */
     const KnownWord *words;  /* the game's names: highlighted and suggested */
     int word_count;
