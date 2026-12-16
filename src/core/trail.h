@@ -20,6 +20,11 @@ typedef struct {
 
 int trail_count(void);
 Stage trail_at(int i);
+/* The stage's text in the player's language. Use these instead of indexing
+ * what trail_at returns: MSVC refuses an array inside a returned struct. */
+const char *trail_title(int i);
+const char *trail_idea(int i);
+
 int trail_of(StageKind kind, int index);       /* its place, from 0 */
 
 bool trail_done(const Brain *b, int i);

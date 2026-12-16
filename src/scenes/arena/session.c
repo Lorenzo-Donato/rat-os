@@ -245,7 +245,7 @@ static void finish_match(ArenaSession *s, App *app)
     progress_save();
     int next = trail_of(STAGE_FIELD, s->field) + 1;
     if (next < trail_count()) {
-        session_say(s, tr(S_AR_WON_NEXT), s->match.arena.turn, trail_at(next).title[i18n_lang()]);
+        session_say(s, tr(S_AR_WON_NEXT), s->match.arena.turn, trail_title(next));
     } else {
         session_say(s, "%s", tr(S_AR_R07_WON));
     }

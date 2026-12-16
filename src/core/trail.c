@@ -49,6 +49,17 @@ Stage trail_at(int i)
     return (Stage){s->kind, index, s->act, {s->idea[0], s->idea[1]}, {title[0], title[1]}};
 }
 
+const char *trail_title(int i)
+{
+    Stage s = trail_at(i);
+    return s.title[i18n_lang()];
+}
+
+const char *trail_idea(int i)
+{
+    return steps[i].idea[i18n_lang()];
+}
+
 int trail_of(StageKind kind, int index)
 {
     for (int i = 0; i < trail_count(); i++) {

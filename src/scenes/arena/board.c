@@ -247,7 +247,7 @@ void objective_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
     row += grid_print_wrapped(g, x + 2, row, w - 4, last - row, f->brief[lang], st[ST_TEXT]);
     if (row < last) {
         bool stuck = s->defeats > 0 && a->outcome != OUTCOME_WON;
-        snprintf(line, sizeof line, tr(stuck ? S_AR_HINT : S_STUDIO_IDEA), stuck ? f->hint[lang] : trail_at(stage).idea[lang]);
+        snprintf(line, sizeof line, tr(stuck ? S_AR_HINT : S_STUDIO_IDEA), stuck ? f->hint[lang] : trail_idea(stage));
         grid_print_wrapped(g, x + 2, row, w - 4, last - row, line, st[ST_WARM]);
     }
     snprintf(line, sizeof line, tr(S_AR_PROGRESS), arena_progress(a), a->goal, a->turn, a->max_turns);

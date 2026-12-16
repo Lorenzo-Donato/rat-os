@@ -111,7 +111,7 @@ void panel_draw(Grid *g, const PanelData *d)
     section(&pen, 1, m->title[lang], ink(PAL_SIGNAL));
     snprintf(line, sizeof line, tr(S_STUDIO_ACT), m->act, tr(concept_name(m->concept)), stage + 1, trail_count());
     section(&pen, 1, line, ink(PAL_DIM));
-    snprintf(line, sizeof line, tr(S_STUDIO_IDEA), trail_at(stage).idea[lang]);
+    snprintf(line, sizeof line, tr(S_STUDIO_IDEA), trail_idea(stage));
     section(&pen, 1, line, ink(PAL_AMBER));
     section(&pen, 9, m->brief[lang], ink(PAL_PHOSPHOR));
     if (d->report != NULL) {
