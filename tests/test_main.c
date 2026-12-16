@@ -363,6 +363,41 @@ static void test_mission_and_farm(void)
     CHECK(farm_load(path, &loaded));
     CHECK(loaded.units == 5 && loaded.runs == 2 && loaded.best_steps == 12);
     remove(path);
+
+    /* automation: no program means no production */
+    Farm idle = {0, 0, 0, 0};
+    CHECK(farm_auto_rate(&idle) == 0);
+    idle.last_seen = 1000;
+    CHECK(farm_collect(&idle, 1000 + 3600) == 0 && idle.units == 0);
+
+    /* the best program sets the rate: 3 units a minute for 20 steps */
+    Farm auto_farm = {0, 0, 0, 0};
+    farm_record(&auto_farm, 12);
+    CHECK(farm_auto_rate(&auto_farm) == 3);
+    auto_farm.units = 0;
+    auto_farm.last_seen = 10000;
+    CHECK(farm_collect(&auto_farm, 10000 + 125) == 6);   /* 2 full minutes */
+    CHECK(auto_farm.units == 6 && auto_farm.last_seen == 10125);
+    CHECK(farm_collect(&auto_farm, 10125) == 0);          /* no time passed */
+
+    /* clocks going backwards add nothing and reset the mark */
+    CHECK(farm_collect(&auto_farm, 500) == 0 && auto_farm.last_seen == 500);
+
+    /* away time is capped at a week and units at the farm cap */
+    Farm long_away = {0, 1, 500, 1};
+    CHECK(farm_auto_rate(&long_away) == 1);
+    CHECK(farm_collect(&long_away, 1 + 3LL * 24 * 60 * 60) == 4320);
+    Farm month_away = {0, 1, 500, 1};
+    CHECK(farm_collect(&month_away, 1 + 30LL * 24 * 60 * 60) == 9999);  /* 7 days, then the unit cap */
+    Farm full = {9998, 1, 5, 1};
+    CHECK(farm_collect(&full, 1 + 3600) == 1 && full.units == 9999);
+
+    /* last_seen survives a save and load */
+    CHECK(farm_save(path, &auto_farm));
+    Farm back = {0, 0, 0, 0};
+    CHECK(farm_load(path, &back));
+    CHECK(back.last_seen == 500 && back.units == 6);
+    remove(path);
 }
 
 int main(void)
