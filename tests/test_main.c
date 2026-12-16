@@ -351,7 +351,7 @@ static void test_mission_and_farm(void)
     CHECK(farm_yield_for_steps(10) == 3);
     CHECK(farm_yield_for_steps(40) == 2);
     CHECK(farm_yield_for_steps(500) == 1);
-    Farm farm = {0, 0, 0};
+    Farm farm = {0, 0, 0, 0};
     farm_record(&farm, 40);
     farm_record(&farm, 12);
     CHECK(farm.units == 5 && farm.runs == 2 && farm.best_steps == 12);
@@ -359,7 +359,7 @@ static void test_mission_and_farm(void)
     /* saving and loading round-trip */
     const char *path = "ratos_test_farm.dat";
     CHECK(farm_save(path, &farm));
-    Farm loaded = {0, 0, 0};
+    Farm loaded = {0, 0, 0, 0};
     CHECK(farm_load(path, &loaded));
     CHECK(loaded.units == 5 && loaded.runs == 2 && loaded.best_steps == 12);
     remove(path);
