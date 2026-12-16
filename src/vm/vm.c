@@ -243,7 +243,29 @@ typedef struct {
     char name[32];
     int depth;
     int slot;
+    int line;
+    int col;
+    bool read;       /* used in an expression */
+    bool assigned;   /* has a value, from its initializer or an assignment */
 } VarEntry;
+
+/* Warnings are gathered while compiling and never stop the program. */
+static VmDiag warnings[VM_MAX_WARNINGS];
+static int warning_count;
+
+static void add_warning(int line, int col, const char *fmt, ...)
+{
+    if (warning_count >= VM_MAX_WARNINGS) {
+        return;
+    }
+    VmDiag *w = &warnings[warning_count++];
+    w->line = line;
+    w->col = col;
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(w->msg, sizeof w->msg, fmt, ap);
+    va_end(ap);
+}
 
 static VarEntry vars[VM_MAX_VARS];
 static int var_count;
@@ -317,6 +339,10 @@ static void scope_exit(void)
 {
     while (var_count > 0 && vars[var_count - 1].depth >= scope_depth) {
         var_count--;
+        if (!vars[var_count].read) {
+            add_warning(vars[var_count].line, vars[var_count].col,
+                        "'%s' foi declarada e nunca lida", vars[var_count].name);
+        }
     }
     scope_depth--;
 }
@@ -336,6 +362,11 @@ static int parse_primary(void)
         if (idx < 0) {
             fail_at(tok.line, tok.col, "'%s' não foi declarado neste escopo (use: int %s = ...;)", tok.text, tok.text);
         }
+        if (!vars[idx].assigned) {
+            add_warning(tok.line, tok.col, "'%s' pode não ter sido inicializada", vars[idx].name);
+            vars[idx].assigned = true; /* warn once per variable */
+        }
+        vars[idx].read = true;
         int n = new_node(N_VAR, tok.line, tok.col);
         nodes[n].slot = vars[idx].slot;
         next_token();
@@ -500,6 +531,10 @@ static int parse_decl(void)
     snprintf(vars[var_count].name, sizeof vars[var_count].name, "%s", name);
     vars[var_count].depth = scope_depth;
     vars[var_count].slot = slot;
+    vars[var_count].line = name_line;
+    vars[var_count].col = name_col;
+    vars[var_count].read = false;
+    vars[var_count].assigned = init >= 0;
     var_count++;
     int n = new_node(S_DECL, line, col);
     nodes[n].slot = slot;
@@ -529,6 +564,7 @@ static int parse_assign(void)
     int n = new_node(S_ASSIGN, line, col);
     nodes[n].slot = slot;
     nodes[n].a = parse_expr();
+    vars[idx].assigned = true;
     return n;
 }
 
@@ -860,6 +896,7 @@ static void reset_state(void)
     memset(slots, 0, sizeof slots);
     steps = 0;
     live_count = 0;
+    warning_count = 0;
     trace_count = 0;
     trace_truncated = false;
     returning = false;
@@ -876,6 +913,8 @@ static void finish(VmResult *out, bool ok)
 {
     out->ok = ok;
     out->steps = steps;
+    out->warning_count = warning_count;
+    memcpy(out->warnings, warnings, sizeof(VmDiag) * (size_t)warning_count);
     out->trace_count = trace_count;
     out->trace_truncated = trace_truncated;
     memcpy(out->trace, trace, sizeof(VmSnapshot) * (size_t)trace_count);
@@ -900,6 +939,11 @@ void vm_run(const char *source, VmResult *out)
     parse_program();
     exec(main_block);
     finish(out, true);
+}
+
+void vm_format_warning(const VmDiag *d, const char *filename, char *out, size_t size)
+{
+    snprintf(out, size, "%s:%d:%d: aviso: %s", filename, d->line, d->col, d->msg);
 }
 
 void vm_format_diag(const VmDiag *d, const char *filename, char *out, size_t size)
