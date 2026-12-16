@@ -271,7 +271,7 @@ void vm_next_token(void)
         return;
     }
 
-    static const char *two[] = {"==", "!=", "<=", ">=", "&&", "||"};
+    static const char *two[] = {"==", "!=", "<=", ">=", "&&", "||", "++", "--", "+=", "-=", "*=", "/=", "%="};
     for (size_t i = 0; i < sizeof two / sizeof two[0]; i++) {
         if (src[lex_pos] == two[i][0] && src[lex_pos + 1] == two[i][1]) {
             take_char();
@@ -281,7 +281,7 @@ void vm_next_token(void)
             return;
         }
     }
-    if (strchr("(){};,=+-*/%<>!", c) != NULL) {
+    if (strchr("(){}[];,=+-*/%<>!&", c) != NULL) {
         take_char();
         vm_tok.text[0] = (char)c;
         vm_tok.text[1] = 0;

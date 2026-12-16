@@ -438,6 +438,7 @@ int main(void)
     test_vm();
     test_mission_and_farm();
     test_vm_project();
+    test_vm_memory();
     test_worktree();
     test_arena();
     test_match();

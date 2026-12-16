@@ -20,6 +20,7 @@ RATOS_NORETURN void vm_vfail_in(int file, int line, int col, const char *fmt, va
     vsnprintf(vm_src.diag.msg, sizeof vm_src.diag.msg, fmt, ap);
     snprintf(vm_src.diag.file, sizeof vm_src.diag.file, "%s",
              file >= 0 && file < vm_src.count ? vm_src.names[file] : "");
+    vm_src.diag.kind = vm_src.phase;
     vm_src.diag.line = line;
     vm_src.diag.col = col;
     longjmp(vm_src.escape, 1);

@@ -59,7 +59,10 @@ add_library(ratos_core STATIC
   src/vm/vm.c
   src/vm/source.c
   src/vm/lexer.c
+  src/vm/symbols.c
+  src/vm/expr.c
   src/vm/parser.c
+  src/vm/memory.c
   src/vm/machine.c
   src/core/mission.c
   src/core/farm.c
@@ -112,8 +115,15 @@ endif()
 if(RATOS_BUILD_TESTS)
   enable_testing()
   add_executable(ratos_tests tests/test_main.c tests/test_vm_project.c tests/test_worktree.c tests/test_arena.c
-    tests/test_match.c tests/test_shell.c)
+    tests/test_match.c tests/test_vm_memory.c tests/test_shell.c)
   target_link_libraries(ratos_tests PRIVATE ratos_core)
   ratos_warnings(ratos_tests)
   add_test(NAME unit COMMAND ratos_tests)
+  add_executable(ratvm tools/ratvm.c)
+  target_link_libraries(ratvm PRIVATE ratos_core)
+  ratos_warnings(ratvm)
+  if(UNIX)
+    add_test(NAME differential COMMAND ${CMAKE_SOURCE_DIR}/tests/differential.sh
+             $<TARGET_FILE:ratvm> ${CMAKE_C_COMPILER} ${CMAKE_SOURCE_DIR}/tests/c)
+  endif()
 endif()

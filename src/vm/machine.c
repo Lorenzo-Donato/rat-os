@@ -3,9 +3,9 @@
 #include <stdio.h>
 #include <string.h>
 
-static int32_t stack[VM_STACK_SLOTS];
-static int stack_top;
-static int frame;          /* base of the running function's slots */
+#include "vm/memory.h"
+
+static int call_stack[VM_CALL_DEPTH]; /* indices in vm_prog.funcs */
 static int call_depth;
 static int steps;
 static int step_limit;
@@ -14,6 +14,15 @@ static int32_t return_value;
 static char out_buf[VM_OUTPUT_BYTES];
 static size_t out_len;
 static const Node *host_call;  /* the call running a host function */
+static VmSnapshot trace[VM_TRACE_STEPS];
+static int trace_count;
+static bool trace_truncated;
+static int last_line;
+
+static const Node *at(int node)
+{
+    return &vm_prog.nodes[node];
+}
 
 static RATOS_NORETURN void fail_node(const Node *n, const char *fmt, ...)
 {
@@ -53,81 +62,60 @@ static void out_append(const char *s, const Node *at)
     out_buf[out_len] = 0;
 }
 
-/* The variables alive while the program runs: declared, and their block
- * or function has not ended yet. Blocks and calls restore this count
- * when they finish. Slots are absolute indices into the stack. */
-static int live_slots[VM_STACK_SLOTS];
-static char live_names[VM_STACK_SLOTS][VM_NAME_BYTES];
-static int live_count;
+/* --- trace -------------------------------------------------------------------- */
 
-static VmSnapshot trace[VM_TRACE_STEPS];
-static int trace_count;
-static bool trace_truncated;
-
-static void live_add(int slot, const char *name)
+static void take_snapshot(VmSnapshot *snap, int line)
 {
-    if (live_count < VM_STACK_SLOTS) {
-        live_slots[live_count] = slot;
-        vm_copy_name(live_names[live_count], name);
-        live_count++;
-    }
-}
-
-/* The innermost VM_TRACE_VARS variables, so a call shows its own. */
-static void record_snapshot(int line)
-{
-    if (trace_count >= VM_TRACE_STEPS) {
-        trace_truncated = true;
-        return;
-    }
-    VmSnapshot *snap = &trace[trace_count++];
+    memset(snap, 0, sizeof *snap);
     snap->line = line;
-    snap->var_count = 0;
-    int first = live_count > VM_TRACE_VARS ? live_count - VM_TRACE_VARS : 0;
-    for (int i = first; i < live_count; i++) {
-        vm_copy_name(snap->names[snap->var_count], live_names[i]);
-        snap->values[snap->var_count] = stack[live_slots[i]];
-        snap->var_count++;
+    snap->depth = call_depth;
+    for (int i = 0; i < call_depth && i < VM_TRACE_FRAMES; i++) {
+        const char *name = vm_prog.funcs[call_stack[call_depth - 1 - i]].name;
+        size_t len = strlen(name);
+        memcpy(snap->frames[i], name, len < VM_LABEL_BYTES ? len : VM_LABEL_BYTES - 1);
     }
+    mem_snapshot(snap);
 }
 
 static void tick(const Node *n)
 {
-    record_snapshot(n->line);
+    last_line = n->line;
+    if (trace_count < VM_TRACE_STEPS) {
+        take_snapshot(&trace[trace_count++], n->line);
+    } else {
+        trace_truncated = true;
+    }
     if (++steps > step_limit) {
+        vm_src.phase = VM_ERR_STEPS;
         fail_node(n, "o programa passou de %d passos sem terminar (loop infinito?)", step_limit);
     }
 }
 
+/* --- calls -------------------------------------------------------------------- */
+
 static int32_t eval(int idx);
 static void exec(int idx);
 
-static int32_t call_function(int f, const int32_t *args, int argc, const Node *at)
+static int32_t call_function(int f, const int32_t *args, int argc, const Node *from)
 {
     const FuncEntry *fn = &vm_prog.funcs[f];
     if (call_depth >= VM_CALL_DEPTH) {
-        fail_node(at, "a pilha de chamadas estourou: mais de %d chamadas aninhadas (recursão sem fim?)", VM_CALL_DEPTH);
+        fail_node(from, "a pilha de chamadas estourou: mais de %d chamadas aninhadas (recursão sem fim?)", VM_CALL_DEPTH);
     }
-    if (stack_top + fn->slot_count > VM_STACK_SLOTS) {
-        fail_node(at, "a pilha de chamadas estourou: sem espaço para as variáveis de '%s'", fn->name);
+    if (!mem_push_frame(fn->cells)) {
+        fail_node(from, "a pilha de chamadas estourou: sem espaço para as variáveis de '%s'", fn->name);
     }
-    int saved_frame = frame;
-    int saved_live = live_count;
-    frame = stack_top;
-    stack_top += fn->slot_count;
-    memset(&stack[frame], 0, sizeof(int32_t) * (size_t)fn->slot_count);
+    int mark = mem_scope_mark();
+    call_stack[call_depth++] = f;
     for (int i = 0; i < argc; i++) {
-        stack[frame + i] = args[i];
-        live_add(frame + i, fn->params[i]);
+        mem_declare_param(&fn->params[i], i * 2, args[i]);
     }
-    call_depth++;
     exec(fn->body);
     int32_t result = returning ? return_value : 0;
     returning = false;
     call_depth--;
-    stack_top = frame;
-    frame = saved_frame;
-    live_count = saved_live;
+    mem_scope_end(mark);
+    mem_pop_frame();
     return result;
 }
 
@@ -135,32 +123,43 @@ static int32_t eval_call(const Node *n)
 {
     int32_t args[VM_MAX_PARAMS];
     int argc = 0;
-    for (int a = n->b; a >= 0 && argc < VM_MAX_PARAMS; a = vm_prog.nodes[a].next) {
+    for (int a = n->b; a >= 0 && argc < VM_MAX_PARAMS; a = at(a)->next) {
         args[argc++] = eval(a);
     }
     tick(n);
-    if (n->op == 1) {
-        const VmHostFunc *hf = &vm_prog.host->funcs[n->value];
-        const Node *saved = host_call;
-        host_call = n;
-        int32_t r = hf->fn(vm_prog.host->ctx, args, argc);
-        host_call = saved;
-        return r;
+    if (n->kind == N_CALL) {
+        return call_function(n->value, args, argc, n);
     }
-    return call_function(n->value, args, argc, n);
+    const Node *saved = host_call;
+    host_call = n;
+    int32_t r = vm_prog.host->funcs[n->value].fn(vm_prog.host->ctx, args, argc);
+    host_call = saved;
+    return r;
 }
 
-static int32_t eval_binary(const Node *n)
+static int32_t eval_alloc(const Node *n)
 {
-    if (n->op == OP_AND) {
-        return eval(n->a) != 0 && eval(n->b) != 0;
+    int64_t bytes = eval(n->a);
+    if (n->b >= 0) {
+        bytes *= eval(n->b);
     }
-    if (n->op == OP_OR) {
-        return eval(n->a) != 0 || eval(n->b) != 0;
-    }
-    int64_t x = eval(n->a);
-    int64_t y = eval(n->b);
-    switch ((BinOp)n->op) {
+    tick(n);
+    return mem_alloc(bytes, n->b >= 0, n);
+}
+
+static int32_t eval_free(const Node *n)
+{
+    int32_t addr = eval(n->a);
+    tick(n);
+    mem_free(addr, n);
+    return 0;
+}
+
+/* --- expressions -------------------------------------------------------------- */
+
+static int32_t arithmetic(BinOp op, int64_t x, int64_t y, const Node *n)
+{
+    switch (op) {
     case OP_ADD: return wrap32(x + y);
     case OP_SUB: return wrap32(x - y);
     case OP_MUL: return wrap32(x * y);
@@ -169,7 +168,7 @@ static int32_t eval_binary(const Node *n)
         if (y == 0) {
             fail_node(n, "divisão por zero: o divisor é 0 neste ponto");
         }
-        return wrap32(n->op == OP_DIV ? x / y : x % y);
+        return wrap32(op == OP_DIV ? x / y : x % y);
     case OP_LT: return x < y;
     case OP_GT: return x > y;
     case OP_LE: return x <= y;
@@ -180,40 +179,127 @@ static int32_t eval_binary(const Node *n)
     }
 }
 
+static int32_t eval_binary(const Node *n)
+{
+    if (n->op == OP_AND) {
+        return eval(n->a) != 0 && eval(n->b) != 0;
+    }
+    if (n->op == OP_OR) {
+        return eval(n->a) != 0 || eval(n->b) != 0;
+    }
+    int32_t x = eval(n->a);
+    int32_t y = eval(n->b);
+    return arithmetic(n->op, x, y, n);
+}
+
+static int32_t move_pointer(BinOp op, int32_t pointer, int64_t count, const Node *n)
+{
+    return mem_offset(pointer, op == OP_SUB ? -count : count, n);
+}
+
 static int32_t eval(int idx)
 {
-    const Node *n = &vm_prog.nodes[idx];
+    const Node *n = at(idx);
     switch (n->kind) {
     case N_NUM: return n->value;
-    case N_VAR: return stack[frame + n->slot];
+    case N_VAR: return mem_slot(n->slot);
+    case N_ADDR: return mem_slot_address(n->slot);
+    case N_LOAD: return mem_load(eval(n->a), n);
+    case N_OFFSET: {
+        int32_t pointer = eval(n->a);
+        return move_pointer(n->op, pointer, eval(n->b), n);
+    }
+    case N_DISTANCE: {
+        int32_t a = eval(n->a);
+        return mem_distance(a, eval(n->b), n);
+    }
     case N_NEG: return wrap32(-(int64_t)eval(n->a));
     case N_NOT: return eval(n->a) == 0;
     case N_BIN: return eval_binary(n);
-    case N_CALL: return eval_call(n);
+    case N_CALL:
+    case N_HOST: return eval_call(n);
+    case N_ALLOC: return eval_alloc(n);
+    case N_FREE: return eval_free(n);
     default: return 0;
     }
 }
+
+/* --- statements --------------------------------------------------------------- */
 
 static void exec_printf(const Node *n)
 {
     int arg = n->b;
     for (const char *p = n->fmt; *p != 0; p++) {
-        if (*p != '%') {
-            char one[2] = {*p, 0};
-            out_append(one, n);
-            continue;
-        }
-        p++;
+        char text[16] = {*p, 0};
         if (*p == '%') {
-            out_append("%", n);
-            continue;
+            p++;
+            if (*p != '%') { /* 'd' or 'p': the parser checked the arguments */
+                snprintf(text, sizeof text, *p == 'p' ? "0x%X" : "%d", (unsigned)eval(arg));
+                arg = at(arg)->next;
+            }
         }
-        /* 'd': the parser guaranteed one argument per specifier */
-        char num[16];
-        snprintf(num, sizeof num, "%d", (int)eval(arg));
-        out_append(num, n);
-        arg = vm_prog.nodes[arg].next;
+        out_append(text, n);
     }
+}
+
+static void exec_decl(const Node *n)
+{
+    if (n->a >= 0) {
+        int32_t value = eval(n->a);
+        mem_declare(n, true);
+        mem_set_slot(n->slot, value);
+    } else {
+        /* "int x;" reads as 0 with a warning; an array's cells have no
+         * value until written, unless it has a {...} list */
+        mem_declare(n, !n->array || n->listed);
+        int slot = n->slot;
+        for (int e = n->b; e >= 0; e = at(e)->next) {
+            mem_set_slot(slot++, eval(e));
+        }
+    }
+    if (n->d >= 0) {
+        exec_decl(at(n->d));
+    }
+}
+
+static int32_t updated(const Node *n, int32_t old, int32_t value)
+{
+    if (n->op == OP_NONE) {
+        return value;
+    }
+    return vm_is_pointer(n->type) ? move_pointer(n->op, old, value, n) : arithmetic(n->op, old, value, n);
+}
+
+static void exec_store(const Node *n)
+{
+    int32_t addr = eval(n->a);
+    int32_t value = eval(n->b);
+    int32_t old = n->op != OP_NONE ? mem_load(addr, n) : 0;
+    mem_store(addr, updated(n, old, value), n);
+}
+
+static void exec_for(const Node *n)
+{
+    int mark = mem_scope_mark();
+    if (n->a >= 0) {
+        exec(n->a);
+    }
+    while (!returning && (n->b < 0 || eval(n->b) != 0)) {
+        exec(n->d);
+        if (n->c >= 0 && !returning) {
+            exec(n->c);
+        }
+    }
+    mem_scope_end(mark);
+}
+
+static void exec_block(const Node *n)
+{
+    int mark = mem_scope_mark();
+    for (int s = n->b; s >= 0 && !returning; s = at(s)->next) {
+        exec(s);
+    }
+    mem_scope_end(mark);
 }
 
 static void exec(int idx)
@@ -221,73 +307,45 @@ static void exec(int idx)
     if (idx < 0 || returning) {
         return;
     }
-    const Node *n = &vm_prog.nodes[idx];
+    const Node *n = at(idx);
     tick(n);
     switch (n->kind) {
-    case S_DECL:
-        stack[frame + n->slot] = n->a >= 0 ? eval(n->a) : 0;
-        live_add(frame + n->slot, n->name);
+    case S_DECL: exec_decl(n); break;
+    case S_ASSIGN: {
+        int32_t value = eval(n->a);
+        mem_set_slot(n->slot, updated(n, mem_slot(n->slot), value));
         break;
-    case S_ASSIGN:
-        stack[frame + n->slot] = eval(n->a);
-        break;
-    case S_PRINTF:
-        exec_printf(n);
-        break;
-    case S_CALL:
-        eval_call(&vm_prog.nodes[n->a]);
-        break;
-    case S_IF:
-        if (eval(n->a) != 0) {
-            exec(n->b);
-        } else if (n->c >= 0) {
-            exec(n->c);
-        }
-        break;
+    }
+    case S_STORE: exec_store(n); break;
+    case S_PRINTF: exec_printf(n); break;
+    case S_CALL: eval(n->a); break;
+    case S_IF: exec(eval(n->a) != 0 ? n->b : n->c); break;
     case S_WHILE:
         while (!returning && eval(n->a) != 0) {
             exec(n->b);
         }
         break;
-    case S_FOR:
-        if (n->a >= 0) {
-            exec(n->a);
-        }
-        while (!returning && (n->b < 0 || eval(n->b) != 0)) {
-            exec(n->d);
-            if (n->c >= 0 && !returning) {
-                exec(n->c);
-            }
-        }
-        break;
-    case S_BLOCK: {
-        int alive = live_count;
-        for (int s = n->b; s >= 0 && !returning; s = vm_prog.nodes[s].next) {
-            exec(s);
-        }
-        live_count = alive;
-        break;
-    }
+    case S_FOR: exec_for(n); break;
+    case S_BLOCK: exec_block(n); break;
     case S_RETURN:
         return_value = n->a >= 0 ? eval(n->a) : 0;
         returning = true;
         break;
-    default:
-        break;
+    default: break;
     }
 }
 
+/* --- runs --------------------------------------------------------------------- */
+
 void vm_machine_reset(int limit)
 {
-    memset(stack, 0, sizeof stack);
-    stack_top = 0;
-    frame = 0;
+    mem_reset();
     call_depth = 0;
     steps = 0;
     step_limit = limit > 0 ? limit : VM_STEP_LIMIT;
-    live_count = 0;
     trace_count = 0;
     trace_truncated = false;
+    last_line = 0;
     returning = false;
     return_value = 0;
     out_len = 0;
@@ -298,12 +356,12 @@ void vm_machine_reset(int limit)
 void vm_machine_run(int func, const int32_t *args, int argc)
 {
     const FuncEntry *fn = &vm_prog.funcs[func];
-    Node at; /* errors in the entry call itself point at the definition */
-    memset(&at, 0, sizeof at);
-    at.file = fn->file;
-    at.line = fn->line;
-    at.col = fn->col;
-    return_value = call_function(func, args, argc, &at);
+    Node from; /* errors in the entry call itself point at the definition */
+    memset(&from, 0, sizeof from);
+    from.file = fn->file;
+    from.line = fn->line;
+    from.col = fn->col;
+    return_value = call_function(func, args, argc, &from);
 }
 
 void vm_machine_report(VmResult *out, bool ok)
@@ -313,9 +371,11 @@ void vm_machine_report(VmResult *out, bool ok)
     out->trace_count = trace_count;
     out->trace_truncated = trace_truncated;
     memcpy(out->trace, trace, sizeof(VmSnapshot) * (size_t)trace_count);
+    take_snapshot(&out->last, last_line);
     snprintf(out->output, sizeof out->output, "%s", out_buf);
     if (ok) {
         out->exit_code = return_value;
+        out->leaked_blocks = mem_leaks(&out->leak);
     } else {
         out->diag = vm_src.diag;
     }

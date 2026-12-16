@@ -22,6 +22,7 @@ typedef struct {
     int count;
     jmp_buf escape;
     VmDiag diag;
+    VmErrorKind phase; /* what a failure now means */
 } VmSource;
 
 extern VmSource vm_src;

@@ -48,6 +48,7 @@ static int compile(const VmFile *files, int count, const VmHost *with_host, bool
 {
     memset(out, 0, sizeof *out);
     memset(&vm_src.diag, 0, sizeof vm_src.diag);
+    vm_src.phase = VM_ERR_COMPILE;
     program_id = 0;
     vm_prog.node_count = 0;
     vm_prog.func_count = 0;
@@ -99,6 +100,7 @@ void vm_call(int program, const char *name, const int32_t *args, int argc, int l
     copy_warnings(out);
     vm_machine_reset(limit);
     memset(&vm_src.diag, 0, sizeof vm_src.diag);
+    vm_src.phase = VM_ERR_RUNTIME;
     if (setjmp(vm_src.escape) != 0) {
         vm_machine_report(out, false);
         return;
