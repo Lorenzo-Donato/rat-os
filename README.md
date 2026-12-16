@@ -11,6 +11,7 @@ RatOS é um jogo educacional de programação em C ambientado dentro de um siste
 ![R-07 ensinando na RatStudio](docs/img/tutorial.jpg)
 ![O relatório depois de uma solução correta](docs/img/explica.jpg)
 ![Terminal, memória do setor 7 e o corredor de dados](docs/img/desk.jpg)
+![Uma batalha de colônias, com a linha que decidiu o passo do rato](docs/img/batalha.jpg)
 
 ## Estado atual: campanha dos Atos 1 a 6 e batalhas de colônias
 
