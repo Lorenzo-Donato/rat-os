@@ -261,11 +261,12 @@ static int variable_value(VarEntry *v, int line, int col)
     if (tok_is("(")) {
         vm_fail_at(line, col, "'%s' é uma variável, não uma função", v->name);
     }
-    if (!v->assigned) {
+    bool target = tok_is("="); /* "x = 1" used as a value: x gets one, it is not read */
+    if (!v->assigned && !target) {
         parse_warn(line, col, "'%s' pode não ter sido inicializada", v->name);
-        v->assigned = true; /* warn once per variable */
     }
-    v->read = true;
+    v->assigned = true; /* warn once per variable */
+    v->read = v->read || !target;
     bool array = v->length > 0;
     int n = new_typed(array ? N_ADDR : N_VAR, array ? pointer_to(v->type, line, col) : v->type, line, col);
     at(n)->slot = v->slot;
@@ -332,6 +333,7 @@ static int parse_primary(void)
         }
         int e = parse_expr();
         tok_expect(")");
+        at(e)->listed = true;
         return e;
     }
     vm_fail_at(line, col, "esperava uma expressão antes de '%s'", tok_desc());
@@ -417,6 +419,85 @@ static int parse_address_of(int line, int col)
     return n;
 }
 
+/* --- assignments as values ----------------------------------------------------- */
+
+/* "= e", "+= e" or "++". Returns the value node and sets op, or -1 if
+ * the current token assigns nothing. */
+int parse_new_value(BinOp *op)
+{
+    static const struct { const char *text; BinOp op; } table[] = {
+        {"=", OP_NONE}, {"+=", OP_ADD}, {"-=", OP_SUB}, {"*=", OP_MUL}, {"/=", OP_DIV}, {"%=", OP_MOD},
+    };
+    int line = vm_tok.line;
+    int col = vm_tok.col;
+    for (size_t i = 0; i < sizeof table / sizeof table[0]; i++) {
+        if (tok_accept(table[i].text)) {
+            *op = table[i].op;
+            return parse_expr();
+        }
+    }
+    if (tok_is("++") || tok_is("--")) {
+        *op = tok_is("++") ? OP_ADD : OP_SUB;
+        vm_next_token();
+        int one = node_new(N_NUM, line, col);
+        at(one)->type = T_INT;
+        at(one)->value = 1;
+        return one;
+    }
+    return -1;
+}
+
+/* The place's type against the new value's. */
+void check_new_value(VmType type, BinOp op, int value, int line, int col, const char *what)
+{
+    if (op == OP_NONE) {
+        check_assignable(type, value, line, col, what);
+        return;
+    }
+    if (at(value)->type != T_INT) {
+        vm_fail_at(line, col, "essa operação precisa de int, e recebeu '%s'", type_name(at(value)->type));
+    }
+    if (vm_is_pointer(type) && op != OP_ADD && op != OP_SUB) {
+        vm_fail_at(line, col, "um ponteiro só anda com += e -=");
+    }
+}
+
+static bool assigns(void)
+{
+    static const char *const ops[] = {"=", "+=", "-=", "*=", "/=", "%="};
+    for (size_t i = 0; i < sizeof ops / sizeof ops[0]; i++) {
+        if (tok_is(ops[i])) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* The node that stores value in place and is worth the new value, or the
+ * old one for "x++". */
+static int new_set(int place, BinOp op, int value, bool old, int line, int col)
+{
+    NodeKind kind = at(place)->kind;
+    if (kind != N_VAR && kind != N_LOAD) {
+        vm_fail_at(line, col, "só '*p', 'v[i]' ou uma variável podem mudar de valor aqui");
+    }
+    check_new_value(at(place)->type, op, value, line, col, "o destino");
+    int n = new_typed(kind == N_VAR ? N_SET : N_PUT, at(place)->type, line, col);
+    at(n)->op = op;
+    at(n)->slot = at(place)->slot;
+    at(n)->a = kind == N_VAR ? value : at(place)->a;
+    at(n)->b = kind == N_VAR ? -1 : value;
+    at(n)->value = old;
+    return n;
+}
+
+static int parse_step(int place, bool old, int line, int col)
+{
+    BinOp op = OP_NONE;
+    int one = parse_new_value(&op);
+    return new_set(old ? place : parse_unary(), op, one, old, line, col);
+}
+
 static int parse_unary(void)
 {
     int line = vm_tok.line;
@@ -435,6 +516,9 @@ static int parse_unary(void)
         at(n)->a = e;
         return n;
     }
+    if (tok_is("++") || tok_is("--")) {
+        return parse_step(-1, false, line, col);
+    }
     if (tok_accept("&")) {
         return parse_address_of(line, col);
     }
@@ -445,7 +529,8 @@ static int parse_unary(void)
         vm_next_token();
         return parse_sizeof(line, col);
     }
-    return parse_index(parse_primary());
+    int e = parse_index(parse_primary());
+    return tok_is("++") || tok_is("--") ? parse_step(e, true, line, col) : e;
 }
 
 int parse_place(void)
@@ -564,5 +649,10 @@ int parse_expr(void)
     int e = parse_binary_level(0);
     int line = vm_tok.line;
     int col = vm_tok.col;
+    if (assigns()) {
+        BinOp op = OP_NONE;
+        int value = parse_new_value(&op);
+        return new_set(e, op, value, false, line, col);
+    }
     return tok_accept("?") ? parse_choice(e, line, col) : e;
 }

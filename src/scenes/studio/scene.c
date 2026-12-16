@@ -7,20 +7,23 @@
 #include "core/progress.h"
 #include "core/trail.h"
 #include "core/saves.h"
+#include "core/starters.h"
 #include "scenes/editor_view.h"
+#include "scenes/game.h"
 #include "scenes/scenes.h"
 #include "scenes/studio/views.h"
 
 /* RatStudio: the campaign's missions, one file of C each. The player
  * writes, F5 checks the code on many inputs, and the panel beside it
- * shows the mission (default), the memory (F7) or, over everything, the
- * campaign (F6). */
+ * shows the mission (default), the memory (F7), R-07's explanation
+ * (Ctrl+E, and by itself after a pass) or, over everything, the campaign
+ * (F6). */
 
 #define SOURCE_MAX 16384
 #define PATH_BYTES 700
 #define CHECK_AFTER 0.8   /* seconds without typing */
 
-typedef enum { VIEW_MISSION, VIEW_MEMORY, VIEW_CAMPAIGN } View;
+typedef enum { VIEW_MISSION, VIEW_MEMORY, VIEW_CAMPAIGN, VIEW_LESSON } View;
 
 typedef struct {
     bool ready;
@@ -32,6 +35,7 @@ typedef struct {
     bool unsaved;      /* the last attempt to save failed */
     int step;          /* shown by the memory view */
     View view;
+    bool focus;        /* the editor takes the whole screen */
     int selected;      /* in the campaign list */
     char status[240];
     bool unchecked;    /* the text changed and was not compiled yet */
@@ -50,9 +54,10 @@ static void load_source(void)
     char name[64];
     char path[PATH_BYTES];
     mission_file_name(studio.mission, name, sizeof name);
-    bool saved = save_file_path(name, path, sizeof path) && file_read_or_backup(path, source, sizeof source);
+    bool saved = save_file_path(name, path, sizeof path) && file_read_or_backup(path, source, sizeof source) &&
+                 !starter_outdated(source);
     buffer_set_text(&studio.ed.buf, saved ? source : mission_at(studio.mission)->starter);
-    studio.ed.top = studio.ed.left = studio.ed.mark = studio.ed.error = 0;
+    studio.ed.top = studio.ed.mark = studio.ed.error = 0;
     studio.ed.suggesting = false;
     studio.unchecked = true;
 }
@@ -152,6 +157,15 @@ static void open_stage(App *app, int stage)
 
 static void next_stage(App *app)
 {
+    const TutorialStep *asked = tutorial_step(&app->tutorial);
+    if (asked != NULL && asked->done == TE_ENTER_ARENA) {
+        app->next_scene = SCENE_ARENA;
+        return;
+    }
+    if (tour_holds(app)) {
+        snprintf(studio.status, sizeof studio.status, "%s", tr(S_TU_HOLDS));
+        return;
+    }
     int next = trail_of(STAGE_MISSION, studio.mission) + 1;
     if (next < trail_count()) {
         open_stage(app, next);
@@ -176,7 +190,8 @@ static void reward(App *app)
     int yield = farm_yield(studio.report.steps, m->par);
     int gained = farm_record(&studio.farm, studio.mission, yield, (long long)time(NULL));
     beeper_play(&app->beeper, BEEP_TICK);
-    snprintf(studio.status, sizeof studio.status, "%s", tr(gained > 0 ? S_STUDIO_PASS : S_STUDIO_DAILY));
+    snprintf(studio.status, sizeof studio.status, "%s", 
+             tr(app->tutorial.on ? S_TU_PASS : gained > 0 ? S_STUDIO_PASS : S_STUDIO_DAILY));
 }
 
 /* A moment after the typing stops: saves, and marks a mistake before
@@ -192,6 +207,14 @@ static void check_source(void)
     studio.ed.error = mission_compiles(m, source, &studio.mistake) ? 0 : studio.mistake.line;
 }
 
+static TutorialEvent failure_event(Mistake kind)
+{
+    return kind == MISTAKE_SYNTAX   ? TE_FAIL_SYNTAX
+           : kind == MISTAKE_LOGIC  ? TE_FAIL_OUTPUT
+           : kind == MISTAKE_FORMAT ? TE_FAIL_FORMAT
+                                    : TE_FAIL_OTHER;
+}
+
 static void run_mission(App *app)
 {
     tutorial_event(&app->tutorial, TE_RUN);
@@ -204,12 +227,14 @@ static void run_mission(App *app)
     studio.edited = false;
     brain_record(progress(), studio.mission, &studio.report);
     bool passed = studio.report.status == MISSION_PASSED;
-    tutorial_event(&app->tutorial, passed ? TE_PASS : TE_FAIL);
+    tutorial_event(&app->tutorial, passed ? TE_PASS : failure_event(mission_mistake(&studio.report)));
     check_source();
     if (passed) {
         studio.step = 0;
+        studio.view = studio.view == VIEW_MISSION ? VIEW_LESSON : studio.view; /* why it worked */
         reward(app);
     } else {
+        studio.view = studio.view == VIEW_LESSON ? VIEW_MISSION : studio.view;
         /* a failure is worth seeing where it happened */
         bool stopped = studio.report.status == MISSION_VM_ERROR || studio.report.status == MISSION_LEAKED;
         int last = memory_steps(&studio.report) - 1;
@@ -312,8 +337,11 @@ static void campaign_input(App *app)
         studio.view = VIEW_MISSION;
     } else if (key_enter()) {
         studio.view = VIEW_MISSION;
-        open_stage(app, studio.selected);
-        tutorial_event(&app->tutorial, TE_OPEN_MISSION);
+        if (tour_holds(app)) {
+            snprintf(studio.status, sizeof studio.status, "%s", tr(S_TU_HOLDS));
+        } else {
+            open_stage(app, studio.selected);
+        }
     } else if (key_hit(KEY_UP) && studio.selected > 0) {
         studio.selected--;
     } else if (key_hit(KEY_DOWN) && studio.selected < trail_count() - 1) {
@@ -338,30 +366,48 @@ static void show_trail(void)
     studio.view = VIEW_CAMPAIGN;
 }
 
+/* What shows beside the editor brings the panel back. */
+static void show(View view)
+{
+    studio.view = view;
+    studio.focus = false;
+}
+
 /* The keys that are not the editor's. Returns false if the scene or the
  * view changed and the frame is over. */
 static bool command_input(App *app)
 {
     if (IsKeyPressed(KEY_ESCAPE) && !editor_view_escape(&studio.ed)) {
+        if (studio.focus) {
+            studio.focus = false;
+            return true;
+        }
         app->next_scene = SCENE_DESK;
         return false;
     }
+    if (key_focus()) {
+        studio.focus = !studio.focus;
+    }
     if (key_run()) {
+        studio.focus = false; /* the answer is beside the code */
         run_mission(app);
     }
     if (key_f(6)) {
         show_trail();
-        tutorial_event(&app->tutorial, TE_CAMPAIGN);
         return false;
     }
     if (key_f(7)) {
-        studio.view = studio.view == VIEW_MEMORY ? VIEW_MISSION : VIEW_MEMORY;
+        show(studio.view == VIEW_MEMORY && !studio.focus ? VIEW_MISSION : VIEW_MEMORY);
         tutorial_event(&app->tutorial, TE_MEMORY);
     }
     if (key_f(8)) {
+        studio.focus = false;
         next_stage(app);
-        tutorial_event(&app->tutorial, TE_OPEN_MISSION);
         return false;
+    }
+    if (key_ctrl() && IsKeyPressed(KEY_E)) {
+        show(studio.view == VIEW_LESSON && !studio.focus ? VIEW_MISSION : VIEW_LESSON);
+        tutorial_event(&app->tutorial, TE_EXPLAIN);
     }
     if (key_ctrl() && IsKeyPressed(KEY_S)) {
         save_source(false);
@@ -372,9 +418,16 @@ static bool command_input(App *app)
     return true;
 }
 
-static int editor_height(const App *app)
+/* Where the editor goes: beside the panel, or alone on the screen. */
+typedef struct {
+    int y, w, h;
+} EditorBox;
+
+static EditorBox editor_box(const App *app)
 {
-    return tutorial_floor(&app->tutorial, AT_STUDIO, STUDIO_Y + STUDIO_H) - STUDIO_Y;
+    int y = studio.focus ? 0 : STUDIO_Y;
+    int bottom = studio.focus ? SCREEN_ROWS - 2 : STUDIO_Y + STUDIO_H;
+    return (EditorBox){y, studio.focus ? SCREEN_COLS : EDITOR_W, tutorial_floor(&app->tutorial, AT_STUDIO, bottom) - y};
 }
 
 static void editor_input(App *app, double dt)
@@ -387,9 +440,6 @@ static void editor_input(App *app, double dt)
     }
     if ((did & EDIT_COMPLETED) != 0) {
         tutorial_event(&app->tutorial, TE_COMPLETE);
-    }
-    if ((did & EDIT_MOVED_LINE) != 0) {
-        tutorial_event(&app->tutorial, TE_MOVE_LINE);
     }
     studio.idle += dt;
     if (studio.unchecked && studio.idle > CHECK_AFTER) {
@@ -421,10 +471,30 @@ void studio_update(App *app, double dt)
     step_input(app);
     editor_input(app, dt);
     mark_step();
-    editor_view_follow(&studio.ed, editor_height(app) - 2, EDITOR_W - 2 - EDITOR_GUTTER);
+    EditorBox box = editor_box(app);
+    editor_view_follow(&studio.ed, box.h - 2, box.w - 2 - EDITOR_GUTTER);
 }
 
 /* --- drawing ------------------------------------------------------------------ */
+
+/* What the compiler says of the text being typed, or the last message. */
+static void draw_message(Grid *g, int y)
+{
+    if (studio.ed.error > 0) {
+        char line[VM_MSG_BYTES + 32];
+        snprintf(line, sizeof line, tr(S_STUDIO_LINT), studio.mistake.line, studio.mistake.msg);
+        grid_print_n(g, 1, y, line, SCREEN_COLS - 2, style_of(PAL_FAULT, PAL_BG, ATTR_NONE));
+    } else {
+        grid_print_n(g, 1, y, studio.status, SCREEN_COLS - 2, style_of(PAL_AMBER, PAL_BG, ATTR_NONE));
+    }
+}
+
+static void draw_help_bar(Grid *g, StrId help)
+{
+    Style bar = style_of(PAL_PHOSPHOR, PAL_CIRCUIT, ATTR_NONE);
+    grid_hline(g, 0, SCREEN_ROWS - 1, SCREEN_COLS, ' ', bar);
+    grid_print_n(g, 1, SCREEN_ROWS - 1, tr(help), SCREEN_COLS - 2, bar);
+}
 
 static void draw_bars(Grid *g)
 {
@@ -436,16 +506,8 @@ static void draw_bars(Grid *g)
     if (studio.unsaved) {
         grid_print(g, SCREEN_COLS - 25, 0, tr(S_UNSAVED), style_of(PAL_FAULT, PAL_BG, ATTR_NONE));
     }
-    if (studio.ed.error > 0) {
-        char line[VM_MSG_BYTES + 32];
-        snprintf(line, sizeof line, tr(S_STUDIO_LINT), studio.mistake.line, studio.mistake.msg);
-        grid_print_n(g, 1, SCREEN_ROWS - 3, line, SCREEN_COLS - 2, style_of(PAL_FAULT, PAL_BG, ATTR_NONE));
-    } else {
-        grid_print_n(g, 1, SCREEN_ROWS - 3, studio.status, SCREEN_COLS - 2, style_of(PAL_AMBER, PAL_BG, ATTR_NONE));
-    }
-    grid_hline(g, 0, SCREEN_ROWS - 1, SCREEN_COLS, ' ', bar_dim);
-    StrId help = studio.view == VIEW_CAMPAIGN ? S_STUDIO_HELP_LIST : S_STUDIO_HELP;
-    grid_print_n(g, 1, SCREEN_ROWS - 1, tr(help), SCREEN_COLS - 2, bar_dim);
+    draw_message(g, SCREEN_ROWS - 3);
+    draw_help_bar(g, studio.view == VIEW_CAMPAIGN ? S_STUDIO_HELP_LIST : S_STUDIO_HELP);
 }
 
 static void draw_editor(const App *app, Grid *g)
@@ -454,7 +516,8 @@ static void draw_editor(const App *app, Grid *g)
     char title[96];
     mission_file_name(studio.mission, name, sizeof name);
     snprintf(title, sizeof title, tr(S_WIN_EDITOR), name);
-    editor_view_draw(&studio.ed, g, 0, STUDIO_Y, EDITOR_W, editor_height(app), title, true);
+    EditorBox box = editor_box(app);
+    editor_view_draw(&studio.ed, g, 0, box.y, box.w, box.h, title, true);
 }
 
 void studio_draw(App *app)
@@ -466,12 +529,19 @@ void studio_draw(App *app)
         return;
     }
     PanelData data = {studio.mission, studio.has_report ? &studio.report : NULL, studio.step, progress(), &studio.farm,
-                      studio.edited};
+                      studio.edited, app->tutorial.on};
     if (studio.view == VIEW_CAMPAIGN) {
         campaign_view_draw(g, progress(), studio.selected, trail_of(STAGE_MISSION, studio.mission));
+    } else if (studio.focus) {
+        draw_editor(app, g);
+        draw_message(g, SCREEN_ROWS - 2);
+        draw_help_bar(g, S_FOCUS_HELP);
+        return;
     } else {
         draw_editor(app, g);
-        (studio.view == VIEW_MEMORY ? memory_view_draw : panel_draw)(g, &data);
+        (studio.view == VIEW_MEMORY   ? memory_view_draw
+         : studio.view == VIEW_LESSON ? lesson_view_draw
+                                      : panel_draw)(g, &data);
     }
     draw_bars(g);
 }

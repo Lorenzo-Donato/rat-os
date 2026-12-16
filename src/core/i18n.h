@@ -45,6 +45,30 @@ typedef enum {
     X(S_STUDIO_ACT, "Ato %d · %s · etapa %d/%d", "Act %d · %s · stage %d/%d") \
     X(S_STUDIO_IDEA, "Ideia nova: %s", "New idea: %s") \
     X(S_STUDIO_HINT, "Dica: %s", "Hint: %s") \
+    X(S_MI_PAPER, "No papel: %s", "On paper: %s") \
+    X(S_FOCUS_HELP, "F10 sai do foco  F5 rodar  Alt+Shift+F arrumar  Ctrl+K comentar  Ctrl+Z desfazer  F9 manual", \
+                    "F10 leaves focus  F5 run  Alt+Shift+F tidy  Ctrl+K comment  Ctrl+Z undo  F9 handbook") \
+    X(S_WIN_LESSON, "R-07 EXPLICA", "R-07 EXPLAINS") \
+    X(S_LS_IDEA, "A IDEIA", "THE IDEA") \
+    X(S_LS_TRY_T, "PARA COMEÇAR", "TO START") \
+    X(S_LS_TRY, "Rode com F5 mesmo sem terminar. Se der errado, esta página mostra a conta da entrada que falhou.", \
+                "Run it with F5 even before finishing. If it fails, this page works out the input that failed.") \
+    X(S_LS_PAPER, "A CONTA, NO PAPEL", "THE ANSWER, ON PAPER") \
+    X(S_LS_STORY, "NO SEU PROGRAMA", "IN YOUR PROGRAM") \
+    X(S_LS_THINK, "PERGUNTE-SE", "ASK YOURSELF") \
+    X(S_LS_WHAT, "O QUE ACONTECEU", "WHAT HAPPENED") \
+    X(S_LS_REMEMBER, "LEMBRE", "REMEMBER") \
+    X(S_LS_WHY, "POR QUE FUNCIONA", "WHY IT WORKS") \
+    X(S_LS_NO_LOOP, "Sem laço: aqui uma função chama a si mesma, com um problema menor a cada vez. O caso que para é o começo, e cada volta junta um valor ao que já estava certo.", \
+                    "No loop: here a function calls itself, with a smaller problem each time. The case that stops is the start, and each return adds one value to what was already right.") \
+    X(S_LS_COST, "Casos certos: %d. Custo: uns %d passos por caso; dá para chegar perto de %d.", \
+                    "Cases right: %d. Cost: about %d steps per case; close to %d is possible.") \
+    X(S_LS_COST_GOOD, "Casos certos: %d. Custo: uns %d passos por caso, dentro da meta de %d.", \
+                         "Cases right: %d. Cost: about %d steps per case, within the goal of %d.") \
+    X(S_LS_OTHER, "OUTRO CAMINHO", "ANOTHER WAY") \
+    X(S_LS_KEY_IDEA, "Ctrl+E explica a ideia", "Ctrl+E explains the idea") \
+    X(S_LS_KEY_PAPER, "Ctrl+E explica este caso", "Ctrl+E explains this case") \
+    X(S_LS_KEY_WHY, "Ctrl+E mostra por que funciona", "Ctrl+E shows why it works") \
     X(S_STUDIO_WARNINGS, "AVISOS", "WARNINGS") \
     X(S_STUDIO_MORE_WARNINGS, "e mais %d aviso(s)", "and %d more warning(s)") \
     X(S_STUDIO_OPENED, "Missão %d: %s", "Mission %d: %s") \
@@ -144,7 +168,7 @@ typedef enum {
     X(S_STUDIO_SAVED, "Salvo em %s.", "Saved to %s.") \
     X(S_STUDIO_SAVE_FAIL, "Não consegui salvar o arquivo.", "Could not save the file.") \
     X(S_STUDIO_FAIL, "Ainda não. Veja o retorno ao lado.", "Not yet. See the feedback on the side.") \
-    X(S_FARM_LINE, "Fazenda: %d unidades · %d por minuto", "Farm: %d units · %d a minute") \
+    X(S_FARM_LINE, "Fazenda: %d un. · %d/min", "Farm: %d units · %d/min") \
     X(S_FARM_IDLE, "Enquanto você estava fora, a fazenda produziu %d unidades.", "While you were away, the farm produced %d units.") \
     X(S_MEM_NONE, "(nenhuma variável viva)", "(no live variables)") \
     X(S_MEM_EMPTY, "Memória: F5 roda e PgUp/PgDn anda", "Memory: F5 runs, PgUp/PgDn steps") \
@@ -236,11 +260,11 @@ typedef enum {
     X(S_HELP_6, "  menu     tela inicial: saves e configurações", "  menu     title screen: saves and settings") \
     X(S_HELP_9, "  manual   o Manual do Operador: teclas, C e o que fazer se travar", \
                 "  handbook the Operator's Handbook: keys, C and what to do when stuck") \
-    X(S_HELP_10, "  tutorial recomeça o tutorial com R-07", "  tutorial starts R-07's tutorial again") \
+    X(S_HELP_10, "  tutorial o treino com R-07 (salva e sai do jogo)", "  tutorial the practice with R-07 (saves and leaves)") \
     X(S_HELP_11, "  sair     desliga o RatOS", "  exit     shuts RatOS down") \
     X(S_KEY_HANDBOOK, "F9 manual", "F9 help") \
-    X(S_STUDIO_HELP, "F5 rodar  F6 trilha  F7 memória  F8 próxima  PgUp/PgDn passo  Ctrl+R recomeçar  ESC voltar", \
-                     "F5 run  F6 trail  F7 memory  F8 next  PgUp/PgDn step  Ctrl+R start over  ESC back") \
+    X(S_STUDIO_HELP, "F5 rodar  F6 trilha  F7 memória  F8 próxima  F10 foco  Ctrl+E explicar  PgUp/PgDn passo", \
+                     "F5 run  F6 trail  F7 memory  F8 next  F10 focus  Ctrl+E explain  PgUp/PgDn step") \
     X(S_STUDIO_HELP_LIST, "↑↓ escolhem  Enter abre  ESC ou F6 fecha", "↑↓ choose  Enter opens  ESC or F6 closes") \
     X(S_STUDIO_READY, "Pronto. F5 roda a missão; F6 mostra a trilha; F9 abre o manual.", \
                       "Ready. F5 runs the mission; F6 shows the trail; F9 opens the handbook.") \
@@ -253,8 +277,8 @@ typedef enum {
     X(S_STUDIO_LINT, "Linha %d: %s", "Line %d: %s") \
     X(S_ED_BLOCK, "bloco", "block") \
     X(S_ED_SUGGEST_HELP, "Tab aceita  ↑↓ escolhem", "Tab accepts  ↑↓ choose") \
-    X(S_AR_HELP_CODE, "F7 anda um turno  F5 compilar  F6 erro  F8 próxima  Ctrl+T arquivos  Ctrl+F buscar  Ctrl+Tab aba", \
-                      "F7 plays a turn  F5 build  F6 error  F8 next  Ctrl+T files  Ctrl+F find  Ctrl+Tab tab") \
+    X(S_AR_HELP_CODE, "F7 turno  F5 compilar  F6 erro  F8 próxima  F10 foco  Ctrl+T arquivos  Ctrl+F buscar  Ctrl+Tab aba", \
+                      "F7 turn  F5 build  F6 error  F8 next  F10 focus  Ctrl+T files  Ctrl+F find  Ctrl+Tab tab") \
     X(S_TT_CONTINUE, "Continuar: %s", "Continue: %s") \
     X(S_TT_NEW, "Novo jogo", "New game") \
     X(S_TT_LOAD, "Carregar jogo", "Load game") \
@@ -297,20 +321,21 @@ typedef enum {
                  "R-07: Squeak! The colony has 312 rats. What do we call whoever runs the machine?") \
     X(S_NEW_NAME, "Nome: ", "Name: ") \
     X(S_NEW_DEFAULT, "Rato 313", "Rat 313") \
-    X(S_NEW_HINT, "Em branco, você será %s. O tutorial começa em seguida; Ctrl+Q pula.", \
-                  "Leave it blank to be %s. The tutorial comes next; Ctrl+Q skips it.") \
+    X(S_NEW_HINT, "Em branco, você será %s. Na mesa, digite estudio para começar a trilha.", \
+                  "Leave it blank to be %s. At the desk, type studio to start the trail.") \
     X(S_NEW_HELP, "Enter começa  ESC volta", "Enter starts  ESC goes back") \
     X(S_TU_TITLE, "R-07 · %d/%d", "R-07 · %d/%d") \
-    X(S_TU_SKIP, "Ctrl+Q pula", "Ctrl+Q skips") \
-    X(S_TU_BACK_DESK, "A próxima parte é na mesa. Fique à vontade por aqui; eu espero.", \
-                      "The next part is at the desk. Take your time here; I will wait.") \
-    X(S_TU_BACK_STUDIO, "A próxima parte é na RatStudio. Sem pressa, eu estava roendo um cabo.", \
-                        "The next part is in RatStudio. No rush, I was chewing on a cable.") \
-    X(S_TU_BACK_ARENA, "A próxima parte é na Arena. Os ratos já estão alongando.", \
-                       "The next part is in the Arena. The rats are already stretching.") \
-    X(S_TU_GO_DESK, "ESC volta para a mesa", "ESC goes back to the desk") \
-    X(S_TU_GO_STUDIO, "Na mesa, digite estudio", "At the desk, type studio") \
-    X(S_TU_GO_ARENA, "Na mesa, digite arena", "At the desk, type arena") \
+    X(S_TU_SKIP, "Ctrl+H esconde  Ctrl+Q sai", "Ctrl+H hides  Ctrl+Q leaves") \
+    X(S_TU_UNFOLD, "Ctrl+H abre", "Ctrl+H opens") \
+    X(S_TU_LEAVE, "Sair do tutorial e voltar à tela inicial? Dá para fazer de novo quando quiser.", \
+                  "Leave the tutorial and go back to the title screen? You can take it again whenever you like.") \
+    X(S_TU_LEAVE_ASK, "ENTER sai   ESC continua aqui", "ENTER leaves   ESC stays here") \
+    X(S_TU_HOLDS, "No tutorial a trilha fica parada: siga o pedido de R-07. Ctrl+Q volta à tela inicial.", \
+                  "In the tutorial the trail stands still: follow what R-07 asks. Ctrl+Q goes back to the title screen.") \
+    X(S_TU_PASS, "Funcionou! À direita, por que funciona.", "It worked! On the right, why it works.") \
+    X(S_TU_FIELD, "Campo vencido em %d turnos!", "Field won in %d turns!") \
+    X(S_TT_TUTORIAL, "Tutorial (5 minutos)", "Tutorial (5 minutes)") \
+    X(S_TT_FIRST, "Primeira vez aqui? O tutorial mostra o essencial.", "First time here? The tutorial shows the essentials.") \
     X(S_HB_TITLE, "MANUAL DO OPERADOR", "OPERATOR'S HANDBOOK") \
     X(S_HB_SEARCH, "buscar: ", "search: ") \
     X(S_HB_SEARCH_EMPTY, "digite para buscar", "type to search") \
@@ -329,8 +354,8 @@ typedef enum {
                       "Arrows act  Space waits  R starts over  Tab rat  E ends the rehearsal  F2 program") \
     X(S_AR_HELP_TREE, "Enter abrir  N arquivo  D pasta  R renomear/mover  Del apagar  Ctrl+T editor  ESC sair", \
                       "Enter open  N file  D folder  R rename/move  Del delete  Ctrl+T editor  ESC leave") \
-    X(S_AR_HELP_DIAG, "↑↓ escolher rato  F5 compilar  Ctrl+F1..F4 opções da tela  ESC sair", \
-                      "↑↓ pick a rat  F5 build  Ctrl+F1..F4 display options  ESC leave") \
+    X(S_AR_HELP_DIAG, "↑↓ escolher rato  PgUp/PgDn passo do turno  F7 turno  F5 compilar  Ctrl+F1..F4 tela  ESC sair", \
+                      "↑↓ pick a rat  PgUp/PgDn step of the turn  F7 turn  F5 build  Ctrl+F1..F4 display  ESC leave") \
     X(S_AR_HELP_DOCS, "↑↓ página  PgUp/PgDn rolar  ESC sair", "↑↓ page  PgUp/PgDn scroll  ESC leave") \
     X(S_AR_WIN_GOAL, "OBJETIVO · etapa %d/%d", "GOAL · stage %d/%d") \
     X(S_AR_HINT, "Dica: %s", "Hint: %s") \
@@ -441,6 +466,10 @@ typedef enum {
                       "Ignored actions: %d (the first at line %d): a rat does one action per turn") \
     X(S_AR_D_INTENT, "Intenção: %s (linha %d)", "Intent: %s (line %d)") \
     X(S_AR_D_SEEN, "Nessa hora: %s", "At that moment: %s") \
+    X(S_AR_D_STEP, "Passo a passo: %d de %d  (PgUp e PgDn andam)", "Step by step: %d of %d  (PgUp and PgDn walk)") \
+    X(S_AR_D_STEP_MORE, "Passo a passo: %d de %d  (PgUp e PgDn; o turno teve %d)", "Step by step: %d of %d  (PgUp and PgDn; the turn had %d)") \
+    X(S_AR_D_NO_STEP, "Passo a passo: jogue um turno (F7) e ande por ele com PgUp e PgDn.", \
+                      "Step by step: play a turn (F7) and walk through it with PgUp and PgDn.") \
     X(S_AR_D_NO_INTENT, "Intenção: nenhuma: o rato ficou parado", "Intent: none: the rat stood still") \
     X(S_AR_D_OUTPUT, "printf:", "printf:") \
     X(S_AR_D_MEMORY, "Memória (recall 0-7):", "Memory (recall 0-7):") \

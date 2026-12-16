@@ -29,4 +29,4 @@ key Ctrl+A
 type int main(void) { int t = ler() + ler() + ler(); printf("Total: %d\nMedia: %d", t, t / 3); }
 key F5
 wait 3
-expect Passou em 48 caso
+expect Casos certos: 48

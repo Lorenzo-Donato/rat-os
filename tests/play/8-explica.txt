@@ -1,0 +1,63 @@
+# The accumulator mission, wrong in the usual way: the help grows, names
+# the mistake, and the report after the pass explains the solution.
+expect missao-ronda.c
+key Ctrl+E
+expect Um acumulador guarda o total
+key Ctrl+E
+key Ctrl+A
+type #include <stdio.h>
+key Enter
+type int main(void) {
+key Enter
+type int n = ler();
+key Enter
+type int soma = n;
+key Enter
+type for (int i = 0; i < n; i++)
+key Enter
+type soma += ler();
+key Enter
+type printf("Soma: %d\n", soma);
+key Enter
+type return 0;
+key Down
+key End
+key F5
+wait 5
+expect LÓGICA
+expect No papel: O primeiro 3 só diz
+expect quantos são. 5 + 1 + 4 = 10.
+key Ctrl+E
+expect A CONTA, NO PAPEL
+expect NO SEU PROGRAMA
+expect soma: 3 → 8 → 9 → 13
+expect Com que valor a soma começou?
+key Ctrl+E
+# a second way of writing the same mistake: now the question comes by itself
+key Ctrl+Home
+key Down
+key Down
+key Down
+key End
+type  n++; n--;
+key F5
+wait 5
+expect Pergunte-se: Com que valor a
+# and a third: what is happening, in words
+key Enter
+type int nada = 0; nada++;
+key F5
+wait 5
+expect A quantidade entrou na soma
+# the neutral start fixes it, and the report tells why
+key Up
+key End
+key Ctrl+Shift+K
+type int soma = 0;
+key Enter
+key F5
+wait 5
+expect POR QUE FUNCIONA
+expect Invariante: antes de cada volta
+expect soma: 0 → 5 → 6 → 10
+expect OUTRO CAMINHO

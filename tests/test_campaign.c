@@ -190,9 +190,11 @@ static MissionStatus status_of(const char *id, const char *source)
 void test_freedom(void)
 {
     /* other loops, other shapes of a choice, other ways to print */
-    CHECK(status_of("ronda", MAIN("int n = ler(); int s = 0; do { if (n == 0) break; s += ler(); } while (--n > 0); printf(\"Soma: %d\\n\", s);")) != MISSION_PASSED); /* --n as a value is not in the RatVM */
+    CHECK(status_of("ronda", MAIN("int n = ler(); int s = 0; do { if (n == 0) break; s += ler(); } while (--n > 0); printf(\"Soma: %d\\n\", s);")) == MISSION_PASSED);
     CHECK(status_of("ronda", MAIN("int n = ler(); int s = 0; while (1) { if (n == 0) { break; } n--; s += ler(); } printf(\"Soma: %d\\n\", s);")) == MISSION_PASSED);
     CHECK(status_of("alarme", MAIN("int c = 0; int x; do { x = ler(); if (x <= 100) { continue; } c++; } while (x != -1); printf(\"Alarmes: %d\\n\", c);")) == MISSION_PASSED);
+    CHECK(status_of("alarme", MAIN("int c = 0, x; while ((x = ler()) != -1) c += x > 100; printf(\"Alarmes: %d\\n\", c);")) == MISSION_PASSED);
+    CHECK(status_of("inverter", MAIN(READ "for (int i = 0, j = n - 1; i < j; i++, j--) { int t = v[i]; v[i] = v[j]; v[j] = t; } int *p = v; while (n--) printf(\"%d \", *p++);")) == MISSION_PASSED);
     CHECK(status_of("limita", "int limita(int v, int a, int b) { return v < a ? a : v > b ? b : v; }") == MISSION_PASSED);
     CHECK(status_of("porta", MAIN("int t = ler(); if (t > 70) puts(\"ventilar\"); else if (t < 10) puts(\"aquecer\"); else puts(\"ok\");")) == MISSION_PASSED);
     /* spacing nobody asked about */

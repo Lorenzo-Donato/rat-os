@@ -8,7 +8,8 @@
 #include "core/files.h"
 
 #define QUESTION_AFTER 2    /* failures in a row */
-#define HINT_AFTER 3
+#define TELL_AFTER 3
+#define HINT_AFTER 4
 #define REVIEW_AFTER 4
 #define SOLID_MASTERY 80    /* below this, a concept is worth a review */
 #define HABIT_AFTER 3
@@ -149,7 +150,10 @@ Advice brain_advice(const Brain *b)
 HelpLevel brain_help(const Brain *b, int mission)
 {
     int failures = b->missions[mission].failures_in_row;
-    return failures >= HINT_AFTER ? HELP_HINT : failures >= QUESTION_AFTER ? HELP_QUESTION : HELP_NONE;
+    return failures >= HINT_AFTER       ? HELP_HINT
+           : failures >= TELL_AFTER     ? HELP_TELL
+           : failures >= QUESTION_AFTER ? HELP_QUESTION
+                                        : HELP_NONE;
 }
 
 Habit brain_habit(const Brain *b)

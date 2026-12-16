@@ -8,19 +8,54 @@
 #include "core/saves.h"
 #include "scenes/scenes.h"
 
-void game_begin(App *app)
+/* Nothing of the game played before stays in memory. */
+static void forget_all(void)
 {
     desk_reset();
     studio_reset();
     arena_reset();
     project_forget();
     progress_forget();
-    app->tutorial = (Tutorial){saves_info()->tutorial, false};
+}
+
+void game_begin(App *app)
+{
+    forget_all();
+    app->tutorial.on = false;
     app->next_scene = SCENE_DESK;
+}
+
+void tour_begin(App *app, int step)
+{
+    if (!app->tutorial.on) {
+        game_keep(app);
+    }
+    saves_close();
+    forget_all();
+    tutorial_start(&app->tutorial, step);
+    app->next_scene = SCENE_STUDIO;
+}
+
+void tour_end(App *app)
+{
+    app->tutorial = (Tutorial){0};
+    app->next_scene = SCENE_TITLE;
+}
+
+bool tour_holds(App *app)
+{
+    if (app->tutorial.on) {
+        beeper_play(&app->beeper, BEEP_FAULT);
+    }
+    return app->tutorial.on;
 }
 
 void game_begin_directly(App *app)
 {
+    if (app->start.tutorial >= 0) { /* a tour, with no save open */
+        tutorial_start(&app->tutorial, app->start.tutorial);
+        return;
+    }
     long long now = (long long)time(NULL);
     int latest = saves_latest();
     if (latest >= 0) {
@@ -32,13 +67,10 @@ void game_begin_directly(App *app)
     if (field >= 0) {
         progress()->field = field;
     }
-    bool asked = app->start.tutorial >= 0;
-    bool in_memory = saves_current() < 0; /* tests and screenshots: no tour unless asked for */
-    app->tutorial = (Tutorial){asked ? app->start.tutorial : in_memory ? tutorial_count() : saves_info()->tutorial, false};
 }
 
 void game_keep(App *app)
 {
-    saves_info()->tutorial = app->tutorial.step;
+    (void)app;
     saves_write((long long)time(NULL));
 }

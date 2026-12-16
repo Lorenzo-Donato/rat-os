@@ -4,60 +4,70 @@
 #include <string.h>
 
 #include "app/keys.h"
+#include "scenes/game.h"
 #include "term/utf8.h"
 
 #define LETTERS_PER_SECOND 60.0
 
 static double talking; /* seconds since the text on screen began */
 
-static TutorialPlace place_of(SceneId scene)
+static bool still_talking(const App *app)
 {
-    return scene == SCENE_DESK ? AT_DESK : scene == SCENE_STUDIO ? AT_STUDIO : scene == SCENE_ARENA ? AT_ARENA : AT_ANY;
+    const char *text = tutorial_text(&app->tutorial, i18n_lang());
+    return !app->settings.reduce_motion && talking * LETTERS_PER_SECOND < (double)utf8_length(text);
 }
 
-/* True if this step happens where the player is. */
-static bool here(const App *app, const TutorialStep *s)
+/* ESC in a scene asks before leaving; the answer is one key. */
+static void ask_input(App *app)
 {
-    return s->place == AT_ANY || s->place == place_of(app->scene);
+    if (key_enter()) {
+        tour_end(app);
+    } else if (IsKeyPressed(KEY_ESCAPE) || key_char() != 0) {
+        app->tutorial.leaving = false;
+    }
+    key_discard_text();
 }
 
-static bool in_game(const App *app)
+/* ENTER on a step that only talks; the last one ends the tour. */
+static void wait_input(App *app)
 {
-    return app->scene == SCENE_DESK || app->scene == SCENE_STUDIO || app->scene == SCENE_ARENA;
-}
-
-static bool still_talking(const App *app, const TutorialStep *s)
-{
-    return !app->settings.reduce_motion && talking * LETTERS_PER_SECOND < (double)utf8_length(s->text[i18n_lang()]);
+    if (key_enter() && still_talking(app)) {
+        talking = 1000.0; /* for the player in a hurry: the whole text now */
+    } else if (key_enter()) {
+        tutorial_event(&app->tutorial, TE_CONTINUE);
+        beeper_play(&app->beeper, BEEP_TICK);
+        if (!app->tutorial.on) {
+            tour_end(app);
+        }
+    } else if (IsKeyPressed(KEY_ESCAPE)) {
+        app->tutorial.leaving = true;
+    }
+    key_discard_text();
 }
 
 bool tutorial_input(App *app, double dt)
 {
-    static Tutorial shown = {-1, false};
+    static Tutorial shown = {.step = -1};
     Tutorial *t = &app->tutorial;
-    const TutorialStep *s = tutorial_step(t);
-    if (s == NULL || !in_game(app)) {
+    if (!t->on) {
         shown.step = -1;
         return false;
     }
-    if (shown.step != t->step || shown.oops != t->oops) {
+    if (shown.step != t->step || shown.reaction != t->reaction) {
         shown = *t;
         talking = 0.0;
     }
     talking += dt;
     if (key_ctrl() && IsKeyPressed(KEY_Q)) {
-        t->step = tutorial_count();
-        key_discard_text();
-        return true;
-    }
-    if (!tutorial_waits(t) || !here(app, s)) {
+        tour_end(app);
+    } else if (key_ctrl() && IsKeyPressed(KEY_H)) {
+        t->folded = !t->folded;
+    } else if (t->leaving) {
+        ask_input(app);
+    } else if (tutorial_waits(t)) {
+        wait_input(app);
+    } else {
         return false;
-    }
-    if (key_enter() && still_talking(app, s)) {
-        talking = 1000.0; /* for the player in a hurry: the whole text now */
-    } else if (key_enter()) {
-        tutorial_event(t, TE_CONTINUE);
-        beeper_play(&app->beeper, BEEP_TICK);
     }
     key_discard_text();
     return true;
@@ -84,16 +94,21 @@ typedef struct {
 static Speech speech(const App *app, const TutorialStep *s)
 {
     Lang lang = i18n_lang();
-    if (here(app, s)) {
-        return (Speech){app->tutorial.oops ? s->oops_text[lang] : s->text[lang], s->ask[lang]};
+    if (app->tutorial.leaving) {
+        return (Speech){tr(S_TU_LEAVE), tr(S_TU_LEAVE_ASK)};
     }
-    if (app->scene != SCENE_DESK || s->place == AT_DESK) {
-        bool studio = s->place == AT_STUDIO;
-        StrId why = studio ? S_TU_BACK_STUDIO : s->place == AT_ARENA ? S_TU_BACK_ARENA : S_TU_BACK_DESK;
-        return (Speech){tr(why), tr(S_TU_GO_DESK)};
-    }
-    bool studio = s->place == AT_STUDIO;
-    return (Speech){tr(studio ? S_TU_BACK_STUDIO : S_TU_BACK_ARENA), tr(studio ? S_TU_GO_STUDIO : S_TU_GO_ARENA)};
+    return (Speech){tutorial_text(&app->tutorial, lang), s->ask[lang]};
+}
+
+/* Folded: only what to do, in one line. */
+static void draw_folded(Grid *g, TutorialBox b, const char *ask)
+{
+    Style bar = style_of(PAL_BG, PAL_AMBER, ATTR_NONE);
+    const char *open = tr(S_TU_UNFOLD);
+    int w = (int)utf8_length(open);
+    grid_hline(g, b.x, b.y, b.w, ' ', bar);
+    grid_print_n(g, b.x + 1, b.y, ask, b.w - w - 4, bar);
+    grid_print(g, b.x + b.w - 1 - w, b.y, open, bar);
 }
 
 /* The first letters of text, as many as were said so far. */
@@ -111,13 +126,19 @@ static void said_so_far(const App *app, const char *text, char *out, size_t size
 void tutorial_draw(App *app)
 {
     const TutorialStep *s = tutorial_step(&app->tutorial);
-    if (s == NULL || !in_game(app)) {
+    if (s == NULL) {
         return;
     }
     Grid *g = &app->grid;
-    TutorialBox b = tutorial_box(place_of(app->scene));
+    TutorialBox b = tutorial_box(&app->tutorial, app->scene == SCENE_ARENA ? AT_ARENA : AT_STUDIO);
     Style amber = style_of(PAL_AMBER, PAL_BG, ATTR_NONE);
     Speech now = speech(app, s);
+    if (app->tutorial.folded && !app->tutorial.leaving) {
+        char line[200];
+        i18n_key_names(now.ask, line, sizeof line);
+        draw_folded(g, b, line);
+        return;
+    }
     char title[40];
     char text[600];
     char said[600];

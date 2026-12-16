@@ -7,6 +7,7 @@
 #include "core/trail.h"
 #include "scenes/arena/board.h"
 #include "scenes/arena/ui.h"
+#include "scenes/game.h"
 #include "scenes/scenes.h"
 
 typedef struct {
@@ -36,7 +37,7 @@ static void turn_keys(ArenaSession *s, App *app)
     if (IsKeyPressed(KEY_TAB)) {
         session_next_rat(s);
     }
-    if (IsKeyPressed(KEY_C)) {
+    if (IsKeyPressed(KEY_C) && !tour_holds(app)) {
         studio_open_trail(app, trail_of(STAGE_FIELD, s->field));
     }
     if (s->by_hand) {

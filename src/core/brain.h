@@ -58,9 +58,9 @@ typedef struct {
  * concept before insisting. */
 Advice brain_advice(const Brain *b);
 
-/* Help grows with the failures in a row: first a question about the kind
- * of mistake, then the mission's own hint. */
-typedef enum { HELP_NONE, HELP_QUESTION, HELP_HINT } HelpLevel;
+/* Help grows with the failures in a row: first a question about the
+ * mistake, then what is happening, then the mission's own hint. */
+typedef enum { HELP_NONE, HELP_QUESTION, HELP_TELL, HELP_HINT } HelpLevel;
 HelpLevel brain_help(const Brain *b, int mission);
 
 /* The most frequent mistake, or HABIT_COUNT if none repeats. */

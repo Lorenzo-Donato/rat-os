@@ -409,10 +409,11 @@ static const Mission missions[] = {
         .starter = "#include <stdio.h>\n"
                    "\n"
                    "int main(void) {\n"
-                   "    /* Calcule quantos ratos estão ativos e mostre a mensagem. */\n"
+                   "    // São 2 duplas de 2 ratos. Faça a conta aqui:\n"
                    "    int ratos = 0;\n"
                    "\n"
-                   "    printf(\"Terminal restaurado: %d ratos.\\n\", ratos);\n"
+                   "    printf(\"Terminal restaurado: %d ratos.\\n\",\n"
+                   "           ratos);\n"
                    "    return 0;\n"
                    "}\n",
         .expect = acordar_expect, .need = NEED_SHOWN_VARIABLE, .par = 20,
@@ -426,8 +427,16 @@ static const Mission missions[] = {
                   "Print the total and the whole average, one per line: \"Total: 18\" and \"Media: 6\"."},
         .hint = {"Cada ler() devolve o próximo valor: guarde cada um numa variável. A divisão de int joga fora o resto.",
                  "Each ler() returns the next value: keep each in a variable. int division drops the remainder."},
-        .starter = "#include <stdio.h>\n\nint main(void) {\n    int a = ler();\n    /* Faltam dois depósitos. */\n\n"
-                   "    printf(\"Total: %d\\n\", a);\n    return 0;\n}\n",
+        .starter = "#include <stdio.h>\n"
+                   "\n"
+                   "int main(void) {\n"
+                   "    int a = ler();\n"
+                   "\n"
+                   "    // Faltam dois depósitos.\n"
+                   "\n"
+                   "    printf(\"Total: %d\\n\", a);\n"
+                   "    return 0;\n"
+                   "}\n",
         .make = racao_make, .expect = racao_expect, .par = 12,
     },
     {
@@ -452,9 +461,18 @@ static const Mission missions[] = {
                   "There may be none."},
         .hint = {"for (int i = 0; i < n; i++) repete n vezes, e nenhuma quando n é 0. A soma começa em 0.",
                  "for (int i = 0; i < n; i++) repeats n times, and none when n is 0. The sum starts at 0."},
-        .starter = "#include <stdio.h>\n\nint main(void) {\n    int n = ler();\n    int soma = 0;\n\n"
-                   "    /* Repita n vezes: leia um sensor e some. */\n    soma = soma + n;\n\n"
-                   "    printf(\"Soma: %d\\n\", soma);\n    return 0;\n}\n",
+        .starter = "#include <stdio.h>\n"
+                   "\n"
+                   "int main(void) {\n"
+                   "    int n = ler();\n"
+                   "    int soma = 0;\n"
+                   "\n"
+                   "    // Repita n vezes: leia um sensor e some.\n"
+                   "    soma = soma + n;\n"
+                   "\n"
+                   "    printf(\"Soma: %d\\n\", soma);\n"
+                   "    return 0;\n"
+                   "}\n",
         .make = ronda_make, .expect = ronda_expect, .par = 45,
     },
     {
@@ -466,9 +484,20 @@ static const Mission missions[] = {
                   "Count the ones above 100 and print \"Alarmes: 2\"."},
         .hint = {"Leia antes do while e de novo no fim de cada volta: while (x != -1) { ... x = ler(); }",
                  "Read before the while and again at the end of each turn: while (x != -1) { ... x = ler(); }"},
-        .starter = "#include <stdio.h>\n\nint main(void) {\n    int alarmes = 0;\n    int x = ler();\n\n"
-                   "    while (x != -1) {\n        /* Conte, e leia a próxima. */\n        x = -1;\n    }\n\n"
-                   "    printf(\"Alarmes: %d\\n\", alarmes);\n    return 0;\n}\n",
+        .starter = "#include <stdio.h>\n"
+                   "\n"
+                   "int main(void) {\n"
+                   "    int alarmes = 0;\n"
+                   "    int x = ler();\n"
+                   "\n"
+                   "    while (x != -1) {\n"
+                   "        // Conte o alarme, e leia a próxima.\n"
+                   "        x = -1;\n"
+                   "    }\n"
+                   "\n"
+                   "    printf(\"Alarmes: %d\\n\", alarmes);\n"
+                   "    return 0;\n"
+                   "}\n",
         .make = alarme_make, .expect = alarme_expect, .par = 55,
     },
     {
@@ -494,8 +523,14 @@ static const Mission missions[] = {
                   "held between min and max. The main that calls it already exists, in teste.c."},
         .hint = {"return encerra a função na hora: if (valor < min) { return min; }",
                  "return ends the function at once: if (valor < min) { return min; }"},
-        .starter = "int limita(int valor, int min, int max) {\n    if (valor < min) {\n        return min;\n    }\n"
-                   "    /* E quando passa de max? */\n    return max;\n}\n",
+        .starter = "int limita(int valor, int min, int max) {\n"
+                   "    if (valor < min) {\n"
+                   "        return min;\n"
+                   "    }\n"
+                   "\n"
+                   "    // E quando passa de max?\n"
+                   "    return max;\n"
+                   "}\n",
         .function = "limita", FILES(limita_files),
         .make = limita_make, .expect = limita_expect, .par = 16,
     },
@@ -508,9 +543,19 @@ static const Mission missions[] = {
                   "temperatura(), which returns the next room. Print how many are above 30: \"Salas quentes: 1 de 3\"."},
         .hint = {"#include \"sensores.h\" traz as declarações; o código de sensores.c entra na ligação.",
                  "#include \"sensores.h\" brings the declarations; the code in sensores.c joins at link time."},
-        .starter = "#include <stdio.h>\n\n/* Sem o cabeçalho, o compilador não conhece quantas_salas(). */\n\n"
-                   "int main(void) {\n    int n = quantas_salas();\n    int quentes = 0;\n\n"
-                   "    printf(\"Salas quentes: %d de %d\\n\", quentes, n);\n    return 0;\n}\n",
+        .starter = "#include <stdio.h>\n"
+                   "\n"
+                   "// O compilador não conhece quantas_salas().\n"
+                   "// Falta incluir o cabeçalho que a declara.\n"
+                   "\n"
+                   "int main(void) {\n"
+                   "    int n = quantas_salas();\n"
+                   "    int quentes = 0;\n"
+                   "\n"
+                   "    printf(\"Salas quentes: %d de %d\\n\",\n"
+                   "           quentes, n);\n"
+                   "    return 0;\n"
+                   "}\n",
         FILES(salas_files),
         .make = salas_make, .expect = salas_expect, .need = NEED_HEADER, .par = 85,
     },
@@ -523,8 +568,14 @@ static const Mission missions[] = {
                   "both. mdc(9, 0) is 9. With a loop or calling itself, either works."},
         .hint = {"Quem divide a e b também divide b e a % b. Quando b chega a 0, a resposta é a.",
                  "What divides a and b also divides b and a % b. When b reaches 0, the answer is a."},
-        .starter = "int mdc(int a, int b) {\n    if (b == 0) {\n        return a;\n    }\n"
-                   "    /* Que par menor tem a mesma resposta? */\n    return 1;\n}\n",
+        .starter = "int mdc(int a, int b) {\n"
+                   "    if (b == 0) {\n"
+                   "        return a;\n"
+                   "    }\n"
+                   "\n"
+                   "    // Que par menor tem a mesma resposta?\n"
+                   "    return 1;\n"
+                   "}\n",
         .function = "mdc", FILES(mdc_files),
         .make = mdc_make, .expect = mdc_expect, .par = 28,
     },
@@ -552,13 +603,31 @@ static const Mission missions[] = {
                   "space. Press F7 to watch the array change at each step."},
         .hint = {"Compare vizinhos e troque os que estão fora de ordem. Depois de n - 1 passadas, não sobra nenhum.",
                  "Compare neighbors and swap the ones out of order. After n - 1 passes none is left."},
-        .starter = "#include <stdio.h>\n\nint main(void) {\n    int v[20];\n    int n = ler();\n"
-                   "    for (int i = 0; i < n; i++) {\n        v[i] = ler();\n    }\n\n"
-                   "    /* Uma passada: troca os vizinhos fora de ordem. Uma só basta? */\n"
-                   "    for (int i = 0; i < n - 1; i++) {\n        if (v[i] > v[i + 1]) {\n"
-                   "            int t = v[i];\n            v[i] = v[i + 1];\n            v[i + 1] = t;\n        }\n    }\n\n"
-                   "    for (int i = 0; i < n; i++) {\n        printf(\"%d \", v[i]);\n    }\n"
-                   "    printf(\"\\n\");\n    return 0;\n}\n",
+        .starter = "#include <stdio.h>\n"
+                   "\n"
+                   "int main(void) {\n"
+                   "    int v[20];\n"
+                   "    int n = ler();\n"
+                   "    for (int i = 0; i < n; i++) {\n"
+                   "        v[i] = ler();\n"
+                   "    }\n"
+                   "\n"
+                   "    // Uma passada: troca os vizinhos fora de ordem.\n"
+                   "    // Uma só basta?\n"
+                   "    for (int i = 0; i < n - 1; i++) {\n"
+                   "        if (v[i] > v[i + 1]) {\n"
+                   "            int t = v[i];\n"
+                   "            v[i] = v[i + 1];\n"
+                   "            v[i + 1] = t;\n"
+                   "        }\n"
+                   "    }\n"
+                   "\n"
+                   "    for (int i = 0; i < n; i++) {\n"
+                   "        printf(\"%d \", v[i]);\n"
+                   "    }\n"
+                   "    printf(\"\\n\");\n"
+                   "    return 0;\n"
+                   "}\n",
         .make = ordenar_make, .expect = ordenar_expect, .par = 420,
     },
     {
@@ -570,8 +639,12 @@ static const Mission missions[] = {
                   "The parameters are addresses; *a is what lives there."},
         .hint = {"Ao fazer *a = *b, o valor antigo de *a some. Guarde-o antes numa variável.",
                  "Doing *a = *b loses the old value of *a. Keep it in a variable first."},
-        .starter = "void troca(int *a, int *b) {\n    /* Isto troca os endereços, não os valores. */\n"
-                   "    int *t = a;\n    a = b;\n    b = t;\n}\n",
+        .starter = "void troca(int *a, int *b) {\n"
+                   "    // Isto troca os endereços, não os valores.\n"
+                   "    int *t = a;\n"
+                   "    a = b;\n"
+                   "    b = t;\n"
+                   "}\n",
         .function = "troca", FILES(troca_files),
         .make = troca_make, .expect = troca_expect, .par = 14,
     },
@@ -584,9 +657,16 @@ static const Mission missions[] = {
                   "int n, int *menor, int *maior), with n at least 1."},
         .hint = {"Comece com *menor = v[0] e *maior = v[0]. Depois compare cada v[i] com *menor e *maior.",
                  "Start with *menor = v[0] and *maior = v[0]. Then compare each v[i] with *menor and *maior."},
-        .starter = "void extremos(int *v, int n, int *menor, int *maior) {\n    *menor = v[0];\n    *maior = v[0];\n"
-                   "    for (int i = 1; i <= n; i++) {\n        if (v[i] < *menor) {\n            *menor = v[i];\n"
-                   "        }\n    }\n}\n",
+        .starter = "void extremos(int *v, int n,\n"
+                   "              int *menor, int *maior) {\n"
+                   "    *menor = v[0];\n"
+                   "    *maior = v[0];\n"
+                   "    for (int i = 1; i <= n; i++) {\n"
+                   "        if (v[i] < *menor) {\n"
+                   "            *menor = v[i];\n"
+                   "        }\n"
+                   "    }\n"
+                   "}\n",
         .function = "extremos", FILES(extremos_files),
         .make = maior_make, .expect = extremos_expect, .par = 110,
     },

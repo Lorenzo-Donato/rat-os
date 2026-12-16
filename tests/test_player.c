@@ -84,7 +84,6 @@ static void test_saves(void)
     /* two games do not mix */
     CHECK(saves_create(0, "Ana = 1", 100) && saves_current() == 0);
     CHECK(save_file_path("missao1.c", path, sizeof path) && file_write(path, "int a;"));
-    saves_info()->tutorial = 4;
     saves_info()->seconds = 125.7;
     CHECK(saves_write(200));
     CHECK(saves_create(1, "Bia", 300));
@@ -97,7 +96,7 @@ static void test_saves(void)
     CHECK(saves_init(dir, "Antigo"));
     const SaveInfo *a = saves_slot(0);
     CHECK(a->used && strcmp(a->name, "Ana = 1") == 0 && a->created == 100 && a->played_at == 200);
-    CHECK(a->tutorial == 4 && (int)a->seconds == 125);
+    CHECK((int)a->seconds == 125);
     CHECK(saves_latest() == 1 && saves_free_slot() == 2 && saves_current() == -1);
     CHECK(saves_open(0, 500) && saves_latest() == 0);
     CHECK(save_file_path("missao1.c", path, sizeof path) && file_read(path, text, sizeof text));
@@ -110,13 +109,13 @@ static void test_saves(void)
     CHECK(saves_init(dir, "Antigo") && saves_slot(0)->used && strcmp(saves_slot(0)->name, "Save 1") == 0);
     write_in("saves/1/save.ini", "name\nseconds=-5\ntutorial=99999999999\n=\nlixo");
     CHECK(saves_init(dir, "Antigo") && saves_slot(0)->used);
-    CHECK(saves_slot(0)->seconds >= 0 && saves_slot(0)->tutorial <= 1000);
+    CHECK(saves_slot(0)->seconds >= 0);
 
     /* files from before the saves become one, and only once */
     write_in("missao1.c", "int antigo;");
     write_in("fazenda.dat", "units=5\n");
     CHECK(saves_init(dir, "Antigo"));
-    CHECK(strcmp(saves_slot(2)->name, "Antigo") == 0 && saves_slot(2)->tutorial >= tutorial_count());
+    CHECK(strcmp(saves_slot(2)->name, "Antigo") == 0);
     CHECK(saves_slot_path(2, "missao1.c", path, sizeof path) && file_read(path, text, sizeof text));
     CHECK(strcmp(text, "int antigo;") == 0);
     CHECK(saves_init(dir, "Antigo") && !saves_slot(3)->used);
@@ -141,8 +140,8 @@ static void test_saves(void)
 
     /* without a folder the game goes on in memory */
     CHECK(!saves_init(NULL, "x") && !saves_enabled() && !saves_create(0, "x", 1) && !saves_write(1));
-    saves_info()->tutorial = 3;
-    CHECK(saves_info()->tutorial == 3);
+    saves_info()->seconds = 3.0;
+    CHECK(saves_info()->seconds > 2.0);
 }
 
 static bool speech_fits(Grid *g, const char *text, int cols, int rows)
@@ -159,30 +158,40 @@ static void test_tutorial(void)
 {
     Grid g;
     CHECK(grid_init(&g, 100, 40));
-    Tutorial t = {0, false};
+    Tutorial t;
+    tutorial_start(&t, 0);
     while (tutorial_step(&t) != NULL) {
         const TutorialStep *s = tutorial_step(&t);
         /* a step that may happen anywhere must fit the smallest box */
-        TutorialBox b = tutorial_box(s->place == AT_ANY ? AT_STUDIO : s->place);
+        TutorialBox b = tutorial_box(&t, s->place == AT_ANY ? AT_STUDIO : s->place);
+        int step = t.step;
         for (int lang = 0; lang < LANG_COUNT; lang++) {
             CHECK(speech_fits(&g, s->text[lang], b.w - 11, b.h - 3));
             CHECK(speech_fits(&g, s->ask[lang], b.w - 13, 1));
-            if (s->oops != TE_NEVER) {
-                CHECK(speech_fits(&g, s->oops_text[lang], b.w - 11, b.h - 3));
+            CHECK(speech_fits(&g, s->ask[lang], b.w - 4 - 12, 1)); /* folded */
+            for (int i = 0; i < s->reaction_count; i++) {
+                CHECK(speech_fits(&g, s->reactions[i].text[lang], b.w - 11, b.h - 3));
             }
         }
-        int step = t.step;
-        CHECK(!tutorial_event(&t, TE_NEVER) || t.step == step);
-        if (s->oops != TE_NEVER) {
-            CHECK(tutorial_event(&t, s->oops) && t.oops && t.step == step);
-            CHECK(!tutorial_event(&t, s->oops)); /* said once */
+        CHECK(!tutorial_event(&t, TE_NEVER) && t.step == step);
+        for (int i = 0; i < s->reaction_count; i++) {
+            CHECK(tutorial_event(&t, s->reactions[i].when) && t.step == step);
+            CHECK(tutorial_text(&t, LANG_PT) == s->reactions[i].text[LANG_PT]);
+            CHECK(!tutorial_event(&t, s->reactions[i].when)); /* said once */
         }
-        CHECK(tutorial_event(&t, s->done) && t.step == step + 1 && !t.oops);
+        CHECK(tutorial_event(&t, s->done) && t.step == step + 1 && t.reaction == 0);
     }
-    CHECK(t.step == tutorial_count());
+    CHECK(t.step == tutorial_count() && !t.on);
     CHECK(!tutorial_event(&t, TE_CONTINUE) && !tutorial_waits(&t));
-    Tutorial damaged = {-7, false};
-    CHECK(tutorial_step(&damaged) == NULL);
+    tutorial_start(&t, -7);
+    CHECK(tutorial_step(&t) == NULL && tutorial_floor(&t, AT_STUDIO, 27) == 27);
+
+    /* folded, the box gives the scene its rows back */
+    tutorial_start(&t, 1);
+    int open = tutorial_floor(&t, AT_STUDIO, 27);
+    t.folded = true;
+    CHECK(tutorial_floor(&t, AT_STUDIO, 27) == 26 && open < 20);
+    CHECK(tutorial_floor(&t, AT_ARENA, 28) == 27);
     grid_free(&g);
 }
 

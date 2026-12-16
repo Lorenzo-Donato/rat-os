@@ -25,6 +25,7 @@ void test_shell(void);
 void test_campaign(void);
 void test_farm(void);
 void test_brain(void);
+void test_teaching(void);
 void test_freedom(void);
 void test_messages(void);
 void test_diff(void);

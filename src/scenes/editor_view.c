@@ -5,6 +5,7 @@
 
 #include "app/keys.h"
 #include "core/i18n.h"
+#include "core/wrap.h"
 #include "scenes/code_line.h"
 #include "term/utf8.h"
 
@@ -139,8 +140,8 @@ static const Shortcut shortcuts[] = {
     {KEY_K, CTRL, buffer_toggle_comment, 0},
     {KEY_SLASH, CTRL, buffer_toggle_comment, 0},
     {KEY_F, ALT | SHIFT, buffer_format, 0},
-    {KEY_UP, ALT, move_line_up, EDIT_MOVED_LINE},
-    {KEY_DOWN, ALT, move_line_down, EDIT_MOVED_LINE},
+    {KEY_UP, ALT, move_line_up, 0},
+    {KEY_DOWN, ALT, move_line_down, 0},
     {KEY_BACKSPACE, CTRL, buffer_erase_word, 0},
     {KEY_BACKSPACE, 0, buffer_erase, 0},
     {KEY_BACKSPACE, SHIFT, buffer_erase, 0},
@@ -241,30 +242,92 @@ void editor_view_page(EditorView *ev, int rows, int dir)
     buffer_move_to(b, (TextPos){b->row + (dir < 0 ? -rows : rows), b->col}, false);
 }
 
+/* Rows on the screen that lines first to last - 1 take. */
+static int rows_between(const Buffer *b, int first, int last, int cols)
+{
+    WrapPiece pieces[WRAP_PIECES];
+    int rows = 0;
+    for (int line = first; line < last; line++) {
+        rows += wrap_line(buffer_line(b, line), cols, pieces);
+    }
+    return rows;
+}
+
 void editor_view_follow(EditorView *ev, int rows, int cols)
 {
     const Buffer *b = &ev->buf;
+    WrapPiece pieces[WRAP_PIECES];
     if (b->row < ev->top) {
         ev->top = b->row;
     }
-    if (b->row >= ev->top + rows) {
-        ev->top = b->row - rows + 1;
+    if (b->row - ev->top > rows) {
+        ev->top = b->row - rows; /* far away: no need to measure every line */
     }
-    if (b->col < ev->left) {
-        ev->left = b->col;
+    int count = wrap_line(buffer_line(b, b->row), cols, pieces);
+    int inside = wrap_piece_of(pieces, count, b->col);
+    while (ev->top < b->row && rows_between(b, ev->top, b->row, cols) + inside >= rows) {
+        ev->top++;
     }
-    if (b->col >= ev->left + cols) {
-        ev->left = b->col - cols + 1;
+}
+
+void editor_view_reveal(EditorView *ev, int line, int rows, int cols)
+{
+    bool above = line <= ev->top;
+    if (above || line - ev->top > rows || rows_between(&ev->buf, ev->top, line, cols) > rows) {
+        ev->top = line - 1;
+        while (ev->top > 0 && rows_between(&ev->buf, ev->top - 1, line, cols) <= rows / 2) {
+            ev->top--;
+        }
     }
 }
 
 /* --- drawing -------------------------------------------------------------------- */
 
+/* One row of the screen: a line of the text, or a piece of it. */
+typedef struct {
+    int line;
+    WrapPiece piece;
+    bool first, last;    /* of its line */
+} Row;
+
+#define MAX_ROWS 64
+
 /* Where the text goes on the grid, inside the border and the numbers. */
 typedef struct {
     Grid *g;
     int x, y, cols, rows;
+    Row row[MAX_ROWS];
+    int used;
 } TextArea;
+
+static void lay_out(const EditorView *ev, TextArea *a)
+{
+    WrapPiece pieces[WRAP_PIECES];
+    int most = a->rows < MAX_ROWS ? a->rows : MAX_ROWS;
+    a->used = 0;
+    for (int line = ev->top; line < buffer_line_count(&ev->buf) && a->used < most; line++) {
+        int count = wrap_line(buffer_line(&ev->buf, line), a->cols, pieces);
+        for (int i = 0; i < count && a->used < most; i++) {
+            a->row[a->used++] = (Row){line, pieces[i], i == 0, i == count - 1};
+        }
+    }
+}
+
+/* The cell of a text position, from the corner of the area. False if it
+ * is not on the screen. */
+static bool place_of(const TextArea *a, TextPos at, int *x, int *y)
+{
+    for (int i = 0; i < a->used; i++) {
+        const Row *r = &a->row[i];
+        int col = at.col - r->piece.start;
+        if (r->line == at.row && col >= 0 && (col < r->piece.length || r->last)) {
+            *x = r->piece.indent + col;
+            *y = i;
+            return *x < a->cols;
+        }
+    }
+    return false;
+}
 
 /* The line that acts now stands out; lines that ran have a bright number
  * and a bar; an error wins over both. */
@@ -291,29 +354,31 @@ static void draw_number(const EditorView *ev, const TextArea *a, int line, int y
 
 enum { TURNS_W = 8 }; /* " ×65535" and a margin */
 
-static void draw_line(const EditorView *ev, const TextArea *a, int line, int y, bool *in_comment)
+static void draw_row(const EditorView *ev, const TextArea *a, int i, const unsigned char *kinds)
 {
-    const char *s = buffer_line(&ev->buf, line);
-    unsigned char kinds[BUFFER_LINE_BYTES] = {0};
-    highlight_line(s, kinds, in_comment, ev->words, ev->word_count);
-    PaletteIndex bg = line + 1 == ev->mark ? PAL_CIRCUIT : PAL_BG;
+    const Row *r = &a->row[i];
+    const char *s = buffer_line(&ev->buf, r->line);
+    int y = a->y + i;
+    PaletteIndex bg = r->line + 1 == ev->mark ? PAL_CIRCUIT : PAL_BG;
     if (bg != PAL_BG) {
         grid_hline(a->g, a->x, y, a->cols, ' ', style_of(PAL_SIGNAL, bg, ATTR_NONE));
     }
-    code_line_draw(a->g, a->x, y, ev->left, a->cols, s, kinds, bg);
+    code_line_draw(a->g, a->x + r->piece.indent, y, r->piece.start, r->piece.length, s, kinds, bg);
     /* the cursor and its bracket would cover part of the number */
-    bool cursor_there = line == ev->buf.row && ev->buf.col - ev->left >= a->cols - TURNS_W;
-    if (ev->lines != NULL && !cursor_there) {
-        code_turns_draw(a->g, a->x + a->cols, y, vm_line_turns(ev->lines, ev->lines_file, line + 1), bg);
+    int cx = 0;
+    int cy = -1;
+    bool cursor_there = place_of(a, buffer_cursor(&ev->buf), &cx, &cy) && cy == i && cx >= a->cols - TURNS_W;
+    if (ev->lines != NULL && r->last && !cursor_there) {
+        code_turns_draw(a->g, a->x + a->cols, y, vm_line_turns(ev->lines, ev->lines_file, r->line + 1), bg);
     }
 }
 
 /* Repaints the cell of a text position, if it is visible. */
 static void paint(const EditorView *ev, const TextArea *a, TextPos at, Style st)
 {
-    int x = at.col - ev->left;
-    int y = at.row - ev->top;
-    if (x >= 0 && x < a->cols && y >= 0 && y < a->rows) {
+    int x;
+    int y;
+    if (place_of(a, at, &x, &y)) {
         uint32_t cp = buffer_char(&ev->buf, at);
         grid_put(a->g, a->x + x, a->y + y, cp != 0 ? cp : ' ', st);
     }
@@ -362,9 +427,13 @@ static void draw_suggestions(const EditorView *ev, const TextArea *a)
         w = need > w ? need : w;
     }
     w = w < a->cols ? w : a->cols;
-    int x = ev->buf.col - ev->left - list->prefix;
+    int x = 0;
+    int cursor_y = 0;
+    if (!place_of(a, buffer_cursor(&ev->buf), &x, &cursor_y)) {
+        return;
+    }
+    x -= list->prefix;
     x = x + w > a->cols ? a->cols - w : x < 0 ? 0 : x;
-    int cursor_y = ev->buf.row - ev->top;
     bool below = cursor_y + rows + 1 < a->rows;
     int y = a->y + (below ? cursor_y + 1 : cursor_y - rows - 1);
     int first = ev->chosen < SUGGEST_ROWS ? 0 : ev->chosen - SUGGEST_ROWS + 1;
@@ -389,7 +458,8 @@ static void draw_suggestions(const EditorView *ev, const TextArea *a)
 void editor_view_draw(const EditorView *ev, Grid *g, int x, int y, int w, int h, const char *title, bool focused)
 {
     const Buffer *b = &ev->buf;
-    TextArea a = {g, x + 1 + EDITOR_GUTTER, y + 1, w - 2 - EDITOR_GUTTER, h - 2};
+    TextArea a = {.g = g, .x = x + 1 + EDITOR_GUTTER, .y = y + 1, .cols = w - 2 - EDITOR_GUTTER, .rows = h - 2};
+    lay_out(ev, &a);
     grid_window(g, x, y, w, h, title, BOX_SINGLE, style_of(focused ? PAL_PHOSPHOR : PAL_DIM, PAL_BG, ATTR_NONE));
 
     bool in_comment = false; /* a block comment may start above the first line */
@@ -397,9 +467,13 @@ void editor_view_draw(const EditorView *ev, Grid *g, int x, int y, int w, int h,
     for (int line = 0; line < ev->top && line < buffer_line_count(b); line++) {
         highlight_line(buffer_line(b, line), kinds, &in_comment, NULL, 0);
     }
-    for (int i = 0; i < a.rows && ev->top + i < buffer_line_count(b); i++) {
-        draw_number(ev, &a, ev->top + i, a.y + i);
-        draw_line(ev, &a, ev->top + i, a.y + i, &in_comment);
+    for (int i = 0; i < a.used; i++) {
+        if (a.row[i].first) {
+            memset(kinds, 0, sizeof kinds);
+            highlight_line(buffer_line(b, a.row[i].line), kinds, &in_comment, ev->words, ev->word_count);
+            draw_number(ev, &a, a.row[i].line, a.y + i);
+        }
+        draw_row(ev, &a, i, kinds);
     }
     draw_selection(ev, &a);
     if (focused) {

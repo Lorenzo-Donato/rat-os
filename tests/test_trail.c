@@ -7,6 +7,7 @@
 #include "arena/fields.h"
 #include "arena/match.h"
 #include "arena/scenarios.h"
+#include "core/starters.h"
 #include "core/trail.h"
 #include "term/font.h"
 #include "term/utf8.h"
@@ -63,16 +64,16 @@ static void test_lessons(void)
         const char *id, *from, *to;
     } answers[] = {
         {"passo", "WEST", "EAST"},
-        {"curva", "/* TODO: e senão? O corredor vira para o sul (SOUTH). */", "else { move(SOUTH); }"},
+        {"curva", "// TODO: e senão? O corredor vira para o sul.", "else { move(SOUTH); }"},
         {"entrega",
-         "/* TODO: bochecha cheia. O ninho fica a oeste:\n         * ao lado dele, drop(WEST); longe dele, ande. */",
+         "// TODO: bochecha cheia.\n        // O ninho fica a oeste. Ao lado dele,\n        // drop(WEST); longe dele, ande.",
          "if (look(my_x() - 1, my_y()) == NEST) { drop(WEST); } else { move(WEST); }"},
         {"dentes", "int d = EAST;\n    if (", "for (int d = 0; d < 4; d++) if ("},
         {"caminho", "return NORTH;",
          "if (tx < my_x()) { return WEST; } if (ty > my_y()) { return SOUTH; } return NORTH;"},
         {"rota", "int rota[4] = {EAST, EAST, SOUTH, SOUTH};",
          "int rota[11] = {EAST, EAST, SOUTH, SOUTH, WEST, WEST, SOUTH, SOUTH, EAST, EAST, EAST};"},
-        {"radar", "/* TODO: entregue x e y a quem chamou */", "*px = x; *py = y;"},
+        {"radar", "// TODO: entregue x e y\n                // a quem chamou.", "*px = x; *py = y;"},
     };
     int lessons = 0;
     for (int i = 0; i < field_count(); i++) {
@@ -106,6 +107,36 @@ static bool drawable(const char *s)
         }
     }
     return true;
+}
+
+/* The first codes fit the editor, with comments on lines of their own,
+ * and none is a version already replaced. */
+static bool easy_to_read(const char *code)
+{
+    bool ok = !starter_outdated(code) && strstr(code, "/*") == NULL;
+    for (; *code != 0; code += strcspn(code, "\n"), code += *code == '\n') {
+        char line[256];
+        snprintf(line, sizeof line, "%.*s", (int)strcspn(code, "\n"), code);
+        const char *slashes = strstr(line, "//");
+        if (utf8_length(line) > 52 || (slashes != NULL && (size_t)(slashes - line) != strspn(line, " "))) {
+            fprintf(stderr, "  hard to read: %s\n", line);
+            ok = false;
+        }
+    }
+    return ok;
+}
+
+static void test_starters(void)
+{
+    for (int i = 0; i < mission_count(); i++) {
+        CHECK(easy_to_read(mission_at(i)->starter));
+    }
+    for (int i = 0; i < field_count(); i++) {
+        CHECK(easy_to_read(*field_at(i)->starter));
+    }
+    CHECK(starter_outdated("void troca(int *a, int *b) {\n    /* Isto troca os endereços, não os valores. */\n"
+                           "    int *t = a;\n    a = b;\n    b = t;\n}\n\n"));
+    CHECK(!starter_outdated(""));
 }
 
 static void test_order(void)
@@ -197,6 +228,7 @@ static void test_by_hand(void)
 void test_trail(void)
 {
     test_lessons();
+    test_starters();
     test_order();
     test_by_hand();
 }

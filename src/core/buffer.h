@@ -17,6 +17,7 @@
 #define BUFFER_LINE_BYTES 256
 #define BUFFER_UNDO_DEPTH 64
 #define BUFFER_INDENT 4
+#define BUFFER_FORMAT_WIDTH 52 /* RatStudio shows this much beside the mission */
 
 typedef struct {
     char text[BUFFER_LINE_BYTES];
@@ -102,7 +103,7 @@ bool buffer_move_lines(Buffer *buf, int dir);
 bool buffer_duplicate_lines(Buffer *buf);
 bool buffer_delete_lines(Buffer *buf);
 bool buffer_toggle_comment(Buffer *buf);
-bool buffer_format(Buffer *buf);             /* indents every line by its braces */
+bool buffer_format(Buffer *buf);             /* indents by the braces; comments become // lines that fit */
 
 /* The bracket that pairs with the one at (or just before) the cursor. */
 bool buffer_matching_bracket(const Buffer *buf, TextPos *here, TextPos *there);

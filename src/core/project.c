@@ -7,6 +7,7 @@
 #include "core/files.h"
 #include "core/progress.h"
 #include "core/saves.h"
+#include "core/starters.h"
 
 static Project arena_project;
 
@@ -38,7 +39,8 @@ Project *project_arena(void)
             set_aside(p->path); /* the next save must not write over what is left of it */
         }
     }
-    if (p->wt.count == 0) {
+    const WtNode *bot = wt_find(&p->wt, "bot.c") >= 0 ? &p->wt.nodes[wt_find(&p->wt, "bot.c")] : NULL;
+    if (p->wt.count == 0 || (bot != NULL && !bot->is_dir && starter_outdated(bot->text))) {
         field_starter_project(field, &p->wt);
     }
     p->loaded = true;

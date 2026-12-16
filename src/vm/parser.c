@@ -19,6 +19,9 @@ static int parse_condition(void)
     if (at(e)->type == T_VOID) {
         vm_fail_at(line, col, "a condição precisa de um valor, e isto é void");
     }
+    if ((at(e)->kind == N_SET || at(e)->kind == N_PUT) && at(e)->op == OP_NONE && !at(e)->listed) {
+        parse_warn(line, col, "'=' guarda um valor; para comparar, use '=='");
+    }
     return e;
 }
 
@@ -151,47 +154,6 @@ static int parse_decl(void)
 
 /* --- assignments -------------------------------------------------------------- */
 
-/* "= e", "+= e" or "++". Returns the value node and sets op, or -1 if
- * the current token assigns nothing. */
-static int parse_new_value(BinOp *op)
-{
-    static const struct { const char *text; BinOp op; } table[] = {
-        {"=", OP_NONE}, {"+=", OP_ADD}, {"-=", OP_SUB}, {"*=", OP_MUL}, {"/=", OP_DIV}, {"%=", OP_MOD},
-    };
-    int line = vm_tok.line;
-    int col = vm_tok.col;
-    for (size_t i = 0; i < sizeof table / sizeof table[0]; i++) {
-        if (tok_accept(table[i].text)) {
-            *op = table[i].op;
-            return parse_expr();
-        }
-    }
-    if (tok_is("++") || tok_is("--")) {
-        *op = tok_is("++") ? OP_ADD : OP_SUB;
-        vm_next_token();
-        int one = node_new(N_NUM, line, col);
-        at(one)->type = T_INT;
-        at(one)->value = 1;
-        return one;
-    }
-    return -1;
-}
-
-/* The place's type against the new value's. */
-static void check_new_value(VmType type, BinOp op, int value, int line, int col, const char *what)
-{
-    if (op == OP_NONE) {
-        check_assignable(type, value, line, col, what);
-        return;
-    }
-    if (at(value)->type != T_INT) {
-        vm_fail_at(line, col, "essa operação precisa de int, e recebeu '%s'", type_name(at(value)->type));
-    }
-    if (vm_is_pointer(type) && op != OP_ADD && op != OP_SUB) {
-        vm_fail_at(line, col, "um ponteiro só anda com += e -=");
-    }
-}
-
 static int assign_variable(VarEntry *v, int line, int col)
 {
     char what[VM_NAME_BYTES + 4];
@@ -242,18 +204,12 @@ static int parse_prefix_step(void)
 {
     int line = vm_tok.line;
     int col = vm_tok.col;
-    BinOp op = OP_NONE;
-    int one = parse_new_value(&op);
-    VarEntry *v = vm_tok.kind == TK_IDENT ? sym_var(vm_tok.text) : NULL;
-    if (v == NULL || v->length > 0) {
-        vm_fail_at(line, col, "'++' e '--' antes do nome só funcionam com uma variável");
+    int e = parse_expr();
+    if (at(e)->kind != N_SET && at(e)->kind != N_PUT) {
+        vm_fail_at(line, col, "expressão sem efeito: o valor lido nunca é usado");
     }
-    vm_next_token();
-    int n = node_new(S_ASSIGN, line, col);
-    at(n)->type = v->type;
-    at(n)->slot = v->slot;
-    at(n)->op = op;
-    at(n)->a = one;
+    int n = node_new(S_CALL, line, col);
+    at(n)->a = e;
     return n;
 }
 
@@ -474,6 +430,23 @@ static int parse_missing_word(void)
     vm_fail_at(vm_tok.line, vm_tok.col, "a RatVM ainda não conhece '%s': use if/else ou um laço", vm_tok.text);
 }
 
+/* "i++, j--": a block without braces. */
+static int parse_assign_list(void)
+{
+    int first = parse_assign();
+    if (!tok_is(",")) {
+        return first;
+    }
+    int block = node_new(S_BLOCK, vm_tok.line, vm_tok.col);
+    NodeList list = {-1, -1};
+    node_append(&list, first);
+    while (tok_accept(",")) {
+        node_append(&list, parse_assign());
+    }
+    at(block)->b = list.first;
+    return block;
+}
+
 static int parse_for(void)
 {
     int n = node_new(S_FOR, vm_tok.line, vm_tok.col);
@@ -483,7 +456,7 @@ static int parse_for(void)
     if (tok_word("int")) {
         at(n)->a = parse_decl();
     } else if (!tok_is(";")) {
-        at(n)->a = parse_assign();
+        at(n)->a = parse_assign_list();
     }
     tok_expect(";");
     if (!tok_is(";")) {
@@ -491,7 +464,7 @@ static int parse_for(void)
     }
     tok_expect(";");
     if (!tok_is(")")) {
-        at(n)->c = parse_assign();
+        at(n)->c = parse_assign_list();
     }
     tok_expect(")");
     at(n)->d = parse_loop_body();
@@ -747,7 +720,7 @@ void vm_parse_unit(int file)
 
 static bool is_reading(const Node *n)
 {
-    return n->kind == N_VAR || n->kind == N_LOAD;
+    return n->kind == N_VAR || n->kind == N_LOAD || n->kind == N_SET || n->kind == N_PUT;
 }
 
 /* True if the expression, or a part of it, reads a variable. */

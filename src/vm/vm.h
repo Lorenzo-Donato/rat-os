@@ -15,7 +15,7 @@
  * arrays (int v[4], int v[] = {1, 2}) and pointers (int *, int **,
  * void * from malloc); the operators + - * / % == != < > <= >= && || !
  * ?: unary -, & * [] sizeof and casts between pointers; = += -= *= /=
- * %= ++ -- as statements; if/else, while, do, for, break, continue,
+ * %= ++ -- as statements or values; if/else, while, do, for, break, continue,
  * return; malloc, calloc, free; puts with a literal and printf with %d,
  * %p and %%.
  *

@@ -264,7 +264,9 @@ static void finish_match(ArenaSession *s, App *app)
     brain_record_win(progress(), s->field, s->match.arena.turn);
     progress_save();
     int next = trail_of(STAGE_FIELD, s->field) + 1;
-    if (next < trail_count()) {
+    if (app->tutorial.on) {
+        session_say(s, tr(S_TU_FIELD), s->match.arena.turn);
+    } else if (next < trail_count()) {
         session_say(s, tr(S_AR_WON_NEXT), s->match.arena.turn, trail_title(next));
     } else {
         session_say(s, "%s", tr(S_AR_R07_WON));
@@ -292,6 +294,7 @@ void session_play_turn(ArenaSession *s, App *app)
         return;
     }
     unsigned t = match_play_turn(&s->match, &s->bot);
+    tutorial_event(&app->tutorial, (t & STOP_REFUSED) != 0 ? TE_REFUSED : TE_NEVER);
     s->turn_age = 0.0;
     if (!a->units[s->rat].alive) {
         session_next_rat(s);
@@ -314,6 +317,7 @@ void session_step(ArenaSession *s, App *app)
         session_rehearse(s, false);
     }
     if (!session_refresh(s)) {
+        tutorial_event(&app->tutorial, TE_BUILD_FAIL);
         beeper_play(&app->beeper, BEEP_FAULT);
         return;
     }

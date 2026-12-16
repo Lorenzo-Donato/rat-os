@@ -11,6 +11,7 @@
 #include "scenes/arena/docs.h"
 #include "scenes/arena/ops.h"
 #include "scenes/arena/ui.h"
+#include "scenes/game.h"
 #include "scenes/scenes.h"
 
 /* Rats: Arena. Four workspaces share one session, so switching never
@@ -92,6 +93,7 @@ void arena_reset(void)
     if (ready) {
         session_free(&session);
         ready = false;
+        open_ws = WS_OPS;
     }
 }
 
@@ -146,15 +148,22 @@ static void shared_keys(App *app)
         }
     }
     if (key_run()) {
-        beeper_play(&app->beeper, session_build(&session) ? BEEP_TICK : BEEP_FAULT);
+        bool built = session_build(&session);
+        beeper_play(&app->beeper, built ? BEEP_TICK : BEEP_FAULT);
+        tutorial_event(&app->tutorial, built ? TE_NEVER : TE_BUILD_FAIL);
     }
     if (key_f(7)) {
+        code_show_board(); /* a turn is worth watching */
         session_step(&session, app);
     }
 }
 
 static void next_stage(App *app)
 {
+    if (tour_holds(app)) {
+        session_say(&session, "%s", tr(S_TU_HOLDS));
+        return;
+    }
     int next = trail_of(STAGE_FIELD, session.field) + 1;
     if (next >= trail_count()) {
         studio_open_trail(app, next - 1);
@@ -190,6 +199,10 @@ void arena_update(App *app, double dt)
         if (open_ws == WS_CODE && code_escape(&session)) {
             return;
         }
+        if (open_ws == WS_CODE && code_alone(&session)) {
+            code_show_board();
+            return;
+        }
         app->next_scene = SCENE_DESK;
         return;
     }
@@ -216,7 +229,7 @@ static StrId help_line(void)
     }
 }
 
-static void draw_bars(Grid *g)
+static void draw_top_bar(Grid *g)
 {
     const Style *st = arena_styles();
     grid_hline(g, 0, 0, SCREEN_COLS, ' ', st[ST_BAR]);
@@ -231,6 +244,14 @@ static void draw_bars(Grid *g)
     grid_print(g, SCREEN_COLS - 11, 0, tr(S_KEY_HANDBOOK), st[ST_BAR_DIM]);
     if (session.unsaved) {
         grid_print(g, SCREEN_COLS - 25, 0, tr(S_UNSAVED), st[ST_FAULT]);
+    }
+}
+
+static void draw_bars(Grid *g)
+{
+    const Style *st = arena_styles();
+    if (!(open_ws == WS_CODE && code_alone(&session))) {
+        draw_top_bar(g);
     }
     bool typing = open_ws == WS_CODE && session.mistake[0] != 0;
     grid_print_n(g, 1, SCREEN_ROWS - 2, typing ? session.mistake : session.status, SCREEN_COLS - 2,

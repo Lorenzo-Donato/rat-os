@@ -394,7 +394,7 @@ static const char *const return_home =
     "            return;\n"
     "        }\n"
     "    }\n"
-    "    /* 1. Migalhas do lado? Pegue. */\n";
+    "    // 1. Migalhas do lado? Pegue.\n";
 
 static const char *const detour =
     "/* Um passo até (tx, ty); quando o caminho reto falha, contorna\n"
@@ -475,7 +475,7 @@ static void test_determinism(void)
     CHECK(h1 == h2 && arena_hash(&a1) == arena_hash(&a2));
     CHECK(a1.stored == 0 && a1.outcome == OUTCOME_LOST_TIME);
 
-    char *fixed = replace_once(arena_starter_bot, "    /* 1. Migalhas do lado? Pegue. */\n", return_home);
+    char *fixed = replace_once(arena_starter_bot, "    // 1. Migalhas do lado? Pegue.\n", return_home);
     CHECK(fixed != NULL);
     uint32_t s1 = play(fixed, ARENA_DEFAULT_SEED, 200, &a1);
     uint32_t s2 = play(fixed, ARENA_DEFAULT_SEED, 200, &a2);

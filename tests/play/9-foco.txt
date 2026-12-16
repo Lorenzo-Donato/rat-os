@@ -1,0 +1,30 @@
+# The editor alone on the screen, long lines that go on below, and tidying.
+expect MISSÃO
+key F10
+wait 2
+expect F10 sai do foco
+absent MISSÃO
+key Ctrl+A
+type /* Um comentario bem comprido, que nao cabe de jeito nenhum ao lado da missao, e por isso continua embaixo. */
+key Enter
+type int main(void) {
+key Enter
+type return 0;
+wait 2
+expect continua embaixo. */
+key Esc
+wait 2
+expect MISSÃO
+# beside the mission the same line goes on below, whole
+expect embaixo. */
+key Alt+Shift+F
+wait 2
+expect // Um comentario bem comprido, que nao cabe de jeito
+expect // embaixo.
+absent /* Um
+key Ctrl+0
+wait 2
+absent MISSÃO
+key F5
+wait 3
+expect MISSÃO

@@ -7,6 +7,7 @@
 #include "core/i18n.h"
 #include "core/project.h"
 #include "scenes/handbook_view.h"
+#include "scenes/game.h"
 #include "scenes/scenes.h"
 #include "shell/line.h"
 #include "shell/shell.h"
@@ -82,7 +83,7 @@ static void run_help(App *app)
     for (size_t i = 0; i < sizeof lines / sizeof lines[0]; i++) {
         print_text(tr(lines[i]), PAL_PHOSPHOR);
     }
-    tutorial_event(&app->tutorial, TE_CMD_HELP);
+    (void)app;
 }
 
 static void run_clear(App *app)
@@ -118,7 +119,7 @@ static void run_handbook(App *app)
 
 static void run_tutorial(App *app)
 {
-    app->tutorial = (Tutorial){0, false};
+    tour_begin(app, 0);
 }
 
 static void run_about(App *app)
@@ -156,13 +157,8 @@ static const char *prompt(void)
     return buf;
 }
 
-static void after_shell(App *app, const char *word)
+static void after_shell(App *app)
 {
-    if (shell.in_arena && strcmp(word, "cd") == 0) {
-        tutorial_event(&app->tutorial, TE_CMD_CD);
-    } else if (strcmp(word, "ls") == 0) {
-        tutorial_event(&app->tutorial, TE_CMD_LS);
-    }
     if (shell.edit[0] != 0) {
         arena_open_file(app, shell.edit);
         shell.edit[0] = 0;
@@ -179,7 +175,7 @@ static void run_line(App *app, const char *line)
         return;
     }
     if (shell_run(&shell, project_arena(), line)) {
-        after_shell(app, word);
+        after_shell(app);
         return;
     }
     for (int i = 0; i < COMMAND_COUNT; i++) {

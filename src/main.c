@@ -57,8 +57,8 @@ static void enter_scene(App *app, SceneId scene)
     app->scene = scene;
     app->next_scene = scene;
     scenes[scene].enter(app);
-    if (scene == SCENE_STUDIO || scene == SCENE_ARENA) {
-        tutorial_event(&app->tutorial, scene == SCENE_STUDIO ? TE_ENTER_STUDIO : TE_ENTER_ARENA);
+    if (scene == SCENE_ARENA) {
+        tutorial_event(&app->tutorial, TE_ENTER_ARENA);
     }
 }
 
@@ -300,6 +300,10 @@ static void update(App *app, double dt)
         open_handbook(app);
     } else if (!tutorial_input(app, dt)) {
         scenes[app->scene].update(app, dt);
+        if (app->tutorial.on && app->next_scene == SCENE_DESK) {
+            app->next_scene = app->scene; /* the tour has no desk: leave it? */
+            app->tutorial.leaving = true;
+        }
     }
     if (app->next_scene != app->scene) {
         leave_scene(app);
@@ -369,5 +373,9 @@ int main(int argc, char **argv)
     display_free(&display);
     grid_free(&app.grid);
     CloseWindow();
+    if (script_running()) {
+        fprintf(stderr, "RatOS: the game closed before the script ended\n");
+        return 1;
+    }
     return script_failed() ? 1 : 0;
 }
