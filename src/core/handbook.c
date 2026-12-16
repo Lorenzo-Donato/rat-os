@@ -757,6 +757,10 @@ static const HandbookPage pages[] = {
       "# No mapa\n"
       "Z zoom, F10 ou Ctrl+0 mapa na tela toda, V visões, Tab outro rato, H replay.\n"
       "Suas letras são claras e as do rival, vermelhas: r trabalhador, b batedor, s soldado, e engenheiro, c carregador, m médico. Instalações: A armazém, F fazenda, T torre, Q quartel, L laboratório, R radar, com o nível ao lado; ~ é obra.\n"
+      "# Conquista, aliado e liga\n"
+      "Em Partida, a conquista são oito setores em fila: a colônia leva adiante o que pesquisou e parte dos bytes. Perder não tira nada.\n"
+      "Em Aliado, outro programa dirige metade dos seus ratos. Combinem com share e shared.\n"
+      "L joga o seu programa contra todos os adversários, no mesmo mapa.\n"
       "# Contra um amigo\n"
       "Cada um escreve a colônia no próprio save, neste computador. Em Adversário, escolha o jogo do outro.\n"
       "F4 tem todas as funções e preços.",
@@ -774,6 +778,10 @@ static const HandbookPage pages[] = {
       "# On the map\n"
       "Z zoom, F10 or Ctrl+0 the map on the whole screen, V views, Tab another rat, H replay.\n"
       "Your letters are bright and the rival's are red: r worker, b scout, s soldier, e engineer, c carrier, m medic. Buildings: A store, F farm, T tower, Q barracks, L lab, R radar, with the level beside; ~ is being built.\n"
+      "# Conquest, ally and league\n"
+      "In Match, the conquest is eight sectors in a row: the colony takes along what it researched and part of the bytes. Losing takes nothing away.\n"
+      "In Ally, another program runs half of your rats. Agree through share and shared.\n"
+      "L plays your program against every opponent, on the same map.\n"
       "# Against a friend\n"
       "Each writes a colony in their own save, on this computer. In Opponent, choose the other's game.\n"
       "F4 has every function and price."},

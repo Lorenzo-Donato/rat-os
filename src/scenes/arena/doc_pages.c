@@ -249,6 +249,25 @@ static const DocPage pages[] = {
       "On the map: Z changes the zoom, F10 (or Ctrl+0) opens the map on the whole screen, V changes the view (threats, health and works, what the code sees), Tab follows another rat, H goes back in time with the arrows. Once the battle is over the fog lifts, and H shows the rival's game turn by turn.\n"
       "\n"
       "The report compares the two colonies and your match before. VM steps/byte is the price of your code: how hard the RatVM worked per byte earned. A winner takes the rival's code, in rivais/."}},
+    {{"Conquista, aliado e liga", "Conquest, ally and league"},
+     {"Na tela da batalha (tecla B), a primeira linha troca a partida avulsa pela conquista.\n"
+      "\n"
+      "CONQUISTA. Oito setores em fila, da Copa ao Setor 7, cada um com mapa, terreno e rival próprios. A cada vitória a colônia leva para o próximo um quarto dos bytes guardados (no mínimo 4, no máximo 20) e tudo o que pesquisou. A partir do segundo, as rivais também trazem bytes e pesquisas. Uma derrota não tira nada: o mesmo setor espera, e Espaço tenta de novo. O progresso fica no save.\n"
+      "\n"
+      "ALIADO. Dois programas na mesma colônia. Os ratos se alternam entre eles, e on_colony_turn roda um turno de cada. O ninho, os bytes, a névoa e o mural são dos dois: combinem com share() e shared(). O aliado pode ser uma colônia do jogo, o seu código que venceu por último ou o de outro jogo salvo. Vitória com aliado não vale recorde.\n"
+      "\n"
+      "LIGA. A tecla L joga o seu programa contra todos os adversários, no mapa e no terreno escolhidos, e mostra o valor das duas colônias, os turnos e o custo. Serve para saber se uma mudança melhorou o programa ou só venceu um rival.\n"
+      "\n"
+      "O MESMO MAPA PARA OS DOIS. Uma metade é a outra de cabeça para baixo, e os empates de nearest_x e route também são espelhados. Medido com o mesmo programa nos dois lados, cada canto vence perto de metade das partidas.",
+      "On the battle screen (B), the first row changes a match on its own into the conquest.\n"
+      "\n"
+      "CONQUEST. Eight sectors in a row, from the Pantry to Sector 7, each with its own map, terrain and rival. With each win the colony takes to the next one a quarter of its stored bytes (4 at least, 20 at most) and all it researched. From the second on, rivals bring bytes and research too. A defeat takes nothing away: the same sector waits, and Space tries again. Progress stays in the save.\n"
+      "\n"
+      "ALLY. Two programs in one colony. Rats alternate between them, and on_colony_turn runs one turn of each. The nest, the bytes, the fog and the board belong to both: agree through share() and shared(). The ally can be one of the game's colonies, your own code that won last or another saved game's. A win with an ally sets no record.\n"
+      "\n"
+      "LEAGUE. L plays your program against every opponent, on the chosen map and terrain, and shows what both colonies were worth, the turns and the cost. It tells whether a change made the program better or only beat one rival.\n"
+      "\n"
+      "THE SAME MAP FOR BOTH. One half is the other turned around, and ties in nearest_x and route are mirrored too. Measured with the same program on both sides, each corner wins close to half of the matches."}},
     {{"Colônia: obras e classes", "Colony: works and classes"},
      {"build(dir, TIPO) começa ou continua uma obra na célula ao lado. O preço sai do ninho no começo; depois cada turno de trabalho conta. Repetir sobre uma obra pronta sobe o nível (até 3; o preço é multiplicado pelo nível novo).\n"
       "\n"
