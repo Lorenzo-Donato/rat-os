@@ -93,7 +93,7 @@ O universo é o mesmo de *The Rats in the (seg)Fault*. R-07 e Keith podem aparec
 
 ## Trilha pedagógica e batalha interativa: checklist
 
-- [x] Uma trilha de 23 etapas que alterna missões e campos da Arena, uma ideia nova por etapa
+- [x] Uma trilha de 36 etapas que alterna missões e campos da Arena, uma ideia nova por etapa
 - [x] 7 campos curtos antes do setor 7, cada um com a solução ensinada verificada por teste
 - [x] Ensaio com as setas, que escreve a chamada em C de cada tecla
 - [x] Turno animado na ordem das regras: mordidas, passos, carga
@@ -145,16 +145,21 @@ Implementado e coberto por testes automáticos:
 - [x] Eventos que mudam o mapa dos dois lados, em três ritmos, sem fechar caminhos
 - [x] Estalagem, tubulação e `dig`
 - [x] Cinco feitiços por formação, com preço, efeito ruim e resposta da rival
-- [x] Seis contratos (pilha, fila, hash, lista, árvore, heap), pagos pela resposta e pelos passos
+- [x] Pensar pouco rende carga, e cada rodada sugere uma ideia de estrutura ou padrão (os contratos, que cobravam estruturas como uma prova, saíram)
+- [x] Batalhas correm sozinhas e param na virada da rodada ou num erro
+- [x] Ato 7: seis missões sobre pilha, fila, tabela de espalhamento, lista, árvore e heap, e três lições na Arena que usam as ideias num mapa
+- [x] Ato 8: quatro lições na Arena, uma por padrão (Command, State, Observer, Strategy), a partir do problema
+- [x] Valor da colônia: bytes parados valem metade, e o programa de exemplo deixou de vencer sozinho
+- [x] Gravação de partidas em vídeo (`--record`), com som
 - [x] Editor que mostra o que a rodada derrubou ou favoreceu; F6 leva à linha
 - [x] Quatro dificuldades, na Arena e na RatStudio, guardadas no save
-- [x] Manual: rodadas, feitiços, contratos, estruturas de dados e cinco padrões GoF; os exemplos compilam nos testes
+- [x] Manual: rodadas, feitiços, ideias por rodada, estruturas de dados e cinco padrões GoF; os exemplos compilam nos testes
 
 Falta:
 
 - [ ] Playtest do ritmo das rodadas e dos preços
-- [ ] Missões da RatStudio sobre as estruturas de dados
-- [ ] Padrões de projeto como desafio, não só no manual
+- [ ] Grafos, ordenação e complexidade nas missões (o resto da F5)
+- [ ] Textos das lições e missões novas lidos por quem está aprendendo
 
 ## P2, linguagem e ferramentas: checklist
 
