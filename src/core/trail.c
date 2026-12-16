@@ -1,0 +1,86 @@
+#include "core/trail.h"
+
+#include "arena/fields.h"
+
+typedef struct {
+    StageKind kind;
+    const char *id;
+    int act;
+    const char *idea[LANG_COUNT];
+} Step;
+
+static const Step steps[] = {
+    {STAGE_MISSION, "acordar", 1, {"variável e conta", "variable and sum"}},
+    {STAGE_MISSION, "racao", 1, {"ler() e divisão", "ler() and division"}},
+    {STAGE_FIELD, "passo", 1, {"chamar: move(dir)", "calling: move(dir)"}},
+    {STAGE_MISSION, "porta", 1, {"if, else if, else", "if, else if, else"}},
+    {STAGE_FIELD, "curva", 1, {"if com look()", "if with look()"}},
+    {STAGE_FIELD, "entrega", 1, {"if dentro de if", "if inside if"}},
+    {STAGE_MISSION, "ronda", 2, {"for: repetir n vezes", "for: repeat n times"}},
+    {STAGE_MISSION, "alarme", 2, {"while: até parar", "while: until it stops"}},
+    {STAGE_MISSION, "maior", 2, {"guardar o maior", "keeping the largest"}},
+    {STAGE_FIELD, "dentes", 2, {"for e attack(dir)", "for and attack(dir)"}},
+    {STAGE_MISSION, "limita", 3, {"função com return", "function with return"}},
+    {STAGE_MISSION, "salas", 3, {"outro arquivo: .h", "another file: .h"}},
+    {STAGE_MISSION, "mdc", 3, {"função e resto %", "function and % rest"}},
+    {STAGE_FIELD, "caminho", 3, {"função que decide", "a deciding function"}},
+    {STAGE_MISSION, "inverter", 4, {"vetor: v[i]", "array: v[i]"}},
+    {STAGE_MISSION, "ordenar", 4, {"laço dentro de laço", "loop inside loop"}},
+    {STAGE_FIELD, "rota", 4, {"vetor como plano", "array as a plan"}},
+    {STAGE_MISSION, "troca", 5, {"ponteiro: *a", "pointer: *a"}},
+    {STAGE_MISSION, "extremos", 5, {"responder por *p", "answering by *p"}},
+    {STAGE_FIELD, "radar", 5, {"ponteiros no mapa", "pointers on the map"}},
+    {STAGE_MISSION, "duplica", 6, {"malloc", "malloc"}},
+    {STAGE_MISSION, "filtro", 6, {"free, sem vazar", "free, no leaks"}},
+    {STAGE_FIELD, "migalhas", 6, {"tudo junto", "all together"}},
+};
+
+int trail_count(void)
+{
+    return (int)(sizeof steps / sizeof steps[0]);
+}
+
+Stage trail_at(int i)
+{
+    const Step *s = &steps[i];
+    bool field = s->kind == STAGE_FIELD;
+    int index = field ? field_find(s->id) : mission_find(s->id);
+    const char *const *title = field ? field_at(index)->title : mission_at(index)->title;
+    return (Stage){s->kind, index, s->act, {s->idea[0], s->idea[1]}, {title[0], title[1]}};
+}
+
+int trail_of(StageKind kind, int index)
+{
+    for (int i = 0; i < trail_count(); i++) {
+        Stage s = trail_at(i);
+        if (s.kind == kind && s.index == index) {
+            return i;
+        }
+    }
+    return 0;
+}
+
+bool trail_done(const Brain *b, int i)
+{
+    Stage s = trail_at(i);
+    return s.kind == STAGE_FIELD ? b->fields[s.index].wins > 0 : b->missions[s.index].passes > 0;
+}
+
+int trail_done_count(const Brain *b)
+{
+    int n = 0;
+    for (int i = 0; i < trail_count(); i++) {
+        n += trail_done(b, i);
+    }
+    return n;
+}
+
+int trail_first_open(const Brain *b)
+{
+    for (int i = 0; i < trail_count(); i++) {
+        if (!trail_done(b, i)) {
+            return i;
+        }
+    }
+    return -1;
+}

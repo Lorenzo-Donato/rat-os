@@ -49,6 +49,7 @@ typedef struct {
     Intent intent;
     int ignored;             /* actions after the first */
     int ignored_line;
+    VmCoverage lines;        /* the path the program took */
 } BotReport;
 
 typedef struct {
@@ -72,6 +73,10 @@ bool bot_build(BotProgram *p, const Worktree *wt);
  * alone. reports is indexed like a->units. */
 void bot_plan(BotProgram *p, Arena *a, const ArenaLog *last, Intent intents[ARENA_MAX_UNITS],
               BotReport reports[ARENA_MAX_UNITS]);
+
+/* The text of a file as it was built, and its index in the coverage of
+ * the reports; NULL if the build does not have it. */
+const char *bot_source(const BotProgram *p, const char *path, int *index);
 
 /* Calls on_turn_ended for every rat still standing. */
 void bot_turn_ended(BotProgram *p, Arena *a, BotReport reports[ARENA_MAX_UNITS]);

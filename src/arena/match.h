@@ -37,6 +37,8 @@ typedef struct {
     Arena arena;
     ArenaLog log;                       /* the last turn */
     BotReport reports[ARENA_MAX_UNITS]; /* the last turn */
+    int from_x[ARENA_MAX_UNITS], from_y[ARENA_MAX_UNITS]; /* before the last turn */
+    bool by_hand;                       /* the operator drove: it does not count as won */
     uint32_t seed;
     int steps;                          /* RatVM steps, all turns */
     PastEvent events[MATCH_EVENTS];     /* rings: the newest overwrite the oldest */
@@ -52,6 +54,10 @@ void match_restart(Match *m, const ArenaScenario *sc, uint32_t seed, int build);
 /* Plays one turn with a built program and records it. Returns the
  * STOP_* flags of what happened. Does nothing once the match is over. */
 unsigned match_play_turn(Match *m, BotProgram *bot);
+
+/* The same, but unit does what the operator says and the other rats
+ * wait. For rehearsing a move before writing the code. */
+unsigned match_play_by_hand(Match *m, int unit, Intent intent);
 
 MatchSummary match_summary(const Match *m, int build);
 

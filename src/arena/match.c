@@ -58,15 +58,47 @@ static void record_turn(Match *m, unsigned triggers)
     t->triggers = triggers;
 }
 
+static void remember_positions(Match *m)
+{
+    for (int i = 0; i < ARENA_MAX_UNITS; i++) {
+        m->from_x[i] = m->arena.units[i].x;
+        m->from_y[i] = m->arena.units[i].y;
+    }
+}
+
+static unsigned finish_turn(Match *m)
+{
+    unsigned triggers = arena_log_triggers(&m->arena, &m->log);
+    record_turn(m, triggers);
+    return triggers;
+}
+
 unsigned match_play_turn(Match *m, BotProgram *bot)
 {
     if (m->arena.outcome != OUTCOME_RUNNING) {
         return 0;
     }
+    remember_positions(m);
     bot_play_turn(bot, &m->arena, &m->log, m->reports);
-    unsigned triggers = arena_log_triggers(&m->arena, &m->log);
-    record_turn(m, triggers);
-    return triggers;
+    return finish_turn(m);
+}
+
+unsigned match_play_by_hand(Match *m, int unit, Intent intent)
+{
+    if (m->arena.outcome != OUTCOME_RUNNING) {
+        return 0;
+    }
+    Intent intents[ARENA_MAX_UNITS];
+    memset(intents, 0, sizeof intents);
+    memset(m->reports, 0, sizeof m->reports);
+    intents[unit] = intent;
+    m->reports[unit].unit_id = m->arena.units[unit].id;
+    m->reports[unit].intent = intent;
+    m->by_hand = true;
+    remember_positions(m);
+    arena_bug_intents(&m->arena, intents);
+    arena_resolve(&m->arena, intents, &m->log);
+    return finish_turn(m);
 }
 
 MatchSummary match_summary(const Match *m, int build)

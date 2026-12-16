@@ -3,7 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "arena/scenarios.h"
+#include "arena/fields.h"
+#include "core/progress.h"
 #include "core/saves.h"
 
 static Project arena_project;
@@ -16,7 +17,10 @@ Project *project_arena(void)
     }
     wt_init(&p->wt);
     p->from_backup = false;
-    if (!save_file_path("arena.wt", p->path, sizeof p->path)) {
+    char name[64];
+    int field = progress()->field;
+    field_file_name(field, name, sizeof name);
+    if (!save_file_path(name, p->path, sizeof p->path)) {
         p->path[0] = 0;
     } else {
         if (!wt_load(&p->wt, p->path)) {
@@ -24,7 +28,7 @@ Project *project_arena(void)
         }
     }
     if (p->wt.count == 0) {
-        arena_starter_project(&p->wt);
+        field_starter_project(field, &p->wt);
     }
     p->loaded = true;
     return p;

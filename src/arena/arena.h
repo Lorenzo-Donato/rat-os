@@ -37,6 +37,13 @@ typedef enum { SIDE_COLONY, SIDE_BUGS } Side;
 typedef enum { ACT_NONE, ACT_MOVE, ACT_GATHER, ACT_DROP, ACT_ATTACK } ActionKind;
 typedef enum { OUTCOME_RUNNING, OUTCOME_WON, OUTCOME_LOST_TIME, OUTCOME_LOST_COLONY } Outcome;
 
+/* What wins a match. */
+typedef enum {
+    GOAL_STORE,   /* goal bytes in the nest */
+    GOAL_REACH,   /* a rat on the marked cell */
+    GOAL_DEFEAT,  /* goal bugs beaten */
+} GoalKind;
+
 typedef struct {
     ActionKind kind;
     int dir;
@@ -124,7 +131,10 @@ typedef struct {
     int bug_first_turn, bug_every, bug_max;
     int turn;          /* turns resolved so far */
     int max_turns;
-    int goal;          /* bytes stored to win */
+    GoalKind goal_kind;
+    int goal;          /* how many of what goal_kind counts */
+    int target_x, target_y; /* GOAL_REACH: the marked cell; -1 without one */
+    int defeated;      /* bugs */
     int stored;
     int eaten;
     uint32_t seed;
@@ -134,12 +144,14 @@ typedef struct {
 
 /* A scenario: a map drawn in characters plus the rules of the match.
  *   '#' wall   '.' floor   '*' deposit (amount bytes)   'N' nest
- *   'r' a worker rat on floor   'b' where bugs come out (floor) */
+ *   'r' a worker rat on floor   'b' where bugs come out (floor)
+ *   'X' the cell to reach (floor)   'B' a bug there from the start */
 typedef struct {
     const char *id;
     const char *const *rows;
     int deposit_amount;
-    int goal;
+    GoalKind goal_kind;
+    int goal;             /* ignored by GOAL_REACH */
     int max_turns;
     int bug_first_turn;   /* 0: no bugs */
     int bug_every;
@@ -166,10 +178,16 @@ void arena_resolve(Arena *a, const Intent intents[ARENA_MAX_UNITS], ArenaLog *lo
 /* A fingerprint of the whole state, to compare runs. */
 uint32_t arena_hash(const Arena *a);
 
+/* Why an EV_INVALID was refused. */
+void arena_refusal_text(const Arena *a, const ArenaEvent *ev, char *out, size_t size);
+
 /* One line that says what happened and why. */
 void arena_event_text(const Arena *a, const ArenaEvent *ev, char *out, size_t size);
 
 int arena_colony_alive(const Arena *a);
+
+/* How much of the goal is done, out of a->goal. */
+int arena_progress(const Arena *a);
 
 /* What should pause a semi-automatic run. */
 enum {

@@ -6,12 +6,24 @@
 /* What each piece of a line of C is, for the editor's colors, the manual
  * and the conveniences that must leave comments and strings alone. */
 
-typedef enum { HL_TEXT, HL_KEYWORD, HL_COMMENT, HL_STRING, HL_NUMBER, HL_API, HL_PREPROC } Highlight;
+typedef enum {
+    HL_TEXT,
+    HL_KEYWORD,
+    HL_COMMENT,
+    HL_STRING,
+    HL_NUMBER,
+    HL_PREPROC,
+    HL_API,    /* from here on, names of the game: see KnownWord.tone */
+    HL_MOVE,   /* the Arena's operations, with the colors they have on the map */
+    HL_CARGO,
+    HL_FIGHT,
+} Highlight;
 
 /* A name the editor knows: a function of the game, a constant... */
 typedef struct {
     const char *name;
     const char *usage;  /* "look(x, y)"; NULL if there is nothing to say */
+    Highlight tone;     /* HL_API or one of the operations */
 } KnownWord;
 
 /* Classifies every byte of one line into out. in_comment carries a block

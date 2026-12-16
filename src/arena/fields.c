@@ -1,0 +1,329 @@
+#include "arena/fields.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "arena/scenarios.h"
+
+/* --- 1: one call ------------------------------------------------------------- */
+
+static const char *const passo_rows[] = {
+    "#########",
+    "#Nr....X#",
+    "#########",
+    NULL,
+};
+static const ArenaScenario passo = {
+    .id = "passo", .rows = passo_rows, .goal_kind = GOAL_REACH, .max_turns = 12,
+};
+static const char *const passo_bot =
+    "/* O jogo chama esta função uma vez por turno, para cada rato.\n"
+    " * Uma ação por turno: aqui, um passo. */\n"
+    "void on_turn_started(void) {\n"
+    "    move(WEST);   /* para que lado fica a marca? */\n"
+    "}\n";
+
+/* --- 2: if / else ------------------------------------------------------------ */
+
+static const char *const curva_rows[] = {
+    "#######",
+    "#Nr...#",
+    "#####.#",
+    "#####.#",
+    "#####X#",
+    "#######",
+    NULL,
+};
+static const ArenaScenario curva = {
+    .id = "curva", .rows = curva_rows, .goal_kind = GOAL_REACH, .max_turns = 16,
+};
+static const char *const curva_bot =
+    "/* look(x, y) diz o que há numa célula: FLOOR, WALL, CRUMBS, NEST.\n"
+    " * A célula à direita do rato é (my_x() + 1, my_y()). */\n"
+    "void on_turn_started(void) {\n"
+    "    if (look(my_x() + 1, my_y()) == FLOOR) {\n"
+    "        move(EAST);\n"
+    "    }\n"
+    "    /* TODO: e senão? O corredor vira para o sul (SOUTH). */\n"
+    "}\n";
+
+/* --- 3: if inside if --------------------------------------------------------- */
+
+static const char *const entrega_rows[] = {
+    "#########",
+    "#Nr...*.#",
+    "#########",
+    NULL,
+};
+static const ArenaScenario entrega = {
+    .id = "entrega", .rows = entrega_rows, .deposit_amount = 6, .goal_kind = GOAL_STORE, .goal = 6, .max_turns = 40,
+};
+static const char *const entrega_bot =
+    "/* gather pega 1 byte de migalhas ao lado. drop entrega tudo no\n"
+    " * ninho ao lado. A bochecha do rato leva cargo_max() bytes. */\n"
+    "void on_turn_started(void) {\n"
+    "    if (my_cargo() < cargo_max()) {\n"
+    "        if (look(my_x() + 1, my_y()) == CRUMBS) {\n"
+    "            gather(EAST);\n"
+    "        } else {\n"
+    "            move(EAST);\n"
+    "        }\n"
+    "    } else {\n"
+    "        /* TODO: bochecha cheia. O ninho fica a oeste:\n"
+    "         * ao lado dele, drop(WEST); longe dele, ande. */\n"
+    "    }\n"
+    "}\n";
+
+/* --- 4: a loop over the directions --------------------------------------------- */
+
+static const char *const dentes_rows[] = {
+    "###########",
+    "#N...b....#",
+    "#.........#",
+    "#.........#",
+    "#b...r..B.#",
+    "#.........#",
+    "#.........#",
+    "#....b....#",
+    "###########",
+    NULL,
+};
+static const ArenaScenario dentes = {
+    .id = "dentes", .rows = dentes_rows, .goal_kind = GOAL_DEFEAT, .goal = 3, .max_turns = 60,
+    .bug_first_turn = 8, .bug_every = 4, .bug_max = 1, /* one at a time */
+};
+static const char *const dentes_bot =
+    "/* Quanto x e y mudam em cada direção. Funções prontas: no próximo\n"
+    " * ato você escreve as suas. NORTH é 0, EAST 1, SOUTH 2, WEST 3. */\n"
+    "int dx(int d) {\n"
+    "    if (d == EAST) { return 1; }\n"
+    "    if (d == WEST) { return -1; }\n"
+    "    return 0;\n"
+    "}\n"
+    "int dy(int d) {\n"
+    "    if (d == SOUTH) { return 1; }\n"
+    "    if (d == NORTH) { return -1; }\n"
+    "    return 0;\n"
+    "}\n"
+    "\n"
+    "void on_turn_started(void) {\n"
+    "    /* TODO: este rato só olha para o leste. Repita para as quatro\n"
+    "     * direções: for (int d = 0; d < 4; d++) */\n"
+    "    int d = EAST;\n"
+    "    if (unit_at(my_x() + dx(d), my_y() + dy(d)) == ENEMY) {\n"
+    "        attack(d);\n"
+    "    }\n"
+    "}\n";
+
+/* --- 5: a function that decides -------------------------------------------------- */
+
+static const char *const caminho_rows[] = {
+    "##########",
+    "#Nr......#",
+    "#........#",
+    "#........#",
+    "#........#",
+    "#.....*..#",
+    "##########",
+    NULL,
+};
+static const ArenaScenario caminho = {
+    .id = "caminho", .rows = caminho_rows, .deposit_amount = 6, .goal_kind = GOAL_STORE, .goal = 6, .max_turns = 60,
+};
+static const char *const caminho_bot =
+    "/* A direção do próximo passo de quem está aqui e quer ir a (tx, ty). */\n"
+    "int passo_ate(int tx, int ty) {\n"
+    "    if (tx > my_x()) { return EAST; }\n"
+    "    /* TODO: faltam as outras três direções. Oeste é o x menor;\n"
+    "     * no mapa, y cresce para baixo, para o sul. */\n"
+    "    return NORTH;\n"
+    "}\n"
+    "\n"
+    "/* As duas somam a distância em x e em y: 1 quer dizer ao lado. */\n"
+    "int modulo(int n) {\n"
+    "    if (n < 0) { return -n; }\n"
+    "    return n;\n"
+    "}\n"
+    "int distancia(int tx, int ty) {\n"
+    "    return modulo(tx - my_x()) + modulo(ty - my_y());\n"
+    "}\n"
+    "\n"
+    "void on_turn_started(void) {\n"
+    "    if (my_cargo() < cargo_max()) {\n"
+    "        int d = passo_ate(6, 5);   /* as migalhas ficam em (6, 5) */\n"
+    "        if (distancia(6, 5) == 1) { gather(d); } else { move(d); }\n"
+    "    } else {\n"
+    "        int d = passo_ate(nest_x(), nest_y());\n"
+    "        if (distancia(nest_x(), nest_y()) == 1) { drop(d); } else { move(d); }\n"
+    "    }\n"
+    "}\n";
+
+/* --- 6: an array as a plan --------------------------------------------------------- */
+
+static const char *const rota_rows[] = {
+    "#######",
+    "#Nr..##",
+    "####.##",
+    "##...##",
+    "##.####",
+    "##...X#",
+    "#######",
+    NULL,
+};
+static const ArenaScenario rota = {
+    .id = "rota", .rows = rota_rows, .goal_kind = GOAL_REACH, .max_turns = 20,
+};
+static const char *const rota_bot =
+    "/* As variáveis do programa somem no fim do turno. O que o rato\n"
+    " * precisa lembrar vai em remember(i, valor) e volta com recall(i). */\n"
+    "void on_turn_started(void) {\n"
+    "    /* TODO: a rota acaba no meio do labirinto. São 11 passos. */\n"
+    "    int rota[4] = {EAST, EAST, SOUTH, SOUTH};\n"
+    "    int i = recall(0);   /* começa em 0 */\n"
+    "    move(rota[i]);\n"
+    "    remember(0, i + 1);\n"
+    "}\n";
+
+/* --- 7: an answer through pointers ---------------------------------------------------- */
+
+static const char *const radar_rows[] = {
+    "############",
+    "#N.r.......#",
+    "#....*.....#",
+    "#.....*....#",
+    "#.*........#",
+    "#..........#",
+    "############",
+    NULL,
+};
+static const ArenaScenario radar = {
+    .id = "radar", .rows = radar_rows, .deposit_amount = 3, .goal_kind = GOAL_STORE, .goal = 9, .max_turns = 90,
+};
+static const char *const radar_bot =
+    "int passo_ate(int tx, int ty) {\n"
+    "    if (tx > my_x()) { return EAST; }\n"
+    "    if (tx < my_x()) { return WEST; }\n"
+    "    if (ty > my_y()) { return SOUTH; }\n"
+    "    return NORTH;\n"
+    "}\n"
+    "int modulo(int n) {\n"
+    "    if (n < 0) { return -n; }\n"
+    "    return n;\n"
+    "}\n"
+    "\n"
+    "/* Procura no mapa uma célula com 'what'. Se achar, escreve onde\n"
+    " * ela está em *px e *py e devolve 1. Se não, devolve 0. */\n"
+    "int acha(int what, int *px, int *py) {\n"
+    "    for (int y = 0; y < map_height(); y++) {\n"
+    "        for (int x = 0; x < map_width(); x++) {\n"
+    "            if (look(x, y) == what) {\n"
+    "                /* TODO: entregue x e y a quem chamou */\n"
+    "                return 1;\n"
+    "            }\n"
+    "        }\n"
+    "    }\n"
+    "    return 0;\n"
+    "}\n"
+    "\n"
+    "void on_turn_started(void) {\n"
+    "    int x = 0;\n"
+    "    int y = 0;\n"
+    "    if (my_cargo() == cargo_max() || !acha(CRUMBS, &x, &y)) {\n"
+    "        x = nest_x();\n"
+    "        y = nest_y();\n"
+    "    }\n"
+    "    int d = passo_ate(x, y);\n"
+    "    if (modulo(x - my_x()) + modulo(y - my_y()) > 1) {\n"
+    "        move(d);\n"
+    "    } else if (look(x, y) == CRUMBS) {\n"
+    "        gather(d);\n"
+    "    } else {\n"
+    "        drop(d);\n"
+    "    }\n"
+    "}\n";
+
+/* --- the table ------------------------------------------------------------------------ */
+
+static const ArenaField fields[] = {
+    {{"O primeiro passo", "The first step"},
+     {"Leve o rato até a marca ><. O programa manda ele andar, mas para o lado errado.",
+      "Take the rat to the mark ><. The program makes it walk, but the wrong way."},
+     {"As direções são NORTH, EAST, SOUTH e WEST: norte em cima, leste à direita. Troque WEST por EAST.",
+      "The directions are NORTH, EAST, SOUTH and WEST: north is up, east is right. Change WEST to EAST."},
+     &passo, &passo_bot, true},
+    {{"A curva", "The bend"},
+     {"O corredor vira. Se a célula à direita é chão, siga; senão, desça. Leve o rato até ><.",
+      "The corridor bends. If the cell to the right is floor, go on; if not, go down. Take the rat to ><."},
+     {"Depois da chave que fecha o if: else { move(SOUTH); }", "After the brace that closes the if: else { move(SOUTH); }"},
+     &curva, &curva_bot, true},
+    {{"Bochecha cheia", "Full cheeks"},
+     {"Guarde 6 bytes no ninho. O rato já sabe encher a bochecha. Ensine a volta e a entrega.",
+      "Store 6 bytes in the nest. The rat already fills its cheeks. Teach it the way back and the delivery."},
+     {"É o espelho da ida: if (look(my_x() - 1, my_y()) == NEST) { drop(WEST); } else { move(WEST); }",
+      "It mirrors the way there: if (look(my_x() - 1, my_y()) == NEST) { drop(WEST); } else { move(WEST); }"},
+     &entrega, &entrega_bot, true},
+    {{"Dentes para todo lado", "Teeth on every side"},
+     {"Derrube 3 insetos. Eles chegam por lados diferentes, e cada mordida sua tira 1 de vida.",
+      "Beat 3 bugs. They come from different sides, and each bite of yours takes 1 health."},
+     {"for (int d = 0; d < 4; d++) { if (unit_at(...) == ENEMY) { attack(d); } } e apague o int d = EAST.",
+      "for (int d = 0; d < 4; d++) { if (unit_at(...) == ENEMY) { attack(d); } } and remove int d = EAST."},
+     &dentes, &dentes_bot, true},
+    {{"A função que anda", "The walking function"},
+     {"Guarde 6 bytes. Complete passo_ate: uma função só serve para ir às migalhas e para voltar ao ninho.",
+      "Store 6 bytes. Finish passo_ate: one function takes the rat to the crumbs and back to the nest."},
+     {"if (tx < my_x()) { return WEST; } if (ty > my_y()) { return SOUTH; } e o que sobra é NORTH.",
+      "if (tx < my_x()) { return WEST; } if (ty > my_y()) { return SOUTH; } and what is left is NORTH."},
+     &caminho, &caminho_bot, true},
+    {{"A rota no vetor", "The route in an array"},
+     {"Saia do labirinto seguindo um plano: cada turno lê a próxima direção do vetor. Faltam passos.",
+      "Leave the maze by following a plan: each turn reads the next direction of the array. Steps are missing."},
+     {"int rota[11] = {EAST, EAST, SOUTH, SOUTH, WEST, WEST, SOUTH, SOUTH, EAST, EAST, EAST};",
+      "int rota[11] = {EAST, EAST, SOUTH, SOUTH, WEST, WEST, SOUTH, SOUTH, EAST, EAST, EAST};"},
+     &rota, &rota_bot, true},
+    {{"O radar", "The radar"},
+     {"Guarde 9 bytes de 3 depósitos. A função acha encontra as migalhas, mas não conta onde.",
+      "Store 9 bytes from 3 deposits. The function acha finds the crumbs, but does not tell where."},
+     {"px guarda um endereço; *px é a variável de quem chamou: *px = x; *py = y;",
+      "px holds an address; *px is the caller's variable: *px = x; *py = y;"},
+     &radar, &radar_bot, true},
+    {{"Setor 7", "Sector 7"},
+     {"A prova final: 3 ratos, paredes, insetos e névoa. Guarde 15 bytes em 160 turnos.",
+      "The final exam: 3 rats, walls, bugs and fog. Store 15 bytes in 160 turns."},
+     {"O TODO rende 12. Os outros depósitos ficam atrás de paredes: o rato precisa lembrar de um desvio.",
+      "The TODO yields 12. The other deposits are behind walls: the rat has to remember a detour."},
+     &scenario_migalhas, &arena_starter_bot, false},
+};
+
+int field_count(void)
+{
+    return (int)(sizeof fields / sizeof fields[0]);
+}
+
+const ArenaField *field_at(int i)
+{
+    return &fields[i];
+}
+
+int field_find(const char *id)
+{
+    for (int i = 0; i < field_count(); i++) {
+        if (strcmp(fields[i].scenario->id, id) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+void field_starter_project(int field, Worktree *wt)
+{
+    wt_write(wt, "bot.c", *fields[field].starter);
+}
+
+void field_file_name(int field, char *out, size_t size)
+{
+    if (fields[field].lesson) {
+        snprintf(out, size, "arena-%s.wt", fields[field].scenario->id);
+    } else {
+        snprintf(out, size, "arena.wt");
+    }
+}

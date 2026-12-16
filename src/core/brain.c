@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "arena/fields.h"
+
 #define HINT_AFTER 2        /* failures in a row */
 #define REVIEW_AFTER 4
 #define SOLID_MASTERY 80    /* below this, a concept is worth a review */
@@ -38,6 +40,15 @@ void brain_record(Brain *b, int mission, const MissionReport *rep)
     r->failures_in_row = 0;
     if (r->best_steps == 0 || rep->steps < r->best_steps) {
         r->best_steps = rep->steps;
+    }
+}
+
+void brain_record_win(Brain *b, int field, int turns)
+{
+    FieldRecord *r = &b->fields[field];
+    r->wins++;
+    if (r->best_turns == 0 || turns < r->best_turns) {
+        r->best_turns = turns;
     }
 }
 
@@ -139,6 +150,10 @@ bool brain_save(const char *path, const Brain *b)
     for (int i = 0; i < HABIT_COUNT; i++) {
         fprintf(f, "habit %s %d\n", habit_keys[i], b->habits[i]);
     }
+    fprintf(f, "field-last %s\n", field_at(b->field)->scenario->id);
+    for (int i = 0; i < field_count(); i++) {
+        fprintf(f, "field %s %d %d\n", field_at(i)->scenario->id, b->fields[i].wins, b->fields[i].best_turns);
+    }
     return fclose(f) == 0;
 }
 
@@ -147,7 +162,16 @@ static void load_line(const char *line, Brain *b)
     char name[32];
     MissionRecord r;
     int count;
-    if (sscanf(line, "mission %31s %d %d %d %d %d", name, &r.passes, &r.failures, &r.failures_before,
+    FieldRecord won;
+    if (sscanf(line, "field-last %31s", name) == 1) {
+        int i = field_find(name);
+        b->field = i >= 0 ? i : 0;
+    } else if (sscanf(line, "field %31s %d %d", name, &won.wins, &won.best_turns) == 3) {
+        int i = field_find(name);
+        if (i >= 0 && won.wins >= 0 && won.best_turns >= 0) {
+            b->fields[i] = won;
+        }
+    } else if (sscanf(line, "mission %31s %d %d %d %d %d", name, &r.passes, &r.failures, &r.failures_before,
                &r.failures_in_row, &r.best_steps) == 6) {
         int i = mission_find(name);
         bool sane = r.passes >= 0 && r.failures >= 0 && r.failures_before >= 0 && r.failures_in_row >= 0 &&

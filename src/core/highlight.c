@@ -40,7 +40,7 @@ static Highlight word_kind(const char *w, size_t n, const KnownWord *words, int 
     }
     for (int i = 0; i < word_count; i++) {
         if (is_word(words[i].name, w, n)) {
-            return HL_API;
+            return words[i].tone;
         }
     }
     return HL_TEXT;

@@ -26,11 +26,10 @@ typedef enum {
     TE_COMPLETE,
     TE_MOVE_LINE,
     TE_CAMPAIGN,
-    TE_TURN,
+    TE_BY_HAND,        /* drove a rat with the arrows */
     TE_WS_CODE,
-    TE_BUILD,
-    TE_WS_DIAG,
-    TE_WS_DOCS,
+    TE_FIELD_WON,
+    TE_FIELD_LOST,
     TE_HANDBOOK,
     TE_NEVER,          /* for steps without an oops */
 } TutorialEvent;

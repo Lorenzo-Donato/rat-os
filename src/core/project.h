@@ -7,7 +7,8 @@
 
 /* The Arena's project, shared by the shell on the desk (ls, cd, cat...)
  * and the Arena's Worktree. Loaded on first use from the data folder
- * (arena.wt of the open save, or its .bak if damaged); a new player gets the starter. */
+ * (of the open save, or its .bak if damaged). Each field of the Arena
+ * has its own; the one open is progress()->field. */
 
 typedef struct {
     Worktree wt;
@@ -19,7 +20,7 @@ typedef struct {
 /* From the open save; in memory when there is none. */
 Project *project_arena(void);
 
-/* Drops it without saving: another save is about to be opened. */
+/* Drops it without saving: another save or field is about to be opened. */
 void project_forget(void);
 
 /* Saves if the project has a path. Returns false on I/O failure. */
