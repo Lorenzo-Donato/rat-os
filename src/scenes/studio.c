@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
 #include "core/buffer.h"
 #include "core/farm.h"
@@ -50,25 +51,39 @@ static bool load_source(const char *path)
     return buffer_set_text(&studio.buf, source);
 }
 
+/* The farm keeps producing while the player is in any scene, so it is
+ * collected on every visit and on every exit. */
+static void farm_visit(bool show_gain)
+{
+    int gained = farm_collect(&studio.farm, (long long)time(NULL));
+    if (studio.farm_path[0] != 0) {
+        farm_save(studio.farm_path, &studio.farm);
+    }
+    if (show_gain && gained > 0) {
+        snprintf(studio.status, sizeof studio.status, tr(S_FARM_IDLE), gained);
+    }
+}
+
 void studio_enter(App *app)
 {
     (void)app;
-    if (studio.ready) {
-        return; /* keep what the player is writing between visits */
+    if (!studio.ready) {
+        if (!buffer_init(&studio.buf)) {
+            return;
+        }
+        bool loaded = data_file_path("missao1.c", studio.save_path, sizeof studio.save_path) &&
+                      load_source(studio.save_path);
+        if (!loaded) {
+            buffer_set_text(&studio.buf, mission_acordar.starter);
+        }
+        if (data_file_path("fazenda.dat", studio.farm_path, sizeof studio.farm_path)) {
+            farm_load(studio.farm_path, &studio.farm);
+        }
+        snprintf(studio.status, sizeof studio.status, "%s", tr(S_STUDIO_READY));
+        studio.ready = true;
     }
-    if (!buffer_init(&studio.buf)) {
-        return;
-    }
-    bool loaded = data_file_path("missao1.c", studio.save_path, sizeof studio.save_path) &&
-                  load_source(studio.save_path);
-    if (!loaded) {
-        buffer_set_text(&studio.buf, mission_acordar.starter);
-    }
-    if (data_file_path("fazenda.dat", studio.farm_path, sizeof studio.farm_path)) {
-        farm_load(studio.farm_path, &studio.farm);
-    }
-    snprintf(studio.status, sizeof studio.status, "%s", tr(S_STUDIO_READY));
-    studio.ready = true;
+    /* the text the player is writing is kept between visits */
+    farm_visit(true);
 }
 
 static void follow_cursor(void)
@@ -147,6 +162,7 @@ void studio_update(App *app, double dt)
     bool ctrl = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
 
     if (IsKeyPressed(KEY_ESCAPE)) {
+        farm_visit(false);
         app->next_scene = SCENE_DESK;
         return;
     }
