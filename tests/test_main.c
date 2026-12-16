@@ -1,0 +1,150 @@
+/* Headless unit tests for the parts of RatOS that need no window. */
+#include <stdio.h>
+#include <string.h>
+
+#include "core/i18n.h"
+#include "term/font.h"
+#include "term/grid.h"
+#include "term/palette.h"
+#include "term/utf8.h"
+
+static int failures = 0;
+static int checks = 0;
+
+#define CHECK(cond)                                                     \
+    do {                                                                \
+        checks++;                                                       \
+        if (!(cond)) {                                                  \
+            failures++;                                                 \
+            fprintf(stderr, "%s:%d: CHECK failed: %s\n", __FILE__, __LINE__, #cond); \
+        }                                                               \
+    } while (0)
+
+static void test_utf8(void)
+{
+    uint32_t cp;
+    CHECK(utf8_decode("A", &cp) == 1 && cp == 'A');
+    CHECK(utf8_decode("\xc3\xa3", &cp) == 2 && cp == 0xE3);         /* ã */
+    CHECK(utf8_decode("\xe2\x94\x80", &cp) == 3 && cp == 0x2500);   /* ─ */
+    CHECK(utf8_decode("\xf0\x9f\x90\x80", &cp) == 4 && cp == 0x1F400); /* 🐀 */
+    CHECK(utf8_decode("", &cp) == 0);
+    CHECK(utf8_decode("\xff", &cp) == 1 && cp == UTF8_REPLACEMENT);
+    CHECK(utf8_decode("\xc3", &cp) == 1 && cp == UTF8_REPLACEMENT); /* truncated */
+    CHECK(utf8_decode("\xc0\xaf", &cp) == 1 && cp == UTF8_REPLACEMENT); /* overlong */
+    CHECK(utf8_length("memória") == 7);
+
+    char buf[8];
+    const uint32_t samples[] = {'x', 0xE7, 0x2591, 0x1F400};
+    for (size_t i = 0; i < sizeof samples / sizeof samples[0]; i++) {
+        size_t n = utf8_encode(samples[i], buf);
+        CHECK(utf8_decode(buf, &cp) == n && cp == samples[i]);
+    }
+}
+
+static void test_grid(void)
+{
+    Grid g;
+    CHECK(grid_init(&g, 10, 3));
+    Style s = style_of(PAL_AMBER, PAL_BG, ATTR_NONE);
+
+    CHECK(grid_print(&g, 1, 0, "pão", s) == 3);
+    CHECK(grid_at(&g, 1, 0)->cp == 'p');
+    CHECK(grid_at(&g, 2, 0)->cp == 0xE3);
+    CHECK(grid_at(&g, 3, 0)->cp == 'o');
+    CHECK(grid_at(&g, 3, 0)->style.fg == PAL_AMBER);
+
+    /* clipping: writing past the edge is safe and reports the full width */
+    CHECK(grid_print(&g, 8, 1, "ratos", s) == 5);
+    CHECK(grid_at(&g, 9, 1)->cp == 'a');
+    CHECK(grid_at(&g, 10, 1) == NULL);
+    CHECK(grid_at(&g, -1, 0) == NULL);
+    grid_put(&g, 99, 99, 'x', s); /* must not crash */
+
+    CHECK(grid_print_n(&g, 0, 2, "abcdef", 2, s) == 2);
+    CHECK(grid_at(&g, 2, 2)->cp == ' ');
+
+    grid_box(&g, 0, 0, 10, 3, BOX_SINGLE, s);
+    CHECK(grid_at(&g, 0, 0)->cp == 0x250C);
+    CHECK(grid_at(&g, 9, 2)->cp == 0x2518);
+    CHECK(grid_at(&g, 5, 0)->cp == 0x2500);
+    CHECK(grid_at(&g, 0, 1)->cp == 0x2502);
+
+    grid_window(&g, 0, 0, 10, 3, "MEM", BOX_DOUBLE, s);
+    CHECK(grid_at(&g, 3, 0)->cp == 'M');
+    CHECK(grid_at(&g, 2, 0)->cp == ' ');
+    CHECK(grid_at(&g, 4, 1)->cp == ' '); /* interior cleared */
+
+    grid_clear(&g, s);
+    const char *const pixels[] = {"#.#", "##."};
+    grid_pixels(&g, 0, 0, pixels, 2, s);
+    CHECK(grid_at(&g, 0, 0)->cp == 0x2588); /* both */
+    CHECK(grid_at(&g, 1, 0)->cp == 0x2584); /* bottom only */
+    CHECK(grid_at(&g, 2, 0)->cp == 0x2580); /* top only */
+
+    grid_free(&g);
+    CHECK(g.cells == NULL);
+    CHECK(!grid_init(&g, 0, 5));
+}
+
+static void test_font(void)
+{
+    /* everything the interface draws must exist in the embedded font */
+    const uint32_t needed[] = {
+        'A', 'z', '0', '~', 0xE3, 0xE7, 0xE9, 0xF5, 0xC7, 0xB0, 0xB7,
+        0x2500, 0x2502, 0x250C, 0x2510, 0x2514, 0x2518, 0x2550, 0x2551, 0x2554,
+        0x2580, 0x2584, 0x2588, 0x2591, 0x2592, 0x2593,
+    };
+    for (size_t i = 0; i < sizeof needed / sizeof needed[0]; i++) {
+        CHECK(font_has_glyph(needed[i]));
+    }
+    CHECK(!font_has_glyph(0x1F400));
+    CHECK(font_glyph_index(0x1F400) == font_glyph_index('?'));
+    CHECK(font_glyph_index('A') != font_glyph_index('B'));
+    /* the full block is fully lit */
+    const uint8_t *block = font_glyph_rows(font_glyph_index(0x2588));
+    CHECK(block[0] == 0xFF && block[FONT_CELL_H - 1] == 0xFF);
+}
+
+static void test_strings_in_font(void)
+{
+    /* every translated string must render with real glyphs, no '?' fallbacks */
+    for (int lang = 0; lang < LANG_COUNT; lang++) {
+        i18n_set_lang((Lang)lang);
+        for (int id = 0; id < S_COUNT; id++) {
+            const char *s = tr((StrId)id);
+            CHECK(s != NULL && s[0] != 0);
+            uint32_t cp;
+            size_t used;
+            while ((used = utf8_decode(s, &cp)) > 0) {
+                s += used;
+                if (!font_has_glyph(cp)) {
+                    fprintf(stderr, "  string %d (%s) uses U+%04X, missing from the font\n",
+                            id, i18n_lang_code((Lang)lang), (unsigned)cp);
+                    CHECK(font_has_glyph(cp));
+                }
+            }
+        }
+    }
+    i18n_set_lang(LANG_PT);
+}
+
+static void test_palette(void)
+{
+    Rgb bg = palette_rgb(PAL_BG, false);
+    CHECK(bg.r == 0x08 && bg.g == 0x0C && bg.b == 0x09);
+    Rgb amber = palette_rgb(PAL_AMBER, false);
+    CHECK(amber.r == 0xE9 && amber.g == 0xB4 && amber.b == 0x5F);
+    Rgb hc = palette_rgb(PAL_SIGNAL, true);
+    CHECK(hc.r == 0xFF && hc.g == 0xFF && hc.b == 0xFF);
+}
+
+int main(void)
+{
+    test_utf8();
+    test_grid();
+    test_font();
+    test_strings_in_font();
+    test_palette();
+    printf("%d checks, %d failures\n", checks, failures);
+    return failures == 0 ? 0 : 1;
+}

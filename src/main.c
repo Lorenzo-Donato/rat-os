@@ -1,0 +1,200 @@
+/* RatOS: learn C inside an old computer inhabited by rats.
+ *
+ * Frame pipeline:
+ *   scene -> Grid (cells: glyph + palette + attributes)
+ *         -> TermRenderer draws it crisp into an 800 x 480 texture
+ *         -> optional CRT passes (persistence, glow, scanlines, curvature)
+ *         -> scaled into the window, letterboxed.
+ * Information lives only in the grid; the CRT only decorates. */
+
+#include <math.h>
+#include <stdio.h>
+
+#include "raylib.h"
+#include "rlgl.h"
+
+#include "app/app.h"
+#include "core/i18n.h"
+#include "fx/crt.h"
+#include "scenes/scenes.h"
+#include "term/font.h"
+#include "term/render.h"
+
+#define LOGICAL_W (SCREEN_COLS * FONT_CELL_W)
+#define LOGICAL_H (SCREEN_ROWS * FONT_CELL_H)
+
+static void enter_scene(App *app, SceneId scene, double boot_time)
+{
+    app->scene = scene;
+    app->next_scene = scene;
+    if (scene == SCENE_BOOT) {
+        boot_enter(app, boot_time);
+    } else {
+        desk_enter(app);
+    }
+}
+
+/* Largest rectangle with the logical aspect that fits the window. Without
+ * the CRT the scale is a whole number when possible, so pixels stay square. */
+static Rectangle fit(bool integer_scale)
+{
+    float sw = (float)GetScreenWidth();
+    float sh = (float)GetScreenHeight();
+    float scale = fminf(sw / (float)LOGICAL_W, sh / (float)LOGICAL_H);
+    if (integer_scale && scale >= 1.0f) {
+        scale = floorf(scale);
+    }
+    float w = (float)LOGICAL_W * scale;
+    float h = (float)LOGICAL_H * scale;
+    Rectangle r = {floorf((sw - w) * 0.5f), floorf((sh - h) * 0.5f), w, h};
+    return r;
+}
+
+static void choose_window_size(void)
+{
+    int monitor = GetCurrentMonitor();
+    int mw = GetMonitorWidth(monitor);
+    int mh = GetMonitorHeight(monitor);
+    int scale = 2;
+    while (scale > 1 && (LOGICAL_W * scale > mw - 40 || LOGICAL_H * scale > mh - 120)) {
+        scale--;
+    }
+    SetWindowSize(LOGICAL_W * scale, LOGICAL_H * scale);
+    SetWindowPosition((mw - LOGICAL_W * scale) / 2, (mh - LOGICAL_H * scale) / 2);
+}
+
+static void handle_global_keys(App *app)
+{
+    if (IsKeyPressed(KEY_F1)) {
+        i18n_set_lang(i18n_lang() == LANG_PT ? LANG_EN : LANG_PT);
+    }
+    if (IsKeyPressed(KEY_F2)) {
+        app->settings.crt = !app->settings.crt;
+    }
+    if (IsKeyPressed(KEY_F3)) {
+        app->settings.reduce_motion = !app->settings.reduce_motion;
+    }
+    if (IsKeyPressed(KEY_F4)) {
+        app->settings.high_contrast = !app->settings.high_contrast;
+    }
+    if (IsKeyPressed(KEY_F11)) {
+        ToggleBorderlessWindowed();
+    }
+    if (IsKeyPressed(KEY_ESCAPE) || WindowShouldClose()) {
+        app->quit = true;
+    }
+}
+
+int main(int argc, char **argv)
+{
+    App app = {0};
+    app.settings = settings_default();
+    SmokeOptions smoke = {0, NULL, SCENE_BOOT, 0.0};
+    if (!settings_parse_args(argc, argv, &app.settings, &smoke)) {
+        return 2;
+    }
+    bool fixed_clock = smoke.frames > 0;
+
+    SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT);
+    SetTraceLogLevel(LOG_WARNING);
+    InitWindow(LOGICAL_W * 2, LOGICAL_H * 2, "RatOS");
+    if (!IsWindowReady()) {
+        fprintf(stderr, "RatOS: could not open a window\n");
+        return 1;
+    }
+    if (!fixed_clock) {
+        choose_window_size();
+    }
+    SetWindowMinSize(LOGICAL_W, LOGICAL_H);
+    SetExitKey(KEY_NULL);
+    SetTargetFPS(60);
+
+    if (!grid_init(&app.grid, SCREEN_COLS, SCREEN_ROWS)) {
+        fprintf(stderr, "RatOS: out of memory\n");
+        CloseWindow();
+        return 1;
+    }
+
+    TermRenderer renderer;
+    if (!term_renderer_init(&renderer)) {
+        fprintf(stderr, "RatOS: could not build the font atlas\n");
+        grid_free(&app.grid);
+        CloseWindow();
+        return 1;
+    }
+    RenderTexture2D screen = LoadRenderTexture(LOGICAL_W, LOGICAL_H);
+    SetTextureFilter(screen.texture, TEXTURE_FILTER_POINT);
+
+    Crt crt = {0};
+    crt_init(&crt, LOGICAL_W, LOGICAL_H);
+    beeper_init(&app.beeper, app.settings.audio);
+
+    enter_scene(&app, smoke.start_scene, smoke.boot_time);
+
+    for (int frame = 0; !app.quit; frame++) {
+        double dt = fixed_clock ? 1.0 / 60.0 : (double)GetFrameTime();
+        if (dt > 0.1) {
+            dt = 0.1; /* a stall (window drag, breakpoint) should not skip the story */
+        }
+        app.time += dt;
+
+        handle_global_keys(&app);
+        app.beeper.enabled = app.settings.audio;
+
+        if (app.scene == SCENE_BOOT) {
+            boot_update(&app, dt);
+        } else {
+            desk_update(&app, dt);
+        }
+        if (app.next_scene != app.scene) {
+            enter_scene(&app, app.next_scene, 0.0);
+        }
+        if (app.scene == SCENE_BOOT) {
+            boot_draw(&app);
+        } else {
+            desk_draw(&app);
+        }
+
+        RenderOptions options = {app.time, app.settings.high_contrast, app.settings.reduce_motion};
+        BeginTextureMode(screen);
+        term_renderer_draw(&renderer, &app.grid, &options);
+        EndTextureMode();
+
+        bool use_crt = app.settings.crt && crt.ready;
+        CrtParams params = crt_params_default(app.settings.reduce_motion);
+        params.time = (float)app.time;
+        if (use_crt) {
+            crt_update(&crt, screen.texture, &params);
+        }
+
+        BeginDrawing();
+        ClearBackground(BLACK);
+        Rectangle dest = fit(!use_crt);
+        if (use_crt) {
+            crt_draw(&crt, dest, &params);
+        } else {
+            Rectangle src = {0.0f, 0.0f, (float)LOGICAL_W, -(float)LOGICAL_H};
+            DrawTexturePro(screen.texture, src, dest, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
+        }
+
+        bool last = fixed_clock && frame + 1 >= smoke.frames;
+        if (last && smoke.screenshot != NULL) {
+            rlDrawRenderBatchActive(); /* flush queued draws before reading pixels back */
+            Image shot = LoadImageFromScreen();
+            ExportImage(shot, smoke.screenshot);
+            UnloadImage(shot);
+        }
+        EndDrawing();
+        if (last) {
+            app.quit = true;
+        }
+    }
+
+    beeper_free(&app.beeper);
+    crt_free(&crt);
+    UnloadRenderTexture(screen);
+    term_renderer_free(&renderer);
+    grid_free(&app.grid);
+    CloseWindow();
+    return 0;
+}

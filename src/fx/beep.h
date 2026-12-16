@@ -1,0 +1,27 @@
+#ifndef RATOS_BEEP_H
+#define RATOS_BEEP_H
+
+#include <stdbool.h>
+
+#include "raylib.h"
+
+typedef enum {
+    BEEP_BOOT,  /* power-on chirp */
+    BEEP_TICK,  /* a device answered */
+    BEEP_KEY,   /* mechanical key click */
+    BEEP_FAULT, /* something is broken */
+    BEEP_COUNT
+} BeepKind;
+
+/* Small synthesized sounds: no audio files are shipped. */
+typedef struct {
+    bool ready;
+    bool enabled;
+    Sound sounds[BEEP_COUNT];
+} Beeper;
+
+void beeper_init(Beeper *beeper, bool enabled);
+void beeper_free(Beeper *beeper);
+void beeper_play(Beeper *beeper, BeepKind kind);
+
+#endif

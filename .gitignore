@@ -1,0 +1,9 @@
+build/
+build-*/
+out/
+.vs/
+.vscode/
+.idea/
+*.png
+!assets/**/*.png
+!docs/**/*.png
