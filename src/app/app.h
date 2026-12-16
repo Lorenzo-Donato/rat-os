@@ -23,6 +23,7 @@ typedef enum {
 typedef struct {
     int frames;              /* stop after this many frames (0 = run until closed) */
     const char *screenshot;  /* save the last frame to this PNG */
+    const char *dump_grid;   /* write the last frame's cells here; the window stays hidden */
     SceneId start_scene;
     double boot_time;        /* start the boot sequence at this many seconds */
     bool no_save;            /* do not read or write saved preferences */

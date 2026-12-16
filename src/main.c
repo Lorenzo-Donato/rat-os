@@ -107,7 +107,7 @@ int main(int argc, char **argv)
 {
     App app = {0};
     app.settings = settings_default();
-    SmokeOptions smoke = {0, NULL, SCENE_BOOT, 0.0, false, 0, 0};
+    SmokeOptions smoke = {0, NULL, NULL, SCENE_BOOT, 0.0, false, 0, 0};
 
     /* Saved preferences first, so command-line flags can still override them. */
     char prefs_path[512];
@@ -132,7 +132,7 @@ int main(int argc, char **argv)
     app.arena_workspace = smoke.arena_workspace;
     app.arena_turns = smoke.arena_turns;
 
-    SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT);
+    SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT | (smoke.dump_grid != NULL ? FLAG_WINDOW_HIDDEN : 0));
     SetTraceLogLevel(LOG_WARNING);
     InitWindow(LOGICAL_W * 2, LOGICAL_H * 2, "RatOS");
     if (!IsWindowReady()) {
@@ -224,6 +224,9 @@ int main(int argc, char **argv)
             UnloadImage(shot);
         }
         EndDrawing();
+        if (last && smoke.dump_grid != NULL && !grid_dump(&app.grid, smoke.dump_grid)) {
+            fprintf(stderr, "RatOS: could not write %s\n", smoke.dump_grid);
+        }
         if (last) {
             app.quit = true;
         }

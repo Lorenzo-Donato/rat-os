@@ -31,7 +31,8 @@ static void usage(const char *exe)
             "  --workspace ops|code|diag|docs  the Arena opens on this workspace\n"
             "  --turns N             the Arena plays N turns when it opens\n"
             "  --frames N            quit after N frames (fixed 60 fps clock)\n"
-            "  --screenshot FILE     save the last frame as PNG (with --frames)\n",
+            "  --screenshot FILE     save the last frame as PNG (with --frames)\n"
+            "  --dump-grid FILE      write the last frame's cells as text, window hidden (with --frames)\n",
             exe);
 }
 
@@ -74,6 +75,9 @@ bool settings_parse_args(int argc, char **argv, Settings *settings, SmokeOptions
             i++;
         } else if (strcmp(arg, "--screenshot") == 0 && next != NULL) {
             smoke->screenshot = next;
+            i++;
+        } else if (strcmp(arg, "--dump-grid") == 0 && next != NULL) {
+            smoke->dump_grid = next;
             i++;
         } else {
             usage(argv[0]);

@@ -1,5 +1,6 @@
 #include "term/grid.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -189,4 +190,28 @@ int grid_print_wrapped(Grid *g, int x, int y, int width, int max_lines, const ch
         col += wlen;
     }
     return line + (col > 0 ? 1 : 0);
+}
+
+bool grid_dump(const Grid *grid, const char *path)
+{
+    FILE *f = fopen(path, "wb");
+    if (f == NULL) {
+        return false;
+    }
+    for (int y = 0; y < grid->rows; y++) {
+        for (int x = 0; x < grid->cols; x++) {
+            char glyph[8] = "";
+            utf8_encode(grid_at_const(grid, x, y)->cp, glyph);
+            fputs(glyph, f);
+        }
+        fputc('\n', f);
+    }
+    for (int y = 0; y < grid->rows; y++) {
+        for (int x = 0; x < grid->cols; x++) {
+            Style s = grid_at_const(grid, x, y)->style;
+            fprintf(f, "%x%x%x ", s.fg, s.bg, s.attr);
+        }
+        fputc('\n', f);
+    }
+    return fclose(f) == 0;
 }
