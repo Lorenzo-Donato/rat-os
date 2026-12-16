@@ -1,0 +1,31 @@
+#ifndef RATOS_HANDBOOK_H
+#define RATOS_HANDBOOK_H
+
+#include <stdbool.h>
+
+#include "core/i18n.h"
+
+/* The Operator's Handbook: short pages to look something up without
+ * leaving the game. Line by line, a body says how it is drawn:
+ *   "# text"    a heading
+ *   "  text"    kept as it is, colored as C: code, keys, tables
+ *   anything    a paragraph, wrapped */
+
+typedef struct {
+    const char *id;
+    const char *title[LANG_COUNT];
+    const char *body[LANG_COUNT];
+    bool code;   /* the indented lines are one C program, or go inside
+                  * a main; the tests compile them */
+} HandbookPage;
+
+int handbook_count(void);
+const HandbookPage *handbook_page(int i);
+int handbook_index(const char *id);   /* 0 if unknown */
+
+/* The pages that mention the query, title matches first. Case and
+ * accents do not matter. An empty query finds every page. Returns how
+ * many were written to out, which holds handbook_count() items. */
+int handbook_find(const char *query, Lang lang, int *out);
+
+#endif
