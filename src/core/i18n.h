@@ -195,6 +195,63 @@ typedef enum {
                    "R-07: Its addresses point nowhere. We need someone who speaks C.") \
     X(S_UNIT_RAT, "rato %d", "rat %d") \
     X(S_UNIT_BUG, "inseto %d", "bug %d") \
+    X(S_UNIT_RIVAL, "rival %d", "rival %d") \
+    X(S_EV_GAVE, "%s passou %d byte(s) para %s.", "%s handed %d byte(s) to %s.") \
+    X(S_EV_BUILD_STARTED, "%s começou: %s, nível %d, em (%d,%d).", "%s started: %s, level %d, at (%d,%d).") \
+    X(S_EV_BUILT, "%s terminou: %s, nível %d, em (%d,%d).", "%s finished: %s, level %d, at (%d,%d).") \
+    X(S_EV_REPAIRED, "%s consertou %d em (%d,%d).", "%s mended %d at (%d,%d).") \
+    X(S_EV_STRUCK, "%s bateu em (%d,%d): -%d.", "%s struck (%d,%d): -%d.") \
+    X(S_EV_SHOT, "A torre acertou %s: -%d de vida.", "The tower hit %s: -%d health.") \
+    X(S_EV_RUINED, "%s em (%d,%d) veio abaixo.", "%s at (%d,%d) came down.") \
+    X(S_EV_RECRUITED, "%s chegou à colônia: %s.", "%s joined the colony: %s.") \
+    X(S_EV_RESEARCHED, "Pesquisa pronta: %s.", "Research done: %s.") \
+    X(S_EV_ORDER_REFUSED, "Pedido recusado (linha %d), %s: %s.", "Order refused (line %d), %s: %s.") \
+    X(S_EV_HUNGRY, "Faltaram %d byte(s) para a manutenção: todos perderam 1 de vida.", \
+                   "Upkeep was %d byte(s) short: everyone lost 1 health.") \
+    X(S_EV_FAULT_STUN, "%s: o programa travou, e o rato perde também o próximo turno.", \
+                       "%s: the program hung, and the rat loses the next turn too.") \
+    X(S_EV_FAULT_CORRUPT, "%s escreveu fora dos limites: uma célula ao lado corrompeu.", \
+                          "%s wrote out of bounds: a cell beside it got corrupted.") \
+    X(S_EV_FAULT_DAMAGE, "%s usou memória já liberada: a instalação mais próxima sofreu.", \
+                         "%s used freed memory: the nearest building took the damage.") \
+    X(S_EV_FAULT_DEBT, "%s vazou %d bloco(s): a colônia tem menos passos para pensar.", \
+                       "%s leaked %d block(s): the colony has fewer steps to think.") \
+    X(S_EV_CORRUPTED, "A célula (%d,%d) corrompeu.", "Cell (%d,%d) got corrupted.") \
+    X(S_EV_CLEANED, "%s limpou a célula (%d,%d).", "%s cleaned cell (%d,%d).") \
+    X(S_EV_WON_RIVAL, "Sua colônia superou a rival: %d a %d. Vitória.", "Your colony beat the rival: %d to %d. Victory.") \
+    X(S_EV_LOST_RIVAL, "A colônia rival levou a melhor: %d a %d.", "The rival colony came out ahead: %d to %d.") \
+    X(S_EV_DRAW, "Empate: %d a %d.", "A draw: %d to %d.") \
+    X(S_REF_CLASS, "esta classe de rato não faz isso", "this class of rat cannot do that") \
+    X(S_REF_NO_WORKS, "só se constrói e conserta em batalha de colônias", "building and mending are for colony battles") \
+    X(S_REF_POOR, "não há bytes guardados que cheguem", "there are not enough bytes in stock") \
+    X(S_REF_OCCUPIED, "não dá para construir em (%d,%d)", "nothing can be built at (%d,%d)") \
+    X(S_REF_MAX_LEVEL, "já está no nível máximo", "it is at the top level already") \
+    X(S_REF_NOTHING_BROKEN, "não há o que consertar em (%d,%d)", "there is nothing to mend at (%d,%d)") \
+    X(S_REF_NEEDS_BARRACKS, "soldado só sai de um quartel pronto", "soldiers need a finished barracks") \
+    X(S_REF_NEEDS_LAB, "falta um laboratório pronto", "it takes a finished lab") \
+    X(S_REF_CROWDED, "a colônia está cheia: fazendas sustentam mais ratos", "the colony is full: farms feed more rats") \
+    X(S_REF_NO_ROOM, "não há célula livre ao lado", "there is no free cell beside it") \
+    X(S_REF_KNOWN, "já foi pesquisado", "it is researched already") \
+    X(S_REF_STUNNED, "o programa travou no turno passado", "the program hung last turn") \
+    X(S_REF_BAD_KIND, "isso não existe na lista", "there is no such thing on the list") \
+    X(S_KIND_NEST, "ninho", "nest") \
+    X(S_KIND_STORE, "armazém", "store") \
+    X(S_KIND_FARM, "fazenda", "farm") \
+    X(S_KIND_TOWER, "torre", "tower") \
+    X(S_KIND_BARRACKS, "quartel", "barracks") \
+    X(S_KIND_LAB, "laboratório", "lab") \
+    X(S_KIND_RADAR, "radar", "radar") \
+    X(S_KIND_FENCE, "cerca", "fence") \
+    X(S_KIND_WORKER, "trabalhador", "worker") \
+    X(S_KIND_SCOUT, "batedor", "scout") \
+    X(S_KIND_SOLDIER, "soldado", "soldier") \
+    X(S_KIND_ENGINEER, "engenheiro", "engineer") \
+    X(S_KIND_CARRIER, "carregador", "carrier") \
+    X(S_KIND_MEDIC, "médico", "medic") \
+    X(S_TECH_MAP, "cartografia", "cartography") \
+    X(S_TECH_CHEEKS, "bochecha grande", "big cheeks") \
+    X(S_TECH_TEETH, "dentes afiados", "sharp teeth") \
+    X(S_TECH_CLOCK, "relógio rápido", "fast clock") \
     X(S_EV_MOVED, "%s andou para (%d,%d).", "%s moved to (%d,%d).") \
     X(S_EV_INVALID, "%s: ação recusada (linha %d): %s.", "%s: action refused (line %d): %s.") \
     X(S_EV_COLLISION, "%s ficou parado: %s também queria (%d,%d) e teve a vez neste turno.", \

@@ -149,6 +149,7 @@ static const VmMessage table[] = {
 
     /* from the game: missions and the Arena's API */
     {"ler(): não há mais leituras (esta rodada tinha %d)", "ler(): there are no more readings (this run had %d)"},
+    {"%s(%d): o mural da colônia tem %d posições, de 0 a %d", "%s(%d): the colony's board has %d slots, from 0 to %d"},
     {"%s(%d): a memória do rato tem %d posições, de 0 a %d", "%s(%d): the rat's memory has %d places, from 0 to %d"},
     {"arquivos de código demais no projeto: a RatVM compila até 32", "too many source files in the project: the RatVM compiles up to 32"},
     {"o projeto é grande demais para compilar", "the project is too large to compile"},

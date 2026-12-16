@@ -82,7 +82,7 @@ bool session_build(ArenaSession *s)
     s->build_number++;
     s->mistake[0] = 0;
     if (ok && field_at(s->field)->lesson) {
-        session_restart(s, s->match.seed);
+        session_restart(s, s->match.start.seed);
         session_say(s, tr(S_AR_LESSON_BUILD), s->build_number);
     } else if (ok) {
         session_say(s, tr(S_AR_NEW_BUILD), s->build_number, s->match.arena.turn + 1);
@@ -126,7 +126,8 @@ bool session_refresh(ArenaSession *s)
 
 void session_restart(ArenaSession *s, uint32_t seed)
 {
-    match_restart(&s->match, field_at(s->field)->scenario, seed, s->build_number);
+    MatchStart start = {.scenario = field_at(s->field)->scenario, .seed = seed};
+    match_restart(&s->match, &start, s->build_number);
     s->rat = 0;
     s->by_hand = false;
     s->hand_count = 0;
@@ -171,7 +172,7 @@ void session_next_rat(ArenaSession *s)
 void session_rehearse(ArenaSession *s, bool on)
 {
     int rat = s->rat;
-    session_restart(s, s->match.seed);
+    session_restart(s, s->match.start.seed);
     s->rat = rat;
     s->by_hand = on;
     session_say(s, "%s", tr(on ? S_AR_HAND_ON : S_AR_HAND_OFF));
@@ -231,9 +232,9 @@ void session_drive(ArenaSession *s, App *app, int dir)
         return;
     }
     const Unit *u = &a->units[s->rat];
-    Intent in = {ACT_NONE, 0, 0};
+    Intent in = {ACT_NONE, 0, 0, 0};
     if (dir >= 0) {
-        in = (Intent){session_natural_action(a, u->x + dir_dx(dir), u->y + dir_dy(dir)), dir, 0};
+        in = (Intent){session_natural_action(a, u->x + dir_dx(dir), u->y + dir_dy(dir)), dir, 0, 0};
     }
     unsigned t = match_play_by_hand(&s->match, s->rat, in);
     s->hand[s->hand_count++ % HAND_CALLS] = in;
@@ -293,7 +294,7 @@ void session_play_turn(ArenaSession *s, App *app)
         beeper_play(&app->beeper, BEEP_FAULT);
         return;
     }
-    unsigned t = match_play_turn(&s->match, &s->bot);
+    unsigned t = match_play_turn(&s->match, &s->bot, NULL);
     tutorial_event(&app->tutorial, (t & STOP_REFUSED) != 0 ? TE_REFUSED : TE_NEVER);
     s->turn_age = 0.0;
     if (!a->units[s->rat].alive) {
@@ -322,7 +323,7 @@ void session_step(ArenaSession *s, App *app)
         return;
     }
     if (s->match.arena.outcome != OUTCOME_RUNNING) {
-        session_restart(s, s->match.seed); /* again, from the start */
+        session_restart(s, s->match.start.seed); /* again, from the start */
     }
     session_play_turn(s, app);
 }

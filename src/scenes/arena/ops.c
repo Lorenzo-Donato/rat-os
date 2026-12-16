@@ -46,7 +46,7 @@ static void turn_keys(ArenaSession *s, App *app)
         }
     } else if (IsKeyPressed(KEY_SPACE) || key_enter()) {
         if (s->match.arena.outcome != OUTCOME_RUNNING) {
-            restart_match(s, s->match.seed);
+            restart_match(s, s->match.start.seed);
         } else if (s->play.mode == MODE_MANUAL) {
             session_step(s, app);
         } else if (s->play.running || session_refresh(s)) {
@@ -64,10 +64,10 @@ static void turn_keys(ArenaSession *s, App *app)
         ops.look.view = (BoardView)((ops.look.view + 1) % VIEW_COUNT);
     }
     if (IsKeyPressed(KEY_R)) {
-        restart_match(s, s->match.seed);
+        restart_match(s, s->match.start.seed);
     }
     if (IsKeyPressed(KEY_N)) {
-        restart_match(s, s->match.seed + 1);
+        restart_match(s, s->match.start.seed + 1);
     }
     int ch;
     while ((ch = key_char()) != 0) {
@@ -133,14 +133,14 @@ static void unit_label(const Unit *u, char *out, size_t size)
 
 static void tile_text(const Arena *a, int x, int y, char *out, size_t size)
 {
-    if (!a->known[y][x]) {
+    if (a->colony[SIDE_COLONY].seen[y][x] == TILE_UNKNOWN) {
         snprintf(out, size, "%s", tr(S_AR_TILE_UNKNOWN));
         return;
     }
     switch (a->tile[y][x]) {
     case TILE_WALL: snprintf(out, size, "%s", tr(S_AR_TILE_WALL)); break;
     case TILE_CRUMBS: snprintf(out, size, tr(S_AR_TILE_CRUMBS), a->amount[y][x]); break;
-    case TILE_NEST: snprintf(out, size, tr(S_AR_TILE_NEST), a->stored); break;
+    case TILE_NEST: snprintf(out, size, tr(S_AR_TILE_NEST), a->colony[SIDE_COLONY].stored); break;
     default: snprintf(out, size, "%s", tr(S_AR_TILE_FLOOR)); break;
     }
 }
@@ -153,7 +153,7 @@ static bool call_for_cell(const ArenaSession *s, int x, int y, char *out, size_t
     for (int d = 0; d < DIR_COUNT && rat->alive; d++) {
         if (rat->x + dir_dx(d) == x && rat->y + dir_dy(d) == y) {
             char call[40];
-            Intent in = {session_natural_action(a, x, y), d, 0};
+            Intent in = {session_natural_action(a, x, y), d, 0, 0};
             arena_intent_text(&in, call, sizeof call);
             snprintf(out, size, "r%d: %s", rat->id, call);
             return true;
@@ -171,7 +171,7 @@ static void draw_cell_info(const ArenaSession *s, Grid *g)
     int x = ops.look.cur_x;
     int y = ops.look.cur_y;
     char line[128];
-    snprintf(line, sizeof line, tr(S_AR_CELL_POS), x, y, x, y, a->seen[y][x]);
+    snprintf(line, sizeof line, tr(S_AR_CELL_POS), x, y, x, y, a->colony[SIDE_COLONY].seen[y][x]);
     grid_print_n(g, BOARD_X + 2, y0 + 1, line, BOARD_W - 4, st[ST_TEXT]);
     tile_text(a, x, y, line, sizeof line);
     grid_print_n(g, BOARD_X + 2, y0 + 2, line, BOARD_W - 4, st[ST_WARM]);
@@ -184,7 +184,7 @@ static void draw_cell_info(const ArenaSession *s, Grid *g)
     } else if (call_for_cell(s, x, y, line, sizeof line)) {
         grid_print_n(g, BOARD_X + 2, y0 + 3, line, BOARD_W - 4, st[ST_TEXT]);
     } else {
-        grid_print_wrapped(g, BOARD_X + 2, y0 + 3, BOARD_W - 4, 2, tr(a->visible[y][x] ? S_AR_NOBODY : S_AR_HIDDEN), st[ST_DIM]);
+        grid_print_wrapped(g, BOARD_X + 2, y0 + 3, BOARD_W - 4, 2, tr(a->colony[SIDE_COLONY].visible[y][x] ? S_AR_NOBODY : S_AR_HIDDEN), st[ST_DIM]);
     }
 }
 
@@ -209,7 +209,7 @@ static void draw_control(const ArenaSession *s, Grid *g)
         grid_print_n(g, BOARD_X + 2, y++, tr(s->build_number == 0 ? S_AR_BUILD_NONE : S_AR_BUILD_FAIL),
                      BOARD_W - 4, s->build_number == 0 ? st[ST_DIM] : st[ST_FAULT]);
     }
-    snprintf(line, sizeof line, "seed %u", s->match.seed);
+    snprintf(line, sizeof line, "seed %u", s->match.start.seed);
     if (y < y0 + h - 1) {
         grid_print_n(g, BOARD_X + 2, y, line, BOARD_W - 4, st[ST_DIM]);
     }
@@ -313,8 +313,8 @@ void ops_draw(ArenaSession *s, Grid *g)
     if (!ops.placed || ops.field != s->field) {
         ops.placed = true;
         ops.field = s->field;
-        ops.look.cur_x = m->arena.nest_x;
-        ops.look.cur_y = m->arena.nest_y;
+        ops.look.cur_x = m->arena.colony[SIDE_COLONY].nest_x;
+        ops.look.cur_y = m->arena.colony[SIDE_COLONY].nest_y;
     }
     if (ops.log_turn != m->arena.turn) {
         ops.log_turn = m->arena.turn;

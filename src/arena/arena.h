@@ -21,45 +21,72 @@
  *   4. gathering: a deposit with fewer bytes than gatherers serves them
  *      in an order that rotates every turn, so nobody always wins;
  *   5. delivering to the nest; bugs next to the nest eat stored bytes;
- *   6. deaths, new bugs, what the colony can see, and the outcome. */
+ *   6. deaths, new bugs, what the colony can see, and the outcome.
+ *
+ * A battle puts two colonies on the same map under the same rules, each
+ * with its own nest, stock, fog and program. It adds construction,
+ * recruiting, research and upkeep (colony.c) and, if asked for, the
+ * consequences of a program's faults (faults.c). */
 
-#define ARENA_MAX_W 24
-#define ARENA_MAX_H 24
-#define ARENA_MAX_UNITS 24
+#define ARENA_MAX_W 64
+#define ARENA_MAX_H 64
+#define ARENA_MAX_UNITS 64
+#define ARENA_MAX_BUILDINGS 64
+#define ARENA_MAX_POPULATION 24 /* of one colony */
+#define ARENA_SHARED 32         /* ints a colony's rats share */
 #define ARENA_MEMORY 8        /* ints each rat keeps between turns */
-#define ARENA_MAX_EVENTS 96
+#define ARENA_MAX_EVENTS 256
 #define ARENA_MAX_SPAWNS 4
 #define ARENA_VISION 3        /* Manhattan distance a rat can see */
 
-typedef enum { TILE_UNKNOWN = -1, TILE_FLOOR = 0, TILE_WALL, TILE_CRUMBS, TILE_NEST } Tile;
+typedef enum { TILE_UNKNOWN = -1, TILE_FLOOR = 0, TILE_WALL, TILE_CRUMBS, TILE_NEST,
+               TILE_BUILDING, TILE_CORRUPT, TILE_RIVAL_NEST /* only in what a colony saw */ } Tile;
 typedef enum { DIR_NORTH, DIR_EAST, DIR_SOUTH, DIR_WEST, DIR_COUNT } Dir;
-typedef enum { SIDE_COLONY, SIDE_BUGS } Side;
-typedef enum { ACT_NONE, ACT_MOVE, ACT_GATHER, ACT_DROP, ACT_ATTACK } ActionKind;
-typedef enum { OUTCOME_RUNNING, OUTCOME_WON, OUTCOME_LOST_TIME, OUTCOME_LOST_COLONY } Outcome;
+typedef enum { SIDE_COLONY, SIDE_RIVAL, SIDE_BUGS } Side; /* the first two index Arena.colony */
+#define COLONIES 2
+typedef enum { ACT_NONE, ACT_MOVE, ACT_GATHER, ACT_DROP, ACT_ATTACK, ACT_BUILD, ACT_REPAIR } ActionKind;
+typedef enum { OUTCOME_RUNNING, OUTCOME_WON, OUTCOME_LOST_TIME, OUTCOME_LOST_COLONY,
+               OUTCOME_LOST_RIVAL, OUTCOME_DRAW } Outcome;
 
 /* What wins a match. */
 typedef enum {
     GOAL_STORE,   /* goal bytes in the nest */
     GOAL_REACH,   /* a rat on the marked cell */
     GOAL_DEFEAT,  /* goal bugs beaten */
+    GOAL_RIVAL,   /* outdo or knock out the other colony */
 } GoalKind;
+
+/* What can be built and who can be recruited share one numbering, so a
+ * program can ask the price of either. */
+typedef enum {
+    KIND_NONE,
+    BUILD_STORE, BUILD_FARM, BUILD_TOWER, BUILD_BARRACKS, BUILD_LAB, BUILD_RADAR, BUILD_FENCE,
+    BUILD_END,
+    UNIT_WORKER = BUILD_END, UNIT_SCOUT, UNIT_SOLDIER, UNIT_ENGINEER, UNIT_CARRIER, UNIT_MEDIC,
+    KIND_END
+} Kind;
+
+typedef enum { TECH_MAP, TECH_CHEEKS, TECH_TEETH, TECH_CLOCK, TECH_COUNT } Tech;
 
 typedef struct {
     ActionKind kind;
     int dir;
     int line;   /* source line that asked for it, 0 if none */
+    int what;   /* ACT_BUILD: a Kind */
 } Intent;
 
 typedef struct {
     int id;           /* stable, never reused */
     Side side;
+    Kind kind;
     bool alive;
     int x, y;
     int hp, max_hp;
     int cargo, cargo_max;
     int attack;
     int32_t memory[ARENA_MEMORY]; /* kept by the engine between turns */
-    bool seen;        /* bugs: visible to the colony at the end of the last turn */
+    bool seen[COLONIES]; /* by the other colony, at the end of the last turn */
+    int stunned;      /* turns it still loses after a fault */
     /* totals, for the diagnostics */
     int gathered, delivered, invalid, blocked, damage_taken;
 } Unit;
@@ -84,7 +111,24 @@ typedef enum {
     EV_ENEMY_SEEN,       /* other: the bug, x, y where */
     EV_SCRIPT_ERROR,     /* set by the planner, not by the rules */
     EV_OUTCOME,          /* value: Outcome */
+    EV_GAVE,             /* other: the ally that took value bytes */
+    EV_BUILD_STARTED,    /* other: the Kind; value: its level */
+    EV_BUILT,            /* the same */
+    EV_REPAIRED,         /* value: how much */
+    EV_STRUCK,           /* unit hit a building or nest for value */
+    EV_SHOT,             /* a tower hit other for value */
+    EV_RUINED,           /* other: the Kind that fell, KIND_NONE for a nest */
+    EV_RECRUITED,        /* other: the Kind */
+    EV_RESEARCHED,       /* other: the Tech */
+    EV_ORDER_REFUSED,    /* other: Kind or Tech; value: ArenaRefusal */
+    EV_HUNGRY,           /* value: bytes of upkeep missing */
+    EV_FAULT,            /* other: FaultEffect */
+    EV_CORRUPTED,        /* x, y: the cell */
+    EV_CLEANED,          /* x, y: the cell */
 } EventKind;
+
+/* What a fault of the program does to the colony. */
+typedef enum { FAULT_STUN, FAULT_CORRUPT, FAULT_DAMAGE, FAULT_DEBT, FAULT_EFFECTS } FaultEffect;
 
 typedef enum {
     REFUSE_NONE,
@@ -98,6 +142,19 @@ typedef enum {
     REFUSE_NO_TARGET,
     REFUSE_FRIENDLY,
     REFUSE_INTO_THING,    /* moving into a deposit or the nest */
+    REFUSE_CLASS,         /* this class cannot do it */
+    REFUSE_NO_WORKS,      /* nothing is built outside battles */
+    REFUSE_POOR,          /* not enough bytes */
+    REFUSE_OCCUPIED,      /* no room to build there */
+    REFUSE_MAX_LEVEL,
+    REFUSE_NOTHING_BROKEN,
+    REFUSE_NEEDS_BARRACKS,
+    REFUSE_NEEDS_LAB,
+    REFUSE_CROWDED,       /* population at its limit */
+    REFUSE_NO_ROOM,       /* every cell beside the nest is taken */
+    REFUSE_KNOWN,         /* researched already */
+    REFUSE_STUNNED,
+    REFUSE_BAD_KIND,
 } ArenaRefusal;
 
 typedef struct {
@@ -107,6 +164,7 @@ typedef struct {
     int x, y;
     int value;
     int line;     /* source line of the intent, when it came from code */
+    Side side;    /* whose doing, or whose loss */
 } ArenaEvent;
 
 typedef struct {
@@ -116,16 +174,47 @@ typedef struct {
 } ArenaLog;
 
 typedef struct {
+    Kind kind;       /* KIND_NONE: a free slot */
+    Side side;
+    int x, y;
+    int hp;
+    int level;       /* 1 to 3 */
+    int work;        /* left to do; it works only at 0 */
+} Building;
+
+/* Totals for the reports. */
+typedef struct {
+    int gathered, produced, spent;
+    int walked, refused, blocked;
+    int lost, beaten;      /* units */
+    int steps;             /* of the RatVM */
+    int faults;
+} ColonyStats;
+
+typedef struct {
+    bool playing;
+    int nest_x, nest_y;
+    int nest_hp;           /* battles */
+    int stored;
+    int8_t seen[ARENA_MAX_H][ARENA_MAX_W];  /* the tile as last seen, or TILE_UNKNOWN */
+    bool visible[ARENA_MAX_H][ARENA_MAX_W]; /* seen right now */
+    bool tech[TECH_COUNT];
+    int debt;              /* 0 to 90: percent of the steps lost to leaks */
+    int32_t shared[ARENA_SHARED]; /* what its rats tell each other */
+    ColonyStats stats;
+} Colony;
+
+typedef struct {
     int w, h;
     int8_t tile[ARENA_MAX_H][ARENA_MAX_W];
-    uint8_t amount[ARENA_MAX_H][ARENA_MAX_W]; /* bytes left in a deposit */
-    bool known[ARENA_MAX_H][ARENA_MAX_W];     /* seen by the colony at least once */
-    int8_t seen[ARENA_MAX_H][ARENA_MAX_W];    /* the tile as the colony last saw it, or TILE_UNKNOWN */
-    bool visible[ARENA_MAX_H][ARENA_MAX_W];   /* seen by the colony right now */
+    uint8_t amount[ARENA_MAX_H][ARENA_MAX_W]; /* bytes left in a deposit; what is left to clean */
+    Colony colony[COLONIES];                  /* indexed by Side */
+    Building buildings[ARENA_MAX_BUILDINGS];
+    int building_count;                       /* slots in use so far */
+    bool faults;                              /* a program's faults hurt the colony */
     Unit units[ARENA_MAX_UNITS];
     int unit_count;
     int next_id;
-    int nest_x, nest_y;
     int spawn_x[ARENA_MAX_SPAWNS], spawn_y[ARENA_MAX_SPAWNS];
     int spawn_count;
     int bug_first_turn, bug_every, bug_max;
@@ -135,7 +224,6 @@ typedef struct {
     int goal;          /* how many of what goal_kind counts */
     int target_x, target_y; /* GOAL_REACH: the marked cell; -1 without one */
     int defeated;      /* bugs */
-    int stored;
     int eaten;
     uint32_t seed;
     uint32_t rng;
@@ -175,6 +263,64 @@ ArenaRefusal arena_check(const Arena *a, int unit_index, const Intent *in);
 /* Resolves one turn. intents are indexed like a->units. */
 void arena_resolve(Arena *a, const Intent intents[ARENA_MAX_UNITS], ArenaLog *log);
 
+/* What a whole colony asks for in a turn, besides its rats' actions. */
+typedef struct {
+    int recruit;        /* a Kind, 0 for nobody */
+    int research;       /* a Tech + 1, 0 for nothing */
+    int line;
+} ColonyOrder;
+
+/* Everything that decides a turn. The same inputs from the same start
+ * always give the same match: that is what a replay is. */
+typedef struct {
+    Intent intents[ARENA_MAX_UNITS];
+    ColonyOrder orders[COLONIES];
+    uint8_t faults[ARENA_MAX_UNITS]; /* FaultEffect + 1 */
+    uint8_t leaks[ARENA_MAX_UNITS];  /* blocks lost this turn */
+} TurnInput;
+
+void arena_resolve_turn(Arena *a, const TurnInput *in, ArenaLog *log);
+
+/* --- battles --- */
+
+typedef enum { TERRAIN_PLAIN, TERRAIN_CAVES, TERRAIN_RUINS, TERRAIN_COUNT } Terrain;
+
+typedef struct {
+    int size;             /* 12, 32 or 64 */
+    Terrain terrain;
+    bool faults;
+} BattleSetup;
+
+/* A map from a seed: the same for both colonies, seen from opposite
+ * corners, with every deposit and nest within reach. */
+void arena_generate(Arena *a, const BattleSetup *setup, uint32_t seed);
+
+/* The facts of a kind of unit or building. Zero where it does not apply. */
+typedef struct {
+    int cost, hp, vision, cargo, attack;
+    int build, mend;      /* work done in a turn */
+} KindFacts;
+const KindFacts *kind_facts(Kind kind);
+static inline bool kind_is_building(Kind k) { return k > KIND_NONE && k < BUILD_END; }
+static inline bool kind_is_unit(Kind k) { return k >= UNIT_WORKER && k < KIND_END; }
+#define BUILD_LEVELS 3
+#define NEST_HP 40
+int tech_cost(Tech t);
+const char *kind_name(Kind kind);    /* in the player's language; KIND_NONE is the nest */
+const char *tech_name(Tech t);
+int arena_building_at(const Arena *a, int x, int y);       /* index or -1 */
+int arena_count(const Arena *a, Side side, Kind kind);     /* alive or finished */
+int arena_population(const Arena *a, Side side);
+int arena_population_max(const Arena *a, Side side);
+int arena_upkeep(const Arena *a, Side side);               /* bytes each time it is due */
+#define UPKEEP_EVERY 20
+#define TOWER_RANGE 3
+/* Stock plus the price of everything standing: who leads a battle. */
+int arena_score(const Arena *a, Side side);
+/* The first step of a shortest way over cells the colony knows, to stand
+ * beside (or on) a cell. -1 if there is none. */
+int arena_route(const Arena *a, Side side, int x, int y, int tx, int ty);
+
 /* A fingerprint of the whole state, to compare runs. */
 uint32_t arena_hash(const Arena *a);
 
@@ -184,7 +330,7 @@ void arena_refusal_text(const Arena *a, const ArenaEvent *ev, char *out, size_t 
 /* One line that says what happened and why. */
 void arena_event_text(const Arena *a, const ArenaEvent *ev, char *out, size_t size);
 
-int arena_colony_alive(const Arena *a);
+int arena_colony_alive(const Arena *a); /* the player's rats */
 
 /* How much of the goal is done, out of a->goal. */
 int arena_progress(const Arena *a);

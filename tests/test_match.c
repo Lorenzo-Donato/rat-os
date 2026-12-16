@@ -16,13 +16,13 @@ void test_match(void)
     CHECK(bot_build(&bot, &wt));
 
     memset(&m, 0, sizeof m);
-    match_restart(&m, &scenario_migalhas, 7, 1);
+    match_restart(&m, &(MatchStart){.scenario = &scenario_migalhas, .seed = 7}, 1);
     CHECK(!m.previous.valid);
     CHECK(match_events_kept(&m) == 0 && match_turns_kept(&m) == 0);
 
     /* the ring keeps the newest turns, oldest first */
     for (int i = 0; i < MATCH_TURNS + 10; i++) {
-        match_play_turn(&m, &bot);
+        match_play_turn(&m, &bot, NULL);
     }
     CHECK(match_turns_kept(&m) == MATCH_TURNS);
     CHECK(match_turn(&m, 0)->turn == 11);
@@ -32,19 +32,19 @@ void test_match(void)
 
     /* a restart keeps the match just left, for the comparison */
     MatchSummary before = match_summary(&m, 1);
-    match_restart(&m, &scenario_migalhas, 7, 1);
+    match_restart(&m, &(MatchStart){.scenario = &scenario_migalhas, .seed = 7}, 1);
     CHECK(m.previous.valid && m.previous.turn == before.turn && m.previous.refused == before.refused);
     CHECK(m.arena.turn == 0 && m.steps == 0);
     /* restarting before any turn does not lose it */
-    match_restart(&m, &scenario_migalhas, 8, 2);
+    match_restart(&m, &(MatchStart){.scenario = &scenario_migalhas, .seed = 8}, 2);
     CHECK(m.previous.turn == before.turn);
 
     /* once over, nothing more happens */
     while (m.arena.outcome == OUTCOME_RUNNING) {
-        match_play_turn(&m, &bot);
+        match_play_turn(&m, &bot, NULL);
     }
     int turn = m.arena.turn;
-    CHECK(match_play_turn(&m, &bot) == 0 && m.arena.turn == turn);
+    CHECK(match_play_turn(&m, &bot, NULL) == 0 && m.arena.turn == turn);
     bot_free(&bot);
     wt_free(&wt);
 }

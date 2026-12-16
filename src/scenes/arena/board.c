@@ -30,7 +30,7 @@ static Style stamp(PaletteIndex color)
 /* What look() would tell the program. */
 static CellLook look_api(const Arena *a, int x, int y)
 {
-    int v = a->seen[y][x];
+    int v = a->colony[SIDE_COLONY].seen[y][x];
     char num[16];
     snprintf(num, sizeof num, "%2d", v);
     PaletteIndex color = v == TILE_UNKNOWN || v == TILE_FLOOR ? PAL_DIM : v == TILE_WALL ? PAL_PHOSPHOR : PAL_AMBER;
@@ -42,7 +42,7 @@ static CellLook look_tile(const Arena *a, int x, int y, bool amounts)
     if (x == a->target_x && y == a->target_y) {
         return (CellLook){'>', '<', ink(PAL_AMBER)}; /* shown from the start: it is the goal */
     }
-    if (!a->known[y][x]) {
+    if (a->colony[SIDE_COLONY].seen[y][x] == TILE_UNKNOWN) {
         return (CellLook){0x2591, 0x2591, ink(PAL_CIRCUIT)};
     }
     switch (a->tile[y][x]) {
@@ -51,16 +51,16 @@ static CellLook look_tile(const Arena *a, int x, int y, bool amounts)
     case TILE_CRUMBS:
         return (CellLook){0x2666, amounts ? (uint32_t)('0' + a->amount[y][x] % 10) : ' ', ink(PAL_AMBER)};
     case TILE_NEST:
-        return (CellLook){0x2302, amounts ? (uint32_t)('0' + a->stored % 10) : 0x2302, ink(PAL_SIGNAL)};
+        return (CellLook){0x2302, amounts ? (uint32_t)('0' + a->colony[SIDE_COLONY].stored % 10) : 0x2302, ink(PAL_SIGNAL)};
     default:
-        return (CellLook){0xB7, ' ', ink(a->visible[y][x] ? PAL_PHOSPHOR : PAL_DIM)};
+        return (CellLook){0xB7, ' ', ink(a->colony[SIDE_COLONY].visible[y][x] ? PAL_PHOSPHOR : PAL_DIM)};
     }
 }
 
 const Unit *board_unit(const Arena *a, int x, int y)
 {
     int u = arena_unit_at(a, x, y);
-    if (u < 0 || (!a->visible[y][x] && a->units[u].side != SIDE_COLONY)) {
+    if (u < 0 || (!a->colony[SIDE_COLONY].visible[y][x] && a->units[u].side != SIDE_COLONY)) {
         return NULL;
     }
     return &a->units[u];
@@ -144,7 +144,7 @@ static void place_units(const ArenaSession *s, TurnStage now, Picture *p)
     for (int i = 0; i < a->unit_count; i++) {
         const Unit *u = &a->units[i];
         bool rat = u->side == SIDE_COLONY;
-        if (!u->alive || (!rat && !a->visible[u->y][u->x])) {
+        if (!u->alive || (!rat && !a->colony[SIDE_COLONY].visible[u->y][u->x])) {
             continue;
         }
         int x;

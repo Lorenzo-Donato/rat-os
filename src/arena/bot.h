@@ -20,9 +20,16 @@
  *   void on_route_blocked(int dir)
  *   void on_inventory_full(void)
  *   void on_turn_started(void)          required
- *   void on_turn_ended(void)            after the turn; actions are ignored */
+ *   void on_turn_ended(void)            after the turn; actions are ignored
+ *   void on_colony_turn(void)           battles: once per turn, for the
+ *                                       whole colony, before its rats */
 
-#define BOT_STEP_BUDGET 6000     /* RatVM steps per rat per turn */
+#define BOT_STEP_BUDGET 6000     /* RatVM steps per rat per turn, on a small map */
+
+/* What a side may spend now: more on big maps and with a fast clock,
+ * less with leaks to pay for. */
+int bot_budget(const Arena *a, Side side);
+
 #define BOT_LOG_BYTES 400
 #define BOT_MAX_CALLS 8          /* event calls per rat per turn */
 
@@ -34,6 +41,7 @@ typedef enum {
     CB_INVENTORY_FULL,
     CB_TURN_STARTED,
     CB_TURN_ENDED,
+    CB_COLONY_TURN,
     CB_COUNT
 } Callback;
 
@@ -62,6 +70,7 @@ typedef struct {
     VmCoverage lines;        /* the path the program took */
     BotStep trail[BOT_TRAIL]; /* the first steps of the turn, in order */
     int trail_count;
+    int leaked;              /* blocks never freed */
     char seen[96];           /* "d=2  dist=5": the variables when it asked for the action */
 } BotReport;
 
@@ -88,11 +97,12 @@ bool bot_build(BotProgram *p, const Worktree *wt);
 bool bot_is_source(const char *path);
 uint64_t bot_revision_add(uint64_t revision, const char *path, const char *text);
 
-/* Decides the colony's intents for the next turn. last is what the
- * previous arena_resolve reported, for the events. Bug intents are left
- * alone. reports is indexed like a->units. */
-void bot_plan(BotProgram *p, Arena *a, const ArenaLog *last, Intent intents[ARENA_MAX_UNITS],
-              BotReport reports[ARENA_MAX_UNITS]);
+/* Decides a colony's intents and orders for the next turn. last is what
+ * the previous turn reported, for the events. Other sides are left alone.
+ * reports is indexed like a->units, with what the colony as a whole did
+ * in mind. */
+void bot_plan(BotProgram *p, Arena *a, Side side, const ArenaLog *last, TurnInput *in,
+              BotReport reports[ARENA_MAX_UNITS], BotReport *mind);
 
 /* The text of a file as it was built, and its index in the coverage of
  * the reports; NULL if the build does not have it. */
@@ -102,8 +112,8 @@ const char *bot_source(const BotProgram *p, const char *path, int *index);
  * path; NULL if there is none. */
 const char *bot_source_at(const BotProgram *p, int index, const char **path);
 
-/* Calls on_turn_ended for every rat still standing. */
-void bot_turn_ended(BotProgram *p, Arena *a, BotReport reports[ARENA_MAX_UNITS]);
+/* Calls on_turn_ended for every rat of the side still standing. */
+void bot_turn_ended(BotProgram *p, Arena *a, Side side, BotReport reports[ARENA_MAX_UNITS]);
 
 /* Adds an EV_SCRIPT_ERROR for every rat whose program failed. */
 void bot_report_errors(const Arena *a, const BotReport reports[ARENA_MAX_UNITS], ArenaLog *log);
