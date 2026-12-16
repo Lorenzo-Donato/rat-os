@@ -69,6 +69,8 @@ typedef enum {
     MISSION_LEAKED,
 } MissionStatus;
 
+struct Slip; /* core/teaching.h */
+
 typedef struct {
     MissionStatus status;
     VmResult vm;            /* the failing run, or the first one */
@@ -77,7 +79,9 @@ typedef struct {
     int steps;              /* average per case, when passed */
     int planned;            /* how many inputs there were to try */
     uint32_t shape;         /* of the player's program (VmFacts); 0 is unknown */
+    VmFacts facts;          /* what that program is made of, if it compiled */
     OutputDiff diff;        /* with WRONG_OUTPUT and FORMAT */
+    const struct Slip *slip; /* the usual mistake it makes, or NULL */
     char feedback[640];     /* in the player's language */
 } MissionReport;
 
@@ -93,6 +97,10 @@ typedef enum {
     MISTAKE_GOAL,       /* missing concept */
 } Mistake;
 Mistake mission_mistake(const MissionReport *rep);
+
+/* How a variable of the player's that ends up in the output got there:
+ * "soma: 0 → 3 → 8 → 9". False if no variable tells such a story. */
+bool mission_story(const MissionReport *rep, char *out, size_t size);
 
 void mission_check(const Mission *m, const char *source, MissionReport *rep);
 

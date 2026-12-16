@@ -420,6 +420,7 @@ int main(void)
     test_campaign();
     test_farm();
     test_brain();
+    test_teaching();
     test_freedom();
     test_messages();
     test_diff();

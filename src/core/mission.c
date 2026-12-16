@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "core/teaching.h"
 #include "vm/messages.h"
 
 /* --- inputs ------------------------------------------------------------------- */
@@ -169,14 +170,6 @@ static uint32_t text_seed(const char *text)
     return h | 1u;
 }
 
-/* The program's shape or, when it does not compile, its text. */
-static uint32_t shape_of(int program, const char *source)
-{
-    VmFacts facts;
-    vm_facts(0, &facts);
-    return program != 0 ? facts.shape | 1u : text_seed(source);
-}
-
 /* Draws case i into rep->input, with what ler() will return. */
 static void draw_case(const Mission *m, int i, uint32_t *rng, Feed *feed, MissionReport *rep)
 {
@@ -209,13 +202,50 @@ static bool run_case(const Mission *m, int program, MissionReport *rep)
     return true;
 }
 
+/* True if the program prints, on every input, what the slip would. */
+static bool thinks_like(const Slip *slip, const Mission *m, int program, Feed *feed)
+{
+    static MissionReport trial; /* large */
+    uint32_t rng = text_seed(m->id);
+    int cases = m->make != NULL ? MISSION_CASES : 1;
+    for (int i = 0; i < cases; i++) {
+        char printed[VM_OUTPUT_BYTES];
+        OutputDiff d;
+        draw_case(m, i, &rng, feed, &trial);
+        vm_call(program, "main", NULL, 0, 0, &trial.vm);
+        slip->output(&trial.input, printed, sizeof printed);
+        output_diff(printed, trial.vm.output, &d);
+        if (!trial.vm.ok || d.kind != DIFF_NONE) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* Names the way of thinking behind a wrong answer, if it is a usual one. */
+static void find_slip(const Mission *m, int program, Feed *feed, MissionReport *rep)
+{
+    const Teaching *t = teaching_for(m);
+    if (rep->status != MISSION_WRONG_OUTPUT || t == NULL) {
+        return;
+    }
+    for (int i = 0; i < t->slip_count && rep->slip == NULL; i++) {
+        if (thinks_like(&t->slips[i], m, program, feed)) {
+            rep->slip = &t->slips[i];
+        }
+    }
+}
+
 void mission_check(const Mission *m, const char *source, MissionReport *rep)
 {
     memset(rep, 0, sizeof *rep);
     Feed feed = {&rep->input, 0};
     const VmHost host = {host_funcs, 1, NULL, 0, &feed};
     int program = compile(m, source, &host, &rep->vm);
-    rep->shape = shape_of(program, source);
+    if (program != 0) {
+        vm_facts(0, &rep->facts);
+    }
+    rep->shape = program != 0 ? rep->facts.shape | 1u : text_seed(source); /* what does not compile is its text */
     if (program == 0) {
         explain_vm_error(m, rep);
         return;
@@ -234,6 +264,7 @@ void mission_check(const Mission *m, const char *source, MissionReport *rep)
         draw_case(m, i, &rng, &feed, rep);
         rep->cases = i + 1;
         if (!run_case(m, program, rep)) {
+            find_slip(m, program, &feed, rep);
             return;
         }
         steps += i < same ? rep->vm.steps : 0;
@@ -266,4 +297,87 @@ Mistake mission_mistake(const MissionReport *rep)
     case VM_ERR_MEMORY: return MISTAKE_MEMORY;
     default: return MISTAKE_RUNTIME;
     }
+}
+
+/* --- the story of a variable -------------------------------------------------- */
+
+static const VmSnapshot *moment(const MissionReport *rep, int i)
+{
+    return i < rep->vm.trace_count ? &rep->vm.trace[i] : &rep->vm.last;
+}
+
+static bool value_in(const VmSnapshot *s, const char *name, int32_t *out)
+{
+    for (int i = 0; s->file == 0 && i < s->var_count; i++) {
+        if (strcmp(s->names[i], name) == 0) {
+            *out = s->values[i];
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool printed(const char *output, int32_t value)
+{
+    char want[16];
+    int n = snprintf(want, sizeof want, "%d", (int)value);
+    for (const char *p = strstr(output, want); p != NULL; p = strstr(p + 1, want)) {
+        bool starts = p == output || ((p[-1] < '0' || p[-1] > '9') && p[-1] != '-');
+        if (starts && (p[n] < '0' || p[n] > '9')) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* Collects the values a variable went through. Returns how many. */
+static int values_of(const MissionReport *rep, const char *name, int32_t *v, int max)
+{
+    int n = 0;
+    int32_t now;
+    for (int i = 0; i <= rep->vm.trace_count; i++) {
+        if (value_in(moment(rep, i), name, &now) && (n == 0 || v[n - 1] != now)) {
+            if (n == max) {
+                return 0;
+            }
+            v[n++] = now;
+        }
+    }
+    return n;
+}
+
+bool mission_story(const MissionReport *rep, char *out, size_t size)
+{
+    enum { VALUES = 64, SHOWN = 7 };
+    int32_t best[VALUES];
+    int count = 0;
+    const char *name = NULL;
+    out[0] = 0;
+    if (rep->vm.trace_count == 0 || rep->vm.trace_truncated) {
+        return false;
+    }
+    for (int i = 0; i < rep->vm.trace_count; i++) {
+        const VmSnapshot *s = moment(rep, i);
+        for (int k = 0; s->file == 0 && k < s->var_count; k++) {
+            int32_t v[VALUES];
+            int n = values_of(rep, s->names[k], v, VALUES);
+            if (n > count && n > 1 && printed(rep->vm.output, v[n - 1])) {
+                memcpy(best, v, sizeof v[0] * (size_t)n);
+                count = n;
+                name = s->names[k];
+            }
+        }
+    }
+    if (name == NULL) {
+        return false;
+    }
+    size_t used = (size_t)snprintf(out, size, "%s: ", name);
+    for (int i = 0; i < count && used < size; i++) {
+        if (count > SHOWN && i == SHOWN - 2) {
+            used += (size_t)snprintf(out + used, size - used, " \xe2\x86\x92 ...");
+            i = count - 1;
+        }
+        used += (size_t)snprintf(out + used, size - used, "%s%d", i > 0 ? " \xe2\x86\x92 " : "", (int)best[i]);
+    }
+    return true;
 }
