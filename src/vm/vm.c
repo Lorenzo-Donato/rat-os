@@ -5,6 +5,10 @@
 #include <stdio.h>
 #include <string.h>
 
+/* One program at a time lives in the fixed arrays below: the tree, the
+ * function table and the file names. Nothing here grows at run time, so
+ * a program can fail but cannot take memory from the game. */
+
 /* --- errors ------------------------------------------------------------------ */
 
 static jmp_buf escape;
@@ -16,15 +20,25 @@ static VmDiag diag_state;
 #  define RATOS_NORETURN _Noreturn
 #endif
 
-static RATOS_NORETURN void fail_at(int line, int col, const char *fmt, ...)
+static char file_names[VM_MAX_FILES][VM_FILE_BYTES];
+static const char *file_texts[VM_MAX_FILES];
+static int file_count;
+
+static RATOS_NORETURN void vfail_in(int file, int line, int col, const char *fmt, va_list ap)
 {
-    va_list ap;
-    va_start(ap, fmt);
     vsnprintf(diag_state.msg, sizeof diag_state.msg, fmt, ap);
-    va_end(ap);
+    snprintf(diag_state.file, sizeof diag_state.file, "%s",
+             file >= 0 && file < file_count ? file_names[file] : "");
     diag_state.line = line;
     diag_state.col = col;
     longjmp(escape, 1);
+}
+
+static RATOS_NORETURN void fail_in(int file, int line, int col, const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    vfail_in(file, line, col, fmt, ap);
 }
 
 /* --- lexer ------------------------------------------------------------------- */
@@ -33,6 +47,7 @@ typedef enum { TK_EOF, TK_IDENT, TK_NUM, TK_STR, TK_PUNCT } TokKind;
 
 typedef struct {
     TokKind kind;
+    int file;
     int line;
     int col;
     char text[32];  /* identifier, number digits or punctuation */
@@ -40,11 +55,40 @@ typedef struct {
     char str[256];  /* decoded string literal */
 } Token;
 
+typedef struct {
+    const char *src;
+    size_t pos;
+    int line;
+    int col;
+    int file;
+} LexFrame;
+
 static const char *src;
 static size_t lex_pos;
 static int lex_line;
 static int lex_col;
+static int lex_file;
+static LexFrame lex_stack[VM_INCLUDE_DEPTH];
+static int lex_depth;
 static Token tok;
+
+/* Parser errors point at the current token. */
+static RATOS_NORETURN void fail_at(int line, int col, const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    vfail_in(tok.file, line, col, fmt, ap);
+}
+
+static void lex_start(int file)
+{
+    src = file_texts[file];
+    lex_pos = 0;
+    lex_line = 1;
+    lex_col = 1;
+    lex_file = file;
+    lex_depth = 0;
+}
 
 static int peek_char(void)
 {
@@ -77,17 +121,121 @@ static bool is_digit(int c)
     return c >= '0' && c <= '9';
 }
 
+static bool ends_with(const char *s, const char *suffix)
+{
+    size_t n = strlen(s);
+    size_t m = strlen(suffix);
+    return n >= m && strcmp(s + n - m, suffix) == 0;
+}
+
+static int find_file(const char *name)
+{
+    for (int i = 0; i < file_count; i++) {
+        if (strcmp(file_names[i], name) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+/* '#include "name"': looks next to the including file, then in include/,
+ * then at the root of the project. Only project files can be included. */
+static void push_include(const char *name, int line, int col)
+{
+    if (name[0] == 0 || name[0] == '/' || strchr(name, '\\') != NULL || strstr(name, "..") != NULL) {
+        fail_in(lex_file, line, col, "#include \"%s\": use um caminho dentro do projeto", name);
+    }
+    char candidate[VM_FILE_BYTES * 2];
+    int found = -1;
+    const char *here = file_names[lex_file];
+    const char *slash = strrchr(here, '/');
+    if (slash != NULL) {
+        snprintf(candidate, sizeof candidate, "%.*s/%s", (int)(slash - here), here, name);
+        found = find_file(candidate);
+    }
+    if (found < 0) {
+        snprintf(candidate, sizeof candidate, "include/%s", name);
+        found = find_file(candidate);
+    }
+    if (found < 0) {
+        found = find_file(name);
+    }
+    if (found < 0) {
+        fail_in(lex_file, line, col, "%s: arquivo não encontrado no projeto", name);
+    }
+    if (lex_depth == VM_INCLUDE_DEPTH) {
+        fail_in(lex_file, line, col, "#include aninhado demais (um arquivo inclui a si mesmo?)");
+    }
+    LexFrame *f = &lex_stack[lex_depth++];
+    f->src = src;
+    f->pos = lex_pos;
+    f->line = lex_line;
+    f->col = lex_col;
+    f->file = lex_file;
+    src = file_texts[found];
+    lex_pos = 0;
+    lex_line = 1;
+    lex_col = 1;
+    lex_file = found;
+}
+
+static void pop_include(void)
+{
+    LexFrame *f = &lex_stack[--lex_depth];
+    src = f->src;
+    lex_pos = f->pos;
+    lex_line = f->line;
+    lex_col = f->col;
+    lex_file = f->file;
+}
+
+/* A line starting with '#'. Only '#include "file"' does something. */
+static void preprocessor_line(void)
+{
+    int line = lex_line;
+    int col = lex_col;
+    char text[160];
+    size_t n = 0;
+    while (peek_char() != '\n' && peek_char() != 0) {
+        int c = take_char();
+        if (n + 1 < sizeof text) {
+            text[n++] = (char)c;
+        }
+    }
+    text[n] = 0;
+    const char *p = text + 1;
+    while (*p == ' ' || *p == '\t') {
+        p++;
+    }
+    if (strncmp(p, "include", 7) != 0) {
+        return;
+    }
+    p += 7;
+    while (*p == ' ' || *p == '\t') {
+        p++;
+    }
+    if (*p != '"') {
+        return; /* <stdio.h> and friends: the RatVM already knows printf */
+    }
+    const char *end = strchr(p + 1, '"');
+    if (end == NULL) {
+        fail_in(lex_file, line, col, "#include sem o \" final");
+    }
+    char name[VM_FILE_BYTES];
+    snprintf(name, sizeof name, "%.*s", (int)(end - p - 1), p + 1);
+    push_include(name, line, col);
+}
+
 static void skip_space(void)
 {
     for (;;) {
         int c = peek_char();
         if (c == ' ' || c == '\t' || c == '\r' || c == '\n') {
             take_char();
+        } else if (c == 0 && lex_depth > 0) {
+            pop_include();
         } else if (c == '#') {
-            /* preprocessor line: accepted and ignored */
-            while (peek_char() != '\n' && peek_char() != 0) {
-                take_char();
-            }
+            preprocessor_line();
         } else if (c == '/' && src[lex_pos + 1] == '/') {
             while (peek_char() != '\n' && peek_char() != 0) {
                 take_char();
@@ -99,7 +247,7 @@ static void skip_space(void)
             take_char();
             for (;;) {
                 if (peek_char() == 0) {
-                    fail_at(line, col, "comentário /* sem fechamento");
+                    fail_in(lex_file, line, col, "comentário /* sem fechamento");
                 }
                 if (peek_char() == '*' && src[lex_pos + 1] == '/') {
                     take_char();
@@ -151,6 +299,7 @@ static void lex_string(void)
 static void next_token(void)
 {
     skip_space();
+    tok.file = lex_file;
     tok.line = lex_line;
     tok.col = lex_col;
     tok.text[0] = 0;
@@ -218,20 +367,21 @@ typedef enum {
 } BinOp;
 
 typedef enum {
-    N_NUM, N_VAR, N_BIN, N_NEG, N_NOT,
-    S_DECL, S_ASSIGN, S_PRINTF, S_IF, S_WHILE, S_FOR, S_BLOCK, S_RETURN,
+    N_NUM, N_VAR, N_BIN, N_NEG, N_NOT, N_CALL,
+    S_DECL, S_ASSIGN, S_PRINTF, S_IF, S_WHILE, S_FOR, S_BLOCK, S_RETURN, S_CALL,
 } NodeKind;
 
 typedef struct {
     NodeKind kind;
+    int file;
     int line;
     int col;
-    int op;             /* N_BIN */
-    int32_t value;      /* N_NUM */
+    int op;             /* N_BIN; N_CALL: 1 for a host function */
+    int32_t value;      /* N_NUM; N_CALL: function index */
     int slot;           /* N_VAR, S_DECL, S_ASSIGN */
     int a, b, c, d;     /* children; -1 when absent */
-    int next;           /* next statement, or next printf argument; -1 at the end */
-    int argc;           /* S_PRINTF: number of arguments */
+    int next;           /* next statement, or next argument; -1 at the end */
+    int argc;           /* S_PRINTF, N_CALL: number of arguments */
     char fmt[256];      /* S_PRINTF: format string */
     char name[VM_NAME_BYTES]; /* S_DECL: variable name */
 } Node;
@@ -240,7 +390,25 @@ static Node nodes[VM_MAX_NODES];
 static int node_count;
 
 typedef struct {
-    char name[32];
+    char name[VM_NAME_BYTES];
+    bool returns_void;
+    int param_count;
+    char params[VM_MAX_PARAMS][VM_NAME_BYTES];
+    int body;          /* block node, or -1 while only declared */
+    int slot_count;
+    int file, line, col;          /* where it was defined (or declared) */
+    bool used;
+    int use_file, use_line, use_col; /* first call, for "undefined reference" */
+} FuncEntry;
+
+static FuncEntry funcs[VM_MAX_FUNCS];
+static int func_count;
+static bool visible[VM_MAX_FUNCS];   /* declared in the current translation unit */
+static int cur_func;
+static const VmHost *host;
+
+typedef struct {
+    char name[VM_NAME_BYTES];
     int depth;
     int slot;
     int line;
@@ -259,6 +427,7 @@ static void add_warning(int line, int col, const char *fmt, ...)
         return;
     }
     VmDiag *w = &warnings[warning_count++];
+    snprintf(w->file, sizeof w->file, "%s", file_names[tok.file]);
     w->line = line;
     w->col = col;
     va_list ap;
@@ -271,7 +440,16 @@ static VarEntry vars[VM_MAX_VARS];
 static int var_count;
 static int scope_depth;
 static int slot_count;
-static int main_block;
+
+static void copy_name(char *dst, const char *src_name)
+{
+    size_t len = strlen(src_name);
+    if (len >= VM_NAME_BYTES) {
+        len = VM_NAME_BYTES - 1;
+    }
+    memcpy(dst, src_name, len);
+    dst[len] = 0;
+}
 
 static int new_node(NodeKind kind, int line, int col)
 {
@@ -281,6 +459,7 @@ static int new_node(NodeKind kind, int line, int col)
     Node *n = &nodes[node_count];
     memset(n, 0, sizeof *n);
     n->kind = kind;
+    n->file = tok.file;
     n->line = line;
     n->col = col;
     n->a = n->b = n->c = n->d = -1;
@@ -330,6 +509,42 @@ static int lookup_var(const char *name)
     return -1;
 }
 
+static int lookup_func(const char *name)
+{
+    for (int i = 0; i < func_count; i++) {
+        if (strcmp(funcs[i].name, name) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+static int lookup_host_func(const char *name)
+{
+    if (host == NULL) {
+        return -1;
+    }
+    for (int i = 0; i < host->func_count; i++) {
+        if (strcmp(host->funcs[i].name, name) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+static int lookup_host_const(const char *name)
+{
+    if (host == NULL) {
+        return -1;
+    }
+    for (int i = 0; i < host->const_count; i++) {
+        if (strcmp(host->consts[i].name, name) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 static void scope_enter(void)
 {
     scope_depth++;
@@ -349,6 +564,64 @@ static void scope_exit(void)
 
 static int parse_expr(void);
 
+/* After the name: '(' arguments ')'. */
+static int parse_call(const char *name, int line, int col, bool want_value)
+{
+    int user = -1;
+    if (lookup_var(name) < 0) {
+        user = lookup_func(name);
+        if (user >= 0 && !visible[user]) {
+            user = -1;
+        }
+    }
+    int hosted = user < 0 ? lookup_host_func(name) : -1;
+    if (user < 0 && hosted < 0) {
+        if (lookup_var(name) >= 0) {
+            fail_at(line, col, "'%s' é uma variável, não uma função", name);
+        }
+        fail_at(line, col, "a função '%s' não foi declarada (falta um protótipo ou um #include?)", name);
+    }
+    int expected = user >= 0 ? funcs[user].param_count : host->funcs[hosted].argc;
+    bool is_void = user >= 0 ? funcs[user].returns_void : host->funcs[hosted].returns_void;
+    if (want_value && is_void) {
+        fail_at(line, col, "'%s' é void e não devolve valor para usar numa expressão", name);
+    }
+    expect_punct("(");
+    int n = new_node(N_CALL, line, col);
+    nodes[n].op = hosted >= 0 ? 1 : 0;
+    nodes[n].value = hosted >= 0 ? hosted : user;
+    int last = -1;
+    int argc = 0;
+    if (!is_punct(")")) {
+        for (;;) {
+            int e = parse_expr();
+            if (last < 0) {
+                nodes[n].b = e;
+            } else {
+                nodes[last].next = e;
+            }
+            last = e;
+            argc++;
+            if (!is_punct(",")) {
+                break;
+            }
+            next_token();
+        }
+    }
+    expect_punct(")");
+    if (argc != expected) {
+        fail_at(line, col, "'%s' espera %d argumento(s) e recebeu %d", name, expected, argc);
+    }
+    nodes[n].argc = argc;
+    if (user >= 0 && !funcs[user].used) {
+        funcs[user].used = true;
+        funcs[user].use_file = tok.file;
+        funcs[user].use_line = line;
+        funcs[user].use_col = col;
+    }
+    return n;
+}
+
 static int parse_primary(void)
 {
     if (tok.kind == TK_NUM) {
@@ -358,18 +631,34 @@ static int parse_primary(void)
         return n;
     }
     if (tok.kind == TK_IDENT) {
-        int idx = lookup_var(tok.text);
+        char name[32];
+        snprintf(name, sizeof name, "%s", tok.text);
+        int line = tok.line;
+        int col = tok.col;
+        next_token();
+        int idx = lookup_var(name);
+        if (idx < 0 && is_punct("(")) {
+            return parse_call(name, line, col, true);
+        }
         if (idx < 0) {
-            fail_at(tok.line, tok.col, "'%s' não foi declarado neste escopo (use: int %s = ...;)", tok.text, tok.text);
+            int k = lookup_host_const(name);
+            if (k >= 0) {
+                int n = new_node(N_NUM, line, col);
+                nodes[n].value = host->consts[k].value;
+                return n;
+            }
+            fail_at(line, col, "'%s' não foi declarado neste escopo (use: int %s = ...;)", name, name);
+        }
+        if (is_punct("(")) {
+            fail_at(line, col, "'%s' é uma variável, não uma função", name);
         }
         if (!vars[idx].assigned) {
-            add_warning(tok.line, tok.col, "'%s' pode não ter sido inicializada", vars[idx].name);
+            add_warning(line, col, "'%s' pode não ter sido inicializada", vars[idx].name);
             vars[idx].assigned = true; /* warn once per variable */
         }
         vars[idx].read = true;
-        int n = new_node(N_VAR, tok.line, tok.col);
+        int n = new_node(N_VAR, line, col);
         nodes[n].slot = vars[idx].slot;
-        next_token();
         return n;
     }
     if (is_punct("(")) {
@@ -457,7 +746,7 @@ static int check_format(const char *fmt, int line, int col)
             specs++;
             continue;
         }
-        fail_at(line, col, "especificador de formato não suportado: '%%%c' (a RatVM v0 conhece %%d e %%%%)", *p ? *p : '?');
+        fail_at(line, col, "especificador de formato não suportado: '%%%c' (a RatVM conhece %%d e %%%%)", *p ? *p : '?');
     }
     return specs;
 }
@@ -489,14 +778,26 @@ static int parse_block(void)
     return block;
 }
 
-static void copy_name(char *dst, const char *src_name)
+static int declare_var(const char *name, int line, int col, bool assigned)
 {
-    size_t len = strlen(src_name);
-    if (len >= VM_NAME_BYTES) {
-        len = VM_NAME_BYTES - 1;
+    for (int i = var_count - 1; i >= 0 && vars[i].depth == scope_depth; i--) {
+        if (strcmp(vars[i].name, name) == 0) {
+            fail_at(line, col, "redeclaração de '%s' no mesmo escopo", name);
+        }
     }
-    memcpy(dst, src_name, len);
-    dst[len] = 0;
+    if (var_count == VM_MAX_VARS || slot_count == VM_MAX_VARS) {
+        fail_at(line, col, "variáveis demais numa função (limite de %d)", VM_MAX_VARS);
+    }
+    int slot = slot_count++;
+    copy_name(vars[var_count].name, name);
+    vars[var_count].depth = scope_depth;
+    vars[var_count].slot = slot;
+    vars[var_count].line = line;
+    vars[var_count].col = col;
+    vars[var_count].read = false;
+    vars[var_count].assigned = assigned;
+    var_count++;
+    return slot;
 }
 
 /* A declaration, without its ';'. The variable is visible only after
@@ -519,23 +820,7 @@ static int parse_decl(void)
         next_token();
         init = parse_expr();
     }
-    for (int i = var_count - 1; i >= 0 && vars[i].depth == scope_depth; i--) {
-        if (strcmp(vars[i].name, name) == 0) {
-            fail_at(name_line, name_col, "redeclaração de '%s' no mesmo escopo", name);
-        }
-    }
-    if (var_count == VM_MAX_VARS) {
-        fail_at(name_line, name_col, "variáveis demais (limite de %d)", VM_MAX_VARS);
-    }
-    int slot = slot_count++;
-    snprintf(vars[var_count].name, sizeof vars[var_count].name, "%s", name);
-    vars[var_count].depth = scope_depth;
-    vars[var_count].slot = slot;
-    vars[var_count].line = name_line;
-    vars[var_count].col = name_col;
-    vars[var_count].read = false;
-    vars[var_count].assigned = init >= 0;
-    var_count++;
+    int slot = declare_var(name, name_line, name_col, init >= 0);
     int n = new_node(S_DECL, line, col);
     nodes[n].slot = slot;
     nodes[n].a = init;
@@ -566,6 +851,12 @@ static int parse_assign(void)
     nodes[n].a = parse_expr();
     vars[idx].assigned = true;
     return n;
+}
+
+static bool names_function(const char *name)
+{
+    int f = lookup_func(name);
+    return (f >= 0 && visible[f]) || lookup_host_func(name) >= 0;
 }
 
 static int parse_statement(void)
@@ -661,9 +952,30 @@ static int parse_statement(void)
         next_token();
         int n = new_node(S_RETURN, line, col);
         if (!is_punct(";")) {
+            if (funcs[cur_func].returns_void) {
+                fail_at(line, col, "'return' com valor numa função void");
+            }
             nodes[n].a = parse_expr();
         }
         expect_punct(";");
+        return n;
+    }
+    if (tok.kind == TK_IDENT && lookup_var(tok.text) < 0 &&
+        (names_function(tok.text) || lookup_host_const(tok.text) < 0)) {
+        /* a call used as a statement: 'move(NORTH);' */
+        char name[32];
+        snprintf(name, sizeof name, "%s", tok.text);
+        next_token();
+        if (tok.kind == TK_IDENT) {
+            fail_at(line, col, "tipo desconhecido '%s': a RatVM conhece só int", name);
+        }
+        if (!is_punct("(")) {
+            fail_at(line, col, "'%s' não foi declarado neste escopo (use: int %s = ...;)", name, name);
+        }
+        int call = parse_call(name, line, col, false);
+        expect_punct(";");
+        int n = new_node(S_CALL, line, col);
+        nodes[n].a = call;
         return n;
     }
     if (tok.kind == TK_IDENT) {
@@ -674,35 +986,173 @@ static int parse_statement(void)
     fail_at(tok.line, tok.col, "instrução não reconhecida antes de '%s'", tok_desc());
 }
 
-static void parse_program(void)
+/* "(void)", "()" or "(int a, int b)". */
+static int parse_params(char params[][VM_NAME_BYTES], int *lines, int *cols)
 {
-    if (!is_word("int")) {
-        fail_at(tok.line, tok.col, "o programa precisa começar com 'int main(void)'");
-    }
-    next_token();
-    if (!is_word("main")) {
-        fail_at(tok.line, tok.col, "esperado 'main' depois de 'int'");
-    }
-    next_token();
     expect_punct("(");
+    int count = 0;
     if (is_word("void")) {
+        next_token();
+        expect_punct(")");
+        return 0;
+    }
+    if (is_punct(")")) {
+        next_token();
+        return 0;
+    }
+    for (;;) {
+        if (!is_word("int")) {
+            fail_at(tok.line, tok.col, "parâmetros são 'int nome' (encontrei '%s')", tok_desc());
+        }
+        next_token();
+        if (tok.kind != TK_IDENT) {
+            fail_at(tok.line, tok.col, "esperado o nome do parâmetro antes de '%s'", tok_desc());
+        }
+        if (count == VM_MAX_PARAMS) {
+            fail_at(tok.line, tok.col, "parâmetros demais (limite de %d)", VM_MAX_PARAMS);
+        }
+        copy_name(params[count], tok.text);
+        lines[count] = tok.line;
+        cols[count] = tok.col;
+        count++;
+        next_token();
+        if (!is_punct(",")) {
+            break;
+        }
         next_token();
     }
     expect_punct(")");
-    main_block = parse_block();
-    if (tok.kind != TK_EOF) {
-        fail_at(tok.line, tok.col, "código depois do fim de main: '%s'", tok_desc());
+    return count;
+}
+
+/* A prototype or a definition at the top of a file. */
+static void parse_function(void)
+{
+    if (!is_word("int") && !is_word("void")) {
+        fail_at(tok.line, tok.col, "esperava uma função, como 'int main(void) { ... }', antes de '%s'", tok_desc());
+    }
+    bool returns_void = is_word("void");
+    next_token();
+    if (tok.kind != TK_IDENT) {
+        fail_at(tok.line, tok.col, "esperado o nome da função antes de '%s'", tok_desc());
+    }
+    char name[32];
+    snprintf(name, sizeof name, "%s", tok.text);
+    int line = tok.line;
+    int col = tok.col;
+    next_token();
+    if (!is_punct("(")) {
+        fail_at(line, col, "variáveis globais ainda não existem na RatVM: declare '%s' dentro de uma função", name);
+    }
+    if (strcmp(name, "main") == 0 && returns_void) {
+        fail_at(line, col, "o programa precisa começar com 'int main(void)': main devolve int");
+    }
+    if (lookup_host_func(name) >= 0) {
+        fail_at(line, col, "'%s' já é uma função da API e não pode ser redefinida", name);
+    }
+    char params[VM_MAX_PARAMS][VM_NAME_BYTES];
+    int plines[VM_MAX_PARAMS];
+    int pcols[VM_MAX_PARAMS];
+    int count = parse_params(params, plines, pcols);
+
+    int f = lookup_func(name);
+    if (f < 0) {
+        if (func_count == VM_MAX_FUNCS) {
+            fail_at(line, col, "funções demais (limite de %d)", VM_MAX_FUNCS);
+        }
+        f = func_count++;
+        FuncEntry *e = &funcs[f];
+        memset(e, 0, sizeof *e);
+        copy_name(e->name, name);
+        e->returns_void = returns_void;
+        e->param_count = count;
+        e->body = -1;
+        e->file = tok.file;
+        e->line = line;
+        e->col = col;
+    } else if (funcs[f].returns_void != returns_void || funcs[f].param_count != count) {
+        fail_at(line, col, "tipos conflitantes para '%s' (declarada antes em %s:%d)",
+                name, file_names[funcs[f].file], funcs[f].line);
+    }
+    visible[f] = true;
+
+    if (is_punct(";")) {
+        next_token();
+        return;
+    }
+    if (funcs[f].body >= 0) {
+        fail_at(line, col, "múltipla definição de '%s'; a primeira está em %s:%d",
+                name, file_names[funcs[f].file], funcs[f].line);
+    }
+    FuncEntry *e = &funcs[f];
+    for (int i = 0; i < count; i++) {
+        copy_name(e->params[i], params[i]);
+    }
+    e->file = tok.file;
+    e->line = line;
+    e->col = col;
+    cur_func = f;
+    var_count = 0;
+    scope_depth = 0;
+    slot_count = 0;
+    scope_enter();
+    for (int i = 0; i < count; i++) {
+        declare_var(params[i], plines[i], pcols[i], true);
+        vars[var_count - 1].read = true; /* an unused parameter is not worth a warning */
+    }
+    e->body = parse_block();
+    scope_exit();
+    e->slot_count = slot_count;
+}
+
+static void parse_unit(int file)
+{
+    lex_start(file);
+    memset(visible, 0, sizeof visible);
+    next_token();
+    if (tok.kind == TK_EOF) {
+        return;
+    }
+    while (tok.kind != TK_EOF) {
+        parse_function();
     }
 }
 
 /* --- interpreter ------------------------------------------------------------- */
 
-static int32_t slots[VM_MAX_VARS];
+static int32_t stack[VM_STACK_SLOTS];
+static int stack_top;
+static int frame;          /* base of the running function's slots */
+static int call_depth;
 static int steps;
+static int step_limit;
 static bool returning;
 static int32_t return_value;
 static char out_buf[VM_OUTPUT_BYTES];
 static size_t out_len;
+static const Node *host_call;  /* the call running a host function */
+
+static RATOS_NORETURN void fail_node(const Node *n, const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    vfail_in(n->file, n->line, n->col, fmt, ap);
+}
+
+void vm_host_fail(const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    if (host_call == NULL) {
+        vfail_in(-1, 0, 0, fmt, ap);
+    }
+    vfail_in(host_call->file, host_call->line, host_call->col, fmt, ap);
+}
+
+int vm_host_line(void)
+{
+    return host_call != NULL ? host_call->line : 0;
+}
 
 static int32_t wrap32(int64_t v)
 {
@@ -713,7 +1163,7 @@ static void out_append(const char *s, const Node *at)
 {
     size_t n = strlen(s);
     if (out_len + n >= sizeof out_buf) {
-        fail_at(at->line, at->col, "a saída passou de %d bytes", (int)sizeof out_buf - 1);
+        fail_node(at, "a saída passou de %d bytes", (int)sizeof out_buf - 1);
     }
     memcpy(out_buf + out_len, s, n);
     out_len += n;
@@ -721,15 +1171,26 @@ static void out_append(const char *s, const Node *at)
 }
 
 /* The variables alive while the program runs: declared, and their block
- * has not ended yet. Blocks restore this count when they finish. */
-static int live_slots[VM_MAX_VARS];
-static char live_names[VM_MAX_VARS][VM_NAME_BYTES];
+ * or function has not ended yet. Blocks and calls restore this count
+ * when they finish. Slots are absolute indices into the stack. */
+static int live_slots[VM_STACK_SLOTS];
+static char live_names[VM_STACK_SLOTS][VM_NAME_BYTES];
 static int live_count;
 
 static VmSnapshot trace[VM_TRACE_STEPS];
 static int trace_count;
 static bool trace_truncated;
 
+static void live_add(int slot, const char *name)
+{
+    if (live_count < VM_STACK_SLOTS) {
+        live_slots[live_count] = slot;
+        copy_name(live_names[live_count], name);
+        live_count++;
+    }
+}
+
+/* The innermost VM_TRACE_VARS variables, so a call shows its own. */
 static void record_snapshot(int line)
 {
     if (trace_count >= VM_TRACE_STEPS) {
@@ -739,9 +1200,10 @@ static void record_snapshot(int line)
     VmSnapshot *snap = &trace[trace_count++];
     snap->line = line;
     snap->var_count = 0;
-    for (int i = 0; i < live_count && i < VM_TRACE_VARS; i++) {
-        copy_name(snap->names[i], live_names[i]);
-        snap->values[i] = slots[live_slots[i]];
+    int first = live_count > VM_TRACE_VARS ? live_count - VM_TRACE_VARS : 0;
+    for (int i = first; i < live_count; i++) {
+        copy_name(snap->names[snap->var_count], live_names[i]);
+        snap->values[snap->var_count] = stack[live_slots[i]];
         snap->var_count++;
     }
 }
@@ -749,13 +1211,61 @@ static void record_snapshot(int line)
 static void tick(const Node *n)
 {
     record_snapshot(n->line);
-    if (++steps > VM_STEP_LIMIT) {
-        fail_at(n->line, n->col, "o programa passou de %d passos sem terminar (loop infinito?)", VM_STEP_LIMIT);
+    if (++steps > step_limit) {
+        fail_node(n, "o programa passou de %d passos sem terminar (loop infinito?)", step_limit);
     }
 }
 
 static int32_t eval(int idx);
 static void exec(int idx);
+
+static int32_t call_function(int f, const int32_t *args, int argc, const Node *at)
+{
+    const FuncEntry *fn = &funcs[f];
+    if (call_depth >= VM_CALL_DEPTH) {
+        fail_node(at, "a pilha de chamadas estourou: mais de %d chamadas aninhadas (recursão sem fim?)", VM_CALL_DEPTH);
+    }
+    if (stack_top + fn->slot_count > VM_STACK_SLOTS) {
+        fail_node(at, "a pilha de chamadas estourou: sem espaço para as variáveis de '%s'", fn->name);
+    }
+    int saved_frame = frame;
+    int saved_live = live_count;
+    frame = stack_top;
+    stack_top += fn->slot_count;
+    memset(&stack[frame], 0, sizeof(int32_t) * (size_t)fn->slot_count);
+    for (int i = 0; i < argc; i++) {
+        stack[frame + i] = args[i];
+        live_add(frame + i, fn->params[i]);
+    }
+    call_depth++;
+    exec(fn->body);
+    int32_t result = returning ? return_value : 0;
+    returning = false;
+    call_depth--;
+    stack_top = frame;
+    frame = saved_frame;
+    live_count = saved_live;
+    return result;
+}
+
+static int32_t eval_call(const Node *n)
+{
+    int32_t args[VM_MAX_PARAMS];
+    int argc = 0;
+    for (int a = n->b; a >= 0 && argc < VM_MAX_PARAMS; a = nodes[a].next) {
+        args[argc++] = eval(a);
+    }
+    tick(n);
+    if (n->op == 1) {
+        const VmHostFunc *hf = &host->funcs[n->value];
+        const Node *saved = host_call;
+        host_call = n;
+        int32_t r = hf->fn(host->ctx, args, argc);
+        host_call = saved;
+        return r;
+    }
+    return call_function(n->value, args, argc, n);
+}
 
 static int32_t eval_binary(const Node *n)
 {
@@ -774,7 +1284,7 @@ static int32_t eval_binary(const Node *n)
     case OP_DIV:
     case OP_MOD:
         if (y == 0) {
-            fail_at(n->line, n->col, "divisão por zero: o divisor é 0 neste ponto");
+            fail_node(n, "divisão por zero: o divisor é 0 neste ponto");
         }
         return wrap32(n->op == OP_DIV ? x / y : x % y);
     case OP_LT: return x < y;
@@ -792,10 +1302,11 @@ static int32_t eval(int idx)
     const Node *n = &nodes[idx];
     switch (n->kind) {
     case N_NUM: return n->value;
-    case N_VAR: return slots[n->slot];
+    case N_VAR: return stack[frame + n->slot];
     case N_NEG: return wrap32(-(int64_t)eval(n->a));
     case N_NOT: return eval(n->a) == 0;
     case N_BIN: return eval_binary(n);
+    case N_CALL: return eval_call(n);
     default: return 0;
     }
 }
@@ -831,18 +1342,17 @@ static void exec(int idx)
     tick(n);
     switch (n->kind) {
     case S_DECL:
-        slots[n->slot] = n->a >= 0 ? eval(n->a) : 0;
-        if (live_count < VM_MAX_VARS) {
-            live_slots[live_count] = n->slot;
-            copy_name(live_names[live_count], n->name);
-            live_count++;
-        }
+        stack[frame + n->slot] = n->a >= 0 ? eval(n->a) : 0;
+        live_add(frame + n->slot, n->name);
         break;
     case S_ASSIGN:
-        slots[n->slot] = eval(n->a);
+        stack[frame + n->slot] = eval(n->a);
         break;
     case S_PRINTF:
         exec_printf(n);
+        break;
+    case S_CALL:
+        eval_call(&nodes[n->a]);
         break;
     case S_IF:
         if (eval(n->a) != 0) {
@@ -862,7 +1372,7 @@ static void exec(int idx)
         }
         while (!returning && (n->b < 0 || eval(n->b) != 0)) {
             exec(n->d);
-            if (n->c >= 0) {
+            if (n->c >= 0 && !returning) {
                 exec(n->c);
             }
         }
@@ -884,37 +1394,40 @@ static void exec(int idx)
     }
 }
 
-/* --- entry point ------------------------------------------------------------- */
+/* --- entry points ------------------------------------------------------------ */
 
-static void reset_state(void)
+static int program_id;     /* the compiled program, 0 when none */
+static int next_program_id = 1;
+
+static void reset_runtime(int limit)
 {
-    node_count = 0;
-    var_count = 0;
-    scope_depth = 0;
-    slot_count = 0;
-    main_block = -1;
-    memset(slots, 0, sizeof slots);
+    memset(stack, 0, sizeof stack);
+    stack_top = 0;
+    frame = 0;
+    call_depth = 0;
     steps = 0;
+    step_limit = limit > 0 ? limit : VM_STEP_LIMIT;
     live_count = 0;
-    warning_count = 0;
     trace_count = 0;
     trace_truncated = false;
     returning = false;
     return_value = 0;
     out_len = 0;
     out_buf[0] = 0;
-    lex_pos = 0;
-    lex_line = 1;
-    lex_col = 1;
-    tok.kind = TK_EOF;
+    host_call = NULL;
+}
+
+static void copy_warnings(VmResult *out)
+{
+    out->warning_count = warning_count;
+    memcpy(out->warnings, warnings, sizeof(VmDiag) * (size_t)warning_count);
 }
 
 static void finish(VmResult *out, bool ok)
 {
     out->ok = ok;
     out->steps = steps;
-    out->warning_count = warning_count;
-    memcpy(out->warnings, warnings, sizeof(VmDiag) * (size_t)warning_count);
+    copy_warnings(out);
     out->trace_count = trace_count;
     out->trace_truncated = trace_truncated;
     memcpy(out->trace, trace, sizeof(VmSnapshot) * (size_t)trace_count);
@@ -926,27 +1439,124 @@ static void finish(VmResult *out, bool ok)
     }
 }
 
-void vm_run(const char *source, VmResult *out)
+/* Every function that is called must be defined somewhere. */
+static void link_program(void)
+{
+    for (int i = 0; i < func_count; i++) {
+        if (funcs[i].used && funcs[i].body < 0) {
+            fail_in(funcs[i].use_file, funcs[i].use_line, funcs[i].use_col,
+                    "referência indefinida para '%s' (declarada, mas nenhum arquivo a define)", funcs[i].name);
+        }
+    }
+}
+
+static int compile(const VmFile *files, int count, const VmHost *with_host, bool single, VmResult *out)
 {
     memset(out, 0, sizeof *out);
-    reset_state();
-    src = source;
+    memset(&diag_state, 0, sizeof diag_state);
+    program_id = 0;
+    node_count = 0;
+    func_count = 0;
+    warning_count = 0;
+    file_count = 0;
+    cur_func = 0;
+    host = with_host;
+    tok.kind = TK_EOF;
+    tok.file = 0;
+    if (setjmp(escape) != 0) {
+        copy_warnings(out);
+        out->diag = diag_state;
+        return 0;
+    }
+    if (count > VM_MAX_FILES) {
+        fail_in(-1, 0, 0, "arquivos demais no projeto (limite de %d)", VM_MAX_FILES);
+    }
+    for (int i = 0; i < count; i++) {
+        snprintf(file_names[i], sizeof file_names[i], "%s", files[i].name != NULL ? files[i].name : "");
+        file_texts[i] = files[i].text != NULL ? files[i].text : "";
+    }
+    file_count = count;
+    for (int i = 0; i < count; i++) {
+        if (single || ends_with(file_names[i], ".c")) {
+            parse_unit(i);
+        }
+    }
+    link_program();
+    copy_warnings(out);
+    out->ok = true;
+    program_id = next_program_id++;
+    return program_id;
+}
+
+int vm_compile(const VmFile *files, int count, const VmHost *with_host, VmResult *out)
+{
+    return compile(files, count, with_host, false, out);
+}
+
+bool vm_has_function(int program, const char *name)
+{
+    if (program == 0 || program != program_id) {
+        return false;
+    }
+    int f = lookup_func(name);
+    return f >= 0 && funcs[f].body >= 0;
+}
+
+void vm_call(int program, const char *name, const int32_t *args, int argc, int limit, VmResult *out)
+{
+    memset(out, 0, sizeof *out);
+    reset_runtime(limit);
+    memset(&diag_state, 0, sizeof diag_state);
     if (setjmp(escape) != 0) {
         finish(out, false);
         return;
     }
-    next_token();
-    parse_program();
-    exec(main_block);
+    if (program == 0 || program != program_id) {
+        fail_in(-1, 0, 0, "o programa foi recompilado ou não compilou");
+    }
+    int f = lookup_func(name);
+    if (f < 0 || funcs[f].body < 0) {
+        fail_in(-1, 0, 0, "referência indefinida para '%s'", name);
+    }
+    if (argc != funcs[f].param_count) {
+        fail_in(funcs[f].file, funcs[f].line, funcs[f].col,
+                "'%s' precisa receber %d argumento(s), mas o jogo chama com %d", name, funcs[f].param_count, argc);
+    }
+    Node at;
+    memset(&at, 0, sizeof at);
+    at.file = funcs[f].file;
+    at.line = funcs[f].line;
+    at.col = funcs[f].col;
+    return_value = call_function(f, args, argc, &at);
     finish(out, true);
+}
+
+void vm_run(const char *source, VmResult *out)
+{
+    VmFile file = {"", source};
+    VmResult compiled;
+    int program = compile(&file, 1, NULL, true, &compiled);
+    if (program == 0) {
+        *out = compiled;
+        return;
+    }
+    if (!vm_has_function(program, "main")) {
+        memset(out, 0, sizeof *out);
+        copy_warnings(out);
+        out->diag.line = 1;
+        out->diag.col = 1;
+        snprintf(out->diag.msg, sizeof out->diag.msg, "o programa precisa começar com 'int main(void)'");
+        return;
+    }
+    vm_call(program, "main", NULL, 0, 0, out);
 }
 
 void vm_format_warning(const VmDiag *d, const char *filename, char *out, size_t size)
 {
-    snprintf(out, size, "%s:%d:%d: aviso: %s", filename, d->line, d->col, d->msg);
+    snprintf(out, size, "%s:%d:%d: aviso: %s", d->file[0] != 0 ? d->file : filename, d->line, d->col, d->msg);
 }
 
 void vm_format_diag(const VmDiag *d, const char *filename, char *out, size_t size)
 {
-    snprintf(out, size, "%s:%d:%d: erro: %s", filename, d->line, d->col, d->msg);
+    snprintf(out, size, "%s:%d:%d: erro: %s", d->file[0] != 0 ? d->file : filename, d->line, d->col, d->msg);
 }

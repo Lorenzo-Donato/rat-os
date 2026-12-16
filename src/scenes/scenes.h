@@ -17,6 +17,12 @@ void studio_enter(App *app);
 void studio_update(App *app, double dt);
 void studio_draw(App *app);
 
+void arena_enter(App *app);
+void arena_update(App *app, double dt);
+void arena_draw(App *app);
+/* Saves the Arena's open files and project, e.g. before quitting. */
+void arena_leave(App *app);
+
 /* Shared art */
 void art_logo(Grid *grid, int x, int y, Style style);
 int art_logo_width(void);

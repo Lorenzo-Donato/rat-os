@@ -59,6 +59,11 @@ add_library(ratos_core STATIC
   src/vm/vm.c
   src/core/mission.c
   src/core/farm.c
+  src/core/worktree.c
+  src/arena/arena.c
+  src/arena/bot.c
+  src/arena/scenarios.c
+  src/core/project.c
 )
 target_include_directories(ratos_core PUBLIC src)
 ratos_warnings(ratos_core)
@@ -77,6 +82,9 @@ add_executable(ratos
   src/scenes/desk.c
   src/scenes/art.c
   src/scenes/studio.c
+  src/scenes/editor_view.c
+  src/scenes/arena_scene.c
+  src/scenes/arena_docs.c
 )
 target_link_libraries(ratos PRIVATE ratos_core raylib)
 ratos_warnings(ratos)
@@ -90,7 +98,7 @@ endif()
 # --- tests ------------------------------------------------------------------
 if(RATOS_BUILD_TESTS)
   enable_testing()
-  add_executable(ratos_tests tests/test_main.c)
+  add_executable(ratos_tests tests/test_main.c tests/test_vm_project.c tests/test_worktree.c tests/test_arena.c)
   target_link_libraries(ratos_tests PRIVATE ratos_core)
   ratos_warnings(ratos_tests)
   add_test(NAME unit COMMAND ratos_tests)

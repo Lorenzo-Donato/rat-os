@@ -57,8 +57,26 @@ O universo é o mesmo de *The Rats in the (seg)Fault*. R-07 e Keith podem aparec
 - [ ] Missão aceita duas soluções diferentes e recusa uma errada com contraexemplo
 - [ ] Regra anti-abuso da fazenda (limite por dia ou por missão)
 
+## Trilha paralela: Rats: Arena e Rat Worktree
+
+Detalhes em [ARENA.md](ARENA.md).
+
+- [x] RatVM v1: funções, protótipos, recursão, vários arquivos, `#include "x.h"`, erros de ligação, API do hospedeiro
+- [x] Worktree: arquivos virtuais, caminhos seguros, limites, salvamento atômico com `.bak`
+- [x] Simulação determinística 12×12: movimento, coleta, entrega, mordidas, névoa, conflitos com prioridade giratória
+- [x] API das tropas, memória entre turnos, eventos (`on_*`), orçamento de passos por rato
+- [x] Espaços F1 Operações, F2 Worktree, F3 Diagnóstico, F4 Documentação; modos manual, semiautomático e autônomo
+- [x] Shell da mesa sobre o projeto (`ls`, `cd`, `tree`, `cat`, `mkdir`, `touch`, `rm`, `mv`, `build`)
+- [x] Setor 7 com progressão verificada por teste (exemplo 0, TODO 12/15, desvio vence)
+- [ ] Replay navegável e comparação turno a turno
+- [ ] Passo a passo por rato (o `trace` da RatVM no F3)
+- [ ] Classes de tropas, segundo setor, adversários com estratégia
+- [ ] Snapshots, importação e exportação da Worktree; executor de `tests/`
+- [ ] Code vs Code, Survival, Resource Wars, Optimization Trials, mapas procedurais
+- [ ] Núcleo compartilhado com *The Rats in the (seg)Fault* (ver viabilidade em ARENA.md)
+
 ## Notas da fatia vertical
 
 - Textos das missões e do acervo ainda estão só em português; a interface tem PT e EN.
 - A fazenda cresce a cada rodada validada; a regra de anti-abuso (limite por dia ou por missão) fica para a F2.
-- A RatVM v0 não tem funções além de main, nem ponteiros, nem arrays: isso começa na F4.
+- A RatVM v1 (trilha da Arena) já tem funções e vários arquivos; ponteiros e arrays começam na F4.

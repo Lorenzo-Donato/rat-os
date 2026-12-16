@@ -17,6 +17,7 @@ typedef enum {
     SCENE_BOOT,
     SCENE_DESK,
     SCENE_STUDIO,
+    SCENE_ARENA,
 } SceneId;
 
 typedef struct {
@@ -25,6 +26,8 @@ typedef struct {
     SceneId start_scene;
     double boot_time;        /* start the boot sequence at this many seconds */
     bool no_save;            /* do not read or write saved preferences */
+    int arena_workspace;     /* 0-3: the Arena opens on F1..F4 */
+    int arena_turns;         /* turns the Arena plays when it opens */
 } SmokeOptions;
 
 typedef struct {
@@ -35,6 +38,9 @@ typedef struct {
     SceneId scene;
     SceneId next_scene;  /* set by a scene to request a switch */
     bool quit;
+    bool persist;        /* read and write saved data (off with --no-save) */
+    int arena_workspace; /* from SmokeOptions, for screenshots */
+    int arena_turns;
 } App;
 
 Settings settings_default(void);

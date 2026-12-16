@@ -1,0 +1,23 @@
+#ifndef RATOS_TEST_H
+#define RATOS_TEST_H
+
+#include <stdio.h>
+
+/* Shared by every test file: counts checks and failures. */
+extern int failures;
+extern int checks;
+
+#define CHECK(cond)                                                     \
+    do {                                                                \
+        checks++;                                                       \
+        if (!(cond)) {                                                  \
+            failures++;                                                 \
+            fprintf(stderr, "%s:%d: CHECK failed: %s\n", __FILE__, __LINE__, #cond); \
+        }                                                               \
+    } while (0)
+
+void test_vm_project(void);
+void test_worktree(void);
+void test_arena(void);
+
+#endif

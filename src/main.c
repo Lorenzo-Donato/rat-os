@@ -39,6 +39,9 @@ static void enter_scene(App *app, SceneId scene, double boot_time)
     case SCENE_STUDIO:
         studio_enter(app);
         break;
+    case SCENE_ARENA:
+        arena_enter(app);
+        break;
     }
 }
 
@@ -71,24 +74,31 @@ static void choose_window_size(void)
     SetWindowPosition((mw - LOGICAL_W * scale) / 2, (mh - LOGICAL_H * scale) / 2);
 }
 
+/* F1-F4 switch language, CRT, motion and contrast. The Arena uses
+ * F1-F4 for its workspaces, so there (and anywhere) Ctrl+F1-F4 do it.
+ * ESC quits from the desk and the boot; the other scenes use ESC to go
+ * back to the desk. */
 static void handle_global_keys(App *app)
 {
-    if (IsKeyPressed(KEY_F1)) {
+    bool ctrl = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
+    bool plain_f_keys = app->scene != SCENE_ARENA || ctrl;
+    if (plain_f_keys && IsKeyPressed(KEY_F1)) {
         i18n_set_lang(i18n_lang() == LANG_PT ? LANG_EN : LANG_PT);
     }
-    if (IsKeyPressed(KEY_F2)) {
+    if (plain_f_keys && IsKeyPressed(KEY_F2)) {
         app->settings.crt = !app->settings.crt;
     }
-    if (IsKeyPressed(KEY_F3)) {
+    if (plain_f_keys && IsKeyPressed(KEY_F3)) {
         app->settings.reduce_motion = !app->settings.reduce_motion;
     }
-    if (IsKeyPressed(KEY_F4)) {
+    if (plain_f_keys && IsKeyPressed(KEY_F4)) {
         app->settings.high_contrast = !app->settings.high_contrast;
     }
     if (IsKeyPressed(KEY_F11)) {
         ToggleBorderlessWindowed();
     }
-    if (IsKeyPressed(KEY_ESCAPE) || WindowShouldClose()) {
+    bool scene_uses_escape = app->scene == SCENE_STUDIO || app->scene == SCENE_ARENA;
+    if ((IsKeyPressed(KEY_ESCAPE) && !scene_uses_escape) || WindowShouldClose()) {
         app->quit = true;
     }
 }
@@ -97,7 +107,7 @@ int main(int argc, char **argv)
 {
     App app = {0};
     app.settings = settings_default();
-    SmokeOptions smoke = {0, NULL, SCENE_BOOT, 0.0, false};
+    SmokeOptions smoke = {0, NULL, SCENE_BOOT, 0.0, false, 0, 0};
 
     /* Saved preferences first, so command-line flags can still override them. */
     char prefs_path[512];
@@ -118,6 +128,9 @@ int main(int argc, char **argv)
         return 2;
     }
     bool fixed_clock = smoke.frames > 0;
+    app.persist = !smoke.no_save;
+    app.arena_workspace = smoke.arena_workspace;
+    app.arena_turns = smoke.arena_turns;
 
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT);
     SetTraceLogLevel(LOG_WARNING);
@@ -169,6 +182,7 @@ int main(int argc, char **argv)
         case SCENE_BOOT: boot_update(&app, dt); break;
         case SCENE_DESK: desk_update(&app, dt); break;
         case SCENE_STUDIO: studio_update(&app, dt); break;
+        case SCENE_ARENA: arena_update(&app, dt); break;
         }
         if (app.next_scene != app.scene) {
             enter_scene(&app, app.next_scene, 0.0);
@@ -177,6 +191,7 @@ int main(int argc, char **argv)
         case SCENE_BOOT: boot_draw(&app); break;
         case SCENE_DESK: desk_draw(&app); break;
         case SCENE_STUDIO: studio_draw(&app); break;
+        case SCENE_ARENA: arena_draw(&app); break;
         }
 
         RenderOptions options = {app.time, app.settings.high_contrast, app.settings.reduce_motion};
@@ -214,6 +229,9 @@ int main(int argc, char **argv)
         }
     }
 
+    if (app.scene == SCENE_ARENA) {
+        arena_leave(&app);
+    }
     if (have_prefs) {
         prefs.settings = app.settings;
         prefs.lang = i18n_lang();

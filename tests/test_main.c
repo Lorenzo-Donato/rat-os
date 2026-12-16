@@ -14,17 +14,10 @@
 #include "term/palette.h"
 #include "term/utf8.h"
 
-static int failures = 0;
-static int checks = 0;
+#include "test.h"
 
-#define CHECK(cond)                                                     \
-    do {                                                                \
-        checks++;                                                       \
-        if (!(cond)) {                                                  \
-            failures++;                                                 \
-            fprintf(stderr, "%s:%d: CHECK failed: %s\n", __FILE__, __LINE__, #cond); \
-        }                                                               \
-    } while (0)
+int failures = 0;
+int checks = 0;
 
 static void test_utf8(void)
 {
@@ -335,7 +328,7 @@ static void test_vm(void)
     CHECK(vm_fails("int main(void) {\n  a + 1;\n}", "não foi declarado", 2));
     CHECK(vm_fails("int main(void) {\n  int a = 1;\n  a + 1;\n}", "expressão sem efeito", 3));
     CHECK(vm_fails("void main(void) { }", "precisa começar com 'int main(void)'", 1));
-    CHECK(vm_fails("int main(void) { } int x;", "código depois do fim de main", 1));
+    CHECK(vm_fails("int main(void) { } int x;", "variáveis globais ainda não existem", 1));
 
     /* wrap-around is defined, as the machine model says */
     CHECK(vm_prints("int main(void) { int a = 2147483647; printf(\"%d\", a + 1); return 0; }", "-2147483648"));
@@ -444,6 +437,9 @@ int main(void)
     test_buffer();
     test_vm();
     test_mission_and_farm();
+    test_vm_project();
+    test_worktree();
+    test_arena();
     printf("%d checks, %d failures\n", checks, failures);
     return failures == 0 ? 0 : 1;
 }

@@ -151,3 +151,42 @@ void grid_pixels(Grid *grid, int x, int y, const char *const *rows, int row_coun
         }
     }
 }
+
+int grid_print_wrapped(Grid *g, int x, int y, int width, int max_lines, const char *text, Style style)
+{
+    int line = 0;
+    int col = 0;
+    const char *p = text;
+    while (*p != 0 && line < max_lines) {
+        if (*p == '\n') {
+            line++;
+            col = 0;
+            p++;
+            continue;
+        }
+        if (*p == ' ') {
+            p++;
+            continue;
+        }
+        char word[160];
+        size_t n = 0;
+        while (*p != 0 && *p != ' ' && *p != '\n' && n + 1 < sizeof word) {
+            word[n++] = *p++;
+        }
+        word[n] = 0;
+        int wlen = (int)utf8_length(word);
+        if (col > 0 && col + 1 + wlen > width) {
+            line++;
+            col = 0;
+            if (line >= max_lines) {
+                break;
+            }
+        }
+        if (col > 0) {
+            col++;
+        }
+        grid_print(g, x + col, y + line, word, style);
+        col += wlen;
+    }
+    return line + (col > 0 ? 1 : 0);
+}
