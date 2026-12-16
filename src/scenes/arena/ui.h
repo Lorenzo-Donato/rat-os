@@ -13,6 +13,9 @@ const Style *arena_styles(void);   /* indexed by ST_* */
 /* "move(EAST)", or "-" when the rat asked for nothing. */
 void arena_intent_text(const Intent *in, char *out, size_t size);
 
+/* An operation's color, the same on the map and in the code. */
+PaletteIndex arena_op_color(ActionKind kind);
+
 /* The build's error or summary and its warnings, in a window. */
 void arena_draw_build(const ArenaSession *s, Grid *g, int x, int y, int w, int h);
 

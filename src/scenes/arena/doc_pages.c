@@ -11,7 +11,7 @@ static const DocPage pages[] = {
     {{"O turno", "The turn"},
      {"Cada turno segue o mesmo ciclo:\n"
       "1. Você olha o tabuleiro (F1) e os acontecimentos.\n"
-      "2. Edita o programa (F2) e compila (F5).\n"
+      "2. Edita o programa (F2) e compila (F5). F7 compila e já anda um turno.\n"
       "3. O jogo chama o seu programa uma vez para cada rato, sobre o estado do início do turno. O programa só DECIDE: cada rato pede uma ação.\n"
       "4. As regras conferem cada pedido e recusam o impossível, dizendo por quê.\n"
       "5. Mordidas, movimentos, coleta e entregas acontecem ao mesmo tempo.\n"
@@ -20,7 +20,7 @@ static const DocPage pages[] = {
       "Modos (tecla M): manual resolve um turno por Espaço; semiautomático roda até algo acontecer (mordida, inimigo, erro, fim); autônomo vai até o fim. A seed fixa faz a mesma partida se repetir igual: mude o código, F5, R, e compare no F3.",
       "Every turn follows the same cycle:\n"
       "1. You look at the board (F1) and the events.\n"
-      "2. You edit the program (F2) and build it (F5).\n"
+      "2. You edit the program (F2) and build it (F5). F7 builds and plays a turn.\n"
       "3. The game calls your program once per rat, on the state at the start of the turn. The program only DECIDES: each rat asks for one action.\n"
       "4. The rules check every request and refuse what is impossible, saying why.\n"
       "5. Bites, moves, gathering and deliveries happen at the same time.\n"

@@ -1,5 +1,9 @@
 #include "app/keys.h"
+#include "arena/fields.h"
+#include "arena/scenarios.h"
 #include "core/i18n.h"
+#include "core/progress.h"
+#include "core/trail.h"
 #include "scenes/arena/code.h"
 #include "scenes/arena/diag.h"
 #include "scenes/arena/docs.h"
@@ -24,13 +28,14 @@ typedef struct {
 static const Workspace workspaces[] = {
     {S_AR_WS_OPS, TE_NEVER, ops_input, ops_draw},
     {S_AR_WS_CODE, TE_WS_CODE, code_input, code_draw},
-    {S_AR_WS_DIAG, TE_WS_DIAG, diag_input, diag_draw},
-    {S_AR_WS_DOCS, TE_WS_DOCS, docs_input, docs_draw},
+    {S_AR_WS_DIAG, TE_NEVER, diag_input, diag_draw},
+    {S_AR_WS_DOCS, TE_NEVER, docs_input, docs_draw},
 };
 enum { WS_OPS, WS_CODE, WS_DIAG, WS_DOCS, WS_COUNT };
 
 static ArenaSession session;
 static bool ready;
+static bool visited;
 static int open_ws;
 static double since_save;
 
@@ -40,10 +45,18 @@ static void first_visit(App *app)
 {
     session_init(&session);
     code_open(&session, "bot.c");
-    open_ws = app->start.arena_workspace;
+    if (!visited) { /* the command line chooses only the first time */
+        open_ws = app->start.arena_workspace;
+        visited = true;
+    }
     session_build(&session);
-    session_say(&session, "%s", tr(session.project->from_backup ? S_AR_RECOVERED : S_AR_R07_INTRO));
-    for (int t = 0; t < app->start.arena_turns; t++) {
+    session_restart(&session, ARENA_DEFAULT_SEED);
+    if (session.project->from_backup) {
+        session_say(&session, "%s", tr(S_AR_RECOVERED));
+    } else {
+        session_say(&session, "%s", tr(S_AR_R07_INTRO));
+    }
+    for (; app->start.arena_turns > 0; app->start.arena_turns--) {
         session_play_turn(&session, app);
     }
     ready = true;
@@ -66,6 +79,22 @@ void arena_reset(void)
     }
 }
 
+void arena_open_field(App *app, int field)
+{
+    if (ready) {
+        session_save(&session, true);
+    }
+    arena_reset();
+    project_forget();
+    progress()->field = field;
+    progress_save();
+    if (app->scene == SCENE_ARENA) {
+        first_visit(app); /* already here */
+    } else {
+        app->next_scene = SCENE_ARENA;
+    }
+}
+
 void arena_leave(App *app)
 {
     (void)app;
@@ -85,8 +114,25 @@ static void shared_keys(App *app)
         }
     }
     if (key_run()) {
-        tutorial_event(&app->tutorial, TE_BUILD);
         beeper_play(&app->beeper, session_build(&session) ? BEEP_TICK : BEEP_FAULT);
+    }
+    if (key_f(7)) {
+        session_step(&session, app);
+    }
+}
+
+static void next_stage(App *app)
+{
+    int next = trail_of(STAGE_FIELD, session.field) + 1;
+    if (next >= trail_count()) {
+        studio_open_trail(app, next - 1);
+        return;
+    }
+    Stage s = trail_at(next);
+    if (s.kind == STAGE_FIELD) {
+        arena_open_field(app, s.index);
+    } else {
+        studio_open_mission(app, s.index);
     }
 }
 
@@ -114,9 +160,14 @@ void arena_update(App *app, double dt)
         app->next_scene = SCENE_DESK;
         return;
     }
+    if (key_f(8)) {
+        next_stage(app);
+        return;
+    }
     shared_keys(app);
     workspaces[open_ws].input(&session, app);
     session_tick(&session, app, dt); /* whatever workspace is open */
+    code_check(&session, dt);
     autosave(dt);
 }
 
@@ -125,7 +176,7 @@ void arena_update(App *app, double dt)
 static StrId help_line(void)
 {
     switch (open_ws) {
-    case WS_OPS: return S_AR_HELP_OPS;
+    case WS_OPS: return session.by_hand ? S_AR_HELP_HAND : S_AR_HELP_OPS;
     case WS_CODE: return code_help(&session);
     case WS_DIAG: return S_AR_HELP_DIAG;
     default: return S_AR_HELP_DOCS;
@@ -145,7 +196,9 @@ static void draw_bars(Grid *g)
         x += 2;
     }
     grid_print(g, SCREEN_COLS - 11, 0, tr(S_KEY_HANDBOOK), st[ST_BAR_DIM]);
-    grid_print_n(g, 1, SCREEN_ROWS - 2, session.status, SCREEN_COLS - 2, st[ST_WARM]);
+    bool typing = open_ws == WS_CODE && session.mistake[0] != 0;
+    grid_print_n(g, 1, SCREEN_ROWS - 2, typing ? session.mistake : session.status, SCREEN_COLS - 2,
+                 st[typing ? ST_FAULT : ST_WARM]);
     grid_hline(g, 0, SCREEN_ROWS - 1, SCREEN_COLS, ' ', st[ST_BAR_DIM]);
     grid_print_n(g, 1, SCREEN_ROWS - 1, tr(help_line()), SCREEN_COLS - 2, st[ST_BAR_DIM]);
 }

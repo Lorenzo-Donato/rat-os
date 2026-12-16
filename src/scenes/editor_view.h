@@ -6,6 +6,8 @@
 #include "app/app.h"
 #include "core/buffer.h"
 #include "core/complete.h"
+#include "term/palette.h"
+#include "vm/vm.h"
 
 /* The code editor that RatStudio and the Arena's Worktree share: a
  * buffer, its scroll position, the keyboard, the autocomplete list and a
@@ -19,6 +21,9 @@ typedef struct {
     int top;    /* first visible line */
     int left;   /* first visible column */
     int mark;   /* line (from 1) marked as running, 0 for none */
+    PaletteIndex mark_color; /* PAL_BG: the usual amber */
+    const VmCoverage *lines; /* the lines that ran, or NULL */
+    int lines_file;          /* this file's index in them */
     int error;  /* line (from 1) with an error, 0 for none */
     const KnownWord *words;  /* the game's names: highlighted and suggested */
     int word_count;

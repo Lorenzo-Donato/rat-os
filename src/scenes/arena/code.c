@@ -4,11 +4,13 @@
 #include <string.h>
 
 #include "app/keys.h"
+#include "scenes/arena/board.h"
 #include "scenes/arena/ui.h"
 
 typedef enum { PROMPT_NONE, PROMPT_NEW_FILE, PROMPT_NEW_DIR, PROMPT_MOVE, PROMPT_FIND, PROMPT_DELETE } PromptKind;
 
-enum { TREE_W = 26, BUILD_H = 7 };
+enum { TREE_W = BOARD_W, BUILD_H = 7 };
+#define CHECK_AFTER 0.8   /* seconds without typing */
 
 typedef struct {
     PromptKind kind;
@@ -19,6 +21,12 @@ typedef struct {
     bool tree_focus;
     int tree_sel;
     char find_text[64];
+    bool unchecked;      /* the text changed and was not compiled yet */
+    int seen_turn;       /* the last turn shown */
+    bool show_action;    /* keep the line that acted in sight, until a key moves the cursor */
+    TextPos cursor;
+    double idle;         /* seconds since the last change */
+    VmDiag mistake;      /* what the compiler said of it */
 } CodeView;
 
 static CodeView code;
@@ -288,7 +296,28 @@ static void editor_input(ArenaSession *s, App *app)
         editor_view_page(ed, rows, page);
         return;
     }
-    editor_view_input(ed, app);
+    if (editor_view_input(ed, app) != 0) {
+        code.unchecked = true;
+        code.idle = 0.0;
+        s->mistake[0] = 0;
+    }
+}
+
+/* A moment after the typing stops: saves, and compiles apart from the
+ * build the rats are using, to mark a mistake before the player runs. */
+void code_check(ArenaSession *s, double dt)
+{
+    static BotProgram trial;
+    code.idle += dt;
+    if (!code.unchecked || code.idle < CHECK_AFTER) {
+        return;
+    }
+    code.unchecked = false;
+    s->mistake[0] = 0;
+    if (session_save(s, true) && !bot_build(&trial, &s->project->wt)) {
+        code.mistake = trial.result.diag;
+        vm_format_diag(&code.mistake, "arena", s->mistake, sizeof s->mistake);
+    }
 }
 
 void code_input(ArenaSession *s, App *app)
@@ -349,6 +378,50 @@ static void draw_tab_bar(const TabSet *tabs, Grid *g, int x)
     }
 }
 
+/* Lights the path of the rat being followed, while the text is still
+ * the one that ran. */
+static void light_last_turn(const ArenaSession *s, Tab *t)
+{
+    const BotReport *r = &s->match.reports[s->rat];
+    t->ed.lines = NULL;
+    t->ed.mark = 0;
+    if (s->by_hand || s->match.arena.turn == 0 || session_stale(s) ||
+        bot_source(&s->bot, t->path, &t->ed.lines_file) == NULL) {
+        return;
+    }
+    t->ed.lines = &r->lines;
+    if (r->intent.kind != ACT_NONE && vm_line_ran(&r->lines, t->ed.lines_file, r->intent.line)) {
+        t->ed.mark = r->intent.line;
+        t->ed.mark_color = arena_op_color(r->intent.kind);
+    }
+}
+
+/* Right after a turn the editor shows the line that acted, or the last
+ * one that ran; otherwise, the cursor. */
+static void scroll_editor(const ArenaSession *s, EditorView *ed, int rows, int cols)
+{
+    TextPos at = buffer_cursor(&ed->buf);
+    if (code.seen_turn != s->match.arena.turn) {
+        code.seen_turn = s->match.arena.turn;
+        code.show_action = true;
+        code.cursor = at;
+    }
+    if (at.row != code.cursor.row || at.col != code.cursor.col || ed->lines == NULL) {
+        code.show_action = false;
+    }
+    editor_view_follow(ed, rows, cols);
+    if (!code.show_action) {
+        return;
+    }
+    int line = ed->mark;
+    for (int n = buffer_line_count(&ed->buf); n > 0 && line == 0; n--) {
+        line = vm_line_ran(ed->lines, ed->lines_file, n) ? n : 0;
+    }
+    if (line > 0 && (line <= ed->top || line > ed->top + rows)) {
+        ed->top = line - 1 > rows / 2 ? line - 1 - rows / 2 : 0;
+    }
+}
+
 static void draw_editor(const ArenaSession *s, Tab *t, Grid *g, int x, int y, int w, int h)
 {
     const Style *st = arena_styles();
@@ -359,9 +432,11 @@ static void draw_editor(const ArenaSession *s, Tab *t, Grid *g, int x, int y, in
     }
     char title[WT_PATH_BYTES + 8];
     snprintf(title, sizeof title, "%s%s", t->path, t->ed.buf.dirty ? " *" : "");
-    const VmDiag *d = &s->bot.result.diag;
-    t->ed.error = !s->bot.ok && strcmp(d->file, t->path) == 0 ? d->line : 0;
-    editor_view_follow(&t->ed, h - 2, w - 2 - EDITOR_GUTTER);
+    const VmDiag *d = s->mistake[0] != 0 ? &code.mistake : &s->bot.result.diag;
+    bool wrong = s->mistake[0] != 0 || (!s->bot.ok && !session_stale(s));
+    t->ed.error = wrong && strcmp(d->file, t->path) == 0 ? d->line : 0;
+    light_last_turn(s, t);
+    scroll_editor(s, &t->ed, h - 2, w - 2 - EDITOR_GUTTER);
     editor_view_draw(&t->ed, g, x, y, w, h, title, !code.tree_focus);
 }
 
@@ -371,7 +446,13 @@ void code_draw(ArenaSession *s, Grid *g)
     int w = SCREEN_COLS - TREE_W;
     int y = 2;
     int h = s->bottom - y - BUILD_H;
-    draw_tree(s, g);
+    if (in_tree(s)) {
+        draw_tree(s, g);
+    } else {
+        BoardLook look = {VIEW_MAP, false, 0, 0};
+        board_draw(s, g, &look);
+        objective_draw(s, g, 0, BOARD_Y + BOARD_H, BOARD_W, SCREEN_ROWS - 2 - BOARD_Y - BOARD_H);
+    }
     draw_tab_bar(&s->tabs, g, x + 1);
     draw_editor(s, tabs_current(&s->tabs), g, x, y, w, h);
     arena_draw_build(s, g, x, y + h, w, BUILD_H);

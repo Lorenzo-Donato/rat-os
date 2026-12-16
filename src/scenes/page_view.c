@@ -3,9 +3,9 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "core/highlight.h"
+#include "arena/bot.h"
 #include "core/i18n.h"
-#include "term/utf8.h"
+#include "scenes/code_line.h"
 
 #define PAGE_ROWS 200
 #define PAGE_COLS 100
@@ -17,18 +17,11 @@ static Style ink(PaletteIndex color)
 
 static void draw_code(Grid *g, int y, int w, const char *line, bool *in_comment)
 {
-    static const PaletteIndex colors[] = {
-        [HL_TEXT] = PAL_SIGNAL,     [HL_KEYWORD] = PAL_AMBER, [HL_COMMENT] = PAL_DIM, [HL_STRING] = PAL_PHOSPHOR,
-        [HL_NUMBER] = PAL_PHOSPHOR, [HL_API] = PAL_SIGNAL,    [HL_PREPROC] = PAL_PHOSPHOR,
-    };
     unsigned char kinds[BUFFER_LINE_BYTES] = {0};
-    highlight_line(line, kinds, in_comment, NULL, 0);
-    uint32_t cp;
-    size_t used;
-    size_t at = 0;
-    for (int x = 0; x < w && (used = utf8_decode(line + at, &cp)) > 0; x++, at += used) {
-        grid_put(g, x, y, cp, ink(colors[kinds[at]]));
-    }
+    int count;
+    const KnownWord *words = bot_words(&count);
+    highlight_line(line, kinds, in_comment, words, count);
+    code_line_draw(g, 0, y, 0, w, line, kinds, PAL_BG);
 }
 
 /* Draws the whole page from row 0. Returns its height. */

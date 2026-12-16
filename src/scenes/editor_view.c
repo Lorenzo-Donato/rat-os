@@ -5,6 +5,7 @@
 
 #include "app/keys.h"
 #include "core/i18n.h"
+#include "scenes/code_line.h"
 #include "term/utf8.h"
 
 #define SUGGEST_AFTER 2   /* characters written before the list opens */
@@ -265,33 +266,26 @@ typedef struct {
     int x, y, cols, rows;
 } TextArea;
 
-static Style style_for(Highlight h)
-{
-    switch (h) {
-    case HL_KEYWORD: return style_of(PAL_AMBER, PAL_BG, ATTR_NONE);
-    case HL_COMMENT: return style_of(PAL_DIM, PAL_BG, ATTR_NONE);
-    case HL_STRING:
-    case HL_NUMBER:
-    case HL_PREPROC: return style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE);
-    case HL_API: return style_of(PAL_SIGNAL, PAL_CIRCUIT, ATTR_NONE);
-    default: return style_of(PAL_SIGNAL, PAL_BG, ATTR_NONE);
-    }
-}
-
+/* The line that acts now stands out; lines that ran have a bright number
+ * and a bar; an error wins over both. */
 static void draw_number(const EditorView *ev, const TextArea *a, int line, int y)
 {
     char num[16];
     snprintf(num, sizeof num, "%3d ", line + 1);
-    PaletteIndex color = line + 1 == ev->error ? PAL_FAULT
-                       : line + 1 == ev->mark  ? PAL_AMBER
-                       : line == ev->buf.row   ? PAL_PHOSPHOR
-                                               : PAL_DIM;
+    bool wrong = line + 1 == ev->error;
+    bool marked = line + 1 == ev->mark;
+    bool ran = ev->lines != NULL && vm_line_ran(ev->lines, ev->lines_file, line + 1);
+    PaletteIndex mark = ev->mark_color != PAL_BG ? ev->mark_color : PAL_AMBER;
+    PaletteIndex color = wrong                  ? PAL_FAULT
+                       : marked                 ? mark
+                       : ran                    ? PAL_SIGNAL
+                       : line == ev->buf.row    ? PAL_PHOSPHOR
+                                                : PAL_DIM;
     Style st = style_of(color, PAL_BG, ATTR_NONE);
     grid_print(a->g, a->x - EDITOR_GUTTER, y, num, st);
-    if (line + 1 == ev->error) {
-        grid_put(a->g, a->x - 1, y, 0x2717 /* ✗ */, st);
-    } else if (line + 1 == ev->mark) {
-        grid_put(a->g, a->x - 1, y, 0x25B8 /* ▸ */, st);
+    if (wrong || marked || ran) {
+        grid_put(a->g, a->x - 1, y, wrong ? 0x2717 /* ✗ */ : marked ? 0x25B8 /* ▸ */ : 0x2502 /* │ */,
+                 wrong || marked ? st : style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
     }
 }
 
@@ -300,15 +294,11 @@ static void draw_line(const EditorView *ev, const TextArea *a, int line, int y, 
     const char *s = buffer_line(&ev->buf, line);
     unsigned char kinds[BUFFER_LINE_BYTES] = {0};
     highlight_line(s, kinds, in_comment, ev->words, ev->word_count);
-    uint32_t cp;
-    size_t used;
-    size_t at = 0;
-    for (int col = 0; (used = utf8_decode(s + at, &cp)) > 0 && col - ev->left < a->cols; col++) {
-        if (col >= ev->left) {
-            grid_put(a->g, a->x + col - ev->left, y, cp, style_for((Highlight)kinds[at]));
-        }
-        at += used;
+    PaletteIndex bg = line + 1 == ev->mark ? PAL_CIRCUIT : PAL_BG;
+    if (bg != PAL_BG) {
+        grid_hline(a->g, a->x, y, a->cols, ' ', style_of(PAL_SIGNAL, bg, ATTR_NONE));
     }
+    code_line_draw(a->g, a->x, y, ev->left, a->cols, s, kinds, bg);
 }
 
 /* Repaints the cell of a text position, if it is visible. */
