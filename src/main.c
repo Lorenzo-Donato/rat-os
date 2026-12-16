@@ -369,5 +369,9 @@ int main(int argc, char **argv)
     display_free(&display);
     grid_free(&app.grid);
     CloseWindow();
+    if (script_running()) {
+        fprintf(stderr, "RatOS: the game closed before the script ended\n");
+        return 1;
+    }
     return script_failed() ? 1 : 0;
 }
