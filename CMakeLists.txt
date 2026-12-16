@@ -116,6 +116,7 @@ add_library(ratos_core STATIC
   src/core/trail.c
   src/core/progress.c
   src/arena/fields.c
+  src/arena/field_lessons.c
   src/shell/line.c
   src/shell/shell.c
   src/shell/versions.c

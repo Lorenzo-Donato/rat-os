@@ -219,7 +219,12 @@ bool tab_find_next(Tab *t, const char *wanted)
 
 void tab_go_to(Tab *t, int line, int col)
 {
+    enum { ABOVE = 7, SHORTEST = 12 }; /* lines kept above, and of the smallest editor */
     buffer_move_to(&t->ed.buf, (TextPos){line - 1, col - 1}, false);
+    const int row = t->ed.buf.row;
+    if (row < t->ed.top || row >= t->ed.top + SHORTEST) {
+        t->ed.top = row > ABOVE ? row - ABOVE : 0; /* a jump lands with both sides in view */
+    }
 }
 
 void tabs_free(TabSet *t)
