@@ -417,8 +417,8 @@ static void scroll_editor(const ArenaSession *s, EditorView *ed, int rows, int c
     for (int n = buffer_line_count(&ed->buf); n > 0 && line == 0; n--) {
         line = vm_line_ran(ed->lines, ed->lines_file, n) ? n : 0;
     }
-    if (line > 0 && (line <= ed->top || line > ed->top + rows)) {
-        ed->top = line - 1 > rows / 2 ? line - 1 - rows / 2 : 0;
+    if (line > 0) {
+        editor_view_reveal(ed, line, rows, cols);
     }
 }
 

@@ -6,9 +6,6 @@ key F5
 wait 10
 key F7
 wait 5
-absent ×
-key Home
-wait 2
 expect ×7
 key F3
 wait 2

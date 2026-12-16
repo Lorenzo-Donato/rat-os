@@ -8,7 +8,7 @@ Style code_style(Highlight h, PaletteIndex bg)
 {
     switch (h) {
     case HL_KEYWORD: return style_of(PAL_AMBER, bg, ATTR_NONE);
-    case HL_COMMENT: return style_of(PAL_DIM, bg, ATTR_NONE);
+    case HL_COMMENT: return style_of(PAL_NOTE, bg, ATTR_NONE);
     case HL_STRING:
     case HL_NUMBER:
     case HL_PREPROC: return style_of(PAL_PHOSPHOR, bg, ATTR_NONE);

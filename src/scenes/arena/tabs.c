@@ -75,7 +75,7 @@ TabOpen tabs_open(TabSet *t, const Worktree *wt, const char *path)
     }
     Tab *tab = &t->at[i];
     set_clean_text(tab, now);
-    tab->ed.top = tab->ed.left = 0;
+    tab->ed.top = 0;
     snprintf(tab->path, sizeof tab->path, "%s", path);
     tab->open = true;
     t->current = i;

@@ -14,6 +14,7 @@ typedef enum {
     PAL_SIGNAL,   /* bright readable signal green      #C4E5B5 */
     PAL_AMBER,    /* vintage amber, warnings           #E9B45F */
     PAL_FAULT,    /* critical fault red                #D0625A */
+    PAL_NOTE,     /* comments in code, a cool gray     #8FB4BE */
     PAL_COUNT
 } PaletteIndex;
 

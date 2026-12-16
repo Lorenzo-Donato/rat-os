@@ -8,6 +8,7 @@ static const Rgb standard[PAL_COUNT] = {
     [PAL_SIGNAL]   = {0xC4, 0xE5, 0xB5},
     [PAL_AMBER]    = {0xE9, 0xB4, 0x5F},
     [PAL_FAULT]    = {0xD0, 0x62, 0x5A},
+    [PAL_NOTE]     = {0x8F, 0xB4, 0xBE},
 };
 
 /* Same roles, pushed toward maximum contrast against pure black. */
@@ -19,6 +20,7 @@ static const Rgb high_contrast_set[PAL_COUNT] = {
     [PAL_SIGNAL]   = {0xFF, 0xFF, 0xFF},
     [PAL_AMBER]    = {0xFF, 0xD6, 0x8A},
     [PAL_FAULT]    = {0xFF, 0x86, 0x7C},
+    [PAL_NOTE]     = {0xC4, 0xEA, 0xF4},
 };
 
 Rgb palette_rgb(PaletteIndex index, bool high_contrast)

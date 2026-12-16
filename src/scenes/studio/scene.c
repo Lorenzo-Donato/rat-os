@@ -56,7 +56,7 @@ static void load_source(void)
     bool saved = save_file_path(name, path, sizeof path) && file_read_or_backup(path, source, sizeof source) &&
                  !starter_outdated(source);
     buffer_set_text(&studio.ed.buf, saved ? source : mission_at(studio.mission)->starter);
-    studio.ed.top = studio.ed.left = studio.ed.mark = studio.ed.error = 0;
+    studio.ed.top = studio.ed.mark = studio.ed.error = 0;
     studio.ed.suggesting = false;
     studio.unchecked = true;
 }

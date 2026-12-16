@@ -19,7 +19,6 @@
 typedef struct {
     Buffer buf;
     int top;    /* first visible line */
-    int left;   /* first visible column */
     int mark;   /* line (from 1) marked as running, 0 for none */
     PaletteIndex mark_color; /* PAL_BG: the usual amber */
     const VmCoverage *lines; /* the lines that ran, or NULL */
@@ -50,8 +49,12 @@ bool editor_view_escape(EditorView *ev);
 /* Moves the cursor a page up (dir < 0) or down. */
 void editor_view_page(EditorView *ev, int rows, int dir);
 
-/* Keeps the cursor inside a text area of rows x cols. */
+/* Keeps the cursor inside a text area of rows x cols. Long lines go on
+ * below, so nothing is ever cut. */
 void editor_view_follow(EditorView *ev, int rows, int cols);
+
+/* Scrolls until a line (from 1) shows, near the middle if it did not. */
+void editor_view_reveal(EditorView *ev, int line, int rows, int cols);
 
 /* Draws the text inside the box (x, y, w, h), border included, with the
  * title on the border. */

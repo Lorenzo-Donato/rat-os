@@ -3,6 +3,8 @@
 #include <string.h>
 
 #include "core/complete.h"
+#include "core/wrap.h"
+#include "term/utf8.h"
 
 static Buffer b; /* large */
 
@@ -140,6 +142,54 @@ static void test_lines(void)
     CHECK(!buffer_format(&b)); /* already tidy */
 }
 
+/* Comments become // lines that fit; the program stays the same. */
+static void test_tidy_comments(void)
+{
+    set("/* um\n * dois */\nint f(void) {\n/* Sem o cabecalho, o compilador nao conhece quantas_salas(). */\nreturn 1; }", 4, 3);
+    CHECK(buffer_format(&b));
+    CHECK(text_is("// um\n// dois\nint f(void) {\n    // Sem o cabecalho, o compilador nao conhece\n"
+                  "    // quantas_salas().\n    return 1; }"));
+    CHECK(b.row == 5 && !buffer_format(&b));
+    CHECK(buffer_undo(&b) && b.count == 5);
+    set("int distancia_ate_o_ninho = 1000; // ainda nao sabemos", 0, 0);
+    CHECK(buffer_format(&b) && text_is("// ainda nao sabemos\nint distancia_ate_o_ninho = 1000;"));
+    /* code around a block, a glued line and commented code stay safe */
+    static const char *const same[] = {
+        "a(); /* um\n  dois */\nb();", "/* um\n  dois */ b();", "/* fim \\ */\nb();", "//\n//     x = 1;",
+        "/* aberto\nb();",
+    };
+    for (size_t i = 0; i < sizeof same / sizeof same[0]; i++) {
+        set(same[i], 0, 0);
+        CHECK(!buffer_format(&b) && text_is(same[i]));
+    }
+    set("a(\"/* nao e comentario, e um texto que passa da largura toda */\");", 0, 0);
+    CHECK(!buffer_format(&b));
+}
+
+/* Every character shows exactly once, inside the window. */
+static void test_wrap(void)
+{
+    static const char *const lines[] = {
+        "", "curta", "    printf(\"Salas quentes: %d de %d, e a conta continua\\n\", quentes, n);",
+        "        // um comentário comprido, com acentuação, que não cabe numa linha só do editor",
+        "umapalavrasemnenhumespacoquenaocabedejeitonenhumnumalinhadesteeditor",
+        "                                                            fundo",
+    };
+    for (size_t i = 0; i < sizeof lines / sizeof lines[0]; i++) {
+        for (int cols = 20; cols <= 93; cols++) {
+            WrapPiece p[WRAP_PIECES];
+            int n = wrap_line(lines[i], cols, p);
+            int at = 0;
+            bool fits = true;
+            for (int k = 0; k < n; k++) {
+                fits = fits && p[k].start == at && p[k].indent + p[k].length < cols && wrap_piece_of(p, n, at) == k;
+                at += p[k].length;
+            }
+            CHECK(fits && at == (int)utf8_length(lines[i]));
+        }
+    }
+}
+
 static void test_limits(void)
 {
     static char big[BUFFER_LINE_BYTES + 8];
@@ -225,6 +275,8 @@ void test_editor(void)
     test_typing();
     test_selection();
     test_lines();
+    test_tidy_comments();
+    test_wrap();
     test_limits();
     test_brackets();
     test_complete();
