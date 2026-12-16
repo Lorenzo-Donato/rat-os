@@ -40,7 +40,8 @@ typedef struct {
     SceneId next_scene;  /* set by a scene to request a switch */
     bool quit;
     bool persist;        /* read and write saved data (off with --no-save) */
-    int arena_workspace; /* from SmokeOptions, for screenshots */
+    double boot_time;    /* from SmokeOptions, for screenshots: */
+    int arena_workspace;
     int arena_turns;
 } App;
 

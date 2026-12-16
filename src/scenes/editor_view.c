@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "app/keys.h"
 #include "term/utf8.h"
 
 bool editor_view_init(EditorView *ev)
@@ -20,15 +21,10 @@ void editor_view_free(EditorView *ev)
     memset(ev, 0, sizeof *ev);
 }
 
-static bool key_hit(int key)
-{
-    return IsKeyPressed(key) || IsKeyPressedRepeat(key);
-}
-
 bool editor_view_input(EditorView *ev, App *app)
 {
     Buffer *b = &ev->buf;
-    bool ctrl = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
+    bool ctrl = key_ctrl();
     bool changed = false;
     if (ctrl && IsKeyPressed(KEY_Z)) {
         changed |= buffer_undo(b);

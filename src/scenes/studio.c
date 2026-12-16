@@ -2,6 +2,7 @@
 #include <string.h>
 #include <time.h>
 
+#include "app/keys.h"
 #include "core/buffer.h"
 #include "core/farm.h"
 #include "core/i18n.h"
@@ -65,17 +66,16 @@ static void farm_visit(bool show_gain)
 
 void studio_enter(App *app)
 {
-    (void)app;
     if (!studio.ready) {
         if (!editor_view_init(&studio.ed)) {
             return;
         }
-        bool loaded = data_file_path("missao1.c", studio.save_path, sizeof studio.save_path) &&
+        bool loaded = app->persist && data_file_path("missao1.c", studio.save_path, sizeof studio.save_path) &&
                       load_source(studio.save_path);
         if (!loaded) {
             buffer_set_text(&studio.ed.buf, mission_acordar.starter);
         }
-        if (data_file_path("fazenda.dat", studio.farm_path, sizeof studio.farm_path)) {
+        if (app->persist && data_file_path("fazenda.dat", studio.farm_path, sizeof studio.farm_path)) {
             farm_load(studio.farm_path, &studio.farm);
         }
         snprintf(studio.status, sizeof studio.status, "%s", tr(S_STUDIO_READY));
@@ -87,6 +87,9 @@ void studio_enter(App *app)
 
 static void save_source(void)
 {
+    if (studio.save_path[0] == 0) {
+        return; /* --no-save */
+    }
     buffer_get_text(&studio.ed.buf, source, sizeof source);
     FILE *f = fopen(studio.save_path, "wb");
     if (f == NULL || fwrite(source, 1, strlen(source), f) != strlen(source)) {
@@ -99,6 +102,15 @@ static void save_source(void)
     }
 }
 
+void studio_leave(App *app)
+{
+    (void)app;
+    if (studio.ready) {
+        save_source();
+        farm_visit(false);
+    }
+}
+
 static void run_mission(App *app)
 {
     buffer_get_text(&studio.ed.buf, source, sizeof source);
@@ -106,7 +118,9 @@ static void run_mission(App *app)
     studio.has_report = true;
     if (studio.report.status == MISSION_PASSED) {
         farm_record(&studio.farm, studio.report.vm.steps);
-        farm_save(studio.farm_path, &studio.farm);
+        if (studio.farm_path[0] != 0) {
+            farm_save(studio.farm_path, &studio.farm);
+        }
         beeper_play(&app->beeper, BEEP_TICK);
         snprintf(studio.status, sizeof studio.status, "%s", tr(S_STUDIO_PASS));
     } else {
@@ -122,10 +136,9 @@ void studio_update(App *app, double dt)
         app->next_scene = SCENE_DESK;
         return;
     }
-    bool ctrl = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
+    bool ctrl = key_ctrl();
 
     if (IsKeyPressed(KEY_ESCAPE)) {
-        farm_visit(false);
         app->next_scene = SCENE_DESK;
         return;
     }

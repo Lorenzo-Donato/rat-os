@@ -98,7 +98,6 @@ void arena_update(App *app, double dt)
         return;
     }
     if (IsKeyPressed(KEY_ESCAPE)) {
-        arena_leave(app);
         app->next_scene = SCENE_DESK;
         return;
     }

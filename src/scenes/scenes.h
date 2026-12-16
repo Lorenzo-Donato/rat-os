@@ -5,7 +5,7 @@
 
 /* Each scene redraws the whole grid every frame from its own state. */
 
-void boot_enter(App *app, double start_at);
+void boot_enter(App *app);   /* starts at app->boot_time, once */
 void boot_update(App *app, double dt);
 void boot_draw(App *app);
 
@@ -14,6 +14,7 @@ void desk_update(App *app, double dt);
 void desk_draw(App *app);
 
 void studio_enter(App *app);
+void studio_leave(App *app);  /* saves the code and the farm */
 void studio_update(App *app, double dt);
 void studio_draw(App *app);
 
