@@ -1,0 +1,77 @@
+#include "arena/reactions.h"
+
+#include <string.h>
+
+static const Callback notices[] = {
+    CB_ROUND_STARTED, CB_RAT_LOST, CB_WORK_LOST, CB_NEST_HIT, CB_HUNGRY, CB_ENEMY_SPELL,
+    CB_ENEMY_DETECTED, CB_UNIT_DAMAGED, CB_ROUTE_BLOCKED, CB_INVENTORY_FULL, CB_RESOURCE_DEPLETED,
+};
+
+int notice_count(void)
+{
+    return (int)(sizeof notices / sizeof notices[0]);
+}
+
+Callback notice_at(int i)
+{
+    return notices[i];
+}
+
+void reactions_start(Reactions *r)
+{
+    memset(r, 0, sizeof *r);
+}
+
+static void count(Told now[CB_COUNT], const BotReport *rep)
+{
+    for (int i = 0; i < notice_count(); i++) {
+        now[notices[i]].heard += (rep->heard >> notices[i]) & 1u;
+        now[notices[i]].missed += (rep->missed >> notices[i]) & 1u;
+    }
+}
+
+void reactions_note(Reactions *r, const Match *m)
+{
+    const Arena *a = &m->arena;
+    if (a->turn < 1 || a->turn > MATCH_MAX_TURNS) {
+        return;
+    }
+    r->last = a->turn;
+    memset(r->at[r->last], 0, sizeof r->at[r->last]);
+    for (int i = 0; i < a->unit_count; i++) {
+        if (a->units[i].side == SIDE_COLONY && !m->reports[i].ally) {
+            count(r->at[r->last], &m->reports[i]);
+        }
+    }
+    if (!m->minds[SIDE_COLONY].ally) {
+        count(r->at[r->last], &m->minds[SIDE_COLONY]);
+    }
+}
+
+void reactions_cut(Reactions *r, int turn)
+{
+    r->last = turn < r->last ? turn : r->last;
+}
+
+Told reactions_sum(const Reactions *r, Callback cb, int from, int to)
+{
+    Told sum = {0, 0};
+    for (int t = from < 1 ? 1 : from; t <= to && t <= r->last; t++) {
+        sum.heard = (uint16_t)(sum.heard + r->at[t][cb].heard);
+        sum.missed = (uint16_t)(sum.missed + r->at[t][cb].missed);
+    }
+    return sum;
+}
+
+bool reactions_worst(const Reactions *r, int from, int to, Callback *cb, int *times)
+{
+    *times = 0;
+    for (int i = 0; i < notice_count(); i++) {
+        const Told t = reactions_sum(r, notices[i], from, to);
+        if (t.missed > *times) {
+            *times = t.missed;
+            *cb = notices[i];
+        }
+    }
+    return *times > 0;
+}

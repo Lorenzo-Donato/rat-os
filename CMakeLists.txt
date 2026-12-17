@@ -131,6 +131,7 @@ add_library(ratos_core STATIC
   src/arena/chronicle.c
   src/arena/waste.c
   src/arena/ledger.c
+  src/arena/reactions.c
   src/arena/waste_text.c
   src/arena/scenarios.c
   src/core/project.c
@@ -240,6 +241,7 @@ if(RATOS_BUILD_TESTS)
     tests/test_run.c
     tests/test_waste.c
     tests/test_ledger.c
+    tests/test_notices.c
     tests/test_rounds.c
     tests/test_trades.c
     tests/test_materials.c

@@ -277,6 +277,7 @@ void session_restart(ArenaSession *s, uint32_t seed)
     chronicle_start(&s->story, &s->match.arena);
     waste_start(&s->waste, &s->match.arena);
     ledger_start(&s->ledger, &s->match.arena);
+    reactions_start(&s->told);
     s->retakes = 0;
     s->practice = false;
     s->rat = 0;
@@ -583,6 +584,7 @@ void session_play_turn(ArenaSession *s, App *app)
     chronicle_note(&s->story, &s->match);
     waste_note(&s->waste, &s->match, &s->bot);
     ledger_note(&s->ledger, &s->match);
+    reactions_note(&s->told, &s->match);
     tutorial_event(&app->tutorial, (t & STOP_REFUSED) != 0 ? TE_REFUSED : TE_NEVER);
     s->turn_age = 0.0;
     if (!a->units[s->rat].alive) {

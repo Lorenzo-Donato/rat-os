@@ -4,12 +4,13 @@
 #include <string.h>
 
 #include "arena/bot_api.h"
+#include "arena/rules.h"
 #include "vm/messages.h"
 
 static const char *const callback_names[CB_COUNT] = {
     "on_enemy_detected", "on_resource_depleted", "on_unit_damaged", "on_route_blocked",
     "on_inventory_full", "on_turn_started", "on_turn_ended", "on_colony_turn", "on_round_started", "on_craft",
-    "on_task", "on_spells", "on_monument", "on_walls", "on_barracks", "on_workshop", "on_inns", "on_library", "on_school",
+    "on_task", "on_rat_lost", "on_work_lost", "on_nest_hit", "on_hungry", "on_enemy_spell", "on_spells", "on_monument", "on_walls", "on_barracks", "on_workshop", "on_inns", "on_library", "on_school",
     "on_tunnels", "on_atlas",
 };
 
@@ -269,7 +270,11 @@ static VmResult run;
 
 static bool call(BotProgram *p, BotReport *rep, Callback cb, const int32_t *args, int argc)
 {
-    if (!p->has[cb] || rep->failed || rep->calls >= BOT_MAX_CALLS + 2 + MOD_COUNT) {
+    if (!p->has[cb]) {
+        rep->missed |= 1u << cb;
+        return false;
+    }
+    if (rep->failed || rep->calls >= BOT_MAX_CALLS + 2 + MOD_COUNT) {
         return false;
     }
     int budget = bot_budget(bot_current.arena, bot_current.side) - rep->steps;
@@ -281,6 +286,7 @@ static bool call(BotProgram *p, BotReport *rep, Callback cb, const int32_t *args
     vm_record_lines(NULL);
     rep->ran = true;
     rep->calls++;
+    rep->heard |= 1u << cb;
     rep->steps += run.steps;
     rep->leaked += run.ok ? run.leaked_blocks : 0;
     note_trail(rep, &run);
@@ -412,8 +418,34 @@ static void sort_pieces(BotProgram *p, const Arena *a, Side side, ColonyOrder *o
     o->sorted = run.ok && in_order(before, after, n);
 }
 
+/* What befell the colony in the last turn, in order. */
+static void deliver_news(BotProgram *p, const Arena *a, Side side, const ArenaLog *last, BotReport *mind)
+{
+    bool struck = false;
+    int told = 0;
+    for (int e = 0; e < last->count && told < BOT_MAX_CALLS && !mind->failed; e++) {
+        const ArenaEvent *ev = &last->events[e];
+        int32_t args[3] = {ev->x, ev->y, 0};
+        if (ev->kind == EV_DIED && ev->side == side) {
+            told += call(p, mind, CB_RAT_LOST, args, 2);
+        } else if (ev->kind == EV_RUINED && ev->side == side && ev->other != KIND_NONE) {
+            told += call(p, mind, CB_WORK_LOST, (int32_t[]){ev->other, ev->x, ev->y}, 3);
+        } else if (ev->kind == EV_HUNGRY && ev->side == side) {
+            args[0] = ev->value;
+            told += call(p, mind, CB_HUNGRY, args, 1);
+        } else if (ev->kind == EV_CAST && ev->side != side) {
+            args[0] = ev->value;
+            told += call(p, mind, CB_ENEMY_SPELL, args, 1);
+        } else if (ev->kind == EV_STRUCK && !struck && arena_nest_at(a, ev->x, ev->y) == (int)side) {
+            struck = true; /* however many hit it */
+            args[0] = a->colony[side].nest_hp;
+            told += call(p, mind, CB_NEST_HIT, args, 1);
+        }
+    }
+}
+
 /* Once per turn for the whole colony: orders, no actions. */
-static void plan_colony(BotProgram *p, Arena *a, TurnInput *in, BotReport *mind)
+static void plan_colony(BotProgram *p, Arena *a, const ArenaLog *last, TurnInput *in, BotReport *mind)
 {
     Intent none;
     memset(&none, 0, sizeof none);
@@ -427,6 +459,9 @@ static void plan_colony(BotProgram *p, Arena *a, TurnInput *in, BotReport *mind)
         if (a->round_every > 0 && a->turn % a->round_every == late) {
             int32_t now = (int32_t)a->now;
             call(p, mind, CB_ROUND_STARTED, &now, 1);
+        }
+        if (last != NULL) {
+            deliver_news(p, a, bot_current.side, last, mind);
         }
         call(p, mind, CB_COLONY_TURN, NULL, 0);
     }
@@ -491,7 +526,8 @@ void bot_plan(BotProgram *p, Arena *a, Side side, int pilot, const ArenaLog *las
     bot_current.ordered_in = &p->ordered_in;
     p->ordered_in = -1;
     if (ready && (pilot == EVERY_PILOT || a->turn % 2 == pilot)) {
-        plan_colony(p, a, in, mind);
+        plan_colony(p, a, last, in, mind);
+        mind->ally = pilot == 1;
     }
     for (int i = 0; i < a->unit_count; i++) {
         const Unit *u = &a->units[i];
