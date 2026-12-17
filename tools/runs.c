@@ -2,6 +2,7 @@
  * without a screen and prints who wins and how many tasks each solved.
  *
  *   runs LEVEL SIZE TERRAIN MATCHES [SEED [PLAYER]]   all the players, or one
+ *   runs sectors LEVEL [SEEDS]                       the conquest, sector by sector
  *   runs trace LEVEL SIZE TERRAIN SEED RIVAL PLAYER   one of them, told
  *
  * The players differ in when they write code:
@@ -18,6 +19,7 @@
 #include "arena/match.h"
 #include "arena/rivals.h"
 #include "arena/run_code.h"
+#include "core/conquest.h"
 #include "core/difficulty.h"
 
 typedef struct {
@@ -146,6 +148,39 @@ static MatchStart start_of(Level level, int size, Terrain terrain, uint32_t seed
     return start;
 }
 
+/* Runs won in each sector: at the first try, and after as many defeats
+ * there as make it give way. */
+static void sectors(Level level, int seeds)
+{
+    for (int k = 0; k < sector_count(); k++) {
+        const Sector *sector = sector_at(k);
+        printf("%d %-14s", k + 1, sector->name[0]);
+        for (int p = 0; p < PLAYERS; p++) {
+            if (players[p].modules != players[p].tasks) {
+                continue;
+            }
+            printf("  %s", players[p].name);
+            for (int defeats = 0; defeats <= CONQUEST_SIEGE; defeats += CONQUEST_SIEGE) {
+                int won = 0;
+                for (int s = 0; s < seeds; s++) {
+                    MatchStart start = {.setup = sector->setup, .seed = sector->seed, .slips = level_rules(level)->slips, .rival = sector->rival};
+                    HeadStart *theirs = &start.setup.start[SIDE_RIVAL];
+                    theirs->bytes -= theirs->bytes * defeats / CONQUEST_SIEGE;
+                    theirs->techs = defeats == CONQUEST_SIEGE ? 0 : theirs->techs;
+                    start.setup.start[SIDE_COLONY].bytes = k > 0 ? 8 : 0;
+                    start.setup.run = true;
+                    start.setup.luck = (uint32_t)s;
+                    level_setup(level, &start.setup);
+                    won += play(&players[p], sector->rival, &start, false) == OUTCOME_WON;
+                }
+                printf(" %3d%%", 100 * won / seeds);
+                fflush(stdout);
+            }
+        }
+        printf("\n");
+    }
+}
+
 int main(int argc, char **argv)
 {
     if (argc >= 8 && strcmp(argv[1], "trace") == 0) {
@@ -156,8 +191,12 @@ int main(int argc, char **argv)
                match.arena.colony[0].run.seals, match.arena.colony[1].run.seals);
         return 0;
     }
+    if (argc >= 3 && strcmp(argv[1], "sectors") == 0) {
+        sectors((Level)atoi(argv[2]), argc > 3 ? atoi(argv[3]) : 4);
+        return 0;
+    }
     if (argc < 5) {
-        fprintf(stderr, "runs LEVEL SIZE TERRAIN MATCHES [SEED [PLAYER]]\nruns trace LEVEL SIZE TERRAIN SEED RIVAL PLAYER\n");
+        fprintf(stderr, "runs LEVEL SIZE TERRAIN MATCHES [SEED [PLAYER]]\nruns sectors LEVEL [SEEDS]\nruns trace LEVEL SIZE TERRAIN SEED RIVAL PLAYER\n");
         return 2;
     }
     const int matches = atoi(argv[4]);
