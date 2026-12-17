@@ -1,0 +1,268 @@
+#include "scenes/arena/bench_view.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+
+#include "app/keys.h"
+#include "core/bench.h"
+#include "core/conquest.h"
+#include "core/i18n.h"
+#include "scenes/arena/ui.h"
+
+enum {
+    LIST_W = 46, TOP = 1, ALL_H = SCREEN_ROWS - 3, ROWS = ALL_H - 4, SIDE_X = LIST_W, SIDE_W = SCREEN_COLS - LIST_W,
+    SUM_H = 14, CURVE_H = ALL_H - SUM_H, FEWEST = 8,
+};
+
+static struct {
+    bool open;
+    int maps;          /* asked for */
+    int row;
+    Commander other;
+    Bench bench;       /* large */
+} view = {.maps = 16, .other = {BY_NOBODY, 0}};
+
+bool bench_view_open(void)
+{
+    return view.open;
+}
+
+void bench_view_close(void)
+{
+    if (view.open) {
+        bench_free(&view.bench);
+        view.open = false;
+    }
+}
+
+static void run_again(ArenaSession *s)
+{
+    const Battles next = battle_next();
+    view.row = 0;
+    if (bench_start(&view.bench, &next, &s->project->wt, view.other, view.maps)) {
+        s->status[0] = 0;
+    } else {
+        session_say(s, "%s", tr(view.bench.broken[BENCH_NOW] ? S_LG_NO_BUILD : S_BN_BROKEN));
+    }
+}
+
+static void open_bench(ArenaSession *s)
+{
+    if (!session_save(s, true)) {
+        return;
+    }
+    if (view.other.by != BY_NOBODY && !commander_exists(view.other)) {
+        view.other = (Commander){BY_NOBODY, 0};
+    }
+    view.open = true;
+    run_again(s);
+}
+
+static void choose(ArenaSession *s)
+{
+    const int side = key_hit(KEY_RIGHT) - key_hit(KEY_LEFT);
+    int maps = view.maps;
+    int ch;
+    while ((ch = key_char()) != 0) {
+        maps = (ch == '+' || ch == '=') && maps < BENCH_MOST ? maps * 2 : ch == '-' && maps > FEWEST ? maps / 2 : maps;
+    }
+    if (side != 0) {
+        view.other = bench_next_other(view.other, side);
+    }
+    if (side != 0 || maps != view.maps) {
+        view.maps = maps;
+        run_again(s);
+    }
+}
+
+bool bench_view_input(ArenaSession *s, bool *start)
+{
+    *start = false;
+    if (IsKeyPressed(KEY_C) && !key_ctrl()) {
+        key_discard_text();
+        if (view.open) {
+            bench_view_close();
+        } else {
+            open_bench(s);
+        }
+        return true;
+    }
+    if (!view.open) {
+        return false;
+    }
+    choose(s);
+    const double began = GetTime();
+    while (bench_step(&view.bench, 4) && GetTime() - began < 0.012) {
+    }
+    const int pairs = bench_pairs(&view.bench);
+    view.row += key_hit(KEY_DOWN) - key_hit(KEY_UP) + ROWS * key_page();
+    view.row = view.row >= pairs ? pairs - 1 : view.row;
+    view.row = view.row < 0 ? 0 : view.row;
+    if (key_enter() && pairs > 0) {
+        battles()->seed = bench_seed(&view.bench, view.row);
+        *start = true;
+    }
+    return true;
+}
+
+/* --- drawing -------------------------------------------------------------------------- */
+
+static int ahead(const BenchGame *m)
+{
+    return m->mine - m->theirs;
+}
+
+/* From the middle: to the right, the code as it is now did better. */
+static void draw_gap(Grid *g, int x, int y, int gap, int most)
+{
+    enum { HALF = 6 };
+    const int n = most > 0 ? (abs(gap) * HALF + most - 1) / most : 0;
+    for (int i = -HALF; i <= HALF; i++) {
+        const bool lit = gap > 0 ? i > 0 && i <= n : i < 0 && -i <= n;
+        grid_put(g, x + HALF + i, y, i == 0 ? 0x2502 : lit ? 0x2588 : ' ', arena_ink(i == 0 ? PAL_DIM : gap > 0 ? PAL_AMBER : PAL_FAULT));
+    }
+}
+
+static void draw_maps(Grid *g)
+{
+    const Style *st = arena_styles();
+    const Bench *b = &view.bench;
+    const int pairs = bench_pairs(b);
+    const int first = view.row >= ROWS ? view.row - ROWS + 1 : 0;
+    int most = 1;
+    char line[160];
+    for (int i = 0; i < pairs; i++) {
+        const int gap = abs(ahead(&b->at[i][BENCH_NOW]) - ahead(&b->at[i][BENCH_OTHER]));
+        most = gap > most ? gap : most;
+    }
+    snprintf(line, sizeof line, tr(S_BN_MAPS), pairs, b->maps);
+    grid_window(g, 0, TOP, LIST_W, ALL_H, line, BOX_SINGLE, st[ST_FRAME]);
+    grid_print_n(g, 2, TOP + 1, tr(S_BN_MAPS_HEAD), LIST_W - 4, st[ST_DIM]);
+    for (int i = first; i < pairs && i - first < ROWS; i++) {
+        const BenchGame *now = &b->at[i][BENCH_NOW];
+        const BenchGame *other = &b->at[i][BENCH_OTHER];
+        const int y = TOP + 2 + i - first;
+        snprintf(line, sizeof line, "%8u", (unsigned)bench_seed(b, i));
+        grid_print(g, 2, y, line, st[i == view.row ? ST_SEL : ST_TEXT]);
+        snprintf(line, sizeof line, "%+7d", ahead(now));
+        grid_print(g, 11, y, line, st[now->outcome == OUTCOME_WON ? ST_WARM : ST_FAULT]);
+        snprintf(line, sizeof line, "%+8d", ahead(other));
+        grid_print(g, 19, y, line, st[other->outcome == OUTCOME_WON ? ST_WARM : ST_FAULT]);
+        draw_gap(g, 30, y, ahead(now) - ahead(other), most);
+    }
+}
+
+static int draw_number(Grid *g, int y, StrId name, int now, int other, int better, const char *unit)
+{
+    const Style *st = arena_styles();
+    const int lead = (now - other) * better;
+    char line[60];
+    grid_print_n(g, SIDE_X + 2, y, tr(name), 24, st[ST_TEXT]);
+    snprintf(line, sizeof line, "%8d%s", now, unit);
+    grid_print(g, SIDE_X + 26, y, line, st[lead > 0 ? ST_WARM : lead < 0 ? ST_FAULT : ST_TEXT]);
+    snprintf(line, sizeof line, "%8d%s", other, unit);
+    grid_print(g, SIDE_X + 38, y, line, st[ST_TEXT]);
+    return y + 1;
+}
+
+/* What may be said of it, and no more than that. */
+static void verdict(const Bench *b, char *out, size_t size)
+{
+    enum { SURE = 5 }; /* in a hundred */
+    const BenchDuel d = bench_duel(b);
+    const int told = d.now + d.other;
+    if (b->match == NULL && bench_pairs(b) == 0) {
+        out[0] = 0; /* one of them does not build, and the status line says which */
+    } else if (b->match != NULL) {
+        snprintf(out, size, tr(S_BN_PLAYING), bench_pairs(b) + 1, b->maps);
+    } else if (told == 0) {
+        snprintf(out, size, tr(S_BN_SAME), d.same);
+    } else if (d.luck <= SURE) {
+        snprintf(out, size, tr(d.now > d.other ? S_BN_BETTER : S_BN_WORSE), d.now > d.other ? d.now : d.other, told, d.luck);
+    } else {
+        snprintf(out, size, tr(S_BN_UNSURE), d.now, told, d.luck);
+    }
+}
+
+static void draw_summary(Grid *g)
+{
+    const Style *st = arena_styles();
+    const Bench *b = &view.bench;
+    const BenchSum now = bench_sum(b, BENCH_NOW);
+    const BenchSum other = bench_sum(b, BENCH_OTHER);
+    char name[60];
+    char line[300];
+    commander_name(b->battle.foe, name, sizeof name);
+    snprintf(line, sizeof line, tr(S_BN_TITLE), name, b->battle.setup.size);
+    grid_window(g, SIDE_X, TOP, SIDE_W, SUM_H, line, BOX_SINGLE, st[ST_WARM]);
+    bench_other_name(b->other, name, sizeof name);
+    grid_print(g, SIDE_X + 2, TOP + 1, "< ", st[ST_SEL]);
+    const int wide = grid_print_n(g, SIDE_X + 4, TOP + 1, name, 20, st[ST_SEL]);
+    grid_print(g, SIDE_X + 4 + (wide < 20 ? wide : 20), TOP + 1, " >", st[ST_SEL]);
+    grid_print(g, SIDE_X + 29, TOP + 1, tr(S_BN_NOW), st[ST_DIM]);
+    grid_print(g, SIDE_X + 41, TOP + 1, tr(S_BN_OTHER), st[ST_DIM]);
+    int y = TOP + 2;
+    y = draw_number(g, y, S_BN_WINS, now.wins, other.wins, 1, "");
+    y = draw_number(g, y, S_BN_MEAN, now.mean, other.mean, 1, "");
+    y = draw_number(g, y, S_BN_MIDDLE, now.middle, other.middle, 1, "");
+    y = draw_number(g, y, S_BN_WORST, now.worst, other.worst, 1, "");
+    y = draw_number(g, y, S_BN_BEST, now.best, other.best, 1, "");
+    y = draw_number(g, y, S_BN_WASTED, now.wasted, other.wasted, -1, "%");
+    y = draw_number(g, y, S_BN_COST, now.cost, other.cost, -1, "");
+    y = draw_number(g, y, S_BN_FALLEN, now.fallen, other.fallen, -1, "");
+    y = draw_number(g, y, S_BN_FAULTS, now.faults, other.faults, -1, "");
+    (void)y;
+}
+
+/* Who was ahead of the rival, turn by turn, on the chosen map. */
+static void draw_line(Grid *g, int x, int y, int w, const BenchGame *m, int last, int most)
+{
+    for (int k = 0; k < w; k++) {
+        const int lead = m->lead[last * (k + 1) / w];
+        const bool tall = abs(lead) * 2 > most;
+        grid_put(g, x + k, y, lead > 0 ? (tall ? 0x2588 : 0x2584) : ' ', arena_ink(PAL_AMBER));
+        grid_put(g, x + k, y + 1, lead < 0 ? (tall ? 0x2588 : 0x2580) : 0xB7, arena_ink(lead < 0 ? PAL_FAULT : PAL_DIM));
+    }
+}
+
+static void draw_curves(Grid *g)
+{
+    const Style *st = arena_styles();
+    const Bench *b = &view.bench;
+    const int y = TOP + SUM_H;
+    const int w = SIDE_W - 4 - 8;
+    char line[300];
+    const bool there = bench_pairs(b) > 0;
+    snprintf(line, sizeof line, tr(S_BN_CURVES), (unsigned)bench_seed(b, view.row));
+    grid_window(g, SIDE_X, y, SIDE_W, CURVE_H, line, BOX_SINGLE, st[ST_FRAME]);
+    if (there) {
+        const BenchGame *now = &b->at[view.row][BENCH_NOW];
+        const BenchGame *other = &b->at[view.row][BENCH_OTHER];
+        const int last = now->turns > other->turns ? now->turns : other->turns;
+        int most = 1;
+        for (int t = 1; t <= last; t++) {
+            most = abs(now->lead[t]) > most ? abs(now->lead[t]) : most;
+            most = abs(other->lead[t]) > most ? abs(other->lead[t]) : most;
+        }
+        grid_print(g, SIDE_X + 2, y + 1, tr(S_BN_NOW), st[ST_TEXT]);
+        draw_line(g, SIDE_X + 10, y + 1, w, now, last, most);
+        grid_print(g, SIDE_X + 2, y + 4, tr(S_BN_OTHER), st[ST_DIM]);
+        draw_line(g, SIDE_X + 10, y + 4, w, other, last, most);
+        const int turn = bench_parting(b, view.row);
+        snprintf(line, sizeof line, tr(turn > 0 ? S_BN_PART : S_BN_NO_PART), turn, last);
+        grid_print_wrapped(g, SIDE_X + 2, y + 6, SIDE_W - 4, 1, line, st[ST_DIM]);
+    }
+    verdict(b, line, sizeof line);
+    grid_print_wrapped(g, SIDE_X + 2, y + 8, SIDE_W - 4, CURVE_H - 9, line, st[ST_WARM]);
+}
+
+bool bench_view_draw(Grid *g)
+{
+    if (!view.open) {
+        return false;
+    }
+    draw_maps(g);
+    draw_summary(g);
+    draw_curves(g);
+    return true;
+}

@@ -341,6 +341,8 @@ static const DocPage pages[] = {
       "\n"
       "LIGA. A tecla L joga o seu programa contra todos os adversários, no mapa e no terreno escolhidos, e mostra o valor das duas colônias, os turnos e o custo. Serve para saber se uma mudança melhorou o programa ou só venceu um rival. A tecla V faz o mesmo contra as suas versões anteriores: cada batalha guarda uma, e commit também.\n"
       "\n"
+      "BANCADA. A tecla C compara o programa de agora com outro seu em 8 a 64 mapas, com a mesma seed para os dois. Mostra vitórias, vantagem média, do meio, pior e melhor, turnos perdidos e custo, e diz se a diferença é maior do que a sorte explicaria. Enter joga no mapa escolhido.\n"
+      "\n"
       "O MESMO MAPA PARA OS DOIS. Uma metade é a outra de cabeça para baixo, e os empates de nearest_x e route também são espelhados. Medido com o mesmo programa nos dois lados, cada canto vence perto de metade das partidas.",
       "On the battle screen (B), the first row changes between run, conquest and free mode. Ally and league belong to free mode.\n"
       "\n"
@@ -349,6 +351,8 @@ static const DocPage pages[] = {
       "ALLY. Two programs in one colony. Rats alternate between them, and on_colony_turn runs one turn of each. The nest, the bytes, the fog and the board belong to both: agree through share() and shared(). The ally can be one of the game's colonies, your own code that won last or another saved game's. A win with an ally sets no record.\n"
       "\n"
       "LEAGUE. L plays your program against every opponent, on the chosen map and terrain, and shows what both colonies were worth, the turns and the cost. It tells whether a change made the program better or only beat one rival. V does the same against your earlier versions: every battle keeps one, and so does commit.\n"
+      "\n"
+      "BENCH. The C key compares the program as it is now with another of yours on 8 to 64 maps, with the same seed for both. It shows wins, the average, middle, worst and best lead, lost turns and cost, and says whether the difference is more than luck would explain. Enter plays the chosen map.\n"
       "\n"
       "THE SAME MAP FOR BOTH. One half is the other turned around, and ties in nearest_x and route are mirrored too. Measured with the same program on both sides, each corner wins close to half of the matches."}},
     {{"Obras e materiais", "Works and materials"},

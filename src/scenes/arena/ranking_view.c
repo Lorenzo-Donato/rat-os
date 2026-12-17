@@ -4,6 +4,7 @@
 
 #include "app/keys.h"
 #include "core/i18n.h"
+#include "core/matches.h"
 #include "scenes/arena/ui.h"
 
 /* Tab 8: the rats side by side, the match against the one before it, and
@@ -128,6 +129,50 @@ static void draw_comparison(const ArenaSession *s, Grid *g)
     }
 }
 
+/* The average of what was lost in some of the last matches. */
+static int average_wasted(const Matches *m, int from, int to)
+{
+    int sum = 0;
+    for (int i = from; i < to; i++) {
+        sum += m->at[i].wasted;
+    }
+    return to > from ? sum / (to - from) : 0;
+}
+
+/* The last matches of the save, newest first, and where it is going. */
+static void draw_matches(Grid *g)
+{
+    static const StrId modes[MATCH_MODES] = {S_BT_RUN, S_BT_CONQUEST, S_HI_FREE, S_AU_NAME};
+    enum { GROUP = 5 };
+    const Style *st = arena_styles();
+    const Matches *m = matches();
+    const int rows = LOW_H - 4;
+    char line[200];
+    grid_window(g, 0, LOW_Y, MATCH_W, LOW_H, tr(S_HI_TITLE), BOX_SINGLE, st[ST_FRAME]);
+    grid_print_n(g, 2, LOW_Y + 1, tr(S_HI_HEAD), MATCH_W - 4, st[ST_DIM]);
+    for (int k = 0; k < m->count && k < rows; k++) {
+        const MatchNote *n = &m->at[m->count - 1 - k];
+        const int y = LOW_Y + 2 + k;
+        const Style row = st[n->won ? ST_WARM : ST_TEXT];
+        char score[24];
+        grid_print_n(g, 2, y, tr(modes[n->mode]), 8, row);
+        grid_print_n(g, 11, y, n->foe, 11, row);
+        snprintf(score, sizeof score, "%d-%d", n->mine, n->theirs);
+        snprintf(line, sizeof line, "%3d %7s %5d %4d%% %5d", n->size, score, n->turns, n->wasted, n->cost);
+        grid_print_n(g, 22, y, line, 28, row);
+        if (n->version > 0) {
+            snprintf(line, sizeof line, "%4d", n->version);
+            grid_print(g, 52, y, line, row);
+        }
+    }
+    if (m->count == 0) {
+        grid_print_wrapped(g, 2, LOW_Y + 3, MATCH_W - 4, 3, tr(S_HI_NONE), st[ST_DIM]);
+    } else if (m->count >= 2 * GROUP) {
+        snprintf(line, sizeof line, tr(S_HI_TREND), GROUP, average_wasted(m, m->count - GROUP, m->count), average_wasted(m, m->count - 2 * GROUP, m->count - GROUP));
+        grid_print_n(g, 2, LOW_Y + LOW_H - 2, line, MATCH_W - 4, st[ST_DIM]);
+    }
+}
+
 /* One letter per STOP_* flag, in bit order; the legend explains them. */
 static void trigger_marks(unsigned triggers, char out[8])
 {
@@ -166,6 +211,10 @@ static void draw_turns(const Match *m, Grid *g)
 void ranking_draw(ArenaSession *s, Grid *g)
 {
     draw_places(s, g);
-    draw_comparison(s, g);
+    if (session_battle(s)) {
+        draw_matches(g);
+    } else {
+        draw_comparison(s, g);
+    }
     draw_turns(&s->match, g);
 }

@@ -644,8 +644,8 @@ typedef enum {
       "Each rival has modules it likes, and writes every round as you do.") \
     X(S_BT_RUN_RECORD, "Runs: %d, vitórias: %d. Mais selos em uma: %d de %d.", \
       "Runs: %d, wins: %d. Most seals in one: %d of %d.") \
-    X(S_BT_LEAGUE_FREE, "A liga e as versões são do modo livre: mude a Partida.", \
-      "The league and the versions belong to free mode: change the Match.") \
+    X(S_BT_LEAGUE_FREE, "A bancada, a liga e as versões são do modo livre: mude a Partida.", \
+      "The bench, the league and the versions belong to free mode: change the Match.") \
     X(S_BT_HELP_RUN, "↑ ↓ escolhem  ← → mudam  Enter começa  ESC volta", \
       "↑ ↓ choose  ← → change  Enter starts  ESC goes back") \
     X(S_RN_HELP_OPS, "Espaço joga  F7 turno  E ensaia  M modo  +/- ritmo  Z zoom  F10 mapa  Tab rato  H replay", \
@@ -981,6 +981,40 @@ typedef enum {
                          "%d to %d against your version %d: the change was worth it on this map. In the terminal, diff %d shows it.") \
     X(S_BT_LOST_VERSION, "%d a %d: a sua versão %d ainda joga melhor aqui. No terminal, diff %d compara e restore %d a traz de volta.", \
                          "%d to %d: your version %d still plays better here. In the terminal, diff %d compares and restore %d brings it back.") \
+    X(S_BN_TITLE, "BANCADA · contra %s · mapa de %d", "BENCH · against %s · %d-cell map") \
+    X(S_BN_FIRST, "código inicial", "starter code") \
+    X(S_BN_BROKEN, "O programa com que comparar não compila. ← → escolhem outro.", "The program to compare with does not build. ← → choose another.") \
+    X(S_BN_MAPS, "MAPAS · %d de %d", "MAPS · %d of %d") \
+    X(S_BN_MAPS_HEAD, "    seed   agora   outro     diferença", "    seed     now   other    difference") \
+    X(S_BN_NOW, "agora", "now") \
+    X(S_BN_OTHER, "outro", "other") \
+    X(S_BN_WINS, "vitórias", "wins") \
+    X(S_BN_MEAN, "vantagem média", "average lead") \
+    X(S_BN_MIDDLE, "vantagem do meio", "middle lead") \
+    X(S_BN_WORST, "no pior mapa", "on the worst map") \
+    X(S_BN_BEST, "no melhor mapa", "on the best map") \
+    X(S_BN_WASTED, "turnos perdidos", "lost turns") \
+    X(S_BN_COST, "passos por byte", "steps per byte") \
+    X(S_BN_FALLEN, "ratos perdidos", "rats lost") \
+    X(S_BN_FAULTS, "falhas do programa", "program faults") \
+    X(S_BN_CURVES, "VANTAGEM, TURNO A TURNO · seed %u", "LEAD, TURN BY TURN · seed %u") \
+    X(S_BN_PART, "O placar se separa no turno %d, de %d.", "The scores part at turn %d, of %d.") \
+    X(S_BN_NO_PART, "Neste mapa o placar é igual do começo ao fim.", "On this map the score is the same from start to end.") \
+    X(S_BN_PLAYING, "Jogando o mapa %d de %d...", "Playing map %d of %d...") \
+    X(S_BN_SAME, "Dão o mesmo placar nos %d mapas. Ou o código é o mesmo, ou a mudança nunca entra em jogo.", \
+      "They score the same on all %d maps. Either the code is the same, or the change never comes into play.") \
+    X(S_BN_BETTER, "O código de agora é melhor aqui: foi mais longe em %d de %d mapas. Por sorte, isso sairia em %d de cada 100 comparações.", \
+      "The code as it is now is better here: it went further on %d of %d maps. By luck, that would come up in %d of 100 comparisons.") \
+    X(S_BN_WORSE, "O outro é melhor aqui: foi mais longe em %d de %d mapas. Por sorte, isso sairia em %d de cada 100 comparações.", \
+      "The other one is better here: it went further on %d of %d maps. By luck, that would come up in %d of 100 comparisons.") \
+    X(S_BN_UNSURE, "Não dá para dizer: agora foi mais longe em %d de %d mapas, e a sorte sozinha faz isso em %d de 100 comparações. + joga mais mapas.", \
+      "Too close to call: now went further on %d of %d maps, and luck alone does that in %d of 100 comparisons. + plays more maps.") \
+    X(S_BN_HELP, "← → comparar com  + - mapas  ↑ ↓ mapa  Enter joga neste mapa  ESC volta", "← → compare with  + - maps  ↑ ↓ map  Enter plays this map  ESC goes back") \
+    X(S_HI_TITLE, "ÚLTIMAS PARTIDAS", "LAST MATCHES") \
+    X(S_HI_HEAD, "partida  contra     mapa placar turno perda custo vers", "match    against    map   score turns  lost  cost  ver") \
+    X(S_HI_FREE, "livre", "free") \
+    X(S_HI_NONE, "Nenhuma batalha terminada ainda neste save.", "No battle has ended in this save yet.") \
+    X(S_HI_TREND, "Perdas nas últimas %d: %d%%. Nas anteriores: %d%%.", "Lost in the last %d: %d%%. In those before: %d%%.") \
     X(S_LG_MINE, "VOCÊ CONTRA VOCÊ", "YOU AGAINST YOU") \
     X(S_LG_NO_VERSIONS, "Ainda não há versões diferentes do código de agora. Cada batalha terminada guarda uma, e o comando commit, no terminal, também.", \
                         "There are no versions other than the code as it is now. Every finished battle keeps one, and so does commit, in the terminal.") \
@@ -1014,7 +1048,7 @@ typedef enum {
                       "The same seed makes the same map. Change it to see whether your program holds anywhere.") \
     X(S_BT_RECORD, "Vitórias: %d. Maior vantagem: %d. Menor custo: %d passos por byte.", "Wins: %d. Best lead: %d. Lowest cost: %d steps per byte.") \
     X(S_BT_NO_RECORD, "Você ainda não venceu esta colônia neste tamanho.", "You have not beaten this colony at this size yet.") \
-    X(S_BT_HELP, "↑ ↓ escolhem  ← → mudam  Enter começa  L liga contra todos  V contra as suas versões  ESC volta", "↑ ↓ choose  ← → change  Enter starts  L league against all  V against your versions  ESC goes back") \
+    X(S_BT_HELP, "↑ ↓ escolhem  ← → mudam  Enter começa  C bancada  L liga  V contra as suas versões  ESC volta", "↑ ↓ choose  ← → change  Enter starts  C bench  L league  V against your versions  ESC goes back") \
     X(S_BT_STARTED, "R-07: %s está do outro lado. F2 abre o programa; Espaço anda um turno.", "R-07: %s is across the map. F2 opens the program; Space plays a turn.") \
     X(S_BT_FOE_BROKEN, "O programa do adversário não compila. Escolha outro.", "The opponent's program does not build. Choose another.") \
     X(S_BT_WON, "Vitória por %d a %d. O código do rival está em rivais/, no F2. B monta a próxima.", "Victory, %d to %d. The rival's code is in rivais/, in F2. B sets up the next one.") \

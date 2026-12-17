@@ -10,6 +10,7 @@
 #include "core/difficulty.h"
 #include "core/i18n.h"
 #include "core/saves.h"
+#include "scenes/arena/bench_view.h"
 #include "scenes/arena/board.h"
 #include "scenes/arena/code.h"
 #include "scenes/arena/league_view.h"
@@ -92,6 +93,7 @@ static void open_program(ArenaSession *s)
 
 void setup_close(ArenaSession *s)
 {
+    bench_view_close();
     league_view_close();
     setup.open = false;
     if (desk_run(s) == battles()->free) { /* the one behind is of the other kind, and goes on */
@@ -164,18 +166,24 @@ static void change(ArenaSession *s, int dir)
 
 void setup_input(ArenaSession *s, App *app)
 {
+    bool play = false;
     if (battles()->free) {
-        if (league_view_input(s)) {
+        if (bench_view_input(s, &play) && !play) {
+            league_view_close();
             return;
         }
-    } else if (IsKeyPressed(KEY_L) || IsKeyPressed(KEY_V)) {
+        if (!play && league_view_input(s)) {
+            return;
+        }
+    } else if (IsKeyPressed(KEY_L) || IsKeyPressed(KEY_V) || IsKeyPressed(KEY_C)) {
         session_say(s, "%s", tr(S_BT_LEAGUE_FREE));
     }
     if (key_hit(KEY_UP)) next_row(-1);
     if (key_hit(KEY_DOWN)) next_row(1);
     if (key_hit(KEY_LEFT)) change(s, -1);
     if (key_hit(KEY_RIGHT)) change(s, 1);
-    if (key_enter() || IsKeyPressed(KEY_SPACE)) {
+    if (play || key_enter() || IsKeyPressed(KEY_SPACE)) {
+        bench_view_close();
         battles_save();
         setup.open = false;
         bool ready = session_follow_setup(s);
@@ -269,8 +277,18 @@ static void draw_notes(const Battles *b, Grid *g, int x, int y, int w)
     }
 }
 
+bool setup_escape(void)
+{
+    const bool bench = bench_view_open();
+    bench_view_close();
+    return bench;
+}
+
 void setup_draw(const ArenaSession *s, Grid *g)
 {
+    if (bench_view_draw(g)) {
+        return;
+    }
     static const StrId names[ROW_COUNT] = {S_BT_MODE, S_LV_LABEL, S_BT_SIZE, S_BT_TERRAIN, S_BT_PACE, S_BT_FOE, S_BT_ALLY, S_BT_FAULTS, S_BT_SEED};
     (void)s;
     const Style *st = arena_styles();
