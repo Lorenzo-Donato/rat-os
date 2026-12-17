@@ -4,7 +4,7 @@ key Enter
 wait 5
 expect Rodadas
 expect Intermediário
-# harder and back again, and the smallest map with seed 9
+# harder and back again, and the smallest map with seed 4
 key Down
 key Right
 wait 2
@@ -19,8 +19,9 @@ expect 12 x 12
 key Up
 key Up
 key Up
-key Right
-key Right
+key Left
+key Left
+key Left
 key Enter
 wait 4
 expect está do outro lado

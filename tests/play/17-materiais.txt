@@ -1,0 +1,38 @@
+# Materials, what a word of the game means, and functions named on_.
+type batalha
+key Enter
+wait 5
+expect Na Arena você treina sozinho
+key Down
+key Down
+key Left
+wait 2
+key Enter
+wait 3
+expect madeira
+expect pedra
+key F4
+wait 2
+expect As funções on_
+key F2
+wait 2
+key Ctrl+End
+key Enter
+type on_cr
+wait 3
+expect on_craft
+key Tab
+wait 2
+expect void on_craft(int *piece, int n) {
+type int d = cost(FARM, WOOD);
+key Left
+key Left
+key Left
+wait 2
+expect madeira
+key F9
+wait 2
+expect Batalha: materiais e preços
+type baldes
+wait 2
+expect Batalha: oficina e ordenação
