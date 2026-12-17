@@ -3,7 +3,8 @@
 
 #include "scenes/arena/session.h"
 
-/* The league, over the map of the battle setup: L starts and leaves it. */
+/* The league, over the map of the battle setup: L starts and leaves it,
+ * and V does the same with the one of the player's own versions. */
 
 /* Keys and a few turns a frame. True while it is open: the setup waits. */
 bool league_view_input(ArenaSession *s);
