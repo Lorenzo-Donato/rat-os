@@ -27,6 +27,29 @@ const char *kind_name(Kind kind)
     return kind >= KIND_NONE && kind < KIND_END ? tr(names[kind]) : "?";
 }
 
+char kind_letter(Kind kind)
+{
+    static const char letters[KIND_END] = {
+        [BUILD_STORE] = 'A', [BUILD_FARM] = 'F', [BUILD_TOWER] = 'T', [BUILD_BARRACKS] = 'Q', [BUILD_LAB] = 'L',
+        [BUILD_RADAR] = 'R', [BUILD_FENCE] = '#', [BUILD_INN] = 'E', [BUILD_PIPE] = '=', [UNIT_WORKER] = 'r',
+        [UNIT_SCOUT] = 'x', [UNIT_SOLDIER] = 's', [UNIT_ENGINEER] = 'e', [UNIT_CARRIER] = 'c', [UNIT_MEDIC] = 'm',
+    };
+    return kind > KIND_NONE && kind < KIND_END && letters[kind] != 0 ? letters[kind] : '?';
+}
+
+const char *class_trait(Kind kind)
+{
+    switch (kind) {
+    case UNIT_WORKER: return tr(S_TRAIT_WORKER);
+    case UNIT_SCOUT: return tr(S_TRAIT_SCOUT);
+    case UNIT_SOLDIER: return tr(S_TRAIT_SOLDIER);
+    case UNIT_ENGINEER: return tr(S_TRAIT_ENGINEER);
+    case UNIT_CARRIER: return tr(S_TRAIT_CARRIER);
+    case UNIT_MEDIC: return tr(S_TRAIT_MEDIC);
+    default: return "";
+    }
+}
+
 const char *tech_name(Tech t)
 {
     static const StrId names[TECH_COUNT] = {S_TECH_MAP, S_TECH_CHEEKS, S_TECH_TEETH, S_TECH_CLOCK};
@@ -71,6 +94,7 @@ static const char *plain_refusal(ArenaRefusal why)
     case REFUSE_SPELL: return tr(S_REF_SPELL);
     case REFUSE_NO_PATTERN: return tr(S_REF_NO_PATTERN);
     case REFUSE_NO_CHARGE: return tr(S_REF_NO_CHARGE);
+    case REFUSE_NO_SCHOOL: return tr(S_REF_NO_SCHOOL);
     default: return "?";
     }
 }
@@ -115,6 +139,8 @@ static bool round_event_text(const ArenaEvent *ev, const char *who, char *out, s
     case EV_HEALED: snprintf(out, size, tr(S_EV_HEALED), who, ev->value); break;
     case EV_ROUND: snprintf(out, size, tr(S_EV_ROUND), round_name((RoundKind)ev->value)); break;
     case EV_CAST: snprintf(out, size, tr(S_EV_CAST), side, spell_name((Spell)ev->value)); break;
+    case EV_OVERHEATED: snprintf(out, size, tr(S_EV_OVERHEATED), who); break;
+    case EV_TRAINED: snprintf(out, size, tr(S_EV_TRAINED), who, kind_name((Kind)ev->other)); break;
     case EV_STUMBLED: snprintf(out, size, tr(S_EV_STUMBLED), ev->value); break;
     default: return false;
     }

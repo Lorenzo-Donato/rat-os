@@ -138,6 +138,21 @@ static int32_t api_unit_at(void *ctx, const int32_t *args, int argc)
     return a->units[u].side == ((BotCtx *)ctx)->side ? WHO_ALLY : WHO_ENEMY;
 }
 
+/* What this rat may still think this turn, and how hot its head is. */
+static int32_t api_steps_left(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    const BotCtx *c = ctx;
+    int left = bot_budget(c->arena, c->side) - c->report->steps - vm_host_steps();
+    return left > 0 ? left : 0;
+}
+
+static int32_t api_heat(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    return me(ctx)->heat;
+}
+
 /* --- the colony ---------------------------------------------------------------- */
 
 static int32_t api_my_kind(void *ctx, const int32_t *args, int argc)
@@ -176,10 +191,11 @@ static bool nearest_cell(const BotCtx *c, int what, int *fx, int *fy)
     return best < ARENA_MAX_W + ARENA_MAX_H;
 }
 
-/* This round nothing answers "where is it": see ROUND_JAMMING. */
+/* This round nothing answers "where is it", except to a scout: see
+ * ROUND_JAMMING. */
 static bool jammed(const void *ctx)
 {
-    return ((const BotCtx *)ctx)->arena->now == ROUND_JAMMING;
+    return ((const BotCtx *)ctx)->arena->now == ROUND_JAMMING && me(ctx)->kind != UNIT_SCOUT;
 }
 
 static int32_t api_nearest_x(void *ctx, const int32_t *args, int argc)
@@ -261,7 +277,7 @@ static int32_t api_count(void *ctx, const int32_t *args, int argc)
 static int32_t api_price(void *ctx, const int32_t *args, int argc)
 {
     (void)argc;
-    return arena_price(((BotCtx *)ctx)->arena, (Kind)args[0]);
+    return arena_price(((BotCtx *)ctx)->arena, ((BotCtx *)ctx)->side, (Kind)args[0]);
 }
 
 static int32_t api_population(void *ctx, const int32_t *args, int argc)
@@ -356,7 +372,7 @@ static int32_t api_research(void *ctx, const int32_t *args, int argc)
 static int32_t api_event(void *ctx, const int32_t *args, int argc)
 {
     (void)args; (void)argc;
-    return (int32_t)((BotCtx *)ctx)->arena->now;
+    return (int32_t)arena_told(((BotCtx *)ctx)->arena, ((BotCtx *)ctx)->side);
 }
 
 static int32_t api_next_event(void *ctx, const int32_t *args, int argc)
@@ -520,6 +536,19 @@ static int32_t api_attack(void *ctx, const int32_t *args, int argc)
     return act(ctx, ACT_ATTACK, args[0]);
 }
 
+/* A worker learns another trade from what is beside it. */
+static int32_t api_train(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    return act_on(ctx, ACT_TRAIN, args[0], args[1]);
+}
+
+static int32_t api_train_price(void *ctx, const int32_t *args, int argc)
+{
+    (void)ctx; (void)argc;
+    return arena_train_price((Kind)args[0]);
+}
+
 /* --- memory between turns -------------------------------------------------------- */
 
 static void check_slot(int32_t slot, const char *fn)
@@ -603,6 +632,10 @@ static const VmHostFunc api[] = {
     {"spell_price", 1, false, api_spell_price},
     {"formed", 1, false, api_formed},
     {"cast", 1, true, api_cast},
+    {"train", 2, true, api_train},
+    {"train_price", 1, false, api_train_price},
+    {"steps_left", 0, false, api_steps_left},
+    {"heat", 0, false, api_heat},
 };
 
 static const VmConst consts[] = {
@@ -653,7 +686,8 @@ const KnownWord *bot_words(int *count)
         {"next_event", "next_event()", HL_API}, {"round_left", "round_left()", HL_API}, {"charge", "charge()", HL_API},
         {"spell", "spell()", HL_API}, {"rival_spell", "rival_spell()", HL_API},
         {"spell_price", "spell_price(spell)", HL_API}, {"formed", "formed(spell)", HL_API},
-        {"cast", "cast(spell)", HL_FIGHT}, 
+        {"cast", "cast(spell)", HL_FIGHT}, {"train", "train(dir, kind)", HL_CARGO},
+        {"train_price", "train_price(kind)", HL_API}, {"steps_left", "steps_left()", HL_API}, {"heat", "heat()", HL_API},
         {"NORTH", NULL, HL_API}, {"EAST", NULL, HL_API},
         {"SOUTH", NULL, HL_API}, {"WEST", NULL, HL_API}, {"UNKNOWN", NULL, HL_API}, {"FLOOR", NULL, HL_API},
         {"WALL", NULL, HL_API}, {"CRUMBS", NULL, HL_API}, {"NEST", NULL, HL_API}, {"NOBODY", NULL, HL_API},
@@ -669,7 +703,6 @@ const KnownWord *bot_words(int *count)
         {"JAMMING", NULL, HL_API}, {"COLD", NULL, HL_API}, {"SWARM", NULL, HL_API}, {"SALE", NULL, HL_API},
         {"FLOW", NULL, HL_API}, {"RUSH", NULL, HL_API}, {"SHIELD", NULL, HL_API}, {"SWEEP", NULL, HL_API},
         {"FORK", NULL, HL_API},
-       
         {"on_enemy_detected", NULL, HL_API}, {"on_resource_depleted", NULL, HL_API},
         {"on_unit_damaged", NULL, HL_API}, {"on_route_blocked", NULL, HL_API},
         {"on_inventory_full", NULL, HL_API}, {"on_turn_started", NULL, HL_API},

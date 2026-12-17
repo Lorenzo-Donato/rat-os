@@ -49,6 +49,12 @@ int arena_forecast(const Arena *a, Side side)
     return a->round_every > 0 && told ? (int)a->next : -1;
 }
 
+RoundKind arena_told(const Arena *a, Side side)
+{
+    bool late = a->round > 0 && a->turn % a->round_every < a->colony[side].reaction;
+    return late ? a->before : a->now;
+}
+
 int arena_round_left(const Arena *a)
 {
     return a->round_every > 0 ? a->round_every - a->turn % a->round_every : 0;
@@ -209,6 +215,7 @@ void rounds_advance(Arena *a, ArenaLog *log)
         return;
     }
     a->round++;
+    a->before = a->now;
     a->now = a->next;
     a->next = draw_next(a);
     a->on_sale = KIND_NONE;
