@@ -1176,7 +1176,7 @@ typedef enum {
     X(S_WC_WORKING, "Rato trabalhando à frente", "A rat at work ahead") \
     X(S_WC_QUEUE, "Fila: o da frente parou", "A queue that stopped") \
     X(S_WC_FOE, "Inimigo no caminho", "An enemy in the way") \
-    X(S_WC_RACE, "Dois na mesma célula", "Two for the same cell") \
+    X(S_WC_RACE, "Disputa: outro entrou", "Contest: another got in") \
     X(S_WC_SWAP, "Frente a frente", "Face to face") \
     X(S_WC_BACK, "Foi e voltou", "There and back") \
     X(S_WC_EMPTY, "O depósito acabou antes", "The deposit ran out first") \
@@ -1205,8 +1205,8 @@ typedef enum {
       "The one ahead was working. How many fit around the same target, and what does the next one to arrive do?") \
     X(S_WQ_QUEUE, "Uma fila anda no passo do primeiro. Por que tantos ratos escolheram o mesmo caminho ao mesmo tempo?", \
       "A queue moves at the pace of the first. Why did so many rats choose the same way at the same time?") \
-    X(S_WQ_RACE, "Dois ratos decidiram sozinhos, e deram na mesma célula. Como um poderia saber o que o outro escolheu?", \
-      "Two rats decided alone and came to the same cell. How could one know what the other chose?") \
+    X(S_WQ_RACE, "Dois quiseram a mesma célula, e só cabe um: este ficou de fora. Como ele poderia saber o que o outro escolheu?", \
+      "Two wanted the same cell, and only one fits: this one stayed out. How could it know what the other chose?") \
     X(S_WQ_FOE, "Havia um inimigo ali. Era caso de contornar, de lutar ou de esperar? O código distingue os três?", \
       "There was an enemy there. Was it time to go around, to fight or to wait? Does the code tell the three apart?") \
     X(S_WQ_BACK, "O rato voltou para onde estava, com a mesma carga. O destino mudou, ou ele não lembrava de onde vinha?", \
