@@ -20,7 +20,7 @@ static const char better[] =
 static void test_luck(void)
 {
     /* what the sign test says is in any table */
-    static const struct { int now, other, luck; } known[] = {{5, 5, 100}, {8, 0, 1}, {0, 8, 1}, {6, 2, 29}, {12, 4, 8}, {13, 3, 2}, {1, 0, 100}};
+    static const struct { int now, other, luck; } known[] = {{5, 5, 100}, {8, 0, 1}, {0, 8, 1}, {6, 2, 29}, {12, 4, 8}, {13, 3, 3}, {1, 0, 100}};
     for (int k = 0; k < (int)(sizeof known / sizeof known[0]); k++) {
         memset(&bench, 0, sizeof bench);
         bench.now = (known[k].now + known[k].other + 1) * BENCH_SIDES; /* and one tie */

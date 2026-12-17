@@ -1003,12 +1003,12 @@ typedef enum {
     X(S_BN_PLAYING, "Jogando o mapa %d de %d...", "Playing map %d of %d...") \
     X(S_BN_SAME, "Dão o mesmo placar nos %d mapas. Ou o código é o mesmo, ou a mudança nunca entra em jogo.", \
       "They score the same on all %d maps. Either the code is the same, or the change never comes into play.") \
-    X(S_BN_BETTER, "O código de agora é melhor aqui: foi mais longe em %d de %d mapas. Por sorte, isso sairia em %d de cada 100 comparações.", \
-      "The code as it is now is better here: it went further on %d of %d maps. By luck, that would come up in %d of 100 comparisons.") \
-    X(S_BN_WORSE, "O outro é melhor aqui: foi mais longe em %d de %d mapas. Por sorte, isso sairia em %d de cada 100 comparações.", \
-      "The other one is better here: it went further on %d of %d maps. By luck, that would come up in %d of 100 comparisons.") \
-    X(S_BN_UNSURE, "Não dá para dizer: agora foi mais longe em %d de %d mapas, e a sorte sozinha faz isso em %d de 100 comparações. + joga mais mapas.", \
-      "Too close to call: now went further on %d of %d maps, and luck alone does that in %d of 100 comparisons. + plays more maps.") \
+    X(S_BN_BETTER, "O código de agora é melhor aqui: foi mais longe em %d de %d mapas. Por sorte, isso sairia em até %d de cada 100 comparações.", \
+      "The code as it is now is better here: it went further on %d of %d maps. By luck, that would come up in at most %d of 100 comparisons.") \
+    X(S_BN_WORSE, "O outro é melhor aqui: foi mais longe em %d de %d mapas. Por sorte, isso sairia em até %d de cada 100 comparações.", \
+      "The other one is better here: it went further on %d of %d maps. By luck, that would come up in at most %d of 100 comparisons.") \
+    X(S_BN_UNSURE, "Não dá para dizer: agora foi mais longe em %d de %d mapas, e a sorte sozinha faz isso em até %d de 100 comparações. + joga mais mapas.", \
+      "Too close to call: now went further on %d of %d maps, and luck alone does that in up to %d of 100 comparisons. + plays more maps.") \
     X(S_BN_HELP, "← → comparar com  + - mapas  ↑ ↓ mapa  Enter joga neste mapa  ESC volta", "← → compare with  + - maps  ↑ ↓ map  Enter plays this map  ESC goes back") \
     X(S_HI_TITLE, "ÚLTIMAS PARTIDAS", "LAST MATCHES") \
     X(S_HI_HEAD, "partida  contra     mapa placar turno perda custo vers", "match    against    map   score turns  lost  cost  ver") \

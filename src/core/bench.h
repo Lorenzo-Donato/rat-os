@@ -34,7 +34,7 @@ typedef struct {
 /* Map by map, which one ended further ahead. */
 typedef struct {
     int now, other, same;
-    int luck;  /* in a hundred: how often equal programs would differ as much */
+    int luck;  /* in a hundred: equal programs would differ as much at most so often */
 } BenchDuel;
 
 typedef struct {

@@ -200,7 +200,7 @@ BenchSum bench_sum(const Bench *b, BenchSide side)
 
 /* The sign test: if neither were better, each map would be the toss of a
  * coin. Out of a hundred such comparisons, how many would lean at least
- * this much, to one side or the other. Ties tell nothing. */
+ * this much, to one side or the other, rounded up. Ties tell nothing. */
 static int luck_of(int more, int tosses)
 {
     double ways = 1.0; /* tosses choose k, over 2 to the tosses */
@@ -213,7 +213,8 @@ static int luck_of(int more, int tosses)
         ways = ways * (tosses - k) / (k + 1);
     }
     const double both = tail * 200.0;
-    return both > 100.0 ? 100 : (int)(both + 0.5);
+    const int whole = (int)both;
+    return both >= 100.0 ? 100 : both > whole ? whole + 1 : whole;
 }
 
 BenchDuel bench_duel(const Bench *b)
