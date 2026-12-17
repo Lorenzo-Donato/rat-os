@@ -1,0 +1,54 @@
+# What lies on the ground: on the map, in the rats' hands and in the pages.
+type batalha
+key Enter
+wait 5
+key Left
+wait 2
+key Left
+wait 2
+expect < modo livre >
+key Down
+key Down
+key Left
+wait 2
+expect 12 x 12
+key Enter
+wait 3
+# the pages explain it, and the editor offers the function whole
+key F4
+wait 2
+key F2
+wait 2
+key Ctrl+End
+key Enter
+type on_item
+wait 3
+expect on_item_found
+key Tab
+wait 2
+expect int on_item(int item, int grade) {
+key Ctrl+Z
+wait 2
+key F9
+wait 2
+type ventoinha
+wait 2
+expect Batalha: achados e notas
+key Esc
+key Esc
+wait 2
+# the inventory: what the nest keeps and what was seen lying about
+key F3
+wait 2
+key 2
+wait 2
+expect NO CHÃO
+expect ventoinha
+expect caderno
+# the same on the map, under the cursor
+key F1
+wait 2
+key Up
+key Up
+wait 2
+expect no chão: mochila (+2)

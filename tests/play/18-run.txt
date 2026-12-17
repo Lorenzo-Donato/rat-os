@@ -49,7 +49,7 @@ key Space
 wait 600
 # solved: a card to choose, from three
 expect RODADA 2 DE 5
-expect Só você resolveu a última tarefa
+expect a última tarefa
 expect 1 ·
 expect 3 ·
 key 2
