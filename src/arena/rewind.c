@@ -322,7 +322,7 @@ bool rewind_relive(Rewind *r, Match *m, const Programs *p, Match *scratch, Rewin
 {
     const Programs programs = {&r->bot, p->ally, p->rival};
     const int turns = m->arena.turn;
-    static const Intent nothing[ARENA_MAX_UNITS];
+    static const Intent nothing[ARENA_MAX_UNITS] = {0};
     set_last(p->ally, nothing);
     set_last(p->rival, nothing);
     match_restart(scratch, &m->start, 0);
