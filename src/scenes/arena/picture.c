@@ -188,6 +188,49 @@ static void mark_threats(const Arena *a, Picture *p)
     }
 }
 
+/* The marks of a run's task: the player's with their numbers, lit when
+ * they are done; the rival's only where they are. A supply's number is
+ * what is still to be brought. */
+static void place_marks(const Arena *a, Picture *p)
+{
+    const Colony *c = &a->colony[SIDE_COLONY];
+    const bool supply = a->task.kind == TASK_SUPPLY;
+    for (int i = 0; i < a->task.marks; i++) {
+        int x;
+        int y;
+        task_mark(a, SIDE_RIVAL, i, &x, &y);
+        if (c->seen[y][x] == TILE_FLOOR) {
+            p->cells[y][x] = (CellLook){'[', ']', arena_ink(PAL_FAULT), WEIGHT_THING};
+        }
+        task_mark(a, SIDE_COLONY, i, &x, &y);
+        const int lit = c->run.lit[i];
+        const bool done = c->run.solved > 0 || (supply ? lit >= a->task.value[i] : lit > 0);
+        const int shown = supply && !done ? a->task.value[i] - lit : a->task.value[i];
+        p->cells[y][x] = (CellLook){(uint32_t)('0' + shown / 10 % 10), (uint32_t)('0' + shown % 10),
+                                    done ? arena_stamp(PAL_AMBER) : style_of(PAL_AMBER, PAL_CIRCUIT, ATTR_NONE), WEIGHT_MARK};
+    }
+}
+
+/* The tiles that fell in the turn just played: a rain is learned by
+ * looking at it. */
+static void place_rain(const ArenaSession *s, Picture *p)
+{
+    const Arena *a = &s->match.arena;
+    double phase;
+    const TurnStage now = turn_stage(s, &phase);
+    for (int y = 1; y < a->h - 1 && a->task.kind == TASK_RAIN && a->turn > 0; y++) {
+        for (int x = 1; x < a->w - 1; x++) {
+            CellLook *c = &p->cells[y][x];
+            if (c->weight == WEIGHT_FLOOR && task_rains(a, SIDE_COLONY, x, y, a->turn - 1) && !arena_rival_half(a, x, y)) {
+                const bool falling = now == STAGE_BITES || now == STAGE_STEPS;
+                c->left = falling ? 0x25BC : 0x2591; /* ▼, then rubble */
+                c->right = ' ';
+                c->style = arena_ink(falling ? PAL_FAULT : PAL_DIM);
+            }
+        }
+    }
+}
+
 void picture_map(const Arena *a, Picture *p)
 {
     for (int y = 0; y < a->h; y++) {
@@ -208,6 +251,10 @@ void picture_paint(const ArenaSession *s, const BoardLook *look, Picture *p)
     }
     if (look->view == VIEW_API) {
         return;
+    }
+    if (a->run) {
+        place_marks(a, p);
+        place_rain(s, p);
     }
     place_units(s, look, p);
     turn_fx_draw(s, p);

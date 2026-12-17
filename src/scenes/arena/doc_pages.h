@@ -6,6 +6,7 @@
  * problem and the tools; they never hand over a finished strategy. */
 
 int arena_doc_count(void);
+int arena_doc_run(void); /* the page on runs */
 const char *arena_doc_title(int page);
 const char *arena_doc_body(int page);
 

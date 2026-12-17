@@ -5,6 +5,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "arena/run_types.h"
+
 /* Rats: Arena, the simulation. Pure rules, no window and no RatVM: the
  * world only changes through arena_resolve, which takes one intent per
  * unit, checks it against the state at the start of the turn and
@@ -35,7 +37,8 @@
  * (classes.c). Works cost wood, stone and scrap besides bytes
  * (materials.c), a workshop turns them into things rats wear (crafts.c),
  * a colony may take up a vocation (vocations.c), and there is more than
- * one way to win (victory.c). */
+ * one way to win (victory.c). A run is a battle in which the colony
+ * starts with little and the player writes code every round (run.h). */
 
 #define ARENA_MAX_W 64
 #define ARENA_MAX_H 64
@@ -58,7 +61,8 @@ typedef enum { DIR_NORTH, DIR_EAST, DIR_SOUTH, DIR_WEST, DIR_COUNT } Dir;
 typedef enum { SIDE_COLONY, SIDE_RIVAL, SIDE_BUGS } Side; /* the first two index Arena.colony */
 #define COLONIES 2
 typedef enum { ACT_NONE, ACT_MOVE, ACT_GATHER, ACT_DROP, ACT_ATTACK, ACT_BUILD, ACT_REPAIR, ACT_DIG,
-               ACT_TRAIN, ACT_SALVAGE, ACT_EQUIP } ActionKind;
+               ACT_TRAIN, ACT_SALVAGE, ACT_EQUIP, ACT_PRESS /* the mark it stands on */,
+               ACT_STAY } ActionKind;
 typedef enum { OUTCOME_RUNNING, OUTCOME_WON, OUTCOME_LOST_TIME, OUTCOME_LOST_COLONY,
                OUTCOME_LOST_RIVAL, OUTCOME_DRAW } Outcome;
 
@@ -211,6 +215,10 @@ typedef enum {
     EV_ADOPTED,          /* value: the Vocation */
     EV_MONUMENT,         /* it stands; value: turns until it wins */
     EV_FED,              /* at a kitchen: value of breath */
+    EV_MARK,             /* a mark was done; value: its number */
+    EV_SLIP,             /* pressed wrong; value: TaskSlip; other: the number */
+    EV_SOLVED,           /* the round's task; value: the prize */
+    EV_TILE,             /* the rain hit a rat */
 } EventKind;
 
 /* What a fault of the program does to the colony. */
@@ -254,6 +262,8 @@ typedef enum {
     REFUSE_LATE,          /* vocations are chosen early, and once */
     REFUSE_ONLY_ONE,      /* monument */
     REFUSE_NOT_YOURS,     /* nothing of one's own to take apart there */
+    REFUSE_LOCKED,        /* it comes with a module the colony did not take */
+    REFUSE_NO_MARK,       /* no mark to press there */
 } ArenaRefusal;
 
 typedef struct {
@@ -330,6 +340,7 @@ typedef struct {
     Spell spell;           /* in force, for spell_left turns */
     int spell_left;
     int casts[SPELL_COUNT];
+    RunSide run;
     ColonyStats stats;
 } Colony;
 
@@ -362,6 +373,10 @@ typedef struct {
     int crumbs;        /* deposits the map started with */
     uint32_t seed;
     uint32_t rng;
+    bool run;          /* the battle is a run: see run.h */
+    uint32_t luck;     /* draws its cards and tasks */
+    uint32_t deck;     /* which tasks come, from the start */
+    Task task;         /* of this round */
     Outcome outcome;
     Way way;           /* how it was decided; battles */
 } Arena;
@@ -427,6 +442,7 @@ typedef struct {
     uint8_t faults[ARENA_MAX_UNITS]; /* FaultEffect + 1 */
     uint8_t leaks[ARENA_MAX_UNITS];  /* blocks lost this turn */
     uint16_t steps[ARENA_MAX_UNITS]; /* each rat's program took */
+    uint8_t pick[COLONIES];   /* the card taken before this turn */
 } TurnInput;
 
 void arena_resolve_turn(Arena *a, const TurnInput *in, ArenaLog *log);
@@ -448,6 +464,8 @@ typedef struct {
     int broken;           /* in a hundred rounds: a rewrite that does not build */
     int turns;            /* stopped, then */
     int reaction;         /* turns until its program is told of a new round */
+    int lost;             /* in a hundred tasks of a run: it never understands the rule */
+    int writing;          /* turns to write the task, when it does */
 } RivalSlips;
 
 /* How often the map changes by itself. */
@@ -459,6 +477,8 @@ typedef struct {
     bool faults;
     Pace pace;
     HeadStart start[COLONIES]; /* all zero: the same for both */
+    bool run;             /* pace and faults do not matter then */
+    uint32_t luck;        /* another number, other cards and tasks on the same map */
 } BattleSetup;
 
 /* A map from a seed: the same for both colonies, seen from opposite
@@ -511,6 +531,10 @@ int arena_score(const Arena *a, Side side);
 /* The first step of a shortest way over cells the colony knows, to stand
  * beside (or on) a cell. -1 if there is none. */
 int arena_route(const Arena *a, Side side, int x, int y, int tx, int ty);
+/* The same for no farther than TOWARD_STEPS, and without going around
+ * whoever stands in the way. */
+int arena_toward(const Arena *a, Side side, int x, int y, int tx, int ty);
+#define TOWARD_STEPS 20    /* what any rat of a run finds without an atlas */
 
 /* --- materials, effort, crafts --- */
 
@@ -562,7 +586,7 @@ const char *round_advice(RoundKind k);                     /* what it changes, a
 
 /* What an EV_ORDER_REFUSED was about: kinds, then everything else. */
 enum { ORDER_TECH = KIND_END, ORDER_SPELL = ORDER_TECH + TECH_COUNT, ORDER_ITEM = ORDER_SPELL + SPELL_COUNT,
-       ORDER_VOCATION = ORDER_ITEM + ITEM_COUNT };
+       ORDER_VOCATION = ORDER_ITEM + ITEM_COUNT, ORDER_END = ORDER_VOCATION + VOCATION_COUNT };
 
 #define CHARGE_MAX 20
 int spell_price(const Arena *a, Side side, Spell s);       /* goes up each time it is cast */
@@ -600,6 +624,8 @@ enum {
     STOP_DELIVERED = 1 << 5, /* bytes reached the nest */
     STOP_END = 1 << 6,       /* the match ended */
     STOP_ROUND = 1 << 7,     /* the map changed: a new round */
+    STOP_SLIP = 1 << 8,      /* a task was done wrong */
+    STOP_SOLVED = 1 << 9,    /* a task was solved */
 };
 
 /* The STOP_* flags that the events of one turn raise. Only events of

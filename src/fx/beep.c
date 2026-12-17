@@ -74,10 +74,19 @@ void beeper_init(Beeper *beeper, bool enabled)
         {196.0f, 0.18f, 0.25f, 1.0f, -20.0f, 0.05f},
         {147.0f, 0.26f, 0.25f, 1.0f, -20.0f, 0.05f},
     };
+    const Tone seal[] = {
+        {784.0f, 0.07f, 0.26f, 0.5f, 0.0f, 0.0f},
+        {988.0f, 0.07f, 0.26f, 0.5f, 0.0f, 0.0f},
+        {1175.0f, 0.07f, 0.26f, 0.5f, 0.0f, 0.0f},
+        {1568.0f, 0.22f, 0.28f, 0.5f, 0.0f, 0.0f},
+    };
+    const Tone card[] = {{420.0f, 0.04f, 0.16f, 0.3f, 260.0f, 0.35f}};
     beeper->waves[BEEP_BOOT] = synth(boot, 2);
     beeper->waves[BEEP_TICK] = synth(tick, 1);
     beeper->waves[BEEP_KEY] = synth(key, 1);
     beeper->waves[BEEP_FAULT] = synth(fault, 2);
+    beeper->waves[BEEP_SEAL] = synth(seal, 4);
+    beeper->waves[BEEP_CARD] = synth(card, 1);
     if (!enabled) {
         return; /* --no-audio: do not even open the device */
     }

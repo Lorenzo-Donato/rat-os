@@ -70,6 +70,7 @@ void game_begin_directly(App *app)
     int field = app->start.field != NULL ? field_find(app->start.field) : -1;
     if (field >= 0) {
         progress()->field = field;
+        battles()->free = field == field_battle();
     }
 }
 

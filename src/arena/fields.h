@@ -20,7 +20,9 @@ typedef struct {
 } ArenaField;
 
 int field_count(void);               /* those of the trail */
-int field_battle(void);              /* one more, after them: the colony battles */
+int field_battle(void);              /* after them, the colony battles in free mode, */
+int field_run(void);                 /* and the runs: each with a project of its own */
+int field_total(void);               /* all of these */
 const ArenaField *field_at(int i);
 int field_find(const char *id);      /* index or -1 */
 

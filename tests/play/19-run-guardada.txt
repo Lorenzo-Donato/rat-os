@@ -1,0 +1,29 @@
+# A run left in the middle is there on the way back, with its replay, and
+# a visit to free mode does not lose it.
+type batalha
+key Enter
+wait 5
+expect De volta à run contra Distraída: rodada 2 de 5
+key H
+wait 3
+expect REPLAY · turno
+key H
+wait 3
+key B
+wait 3
+expect < run >
+key Left
+wait 2
+expect modo livre
+key Esc
+wait 3
+expect 2/5 Relógio
+key F2
+wait 3
+expect tarefa.c
+# nor does a slip of the finger: R asks first
+key F1
+key R
+wait 3
+expect de novo larga essa
+expect 2/5 Relógio

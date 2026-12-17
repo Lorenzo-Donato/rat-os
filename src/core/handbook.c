@@ -814,6 +814,7 @@ static const struct {
     int count;
 } parts[] = {
     {pages, OWN_PAGES - 1},
+    {handbook_run_pages, HANDBOOK_RUN_PAGES},
     {handbook_colony_pages, HANDBOOK_COLONY_PAGES},
     {handbook_battle_pages, HANDBOOK_BATTLE_PAGES},
     {&pages[OWN_PAGES - 1], 1},
@@ -821,7 +822,7 @@ static const struct {
 
 int handbook_count(void)
 {
-    return OWN_PAGES + HANDBOOK_COLONY_PAGES + HANDBOOK_BATTLE_PAGES;
+    return OWN_PAGES + HANDBOOK_RUN_PAGES + HANDBOOK_COLONY_PAGES + HANDBOOK_BATTLE_PAGES;
 }
 
 const HandbookPage *handbook_page(int i)

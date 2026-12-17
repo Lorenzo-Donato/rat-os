@@ -4,6 +4,7 @@
 
 #include "arena/match.h"
 #include "arena/rivals.h"
+#include "arena/run_code.h"
 #include "core/battles.h"
 #include "core/conquest.h"
 #include "core/difficulty.h"
@@ -373,40 +374,52 @@ static void test_conquest(void)
     CHECK(saves_init(NULL, "x") || !saves_enabled());
 }
 
-static Outcome fight(int program, int sector)
+/* A sector played by the project as it comes, or by someone who writes the
+ * module and the task of every round: whose habits they have says player. */
+static Outcome fight(int player, int sector, uint32_t luck)
 {
     static BotProgram me;
     static BotProgram foe;
-    Worktree wt;
     const Conquest c = {.held = sector, .bytes = sector > 0 ? CONQUEST_LEAST : 0};
     const Battles b = conquest_battle(&c, battles());
-    wt_init(&wt);
-    program < 0 ? battle_starter_project(&wt) : rival_project(program, &wt);
-    CHECK(bot_build(&me, &wt));
-    wt_free(&wt);
-    wt_init(&wt);
-    rival_project(b.foe.index, &wt);
-    CHECK(bot_build(&foe, &wt));
-    match_restart(&match, &(MatchStart){.setup = b.setup, .seed = b.seed}, 1);
-    while (match.arena.outcome == OUTCOME_RUNNING) {
+    MatchStart start = {.setup = b.setup, .seed = b.seed, .slips = level_rules(LEVEL_INTERMEDIATE)->slips, .rival = b.foe.index};
+    start.setup.luck = luck;
+    bot_init(&me);
+    bot_init(&foe);
+    match_restart(&match, &start, 1);
+    Arena *a = &match.arena;
+    CHECK(a->run && a->max_turns == RUN_ROUNDS * a->round_every);
+    while (a->outcome == OUTCOME_RUNNING) {
+        if (player >= 0) {
+            match_pick(&match, run_rival_card(player, a, SIDE_COLONY));
+            run_rival_adapt(&me, player, a, SIDE_COLONY, true);
+        } else if (!me.ok) {
+            Worktree wt;
+            wt_init(&wt);
+            run_starter_project(&wt);
+            me.locked = bot_locks(a, SIDE_COLONY);
+            CHECK(bot_build(&me, &wt));
+            wt_free(&wt);
+        }
         match_play_turn(&match, &(Programs){.colony = &me, .rival = &foe});
     }
     bot_free(&me);
     bot_free(&foe);
-    wt_free(&wt);
-    return match.arena.outcome;
+    return a->outcome;
 }
 
 /* The first sectors can be won, but not with the project as it comes. */
 static void test_first_sectors(void)
 {
     for (int sector = 0; sector < 3; sector++) {
-        CHECK(fight(-1, sector) == OUTCOME_LOST_RIVAL);
-        bool falls = false;
-        for (int rival = 1; rival < rival_count() && !falls; rival++) {
-            falls = fight(rival, sector) == OUTCOME_WON;
+        int stayed = 0;
+        int adapted = 0;
+        for (uint32_t luck = 0; luck < 4; luck++) {
+            stayed += fight(-1, sector, luck) == OUTCOME_WON;
+            adapted += fight(1, sector, luck) == OUTCOME_WON;
         }
-        CHECK(falls);
+        CHECK(stayed == 0);
+        CHECK(adapted >= 2);
     }
 }
 

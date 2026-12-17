@@ -52,6 +52,14 @@ static void parse_line(const char *line)
     } else if (sscanf(line, "best %d %d %d %d %d", &r, &z, &b.wins, &b.best_lead, &b.best_cost) == 5 &&
                r >= 0 && r < BATTLE_RIVALS && z >= 0 && z < BATTLE_SIZES) {
         state.best[r][z] = b;
+    } else if (sscanf(line, "runs %d %d %d", &r, &z, &b.wins) == 3) {
+        if (r >= 0 && z >= 0 && z <= r && b.wins >= 0 && b.wins <= RUN_ROUNDS) {
+            state.runs = r;
+            state.run_wins = z;
+            state.best_seals = b.wins;
+        }
+    } else if (sscanf(line, "free %d", &r) == 1) {
+        state.free = r == 1;
     } else if (sscanf(line, "pace %d", &r) == 1) {
         state.setup.pace = r >= 0 && r < PACE_COUNT ? (Pace)r : PACE_NORMAL;
     } else if (strncmp(line, "visitor ", 8) == 0) {
@@ -87,8 +95,8 @@ void battles_save(void)
         return;
     }
     const BattleSetup *s = &state.setup;
-    int n = snprintf(text, sizeof text, "next %d %d %d %d %d %u\nwith %d %d %d\npace %d\n", s->size, (int)s->terrain, s->faults, (int)state.foe.by,
-                     state.foe.index, (unsigned)state.seed, (int)state.ally.by, state.ally.index, state.conquest, (int)s->pace);
+    int n = snprintf(text, sizeof text, "next %d %d %d %d %d %u\nwith %d %d %d\npace %d\nfree %d\nruns %d %d %d\n", s->size, (int)s->terrain, s->faults, (int)state.foe.by,
+                     state.foe.index, (unsigned)state.seed, (int)state.ally.by, state.ally.index, state.conquest, (int)s->pace, state.free, state.runs, state.run_wins, state.best_seals);
     if (state.visitor[0] != 0) {
         n += snprintf(text + n, sizeof text - (size_t)n, "visitor %s\n", state.visitor);
     }
@@ -243,6 +251,7 @@ bool battle_invite(Battles *b, const Worktree *project, const char *name)
     snprintf(b->visitor, sizeof b->visitor, "%.24s", name);
     b->foe = (Commander){BY_VISITOR, 0};
     b->conquest = false;
+    b->free = true;
     battles_save();
     return true;
 }
@@ -261,6 +270,15 @@ void battle_crown(const Worktree *project)
     if (save_file_path(CHAMPION, path, sizeof path)) {
         wt_save(project, path);
     }
+}
+
+void battle_record_run(Battles *b, const Arena *a)
+{
+    const int seals = a->colony[SIDE_COLONY].run.seals;
+    b->runs++;
+    b->run_wins += a->outcome == OUTCOME_WON;
+    b->best_seals = seals > b->best_seals ? seals : b->best_seals;
+    battles_save();
 }
 
 bool battle_record_win(Battles *b, const Arena *a)

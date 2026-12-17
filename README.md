@@ -95,8 +95,18 @@ O roadmap completo está em [docs/ROADMAP.md](docs/ROADMAP.md).
 
 Na mesa, digite `batalha` (ou tecle B na Arena). Duas colônias, o mesmo mapa espelhado, os mesmos recursos, e cada uma com o seu programa em C: ela constrói, recruta, pesquisa, colhe e luta pelo que o código decide.
 
+**A run** é a partida principal, e nela se programa do começo ao fim. São cinco rodadas, e a colônia começa sabendo só andar, colher e erguer fazendas. A cada rodada o jogo para:
+
+1. **Uma carta.** De três módulos sorteados (torres, oficina, feitiços, túneis, atlas...) você fica com um. Ele libera palavras novas da linguagem, e não faz nada até você escrever o código que as usa.
+2. **Uma tarefa.** Uma regra nova aparece no mapa, em palavras: apertar só as marcas ímpares, em certa ordem, em certos turnos, todas juntas, ou desviar de uma chuva de telhas. Passar a regra para C é com você. Resolver dá um selo (10 pontos) e bytes, e quem resolve primeiro ganha mais.
+3. **Um ensaio (E).** Até 30 turnos numa cópia, que depois volta. Quantos por rodada, a dificuldade decide.
+
+A rival tem as mesmas palavras, a mesma tarefa, e também escreve a cada rodada; a carta que ela pega aparece para você. Quem sai no meio continua de onde parou. **A conquista** é feita de runs: oito setores em fila, e a colônia leva adiante o que pesquisou.
+
+**O modo livre** é a batalha com todas as palavras desde o começo, para testar um programa que joga sozinho. Aliados, liga e o código de outras pessoas ficam nele.
+
 - **Quatro materiais:** bytes, madeira, pedra e sucata, cada um de um lugar, e toda ação custa alguma coisa: material, fôlego, tempo ou passos.
-- **Quatro jeitos de vencer:** força, monumento, conhecimento ou valor. Cinco vocações, oito classes e quatorze obras dão caminhos diferentes a cada um.
+- **Quatro jeitos de vencer**, no modo livre: força, monumento, conhecimento ou valor. Na run, força ou valor, com os selos. Cinco vocações, oito classes e quatorze obras dão caminhos diferentes a cada um.
 - **Oficina:** peças que os ratos vestem. Se o seu `on_craft` ordenar as partes, a peça sai melhor, e a ordenação certa depende de como elas chegam.
 - **Rodadas:** de tempos em tempos o mapa muda para os dois lados (desabamento, seca, apagão, frio...). O jogo para, o editor marca em vermelho o que deixou de servir, e F6 leva à linha. O plano da rodada anterior raramente é o melhor da próxima.
 - **Feitiços:** ratos parados em certo desenho deixam a colônia lançar um efeito, com um preço e um lado ruim que a rival pode aproveitar.
@@ -105,7 +115,7 @@ Na mesa, digite `batalha` (ou tecle B na Arena). Duas colônias, o mesmo mapa es
 - Mapas de 12, 32 ou 64 células, gerados por seed; quatro rivais, o seu próprio campeão ou o código de outra pessoa.
 - **Pensar pouco compensa em dobro:** quem gasta menos passos age primeiro, e quem exagera esquenta e perde um turno. **Ofícios:** cada classe de rato faz algo que só ela faz.
 - **Replay (H):** volta a qualquer turno com o código que rodou ali, mostra onde a partida virou e por quê, e R retoma a rodada com o código de agora. **Versões (V):** o código de hoje contra os de antes.
-- **Conquista:** oito setores em fila, e a colônia leva adiante o que pesquisou. **Aliado:** dois programas na mesma colônia. **Liga (L):** o seu programa contra todos.
+- **Aliado:** dois programas na mesma colônia. **Liga (L):** o seu programa contra todos.
 - `Z` muda o zoom, `F10` abre o mapa inteiro, `V` troca a visão.
 - Ferramentas: testes em `tests/` (Ctrl+R), paradas em linhas (Ctrl+B), custo por função (P no F3), e na mesa `commit`, `log`, `diff`, `restore`, `test`, `export`, `import` e `desafiar`.
 
@@ -152,7 +162,7 @@ No terminal: `ajuda`, `limpar`, `idioma`, `crt`, `boot`, `sobre`, `estudio`, `ar
 `--lang en`, `--no-crt`, `--crt 1|2|3`, `--crt-always` (não suaviza ao ler código), `--reduce-motion`, `--high-contrast`, `--no-audio`, `--no-save`, `--scene boot|title|desk|studio|arena`, `--data PASTA` (preferências e saves em outra pasta).
 Para testes automáticos e capturas: `--frames N --screenshot arquivo.png` roda N quadros com relógio fixo de 60 fps e salva o último; `--boot-time S` começa o boot em S segundos; `--field ID` abre a Arena num campo (`passo`, `curva`, ..., `migalhas`); `--workspace ops|code|diag|docs` e `--turns N` abrem a Arena num espaço de trabalho depois de N turnos; `--mission ID`, `--view mission|memory|campaign` e `--step N` abrem a RatStudio numa missão, numa visão e num passo da execução; `--dump-grid arquivo.txt` grava a tela como texto, sem mostrar a janela; `--title new|load|options` e `--tutorial N` abrem nessas telas.
 
-`--script arquivo.txt` joga sozinho: aperta teclas de verdade (`key Ctrl+S`, `type texto`, `wait quadros`) e confere a tela (`expect texto`, `absent texto`, `until texto`). `slow N` digita em ritmo de gente. Com `--record ARQUIVO`, o jogo grava cada quadro (RGBA cru, 60 por segundo) e o som em `ARQUIVO.wav`; com um FIFO no lugar do arquivo, o ffmpeg faz o vídeo na hora. Os roteiros em `tests/play` vão do boot ao tutorial, aos saves e à Arena, e `tests/play.sh build/ratos` roda todos.
+`--script arquivo.txt` joga sozinho: aperta teclas de verdade (`key Ctrl+S`, `type texto`, `wait quadros`) e confere a tela (`expect texto`, `absent texto`, `until texto`). `slow N` digita em ritmo de gente. Com `--record ARQUIVO`, o jogo grava cada quadro (RGBA cru, 60 por segundo) e o som em `ARQUIVO.wav`; com um FIFO no lugar do arquivo, o ffmpeg faz o vídeo na hora. Os roteiros em `tests/play` vão do boot ao tutorial, aos saves, à Arena e à run, e `tests/play.sh build/ratos` roda todos.
 
 ## Organização
 
@@ -185,7 +195,8 @@ src/
 ├── fx/                 efeito CRT (shaders) e sons sintetizados
 └── scenes/             boot, tela inicial, mesa, RatStudio, Arena; editor, manual e tutorial compartilhados
 tests/                  testes unitários sem janela; tests/play, roteiros com teclas reais
-tools/balance.c         mede a dificuldade das batalhas; tools/players, os programas que jogam
+tools/runs.c            mede as runs: quem escreve uma vez contra quem escreve a cada rodada
+tools/balance.c         mede as batalhas do modo livre; tools/players, os programas que jogam
 tools/ratvm.c           RatVM na linha de comando (testes diferenciais)
 tools/psf2c.py          converte fontes de console PSF em C
 assets/fonts/OFL.txt    licença da fonte Terminus

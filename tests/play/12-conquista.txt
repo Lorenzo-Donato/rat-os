@@ -1,8 +1,11 @@
-# The conquest, an ally and the league, with the project as it comes.
+# The league in free mode, and the conquest as a run.
 type batalha
 key Enter
 wait 5
-expect avulsa
+# free mode: a finished program, from the first turn to the last
+key Left
+wait 2
+expect modo livre
 # every rival in a row, on the smallest map
 key Down
 key Down
@@ -18,34 +21,16 @@ absent na fila
 key L
 wait 2
 absent LIGA
-# the conquest decides the map and the rival, not the ally
+# the conquest decides the map and the rival, and each sector is a run
 key Up
 key Up
-key Right
+key Left
 wait 2
 expect conquista
 expect Setor 1 de 8: Copa
-key Down
-key Down
-key Right
-wait 2
-expect 12 x 12
-key Down
-key Down
-key Down
-key Down
-key Right
-wait 2
-expect < Distraída >
+absent Aliado
+expect Contra Distraída
 key Enter
-wait 3
-expect está do outro lado
-expect (do aliado)
-key M
-type ++++++
-key Space
-wait 900
-expect RELATÓRIO DA BATALHA
-key B
-wait 2
-expect 1 batalha(s)
+wait 5
+expect RODADA 1 DE 5
+expect A TAREFA:

@@ -1,5 +1,7 @@
 #include "arena/match.h"
 
+#include "arena/run_code.h"
+
 #include <string.h>
 
 static void begin(const MatchStart *start, Arena *a)
@@ -49,6 +51,7 @@ static bool colony_knows(const Arena *a, const ArenaEvent *ev)
     case EV_ROUND:
     case EV_CAST: /* a spell is seen by everyone: that is how it can be answered */
     case EV_STUMBLED:
+    case EV_SOLVED:
         return true;
     case EV_ENEMY_SEEN: /* the rival's scouts keep it to themselves */
     case EV_INVALID:
@@ -107,6 +110,13 @@ static void record_input(Match *m, const TurnInput *in)
     if (m->arena.turn < MATCH_MAX_TURNS) {
         m->inputs[m->arena.turn] = *in;
     }
+}
+
+void match_replay_turn(Match *m)
+{
+    match_remember_positions(m);
+    arena_resolve_turn(&m->arena, &m->inputs[m->arena.turn], &m->log);
+    finish_turn(m);
 }
 
 void match_state_at(const Match *m, int turn, Arena *out)
@@ -196,6 +206,53 @@ static void rival_slips(Match *m, TurnInput *in)
     }
 }
 
+/* --- between rounds of a run ----------------------------------------------------- */
+
+bool match_pick(Match *m, int card)
+{
+    Arena *a = &m->arena;
+    if (a->turn >= MATCH_MAX_TURNS || !run_pick(a, SIDE_COLONY, card)) {
+        return false;
+    }
+    uint8_t *pick = m->inputs[a->turn].pick;
+    pick[SIDE_COLONY] = (uint8_t)card;
+    const int theirs = run_rival_card(m->start.rival, a, SIDE_RIVAL);
+    if (run_pick(a, SIDE_RIVAL, theirs)) {
+        pick[SIDE_RIVAL] = (uint8_t)theirs;
+    }
+    return true;
+}
+
+void match_forget_picks(Match *m, int turn)
+{
+    for (int t = turn; t < MATCH_MAX_TURNS; t++) {
+        memset(m->inputs[t].pick, 0, sizeof m->inputs[t].pick);
+    }
+}
+
+/* The cards that were taken before this turn, the first time it is played
+ * or any other. */
+static void settle_picks(Match *m, TurnInput *in)
+{
+    const int card = m->inputs[m->arena.turn].pick[SIDE_COLONY];
+    if (run_offered(&m->arena, SIDE_COLONY)) {
+        match_pick(m, card != 0 ? card : CARD_BYTES);
+    }
+    memcpy(in->pick, m->inputs[m->arena.turn].pick, sizeof in->pick);
+}
+
+/* The rival gets its module to work at once, and the task some turns
+ * into the round, if it gets it at all. */
+static void coach_rival(const Match *m, BotProgram *rival)
+{
+    const Arena *a = &m->arena;
+    const RivalSlips *s = &m->start.slips;
+    if (a->run && rival != NULL) {
+        const bool understands = luck(m, a->round * 1000, -7) >= s->lost;
+        run_rival_adapt(rival, m->start.rival, a, SIDE_RIVAL, understands && a->turn % a->round_every >= s->writing);
+    }
+}
+
 unsigned match_play_turn(Match *m, const Programs *p)
 {
     if (m->arena.outcome != OUTCOME_RUNNING) {
@@ -205,6 +262,10 @@ unsigned match_play_turn(Match *m, const Programs *p)
     Arena *a = &m->arena;
     TurnInput in;
     memset(&in, 0, sizeof in);
+    if (a->run && a->turn < MATCH_MAX_TURNS) {
+        settle_picks(m, &in);
+    }
+    coach_rival(m, p->rival);
     const int mine = p->ally != NULL ? 0 : EVERY_PILOT;
     plan(m, p->colony, SIDE_COLONY, mine, &in);
     plan(m, p->ally, SIDE_COLONY, 1, &in);

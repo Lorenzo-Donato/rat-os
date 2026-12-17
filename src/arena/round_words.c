@@ -55,6 +55,11 @@ const KnownWord *round_words(const Arena *a, int *count)
     }
     const Colony *c = &a->colony[SIDE_COLONY];
     memcpy(words, plain, sizeof words[0] * (size_t)*count);
+    for (int i = 0; a->run && i < *count; i++) {
+        if (!module_owned(a, SIDE_COLONY, module_of_word(words[i].name))) {
+            words[i].tone = HL_DOWN; /* it would not build */
+        }
+    }
     apply(words, *count, by_round, sizeof by_round / sizeof by_round[0], (int)a->now);
     if (a->now == ROUND_SALE && kind_is_building(a->on_sale)) {
         paint(words, *count, kind_word(a->on_sale), HL_UP);

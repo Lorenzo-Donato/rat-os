@@ -6,9 +6,11 @@
 #include "app/keys.h"
 #include "arena/bot_tests.h"
 #include "arena/round_words.h"
+#include "arena/run_code.h"
 #include "arena/word_help.h"
 #include "scenes/arena/board.h"
 #include "scenes/arena/round_view.h"
+#include "scenes/arena/run_view.h"
 #include "scenes/arena/side_panels.h"
 #include "scenes/arena/ui.h"
 
@@ -20,6 +22,7 @@ enum { TREE_W = BOARD_W, BUILD_H = 7 };
 typedef struct {
     PromptKind kind;
     char text[WT_PATH_BYTES];
+    bool untouched; /* the last search: typing replaces it whole */
 } Prompt;
 
 typedef struct {
@@ -70,13 +73,42 @@ void code_open(ArenaSession *s, const char *path)
     }
 }
 
-void code_open_task(ArenaSession *s)
+/* Every tab is taken: one that is not of this round goes. */
+static void make_room(ArenaSession *s)
 {
-    code_open(s, "bot.c");
-    const int i = tabs_find(&s->tabs, "bot.c");
-    const int node = wt_find(&s->project->wt, "bot.c");
-    const char *text = node >= 0 ? s->project->wt.nodes[node].text : NULL;
-    const char *todo = text != NULL ? strstr(text, "TODO") : NULL;
+    int open = 0;
+    int other = -1;
+    for (int i = 0; i < MAX_TABS; i++) {
+        const Tab *t = &s->tabs.at[i];
+        open += t->open;
+        other = t->open && strcmp(t->path, "bot.c") != 0 && strcmp(t->path, RUN_TASK_FILE) != 0 ? i : other;
+    }
+    if (open == MAX_TABS && other >= 0 && session_sync(s)) {
+        s->tabs.at[other].open = false;
+    }
+}
+
+void code_open_round(ArenaSession *s)
+{
+    code.alone = false;
+    if (s->desk.module_file[0] != 0) {
+        make_room(s);
+        code_open_task(s, s->desk.module_file);
+    }
+    make_room(s);
+    code_open_task(s, RUN_TASK_FILE);
+    code.seen_turn = s->match.arena.turn; /* the file to write, not the line that acted */
+    code.show_action = false;
+}
+
+void code_open_task(ArenaSession *s, const char *path)
+{
+    code_open(s, path);
+    const int i = tabs_find(&s->tabs, path);
+    const char *text = wt_read(&s->project->wt, path);
+    const char *code_starts = text != NULL ? strstr(text, "#include") : NULL; /* above it, a TODO is an idea */
+    const char *todo = code_starts != NULL ? strstr(code_starts, "TODO") : NULL;
+    todo = todo != NULL || text == NULL ? todo : strstr(text, "TODO");
     if (i < 0 || todo == NULL) {
         return;
     }
@@ -84,6 +116,7 @@ void code_open_task(ArenaSession *s)
     for (const char *p = text; p < todo; p++) {
         line += *p == '\n';
     }
+    s->tabs.at[i].ed.top = 0;
     tab_go_to(&s->tabs.at[i], line, 1);
 }
 
@@ -171,6 +204,7 @@ static void selected_folder(const Worktree *wt, char *out, size_t size)
 static void prompt_start(PromptKind kind, const char *initial)
 {
     prompt.kind = kind;
+    prompt.untouched = kind == PROMPT_FIND;
     snprintf(prompt.text, sizeof prompt.text, "%s", initial);
     key_discard_text(); /* the key that opened it must not be typed into it */
 }
@@ -302,6 +336,10 @@ void code_prompt_input(ArenaSession *s)
     }
     int ch;
     while ((ch = key_char()) != 0) {
+        if (prompt.untouched) {
+            prompt.text[0] = 0;
+            prompt.untouched = false;
+        }
         size_t len = strlen(prompt.text);
         if (ch >= 32 && ch < 127 && len + 1 < sizeof prompt.text) {
             prompt.text[len] = (char)ch;
@@ -310,7 +348,8 @@ void code_prompt_input(ArenaSession *s)
     }
     size_t len = strlen(prompt.text);
     if (key_hit(KEY_BACKSPACE) && len > 0) {
-        prompt.text[len - 1] = 0;
+        prompt.text[prompt.untouched ? 0 : len - 1] = 0;
+        prompt.untouched = false;
     }
     if (key_enter()) {
         prompt_finish(s);
@@ -388,6 +427,9 @@ static void editor_input(ArenaSession *s, App *app)
         code.unchecked = true;
         code.idle = 0.0;
         s->mistake[0] = 0;
+        if (s->desk.tried) {
+            desk_rehearsal_end(s); /* whoever writes has seen enough */
+        }
     }
 }
 
@@ -402,7 +444,7 @@ void code_check(ArenaSession *s, double dt)
     }
     code.unchecked = false;
     s->mistake[0] = 0;
-    if (session_save(s, true) && !bot_build(&trial, &s->project->wt)) {
+    if (session_save(s, true) && !session_check(s, &trial)) {
         code.mistake = trial.result.diag;
         vm_format_diag(&code.mistake, "arena", s->mistake, sizeof s->mistake);
     }
@@ -589,7 +631,9 @@ void code_draw(ArenaSession *s, Grid *g)
         BoardLook look = {VIEW_MAP, ZOOM_NEAR, false, 0, 0};
         board_draw(s, g, &look);
         int y0 = BOARD_Y + BOARD_H;
-        if (session_battle(s) && s->match.arena.round_every > 0) {
+        if (desk_run(s)) {
+            run_small_draw(s, g, 0, y0, BOARD_W, SCREEN_ROWS - 2 - y0);
+        } else if (session_battle(s) && s->match.arena.round_every > 0) {
             round_small_draw(s, g, 0, y0, BOARD_W, SCREEN_ROWS - 2 - y0);
         } else if (session_battle(s)) {
             board_draw_minimap(s, g, &look, 0, y0, BOARD_W, SCREEN_ROWS - 2 - y0);
@@ -602,7 +646,7 @@ void code_draw(ArenaSession *s, Grid *g)
     arena_draw_build(s, g, x, y + h, w, BUILD_H);
     if (s->bot.ok && s->bot.result.warning_count == 0 && s->mistake[0] == 0) {
         if (!draw_word(s, g, x + 2, y + h + 2, w - 4, BUILD_H - 3)) {
-            round_idea_draw(s, g, x + 2, y + h + 2, w - 4, BUILD_H - 3);
+            desk_run(s) ? run_words_draw(s, g, x + 2, y + h + 2, w - 4, BUILD_H - 3) : round_idea_draw(s, g, x + 2, y + h + 2, w - 4, BUILD_H - 3);
         }
     }
 }
@@ -615,7 +659,7 @@ bool code_escape(ArenaSession *s)
 
 StrId code_help(ArenaSession *s)
 {
-    return in_tree(s) ? S_AR_HELP_TREE : code_alone(s) ? S_FOCUS_HELP : S_AR_HELP_CODE;
+    return in_tree(s) ? S_AR_HELP_TREE : code_alone(s) ? S_FOCUS_HELP : desk_run(s) ? S_RN_HELP_CODE : S_AR_HELP_CODE;
 }
 
 static StrId prompt_label(PromptKind kind)

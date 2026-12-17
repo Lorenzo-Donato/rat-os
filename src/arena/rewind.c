@@ -158,8 +158,8 @@ static bool run_take_of(Rewind *r, int turn)
     while (k > 0 && r->takes[k].turn > turn) {
         k--;
     }
-    if (k < 0) {
-        return false;
+    if (k < 0 || r->takes[k].turn > turn) {
+        return false; /* played in another sitting: only what it did is known */
     }
     if (k != r->running) {
         Intent last[ARENA_MAX_UNITS];

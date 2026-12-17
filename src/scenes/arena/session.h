@@ -9,6 +9,7 @@
 #include "core/battles.h"
 #include "core/project.h"
 #include "arena/breaks.h"
+#include "scenes/arena/run_desk.h"
 #include "scenes/arena/tabs.h"
 
 /* What the four workspaces share: the project and its open tabs, the
@@ -27,7 +28,7 @@ typedef struct {
 
 #define HAND_CALLS 8    /* kept while rehearsing */
 
-typedef struct {
+struct ArenaSession {
     Project *project;
     TabSet tabs;
     BotProgram bot;
@@ -59,8 +60,9 @@ typedef struct {
     bool unsaved;         /* the last attempt to save failed */
     char status[240];
     char mistake[240];    /* what the compiler says of the text being typed */
+    RunDesk desk;         /* between the turns of a run */
     int bottom;           /* the first row the workspaces may not draw on */
-} ArenaSession;
+};
 
 void session_init(ArenaSession *s);
 void session_free(ArenaSession *s);
@@ -70,8 +72,15 @@ void session_say(ArenaSession *s, const char *fmt, ...);
 bool session_sync(ArenaSession *s);
 bool session_save(ArenaSession *s, bool quiet);
 
+/* Builds what is in the project into trial, with the words the colony has. */
+bool session_check(const ArenaSession *s, BotProgram *trial);
+
 /* Saves, then builds. In a lesson the match starts again. */
 bool session_build(ArenaSession *s);
+
+/* A file of the project as it is now, in its tab or not; NULL if there is
+ * none. Good until the next call. */
+const char *session_text(const ArenaSession *s, const char *path);
 
 /* True if any source of the project, open or not, is not the one built. */
 bool session_stale(const ArenaSession *s);
@@ -81,10 +90,17 @@ bool session_refresh(ArenaSession *s);
 
 void session_restart(ArenaSession *s, uint32_t seed);
 
-/* A battle of colonies, set up in core/battles.h. Starting one builds the
- * foe; false if it cannot play. */
+/* A battle of colonies, set up in core/battles.h: a run, or one in free
+ * mode. Starting one builds the foe; false if it cannot play. */
 bool session_battle(const ArenaSession *s);
 bool session_start_battle(ArenaSession *s);
+
+/* Runs and free battles have a project each: opens the one that the setup
+ * asks for now. False if the open one could not be saved. */
+bool session_follow_setup(ArenaSession *s);
+
+/* True in the middle of a run. */
+bool session_under_way(const ArenaSession *s);
 
 /* After the end: the same match, or the next battle of a conquest. */
 void session_again(ArenaSession *s);
@@ -106,6 +122,7 @@ void session_replay_to(ArenaSession *s, int turn);
 
 /* Turns per second at the current speed. */
 int playback_rate(const Playback *p);
+int session_rate(const ArenaSession *s); /* the same, but faster in a rehearsal */
 void playback_faster(Playback *p);
 void playback_slower(Playback *p);
 
@@ -119,6 +136,9 @@ void session_drive(ArenaSession *s, App *app, int dir);  /* -1 waits */
 
 /* What a person walking into a cell would do there. */
 ActionKind session_natural_action(const Arena *a, int x, int y);
+
+/* Starts or stops the turns by themselves. False if the code cannot run. */
+bool session_go(ArenaSession *s);
 
 /* One turn now, whatever the mode; builds first if the text changed. */
 void session_step(ArenaSession *s, App *app);

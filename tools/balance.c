@@ -4,7 +4,8 @@
  * rivals' own.
  *
  *   balance table LEVEL SIZE TERRAIN MATCHES PLAYERS_DIR [HOW_MANY_PLAYERS]
- *   balance sectors LEVEL PLAYERS_DIR [SECTOR [SEEDS]] */
+ *
+ * These are battles of the free mode; runs.c measures the runs. */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -12,7 +13,6 @@
 
 #include "arena/match.h"
 #include "arena/rivals.h"
-#include "core/conquest.h"
 #include "core/difficulty.h"
 
 enum { CRAFTED = 4, PLAYERS = 1 + CRAFTED + 4 };
@@ -112,45 +112,6 @@ static void table(Level level, int size, Terrain terrain, int matches)
     }
 }
 
-static Outcome siege(Level level, const Sector *sector, uint32_t seed, int player, int defeats, BotProgram *foe)
-{
-    MatchStart start = {.setup = sector->setup, .seed = seed, .slips = level_rules(level)->slips};
-    HeadStart *theirs = &start.setup.start[SIDE_RIVAL];
-    theirs->bytes -= theirs->bytes * defeats / CONQUEST_SIEGE;
-    theirs->techs = defeats == CONQUEST_SIEGE ? 0 : theirs->techs;
-    start.setup.start[SIDE_COLONY].bytes = sector != sector_at(0) ? 8 : 0;
-    level_setup(level, &start.setup);
-    return play(&players[player], foe, &start);
-}
-
-/* Each player against a sector: with no defeats there, two and four.
- * With seeds, the sector is tried on each of them. */
-static void sectors(Level level, int from, int to, int seeds)
-{
-    for (int k = from; k < to; k++) {
-        static BotProgram foe;
-        const Sector *sector = sector_at(k);
-        foe_of(sector->rival, &foe);
-        for (int s = 0; s < (seeds > 0 ? seeds : 1); s++) {
-            const uint32_t seed = seeds > 0 ? (uint32_t)(s + 1) : sector->seed;
-            printf("%d %-14s %3u", k + 1, sector->name[0], (unsigned)seed);
-            for (int i = 0; i < PLAYERS; i++) {
-                if (!built[i]) {
-                    continue;
-                }
-                printf("  %s ", names[i]);
-                for (int defeats = 0; defeats <= CONQUEST_SIEGE; defeats += 2) {
-                    Outcome o = siege(level, sector, seed, i, defeats, &foe);
-                    printf("%c", o == OUTCOME_WON ? 'V' : o == OUTCOME_DRAW ? '=' : '.');
-                }
-            }
-            printf("\n");
-            fflush(stdout);
-        }
-        bot_free(&foe);
-    }
-}
-
 int main(int argc, char **argv)
 {
     if (argc >= 7 && strcmp(argv[1], "table") == 0) {
@@ -158,12 +119,6 @@ int main(int argc, char **argv)
         table((Level)atoi(argv[2]), atoi(argv[3]), (Terrain)atoi(argv[4]), atoi(argv[5]));
         return 0;
     }
-    if (argc >= 4 && strcmp(argv[1], "sectors") == 0) {
-        int only = argc > 4 ? atoi(argv[4]) : 0;
-        build_players(argv[3], PLAYERS);
-        sectors((Level)atoi(argv[2]), only > 0 ? only - 1 : 0, only > 0 ? only : sector_count(), argc > 5 ? atoi(argv[5]) : 0);
-        return 0;
-    }
-    fprintf(stderr, "balance table LEVEL SIZE TERRAIN MATCHES PLAYERS_DIR\nbalance sectors LEVEL PLAYERS_DIR [SECTOR [SEEDS]]\n");
+    fprintf(stderr, "balance table LEVEL SIZE TERRAIN MATCHES PLAYERS_DIR [HOW_MANY_PLAYERS]\n");
     return 2;
 }

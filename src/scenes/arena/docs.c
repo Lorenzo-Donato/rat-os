@@ -9,6 +9,7 @@
 typedef struct {
     int page;
     int scroll;
+    bool turned; /* the reader chose the page */
 } DocsView;
 
 static DocsView docs;
@@ -18,13 +19,22 @@ static void turn_page(int page)
     if (page >= 0 && page < arena_doc_count()) {
         docs.page = page;
         docs.scroll = 0;
+        docs.turned = true;
+    }
+}
+
+/* Until a page is chosen, the one that serves what is being played. */
+static void find_page(const ArenaSession *s)
+{
+    if (!docs.turned) {
+        docs.page = desk_run(s) ? arena_doc_run() : 0;
     }
 }
 
 void docs_input(ArenaSession *s, App *app)
 {
-    (void)s;
     (void)app;
+    find_page(s);
     if (key_hit(KEY_UP)) turn_page(docs.page - 1);
     if (key_hit(KEY_DOWN)) turn_page(docs.page + 1);
     docs.scroll += key_page() * 10;
@@ -33,7 +43,7 @@ void docs_input(ArenaSession *s, App *app)
 
 void docs_draw(ArenaSession *s, Grid *g)
 {
-    (void)s;
+    find_page(s);
     const Style *st = arena_styles();
     int lw = 34;
     grid_window(g, 0, 1, lw, SCREEN_ROWS - 3, tr(S_AR_WIN_DOCS), BOX_SINGLE, st[ST_FRAME]);

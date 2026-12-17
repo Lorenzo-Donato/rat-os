@@ -1,0 +1,66 @@
+# A run: a task each round, a module to choose, and code in between.
+type batalha
+key Enter
+wait 5
+expect < run >
+expect cinco rodadas
+absent Aliado
+key Down
+key Down
+key Left
+wait 2
+expect 12 x 12
+key Enter
+wait 5
+# the first round has only the task
+expect RODADA 1 DE 5
+expect A TAREFA: Peneira
+key Enter
+wait 5
+expect tarefa.c
+expect TODO
+# the rule, in C
+key Down
+key End
+key Backspace
+key Backspace
+type v % 2;
+wait 80
+key Up
+key Home
+key Shift+End
+key Delete
+wait 60
+absent TODO em tarefa.c
+# a rehearsal plays on a copy and comes back to the same turn
+key F1
+key E
+wait 20
+expect Nada disto vale
+until a tarefa sai
+# playing goes back, and a TODO elsewhere is told once
+key Space
+wait 3
+expect turno 0/
+expect bot.c ainda tem um TODO
+key M
+type ++++
+key Space
+wait 600
+# solved: a card to choose, from three
+expect RODADA 2 DE 5
+expect Só você resolveu a última tarefa
+expect 1 ·
+expect 3 ·
+key 2
+key Enter
+wait 5
+expect DO OUTRO LADO
+expect Ela ficou com
+key Enter
+wait 5
+# the module came as a file, and its words are open
+expect tarefa.c
+key Ctrl+Tab
+wait 2
+expect TODO

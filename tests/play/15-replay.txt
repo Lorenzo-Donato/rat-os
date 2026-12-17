@@ -3,6 +3,10 @@
 type batalha
 key Enter
 wait 5
+# free mode: a finished program, from the first turn to the last
+key Left
+wait 2
+expect modo livre
 key Down
 key Down
 key Left

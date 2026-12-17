@@ -373,8 +373,11 @@ static ArenaRefusal check_attack(const Arena *a, const Unit *u, int dir, int x, 
 ArenaRefusal arena_check(const Arena *a, int index, const Intent *in)
 {
     const Unit *u = &a->units[index];
-    if (in->kind == ACT_NONE) {
+    if (in->kind == ACT_NONE || in->kind == ACT_STAY) {
         return REFUSE_NONE;
+    }
+    if (in->kind == ACT_PRESS) {
+        return u->stunned > 0 ? REFUSE_STUNNED : task_check_press(a, u);
     }
     if (in->dir < 0 || in->dir >= DIR_COUNT) {
         return REFUSE_BAD_DIR;
@@ -386,6 +389,9 @@ ArenaRefusal arena_check(const Arena *a, int index, const Intent *in)
     }
     if (u->stunned > 0) {
         return REFUSE_STUNNED;
+    }
+    if (run_locked(a, u->side, in)) {
+        return REFUSE_LOCKED;
     }
     ArenaRefusal tired = effort_check(a, u, in);
     if (tired != REFUSE_NONE) {
@@ -473,7 +479,8 @@ static void block_contested(const Arena *a, const Intent *acts, MovePlan *p, Are
     }
 }
 
-/* Nobody walks through anybody: a swap stops both. */
+/* Nobody walks through anybody: a swap stops both. Except, in a run, two
+ * rats of one colony, who make way for each other. */
 static void block_swaps(const Arena *a, const Intent *acts, MovePlan *p, ArenaLog *log)
 {
     for (int i = 0; i < a->unit_count; i++) {
@@ -483,6 +490,9 @@ static void block_swaps(const Arena *a, const Intent *acts, MovePlan *p, ArenaLo
             }
             const Unit *ui = &a->units[i];
             const Unit *uj = &a->units[j];
+            if (a->run && ui->side == uj->side) {
+                continue;
+            }
             if (p->x[i] == uj->x && p->y[i] == uj->y && p->x[j] == ui->x && p->y[j] == ui->y) {
                 emit(log, EV_SWAP, ui, uj->id, ui->x, ui->y, 0, acts[i].line);
                 emit(log, EV_SWAP, uj, ui->id, uj->x, uj->y, 0, acts[j].line);
@@ -820,11 +830,16 @@ void arena_resolve_turn(Arena *a, const TurnInput *in, ArenaLog *log)
     if (a->outcome != OUTCOME_RUNNING) {
         return;
     }
+    for (int c = 0; c < COLONIES; c++) {
+        run_pick(a, (Side)c, in->pick[c]); /* unless it was taken already */
+    }
     a->turn++;
     Intent acts[ARENA_MAX_UNITS];
     bool gnaw[ARENA_MAX_UNITS] = {false};
     bool battle = a->goal_kind == GOAL_RIVAL;
     memcpy(acts, in->intents, sizeof acts);
+    ColonyOrder orders[COLONIES];
+    memcpy(orders, in->orders, sizeof orders);
 
     thinking_begin(a, in);
     refuse_impossible(a, acts, log);
@@ -843,16 +858,20 @@ void arena_resolve_turn(Arena *a, const TurnInput *in, ArenaLog *log)
         if (in->stumbled > 0) {
             arena_emit(log, (ArenaEvent){.kind = EV_STUMBLED, .unit = -1, .other = -1, .x = -1, .y = -1, .value = in->stumbled, .side = SIDE_RIVAL});
         }
+        run_screen(a, orders, log);
         works_resolve(a, acts, log);
         for (int c = 0; c < COLONIES; c++) {
-            a->colony[c].held = in->orders[c].held;
+            a->colony[c].held = orders[c].held;
         }
-        vocations_orders(a, in->orders, log);
+        vocations_orders(a, orders, log);
         works_economy(a, log);
-        works_orders(a, in->orders, log);
-        crafts_orders(a, in->orders, log);
-        spells_orders(a, in->orders, log);
+        works_orders(a, orders, log);
+        crafts_orders(a, orders, log);
+        spells_orders(a, orders, log);
         spells_pass(a);
+        if (a->run) {
+            task_resolve(a, acts, log);
+        }
         thinking_heat(a, log);
         rounds_advance(a, log);
     }
@@ -883,9 +902,12 @@ uint32_t arena_hash(const Arena *a)
         const Colony *o = &a->colony[c];
         int fields[] = {o->stored, o->nest_hp, o->debt, o->tech[0], o->tech[1], o->tech[2], o->tech[3],
                         o->charge, (int)o->spell, o->spell_left, o->goods[0], o->goods[1], o->goods[2],
-                        (int)o->job.item, o->job.work, (int)o->vocation, o->held, o->monument, (int)o->stats.mastered};
+                        (int)o->job.item, o->job.work, (int)o->vocation, o->held, o->monument, (int)o->stats.mastered,
+                        (int)o->run.modules, o->run.seals, o->run.solved, o->run.slips, o->run.offer[0]};
         h = fnv(h, fields, sizeof fields);
+        h = fnv(h, o->run.lit, sizeof o->run.lit);
     }
+    h = fnv(h, &a->luck, sizeof a->luck);
     int round[] = {a->round, (int)a->now, (int)a->next, (int)a->on_sale};
     h = fnv(h, round, sizeof round);
     for (int i = 0; i < a->building_count; i++) {
@@ -927,6 +949,8 @@ unsigned arena_log_triggers(const Arena *a, const ArenaLog *log)
         case EV_DELIVERED: if (ours) flags |= STOP_DELIVERED; break;
         case EV_OUTCOME: flags |= STOP_END; break;
         case EV_ROUND: flags |= STOP_ROUND; break;
+        case EV_SLIP: if (ours) flags |= STOP_SLIP; break;
+        case EV_SOLVED: if (ours) flags |= STOP_SOLVED; break;
         default: break;
         }
     }

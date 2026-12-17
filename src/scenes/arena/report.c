@@ -4,6 +4,7 @@
 
 #include "core/battles.h"
 #include "core/i18n.h"
+#include "scenes/arena/run_view.h"
 #include "scenes/arena/ui.h"
 
 typedef struct {
@@ -53,6 +54,7 @@ static StrId advice(const Match *m)
     const ColonyStats *it = &m->arena.colony[SIDE_RIVAL].stats;
     int actions = me->walked + me->refused + me->blocked + 1;
     if (me->faults > 0) return S_RP_TIP_FAULTS;
+    if (m->arena.run && m->arena.outcome != OUTCOME_WON && m->arena.colony[SIDE_COLONY].run.seals < 3) return S_RP_TIP_SEALS;
     if (m->arena.outcome != OUTCOME_WON && m->arena.way == WAY_MONUMENT) return S_RP_TIP_MONUMENT;
     if (m->arena.outcome != OUTCOME_WON && m->arena.way == WAY_KNOWLEDGE) return S_RP_TIP_KNOWLEDGE;
     if (m->arena.outcome != OUTCOME_WON && m->arena.way == WAY_FORCE) return S_RP_TIP_FORCE;
@@ -78,7 +80,8 @@ void report_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
     grid_window(g, x, y, w, h, line, BOX_SINGLE, st[ST_WARM]);
     snprintf(line, sizeof line, "%26s %9s %9s", tr(S_RP_YOU), tr(S_RP_RIVAL), tr(S_RP_BEFORE));
     grid_print_n(g, x + 2, y + 1, line, w - 4, st[ST_DIM]);
-    for (int i = 0; i < count && i < h - 5; i++) {
+    const int under = h - 5 - run_report_draw(s, g, x + 2, y + h - 5, w - 4, 2);
+    for (int i = 0; i < count && i < under; i++) {
         const Row *r = &rows[i];
         int lead = (r->value[0] - r->value[1]) * r->better;
         grid_print_n(g, x + 2, y + 2 + i, tr(r->name), 22, st[ST_TEXT]);

@@ -10,6 +10,8 @@ typedef enum {
     BEEP_TICK,  /* a device answered */
     BEEP_KEY,   /* mechanical key click */
     BEEP_FAULT, /* something is broken */
+    BEEP_SEAL,  /* a task of a run was solved */
+    BEEP_CARD,  /* a card is dealt or turned */
     BEEP_COUNT
 } BeepKind;
 

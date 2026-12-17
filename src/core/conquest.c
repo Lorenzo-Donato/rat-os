@@ -11,18 +11,22 @@
 
 #define T(t) (1u << (t))
 
+/* Every sector is a run: see arena/run.h. */
+#define RUN_ON(side, ground, ...) \
+    {.size = (side), .terrain = (ground), .pace = PACE_STILL, .start = {{0, 0, false}, __VA_ARGS__}, .run = true}
+
 /* The seeds were measured with tools/balance.c: the starter project does
  * not win any sector, simple programs lose the later ones at first, and
  * some of them win after insisting (see conquest_garrison). */
 static const Sector sectors[] = {
-    {{"Copa", "Pantry"}, {12, TERRAIN_PLAIN, false, PACE_STILL, {{0, 0, false}, {0, 0, false}}}, 10, 0},
-    {{"Despensa", "Larder"}, {12, TERRAIN_RUINS, false, PACE_CALM, {{0, 0, false}, {4, 0, false}}}, 1, 1},
-    {{"Porão", "Cellar"}, {32, TERRAIN_PLAIN, false, PACE_CALM, {{0, 0, false}, {4, 0, false}}}, 3, 1},
-    {{"Encanamento", "Plumbing"}, {32, TERRAIN_CAVES, true, PACE_NORMAL, {{0, 0, false}, {8, T(TECH_CHEEKS), false}}}, 10, 2},
-    {{"Sala dos cabos", "Cable room"}, {32, TERRAIN_RUINS, true, PACE_NORMAL, {{0, 0, false}, {10, T(TECH_TEETH), false}}}, 9, 2},
-    {{"Forro", "Ceiling"}, {64, TERRAIN_PLAIN, true, PACE_NORMAL, {{0, 0, false}, {12, T(TECH_CHEEKS), false}}}, 12, 3},
-    {{"Galerias", "Galleries"}, {64, TERRAIN_CAVES, true, PACE_NORMAL, {{0, 0, false}, {16, T(TECH_CHEEKS) | T(TECH_TEETH), false}}}, 9, 3},
-    {{"Setor 7", "Sector 7"}, {64, TERRAIN_RUINS, true, PACE_WILD, {{0, 0, false}, {20, T(TECH_CHEEKS) | T(TECH_TEETH) | T(TECH_CLOCK), false}}}, 6, 3},
+    {{"Copa", "Pantry"}, RUN_ON(12, TERRAIN_PLAIN, {0, 0, false}), 10, 0},
+    {{"Despensa", "Larder"}, RUN_ON(12, TERRAIN_RUINS, {4, 0, false}), 1, 1},
+    {{"Porão", "Cellar"}, RUN_ON(32, TERRAIN_PLAIN, {4, 0, false}), 3, 1},
+    {{"Encanamento", "Plumbing"}, RUN_ON(32, TERRAIN_CAVES, {8, T(TECH_CHEEKS), false}), 10, 2},
+    {{"Sala dos cabos", "Cable room"}, RUN_ON(32, TERRAIN_RUINS, {10, T(TECH_TEETH), false}), 9, 2},
+    {{"Forro", "Ceiling"}, RUN_ON(64, TERRAIN_PLAIN, {12, T(TECH_CHEEKS), false}), 12, 3},
+    {{"Galerias", "Galleries"}, RUN_ON(64, TERRAIN_CAVES, {16, T(TECH_CHEEKS) | T(TECH_TEETH), false}), 9, 3},
+    {{"Setor 7", "Sector 7"}, RUN_ON(64, TERRAIN_RUINS, {20, T(TECH_CHEEKS) | T(TECH_TEETH) | T(TECH_CLOCK), false}), 6, 3},
 };
 #define SECTOR_COUNT ((int)(sizeof sectors / sizeof sectors[0]))
 
@@ -105,7 +109,17 @@ Battles conquest_battle(const Conquest *c, const Battles *b)
 Battles battle_next(void)
 {
     const Battles *b = battles();
-    return b->conquest ? conquest_battle(conquest(), b) : *b;
+    if (b->free) {
+        return *b;
+    }
+    Battles next = b->conquest ? conquest_battle(conquest(), b) : *b;
+    if (!b->conquest) {
+        next.setup = (BattleSetup){.size = b->setup.size, .terrain = b->setup.terrain, .pace = PACE_STILL, .run = true};
+        next.foe = b->foe.by == BY_RIVAL ? b->foe : (Commander){BY_RIVAL, 0};
+    }
+    next.ally = (Commander){BY_NOBODY, 0}; /* everyone in a run learns the same words at the same time */
+    next.setup.luck = (uint32_t)b->runs;
+    return next;
 }
 
 void conquest_record(Conquest *c, const Arena *a)

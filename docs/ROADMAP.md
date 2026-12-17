@@ -189,6 +189,21 @@ Falta:
 - [ ] Missões próprias para seleção e baldes (aparecem como outro caminho nas lições)
 - [ ] Playtest: os preços saíram de simulação
 
+## A run, programar durante a partida: checklist
+
+- [x] Cinco rodadas, com parada obrigatória em cada virada
+- [x] Dez módulos que liberam palavras da linguagem; três cartas por rodada
+- [x] Seis tipos de tarefa, com a regra sorteada e contada só ao jogador
+- [x] A rival escolhe cartas e escreve código pelas mesmas regras
+- [x] Ensaio numa cópia da partida
+- [x] Conquista feita de runs; a batalha antiga como modo livre
+- [x] Run interrompida volta do ponto em que parou, com o replay
+- [x] Medido: do intermediário para cima, escrever uma vez só perde quase sempre
+- [ ] Comentários dos arquivos da run em inglês (a regra e as telas já estão)
+- [ ] Mais tipos de tarefa, e tarefas que usem o módulo escolhido
+- [ ] Aliado numa run
+- [ ] Playtest: ninguém de fora jogou uma run ainda
+
 ## P2, linguagem e ferramentas: checklist
 
 - [x] RatVM v3 (ver F4), conferida contra o gcc e com programas estragados de propósito

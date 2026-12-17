@@ -9,7 +9,8 @@
  *               made;
  *   worth       nobody did any of those: at the last turn, who is worth
  *               more.
- * A finished monument is seen by both sides. */
+ * A finished monument is seen by both sides. A run plays all its rounds:
+ * there, only force ends it sooner, and the rest is worth points. */
 
 const char *way_name(Way w)
 {
@@ -82,11 +83,11 @@ Outcome victory_judge(Arena *a, ArenaLog *log)
         a->way = WAY_FORCE;
         return between(a, up[0], up[1]);
     }
-    if (built[0] || built[1]) {
+    if (!a->run && (built[0] || built[1])) {
         a->way = WAY_MONUMENT;
         return between(a, built[0], built[1]);
     }
-    if (wise[0] || wise[1]) {
+    if (!a->run && (wise[0] || wise[1])) {
         a->way = WAY_KNOWLEDGE;
         return between(a, wise[0], wise[1]);
     }

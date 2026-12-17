@@ -15,16 +15,24 @@
 #include "core/progress.h"
 #include "core/trail.h"
 #include "scenes/arena/round_view.h"
+#include "scenes/arena/run_keep.h"
 #include "scenes/arena/ui.h"
 
 #define STOP_USUAL (STOP_DAMAGE | STOP_ENEMY | STOP_ERROR)
 /* in a battle there are enemies all the time: it flows, and waits for
  * the player only when the map turns or the code breaks */
-#define STOP_BATTLE STOP_ERROR
+#define STOP_BATTLE (STOP_ERROR | STOP_SLIP)
 #define MAX_TURNS_PER_FRAME 8
 
 static const int speeds[] = {1, 2, 4, 8, 20};
 #define SPEED_COUNT ((int)(sizeof speeds / sizeof speeds[0]))
+
+/* A battle flows, and waits for the player only where it has to. */
+static void prepare_battle(ArenaSession *s)
+{
+    s->play.mode = MODE_SEMI;
+    s->play.stops = STOP_BATTLE;
+}
 
 void session_init(ArenaSession *s)
 {
@@ -33,16 +41,27 @@ void session_init(ArenaSession *s)
     bot_init(&s->foe);
     bot_init(&s->ally);
     rewind_init(&s->rewind);
-    s->project = project_arena();
     s->field = progress()->field;
+    session_follow_setup(s);
+    s->project = project_arena();
     s->play.speed = 1;
     s->play.mode = MODE_MANUAL;
     s->play.stops = STOP_USUAL;
-    if (session_battle(s)) {
+    if (session_battle(s) && run_take_back(s)) {
+        prepare_battle(s);
+        desk_sync(s);
+        session_say(s, tr(S_RN_TAKEN_BACK), s->foe_name, s->match.arena.round + 1, RUN_ROUNDS, s->match.arena.turn);
+        desk_waits(s);
+    } else if (session_battle(s)) {
         session_start_battle(s);
     } else {
         session_restart(s, ARENA_DEFAULT_SEED);
     }
+}
+
+bool session_under_way(const ArenaSession *s)
+{
+    return desk_run(s) && s->match.arena.turn > 0 && s->match.arena.outcome == OUTCOME_RUNNING;
 }
 
 void session_free(ArenaSession *s)
@@ -89,6 +108,18 @@ bool session_save(ArenaSession *s, bool quiet)
     return true;
 }
 
+/* The modules the colony does not have: their words do not build. */
+static unsigned locks(const ArenaSession *s)
+{
+    return session_battle(s) ? bot_locks(s->replaying ? &s->present.arena : &s->match.arena, SIDE_COLONY) : 0;
+}
+
+bool session_check(const ArenaSession *s, BotProgram *trial)
+{
+    trial->locked = locks(s);
+    return bot_build(trial, &s->project->wt);
+}
+
 bool session_build(ArenaSession *s)
 {
     /* what cannot reach the project cannot be built: running the last
@@ -98,14 +129,14 @@ bool session_build(ArenaSession *s)
         return false;
     }
     s->unsaved = !project_save(s->project); /* the build is still right, and the bar says so */
-    bool ok = bot_build(&s->bot, &s->project->wt);
+    bool ok = session_check(s, &s->bot);
     s->build_number++;
     s->mistake[0] = 0;
     if (ok && field_at(s->field)->lesson) {
         session_restart(s, s->match.start.seed);
         session_say(s, tr(S_AR_LESSON_BUILD), s->build_number);
     } else if (ok) {
-        session_say(s, tr(S_AR_NEW_BUILD), s->build_number, s->match.arena.turn + 1);
+        session_say(s, tr(desk_run(s) ? S_RN_NEW_BUILD : S_AR_NEW_BUILD), s->build_number, s->match.arena.turn + 1);
     } else {
         char line[VM_MSG_BYTES + 96];
         vm_format_diag(&s->bot.result.diag, "arena", line, sizeof line);
@@ -124,6 +155,12 @@ static const char *current_text(const ArenaSession *s, const WtNode *n)
     }
     buffer_get_text(&s->tabs.at[tab].ed.buf, text, sizeof text);
     return text;
+}
+
+const char *session_text(const ArenaSession *s, const char *path)
+{
+    const int i = wt_find(&s->project->wt, path);
+    return i >= 0 && !s->project->wt.nodes[i].is_dir ? current_text(s, &s->project->wt.nodes[i]) : NULL;
 }
 
 bool session_stale(const ArenaSession *s)
@@ -146,26 +183,48 @@ bool session_refresh(ArenaSession *s)
 
 bool session_battle(const ArenaSession *s)
 {
-    return s->field == field_battle();
+    return s->field >= field_battle();
+}
+
+bool session_follow_setup(ArenaSession *s)
+{
+    const int field = battles()->free ? field_battle() : field_run();
+    if (!session_battle(s) || s->field == field) {
+        return true;
+    }
+    if (s->project != NULL) {
+        if (!session_save(s, true)) {
+            return false;
+        }
+        tabs_free(&s->tabs);
+        project_forget();
+        memset(&s->breaks, 0, sizeof s->breaks);
+    }
+    progress()->field = s->field = field;
+    progress_save();
+    s->project = project_arena();
+    return true;
 }
 
 bool session_start_battle(ArenaSession *s)
 {
     s->battle = battle_next();
-    s->play.mode = MODE_SEMI;
-    s->play.stops = STOP_BATTLE;
+    prepare_battle(s);
     commander_name(s->battle.foe, s->foe_name, sizeof s->foe_name);
-    bool ready = commander_build(s->battle.foe, &s->foe);
+    /* in a run the rival writes as it goes: see run_rival.c */
+    bool ready = s->battle.setup.run || commander_build(s->battle.foe, &s->foe);
     s->allied = s->battle.ally.by != BY_NOBODY;
     bool joined = !s->allied || commander_build(s->battle.ally, &s->ally);
     session_restart(s, s->battle.seed);
-    session_say(s, tr(!joined ? S_BT_ALLY_BROKEN : ready ? S_BT_STARTED : S_BT_FOE_BROKEN), s->foe_name);
+    if (!s->battle.setup.run) {
+        session_say(s, tr(!joined ? S_BT_ALLY_BROKEN : ready ? S_BT_STARTED : S_BT_FOE_BROKEN), s->foe_name);
+    }
     return ready && joined;
 }
 
 void session_again(ArenaSession *s)
 {
-    if (session_battle(s) && s->battle.conquest) {
+    if (session_battle(s) && (s->battle.conquest || s->battle.setup.run)) { /* another run, never the same */
         const Playback chosen = s->play;
         session_start_battle(s);
         s->play.mode = chosen.mode;
@@ -206,6 +265,7 @@ void session_restart(ArenaSession *s, uint32_t seed)
                              .slips = {0}};
         if (s->battle.foe.by == BY_RIVAL) {
             start.slips = level_rules(level_now())->slips;
+            start.rival = s->battle.foe.index;
             level_setup(level_now(), &start.setup);
         } else { /* code against code: nothing but the code decides */
             start.setup.start[SIDE_COLONY].forecast = level_rules(level_now())->forecast;
@@ -223,11 +283,20 @@ void session_restart(ArenaSession *s, uint32_t seed)
     s->turn_age = 1000.0; /* nothing to play back */
     s->play.running = false;
     s->play.clock = 0.0;
+    desk_begin(s);
 }
 
 int playback_rate(const Playback *p)
 {
     return speeds[p->speed];
+}
+
+/* A rehearsal is looked at, not lived: it never drags. */
+int session_rate(const ArenaSession *s)
+{
+    enum { REHEARSAL_RATE = 8 };
+    const int rate = playback_rate(&s->play);
+    return s->desk.trying > 0 && rate < REHEARSAL_RATE ? REHEARSAL_RATE : rate;
 }
 
 void playback_faster(Playback *p)
@@ -367,6 +436,21 @@ static void finish_conquest(ArenaSession *s, int mine, int theirs)
     }
 }
 
+/* Nothing of the program is kept: it was made for this run's cards and
+ * tasks. What counts is how far it went. */
+static void finish_run(ArenaSession *s, int mine, int theirs)
+{
+    const Arena *a = &s->match.arena;
+    const bool won = a->outcome == OUTCOME_WON;
+    battle_record_run(battles(), a);
+    run_forget();
+    if (s->battle.conquest) {
+        finish_conquest(s, mine, theirs);
+    } else {
+        session_say(s, tr(won ? S_RN_WON : S_RN_LOST), mine, theirs, a->colony[SIDE_COLONY].run.seals, RUN_ROUNDS);
+    }
+}
+
 /* The code that fought stays among the versions, with how it went: it can
  * be played against later. */
 static void keep_version(ArenaSession *s, int mine, int theirs)
@@ -394,6 +478,10 @@ static void finish_battle(ArenaSession *s, App *app)
         session_say(s, tr(won ? S_RW_PRACTICE_WON : S_RW_PRACTICE_LOST), mine, theirs);
         return;
     }
+    if (desk_run(s)) {
+        finish_run(s, mine, theirs);
+        return;
+    }
     if (won) {
         battle_crown(&s->project->wt);
     }
@@ -402,10 +490,6 @@ static void finish_battle(ArenaSession *s, App *app)
     }
     if (s->battle.foe.by != BY_VERSION) {
         keep_version(s, mine, theirs);
-    }
-    if (s->battle.conquest) {
-        finish_conquest(s, mine, theirs);
-        return;
     }
     if (s->battle.foe.by == BY_VERSION) {
         const int old = s->battle.foe.index;
@@ -475,8 +559,12 @@ static bool stop_at_break(ArenaSession *s)
 void session_play_turn(ArenaSession *s, App *app)
 {
     const Arena *a = &s->match.arena;
+    if (s->desk.trying > 0) {
+        desk_rehearsal_turn(s, app);
+        return;
+    }
     session_replay(s, false);
-    if (a->outcome != OUTCOME_RUNNING) {
+    if (a->outcome != OUTCOME_RUNNING || desk_waits(s)) {
         s->play.running = false;
         return;
     }
@@ -500,15 +588,24 @@ void session_play_turn(ArenaSession *s, App *app)
         const VmDiag *d = &s->match.minds[SIDE_COLONY].error;
         s->play.running = s->play.running && s->play.mode == MODE_AUTO;
         session_say(s, tr(S_BT_COLONY_FAILED), d->line, d->msg);
+    } else if (desk_run(s) && desk_tell(s, app, t)) {
+        s->play.running = false;
     } else if (stop_at_break(s)) {
         beeper_play(&app->beeper, BEEP_TICK);
+    } else if ((t & STOP_ROUND) != 0 && desk_run(s)) {
+        s->play.running = false; /* in any mode: there is something to write */
+        beeper_play(&app->beeper, BEEP_CARD);
+        desk_round(s);
+        run_keep(s);
     } else if ((t & STOP_ROUND) != 0) {
         s->play.running = s->play.running && s->play.mode == MODE_AUTO; /* time to rewrite */
         round_tell(s);
         beeper_play(&app->beeper, BEEP_TICK);
     } else if (!s->play.running) {
-        tell_turn(s);
-    } else if (s->play.mode == MODE_SEMI && (t & s->play.stops) != 0) {
+        if (!s->desk.told) {
+            tell_turn(s);
+        }
+    } else if (s->play.mode == MODE_SEMI && (t & s->play.stops & ~(unsigned)STOP_SLIP) != 0) {
         s->play.running = false;
         session_say(s, tr(S_AR_PAUSED_BY), a->turn, trigger_reason(t & s->play.stops));
         beeper_play(&app->beeper, BEEP_TICK);
@@ -517,8 +614,13 @@ void session_play_turn(ArenaSession *s, App *app)
 
 void session_step(ArenaSession *s, App *app)
 {
+    const bool rehearsing = s->desk.trying > 0 || s->desk.tried;
     s->play.running = false;
+    desk_rehearsal_end(s);
     session_replay(s, false);
+    if (rehearsing || desk_waits(s)) {
+        return;
+    }
     if (s->by_hand) {
         session_rehearse(s, false);
     }
@@ -530,13 +632,16 @@ void session_step(ArenaSession *s, App *app)
     if (s->match.arena.outcome != OUTCOME_RUNNING) {
         session_again(s); /* again, from the start */
     }
+    if (desk_waits(s) || desk_warns(s)) {
+        return;
+    }
     session_play_turn(s, app);
 }
 
 /* The playback of a turn never outlasts the turn. */
 static void play_back(ArenaSession *s, const App *app, double dt)
 {
-    double length = s->play.running ? 0.8 / playback_rate(&s->play) : 1.1;
+    double length = s->play.running ? 0.8 / session_rate(s) : 1.1;
     s->turn_age += dt;
     s->turn_progress = app->settings.reduce_motion || s->turn_age > length ? 1.0 : s->turn_age / length;
 }
@@ -544,15 +649,33 @@ static void play_back(ArenaSession *s, const App *app, double dt)
 static void replay_tick(ArenaSession *s, double dt)
 {
     s->play.clock += dt;
-    if (s->play.clock >= 1.0 / playback_rate(&s->play)) {
+    if (s->play.clock >= 1.0 / session_rate(s)) {
         s->play.clock = 0.0;
         session_replay_to(s, s->replay_turn + 1);
         s->play.running = s->replay_turn < s->present.arena.turn;
     }
 }
 
+bool session_go(ArenaSession *s)
+{
+    if (s->desk.tried) {
+        desk_rehearsal_end(s); /* and now for real */
+    }
+    if (s->play.running) {
+        s->play.running = false;
+        return true;
+    }
+    if (desk_waits(s) || desk_warns(s)) {
+        return true;
+    }
+    s->play.running = session_refresh(s);
+    s->play.clock = 0.0;
+    return s->play.running;
+}
+
 void session_tick(ArenaSession *s, App *app, double dt)
 {
+    s->desk.age += dt;
     play_back(s, app, dt);
     if (!s->play.running) {
         return;
@@ -562,7 +685,7 @@ void session_tick(ArenaSession *s, App *app, double dt)
         return;
     }
     s->play.clock += dt;
-    double interval = 1.0 / playback_rate(&s->play);
+    double interval = 1.0 / session_rate(s);
     for (int k = 0; k < MAX_TURNS_PER_FRAME && s->play.running && s->play.clock >= interval; k++) {
         s->play.clock -= interval;
         session_play_turn(s, app);

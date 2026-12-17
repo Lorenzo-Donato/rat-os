@@ -31,6 +31,7 @@ typedef struct {
     BattleSetup setup;
     uint32_t seed;
     RivalSlips slips;               /* none: the rival never errs */
+    int rival;                      /* in a run, whose habits it has: see run_rival.c */
 } MatchStart;
 
 typedef struct {
@@ -76,9 +77,18 @@ typedef struct {
  * Does nothing once the match is over. */
 unsigned match_play_turn(Match *m, const Programs *p);
 
+/* Between rounds of a run: the player's card (run_pick), and the rival's
+ * with it. Nothing is played until then: a turn asked for before that
+ * takes the bytes. False if there is no such card. */
+bool match_pick(Match *m, int card);
+void match_forget_picks(Match *m, int turn); /* from that turn on */
+
 /* The state after a turn, 0 being the start, played again from what was
  * recorded. The programs do not run. */
 void match_state_at(const Match *m, int turn, Arena *out);
+
+/* The next turn as m->inputs has it, into the history like any other. */
+void match_replay_turn(Match *m);
 
 /* Takes what happened after a turn out of the history. */
 void match_forget_after(Match *m, int turn);
