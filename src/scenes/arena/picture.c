@@ -231,6 +231,21 @@ static void place_rain(const ArenaSession *s, Picture *p)
     }
 }
 
+/* What lies about: the colony's idea of it or, with no colony to ask,
+ * the truth. A fine item shows how fine. */
+static void place_finds(const Arena *a, const Colony *c, Picture *p)
+{
+    for (int i = 0; i < a->find_count; i++) {
+        const Find *f = &a->finds[i];
+        if (c != NULL ? !f->known[SIDE_COLONY] : f->gone) {
+            continue;
+        }
+        const bool now = c == NULL || c->visible[f->y][f->x];
+        p->cells[f->y][f->x] = (CellLook){0xA4 /* ¤ */, f->quality > 0 ? (uint32_t)('0' + f->quality) : ' ',
+                                          style_of(now ? PAL_AMBER : PAL_DIM, PAL_CIRCUIT, ATTR_NONE), WEIGHT_THING};
+    }
+}
+
 void picture_map(const Arena *a, Picture *p)
 {
     for (int y = 0; y < a->h; y++) {
@@ -238,6 +253,7 @@ void picture_map(const Arena *a, Picture *p)
             p->cells[y][x] = look_tile(a, NULL, x, y, VIEW_MAP);
         }
     }
+    place_finds(a, NULL, p);
 }
 
 void picture_paint(const ArenaSession *s, const BoardLook *look, Picture *p)
@@ -252,6 +268,7 @@ void picture_paint(const ArenaSession *s, const BoardLook *look, Picture *p)
     if (look->view == VIEW_API) {
         return;
     }
+    place_finds(a, c, p);
     if (a->run) {
         place_marks(a, p);
         place_rain(s, p);

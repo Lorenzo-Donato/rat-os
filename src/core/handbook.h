@@ -23,7 +23,7 @@ typedef struct {
  * the page on battles. */
 #define HANDBOOK_RUN_PAGES 6
 #define HANDBOOK_MOST_PAGES 48 /* room for all the parts together */
-#define HANDBOOK_COLONY_PAGES 7
+#define HANDBOOK_COLONY_PAGES 8
 #define HANDBOOK_BATTLE_PAGES 12
 extern const HandbookPage handbook_run_pages[HANDBOOK_RUN_PAGES];
 extern const HandbookPage handbook_colony_pages[HANDBOOK_COLONY_PAGES];

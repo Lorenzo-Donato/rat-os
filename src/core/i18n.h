@@ -335,6 +335,9 @@ typedef enum {
     X(S_ITEM_ARMOR, "armadura", "armor") \
     X(S_ITEM_BOOTS, "botas", "boots") \
     X(S_ITEM_LAMP, "lanterna", "lamp") \
+    X(S_ITEM_FAN, "ventoinha", "fan") \
+    X(S_ITEM_FLASK, "cantil", "flask") \
+    X(S_ITEM_NOTES, "caderno", "notebook") \
     X(S_PILE_MIXED, "misturada", "mixed") \
     X(S_PILE_NEARLY, "quase em ordem", "nearly in order") \
     X(S_PILE_REVERSED, "ao contrário", "reversed") \
@@ -370,6 +373,11 @@ typedef enum {
     X(S_WK_BLADE, "Morde mais: 1 na comum, 2 a 4 na fina.", "Bites harder: 1 if plain, 2 to 4 if fine.") \
     X(S_WK_ARMOR, "Leva menos dano: 1 na comum, até 2 na fina.", "Takes less damage: 1 if plain, up to 2 if fine.") \
     X(S_WK_BOOTS, "Na comum, nenhuma carga pesa. Na fina, andar não gasta fôlego.", "If plain, no load is heavy. If fine, walking takes no breath.") \
+    X(S_WK_FAN, "Esfria a cabeça de quem pensa muito: 8 a 30 de calor a menos por turno. Ocupa um lugar da carga.", \
+      "Cools the head of a rat that thinks a lot: 8 to 30 less heat each turn. Takes one place of the load.") \
+    X(S_WK_FLASK, "Mais fôlego: 15 a 50. Ocupa um lugar da carga.", "More breath: 15 to 50. Takes one place of the load.") \
+    X(S_WK_NOTES, "Mais lugares para remember(): 4 a 16. Ocupa um lugar da carga.", "More places for remember(): 4 to 16. Takes one place of the load.") \
+    X(S_WH_FOUND, "%s: não se faz, só se acha. %s", "%s: never made, only found. %s") \
     X(S_WK_LAMP, "Enxerga mais longe: 2 na comum, 3 a 5 na fina.", "Sees farther: 2 if plain, 3 to 5 if fine.") \
     X(S_WK_MAP, "libera route()", "opens route()") \
     X(S_WK_CHEEKS, "2 a mais de carga para quem carrega", "2 more load for whoever carries") \
@@ -392,6 +400,12 @@ typedef enum {
     X(S_REF_NOT_YOURS, "não há obra sua ali para desmontar", "there is nothing of yours there to take apart") \
     X(S_REF_LOCKED, "isso vem com um módulo que a colônia não pegou", "that comes with a module the colony did not take") \
     X(S_REF_NO_MARK, "não há marca para apertar ali", "there is no mark to press there") \
+    X(S_REF_BARE, "ele não veste nada que possa entregar", "it wears nothing to hand over") \
+    X(S_REF_NOBODY_THERE, "ali não há ninho, oficina nem um dos nossos", "there is no nest, workshop nor one of ours there") \
+    X(S_EV_FIND, "Achado em (%d,%d): %s.", "Found at (%d,%d): %s.") \
+    X(S_EV_TOOK, "%s pegou do chão: %s.", "%s picked up: %s.") \
+    X(S_EV_HANDED, "%s entregou: %s.", "%s handed over: %s.") \
+    X(S_EV_FELL, "Caiu em (%d,%d): %s.", "Fell at (%d,%d): %s.") \
     X(S_EV_MARK, "%s apertou a marca %d.", "%s pressed mark %d.") \
     X(S_EV_SLIP, "%s errou na marca %d: %s.", "%s got mark %d wrong: %s.") \
     X(S_EV_SOLVED, "%s resolveu a tarefa da rodada: +%d bytes e um selo.", "%s solved the round's task: +%d bytes and a seal.") \
@@ -1181,6 +1195,7 @@ typedef enum {
     X(S_AR_TILE_GROVE, "bosque: %d de madeira", "grove: %d of wood") \
     X(S_AR_TILE_HEAP, "monte: %d de sucata", "heap: %d of scrap") \
     X(S_AR_TILE_NEST, "ninho com %d byte(s)", "nest with %d byte(s)") \
+    X(S_AR_TILE_FIND, "no chão: %s (+%d)", "on the ground: %s (+%d)") \
     X(S_AR_CELL_POS, "(%d,%d)  look(%d, %d) = %d", "(%d,%d)  look(%d, %d) = %d") \
     X(S_AR_UNIT_LINE, "%s vida %d/%d carga %d/%d", "%s health %d/%d cargo %d/%d") \
     X(S_AR_NOBODY, "ninguém aqui", "nobody here") \
@@ -1219,6 +1234,8 @@ typedef enum {
     X(S_WC_NO_WALL, "Nada para cavar", "Nothing to dig") \
     X(S_WC_NOT_YOURS, "Nada seu para desmontar", "Nothing of yours there") \
     X(S_WC_NO_MARK, "Nenhuma marca ali", "No mark there") \
+    X(S_WC_BARE, "Entregar sem vestir nada", "Handing over nothing") \
+    X(S_WC_NOBODY_THERE, "Ninguém ali para receber", "Nobody there to take it") \
     X(S_WC_CARGO_FULL, "Carga já cheia", "Load already full") \
     X(S_WC_CARGO_EMPTY, "Nada para entregar", "Nothing to deliver") \
     X(S_WC_MIXED, "Outro material na carga", "Another material on board") \
@@ -1335,11 +1352,17 @@ typedef enum {
     X(S_MO_HOME_HEAD, "            no ninho              com ratos", "            in the nest            on rats") \
     X(S_MO_WIN_ITEMS, "ITENS", "ITEMS") \
     X(S_MO_ITEMS_HEAD, "item            comum  finos  em uso", "item            plain   fine  in use") \
-    X(S_MO_ITEMS_HOW, "craft() faz, equip() veste. Item fino vale mais: ordene as peças em on_craft.", \
-      "craft() makes, equip() puts on. A fine item is worth more: sort the pieces in on_craft.") \
+    X(S_MO_ITEMS_HOW, "craft() faz, equip() veste, hand() entrega. Sobre um achado, on_item dá a nota.", \
+      "craft() makes, equip() puts on, hand() gives. On top of a find, on_item gives the note.") \
     X(S_MO_NO_WORKSHOP, "Sem oficina de pé: nada se fabrica.", "No workshop standing: nothing is made.") \
     X(S_MO_CRAFTED, "Feitos: %d, finos %d. Tipos finos: %d de %d.", "Made: %d, fine %d. Kinds made fine: %d of %d.") \
     X(S_MO_WIN_AWAY, "COM OS RATOS", "ON THE RATS") \
+    X(S_MO_WIN_FINDS, "NO CHÃO", "ON THE GROUND") \
+    X(S_MO_NO_FINDS, "Nenhum objeto à vista. Eles ficam em cantos, longe dos ninhos, e caem de quem morre.", \
+      "No object in sight. They lie in corners, far from the nests, and fall from whoever dies.") \
+    X(S_MO_FIND, "(%d,%d)", "(%d,%d)") \
+    X(S_MO_FIND_FAR, "a %d do ninho", "%d from the nest") \
+    X(S_MO_FINDS_MORE, "e mais %d", "and %d more") \
     X(S_MO_AWAY_HEAD, "rato carga           veste        ofício", "rat  cargo           wears        trade") \
     X(S_MO_WIN_CURVES, "AO LONGO DA PARTIDA", "ALONG THE MATCH") \
     X(S_MO_CURVE_STORED, "Bytes no ninho", "Bytes in the nest") \

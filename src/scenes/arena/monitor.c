@@ -38,9 +38,19 @@ void monitor_open_losses(void)
     open_tab = TAB_LOSSES;
 }
 
+/* A field may have something to wear, lying about or worn already. */
+static bool items_about(const Arena *a)
+{
+    bool worn = false;
+    for (int i = 0; i < a->unit_count; i++) {
+        worn = worn || a->units[i].item != ITEM_NONE;
+    }
+    return worn || a->find_count > 0;
+}
+
 static bool there(const ArenaSession *s, int tab)
 {
-    return !tabs[tab].battle || session_battle(s);
+    return !tabs[tab].battle || session_battle(s) || (tabs[tab].draw == stores_draw && items_about(&s->match.arena));
 }
 
 static int shown(const ArenaSession *s)

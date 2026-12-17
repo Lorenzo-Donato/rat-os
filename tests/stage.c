@@ -41,6 +41,7 @@ Unit *stage_open(Kind kind)
     }
     world.bug_max = 0;
     world.crumbs = 0;
+    world.find_count = 0;
     bool placed[COLONIES] = {false, false};
     for (int i = 0; i < world.unit_count; i++) {
         Unit *u = &world.units[i];

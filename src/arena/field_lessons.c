@@ -2,9 +2,75 @@
 
 #include <stddef.h>
 
-/* Lessons for the battles: how to walk without a map, how to share the
- * work, and four design patterns. Each starts from the problem the
- * pattern solves, with one piece missing. */
+/* Lessons for the battles: how to walk without a map, how to weigh a
+ * choice, how to share the work, and four design patterns. Each starts
+ * from the problem the pattern solves, with one piece missing. */
+
+/* What several of them begin with, word for word. */
+
+#define SIDES \
+    "int dx(int d) {\n" \
+    "    if (d == EAST) { return 1; }\n" \
+    "    if (d == WEST) { return -1; }\n" \
+    "    return 0;\n" \
+    "}\n" \
+    "\n" \
+    "int dy(int d) {\n" \
+    "    if (d == SOUTH) { return 1; }\n" \
+    "    if (d == NORTH) { return -1; }\n" \
+    "    return 0;\n" \
+    "}\n" \
+    "\n" \
+    "// O que há na célula ao lado, na direção d.\n" \
+    "int vejo(int d) {\n" \
+    "    return look(my_x() + dx(d), my_y() + dy(d));\n" \
+    "}\n"
+
+#define BITES \
+    "// Morde o inimigo ao lado. Devolve 1 se havia um.\n" \
+    "int morde(void) {\n" \
+    "    for (int d = 0; d < 4; d++) {\n" \
+    "        if (unit_at(my_x() + dx(d), my_y() + dy(d))\n" \
+    "            == ENEMY) {\n" \
+    "            attack(d);\n" \
+    "            return 1;\n" \
+    "        }\n" \
+    "    }\n" \
+    "    return 0;\n" \
+    "}\n"
+
+#define BESIDE \
+    "// A direção em que 'isto' está ao lado, ou -1.\n" \
+    "int ao_lado(int isto) {\n" \
+    "    for (int d = 0; d < 4; d++) {\n" \
+    "        if (vejo(d) == isto) { return d; }\n" \
+    "    }\n" \
+    "    return -1;\n" \
+    "}\n"
+
+#define FREE \
+    "// Dá para pisar ali agora?\n" \
+    "int livre(int d) {\n" \
+    "    return vejo(d) == FLOOR\n" \
+    "        && unit_at(my_x() + dx(d), my_y() + dy(d))\n" \
+    "           == NOBODY;\n" \
+    "}\n"
+
+#define WALKS \
+    "// Um passo rumo a (x, y): tenta y, depois x.\n" \
+    "void anda(int x, int y) {\n" \
+    "    int v = y < my_y() ? NORTH : SOUTH;\n" \
+    "    int h = x < my_x() ? WEST : EAST;\n" \
+    "    if (y != my_y() && livre(v)) {\n" \
+    "        move(v);\n" \
+    "    } else if (x != my_x() && livre(h)) {\n" \
+    "        move(h);\n" \
+    "    } else {\n" \
+    "        // Alguém na frente: um passo para o lado.\n" \
+    "        int d = (turn() + my_id()) % 4;\n" \
+    "        if (livre(d)) { move(d); }\n" \
+    "    }\n" \
+    "}\n"
 
 /* --- one hand on the wall --- */
 
@@ -25,22 +91,7 @@ static const ArenaScenario desvio = {
     .id = "desvio", .rows = desvio_rows, .goal_kind = GOAL_REACH, .max_turns = 30,
 };
 static const char *const desvio_bot =
-    "int dx(int d) {\n"
-    "    if (d == EAST) { return 1; }\n"
-    "    if (d == WEST) { return -1; }\n"
-    "    return 0;\n"
-    "}\n"
-    "\n"
-    "int dy(int d) {\n"
-    "    if (d == SOUTH) { return 1; }\n"
-    "    if (d == NORTH) { return -1; }\n"
-    "    return 0;\n"
-    "}\n"
-    "\n"
-    "// O que há na célula ao lado, na direção d.\n"
-    "int vejo(int d) {\n"
-    "    return look(my_x() + dx(d), my_y() + dy(d));\n"
-    "}\n"
+    SIDES
     "\n"
     "void on_turn_started(void) {\n"
     "    // A direção do último passo fica na memória.\n"
@@ -80,30 +131,9 @@ static const ArenaScenario fio = {
     .id = "fio", .rows = fio_rows, .deposit_amount = 3, .goal_kind = GOAL_STORE, .goal = 3, .max_turns = 70,
 };
 static const char *const fio_bot =
-    "int dx(int d) {\n"
-    "    if (d == EAST) { return 1; }\n"
-    "    if (d == WEST) { return -1; }\n"
-    "    return 0;\n"
-    "}\n"
+    SIDES
     "\n"
-    "int dy(int d) {\n"
-    "    if (d == SOUTH) { return 1; }\n"
-    "    if (d == NORTH) { return -1; }\n"
-    "    return 0;\n"
-    "}\n"
-    "\n"
-    "// O que há na célula ao lado, na direção d.\n"
-    "int vejo(int d) {\n"
-    "    return look(my_x() + dx(d), my_y() + dy(d));\n"
-    "}\n"
-    "\n"
-    "// A direção em que 'isto' está ao lado, ou -1.\n"
-    "int ao_lado(int isto) {\n"
-    "    for (int d = 0; d < 4; d++) {\n"
-    "        if (vejo(d) == isto) { return d; }\n"
-    "    }\n"
-    "    return -1;\n"
-    "}\n"
+    BESIDE
     "\n"
     "// A pilha mora no mural, que dura entre turnos:\n"
     "// share(0) é quantos passos há, e o passo i fica em\n"
@@ -242,52 +272,13 @@ static const ArenaScenario ordens = {
     .id = "ordens", .rows = ordens_rows, .deposit_amount = 3, .goal_kind = GOAL_STORE, .goal = 15, .max_turns = 60,
 };
 static const char *const ordens_bot =
-    "int dx(int d) {\n"
-    "    if (d == EAST) { return 1; }\n"
-    "    if (d == WEST) { return -1; }\n"
-    "    return 0;\n"
-    "}\n"
+    SIDES
     "\n"
-    "int dy(int d) {\n"
-    "    if (d == SOUTH) { return 1; }\n"
-    "    if (d == NORTH) { return -1; }\n"
-    "    return 0;\n"
-    "}\n"
+    BESIDE
     "\n"
-    "// O que há na célula ao lado, na direção d.\n"
-    "int vejo(int d) {\n"
-    "    return look(my_x() + dx(d), my_y() + dy(d));\n"
-    "}\n"
+    FREE
     "\n"
-    "// A direção em que 'isto' está ao lado, ou -1.\n"
-    "int ao_lado(int isto) {\n"
-    "    for (int d = 0; d < 4; d++) {\n"
-    "        if (vejo(d) == isto) { return d; }\n"
-    "    }\n"
-    "    return -1;\n"
-    "}\n"
-    "\n"
-    "// Dá para pisar ali agora?\n"
-    "int livre(int d) {\n"
-    "    return vejo(d) == FLOOR\n"
-    "        && unit_at(my_x() + dx(d), my_y() + dy(d))\n"
-    "           == NOBODY;\n"
-    "}\n"
-    "\n"
-    "// Um passo rumo a (x, y): tenta y, depois x.\n"
-    "void anda(int x, int y) {\n"
-    "    int v = y < my_y() ? NORTH : SOUTH;\n"
-    "    int h = x < my_x() ? WEST : EAST;\n"
-    "    if (y != my_y() && livre(v)) {\n"
-    "        move(v);\n"
-    "    } else if (x != my_x() && livre(h)) {\n"
-    "        move(h);\n"
-    "    } else {\n"
-    "        // Alguém na frente: um passo para o lado.\n"
-    "        int d = (turn() + my_id()) % 4;\n"
-    "        if (livre(d)) { move(d); }\n"
-    "    }\n"
-    "}\n"
+    WALKS
     "\n"
     "// Cada ordem é um lugar onde colher.\n"
     "int lugar_x[5] = {1, 10, 1, 10, 10};\n"
@@ -347,37 +338,11 @@ static const ArenaScenario estados = {
     .id = "estados", .rows = estados_rows, .deposit_amount = 6, .goal_kind = GOAL_STORE, .goal = 6, .max_turns = 62,
 };
 static const char *const estados_bot =
-    "int dx(int d) {\n"
-    "    if (d == EAST) { return 1; }\n"
-    "    if (d == WEST) { return -1; }\n"
-    "    return 0;\n"
-    "}\n"
+    SIDES
     "\n"
-    "int dy(int d) {\n"
-    "    if (d == SOUTH) { return 1; }\n"
-    "    if (d == NORTH) { return -1; }\n"
-    "    return 0;\n"
-    "}\n"
+    BESIDE
     "\n"
-    "// O que há na célula ao lado, na direção d.\n"
-    "int vejo(int d) {\n"
-    "    return look(my_x() + dx(d), my_y() + dy(d));\n"
-    "}\n"
-    "\n"
-    "// A direção em que 'isto' está ao lado, ou -1.\n"
-    "int ao_lado(int isto) {\n"
-    "    for (int d = 0; d < 4; d++) {\n"
-    "        if (vejo(d) == isto) { return d; }\n"
-    "    }\n"
-    "    return -1;\n"
-    "}\n"
-    "\n"
-    "// Dá para pisar ali agora?\n"
-    "int livre(int d) {\n"
-    "    return vejo(d) == FLOOR\n"
-    "        && unit_at(my_x() + dx(d), my_y() + dy(d))\n"
-    "           == NOBODY;\n"
-    "}\n"
+    FREE
     "\n"
     "// Um passo rumo a (x, y): tenta y, depois x.\n"
     "void anda(int x, int y) {\n"
@@ -452,56 +417,13 @@ static const ArenaScenario alarme = {
     .bug_first_turn = 4, .bug_every = 12, .bug_max = 1,
 };
 static const char *const alarme_bot =
-    "int dx(int d) {\n"
-    "    if (d == EAST) { return 1; }\n"
-    "    if (d == WEST) { return -1; }\n"
-    "    return 0;\n"
-    "}\n"
+    SIDES
     "\n"
-    "int dy(int d) {\n"
-    "    if (d == SOUTH) { return 1; }\n"
-    "    if (d == NORTH) { return -1; }\n"
-    "    return 0;\n"
-    "}\n"
+    BITES
     "\n"
-    "// O que há na célula ao lado, na direção d.\n"
-    "int vejo(int d) {\n"
-    "    return look(my_x() + dx(d), my_y() + dy(d));\n"
-    "}\n"
+    FREE
     "\n"
-    "// Morde o inimigo ao lado. Devolve 1 se havia um.\n"
-    "int morde(void) {\n"
-    "    for (int d = 0; d < 4; d++) {\n"
-    "        if (unit_at(my_x() + dx(d), my_y() + dy(d))\n"
-    "            == ENEMY) {\n"
-    "            attack(d);\n"
-    "            return 1;\n"
-    "        }\n"
-    "    }\n"
-    "    return 0;\n"
-    "}\n"
-    "\n"
-    "// Dá para pisar ali agora?\n"
-    "int livre(int d) {\n"
-    "    return vejo(d) == FLOOR\n"
-    "        && unit_at(my_x() + dx(d), my_y() + dy(d))\n"
-    "           == NOBODY;\n"
-    "}\n"
-    "\n"
-    "// Um passo rumo a (x, y): tenta y, depois x.\n"
-    "void anda(int x, int y) {\n"
-    "    int v = y < my_y() ? NORTH : SOUTH;\n"
-    "    int h = x < my_x() ? WEST : EAST;\n"
-    "    if (y != my_y() && livre(v)) {\n"
-    "        move(v);\n"
-    "    } else if (x != my_x() && livre(h)) {\n"
-    "        move(h);\n"
-    "    } else {\n"
-    "        // Alguém na frente: um passo para o lado.\n"
-    "        int d = (turn() + my_id()) % 4;\n"
-    "        if (livre(d)) { move(d); }\n"
-    "    }\n"
-    "}\n"
+    WALKS
     "\n"
     "// O jogo chama esta função só quando um inimigo\n"
     "// aparece. Não é preciso procurar todo turno.\n"
@@ -541,64 +463,15 @@ static const ArenaScenario planos = {
     .bug_first_turn = 20, .bug_every = 15, .bug_max = 2,
 };
 static const char *const planos_bot =
-    "int dx(int d) {\n"
-    "    if (d == EAST) { return 1; }\n"
-    "    if (d == WEST) { return -1; }\n"
-    "    return 0;\n"
-    "}\n"
+    SIDES
     "\n"
-    "int dy(int d) {\n"
-    "    if (d == SOUTH) { return 1; }\n"
-    "    if (d == NORTH) { return -1; }\n"
-    "    return 0;\n"
-    "}\n"
+    BITES
     "\n"
-    "// O que há na célula ao lado, na direção d.\n"
-    "int vejo(int d) {\n"
-    "    return look(my_x() + dx(d), my_y() + dy(d));\n"
-    "}\n"
+    BESIDE
     "\n"
-    "// Morde o inimigo ao lado. Devolve 1 se havia um.\n"
-    "int morde(void) {\n"
-    "    for (int d = 0; d < 4; d++) {\n"
-    "        if (unit_at(my_x() + dx(d), my_y() + dy(d))\n"
-    "            == ENEMY) {\n"
-    "            attack(d);\n"
-    "            return 1;\n"
-    "        }\n"
-    "    }\n"
-    "    return 0;\n"
-    "}\n"
+    FREE
     "\n"
-    "// A direção em que 'isto' está ao lado, ou -1.\n"
-    "int ao_lado(int isto) {\n"
-    "    for (int d = 0; d < 4; d++) {\n"
-    "        if (vejo(d) == isto) { return d; }\n"
-    "    }\n"
-    "    return -1;\n"
-    "}\n"
-    "\n"
-    "// Dá para pisar ali agora?\n"
-    "int livre(int d) {\n"
-    "    return vejo(d) == FLOOR\n"
-    "        && unit_at(my_x() + dx(d), my_y() + dy(d))\n"
-    "           == NOBODY;\n"
-    "}\n"
-    "\n"
-    "// Um passo rumo a (x, y): tenta y, depois x.\n"
-    "void anda(int x, int y) {\n"
-    "    int v = y < my_y() ? NORTH : SOUTH;\n"
-    "    int h = x < my_x() ? WEST : EAST;\n"
-    "    if (y != my_y() && livre(v)) {\n"
-    "        move(v);\n"
-    "    } else if (x != my_x() && livre(h)) {\n"
-    "        move(h);\n"
-    "    } else {\n"
-    "        // Alguém na frente: um passo para o lado.\n"
-    "        int d = (turn() + my_id()) % 4;\n"
-    "        if (livre(d)) { move(d); }\n"
-    "    }\n"
-    "}\n"
+    WALKS
     "\n"
     "// Plano 1: encher o ninho.\n"
     "void colhe(void) {\n"
@@ -638,6 +511,87 @@ static const char *const planos_bot =
     "    }\n"
     "}\n";
 
+/* --- what is worth the walk --- */
+
+static const char *const achados_rows[] = {
+    "############",
+    "#N.r.V.....#",
+    "#..........#",
+    "#.L........#",
+    "#..........#",
+    "#....M.....#",
+    "#..........#",
+    "#........**#",
+    "############",
+    NULL,
+};
+static const ArenaScenario achados = {
+    .id = "achados", .rows = achados_rows, .deposit_amount = 7, .goal_kind = GOAL_STORE, .goal = 14, .max_turns = 85,
+};
+static const char *const achados_bot =
+    "// Quanto uma peça vale para este rato: 0 se nada,\n"
+    "// e quanto maior, melhor. O jogo chama esta função\n"
+    "// quando o rato pisa em uma peça, e compara com a\n"
+    "// que ele veste. A escolha lá embaixo usa a mesma.\n"
+    "int on_item(int item, int grade) {\n"
+    "    // TODO: todas valem o mesmo? BAG leva mais por\n"
+    "    // viagem. LAMP vê mais longe. FAN só serve a\n"
+    "    // quem pensa demais, e toma um lugar da carga.\n"
+    "    return 1;\n"
+    "}\n"
+    "\n"
+    SIDES
+    "\n"
+    BESIDE
+    "\n"
+    FREE
+    "\n"
+    WALKS
+    "\n"
+    "int distancia(int x, int y) {\n"
+    "    int a = x - my_x();\n"
+    "    int b = y - my_y();\n"
+    "    if (a < 0) { a = -a; }\n"
+    "    if (b < 0) { b = -b; }\n"
+    "    return a + b;\n"
+    "}\n"
+    "\n"
+    "// O achado que compensa mais: a nota dele, menos o\n"
+    "// caminho até lá. -1 se nenhum ganha do que veste.\n"
+    "int melhor(void) {\n"
+    "    int qual = -1;\n"
+    "    int maior = 10 * on_item(my_item(), my_grade());\n"
+    "    for (int i = 0; i < finds(); i++) {\n"
+    "        int peca = find_item(i);\n"
+    "        int nota = on_item(peca, find_grade(i));\n"
+    "        int d = distancia(find_x(i), find_y(i));\n"
+    "        int vale = 10 * nota - d;\n"
+    "        if (vale > maior) {\n"
+    "            maior = vale;\n"
+    "            qual = i;\n"
+    "        }\n"
+    "    }\n"
+    "    return qual;\n"
+    "}\n"
+    "\n"
+    "void colhe(void) {\n"
+    "    int d = ao_lado(NEST);\n"
+    "    if (my_cargo() == cargo_max()) {\n"
+    "        if (d >= 0) { drop(d); }\n"
+    "        else { anda(nest_x(), nest_y()); }\n"
+    "        return;\n"
+    "    }\n"
+    "    d = ao_lado(CRUMBS);\n"
+    "    if (d >= 0) { gather(d); }\n"
+    "    else { anda(10, 6); }\n"
+    "}\n"
+    "\n"
+    "void on_turn_started(void) {\n"
+    "    int i = melhor();\n"
+    "    if (i >= 0) { anda(find_x(i), find_y(i)); }\n"
+    "    else { colhe(); }\n"
+    "}\n";
+
 /* --- the table --- */
 
 const ArenaField field_lessons[FIELD_LESSONS] = {
@@ -659,6 +613,12 @@ const ArenaField field_lessons[FIELD_LESSONS] = {
      {"Cada célula nova entra no fim da fila, para ter a vez dela depois das que já estão lá: fila[fim] = v; fim++;",
       "Each new cell enters at the end of the queue, to have its turn after those already there: fila[fim] = v; fim++;"},
      &busca, &busca_bot, true},
+    {{"O que vale o desvio", "Worth the detour"},
+     {"Guarde 14 bytes em 85 turnos. Há três peças no chão, e o rato veste uma por vez. Ele mesmo pega a de nota maior: falta a função que dá a nota.",
+      "Store 14 bytes in 85 turns. There are three items on the ground, and the rat wears one at a time. It takes the one with the highest note by itself: what is missing is the function that gives the note."},
+     {"Uma nota para cada peça, conforme o que o rato faz: if (item == BAG) { return 3; } if (item == LAMP) { return 2; } return 0;  É uma função de avaliação.",
+      "A note for each item, by what this rat does: if (item == BAG) { return 3; } if (item == LAMP) { return 2; } return 0;  This is an evaluation function."},
+     &achados, &achados_bot, true},
     {{"Uma ordem para cada um", "One order for each"},
      {"Guarde 15 bytes em 60 turnos. São 5 depósitos e 3 ratos, e todos correm para o mesmo. As ordens já estão escritas; falta cada rato tirar a sua.",
       "Store 15 bytes in 60 turns. There are 5 deposits and 3 rats, and all run to the same one. The orders are written; each rat must take its own."},

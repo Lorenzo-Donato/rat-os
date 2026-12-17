@@ -290,6 +290,10 @@ static const char bot_c[] =
         "    // TODO: a farm gives bytes and feeds\n"
         "    // more rats. It costs bytes and wood:\n")
     "    // if (put_up(FARM, 2)) { return; }\n"
+    TWO("    // TODO: há peças no chão, e finds() diz quantas a\n"
+        "    // colônia já viu. Qual vale o desvio? F4 explica.\n",
+        "    // TODO: there are items on the ground; finds() tells\n"
+        "    // how many were seen. Which is worth it? See F4.\n")
     TWO("    // TODO: e o rato que tem só um pouco de madeira?\n"
         "    // Siga o caminho dele até o gather.\n",
         "    // TODO: what of the rat with only a little wood?\n"

@@ -231,10 +231,25 @@ static bool mark_text(const Arena *a, int x, int y, char *out, size_t size)
     return true;
 }
 
+/* An object the colony knows of. */
+static bool find_text(const Arena *a, int x, int y, char *out, size_t size)
+{
+    for (int i = 0; i < a->find_count; i++) {
+        const Find *f = &a->finds[i];
+        if (f->known[SIDE_COLONY] && f->x == x && f->y == y) {
+            char item[48];
+            item_label(f->item, f->quality, item, sizeof item);
+            snprintf(out, size, tr(S_AR_TILE_FIND), item, item_effect(f->item, f->quality));
+            return true;
+        }
+    }
+    return false;
+}
+
 static void tile_text(const Arena *a, int x, int y, char *out, size_t size)
 {
     const Colony *c = &a->colony[SIDE_COLONY];
-    if (mark_text(a, x, y, out, size)) {
+    if (mark_text(a, x, y, out, size) || find_text(a, x, y, out, size)) {
         return;
     }
     switch (c->seen[y][x]) {

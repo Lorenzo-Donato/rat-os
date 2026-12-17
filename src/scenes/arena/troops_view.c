@@ -176,18 +176,18 @@ static void draw_turns(const RatTally *r, DetailPen *pen)
 static void draw_unit_state(const Unit *u, const RatTally *tally, DetailPen *pen)
 {
     const Style *st = arena_styles();
-    char line[200];
+    char line[400];
     snprintf(line, sizeof line, tr(S_AR_D_TOTALS), u->gathered, u->delivered, u->invalid, u->blocked, u->damage_taken);
     put_wrapped(pen, line, st[ST_DIM]);
     draw_turns(tally, pen);
     put(pen, tr(S_AR_D_MEMORY), st[ST_DIM]);
     line[0] = 0;
-    for (int k = 0; k < ARENA_MEMORY; k++) {
+    for (int k = 0; k < arena_memory(u); k++) {
         char item[24];
         snprintf(item, sizeof item, "[%d]=%d  ", k, u->memory[k]);
         strncat(line, item, sizeof line - strlen(line) - 1);
     }
-    put(pen, line, st[ST_TEXT]);
+    put_wrapped(pen, line, st[ST_TEXT]);
 }
 
 /* The turn from the inside: the line of one step and the variables just

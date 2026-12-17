@@ -34,6 +34,35 @@ expect Missão concluída
 # the next stage is a lesson in the Arena: the file opens at the TODO
 key F8
 wait 5
+expect O que vale o desvio
+expect dar nota e escolher
+key F2
+wait 2
+expect TODO
+key Down
+key Down
+key End
+key Enter
+type if (item == BAG) { return 3; }
+key Enter
+type if (item == LAMP) { return 2; }
+key Down
+key End
+key Backspace
+key Backspace
+type 0;
+key F5
+wait 5
+expect ok
+key F1
+key M
+key M
+type ++++++
+key Space
+until 14/14
+wait 5
+key F8
+wait 5
 expect Uma ordem para cada um
 key F2
 wait 2

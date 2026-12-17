@@ -349,6 +349,70 @@ static int32_t api_my_item(void *ctx, const int32_t *args, int argc)
     return (int32_t)me(ctx)->item;
 }
 
+static int32_t api_my_grade(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    return me(ctx)->quality;
+}
+
+static int32_t api_grade(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    const BotCtx *c = ctx;
+    return arena_best_item(c->arena, c->side, (Item)args[0]);
+}
+
+static int32_t api_gives(void *ctx, const int32_t *args, int argc)
+{
+    (void)ctx; (void)argc;
+    return item_effect((Item)args[0], args[1]);
+}
+
+/* --- what lies on the ground --- */
+
+static int32_t api_finds(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    const BotCtx *c = ctx;
+    int known[ARENA_MAX_FINDS];
+    return arena_known_finds(c->arena, c->side, known);
+}
+
+static const Find *find_of(const BotCtx *c, int32_t i, const char *fn)
+{
+    int known[ARENA_MAX_FINDS];
+    const int n = arena_known_finds(c->arena, c->side, known);
+    const bool there = i >= 0 && i < n;
+    if (!there) {
+        vm_host_fail("%s(%d): finds() diz quantos objetos a colônia conhece, e o primeiro é o 0", fn, i);
+    }
+    return &c->arena->finds[there ? known[i] : 0];
+}
+
+static int32_t api_find_x(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    return find_of(ctx, args[0], "find_x")->x;
+}
+
+static int32_t api_find_y(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    return find_of(ctx, args[0], "find_y")->y;
+}
+
+static int32_t api_find_item(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    return (int32_t)find_of(ctx, args[0], "find_item")->item;
+}
+
+static int32_t api_find_grade(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    return find_of(ctx, args[0], "find_grade")->quality;
+}
+
 /* The direction in which an attack would land now, or -1. */
 static int32_t api_aim(void *ctx, const int32_t *args, int argc)
 {
@@ -723,6 +787,12 @@ static int32_t api_equip(void *ctx, const int32_t *args, int argc)
     return act_on(ctx, ACT_EQUIP, args[0], args[1]);
 }
 
+static int32_t api_hand(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    return act(ctx, ACT_HAND, args[0]);
+}
+
 static int32_t api_move(void *ctx, const int32_t *args, int argc)
 {
     (void)argc;
@@ -762,24 +832,31 @@ static int32_t api_train_price(void *ctx, const int32_t *args, int argc)
 
 /* --- memory between turns -------------------------------------------------------- */
 
-static void check_slot(int32_t slot, const char *fn)
+static void check_slot(const BotCtx *c, int32_t slot, const char *fn)
 {
-    if (slot < 0 || slot >= ARENA_MEMORY) {
-        vm_host_fail("%s(%d): a memória do rato tem %d posições, de 0 a %d", fn, slot, ARENA_MEMORY, ARENA_MEMORY - 1);
+    const int has = arena_memory(me(c));
+    if (slot < 0 || slot >= has) {
+        vm_host_fail("%s(%d): a memória do rato tem %d posições, de 0 a %d", fn, slot, has, has - 1);
     }
+}
+
+static int32_t api_memory_slots(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    return arena_memory(me(ctx));
 }
 
 static int32_t api_recall(void *ctx, const int32_t *args, int argc)
 {
     (void)argc;
-    check_slot(args[0], "recall");
+    check_slot(ctx, args[0], "recall");
     return me(ctx)->memory[args[0]];
 }
 
 static int32_t api_remember(void *ctx, const int32_t *args, int argc)
 {
     (void)argc;
-    check_slot(args[0], "remember");
+    check_slot(ctx, args[0], "remember");
     BotCtx *c = ctx;
     if (c->index < 0) {
         return 0; /* the colony as a whole writes on the board: share */
@@ -972,9 +1049,19 @@ static const VmHostFunc api[] = {
     {"press", 0, true, api_press},
     {"stay", 0, true, api_stay},
     {"toward", 2, false, api_toward},
+    {"finds", 0, false, api_finds},
+    {"find_x", 1, false, api_find_x},
+    {"find_y", 1, false, api_find_y},
+    {"find_item", 1, false, api_find_item},
+    {"find_grade", 1, false, api_find_grade},
+    {"my_grade", 0, false, api_my_grade},
+    {"grade", 1, false, api_grade},
+    {"gives", 2, false, api_gives},
+    {"memory_slots", 0, false, api_memory_slots},
+    {"hand", 1, true, api_hand},
 };
 
-#define API_LATER 32 /* how many those are */
+#define API_LATER 42 /* how many those are */
 
 static const VmConst consts[] = {
     {"NORTH", DIR_NORTH}, {"EAST", DIR_EAST}, {"SOUTH", DIR_SOUTH}, {"WEST", DIR_WEST},
@@ -998,6 +1085,7 @@ static const VmConst consts[] = {
     {"CLINIC", BUILD_CLINIC}, {"KITCHEN", BUILD_KITCHEN}, {"WORKSHOP", BUILD_WORKSHOP}, {"ARCHIVE", BUILD_ARCHIVE},
     {"MONUMENT", BUILD_MONUMENT}, {"SLINGER", UNIT_SLINGER}, {"MINER", UNIT_MINER},
     {"BAG", ITEM_BAG}, {"BLADE", ITEM_BLADE}, {"ARMOR", ITEM_ARMOR}, {"BOOTS", ITEM_BOOTS}, {"LAMP", ITEM_LAMP},
+    {"FAN", ITEM_FAN}, {"FLASK", ITEM_FLASK}, {"NOTES", ITEM_NOTES},
     {"FORESTERS", VOCATION_FORESTERS}, {"MASONS", VOCATION_MASONS}, {"TINKERS", VOCATION_TINKERS},
     {"SCHOLARS", VOCATION_SCHOLARS}, {"RAIDERS", VOCATION_RAIDERS},
 };
@@ -1047,6 +1135,10 @@ const KnownWord *bot_words(int *count)
         {"mark_taken", "mark_taken(i)", HL_API}, {"task_open", "task_open()", HL_API},
         {"press", "press()", HL_CARGO}, {"stay", "stay()", HL_MOVE},
         {"toward", "toward(x, y)", HL_API},
+        {"finds", "finds()", HL_API}, {"find_x", "find_x(i)", HL_API}, {"find_y", "find_y(i)", HL_API},
+        {"find_item", "find_item(i)", HL_API}, {"find_grade", "find_grade(i)", HL_API},
+        {"my_grade", "my_grade()", HL_API}, {"grade", "grade(item)", HL_API}, {"gives", "gives(item, grade)", HL_API},
+        {"memory_slots", "memory_slots()", HL_API}, {"hand", "hand(dir)", HL_CARGO},
         {"NORTH", NULL, HL_API}, {"EAST", NULL, HL_API},
         {"SOUTH", NULL, HL_API}, {"WEST", NULL, HL_API}, {"UNKNOWN", NULL, HL_API}, {"FLOOR", NULL, HL_API},
         {"WALL", NULL, HL_API}, {"CRUMBS", NULL, HL_API}, {"NEST", NULL, HL_API}, {"NOBODY", NULL, HL_API},
@@ -1065,7 +1157,8 @@ const KnownWord *bot_words(int *count)
         {"WOOD", NULL, HL_API}, {"STONE", NULL, HL_API}, {"SCRAP", NULL, HL_API}, {"CLINIC", NULL, HL_API},
         {"KITCHEN", NULL, HL_API}, {"WORKSHOP", NULL, HL_API}, {"ARCHIVE", NULL, HL_API}, {"MONUMENT", NULL, HL_API},
         {"SLINGER", NULL, HL_API}, {"MINER", NULL, HL_API}, {"BAG", NULL, HL_API}, {"BLADE", NULL, HL_API},
-        {"ARMOR", NULL, HL_API}, {"BOOTS", NULL, HL_API}, {"LAMP", NULL, HL_API}, {"FORESTERS", NULL, HL_API},
+        {"ARMOR", NULL, HL_API}, {"BOOTS", NULL, HL_API}, {"LAMP", NULL, HL_API}, {"FAN", NULL, HL_API},
+        {"FLASK", NULL, HL_API}, {"NOTES", NULL, HL_API}, {"FORESTERS", NULL, HL_API},
         {"MASONS", NULL, HL_API}, {"TINKERS", NULL, HL_API}, {"SCHOLARS", NULL, HL_API}, {"RAIDERS", NULL, HL_API},
         {"on_enemy_detected", "void on_enemy_detected(int x, int y) {\n    $\n}", HL_API},
         {"on_resource_depleted", "void on_resource_depleted(int x, int y) {\n    $\n}", HL_API},
@@ -1083,6 +1176,8 @@ const KnownWord *bot_words(int *count)
         {"on_nest_hit", "void on_nest_hit(int left) {\n    $\n}", HL_API},
         {"on_hungry", "void on_hungry(int missing) {\n    $\n}", HL_API},
         {"on_enemy_spell", "void on_enemy_spell(int spell) {\n    $\n}", HL_API},
+        {"on_item", "int on_item(int item, int grade) {\n    $return 0;\n}", HL_API},
+        {"on_item_found", "void on_item_found(int x, int y, int item) {\n    $\n}", HL_API},
         {"on_spells", "void on_spells(void) {\n    $\n}", HL_API},
         {"on_monument", "void on_monument(void) {\n    $\n}", HL_API},
         {"on_walls", "void on_walls(void) {\n    $\n}", HL_API},

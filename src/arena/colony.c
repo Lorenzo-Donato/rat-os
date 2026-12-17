@@ -332,7 +332,8 @@ ArenaRefusal works_check(const Arena *a, int index, const Intent *in, int x, int
     case ACT_TRAIN: return class_check_train(a, u, (Kind)in->what, x, y);
     case ACT_BUILD: return check_build(a, u, (Kind)in->what, x, y);
     case ACT_SALVAGE: return check_salvage(a, u, x, y);
-    case ACT_EQUIP: return craft_check_equip(a, u, (Item)in->what, x, y);
+    case ACT_EQUIP: return gear_check_equip(a, u, (Item)in->what, x, y);
+    case ACT_HAND: return gear_check_hand(a, u, x, y);
     default: return check_repair(a, u, x, y);
     }
 }
@@ -390,6 +391,7 @@ static void build(Arena *a, Unit *u, const Intent *act, int x, int y, ArenaLog *
             refuse(a, u, x, y, REFUSE_OCCUPIED, act->line, log);
             return;
         }
+        gear_built_over(a, x, y, u->side);
         material_spend(&a->colony[u->side], &price);
         b->level++;
         b->work = facts[kind].cost;
@@ -510,12 +512,23 @@ static void train(Arena *a, Unit *u, const Intent *act, int x, int y, ArenaLog *
 
 static void equip(Arena *a, Unit *u, const Intent *act, int x, int y, ArenaLog *log)
 {
-    ArenaRefusal why = craft_check_equip(a, u, (Item)act->what, x, y);
+    ArenaRefusal why = gear_check_equip(a, u, (Item)act->what, x, y);
     if (why != REFUSE_NONE) {
         refuse(a, u, x, y, why, act->line, log);
         return;
     }
-    craft_equip(a, u, (Item)act->what, act->line, log);
+    gear_equip(a, u, (Item)act->what, act->line, log);
+}
+
+/* Whoever was beside it may have walked away. */
+static void hand(Arena *a, Unit *u, int x, int y, int line, ArenaLog *log)
+{
+    const ArenaRefusal why = gear_check_hand(a, u, x, y);
+    if (why != REFUSE_NONE) {
+        refuse(a, u, x, y, why, line, log);
+        return;
+    }
+    gear_hand(a, u, x, y, line, log);
 }
 
 void works_resolve(Arena *a, const Intent *acts, ArenaLog *log)
@@ -542,6 +555,8 @@ void works_resolve(Arena *a, const Intent *acts, ArenaLog *log)
             salvage(a, u, x, y, acts[i].line, log);
         } else if (u->alive && acts[i].kind == ACT_EQUIP) {
             equip(a, u, &acts[i], x, y, log);
+        } else if (u->alive && acts[i].kind == ACT_HAND) {
+            hand(a, u, x, y, acts[i].line, log);
         }
     }
 }

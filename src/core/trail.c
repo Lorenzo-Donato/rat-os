@@ -42,6 +42,7 @@ static const Step steps[] = {
     {STAGE_MISSION, "lista", 7, {"lista encadeada", "linked list"}},
     {STAGE_MISSION, "arvore", 7, {"árvore e recursão", "tree and recursion"}},
     {STAGE_MISSION, "triagem", 7, {"heap: o maior à mão", "heap: largest at hand"}},
+    {STAGE_FIELD, "achados", 7, {"dar nota e escolher", "a note, then a choice"}},
     {STAGE_FIELD, "ordens", 8, {"Command: ordens", "Command: orders"}},
     {STAGE_FIELD, "estados", 8, {"State: estados", "State: states"}},
     {STAGE_FIELD, "alarme", 8, {"Observer: avisar", "Observer: telling"}},

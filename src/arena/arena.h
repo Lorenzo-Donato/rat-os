@@ -36,6 +36,7 @@
  * about (effort.c); each class of rat has something only it can do
  * (classes.c). Works cost wood, stone and scrap besides bytes
  * (materials.c), a workshop turns them into things rats wear (crafts.c),
+ * and more of those lie about the map or fall from the dead (gear.c),
  * a colony may take up a vocation (vocations.c), and there is more than
  * one way to win (victory.c). A run is a battle in which the colony
  * starts with little and the player writes code every round (run.h). */
@@ -47,7 +48,9 @@
 #define ARENA_MAX_POPULATION 24 /* of one colony */
 #define ARENA_SHARED 256        /* ints a colony's rats share */
 #define ARENA_SHARED_MAX 1024   /* with archives: see archive.c */
-#define ARENA_MEMORY 8        /* ints each rat keeps between turns */
+#define ARENA_MEMORY 8        /* ints each rat keeps between turns... */
+#define ARENA_MEMORY_MAX 24   /* ...and with the best notebook: see gear.c */
+#define ARENA_MAX_FINDS 48    /* items lying about */
 #define ARENA_MAX_EVENTS 256
 #define ARENA_MAX_SPAWNS 4
 #define ARENA_VISION 3        /* Manhattan distance a rat can see */
@@ -61,7 +64,7 @@ typedef enum { DIR_NORTH, DIR_EAST, DIR_SOUTH, DIR_WEST, DIR_COUNT } Dir;
 typedef enum { SIDE_COLONY, SIDE_RIVAL, SIDE_BUGS } Side; /* the first two index Arena.colony */
 #define COLONIES 2
 typedef enum { ACT_NONE, ACT_MOVE, ACT_GATHER, ACT_DROP, ACT_ATTACK, ACT_BUILD, ACT_REPAIR, ACT_DIG,
-               ACT_TRAIN, ACT_SALVAGE, ACT_EQUIP, ACT_PRESS /* the mark it stands on */,
+               ACT_TRAIN, ACT_SALVAGE, ACT_EQUIP, ACT_HAND, ACT_PRESS /* the mark it stands on */,
                ACT_STAY } ActionKind;
 typedef enum { OUTCOME_RUNNING, OUTCOME_WON, OUTCOME_LOST_TIME, OUTCOME_LOST_COLONY,
                OUTCOME_LOST_RIVAL, OUTCOME_DRAW } Outcome;
@@ -95,8 +98,11 @@ typedef struct {
     int of[MAT_COUNT];
 } Price;
 
-/* Made in a workshop, worn by a rat, one at a time. */
-typedef enum { ITEM_NONE, ITEM_BAG, ITEM_BLADE, ITEM_ARMOR, ITEM_BOOTS, ITEM_LAMP, ITEM_COUNT } Item;
+/* Worn by a rat, one at a time. Workshops make the first ones; the others
+ * are only found. */
+typedef enum { ITEM_NONE, ITEM_BAG, ITEM_BLADE, ITEM_ARMOR, ITEM_BOOTS, ITEM_LAMP,
+               ITEM_FAN, ITEM_FLASK, ITEM_NOTES, ITEM_COUNT } Item;
+#define ITEMS_MADE ITEM_FAN /* those before it */
 #define QUALITIES 4 /* 0: plain; 1 to 3: fine, as good as the workshop's level */
 
 /* Taken up once, early on: better at something, worse at something else. */
@@ -155,7 +161,7 @@ typedef struct {
     Item item;        /* what it wears */
     int quality;
     int attack;
-    int32_t memory[ARENA_MEMORY]; /* kept by the engine between turns */
+    int32_t memory[ARENA_MEMORY_MAX]; /* kept by the engine between turns; see arena_memory */
     bool seen[COLONIES]; /* by the other colony, at the end of the last turn */
     int pilot;        /* 0 or 1, by turns: with an ally, which program runs it */
     int stunned;      /* turns it still loses after a fault */
@@ -219,6 +225,10 @@ typedef enum {
     EV_SLIP,             /* pressed wrong; value: TaskSlip; other: the number */
     EV_SOLVED,           /* the round's task; value: the prize */
     EV_TILE,             /* the rain hit a rat */
+    EV_FIND,             /* an item came into sight. other: the Item; value: its quality */
+    EV_TOOK,             /* the same, off the ground */
+    EV_HANDED,           /* to the nest or an ally */
+    EV_FELL,             /* from whoever died */
 } EventKind;
 
 /* What a fault of the program does to the colony. */
@@ -264,6 +274,8 @@ typedef enum {
     REFUSE_NOT_YOURS,     /* nothing of one's own to take apart there */
     REFUSE_LOCKED,        /* it comes with a module the colony did not take */
     REFUSE_NO_MARK,       /* no mark to press there */
+    REFUSE_BARE,          /* it wears nothing to hand over */
+    REFUSE_NOBODY_THERE,  /* nor nest nor ally to hand it to */
     REFUSE_COUNT
 } ArenaRefusal;
 
@@ -318,6 +330,16 @@ typedef struct {
     uint32_t seed;         /* of the pieces */
 } Job;
 
+/* Something on the ground. It stays in the list while a colony still
+ * believes it is there. */
+typedef struct {
+    Item item;
+    int quality;
+    int x, y;
+    bool gone;
+    bool known[COLONIES];
+} Find;
+
 typedef struct {
     bool playing;
     int nest_x, nest_y;
@@ -364,6 +386,9 @@ typedef struct {
     GoalKind goal_kind;
     int goal;          /* how many of what goal_kind counts */
     int target_x, target_y; /* GOAL_REACH: the marked cell; -1 without one */
+    Find finds[ARENA_MAX_FINDS];
+    int find_count;
+    uint32_t find_luck;
     int defeated;      /* bugs */
     int eaten;
     bool forecast[COLONIES];
@@ -385,7 +410,8 @@ typedef struct {
 /* A scenario: a map drawn in characters plus the rules of the match.
  *   '#' wall   '.' floor   '*' deposit (amount bytes)   'N' nest
  *   'r' a worker rat on floor   'b' where bugs come out (floor)
- *   'X' the cell to reach (floor)   'B' a bug there from the start */
+ *   'X' the cell to reach (floor)   'B' a bug there from the start
+ *   'M' a bag, 'L' a lamp and 'V' a fan lying on floor */
 typedef struct {
     const char *id;
     const char *const *rows;
@@ -442,6 +468,7 @@ typedef struct {
     int stumbled;             /* the rival's rewrite did not build: stopped for so many turns */
     uint8_t faults[ARENA_MAX_UNITS]; /* FaultEffect + 1 */
     uint8_t leaks[ARENA_MAX_UNITS];  /* blocks lost this turn */
+    uint8_t takes[ARENA_MAX_UNITS];  /* 1: wants what lies under it */
     uint16_t steps[ARENA_MAX_UNITS]; /* each rat's program took */
     uint8_t pick[COLONIES];   /* the card taken before this turn */
 } TurnInput;
@@ -550,6 +577,15 @@ bool arena_aim(const Arena *a, const Unit *u, int dir, int *x, int *y);
 Price item_cost(Item item);
 int item_effect(Item item, int quality);                   /* how much it gives */
 const char *item_name(Item item);
+void item_label(Item item, int quality, char *out, size_t size); /* "lamp *2", with how fine it is */
+static inline bool item_made(Item item) { return item > ITEM_NONE && item < ITEMS_MADE; }
+/* A rat's use for an item, as the game sees it: 0 is none at all. */
+int gear_suits(Kind kind, Item item, int quality);
+int arena_best_item(const Arena *a, Side side, Item item); /* the best quality in the nest, or -1 */
+int arena_memory(const Unit *u);                           /* ints it keeps between turns */
+int arena_find_at(const Arena *a, int x, int y);           /* what really lies there: index or -1 */
+/* What a colony believes to be on the ground, nearest to its nest first. */
+int arena_known_finds(const Arena *a, Side side, int out[ARENA_MAX_FINDS]);
 /* The pieces of the job at hand, as they came. Returns how many. */
 #define CRAFT_PIECES_MAX 48
 typedef enum { PILE_MIXED, PILE_NEARLY, PILE_REVERSED, PILE_FEW, PILE_COUNT } Pile;
@@ -599,7 +635,7 @@ const char *spell_name(Spell s);
 /* How many different things a colony has done: buildings finished
  * and spells. Each new one gives a charge. */
 int arena_repertoire(const ColonyStats *s);
-#define REPERTOIRE_MOST (BUILD_END - 1 + SPELL_COUNT - 1 + ITEM_COUNT - 1)
+#define REPERTOIRE_MOST (BUILD_END - 1 + SPELL_COUNT - 1 + ITEMS_MADE - 1)
 
 /* A fingerprint of the whole state, to compare runs. */
 uint32_t arena_hash(const Arena *a);

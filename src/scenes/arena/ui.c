@@ -38,6 +38,7 @@ static const char *action_name(ActionKind k)
     case ACT_TRAIN: return "train";
     case ACT_SALVAGE: return "salvage";
     case ACT_EQUIP: return "equip";
+    case ACT_HAND: return "hand";
     default: return "-";
     }
 }
@@ -52,6 +53,7 @@ PaletteIndex arena_op_color(ActionKind kind)
     case ACT_BUILD:
     case ACT_SALVAGE:
     case ACT_EQUIP:
+    case ACT_HAND:
     case ACT_REPAIR: return PAL_AMBER;
     case ACT_ATTACK: return PAL_FAULT;
     default: return PAL_PHOSPHOR;
@@ -124,6 +126,8 @@ Style arena_event_style(EventKind kind)
     case EV_TRAINED:
     case EV_CRAFTED:
     case EV_ADOPTED:
+    case EV_FIND:
+    case EV_TOOK:
     case EV_MONUMENT:
     case EV_MARK:
     case EV_SOLVED:

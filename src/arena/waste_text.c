@@ -47,6 +47,8 @@ static CauseText text_of(int cause)
     case REFUSE_NO_WALL: return (CauseText){S_WC_NO_WALL, &target};
     case REFUSE_NOT_YOURS: return (CauseText){S_WC_NOT_YOURS, &target};
     case REFUSE_NO_MARK: return (CauseText){S_WC_NO_MARK, &target};
+    case REFUSE_NOBODY_THERE: return (CauseText){S_WC_NOBODY_THERE, &target};
+    case REFUSE_BARE: return (CauseText){S_WC_BARE, &means};
     case REFUSE_CARGO_FULL: return (CauseText){S_WC_CARGO_FULL, &load};
     case REFUSE_CARGO_EMPTY: return (CauseText){S_WC_CARGO_EMPTY, &load};
     case REFUSE_MIXED: return (CauseText){S_WC_MIXED, &load};

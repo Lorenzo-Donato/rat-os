@@ -74,9 +74,9 @@ void class_train(Arena *a, Unit *u, Kind kind, int line, ArenaLog *log)
     u->max_hp = f->hp;
     u->hp = f->hp > wounds ? f->hp - wounds : 1;
     u->attack = f->attack + (tech[TECH_TEETH] && class_fights(kind) ? 1 : 0);
-    u->cargo_max = f->cargo + (tech[TECH_CHEEKS] && f->cargo > 0 ? 2 : 0) + (f->cargo > 0 ? worn(u, ITEM_BAG) : 0);
-    u->breath = u->breath < f->breath ? u->breath : f->breath;
-    u->cargo = u->cargo < u->cargo_max ? u->cargo : u->cargo_max;
+    u->cargo_max = f->cargo; /* with none, none; gear_fit adds the rest */
+    u->cargo = f->cargo > 0 ? u->cargo : 0;
+    gear_fit(a, u);
     ArenaEvent ev = unit_event(u, EV_TRAINED, 0, line);
     ev.other = (int)kind;
     arena_emit(log, ev);

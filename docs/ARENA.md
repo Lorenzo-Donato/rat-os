@@ -41,9 +41,9 @@ Depois vieram a v2 (vetores, ponteiros e heap) e a v3 (`char`, textos, structs, 
 ### O programa da colônia (`src/arena/bot.*`)
 
 - A build compila todo `.c`/`.h` do projeto, menos `tests/`, a partir de uma cópia: editar depois da build não muda o programa que está rodando.
-- Para cada rato, a cada turno: primeiro os eventos do turno anterior (`on_enemy_detected`, `on_resource_depleted`, `on_unit_damaged`, `on_route_blocked`, `on_inventory_full`), depois `on_turn_started`. Depois de resolvido o turno vem `on_turn_ended`, onde ações são ignoradas.
+- Para cada rato, a cada turno: primeiro os eventos do turno anterior (`on_enemy_detected`, `on_resource_depleted`, `on_unit_damaged`, `on_route_blocked`, `on_inventory_full`), depois `on_item`, se há uma peça embaixo dele, e então `on_turn_started`. Depois de resolvido o turno vem `on_turn_ended`, onde ações são ignoradas.
 - Vale a primeira ação de cada rato no turno. As outras são contadas, com a linha da primeira ignorada.
-- Memória persistente controlada pela engine: `remember`/`recall`, 8 inteiros por rato.
+- Memória persistente controlada pela engine: `remember`/`recall`, 8 inteiros por rato, e até 24 com um caderno.
 - Orçamento de 6000 passos por rato por turno. Um laço infinito ou uma divisão por zero param só aquele rato naquele turno, e o erro aparece com arquivo e linha.
 - API completa no F4 e em `bot.h`.
 
@@ -64,7 +64,7 @@ Depois vieram a v2 (vetores, ponteiros e heap) e a v3 (`char`, textos, structs, 
 ### Campos, ensaio e turno animado
 
 - `fields.*` descreve os campos como dados: mapa, objetivo, dica e programa inicial. Há três tipos de objetivo: guardar bytes, chegar à marca `><` e derrubar insetos. Cada campo tem seu próprio projeto (`arena-<id>.wt`); o setor 7 continua em `arena.wt`.
-- `field_lessons.c` tem as sete lições para as batalhas: mão na parede, pilha de passos, busca com fila, ordens no mural (Command), estados (State), alarme (Observer) e planos (Strategy). Em cada uma falta uma peça do programa, e o editor abre nela. Um teste confere que o programa como vem perde e que a menor resposta vence.
+- `field_lessons.c` tem as oito lições para as batalhas: mão na parede, pilha de passos, busca com fila, o que vale o desvio (função de avaliação), ordens no mural (Command), estados (State), alarme (Observer) e planos (Strategy). Em cada uma falta uma peça do programa, e o editor abre nela. Um teste confere que o programa como vem perde e que a menor resposta vence.
 - `core/trail.*` intercala esses campos com as missões. Só uma vitória do programa conta; o ensaio não.
 - Nos campos de lição, compilar recomeça a partida. No setor 7, a build nova entra com a partida em andamento.
 - O ensaio usa `match_play_by_hand`: as mesmas regras, com a intenção vinda do teclado para um rato.
@@ -101,16 +101,16 @@ No começo a batalha era ganha antes de começar: escrevia-se um programa e assi
 
 | Programa | iniciante | intermediário | avançado | purista |
 | --- | --- | --- | --- | --- |
-| exemplo, sem mexer | 37 25 25 25% | 0 0 0 0% | 0 0 0 0% | 0 0 0 0% |
-| escreve uma vez | 75 100 75 62% | 12 12 12 50% | 0 12 12 25% | 12 0 12 0% |
-| adapta a cada rodada | 100 100 87 87% | 100 100 87 62% | 87 75 87 37% | 75 62 75 25% |
+| exemplo, sem mexer | 50 25 62 50% | 12 0 0 12% | 0 0 0 0% | 0 0 0 0% |
+| escreve uma vez | 75 75 87 62% | 25 37 12 25% | 0 25 0 0% | 0 0 0 0% |
+| adapta a cada rodada | 100 100 87 100% | 100 87 100 50% | 87 75 87 37% | 62 62 62 12% |
 
 Na conquista (`build/runs sectors`, 4 runs por setor), escrever uma vez não toma nenhum setor na primeira tentativa no intermediário nem no avançado. Adaptar toma entre 25% e 100% conforme o setor no intermediário, e entre 0% e 100% no avançado, em que a Despensa é o mais duro. São poucas partidas por caso, e o jogador que adapta é um programa que sempre acerta a regra: gente erra, e ainda não houve teste com gente.
 
 Na mesa, `batalha`; na Arena, B. As regras completas, com preços e chamadas, estão no F4.
 
 - **Mapas** (`mapgen.c`): 12, 32 ou 64 células de lado, em campo, cavernas ou ruínas, a partir de uma seed. Uma metade é a outra girada; um mapa em que algo não pode ser alcançado é descartado.
-- **Regras** (`colony.c`): quatorze instalações, oito classes de ratos, quatro pesquisas, produção e manutenção. Tudo é pedido pelo programa: `build`, `repair`, `salvage`, `dig`, `recruit`, `research`, `craft`, `adopt`, `equip`. A estalagem cura, abriga mais ratos e protege do frio; a tubulação entrega de longe, cobra 1 byte e para inteira se um cano quebra.
+- **Regras** (`colony.c`): quatorze instalações, oito classes de ratos, quatro pesquisas, produção e manutenção. Tudo é pedido pelo programa: `build`, `repair`, `salvage`, `dig`, `recruit`, `research`, `craft`, `adopt`, `equip`, `hand`. A estalagem cura, abriga mais ratos e protege do frio; a tubulação entrega de longe, cobra 1 byte e para inteira se um cano quebra.
 - **Falhas** (`faults.c`): com a opção ligada, memória corrompida, vazamento e laço infinito viram problemas no mapa, para os dois lados. Nunca nos campos de lição nem na RatStudio.
 - **Rivais** (`rivals.c`): quatro projetos em C na mesma RatVM, com a mesma API, o mesmo orçamento e a mesma névoa. Um deles erra de propósito. Quem vence recebe o código.
 - **Mapa na tela:** câmera, zoom, minimapa, tela inteira e visões de ameaças, de vida e obras, e do que o código vê.
@@ -126,6 +126,19 @@ Na mesa, `batalha`; na Arena, B. As regras completas, com preços e chamadas, es
 - **Bancada** (`core/bench.*`, `bench_view.*`): C, no modo livre. O programa de agora contra o inicial, o campeão ou uma versão, em 8 a 64 mapas seguidos a partir da seed, com o mesmo rival e os mesmos deslizes. As partidas são as mesmas que se jogam na tela (`battle_start` serve às duas). Compara aos pares, mapa por mapa, com o teste do sinal: só diz que um é melhor se a sorte explicaria a diferença em até 5 de 100 comparações. Mostra a vantagem turno a turno e onde os placares se separam; Enter joga no mapa escolhido. Não serve às runs: nelas o código muda a cada rodada.
 - **Últimas partidas** (`core/matches.*`, arquivo `partidas.dat` do save): as 40 mais recentes, com placar, turnos perdidos, custo e versão do código; aparecem em F3, Analytics. Numa run a versão fica vazia, porque foram várias.
 - **Adversários de gente:** o código de outro save deste computador, ou um arquivo recebido (`export`, `import`, `desafiar`).
+
+#### Peças no chão
+
+`gear.c` cuida do que se veste e do que está no chão; `crafts.c`, do que a oficina faz.
+
+- **De onde vêm:** pares espelhados no mapa desde o começo (2 no 12 × 12, 4 no 32, 8 no 64), em cantos a pelo menos um terço do mapa de distância dos dois ninhos; mais um par a cada rodada (dois no 64); o que vestia quem morreu; e um em cada quatro insetos derrubados. O sorteio tem um gerador próprio, tirado da seed: os mapas de antes não mudaram.
+- **O que são:** as cinco da oficina e três que só se acham: ventoinha (perde mais calor), cantil (mais fôlego) e caderno (mais lugares em `remember`). Essas três tomam um lugar da carga, o que não custa nada a quem não carrega. O grau vai de 0 a 3; metade sai comum e uma em vinte sai a melhor.
+- **Quem pega:** o rato parado em cima pergunta a `int on_item(int item, int grade)` a nota da peça e a da que veste, e fica com a maior. Não gasta o turno. Sem a função, vale `gear_suits`, uma tabela por classe. A resposta entra no `TurnInput`, então o replay não precisa dos programas.
+- **Névoa:** cada colônia só sabe do que viu. `finds()` e `find_x/y/item/grade(i)` listam o que ela acredita que está no chão, do mais perto do ninho ao mais longe; uma peça levada pela rival fica na lista até alguém olhar de novo.
+- **Distribuir:** `hand(dir)` entrega a peça ao ninho ou à oficina, ou troca com um dos nossos. `equip(dir, PEÇA)` veste a melhor do ninho. Nas runs, essas palavras são de todos desde o começo; a oficina libera o que fabrica.
+- **Na tela:** `¤` no mapa, com o grau; o nome e o efeito no painel da célula; a aba Inventário do RatMonitor, com o que está no chão, no ninho e em cada rato.
+
+Medido em `build/runs`, com quem resolve as tarefas, 10 runs por rival: no 12 × 12, desviar até as peças rende perto de 20 pontos a mais do que pegar só as do caminho; no 32 e no 64, empata. As rivais do modo livre só desviam até 3 passos, porque com mais do que isso perdiam a colheita do começo.
 
 #### Materiais, fôlego, oficina e vocações
 
@@ -161,11 +174,11 @@ O mesmo programa dos dois lados deve vencer metade das vezes. A primeira mediç�
 
 | Programa | iniciante, 12 | intermediário, 12 | purista, 12 | intermediário, 32 | purista, 32 |
 | --- | --- | --- | --- | --- | --- |
-| exemplo, sem mexer | 70 83 66 75% | 33 25 45 33% | 12 16 37 25% | 0 0 0 4% | 0 0 0 0% |
-| aprendiz (colhe, constrói pouco) | 100 100 95 100% | 87 54 70 41% | 75 58 83 45% | 100 62 54 29% | 100 79 70 25% |
-| construtora (valor) | 95 91 91 91% | 66 58 58 50% | 58 45 58 41% | 87 75 66 20% | 95 79 54 16% |
-| escultora (monumento) | 100 100 95 95% | 66 54 66 62% | 75 45 79 75% | 95 87 83 66% | 100 83 75 62% |
-| sábia (conhecimento) | 100 95 100 95% | 66 45 66 58% | 75 37 66 62% | 95 83 87 50% | 95 87 83 50% |
+| exemplo, sem mexer | 95 66 75 95% | 37 41 29 33% | 37 29 29 16% | 0 0 0 0% | 0 0 0 0% |
+| aprendiz (colhe, constrói pouco) | 100 100 100 87% | 91 75 79 70% | 79 83 75 50% | 100 79 58 20% | 100 83 54 25% |
+| construtora (valor) | 100 95 100 91% | 79 83 66 54% | 75 58 75 58% | 95 91 62 29% | 95 62 70 16% |
+| escultora (monumento) | 95 100 100 100% | 83 66 83 50% | 70 50 66 70% | 95 62 79 70% | 95 79 75 54% |
+| sábia (conhecimento) | 100 87 100 95% | 83 54 75 45% | 79 45 75 58% | 95 91 91 50% | 95 83 87 41% |
 
 Cada caminho de vitória é jogável, e nenhum programa vence sempre. O exemplo só ganha no mapa pequeno. O Enxame é a rival mais dura em 32 × 32: quem só constrói perde para ele quatro em cada cinco vezes. São programas escritos por quem fez o jogo, não por jogadores.
 
