@@ -98,6 +98,100 @@ static void test_code(void)
     }
 }
 
+/* The code without what its comments say. */
+static void bare(const char *code, char *out)
+{
+    while (*code != 0) {
+        if (strncmp(code, "//", 2) == 0) {
+            code += strcspn(code, "\n");
+        } else {
+            *out++ = *code++;
+        }
+    }
+    *out = 0;
+}
+
+static bool ascii(const char *s)
+{
+    while (*s != 0 && (unsigned char)*s < 0x80 && (unsigned char)*s > 3) {
+        s++;
+    }
+    return *s == 0;
+}
+
+/* One program in two languages: only the comments differ, and nobody who
+ * plays in English meets a word of Portuguese. */
+static void check_languages(void (*make)(int which, char *out, size_t size), int count)
+{
+    static char pt[WT_FILE_MAX], en[WT_FILE_MAX], pt_code[WT_FILE_MAX], en_code[WT_FILE_MAX];
+    for (int i = 0; i < count; i++) {
+        i18n_set_lang(LANG_PT);
+        make(i, pt, sizeof pt);
+        i18n_set_lang(LANG_EN);
+        make(i, en, sizeof en);
+        CHECK(widest(en) <= FITS && ascii(en));
+        /* the same number of lines of code, and the same code */
+        bare(pt, pt_code);
+        bare(en, en_code);
+        char *a = strtok(pt_code, " \n");
+        static char joined[2][WT_FILE_MAX];
+        joined[0][0] = joined[1][0] = 0;
+        for (; a != NULL; a = strtok(NULL, " \n")) strcat(joined[0], a);
+        for (a = strtok(en_code, " \n"); a != NULL; a = strtok(NULL, " \n")) strcat(joined[1], a);
+        CHECK(joined[0][0] != 0 && strcmp(joined[0], joined[1]) == 0);
+        i18n_set_lang(LANG_PT);
+    }
+}
+
+static void make_starter(int which, char *out, size_t size)
+{
+    static const char *const files[] = {"bot.c", "lib.h", "lib.c", "obras.c"};
+    snprintf(out, size, "%s", run_starter_file(files[which]));
+}
+
+static void make_module(int which, char *out, size_t size)
+{
+    const int modules = MOD_COUNT - 1;
+    module_code((Module)(which % modules + 1), (CodeHelp)(which / modules), out, size);
+}
+
+static void make_task(int which, char *out, size_t size)
+{
+    const MatchStart s = start_of(12, TERRAIN_PLAIN, (uint32_t)(which / 25 + 1), 0);
+    arena_generate(&world, &s.setup, s.seed);
+    world.round = which % RUN_ROUNDS;
+    task_draw(&world);
+    task_code(&world, SIDE_COLONY, (CodeHelp)(which / RUN_ROUNDS % 5), out, size);
+}
+
+static void test_languages(void)
+{
+    Worktree wt;
+    RunFiles got;
+    check_languages(make_starter, 4);
+    check_languages(make_module, (MOD_COUNT - 1) * 5);
+    check_languages(make_task, 200);
+    /* changing it in the middle of a round shelves nothing */
+    const MatchStart s = start_of(12, TERRAIN_PLAIN, 5, 2);
+    arena_generate(&world, &s.setup, s.seed);
+    world.colony[SIDE_COLONY].run.modules = MODULE_BIT(MOD_WALLS);
+    wt_init(&wt);
+    run_starter_project(&wt);
+    CHECK(run_files_sync(&wt, &world, CODE_GAPS, &got));
+    const int files = wt.count;
+    i18n_set_lang(LANG_EN);
+    CHECK(run_files_sync(&wt, &world, CODE_GAPS, &got) && got.opened[0][0] == 0 && wt.count == files);
+    /* nobody touched the module: it goes without a copy */
+    world.colony[SIDE_COLONY].run.modules = 0;
+    CHECK(run_files_sync(&wt, &world, CODE_GAPS, &got) && wt.count == files - 1);
+    /* and a new run begins in the new language, but for what was written */
+    CHECK(wt_write(&wt, "lib.h", "// meu\n") == WT_OK);
+    run_files_unlock(&wt, &world, &got);
+    CHECK(strstr(wt_read(&wt, "bot.c"), "Your colony") != NULL && strcmp(wt_read(&wt, "lib.h"), "// meu\n") == 0);
+    i18n_set_lang(LANG_PT);
+    wt_free(&wt);
+}
+
 static void test_cards(void)
 {
     const MatchStart s = start_of(12, TERRAIN_PLAIN, 5, 2);
@@ -354,6 +448,7 @@ void test_run(void)
     test_kept();
     test_words();
     test_code();
+    test_languages();
     test_cards();
     test_rules();
     test_apart();

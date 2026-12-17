@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "arena/run_text.h"
 #include "core/i18n.h"
 
 /* The file of a round's task. A player gets the rule in words and, where
@@ -11,22 +12,8 @@
 
 enum { COLUMN = 50 };
 
-typedef struct {
-    char *out;
-    size_t size, used;
-} Text;
-
-static void put(Text *t, const char *s)
-{
-    const size_t n = strlen(s);
-    if (t->used + n < t->size) {
-        memcpy(t->out + t->used, s, n + 1);
-        t->used += n;
-    }
-}
-
 /* Words broken into comment lines. Columns are counted, not bytes. */
-static void put_comment(Text *t, const char *text)
+static void put_comment(CodeText *t, const char *text)
 {
     int column = 0;
     while (*text != 0) {
@@ -36,18 +23,18 @@ static void put_comment(Text *t, const char *text)
             wide += ((unsigned char)text[i] & 0xC0) != 0x80;
         }
         if (column == 0 || column + 1 + wide > COLUMN) {
-            put(t, column == 0 ? "// " : "\n// ");
+            code_put(t, column == 0 ? "// " : "\n// ");
             column = 3 + wide;
         } else {
-            put(t, " ");
+            code_put(t, " ");
             column += 1 + wide;
         }
         char word[64];
         snprintf(word, sizeof word, "%.*s", (int)n, text);
-        put(t, word);
+        code_put(t, word);
         text += n + (text[n] == ' ');
     }
-    put(t, "\n");
+    code_put(t, "\n");
 }
 
 /* --- the rule in C --------------------------------------------------------------- */
@@ -65,7 +52,8 @@ static const char *first_code(First f)
 }
 
 static const char next_mark[] =
-    "// A marca que vem agora, ou -1.\n"
+    TWO("// A marca que vem agora, ou -1.\n",
+        "// The mark that comes now, or -1.\n")
     "int next_mark(void) {\n"
     "    int best = -1;\n"
     "    for (int i = 0; i < marks(); i++) {\n"
@@ -81,92 +69,104 @@ static const char next_mark[] =
     "}\n"
     "\n"
     "void on_task(void) {\n"
-    "    // Um rato só: o primeiro que reservar a vaga 0.\n"
+    TWO("    // Um rato só: o primeiro que reservar a vaga 0.\n",
+        "    // One rat only: the first to book place 0.\n")
     "    if (!claim(0)) { return; }\n"
     "    int i = next_mark();\n"
     "    if (i < 0) { return; }\n";
 
-static void marks_code(Text *t, const Task *k, bool whole)
+static void marks_code(CodeText *t, const Task *k, bool whole)
 {
     char line[160];
     if (whole) {
         snprintf(line, sizeof line, "int counts(int v) { return %s; }\nint rank(int v) { return %s; }\n\n", want_code(k->want), first_code(k->first));
-        put(t, line);
+        code_put(t, line);
     } else {
-        put(t, "// 1 se a marca com o número v entra na regra.\n"
+        code_put(t, TWO("// 1 se a marca com o número v entra na regra.\n",
+            "// 1 if the mark with number v is in the rule.\n")
                "int counts(int v) {\n"
-               "    // TODO: com 0, rato nenhum sai do lugar.\n"
+               TWO("    // TODO: com 0, rato nenhum sai do lugar.\n",
+                   "    // TODO: with 0, no rat leaves its place.\n")
                "    return 0;\n"
                "}\n"
                "\n"
-               "// Quem tem o menor rank vem primeiro.\n"
+               TWO("// Quem tem o menor rank vem primeiro.\n",
+                   "// Whoever has the lowest rank comes first.\n")
                "int rank(int v) {\n");
-        put(t, k->first == FIRST_ANY ? "    return 0; // tanto faz a ordem\n}\n\n" : "    // TODO: e a ordem?\n    return 0;\n}\n\n");
+        code_put(t, k->first == FIRST_ANY ? "    return 0; " TWO("// tanto faz a ordem", "// any order will do") "\n}\n\n"
+                                : TWO("    // TODO: e a ordem?\n", "    // TODO: and the order?\n") "    return 0;\n}\n\n");
     }
-    put(t, next_mark);
-    put(t, "    if (!on_mark(i)) {\n"
+    code_put(t, next_mark);
+    code_put(t, "    if (!on_mark(i)) {\n"
            "        walk_to(mark_x(i), mark_y(i));\n");
     if (k->every > 0 && whole) {
         snprintf(line, sizeof line, "    } else if (turn() %% %d != %d) {\n        stay();\n", k->every, k->rest);
-        put(t, line);
+        code_put(t, line);
     } else if (k->every > 0) {
-        put(t, "    } else if (turn() < 0) { // TODO: é cedo?\n"
+        code_put(t, "    } else if (turn() < 0) { " TWO("// TODO: é cedo?\n", "// TODO: too early?\n")
                "        stay();\n");
     }
-    put(t, "    } else {\n"
+    code_put(t, "    } else {\n"
            "        press();\n"
            "    }\n"
            "}\n");
 }
 
-static void vault_code(Text *t, bool whole)
+static void vault_code(CodeText *t, bool whole)
 {
-    put(t, "void on_task(void) {\n"
-           "    // Cada rato reserva uma marca e vai até ela.\n"
+    code_put(t, "void on_task(void) {\n"
+           TWO("    // Cada rato reserva uma marca e vai até ela.\n",
+               "    // Each rat books a mark and goes to it.\n")
            "    for (int i = 0; i < marks(); i++) {\n"
            "        if (!claim(i)) { continue; }\n"
            "        if (!on_mark(i)) {\n"
            "            walk_to(mark_x(i), mark_y(i));\n"
            "            return;\n"
            "        }\n");
-    put(t, whole ? "        int ready = 1;\n"
+    code_put(t, whole ? "        int ready = 1;\n"
                    "        for (int k = 0; k < marks(); k++) {\n"
                    "            if (!mark_taken(k)) { ready = 0; }\n"
                    "        }\n"
-                 : "        // TODO: mark_taken(k) diz se há um rato nosso\n"
-                   "        // na marca k. Estão todas ocupadas?\n"
+                 : TWO("        // TODO: mark_taken(k) diz se há um rato nosso\n"
+            "        // na marca k. Estão todas ocupadas?\n",
+            "        // TODO: mark_taken(k) tells if a rat of ours\n"
+            "        // is on mark k. Are they all taken?\n")
                    "        int ready = 0;\n");
-    put(t, "        if (ready) { press(); }\n"
+    code_put(t, "        if (ready) { press(); }\n"
            "        if (!ready) { stay(); }\n"
            "        return;\n"
            "    }\n"
            "}\n");
 }
 
-static void supply_code(Text *t, const Task *k, bool whole)
+static void supply_code(CodeText *t, const Task *k, bool whole)
 {
     const bool wood = k->goods == MAT_WOOD;
     char line[200];
     snprintf(line, sizeof line, "    int goods = %s;\n    int from = %s;\n", !whole ? "BYTES" : wood ? "WOOD" : "BYTES", !whole ? "CRUMBS" : wood ? "GROVE" : "CRUMBS");
-    put(t, "void on_task(void) {\n"
-           "    // Dois ratos bastam, um para cada vaga.\n"
+    code_put(t, "void on_task(void) {\n"
+           TWO("    // Dois ratos bastam, um para cada vaga.\n",
+               "    // Two rats are enough, one for each place.\n")
            "    if (!claim(0) && !claim(1)) { return; }\n");
-    put(t, whole ? "" : "    // TODO: qual material, e de onde ele vem?\n");
-    put(t, line);
-    put(t, "    int i = 0;\n"
+    code_put(t, whole ? "" : TWO("    // TODO: qual material, e de onde ele vem?\n",
+            "    // TODO: which material, and where from?\n"));
+    code_put(t, line);
+    code_put(t, "    int i = 0;\n"
            "    while (i < marks()\n"
     "           && mark_done(i) >= mark_value(i)) {\n"
            "        i++;\n"
            "    }\n"
            "    if (i == marks()) { return; }\n"
            "    if (my_cargo() > 0 && my_load() != goods) {\n"
-           "        return; // on_turn_started entrega o resto\n"
+           "        return; " TWO("// on_turn_started entrega o resto\n", "// on_turn_started delivers the rest\n")
            "    }\n");
-    put(t, whole ? "    if (my_cargo() == cargo_max()) {\n"
-                 : "    // TODO: cheio, vai até a marca i e solta lá com\n"
-                   "    // press(). Por enquanto, nunca vai.\n"
+    code_put(t, whole ? "    if (my_cargo() == cargo_max()) {\n"
+                 : TWO("    // TODO: cheio, vai até a marca i e solta lá com\n"
+            "    // press(). Por enquanto, nunca vai.\n",
+            "    // TODO: when full, go to mark i and leave it there\n"
+            "    // with press(). For now, it never goes.\n")
                    "    if (my_cargo() > cargo_max()) {\n");
-    put(t, "        if (on_mark(i)) {\n"
+    code_put(t, "        if (on_mark(i)) {\n"
     "            press();\n"
     "        } else {\n"
            "            walk_to(mark_x(i), mark_y(i));\n"
@@ -182,7 +182,7 @@ static void supply_code(Text *t, const Task *k, bool whole)
            "}\n");
 }
 
-static void rain_code(Text *t, const Task *k, Side side, bool whole)
+static void rain_code(CodeText *t, const Task *k, Side side, bool whole)
 {
     char line[400];
     if (whole) {
@@ -195,21 +195,24 @@ static void rain_code(Text *t, const Task *k, Side side, bool whole)
                  "}\n"
                  "\n",
                  k->begins, k->ends, turned ? "    x = map_width() - 1 - x;\n    y = map_height() - 1 - y;\n" : "", k->across, k->down, k->every, k->rest);
-        put(t, line);
+        code_put(t, line);
         snprintf(line, sizeof line, "void on_task(void) {\n    if (turn() < %d || turn() > %d) { return; }\n", k->begins, k->ends);
-        put(t, line);
+        code_put(t, line);
     } else {
-        put(t, "// 1 se vai cair uma telha em (x, y) neste turno.\n"
+        code_put(t, TWO("// 1 se vai cair uma telha em (x, y) neste turno.\n",
+            "// 1 if a tile falls on (x, y) in this turn.\n")
                "int falls(int x, int y) {\n"
-               "    // TODO: escreva a conta, e só entre os turnos\n"
-               "    // da regra.\n"
+               TWO("    // TODO: escreva a conta, e só entre os turnos\n"
+                   "    // da regra.\n",
+                   "    // TODO: write the sum, and only between the\n"
+                   "    // turns of the rule.\n")
                "    return 0;\n"
                "}\n"
                "\n");
         snprintf(line, sizeof line, "void on_task(void) {\n    if (turn() < %d || turn() > %d) { return; }\n", k->begins, k->ends);
-        put(t, line);
+        code_put(t, line);
     }
-    put(t, "    if (!falls(my_x(), my_y())) {\n"
+    code_put(t, "    if (!falls(my_x(), my_y())) {\n"
            "        stay();\n"
            "        return;\n"
            "    }\n"
@@ -225,7 +228,7 @@ static void rain_code(Text *t, const Task *k, Side side, bool whole)
            "}\n");
 }
 
-static void words_for(Text *t, TaskKind k)
+static void words_for(CodeText *t, TaskKind k)
 {
     put_comment(t, tr(k == TASK_RAIN ? S_TK_WORDS_RAIN : k == TASK_VAULT ? S_TK_WORDS_VAULT : S_TK_WORDS));
 }
@@ -233,10 +236,9 @@ static void words_for(Text *t, TaskKind k)
 void task_code(const Arena *a, Side side, CodeHelp help, char *out, size_t size)
 {
     const Task *k = &a->task;
-    Text t = {out, size, 0};
+    CodeText t = code_text(out, size);
     char rule[400];
     char line[500];
-    out[0] = 0;
     task_rule(a, rule, sizeof rule);
     snprintf(line, sizeof line, tr(S_TK_HEAD), a->round + 1, task_name(k->kind));
     put_comment(&t, line);
@@ -244,9 +246,9 @@ void task_code(const Arena *a, Side side, CodeHelp help, char *out, size_t size)
     if (help == CODE_WORDS) {
         words_for(&t, k->kind);
     }
-    put(&t, "#include \"lib.h\"\n\n");
+    code_put(&t, "#include \"lib.h\"\n\n");
     if (help >= CODE_WORDS) {
-        put(&t, "void on_task(void) {\n    // TODO\n}\n");
+        code_put(&t, "void on_task(void) {\n    // TODO\n}\n");
         return;
     }
     const bool whole = help == CODE_WHOLE;

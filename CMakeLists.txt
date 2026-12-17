@@ -109,6 +109,7 @@ add_library(ratos_core STATIC
   src/arena/modules.c
   src/arena/tasks.c
   src/arena/run_lib.c
+  src/arena/run_text.c
   src/arena/run_modules.c
   src/arena/run_tasks.c
   src/arena/run_rival.c
