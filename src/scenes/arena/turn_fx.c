@@ -337,8 +337,16 @@ static void draw_event(const Fx *fx, const ArenaEvent *ev)
     case EV_TRAINED:
     case EV_CRAFTED:
     case EV_EQUIPPED:
+    case EV_TOOK:
+    case EV_HANDED:
     case EV_BUILT: draw_finished(fx, ev, c); break;
     case EV_DUG: draw_dug(fx, c); break;
+    case EV_FELL:
+    case EV_FIND:
+        if (fx->stage == STAGE_CARGO) {
+            c->style = arena_stamp(PAL_AMBER);
+        }
+        break;
     case EV_MARK: draw_mark(fx, ev, c); break;
     case EV_SLIP: draw_slip(fx, c); break;
     case EV_TILE: draw_hit(fx, ev, c, 0.45); break;

@@ -1,6 +1,7 @@
 #include "scenes/arena/monitor_tabs.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 
 #include "core/i18n.h"
 #include "scenes/arena/graph.h"
@@ -9,7 +10,8 @@
 
 /* Tab 2: what the colony has, at home, on the bench and on its rats. */
 
-enum { HOME_W = 48, HOME_H = 8, AWAY_X = HOME_W, AWAY_W = SCREEN_COLS - HOME_W };
+enum { HOME_W = 48, HOME_H = 8, AWAY_X = HOME_W, AWAY_W = SCREEN_COLS - HOME_W,
+       FINDS_H = 9, AWAY_H = TAB_H - FINDS_H };
 
 static void draw_materials(const ArenaSession *s, Grid *g)
 {
@@ -90,10 +92,10 @@ static void draw_away(const ArenaSession *s, Grid *g)
     const Arena *a = &s->match.arena;
     char line[160];
     int y = TAB_Y + 2;
-    grid_window(g, AWAY_X, TAB_Y, AWAY_W, TAB_H, tr(S_MO_WIN_AWAY), BOX_SINGLE, st[ST_FRAME]);
+    grid_window(g, AWAY_X, TAB_Y, AWAY_W, AWAY_H, tr(S_MO_WIN_AWAY), BOX_SINGLE, st[ST_FRAME]);
     grid_print_n(g, AWAY_X + 2, TAB_Y + 1, tr(S_MO_AWAY_HEAD), AWAY_W - 4, st[ST_DIM]);
     for (int full = 100; full >= 0; full--) {
-        for (int i = 0; i < a->unit_count && y < TAB_Y + TAB_H - 1; i++) {
+        for (int i = 0; i < a->unit_count && y < TAB_Y + AWAY_H - 1; i++) {
             const Unit *u = &a->units[i];
             const int share = u->cargo_max > 0 ? 100 * u->cargo / u->cargo_max : 0;
             if (u->side != SIDE_COLONY || !u->alive || share != full) {
@@ -105,11 +107,44 @@ static void draw_away(const ArenaSession *s, Grid *g)
             grid_print(g, AWAY_X + 2, y, line, row);
             grid_put(g, AWAY_X + 13, y, u->cargo > 0 ? stock_mark(u->load) : ' ', row);
             grid_print_n(g, AWAY_X + 15, y, u->cargo > 0 ? material_name(u->load) : "-", 8, row);
-            snprintf(line, sizeof line, "%s%s", u->item != ITEM_NONE ? item_name(u->item) : "-", u->quality > 0 ? " *" : "");
-            grid_print_n(g, AWAY_X + 25, y, line, 12, row);
+            item_label(u->item, u->quality, line, sizeof line);
+            grid_print_n(g, AWAY_X + 25, y, u->item != ITEM_NONE ? line : "-", 12, row);
             grid_print_n(g, AWAY_X + 38, y, kind_name(u->kind), AWAY_W - 40, row);
             y++;
         }
+    }
+}
+
+/* What the colony knows to be on the ground, nearest to the nest first. */
+static void draw_finds(const ArenaSession *s, Grid *g)
+{
+    const Style *st = arena_styles();
+    const Arena *a = &s->match.arena;
+    const Colony *c = &a->colony[SIDE_COLONY];
+    const int y = TAB_Y + AWAY_H;
+    const int rows = FINDS_H - 2;
+    char line[120];
+    int known[ARENA_MAX_FINDS];
+    const int n = arena_known_finds(a, SIDE_COLONY, known);
+    grid_window(g, AWAY_X, y, AWAY_W, FINDS_H, tr(S_MO_WIN_FINDS), BOX_SINGLE, st[ST_FRAME]);
+    if (n == 0) {
+        grid_print_wrapped(g, AWAY_X + 2, y + 1, AWAY_W - 4, 3, tr(S_MO_NO_FINDS), st[ST_DIM]);
+        return;
+    }
+    const int shown = n > rows ? rows - 1 : n;
+    for (int i = 0; i < shown; i++) {
+        const Find *f = &a->finds[known[i]];
+        const Style row = st[c->visible[f->y][f->x] ? ST_TEXT : ST_DIM];
+        snprintf(line, sizeof line, tr(S_MO_FIND), f->x, f->y);
+        grid_print(g, AWAY_X + 2, y + 1 + i, line, row);
+        item_label(f->item, f->quality, line, sizeof line);
+        grid_print_n(g, AWAY_X + 11, y + 1 + i, line, 14, row);
+        snprintf(line, sizeof line, tr(S_MO_FIND_FAR), abs(f->x - c->nest_x) + abs(f->y - c->nest_y));
+        grid_print_n(g, AWAY_X + 27, y + 1 + i, line, AWAY_W - 29, row);
+    }
+    if (n > shown) {
+        snprintf(line, sizeof line, tr(S_MO_FINDS_MORE), n - shown);
+        grid_print(g, AWAY_X + 2, y + 1 + shown, line, st[ST_DIM]);
     }
 }
 
@@ -118,4 +153,5 @@ void stores_draw(ArenaSession *s, Grid *g)
     draw_materials(s, g);
     draw_items(s, g);
     draw_away(s, g);
+    draw_finds(s, g);
 }
