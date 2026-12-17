@@ -199,10 +199,21 @@ Falta:
 - [x] Conquista feita de runs; a batalha antiga como modo livre
 - [x] Run interrompida volta do ponto em que parou, com o replay
 - [x] Medido: do intermediário para cima, escrever uma vez só perde quase sempre
+- [x] Ações perdidas (F3, A): cada turno perdido com motivo, rato, turno e linha do código
 - [ ] Comentários dos arquivos da run em inglês (a regra e as telas já estão)
 - [ ] Mais tipos de tarefa, e tarefas que usem o módulo escolhido
 - [ ] Aliado numa run
 - [ ] Playtest: ninguém de fora jogou uma run ainda
+
+## Enxergar antes de complicar: checklist
+
+A ordem é esta de propósito: quanto mais imprevisível o mundo, melhores precisam ser as ferramentas para entendê-lo. Cada bloco é um PR.
+
+- [x] Ações perdidas: motivo, rato, turno, função e linha; a pergunta de cada motivo; salto para a linha e para o replay; perdas por versão do código
+- [ ] RatMonitor: abas Tropas, Inventário, Economia, Tático, Profiler, Eventos e Analytics, só com dados da simulação
+- [ ] Modo autônomo de ponta a ponta (escrever uma vez e assistir), com mais eventos na API; comentários da run em inglês; aliado na run
+- [ ] Comparação de duas versões na mesma seed, e benchmark com muitas seeds
+- [ ] Equipamento e espólio; depois armadilhas e eventos do mapa, cada um já visível no monitor e com as suas lições
 
 ## P2, linguagem e ferramentas: checklist
 

@@ -117,7 +117,7 @@ A rival tem as mesmas palavras, a mesma tarefa, e também escreve a cada rodada;
 - **Replay (H):** volta a qualquer turno com o código que rodou ali, mostra onde a partida virou e por quê, e R retoma a rodada com o código de agora. **Versões (V):** o código de hoje contra os de antes.
 - **Aliado:** dois programas na mesma colônia. **Liga (L):** o seu programa contra todos.
 - `Z` muda o zoom, `F10` abre o mapa inteiro, `V` troca a visão.
-- Ferramentas: testes em `tests/` (Ctrl+R), paradas em linhas (Ctrl+B), custo por função (P no F3), e na mesa `commit`, `log`, `diff`, `restore`, `test`, `export`, `import` e `desafiar`.
+- Ferramentas: testes em `tests/` (Ctrl+R), paradas em linhas (Ctrl+B), custo por função (P no F3), ações perdidas com motivo e linha (A no F3), e na mesa `commit`, `log`, `diff`, `restore`, `test`, `export`, `import` e `desafiar`.
 
 ## Compilar e rodar
 
