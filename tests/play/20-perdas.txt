@@ -1,0 +1,38 @@
+# Where the lost actions went: the reason, the line and the turn.
+type batalha
+key Enter
+wait 5
+expect De volta à run
+# nothing is lost yet to look at but what the run left
+key F3
+wait 2
+key A
+wait 2
+expect AÇÕES PERDIDAS · a partida toda
+expect turnos de rato
+expect walk_to
+expect Palavras:
+expect A CADA VERSÃO DO CÓDIGO
+key Right
+wait 2
+expect esta rodada
+key Left
+wait 2
+# to the line, with the cursor on it
+key Enter
+wait 3
+expect Foi esta linha que pediu
+expect lib.c
+# and to the turn
+key F3
+wait 2
+key R
+wait 3
+expect REPLAY · turno
+key H
+wait 3
+key F3
+wait 2
+key A
+wait 2
+expect Chamadas:
