@@ -8,8 +8,11 @@
 
 void code_open(ArenaSession *s, const char *path);
 
-/* Opens bot.c where there is something to write: at its first TODO. */
-void code_open_task(ArenaSession *s);
+/* Opens a file where there is something to write: at its first TODO. */
+void code_open_task(ArenaSession *s, const char *path);
+
+/* The files a run's round brought, the task's in front. */
+void code_open_round(ArenaSession *s);
 
 /* To the mistake, if the build has one; otherwise, to the first line the
  * round put out of order. */

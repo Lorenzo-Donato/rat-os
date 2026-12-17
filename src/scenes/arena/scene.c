@@ -10,7 +10,9 @@
 #include "scenes/arena/code.h"
 #include "scenes/arena/diag.h"
 #include "scenes/arena/docs.h"
+#include "scenes/arena/draft.h"
 #include "scenes/arena/ops.h"
+#include "scenes/arena/run_keep.h"
 #include "scenes/arena/setup.h"
 #include "scenes/arena/ui.h"
 #include "scenes/game.h"
@@ -51,21 +53,28 @@ static bool ask_setup; /* the battle's panel, on arrival */
 static void first_visit(App *app)
 {
     session_init(&session);
-    code_open_task(&session);
+    code_open_task(&session, "bot.c");
     if (!visited) { /* the command line chooses only the first time */
         open_ws = app->start.arena_workspace;
         visited = true;
     }
-    session_build(&session);
-    session_restart(&session, session_battle(&session) ? session.battle.seed : ARENA_DEFAULT_SEED);
+    if (desk_run(&session)) {
+        code_open_round(&session);
+    } else {
+        session_build(&session);
+    }
+    if (!session_battle(&session)) {
+        session_restart(&session, ARENA_DEFAULT_SEED);
+    }
     if (session.project->from_backup) {
         session_say(&session, "%s", tr(S_AR_RECOVERED));
     } else if (session.project->lost) {
         session_say(&session, "%s", tr(S_AR_LOST));
-    } else {
-        session_say(&session, "%s", session_battle(&session) ? session.status : tr(S_AR_R07_INTRO));
+    } else if (!session_battle(&session)) {
+        session_say(&session, "%s", tr(S_AR_R07_INTRO));
     }
     for (; app->start.arena_turns > 0; app->start.arena_turns--) {
+        desk_skip(&session);
         session_play_turn(&session, app);
     }
     ready = true;
@@ -74,6 +83,15 @@ static void first_visit(App *app)
 bool arena_shows_text(void)
 {
     return open_ws != WS_OPS;
+}
+
+/* The panel of the next battle, unless there is a run to go on with. */
+static void show_battle(void)
+{
+    open_ws = WS_OPS;
+    if (!session_under_way(&session)) {
+        setup_open(&session);
+    }
 }
 
 void arena_enter(App *app)
@@ -85,8 +103,7 @@ void arena_enter(App *app)
     }
     if (ask_setup) {
         ask_setup = false;
-        open_ws = WS_OPS;
-        setup_open(&session);
+        show_battle();
     }
     if (asked_file[0] != 0) {
         open_ws = WS_CODE;
@@ -147,12 +164,12 @@ void arena_open_field(App *app, int field)
 
 void arena_open_battle(App *app)
 {
-    arena_open_field(app, field_battle());
-    if (session.field == field_battle() && ready) {
-        open_ws = WS_OPS;
-        setup_open(&session);
+    const int field = battles()->free ? field_battle() : field_run();
+    arena_open_field(app, field);
+    if (ready && session.field == field) {
+        show_battle();
     } else {
-        ask_setup = app->next_scene == SCENE_ARENA && progress()->field == field_battle();
+        ask_setup = app->next_scene == SCENE_ARENA && progress()->field == field;
     }
 }
 
@@ -161,6 +178,7 @@ void arena_leave(App *app)
     (void)app;
     if (ready) {
         session_save(&session, true);
+        run_keep(&session);
     }
 }
 
@@ -187,6 +205,18 @@ static void shared_keys(App *app)
     if (key_f(7)) {
         code_show_board(); /* a turn is worth watching */
         session_step(&session, app);
+    }
+    if (desk_run(&session) && key_ctrl() && IsKeyPressed(KEY_E)) {
+        code_show_board();
+        desk_rehearse(&session, app);
+    }
+    if (session_battle(&session) && key_ctrl() && IsKeyPressed(KEY_P)) {
+        code_show_board();
+        if (session.match.arena.outcome != OUTCOME_RUNNING && !session.desk.tried) {
+            open_ws = WS_OPS; /* the report */
+        } else if (!session_go(&session)) {
+            beeper_play(&app->beeper, BEEP_FAULT);
+        }
     }
 }
 
@@ -226,10 +256,41 @@ static void autosave(double dt)
     }
 }
 
+/* The cards and the task are over everything else, except for what it
+ * takes to decide: the list of words. */
+static bool table_input(App *app)
+{
+    if (!draft_is_open(&session) || setup_is_open()) {
+        return false;
+    }
+    if (open_ws == WS_DOCS) {
+        const bool back = IsKeyPressed(KEY_ESCAPE);
+        open_ws = back ? WS_OPS : WS_DOCS;
+        return back;
+    }
+    if (key_f(4)) {
+        open_ws = WS_DOCS;
+        return true;
+    }
+    switch (draft_input(&session, app)) {
+    case DRAFT_WRITE:
+        open_ws = WS_CODE;
+        code_open_round(&session);
+        break;
+    case DRAFT_LOOK: open_ws = WS_OPS; break;
+    default: break;
+    }
+    return true;
+}
+
 void arena_update(App *app, double dt)
 {
     if (code_prompt_open()) {
         code_prompt_input(&session);
+        return;
+    }
+    if (table_input(app)) {
+        session_tick(&session, app, dt);
         return;
     }
     if (IsKeyPressed(KEY_ESCAPE)) {
@@ -287,17 +348,17 @@ static void draw_top_bar(Grid *g)
     }
 }
 
-static void draw_bars(Grid *g)
+static void draw_bars(Grid *g, bool table)
 {
     const Style *st = arena_styles();
-    if (!(open_ws == WS_CODE && code_alone(&session))) {
+    if (table || !(open_ws == WS_CODE && code_alone(&session))) {
         draw_top_bar(g);
     }
     bool typing = open_ws == WS_CODE && session.mistake[0] != 0;
     grid_print_n(g, 1, SCREEN_ROWS - 2, typing ? session.mistake : session.status, SCREEN_COLS - 2,
                  st[typing ? ST_FAULT : ST_WARM]);
     grid_hline(g, 0, SCREEN_ROWS - 1, SCREEN_COLS, ' ', st[ST_BAR_DIM]);
-    grid_print_n(g, 1, SCREEN_ROWS - 1, tr(help_line()), SCREEN_COLS - 2, st[ST_BAR_DIM]);
+    grid_print_n(g, 1, SCREEN_ROWS - 1, tr(table ? draft_help(&session) : help_line()), SCREEN_COLS - 2, st[ST_BAR_DIM]);
 }
 
 void arena_draw(App *app)
@@ -305,7 +366,12 @@ void arena_draw(App *app)
     Grid *g = &app->grid;
     grid_clear(g, arena_styles()[ST_FRAME]);
     session.bottom = tutorial_floor(&app->tutorial, AT_ARENA, SCREEN_ROWS - 2);
-    workspaces[open_ws].draw(&session, g);
-    draw_bars(g);
+    const bool table = draft_is_open(&session) && open_ws != WS_DOCS && !setup_is_open();
+    if (table) {
+        draft_draw(&session, g);
+    } else {
+        workspaces[open_ws].draw(&session, g);
+    }
+    draw_bars(g, table);
     code_prompt_draw(&session, g);
 }

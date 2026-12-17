@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "arena/run.h"
 #include "core/i18n.h"
 
 static const char *const kinds[KIND_END] = {
@@ -327,5 +328,11 @@ static bool rule_help(const Arena *a, const char *word, char *out, size_t size)
 
 bool word_help(const Arena *a, const char *word, char *out, size_t size)
 {
-    return entry_help(word, out, size) || kind_help(a, word, out, size) || item_help(word, out, size) || rule_help(a, word, out, size);
+    const bool known = entry_help(word, out, size) || kind_help(a, word, out, size) || item_help(word, out, size) || rule_help(a, word, out, size);
+    const Module m = module_of_word(word);
+    const size_t n = known ? strlen(out) : 0;
+    if (known && !module_owned(a, SIDE_COLONY, m) && n < size) {
+        snprintf(out + n, size - n, tr(S_RN_LOCKED_WORD), module_name(m));
+    }
+    return known;
 }

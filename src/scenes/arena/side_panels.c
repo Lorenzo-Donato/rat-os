@@ -7,6 +7,7 @@
 #include "core/i18n.h"
 #include "core/trail.h"
 #include "scenes/arena/round_view.h"
+#include "scenes/arena/run_view.h"
 #include "scenes/arena/stock_view.h"
 #include "scenes/arena/ui.h"
 #include "scenes/code_line.h"
@@ -66,7 +67,7 @@ void battle_small_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int 
     snprintf(line, sizeof line, tr(S_BT_SMALL_3), arena_upkeep(a, SIDE_COLONY), c->debt);
     grid_print_n(g, x + 2, y + 4, line, w - 3, st[c->debt > 0 ? ST_FAULT : ST_DIM]);
     if (a->round_every > 0) {
-        snprintf(line, sizeof line, tr(S_RD_SMALL), round_name(a->now), arena_round_left(a));
+        snprintf(line, sizeof line, tr(S_RD_SMALL), a->run ? task_name(a->task.kind) : round_name(a->now), arena_round_left(a));
         grid_print_n(g, x + 2, y + 5, line, w - 3, st[ST_WARM]);
     }
     foe_line(s, line, sizeof line);
@@ -90,7 +91,7 @@ void battle_state_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int 
     grid_print_n(g, x + 2, y + 3, line, w - 4, st[danger ? ST_FAULT : ST_DIM]);
     foe_line(s, line, sizeof line);
     grid_print_n(g, x + 2, y + 4, line, w - 4, st[ST_DIM]);
-    round_line(s, line, sizeof line);
+    a->run ? run_line(s, line, sizeof line) : round_line(s, line, sizeof line);
     grid_print_n(g, x + 2, y + 5, line, w - 4, st[ST_WARM]);
     if (h > 7) {
         int none = snprintf(line, sizeof line, "%s", tr(S_BT_WORKS));
@@ -160,7 +161,7 @@ void lens_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
              acted ? " · " : "", acted ? path : "");
     grid_window(g, x, y, w, h, title, BOX_SINGLE, st[ST_FRAME]);
     if (!acted) {
-        bool played = s->match.arena.turn > 0;
+        bool played = s->match.arena.turn > 0 && r->ran;
         grid_print_wrapped(g, x + 2, y + 1, w - 4, h - 2, tr(played ? S_AR_LENS_IDLE : S_AR_LENS_EMPTY), st[ST_DIM]);
         return;
     }

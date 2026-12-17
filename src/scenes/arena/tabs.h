@@ -7,7 +7,7 @@
 /* The files open in the editor. Text lives in the tab while it is being
  * edited and goes back to the worktree with tabs_sync. */
 
-#define MAX_TABS 4
+#define MAX_TABS 6
 
 typedef struct {
     bool open;

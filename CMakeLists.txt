@@ -112,6 +112,8 @@ add_library(ratos_core STATIC
   src/arena/run_modules.c
   src/arena/run_tasks.c
   src/arena/run_rival.c
+  src/arena/run_files.c
+  src/arena/match_save.c
   src/arena/round_words.c
   src/arena/spells.c
   src/arena/mapgen.c
@@ -195,6 +197,11 @@ add_executable(ratos
   src/scenes/arena/report.c
   src/scenes/arena/replay.c
   src/scenes/arena/round_view.c
+  src/scenes/arena/run_view.c
+  src/scenes/arena/run_desk.c
+  src/scenes/arena/run_keep.c
+  src/scenes/arena/draft.c
+  src/scenes/arena/draft_art.c
   src/scenes/arena/stock_view.c
   src/scenes/code_line.c
   src/scenes/arena/code.c

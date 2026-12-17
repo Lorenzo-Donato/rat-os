@@ -22,6 +22,7 @@ static int first_shown(const ArenaSession *s)
 void session_replay(ArenaSession *s, bool on)
 {
     const Programs programs = session_programs(s);
+    desk_rehearsal_end(s);
     if (on && !s->replaying && s->match.arena.turn == 0) {
         session_say(s, "%s", tr(S_BT_NO_REPLAY));
         return;
@@ -75,6 +76,7 @@ static void take_up(ArenaSession *s, App *app)
     session_replay_to(s, at);
     memcpy(s->bot.last, s->rewind.bot.last, sizeof s->bot.last);
     s->replaying = false; /* the past is the present now: nothing to put back */
+    match_forget_picks(&s->match, at);
     rewind_cut(&s->rewind, at);
     chronicle_cut(&s->story, at);
     s->practice = s->practice || won || s->retakes >= allowed;
@@ -87,6 +89,10 @@ static void take_up(ArenaSession *s, App *app)
         session_say(s, tr(S_RW_TAKEN), at, allowed - s->retakes);
     }
     beeper_play(&app->beeper, BEEP_TICK);
+    if (desk_run(s)) {
+        desk_sync(s);
+        desk_round(s);
+    }
 }
 
 /* --- input -------------------------------------------------------------------------- */
@@ -210,7 +216,8 @@ void replay_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
     const int from = turn > 0 ? round_start(a, turn - 1) : 0; /* the turn that ends a round belongs to it */
     const int to = every > 0 && from + every < c->last ? from + every : c->last;
     char line[240];
-    snprintf(line, sizeof line, tr(S_RW_TITLE), turn, c->last, every > 0 ? from / every + 1 : 1, round_name(c->at[from].round));
+    snprintf(line, sizeof line, tr(S_RW_TITLE), turn, c->last, every > 0 ? from / every + 1 : 1,
+             desk_run(s) ? task_name(a->task.kind) : round_name(c->at[from].round));
     grid_window(g, x, y, w, h, line, BOX_SINGLE, st[ST_WARM]);
     const int inner = w - 4;
     if (session_over(s)) {

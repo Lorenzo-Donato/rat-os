@@ -9,6 +9,7 @@
 #include "scenes/arena/replay.h"
 #include "scenes/arena/report.h"
 #include "scenes/arena/round_view.h"
+#include "scenes/arena/run_view.h"
 #include "scenes/arena/setup.h"
 #include "scenes/arena/stock_view.h"
 #include "scenes/arena/side_panels.h"
@@ -95,7 +96,11 @@ static void pace_keys(ArenaSession *s)
 static void turn_keys(ArenaSession *s, App *app)
 {
     if (letter(KEY_E)) {
-        session_rehearse(s, !s->by_hand);
+        if (desk_run(s)) {
+            desk_rehearse(s, app);
+        } else {
+            session_rehearse(s, !s->by_hand);
+        }
     }
     if (letter(KEY_C) && !tour_holds(app)) {
         studio_open_trail(app, trail_of(STAGE_FIELD, s->field));
@@ -105,14 +110,11 @@ static void turn_keys(ArenaSession *s, App *app)
             session_drive(s, app, -1);
         }
     } else if (IsKeyPressed(KEY_SPACE) || key_enter()) {
-        if (s->match.arena.outcome != OUTCOME_RUNNING) {
+        if (s->match.arena.outcome != OUTCOME_RUNNING && !s->desk.tried) {
             restart_match(s, s->match.start.seed);
         } else if (s->play.mode == MODE_MANUAL) {
             session_step(s, app);
-        } else if (s->play.running || session_refresh(s)) {
-            s->play.running = !s->play.running;
-            s->play.clock = 0.0;
-        } else {
+        } else if (!session_go(s)) {
             beeper_play(&app->beeper, BEEP_FAULT);
         }
     }
@@ -206,9 +208,25 @@ static void building_text(const Arena *a, int x, int y, char *out, size_t size)
     }
 }
 
+/* A mark of the round's task. */
+static bool mark_text(const Arena *a, int x, int y, char *out, size_t size)
+{
+    const int i = a->run ? task_mark_at(a, SIDE_COLONY, x, y) : -1;
+    if (i < 0) {
+        return false;
+    }
+    const RunSide *r = &a->colony[SIDE_COLONY].run;
+    const bool done = r->solved > 0 || (a->task.kind == TASK_SUPPLY ? r->lit[i] >= a->task.value[i] : r->lit[i] > 0);
+    snprintf(out, size, tr(S_RN_MARK), i, a->task.value[i], tr(done ? S_RN_MARK_DONE : S_RN_MARK_OPEN));
+    return true;
+}
+
 static void tile_text(const Arena *a, int x, int y, char *out, size_t size)
 {
     const Colony *c = &a->colony[SIDE_COLONY];
+    if (mark_text(a, x, y, out, size)) {
+        return;
+    }
     switch (c->seen[y][x]) {
     case TILE_UNKNOWN: snprintf(out, size, "%s", tr(S_AR_TILE_UNKNOWN)); break;
     case TILE_WALL: snprintf(out, size, "%s", tr(S_AR_TILE_WALL)); break;
@@ -316,14 +334,15 @@ static void draw_control(const ArenaSession *s, Grid *g)
     int y0 = BOARD_Y + BOARD_H + 6;
     int h = SCREEN_ROWS - 2 - y0;
     grid_window(g, BOARD_X, y0, BOARD_W, h, tr(S_AR_WIN_CONTROL), BOX_SINGLE, st[ST_FRAME]);
-    const StrId modes[] = {S_AR_MODE_MANUAL, s->match.arena.round_every > 0 ? S_AR_MODE_SEMI_ROUNDS : S_AR_MODE_SEMI, S_AR_MODE_AUTO};
+    const StrId modes[] = {S_AR_MODE_MANUAL, s->match.arena.round_every > 0 ? S_AR_MODE_SEMI_ROUNDS : S_AR_MODE_SEMI,
+                           desk_run(s) ? S_RN_MODE_AUTO : S_AR_MODE_AUTO};
     int y = y0 + 1;
     y += grid_print_wrapped(g, BOARD_X + 2, y, BOARD_W - 4, 2, tr(modes[s->play.mode]), st[ST_TEXT]);
     if (s->play.mode == MODE_SEMI) {
         y += draw_stops(&s->play, g, BOARD_X + 2, y);
     }
     char line[128];
-    snprintf(line, sizeof line, tr(s->play.running ? S_AR_RUNNING : S_AR_PAUSED), playback_rate(&s->play));
+    snprintf(line, sizeof line, tr(s->play.running ? S_AR_RUNNING : S_AR_PAUSED), session_rate(s));
     grid_print_n(g, BOARD_X + 2, y++, line, BOARD_W - 4, s->play.running ? st[ST_WARM] : st[ST_DIM]);
     if (y >= y0 + h - 1) {
         return; /* the stops took the room */
@@ -436,6 +455,8 @@ static Style event_style(EventKind kind)
     case EV_RUINED:
     case EV_OVERHEATED:
     case EV_BITE:
+    case EV_SLIP:
+    case EV_TILE:
         return st[ST_FAULT];
     case EV_DELIVERED:
     case EV_OUTCOME:
@@ -446,6 +467,8 @@ static Style event_style(EventKind kind)
     case EV_CRAFTED:
     case EV_ADOPTED:
     case EV_MONUMENT:
+    case EV_MARK:
+    case EV_SOLVED:
         return st[ST_WARM];
     case EV_MOVED:
         return st[ST_DIM];
@@ -517,6 +540,10 @@ static void draw_panels(ArenaSession *s, Grid *g)
         objective_draw(s, g, SIDE_X, y, SIDE_W, GOAL_H);
         y += GOAL_H;
     }
+    if (round_is_new(s) && desk_run(s)) {
+        run_draw(s, g, SIDE_X, y, SIDE_W, SCREEN_ROWS - 2 - y);
+        return;
+    }
     if (round_is_new(s)) {
         round_draw(s, g, SIDE_X, y, SIDE_W, SCREEN_ROWS - 2 - y);
         return;
@@ -551,7 +578,9 @@ void ops_draw(ArenaSession *s, Grid *g)
 bool ops_escape(ArenaSession *s)
 {
     if (setup_is_open()) {
-        setup_close();
+        setup_close(s);
+    } else if (s->desk.trying > 0 || s->desk.tried) {
+        desk_rehearsal_end(s);
     } else if (s->replaying) {
         session_replay(s, false);
     } else if (ops.wide) {
@@ -564,5 +593,11 @@ bool ops_escape(ArenaSession *s)
 
 StrId ops_help(const ArenaSession *s)
 {
-    return setup_is_open() ? S_BT_HELP : s->replaying ? (session_battle(s) ? S_RW_HELP : S_RW_HELP_FIELD) : session_battle(s) ? S_BT_HELP_OPS : s->by_hand ? S_AR_HELP_HAND : S_AR_HELP_OPS;
+    if (setup_is_open()) {
+        return battles()->free ? S_BT_HELP : S_BT_HELP_RUN;
+    }
+    if (desk_run(s) && !s->replaying && session_battle(s)) {
+        return S_RN_HELP_OPS;
+    }
+    return s->replaying ? (session_battle(s) ? S_RW_HELP : S_RW_HELP_FIELD) : session_battle(s) ? S_BT_HELP_OPS : s->by_hand ? S_AR_HELP_HAND : S_AR_HELP_OPS;
 }

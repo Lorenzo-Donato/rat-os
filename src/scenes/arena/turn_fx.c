@@ -294,6 +294,24 @@ static void draw_refused(const Fx *fx, CellLook *c)
     c->style = arena_stamp(PAL_FAULT);
 }
 
+/* A mark lights up, or goes out with all the others. */
+static void draw_mark(const Fx *fx, const ArenaEvent *ev, CellLook *c)
+{
+    draw_burst(fx, ev->x, ev->y, PAL_AMBER);
+    if (fx->stage != STAGE_SETTLED) {
+        c->style = arena_stamp(frame(fx, 2, 2) == 0 ? PAL_AMBER : PAL_SIGNAL);
+    }
+}
+
+static void draw_slip(const Fx *fx, CellLook *c)
+{
+    if (fx->stage != STAGE_SETTLED && frame(fx, 2, 3) == 0) {
+        fill(c, 'X', 'X', arena_stamp(PAL_FAULT));
+    } else {
+        c->style = arena_stamp(PAL_FAULT);
+    }
+}
+
 static void draw_event(const Fx *fx, const ArenaEvent *ev)
 {
     if (ev->kind == EV_ROUND) {
@@ -321,6 +339,10 @@ static void draw_event(const Fx *fx, const ArenaEvent *ev)
     case EV_EQUIPPED:
     case EV_BUILT: draw_finished(fx, ev, c); break;
     case EV_DUG: draw_dug(fx, c); break;
+    case EV_MARK: draw_mark(fx, ev, c); break;
+    case EV_SLIP: draw_slip(fx, c); break;
+    case EV_TILE: draw_hit(fx, ev, c, 0.45); break;
+    case EV_SOLVED:
     case EV_ADOPTED:
     case EV_MONUMENT:
     case EV_CAST: draw_spell(fx, ev); break;
