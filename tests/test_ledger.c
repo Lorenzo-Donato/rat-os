@@ -88,6 +88,13 @@ static void test_books(void)
     }
 }
 
+/* Field by field: what lies between them is nobody's. */
+static bool same_rat(const RatTally *a, const RatTally *b)
+{
+    return a->id == b->id && a->kind == b->kind && a->alive == b->alive && a->born == b->born && a->turns == b->turns &&
+           memcmp(a->did, b->did, sizeof a->did) == 0 && a->gathered == b->gathered && a->delivered == b->delivered && a->hurt == b->hurt;
+}
+
 /* A run taken up from a save has the inputs and nothing else. */
 static void test_rebuild(void)
 {
@@ -96,7 +103,9 @@ static void test_rebuild(void)
     ledger_rebuild(&again, &match);
     CHECK(again.last == ledger.last && again.rat_count == ledger.rat_count);
     CHECK(memcmp(again.at, ledger.at, sizeof again.at) == 0);
-    CHECK(memcmp(again.rats, ledger.rats, sizeof again.rats[0] * (size_t)again.rat_count) == 0);
+    for (int i = 0; i < again.rat_count; i++) {
+        CHECK(same_rat(&again.rats[i], &ledger.rats[i]));
+    }
     /* and goes on from there */
     ledger = again;
     play_until(130);
