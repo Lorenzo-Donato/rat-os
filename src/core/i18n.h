@@ -1283,12 +1283,12 @@ typedef enum {
     X(S_MO_AWAY_HEAD, "rato carga           veste        ofício", "rat  cargo           wears        trade") \
     X(S_MO_WIN_CURVES, "AO LONGO DA PARTIDA", "ALONG THE MATCH") \
     X(S_MO_CURVE_STORED, "Bytes no ninho", "Bytes in the nest") \
-    X(S_MO_CURVE_IN, "Entrou no turno", "Came in, by turn") \
-    X(S_MO_CURVE_OUT, "Saiu no turno", "Went out, by turn") \
+    X(S_MO_CURVE_IN, "Entrou (tudo)", "Came in (all)") \
+    X(S_MO_CURVE_OUT, "Saiu (tudo)", "Went out (all)") \
     X(S_MO_CURVE_RATS, "Ratos vivos", "Rats alive") \
     X(S_MO_CURVE_MOST, "máximo %d", "at most %d") \
-    X(S_MO_WIN_ROUNDS, "POR RODADA", "BY ROUND") \
-    X(S_MO_ROUNDS_HEAD, "rod  turnos    coleta produção gastou  ratos obras", "rnd  turns    gathered produced spent   rats works") \
+    X(S_MO_WIN_ROUNDS, "POR RODADA · os quatro materiais somados", "BY ROUND · the four materials together") \
+    X(S_MO_ROUNDS_HEAD, "rod  turnos  trouxe produção outros gastou ratos obras", "rnd  turns   hauled     made  other  spent  rats works") \
     X(S_MO_WIN_REACH, "O QUE DÁ PARA PAGAR", "WHAT IT CAN PAY FOR") \
     X(S_MO_UPKEEP, "Manutenção: %d bytes a cada %d turnos; a próxima em %d.", "Upkeep: %d bytes every %d turns; the next in %d.") \
     X(S_MO_WORTH, "Pontos: %d, dos quais %d são bytes parados. Dívida: %d%%.", "Points: %d, of which %d are idle bytes. Debt: %d%%.") \

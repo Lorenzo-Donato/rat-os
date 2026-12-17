@@ -154,7 +154,7 @@ const HandbookPage handbook_run_pages[HANDBOOK_RUN_PAGES] = {
       "# O que ele não mostra\n"
       "Inimigo fora de vista não aparece, nem em número. Se a aba Tático está vazia, talvez falte um explorador, e não perigo.\n"
       "# Um jeito de usar\n"
-      "- No fim da rodada, compare as linhas da Economia. Gastou mais do que entrou? Veja em quê.\n"
+      "- No fim da rodada, compare as linhas da Economia. Outros são prêmios e despojos. Gastou mais do que entrou? Veja em quê.\n"
       "- No ranking, procure o rato que destoa dos outros do mesmo ofício. Abra-o em Tropas e leia as variáveis.\n"
       "- Ofícios diferentes rendem de jeitos diferentes: um soldado que não entrega nada pode ter salvado o ninho.",
       "F3 shows the colony from the inside. Each tab answers a question; keys 1 to 8 and Tab change tabs.\n"
@@ -172,7 +172,7 @@ const HandbookPage handbook_run_pages[HANDBOOK_RUN_PAGES] = {
       "# What it does not show\n"
       "An enemy out of sight is not there, not even as a number. If the Tactics tab is empty, maybe a scout is missing, not the danger.\n"
       "# One way to use it\n"
-      "- At the end of a round, compare the rows of the Economy. Did more go out than came in? See on what.\n"
+      "- At the end of a round, compare the rows of the Economy. Other means prizes and spoils. Did more go out than came in? See on what.\n"
       "- In the ranking, look for the rat unlike the others of its trade. Open it in Troops and read the variables.\n"
       "- Trades get things done in different ways: a soldier that delivers nothing may have saved the nest."},
      false},

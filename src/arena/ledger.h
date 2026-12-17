@@ -26,11 +26,12 @@ typedef struct {
     int gathered, delivered, hurt;
 } RatTally;
 
-/* After a turn: totals so far, and what there was. */
+/* After a turn: totals so far, and what there was. The four materials are
+ * counted together, as the prices count them. */
 typedef struct {
     int stored;
     int goods[GOODS];
-    int gathered, produced, spent;
+    int hauled, produced, spent; /* brought to the nest by rats, made by works, paid */
     int rats, works;
     int steps;
 } LedgerTurn;
@@ -48,6 +49,11 @@ void ledger_note(Ledger *l, const Match *m);
 /* From the start of the match to where it is, all over again: after a
  * match is taken up from an earlier turn, or from a save. */
 void ledger_rebuild(Ledger *l, const Match *m);
+
+/* Between two turns: all that reached the nest, whatever its source. What
+ * rats did not haul nor works make came as prizes and spoils; below zero,
+ * something was taken away. */
+int ledger_income(const Ledger *l, int from, int to);
 
 /* NULL if it is not there. */
 const RatTally *ledger_rat(const Ledger *l, int id);

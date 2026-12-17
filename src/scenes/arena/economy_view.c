@@ -22,7 +22,7 @@ static int value_at(const Ledger *l, Curve c, int t)
     const LedgerTurn *was = &l->at[t - 1];
     switch (c) {
     case CURVE_STORED: return now->stored;
-    case CURVE_IN: return now->gathered + now->produced - was->gathered - was->produced;
+    case CURVE_IN: return ledger_income(l, t - 1, t) > 0 ? ledger_income(l, t - 1, t) : 0;
     case CURVE_OUT: return now->spent - was->spent;
     default: return now->rats;
     }
@@ -72,10 +72,11 @@ static void draw_rounds(const ArenaSession *s, Grid *g)
         const LedgerTurn *was = &l->at[r * every];
         const int end = (r + 1) * every < l->last ? (r + 1) * every : l->last;
         const LedgerTurn *now = &l->at[end];
-        const int in = now->gathered + now->produced - was->gathered - was->produced;
+        const int in = ledger_income(l, r * every, end);
+        const int hauled = now->hauled - was->hauled;
+        const int made = now->produced - was->produced;
         const int out = now->spent - was->spent;
-        snprintf(line, sizeof line, "%3d %4d-%-4d %6d %7d %6d %6d %5d", r + 1, r * every + 1, end, now->gathered - was->gathered,
-                 now->produced - was->produced, out, now->rats, now->works);
+        snprintf(line, sizeof line, "%3d %4d-%-4d%6d %8d %6d %6d %5d %5d", r + 1, r * every + 1, end, hauled, made, in - hauled - made, out, now->rats, now->works);
         grid_print_n(g, 2, y + 2 + r - first, line, CURVES_W - 4, st[out > in ? ST_WARM : ST_TEXT]);
     }
 }

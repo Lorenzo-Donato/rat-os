@@ -5,13 +5,32 @@
 static LedgerTurn now_of(const Arena *a)
 {
     const Colony *c = &a->colony[SIDE_COLONY];
-    LedgerTurn t = {.stored = c->stored, .gathered = c->stats.gathered, .produced = c->stats.produced,
+    LedgerTurn t = {.stored = c->stored, .produced = c->stats.produced,
                     .spent = c->stats.spent, .rats = arena_colony_alive(a)};
     memcpy(t.goods, c->goods, sizeof t.goods);
+    for (int m = 0; m < MAT_COUNT; m++) {
+        t.hauled += c->stats.hauled[m];
+    }
     for (int i = 0; i < a->building_count; i++) {
         t.works += a->buildings[i].kind != KIND_NONE && a->buildings[i].side == SIDE_COLONY && a->buildings[i].work == 0;
     }
     return t;
+}
+
+static int held(const LedgerTurn *t)
+{
+    int all = t->stored;
+    for (int g = 0; g < GOODS; g++) {
+        all += t->goods[g];
+    }
+    return all;
+}
+
+int ledger_income(const Ledger *l, int from, int to)
+{
+    const LedgerTurn *was = &l->at[from];
+    const LedgerTurn *now = &l->at[to];
+    return held(now) - held(was) + now->spent - was->spent;
 }
 
 static int index_of(const Ledger *l, int id)

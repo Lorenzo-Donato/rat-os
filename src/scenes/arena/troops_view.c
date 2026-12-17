@@ -132,7 +132,7 @@ static void draw_decision(const BotProgram *bot, const BotReport *r, int budget,
     const Style *st = arena_styles();
     char line[400];
     snprintf(line, sizeof line, tr(S_AR_D_CALLED), r->called[0] != 0 ? r->called : "-");
-    put(pen, line, st[ST_TEXT]);
+    put_wrapped(pen, line, st[ST_TEXT]);
     snprintf(line, sizeof line, tr(S_AR_D_STEPS), r->steps, budget);
     put(pen, line, r->steps > budget / 2 ? st[ST_WARM] : st[ST_TEXT]);
     if (r->intent.kind != ACT_NONE) {
@@ -178,7 +178,7 @@ static void draw_unit_state(const Unit *u, const RatTally *tally, DetailPen *pen
     const Style *st = arena_styles();
     char line[200];
     snprintf(line, sizeof line, tr(S_AR_D_TOTALS), u->gathered, u->delivered, u->invalid, u->blocked, u->damage_taken);
-    put(pen, line, st[ST_DIM]);
+    put_wrapped(pen, line, st[ST_DIM]);
     draw_turns(tally, pen);
     put(pen, tr(S_AR_D_MEMORY), st[ST_DIM]);
     line[0] = 0;

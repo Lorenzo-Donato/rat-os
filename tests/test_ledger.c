@@ -50,8 +50,14 @@ static void check_books(void)
     int alive = 0;
     CHECK(ledger.last == a->turn);
     CHECK(now->stored == a->colony[SIDE_COLONY].stored && now->rats == arena_colony_alive(a));
-    CHECK(now->gathered == st->gathered && now->produced == st->produced && now->spent == st->spent);
+    CHECK(now->produced == st->produced && now->spent == st->spent);
     CHECK(now->steps == match.steps);
+    /* what rats hauled and works made is all in what came in, turn by turn */
+    for (int t = 1; t <= ledger.last; t++) {
+        const LedgerTurn *was = &ledger.at[t - 1];
+        const int known = ledger.at[t].hauled - was->hauled + ledger.at[t].produced - was->produced;
+        CHECK(ledger_income(&ledger, t - 1, t) >= known);
+    }
     for (int i = 0; i < ledger.rat_count; i++) {
         const RatTally *r = &ledger.rats[i];
         int sum = 0;
