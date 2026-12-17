@@ -217,6 +217,7 @@ if(RATOS_BUILD_TESTS)
   add_executable(ratos_tests tests/test_main.c tests/test_messages.c tests/test_vm_project.c tests/test_worktree.c tests/test_arena.c
     tests/test_match.c tests/test_vm_memory.c tests/test_vm_types.c tests/test_shell.c tests/test_versions.c tests/test_campaign.c tests/test_teaching.c tests/test_editor.c tests/test_player.c tests/test_trail.c
     tests/test_battle.c
+    tests/test_run.c
     tests/test_rounds.c
     tests/test_trades.c
     tests/test_materials.c
@@ -236,6 +237,8 @@ if(RATOS_BUILD_TESTS)
   add_executable(balance EXCLUDE_FROM_ALL tools/balance.c)
   target_link_libraries(balance PRIVATE ratos_core)
   ratos_warnings(balance)
+  add_executable(runs EXCLUDE_FROM_ALL tools/runs.c)
+  target_link_libraries(runs PRIVATE ratos_core)
   ratos_warnings(runs)
   if(UNIX)
     add_test(NAME differential COMMAND ${CMAKE_SOURCE_DIR}/tests/differential.sh

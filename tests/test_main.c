@@ -421,6 +421,7 @@ int main(void)
     test_player();
     test_trail();
     test_battle();
+    test_run();
     test_rounds();
     test_trades();
     test_materials();
