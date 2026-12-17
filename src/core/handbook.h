@@ -20,7 +20,7 @@ typedef struct {
 } HandbookPage;
 
 /* handbook_battle.c: they come after the page on battles. */
-#define HANDBOOK_BATTLE_PAGES 10
+#define HANDBOOK_BATTLE_PAGES 12
 extern const HandbookPage handbook_battle_pages[HANDBOOK_BATTLE_PAGES];
 
 int handbook_count(void);
