@@ -7,7 +7,9 @@
  *   soldier   shelters the allies beside it;
  *   engineer  starts a work for three quarters of the price;
  *   carrier   pays no toll at a pipe;
- *   medic     also cools an overheated head. */
+ *   medic     also cools an overheated head;
+ *   slinger   bites from three cells away, in a straight line;
+ *   miner     breaks a wall in a turn and gets more stone out of it. */
 
 enum {
     SHELTER = 1,         /* damage a soldier keeps off */
@@ -18,6 +20,8 @@ enum {
 int class_shelter(const Arena *a, int index, int damage)
 {
     const Unit *u = &a->units[index];
+    const int plate = worn(u, ITEM_ARMOR);
+    damage = damage > plate ? damage - plate : damage > 0;
     for (int d = 0; d < DIR_COUNT && damage > SHELTER && side_is_colony(u->side) && u->kind != UNIT_SOLDIER; d++) {
         int o = arena_unit_at(a, u->x + dir_dx(d), u->y + dir_dy(d));
         if (o >= 0 && a->units[o].side == u->side && a->units[o].kind == UNIT_SOLDIER && a->units[o].stunned == 0) {
@@ -32,9 +36,9 @@ bool class_noticed(const Unit *u, int distance)
     return u->kind != UNIT_SCOUT || distance <= SCOUT_NOTICED;
 }
 
-int class_work_price(Kind who, int price)
+Price class_work_price(Kind who, Price price)
 {
-    return who == UNIT_ENGINEER ? (3 * price + 3) / 4 : price;
+    return who == UNIT_ENGINEER ? price_times(price, 3, 4) : price;
 }
 
 /* --- learning a trade ------------------------------------------------------------ */
@@ -44,7 +48,7 @@ int arena_train_price(Kind kind)
     return kind_is_unit(kind) ? (kind_facts(kind)->cost + TRAIN_SHARE - 1) / TRAIN_SHARE : 0;
 }
 
-/* At the nest; soldiers, at a finished barracks. */
+/* At the nest; fighters, at a finished barracks. */
 ArenaRefusal class_check_train(const Arena *a, const Unit *u, Kind kind, int x, int y)
 {
     int b = arena_building_at(a, x, y);
@@ -55,7 +59,7 @@ ArenaRefusal class_check_train(const Arena *a, const Unit *u, Kind kind, int x, 
     if (u->kind != UNIT_WORKER || kind == UNIT_WORKER) {
         return REFUSE_CLASS;
     }
-    if (kind == UNIT_SOLDIER ? !barracks : arena_nest_at(a, x, y) != (int)u->side) {
+    if (class_fights(kind) ? !barracks : arena_nest_at(a, x, y) != (int)u->side) {
         return REFUSE_NO_SCHOOL;
     }
     return a->colony[u->side].stored < arena_train_price(kind) ? REFUSE_POOR : REFUSE_NONE;
@@ -69,8 +73,9 @@ void class_train(Arena *a, Unit *u, Kind kind, int line, ArenaLog *log)
     u->kind = kind;
     u->max_hp = f->hp;
     u->hp = f->hp > wounds ? f->hp - wounds : 1;
-    u->attack = f->attack + (tech[TECH_TEETH] && kind == UNIT_SOLDIER ? 1 : 0);
-    u->cargo_max = f->cargo + (tech[TECH_CHEEKS] && f->cargo > 0 ? 2 : 0);
+    u->attack = f->attack + (tech[TECH_TEETH] && class_fights(kind) ? 1 : 0);
+    u->cargo_max = f->cargo + (tech[TECH_CHEEKS] && f->cargo > 0 ? 2 : 0) + (f->cargo > 0 ? worn(u, ITEM_BAG) : 0);
+    u->breath = u->breath < f->breath ? u->breath : f->breath;
     u->cargo = u->cargo < u->cargo_max ? u->cargo : u->cargo_max;
     ArenaEvent ev = unit_event(u, EV_TRAINED, 0, line);
     ev.other = (int)kind;

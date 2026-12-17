@@ -8,7 +8,7 @@
 
 static const char *const callback_names[CB_COUNT] = {
     "on_enemy_detected", "on_resource_depleted", "on_unit_damaged", "on_route_blocked",
-    "on_inventory_full", "on_turn_started", "on_turn_ended", "on_colony_turn", "on_round_started",
+    "on_inventory_full", "on_turn_started", "on_turn_ended", "on_colony_turn", "on_round_started", "on_craft",
 };
 
 const char *bot_callback_name(Callback cb)
@@ -306,6 +306,51 @@ static void note_faults(const BotReport *rep, uint8_t *fault, uint8_t *leaks)
     *leaks = (uint8_t)(rep->leaked < 10 ? rep->leaked : 10);
 }
 
+/* The same pieces, from the lightest to the heaviest? */
+static bool in_order(const int32_t *before, const int32_t *after, int n)
+{
+    int balance[CRAFT_PIECES_MAX * 4] = {0};
+    for (int i = 0; i < n; i++) {
+        if ((i > 0 && after[i - 1] > after[i]) || after[i] < 0 || after[i] >= CRAFT_PIECES_MAX * 4) {
+            return false;
+        }
+        balance[before[i]]++;
+        balance[after[i]]--;
+    }
+    for (int i = 0; i < CRAFT_PIECES_MAX * 4; i++) {
+        if (balance[i] != 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* A job just began: its pieces go to the program, with a turn's steps of
+ * their own. Whatever goes wrong there only costs the fine finish. */
+static void sort_pieces(BotProgram *p, const Arena *a, Side side, ColonyOrder *o, BotReport *mind)
+{
+    const Job *j = &a->colony[side].job;
+    if (j->item == ITEM_NONE || !j->fresh || !p->has[CB_CRAFT] || !vm_takes_array(p->program, callback_names[CB_CRAFT])) {
+        return;
+    }
+    int32_t before[CRAFT_PIECES_MAX];
+    int32_t after[CRAFT_PIECES_MAX];
+    const int n = craft_pieces(j, before);
+    memcpy(after, before, sizeof after[0] * (size_t)n);
+    vm_record_lines(&mind->lines);
+    vm_call_with_array(p->program, callback_names[CB_CRAFT], after, n, bot_budget(a, side), &run);
+    vm_record_lines(NULL);
+    note_trail(mind, &run);
+    append(mind->output, sizeof mind->output, run.output);
+    mind->craft_steps = run.steps;
+    mind->craft_failed = !run.ok;
+    if (!run.ok) {
+        mind->error = run.diag;
+    }
+    o->sort_steps = run.steps;
+    o->sorted = run.ok && in_order(before, after, n);
+}
+
 /* Once per turn for the whole colony: orders, no actions. */
 static void plan_colony(BotProgram *p, Arena *a, TurnInput *in, BotReport *mind)
 {
@@ -326,8 +371,10 @@ static void plan_colony(BotProgram *p, Arena *a, TurnInput *in, BotReport *mind)
     }
     if (mind->failed) {
         memset(&in->orders[bot_current.side], 0, sizeof in->orders[bot_current.side]);
+    } else if (a->goal_kind == GOAL_RIVAL) {
+        sort_pieces(p, a, bot_current.side, &in->orders[bot_current.side], mind);
     }
-    a->colony[bot_current.side].stats.steps += mind->steps;
+    a->colony[bot_current.side].stats.steps += mind->steps + mind->craft_steps;
 }
 
 static void plan_rat(BotProgram *p, const Arena *a, int i, const ArenaLog *last, TurnInput *in, BotReport *rep)

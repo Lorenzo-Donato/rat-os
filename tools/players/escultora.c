@@ -1,0 +1,125 @@
+// Vence pelo monumento: madeira, pedra e sucata antes
+// de tudo, duas torres para guardar, e a obra grande.
+#include "lib.h"
+
+// mural: 0 a obra, 1 e 2 onde, 3 quando começou, 4 o
+// material que falta.
+int wanted(void) {
+    int list[6] = {FARM, FARM, FARM, TOWER, TOWER, MONUMENT};
+    int have[16];
+    for (int i = 0; i < 16; i++) { have[i] = count(i); }
+    for (int i = 0; i < 6; i++) {
+        if (have[list[i]] == 0) { return list[i]; }
+        have[list[i]]--;
+    }
+    return 0;
+}
+
+int missing(int kind) {
+    for (int m = WOOD; m <= SCRAP; m++) {
+        if (stock(m) < cost(kind, m)) { return m; }
+    }
+    return 0;
+}
+
+int good_site(int x, int y) {
+    if (look(x, y) != FLOOR) { return 0; }
+    int open = 0;
+    for (int d = 0; d < 4; d++) {
+        open += look(x + dx(d), y + dy(d)) == FLOOR;
+    }
+    return open >= 3;
+}
+
+void place(int kind) {
+    for (int r = 2; r < 7; r++) {
+        for (int a = -r; a <= r; a++) {
+            int b = a < 0 ? r + a : r - a;
+            int x = nest_x() + a;
+            for (int s = -1; s <= 1; s += 2) {
+                int y = nest_y() + s * b;
+                if ((x + y) % 2 == 0 && good_site(x, y)) {
+                    share(0, kind);
+                    share(1, x);
+                    share(2, y);
+                    share(3, turn());
+                    return;
+                }
+            }
+        }
+    }
+}
+
+void on_colony_turn(void) {
+    adopt(MASONS);
+    int kind = shared(0);
+    if (kind != 0) {
+        int here = building_at(shared(1), shared(2));
+        int done = here == kind && work_left(shared(1), shared(2)) == 0;
+        if (done || turn() - shared(3) > 60) { share(0, 0); }
+    }
+    int next = wanted();
+    share(4, next != 0 ? missing(next) : 0);
+    if (shared(0) == 0 && next != 0 && affordable(next)) {
+        place(next);
+    } else if (population() < population_max() && population() < 12
+               && stored() > price(WORKER) + (population() > 6 ? 20 : 4)) {
+        recruit(WORKER);
+    }
+}
+
+void deliver(void) {
+    int d = beside(nest_x(), nest_y());
+    if (d >= 0) {
+        drop(d);
+    } else {
+        walk_to(nest_x(), nest_y());
+    }
+}
+
+int tile_of(int material) {
+    if (material == WOOD) { return GROVE; }
+    if (material == STONE) { return WALL; }
+    if (material == SCRAP) { return HEAP; }
+    return CRUMBS;
+}
+
+void collect(int material) {
+    int what = tile_of(material);
+    int d = find_beside(what);
+    if (d >= 0 && what == WALL) {
+        int x = my_x() + dx(d);
+        int y = my_y() + dy(d);
+        if (x == 0 || y == 0 || x == map_width() - 1 || y == map_height() - 1) { d = -1; }
+    }
+    if (d >= 0 && what == WALL) {
+        dig(d);
+    } else if (d >= 0) {
+        gather(d);
+    } else if (nearest_x(what) >= 0) {
+        walk_to(nearest_x(what), nearest_y(what));
+    } else {
+        walk_to(map_width() - 1 - nest_x(), map_height() - 1 - nest_y());
+    }
+}
+
+void on_turn_started(void) {
+    int foe = aim();
+    int want = my_id() % 3 != 0 ? shared(4) : BYTES;
+    if (foe >= 0) {
+        attack(foe);
+    } else if (my_cargo() == cargo_max() ||
+               (my_cargo() > 0 && my_load() != want)) {
+        deliver();
+    } else if (shared(0) != 0 && my_cargo() == 0 &&
+               (my_id() % 3 == 0 || shared(0) == MONUMENT)) {
+        int d = beside(shared(1), shared(2));
+        if (d >= 0) {
+            build(d, shared(0));
+        } else {
+            walk_to(shared(1), shared(2));
+        }
+    } else {
+        collect(want);
+    }
+}

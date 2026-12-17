@@ -278,7 +278,15 @@ ActionKind session_natural_action(const Arena *a, int x, int y)
         return ACT_ATTACK;
     }
     Tile t = arena_in_bounds(a, x, y) ? (Tile)a->tile[y][x] : TILE_WALL;
-    return t == TILE_CRUMBS ? ACT_GATHER : t == TILE_NEST ? ACT_DROP : ACT_MOVE;
+    const bool edge = x <= 0 || y <= 0 || x >= a->w - 1 || y >= a->h - 1;
+    switch (t) {
+    case TILE_CRUMBS:
+    case TILE_GROVE:
+    case TILE_HEAP: return ACT_GATHER;
+    case TILE_NEST: return ACT_DROP;
+    case TILE_WALL: return a->goal_kind == GOAL_RIVAL && !edge ? ACT_DIG : ACT_MOVE;
+    default: return ACT_MOVE;
+    }
 }
 
 /* The first thing the last turn says about a rat, or NULL. */

@@ -91,7 +91,16 @@ add_library(ratos_core STATIC
   src/arena/arena.c
   src/arena/arena_text.c
   src/arena/bugs.c
-  src/arena/colony.c src/arena/thinking.c src/arena/classes.c
+  src/arena/colony.c
+  src/arena/thinking.c
+  src/arena/classes.c
+  src/arena/materials.c
+  src/arena/effort.c
+  src/arena/crafts.c
+  src/arena/vocations.c
+  src/arena/word_help.c
+  src/arena/victory.c
+  src/arena/archive.c
   src/arena/faults.c
   src/arena/rounds.c
   src/arena/round_words.c
@@ -176,6 +185,7 @@ add_executable(ratos
   src/scenes/arena/report.c
   src/scenes/arena/replay.c
   src/scenes/arena/round_view.c
+  src/scenes/arena/stock_view.c
   src/scenes/code_line.c
   src/scenes/arena/code.c
   src/scenes/arena/diag.c
@@ -199,6 +209,8 @@ if(RATOS_BUILD_TESTS)
     tests/test_battle.c
     tests/test_rounds.c
     tests/test_trades.c
+    tests/test_materials.c
+    tests/stage.c
     tests/test_replay.c)
   target_link_libraries(ratos_tests PRIVATE ratos_core)
   target_compile_definitions(ratos_tests PRIVATE RATOS_SOURCE_DIR="${CMAKE_SOURCE_DIR}")

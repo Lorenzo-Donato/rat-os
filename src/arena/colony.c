@@ -8,22 +8,31 @@
  * not gather, soldiers only fight, and a building being raised or
  * improved does nothing until it is ready. */
 
+/* cost is everything together; goods, how much of it is wood, stone and
+ * scrap. What is left is bytes. */
 static const KindFacts facts[KIND_END] = {
-    [BUILD_STORE] = {.cost = 8, .hp = 12, .vision = 2},
-    [BUILD_FARM] = {.cost = 12, .hp = 8, .vision = 1},
-    [BUILD_TOWER] = {.cost = 10, .hp = 16, .vision = TOWER_RANGE + 1, .attack = 3},
-    [BUILD_BARRACKS] = {.cost = 10, .hp = 12, .vision = 2},
-    [BUILD_LAB] = {.cost = 14, .hp = 8, .vision = 1},
-    [BUILD_RADAR] = {.cost = 8, .hp = 6, .vision = 8},
-    [BUILD_FENCE] = {.cost = 2, .hp = 10, .vision = 0},
-    [BUILD_INN] = {.cost = 10, .hp = 10, .vision = 2},
-    [BUILD_PIPE] = {.cost = 2, .hp = 3, .vision = 1},
-    [UNIT_WORKER] = {.cost = 6, .hp = 5, .vision = ARENA_VISION, .cargo = 3, .attack = 1, .build = 2, .mend = 1},
-    [UNIT_SCOUT] = {.cost = 5, .hp = 3, .vision = 6, .cargo = 1, .build = 1},
-    [UNIT_SOLDIER] = {.cost = 10, .hp = 9, .vision = ARENA_VISION, .attack = 3},
-    [UNIT_ENGINEER] = {.cost = 8, .hp = 4, .vision = ARENA_VISION, .cargo = 2, .attack = 1, .build = 4, .mend = 3},
-    [UNIT_CARRIER] = {.cost = 8, .hp = 4, .vision = ARENA_VISION, .cargo = 10, .build = 1},
-    [UNIT_MEDIC] = {.cost = 8, .hp = 4, .vision = ARENA_VISION, .mend = 1},
+    [BUILD_STORE] = {.cost = 8, .goods = {3, 0, 0}, .hp = 12, .vision = 2},
+    [BUILD_FARM] = {.cost = 12, .goods = {4, 0, 0}, .hp = 8, .vision = 1},
+    [BUILD_TOWER] = {.cost = 10, .goods = {0, 5, 0}, .hp = 16, .vision = TOWER_RANGE + 1, .attack = 3},
+    [BUILD_BARRACKS] = {.cost = 10, .goods = {3, 2, 0}, .hp = 12, .vision = 2},
+    [BUILD_LAB] = {.cost = 14, .goods = {0, 3, 2}, .hp = 8, .vision = 1},
+    [BUILD_RADAR] = {.cost = 8, .goods = {1, 0, 2}, .hp = 6, .vision = 8},
+    [BUILD_FENCE] = {.cost = 2, .goods = {1, 0, 0}, .hp = 10, .vision = 0},
+    [BUILD_INN] = {.cost = 10, .goods = {4, 1, 0}, .hp = 10, .vision = 2},
+    [BUILD_PIPE] = {.cost = 2, .goods = {0, 0, 1}, .hp = 3, .vision = 1},
+    [BUILD_CLINIC] = {.cost = 10, .goods = {2, 2, 0}, .hp = 10, .vision = 1},
+    [BUILD_KITCHEN] = {.cost = 9, .goods = {3, 1, 0}, .hp = 10, .vision = 1},
+    [BUILD_WORKSHOP] = {.cost = 12, .goods = {3, 2, 2}, .hp = 10, .vision = 1},
+    [BUILD_ARCHIVE] = {.cost = 10, .goods = {2, 0, 3}, .hp = 8, .vision = 1},
+    [BUILD_MONUMENT] = {.cost = 56, .goods = {12, 14, 8}, .hp = 36, .vision = 2},
+    [UNIT_WORKER] = {.cost = 6, .hp = 5, .vision = ARENA_VISION, .cargo = 3, .attack = 1, .build = 2, .mend = 1, .dig = 2, .breath = 40, .strength = 4, .reach = 1},
+    [UNIT_SCOUT] = {.cost = 5, .hp = 3, .vision = 6, .cargo = 1, .build = 1, .dig = 1, .breath = 70, .strength = 2, .reach = 1},
+    [UNIT_SOLDIER] = {.cost = 10, .hp = 9, .vision = ARENA_VISION, .attack = 3, .breath = 40, .reach = 1},
+    [UNIT_ENGINEER] = {.cost = 8, .hp = 4, .vision = ARENA_VISION, .cargo = 2, .attack = 1, .build = 4, .mend = 3, .dig = 4, .breath = 36, .strength = 4, .reach = 1},
+    [UNIT_CARRIER] = {.cost = 8, .hp = 4, .vision = ARENA_VISION, .cargo = 10, .build = 1, .dig = 1, .breath = 50, .strength = 14, .reach = 1},
+    [UNIT_MEDIC] = {.cost = 8, .hp = 4, .vision = ARENA_VISION, .mend = 1, .breath = 40, .reach = 1},
+    [UNIT_SLINGER] = {.cost = 10, .goods = {0, 1, 0}, .hp = 4, .vision = ARENA_VISION + 1, .attack = 2, .breath = 32, .reach = 3},
+    [UNIT_MINER] = {.cost = 9, .goods = {0, 0, 1}, .hp = 6, .vision = 2, .cargo = 6, .attack = 1, .dig = 8, .breath = 50, .strength = 10, .reach = 1},
 };
 
 enum {
@@ -35,8 +44,14 @@ enum {
     INN_WARMS = 3,           /* bytes of upkeep it saves in the cold, per level */
     PIPE_TOLL = 1,
     DIG_WORK = 8,
+    WALL_STONE = 3,
+    MINER_STONE = 5,
     UNITS_PER_UPKEEP = 3,    /* this many mouths or walls cost one byte */
+    HELD_PER_UPKEEP = 32,    /* ints of the archive in use, for one byte */
+    CLINIC_COOLS = 25,       /* heat, for a rat beside it */
+    KITCHEN_GIVES = 20,      /* breath, for one byte */
     DEBT_PAID = 10,          /* of the leaks, per repair of the nest */
+    RUBBLE = 5,              /* of a ruined building's price, the share left as scrap */
     CROWD = 4,               /* each of a kind adds its price over this to the next */
 };
 
@@ -102,6 +117,7 @@ static int buildings_of(const Arena *a, Side side)
 int arena_upkeep(const Arena *a, Side side)
 {
     int due = (arena_population(a, side) + buildings_of(a, side)) / UNITS_PER_UPKEEP;
+    due += a->colony[side].held / HELD_PER_UPKEEP + follows(a, side, VOCATION_RAIDERS);
     if (spell_on(a, side, SPELL_FORK)) {
         due *= 2;
     }
@@ -116,19 +132,32 @@ int arena_upkeep(const Arena *a, Side side)
     return due;
 }
 
-static int on_sale(const Arena *a, Kind kind, int cost)
+static Price base_price(const Arena *a, Side side, Kind kind)
 {
-    return kind != KIND_NONE && a->now == ROUND_SALE && a->on_sale == kind ? (cost + 1) / 2 : cost;
+    const KindFacts *f = kind_facts(kind);
+    Price p = {{f->cost, f->goods[0], f->goods[1], f->goods[2]}};
+    for (int g = 0; g < GOODS; g++) {
+        p.of[MAT_BYTES] -= f->goods[g];
+    }
+    p = vocation_price(a, side, kind, p);
+    const bool sale = kind != KIND_NONE && a->now == ROUND_SALE && a->on_sale == kind;
+    return sale ? price_times(p, 1, 2) : p;
 }
 
-int arena_price(const Arena *a, Side side, Kind kind)
+Price arena_cost(const Arena *a, Side side, Kind kind)
 {
-    int cost = kind_facts(kind)->cost;
     int same = 0;
     for (int i = 0; i < a->building_count && kind_is_building(kind); i++) {
         same += a->buildings[i].kind == kind && a->buildings[i].side == side;
     }
-    return on_sale(a, kind, cost + (kind == BUILD_FENCE || kind == BUILD_PIPE ? 0 : same * cost / CROWD));
+    const bool plain = kind == BUILD_FENCE || kind == BUILD_PIPE || same == 0;
+    const Price p = base_price(a, side, kind);
+    return plain ? p : price_times(p, CROWD + same, CROWD);
+}
+
+int arena_price(const Arena *a, Side side, Kind kind)
+{
+    return arena_cost(a, side, kind).of[MAT_BYTES];
 }
 
 /* --- pipes ---------------------------------------------------------------------- */
@@ -179,7 +208,8 @@ int arena_deliver_toll(const Arena *a, int x, int y)
 
 int arena_score(const Arena *a, Side side)
 {
-    int n = a->colony[side].stored / IDLE_BYTES;
+    const Colony *c = &a->colony[side];
+    int n = (c->stored + c->goods[0] + c->goods[1] + c->goods[2]) / IDLE_BYTES;
     for (int i = 0; i < a->building_count; i++) {
         const Building *b = &a->buildings[i];
         n += b->side == side && b->work == 0 ? facts[b->kind].cost * b->level : 0;
@@ -197,10 +227,20 @@ int arena_score(const Arena *a, Side side)
 /* --- checking ------------------------------------------------------------------ */
 
 /* A new one, or the next level of the one that is there. */
-static int build_price(const Arena *a, const Unit *u, const Building *here, Kind kind)
+static Price build_price(const Arena *a, const Unit *u, const Building *here, Kind kind)
 {
-    int price = here != NULL ? on_sale(a, kind, facts[kind].cost) * (here->level + 1) : arena_price(a, u->side, kind);
+    Price price = here != NULL ? price_times(base_price(a, u->side, kind), here->level + 1, 1) : arena_cost(a, u->side, kind);
     return class_work_price(u->kind, price);
+}
+
+static bool has_monument(const Arena *a, Side side)
+{
+    for (int i = 0; i < a->building_count; i++) {
+        if (a->buildings[i].kind == BUILD_MONUMENT && a->buildings[i].side == side) {
+            return true;
+        }
+    }
+    return false;
 }
 
 static ArenaRefusal check_build(const Arena *a, const Unit *u, Kind kind, int x, int y)
@@ -219,13 +259,17 @@ static ArenaRefusal check_build(const Arena *a, const Unit *u, Kind kind, int x,
     if (b != NULL && b->work > 0) {
         return REFUSE_NONE; /* goes on with the work, already paid */
     }
-    if (b != NULL && b->level >= BUILD_LEVELS) {
+    if (b != NULL && b->level >= (kind == BUILD_MONUMENT ? 1 : BUILD_LEVELS)) {
         return REFUSE_MAX_LEVEL;
+    }
+    if (b == NULL && kind == BUILD_MONUMENT && has_monument(a, u->side)) {
+        return REFUSE_ONLY_ONE;
     }
     if (b == NULL && a->tile[y][x] != TILE_FLOOR) {
         return REFUSE_OCCUPIED;
     }
-    return a->colony[u->side].stored < build_price(a, u, b, kind) ? REFUSE_POOR : REFUSE_NONE;
+    const Price price = build_price(a, u, b, kind);
+    return arena_affords(a, u->side, &price) ? REFUSE_NONE : REFUSE_POOR;
 }
 
 static ArenaRefusal check_repair(const Arena *a, const Unit *u, int x, int y)
@@ -248,13 +292,28 @@ static ArenaRefusal check_repair(const Arena *a, const Unit *u, int x, int y)
     }
     if (b >= 0 && a->buildings[b].side == u->side) {
         const Building *t = &a->buildings[b];
-        return t->hp < facts[t->kind].hp * t->level ? REFUSE_NONE : REFUSE_NOTHING_BROKEN;
+        return t->hp < works_full_hp(a, t) ? REFUSE_NONE : REFUSE_NOTHING_BROKEN;
     }
     if (nest == (int)u->side) {
         const Colony *c = &a->colony[nest];
         return c->nest_hp < NEST_HP || c->debt > 0 ? REFUSE_NONE : REFUSE_NOTHING_BROKEN;
     }
     return REFUSE_NOTHING_BROKEN;
+}
+
+int works_full_hp(const Arena *a, const Building *b)
+{
+    int hp = facts[b->kind].hp * b->level;
+    return follows(a, b->side, VOCATION_MASONS) ? hp * 3 / 2 : hp;
+}
+
+static ArenaRefusal check_salvage(const Arena *a, const Unit *u, int x, int y)
+{
+    int b = arena_building_at(a, x, y);
+    if (facts[u->kind].build == 0) {
+        return REFUSE_CLASS;
+    }
+    return b >= 0 && a->buildings[b].side == u->side ? REFUSE_NONE : REFUSE_NOT_YOURS;
 }
 
 ArenaRefusal works_check(const Arena *a, int index, const Intent *in, int x, int y)
@@ -265,19 +324,22 @@ ArenaRefusal works_check(const Arena *a, int index, const Intent *in, int x, int
     const Unit *u = &a->units[index];
     if (in->kind == ACT_DIG) {
         bool edge = x == 0 || y == 0 || x == a->w - 1 || y == a->h - 1;
-        return facts[u->kind].build == 0 ? REFUSE_CLASS : a->tile[y][x] != TILE_WALL || edge ? REFUSE_NO_WALL : REFUSE_NONE;
+        return facts[u->kind].dig == 0 ? REFUSE_CLASS : a->tile[y][x] != TILE_WALL || edge ? REFUSE_NO_WALL : REFUSE_NONE;
     }
-    return in->kind == ACT_TRAIN   ? class_check_train(a, u, (Kind)in->what, x, y)
-           : in->kind == ACT_BUILD ? check_build(a, u, (Kind)in->what, x, y)
-                                   : check_repair(a, u, x, y);
+    switch (in->kind) {
+    case ACT_TRAIN: return class_check_train(a, u, (Kind)in->what, x, y);
+    case ACT_BUILD: return check_build(a, u, (Kind)in->what, x, y);
+    case ACT_SALVAGE: return check_salvage(a, u, x, y);
+    case ACT_EQUIP: return craft_check_equip(a, u, (Item)in->what, x, y);
+    default: return check_repair(a, u, x, y);
+    }
 }
 
 /* --- works ------------------------------------------------------------------------ */
 
 static void spend(Colony *c, int bytes)
 {
-    c->stored -= bytes;
-    c->stats.spent += bytes;
+    material_spend(c, &(Price){{bytes, 0, 0, 0}});
 }
 
 static void tell_works(ArenaLog *log, EventKind kind, const Unit *u, const Building *b, int line)
@@ -320,19 +382,19 @@ static void build(Arena *a, Unit *u, const Intent *act, int x, int y, ArenaLog *
     int at = arena_building_at(a, x, y);
     Building *b = at >= 0 ? &a->buildings[at] : NULL;
     if (b == NULL || b->work == 0) {
-        int price = build_price(a, u, b, kind);
+        const Price price = build_price(a, u, b, kind);
         b = b != NULL ? b : new_building(a, u->side, kind, x, y);
         if (b == NULL) {
             refuse(a, u, x, y, REFUSE_OCCUPIED, act->line, log);
             return;
         }
-        spend(&a->colony[u->side], price);
+        material_spend(&a->colony[u->side], &price);
         b->level++;
         b->work = facts[kind].cost;
         tell_works(log, EV_BUILD_STARTED, u, b, act->line);
     }
     int done = facts[u->kind].build < b->work ? facts[u->kind].build : b->work;
-    int full = facts[kind].hp * b->level;
+    int full = works_full_hp(a, b);
     b->work -= done;
     b->hp = b->hp + done < full ? b->hp + done : full;
     if (b->work == 0) {
@@ -366,7 +428,7 @@ static void repair(Arena *a, Unit *u, const Intent *act, int x, int y, ArenaLog 
             arena_emit(log, (ArenaEvent){.kind = EV_CLEANED, .unit = u->id, .other = -1, .x = x, .y = y, .line = act->line, .side = u->side});
         }
     } else if (b >= 0) {
-        done = mended(&a->buildings[b].hp, facts[a->buildings[b].kind].hp * a->buildings[b].level, amount);
+        done = mended(&a->buildings[b].hp, works_full_hp(a, &a->buildings[b]), amount);
     } else if (arena_nest_at(a, x, y) == (int)u->side) {
         Colony *c = &a->colony[u->side];
         c->debt = c->debt > DEBT_PAID ? c->debt - DEBT_PAID : 0;
@@ -376,18 +438,59 @@ static void repair(Arena *a, Unit *u, const Intent *act, int x, int y, ArenaLog 
                                  .value = done, .line = act->line, .side = u->side});
 }
 
+/* Stone for whoever broke the wall, as much as it can carry. */
+static void quarry(Arena *a, Unit *u, int x, int y, int line, ArenaLog *log)
+{
+    int found = (u->kind == UNIT_MINER ? MINER_STONE : WALL_STONE) - follows(a, u->side, VOCATION_FORESTERS);
+    int room = u->cargo > 0 && u->load != MAT_STONE ? 0 : u->cargo_max - u->cargo;
+    int taken = found < room ? found : room;
+    if (taken <= 0) {
+        return;
+    }
+    u->load = MAT_STONE;
+    u->cargo += taken;
+    u->gathered += taken;
+    ArenaEvent ev = unit_event(u, EV_QUARRIED, taken, line);
+    ev.x = x;
+    ev.y = y;
+    arena_emit(log, ev);
+}
+
 /* A wall gives way little by little, whoever digs; the way is open to all. */
-static void dig(Arena *a, const Unit *u, int x, int y, int line, ArenaLog *log)
+static void dig(Arena *a, Unit *u, int x, int y, int line, ArenaLog *log)
 {
     if (a->tile[y][x] != TILE_WALL) {
         return; /* someone finished it this turn */
     }
-    a->amount[y][x] = (uint8_t)(a->amount[y][x] + facts[u->kind].build);
+    a->amount[y][x] = (uint8_t)(a->amount[y][x] + facts[u->kind].dig);
     if (a->amount[y][x] >= DIG_WORK) {
         a->amount[y][x] = 0;
         a->tile[y][x] = TILE_FLOOR;
         arena_emit(log, (ArenaEvent){.kind = EV_DUG, .unit = u->id, .other = -1, .x = x, .y = y, .line = line, .side = u->side});
+        quarry(a, u, x, y, line, log);
     }
+}
+
+static void clear_building(Arena *a, Building *b)
+{
+    a->tile[b->y][b->x] = TILE_FLOOR;
+    b->kind = KIND_NONE;
+}
+
+/* Half of what it took to build comes back; three quarters for tinkers. */
+static void salvage(Arena *a, const Unit *u, int x, int y, int line, ArenaLog *log)
+{
+    int i = arena_building_at(a, x, y);
+    if (i < 0 || a->buildings[i].side != u->side) {
+        return;
+    }
+    Building *b = &a->buildings[i];
+    const int quarters = follows(a, u->side, VOCATION_TINKERS) ? 3 : 2;
+    for (int g = 0; g < GOODS; g++) {
+        a->colony[u->side].goods[g] += facts[b->kind].goods[g] * b->level * quarters / 4;
+    }
+    arena_emit(log, (ArenaEvent){.kind = EV_SALVAGED, .unit = u->id, .other = (int)b->kind, .x = x, .y = y, .line = line, .side = u->side});
+    clear_building(a, b);
 }
 
 /* Someone before it may have spent the bytes. */
@@ -401,6 +504,16 @@ static void train(Arena *a, Unit *u, const Intent *act, int x, int y, ArenaLog *
     }
     spend(&a->colony[u->side], arena_train_price(kind));
     class_train(a, u, kind, act->line, log);
+}
+
+static void equip(Arena *a, Unit *u, const Intent *act, int x, int y, ArenaLog *log)
+{
+    ArenaRefusal why = craft_check_equip(a, u, (Item)act->what, x, y);
+    if (why != REFUSE_NONE) {
+        refuse(a, u, x, y, why, act->line, log);
+        return;
+    }
+    craft_equip(a, u, (Item)act->what, act->line, log);
 }
 
 void works_resolve(Arena *a, const Intent *acts, ArenaLog *log)
@@ -423,17 +536,23 @@ void works_resolve(Arena *a, const Intent *acts, ArenaLog *log)
             dig(a, u, x, y, acts[i].line, log);
         } else if (u->alive && acts[i].kind == ACT_TRAIN) {
             train(a, u, &acts[i], x, y, log);
+        } else if (u->alive && acts[i].kind == ACT_SALVAGE) {
+            salvage(a, u, x, y, acts[i].line, log);
+        } else if (u->alive && acts[i].kind == ACT_EQUIP) {
+            equip(a, u, &acts[i], x, y, log);
         }
     }
 }
 
 /* --- fighting -------------------------------------------------------------------- */
 
-static void ruin(Arena *a, Building *b, ArenaLog *log)
+static void ruin(Arena *a, Building *b, Side by, ArenaLog *log)
 {
     arena_emit(log, (ArenaEvent){.kind = EV_RUINED, .unit = -1, .other = (int)b->kind, .x = b->x, .y = b->y, .side = b->side});
-    a->tile[b->y][b->x] = TILE_FLOOR;
-    b->kind = KIND_NONE;
+    if (side_is_colony(by)) {
+        material_loot(a, by, 1 + facts[b->kind].cost / RUBBLE, b->x, b->y, log);
+    }
+    clear_building(a, b);
 }
 
 void works_strike(Arena *a, const Unit *u, int x, int y, int line, ArenaLog *log)
@@ -449,7 +568,7 @@ void works_strike(Arena *a, const Unit *u, int x, int y, int line, ArenaLog *log
     if (b >= 0) {
         a->buildings[b].hp -= hit;
         if (a->buildings[b].hp <= 0) {
-            ruin(a, &a->buildings[b], log);
+            ruin(a, &a->buildings[b], u->side, log);
         }
         return;
     }
@@ -461,7 +580,7 @@ void works_strike(Arena *a, const Unit *u, int x, int y, int line, ArenaLog *log
 }
 
 /* Each finished tower hits the nearest enemy in range. */
-void works_shoot(Arena *a, int damage[ARENA_MAX_UNITS], ArenaLog *log)
+void works_shoot(Arena *a, Hit hits[ARENA_MAX_UNITS], ArenaLog *log)
 {
     for (int i = 0; i < a->building_count; i++) {
         const Building *b = &a->buildings[i];
@@ -480,7 +599,7 @@ void works_shoot(Arena *a, int damage[ARENA_MAX_UNITS], ArenaLog *log)
         }
         if (best >= 0) {
             int hit = class_shelter(a, best, spell_damage(a, a->units[best].side, facts[BUILD_TOWER].attack + (b->level == BUILD_LEVELS)));
-            damage[best] += hit;
+            hits[best] = (Hit){hits[best].damage + hit, (int)b->side + 1};
             arena_emit(log, (ArenaEvent){.kind = EV_SHOT, .unit = -1, .other = a->units[best].id, .x = a->units[best].x,
                                          .y = a->units[best].y, .value = hit, .side = b->side});
         }
@@ -497,7 +616,8 @@ static void produce(Arena *a)
     }
     for (int i = 0; i < a->building_count; i++) {
         const Building *b = &a->buildings[i];
-        if (b->kind == BUILD_FARM && b->work == 0 && a->turn % every[b->level] == 0) {
+        const int period = every[b->level] + follows(a, b->side, VOCATION_TINKERS);
+        if (b->kind == BUILD_FARM && b->work == 0 && a->turn % period == 0) {
             a->colony[b->side].stored++;
             a->colony[b->side].stats.produced++;
         }
@@ -522,16 +642,38 @@ static void charge_upkeep(Arena *a, Side side, ArenaLog *log)
     }
 }
 
-/* A hurt rat beside an inn of its colony gets better. */
+/* Three houses, three uses: an inn mends slowly (and shelters, see
+ * arena_population_max and effort.c), a clinic mends and cools at once,
+ * a kitchen turns bytes into breath. */
+static void look_after(Arena *a, const Building *b, Unit *u, ArenaLog *log)
+{
+    int done = 0;
+    if (b->kind == BUILD_CLINIC || (b->kind == BUILD_INN && a->turn % INN_HEALS_EVERY == 0)) {
+        done = mended(&u->hp, u->max_hp, b->level);
+    }
+    if (b->kind == BUILD_CLINIC) {
+        u->heat = u->heat > CLINIC_COOLS * b->level ? u->heat - CLINIC_COOLS * b->level : 0;
+    }
+    if (done > 0) {
+        arena_emit(log, unit_event(u, EV_HEALED, done, 0));
+    }
+    Colony *c = &a->colony[b->side];
+    if (b->kind == BUILD_KITCHEN && c->stored > 0 && u->breath <= arena_breath_max(u) - KITCHEN_GIVES) {
+        spend(c, 1);
+        effort_give(u, KITCHEN_GIVES + 10 * (b->level - 1));
+        arena_emit(log, unit_event(u, EV_FED, KITCHEN_GIVES, 0));
+    }
+}
+
 static void rest(Arena *a, ArenaLog *log)
 {
-    for (int i = 0; i < a->building_count && a->turn % INN_HEALS_EVERY == 0; i++) {
+    for (int i = 0; i < a->building_count; i++) {
         const Building *b = &a->buildings[i];
-        for (int d = 0; b->kind == BUILD_INN && b->work == 0 && d < DIR_COUNT; d++) {
+        bool house = b->kind == BUILD_INN || b->kind == BUILD_CLINIC || b->kind == BUILD_KITCHEN;
+        for (int d = 0; house && b->work == 0 && d < DIR_COUNT; d++) {
             int o = arena_unit_at(a, b->x + dir_dx(d), b->y + dir_dy(d));
-            if (o >= 0 && a->units[o].side == b->side && a->units[o].hp < a->units[o].max_hp) {
-                int done = mended(&a->units[o].hp, a->units[o].max_hp, b->level);
-                arena_emit(log, unit_event(&a->units[o], EV_HEALED, done, 0));
+            if (o >= 0 && a->units[o].side == b->side) {
+                look_after(a, b, &a->units[o], log);
             }
         }
     }
@@ -540,6 +682,7 @@ static void rest(Arena *a, ArenaLog *log)
 void works_economy(Arena *a, ArenaLog *log)
 {
     produce(a);
+    groves_grow(a);
     rest(a, log);
     for (int c = 0; c < COLONIES && a->turn % UPKEEP_EVERY == 0; c++) {
         charge_upkeep(a, (Side)c, log);
@@ -562,16 +705,17 @@ bool works_free_beside(const Arena *a, int x, int y, int *fx, int *fy)
     return false;
 }
 
-/* Soldiers leave from the barracks, everyone else from the nest. */
+/* Fighters leave from the barracks, everyone else from the nest. */
 static bool birthplace(const Arena *a, Side side, Kind kind, int *x, int *y)
 {
-    for (int i = 0; i < a->building_count && kind == UNIT_SOLDIER; i++) {
+    const bool fighter = class_fights(kind);
+    for (int i = 0; i < a->building_count && fighter; i++) {
         const Building *b = &a->buildings[i];
         if (b->kind == BUILD_BARRACKS && b->side == side && b->work == 0 && works_free_beside(a, b->x, b->y, x, y)) {
             return true;
         }
     }
-    return kind != UNIT_SOLDIER && works_free_beside(a, a->colony[side].nest_x, a->colony[side].nest_y, x, y);
+    return !fighter && works_free_beside(a, a->colony[side].nest_x, a->colony[side].nest_y, x, y);
 }
 
 static ArenaRefusal recruit(Arena *a, Side side, Kind kind, ArenaLog *log)
@@ -581,20 +725,21 @@ static ArenaRefusal recruit(Arena *a, Side side, Kind kind, ArenaLog *log)
     if (!kind_is_unit(kind)) {
         return REFUSE_BAD_KIND;
     }
-    if (kind == UNIT_SOLDIER && arena_count(a, side, BUILD_BARRACKS) == 0) {
+    if (class_fights(kind) && arena_count(a, side, BUILD_BARRACKS) == 0) {
         return REFUSE_NEEDS_BARRACKS;
     }
     if (arena_population(a, side) >= arena_population_max(a, side)) {
         return REFUSE_CROWDED;
     }
-    if (a->colony[side].stored < facts[kind].cost) {
+    const Price price = arena_cost(a, side, kind);
+    if (!arena_affords(a, side, &price)) {
         return REFUSE_POOR;
     }
     int slot = birthplace(a, side, kind, &x, &y) ? arena_add_unit(a, side, kind, x, y) : -1;
     if (slot < 0) {
         return REFUSE_NO_ROOM;
     }
-    spend(&a->colony[side], facts[kind].cost);
+    material_spend(&a->colony[side], &price);
     ArenaEvent ev = unit_event(&a->units[slot], EV_RECRUITED, 0, 0);
     ev.other = (int)kind;
     arena_emit(log, ev);
@@ -613,16 +758,17 @@ static ArenaRefusal research(Arena *a, Side side, int tech, ArenaLog *log)
     if (arena_count(a, side, BUILD_LAB) == 0) {
         return REFUSE_NEEDS_LAB;
     }
-    if (c->stored < tech_cost((Tech)tech)) {
+    const int cost = tech_cost((Tech)tech) * (follows(a, side, VOCATION_SCHOLARS) ? 3 : 4) / 4;
+    if (c->stored < cost) {
         return REFUSE_POOR;
     }
-    spend(c, tech_cost((Tech)tech));
+    spend(c, cost);
     c->tech[tech] = true;
     for (int i = 0; i < a->unit_count; i++) {
         Unit *u = &a->units[i];
         if (u->side == side) {
             u->cargo_max += tech == TECH_CHEEKS && u->cargo_max > 0 ? 2 : 0;
-            u->attack += tech == TECH_TEETH && u->kind == UNIT_SOLDIER ? 1 : 0;
+            u->attack += tech == TECH_TEETH && class_fights(u->kind) ? 1 : 0;
         }
     }
     arena_emit(log, (ArenaEvent){.kind = EV_RESEARCHED, .unit = -1, .other = tech, .x = c->nest_x, .y = c->nest_y, .side = side});
@@ -648,7 +794,7 @@ void works_orders(Arena *a, const ColonyOrder orders[COLONIES], ArenaLog *log)
             works_refusal(a, side, o->recruit, recruit(a, side, (Kind)o->recruit, log), o->line, log);
         }
         if (o->research != 0) {
-            works_refusal(a, side, KIND_END + o->research - 1, research(a, side, o->research - 1, log), o->line, log);
+            works_refusal(a, side, ORDER_TECH + o->research - 1, research(a, side, o->research - 1, log), o->line, log);
         }
     }
 }

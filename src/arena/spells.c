@@ -86,7 +86,11 @@ bool spell_on(const Arena *a, Side side, Spell s)
 
 int spell_attack(const Arena *a, const Unit *u)
 {
-    return u->attack + (spell_on(a, u->side, SPELL_RUSH) ? RUSH_BITE : 0);
+    if (u->attack == 0) {
+        return 0;
+    }
+    int bite = u->attack + (spell_on(a, u->side, SPELL_RUSH) ? RUSH_BITE : 0) + worn(u, ITEM_BLADE);
+    return bite - (follows(a, u->side, VOCATION_SCHOLARS) && class_fights(u->kind) ? 1 : 0);
 }
 
 int spell_damage(const Arena *a, Side side, int damage)
@@ -113,7 +117,7 @@ static void sweep(Arena *a, Side side, ArenaLog *log)
     for (int i = 0; i < a->building_count; i++) {
         Building *b = &a->buildings[i];
         if (b->kind != KIND_NONE && b->side == side && b->work == 0) {
-            b->hp = kind_facts(b->kind)->hp * b->level;
+            b->hp = works_full_hp(a, b);
         }
     }
     for (int i = 0; i < a->unit_count; i++) {
@@ -182,7 +186,7 @@ void spells_orders(Arena *a, const ColonyOrder orders[COLONIES], ArenaLog *log)
     for (int c = 0; c < COLONIES; c++) {
         const ColonyOrder *o = &orders[c];
         if (o->cast != 0) {
-            works_refusal(a, (Side)c, KIND_END + TECH_COUNT + o->cast, cast(a, (Side)c, (Spell)o->cast, o->line, log), o->line, log);
+            works_refusal(a, (Side)c, ORDER_SPELL + o->cast, cast(a, (Side)c, (Spell)o->cast, o->line, log), o->line, log);
         }
         if (a->turn % IDLE_EVERY == 0) {
             charge_add(a, (Side)c, o->thrift);

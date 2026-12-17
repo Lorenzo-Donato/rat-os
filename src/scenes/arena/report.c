@@ -17,6 +17,11 @@ static Row row_of(StrId name, int mine, int theirs, int before, int better)
     return (Row){name, {mine, theirs, before}, better};
 }
 
+static int materials(const ColonyStats *s)
+{
+    return s->hauled[MAT_WOOD] + s->hauled[MAT_STONE] + s->hauled[MAT_SCRAP];
+}
+
 static int fill(const Match *m, Row rows[])
 {
     const Arena *a = &m->arena;
@@ -26,6 +31,7 @@ static int fill(const Match *m, Row rows[])
     int n = 0;
     rows[n++] = row_of(S_RP_SCORE, arena_score(a, SIDE_COLONY), arena_score(a, SIDE_RIVAL), m->previous.score, 1);
     rows[n++] = row_of(S_RP_GATHERED, me->gathered, it->gathered, old->gathered, 1);
+    rows[n++] = row_of(S_RP_HAULED, materials(me), materials(it), materials(old), 1);
     rows[n++] = row_of(S_RP_PRODUCED, me->produced, it->produced, old->produced, 1);
     rows[n++] = row_of(S_RP_SPENT, me->spent, it->spent, old->spent, 0);
     rows[n++] = row_of(S_RP_BEATEN, me->beaten, it->beaten, old->beaten, 1);
@@ -34,6 +40,7 @@ static int fill(const Match *m, Row rows[])
     rows[n++] = row_of(S_RP_WASTED, me->refused + me->blocked, it->refused + it->blocked, old->refused + old->blocked, -1);
     rows[n++] = row_of(S_RP_FAULTS, me->faults, it->faults, old->faults, -1);
     rows[n++] = row_of(S_RP_HEAT, me->overheated, it->overheated, old->overheated, -1);
+    rows[n++] = row_of(S_RP_FINE, me->fine, it->fine, old->fine, 1);
     rows[n++] = row_of(S_RP_REPERTOIRE, arena_repertoire(me), arena_repertoire(it), arena_repertoire(old), 1);
     rows[n++] = row_of(S_RP_COST, battle_cost(me), battle_cost(it), battle_cost(old), -1);
     return n;
@@ -46,11 +53,15 @@ static StrId advice(const Match *m)
     const ColonyStats *it = &m->arena.colony[SIDE_RIVAL].stats;
     int actions = me->walked + me->refused + me->blocked + 1;
     if (me->faults > 0) return S_RP_TIP_FAULTS;
+    if (m->arena.outcome != OUTCOME_WON && m->arena.way == WAY_MONUMENT) return S_RP_TIP_MONUMENT;
+    if (m->arena.outcome != OUTCOME_WON && m->arena.way == WAY_KNOWLEDGE) return S_RP_TIP_KNOWLEDGE;
+    if (m->arena.outcome != OUTCOME_WON && m->arena.way == WAY_FORCE) return S_RP_TIP_FORCE;
     if (me->overheated > 2) return S_RP_TIP_HEAT;
     if (m->arena.colony[SIDE_COLONY].stored >= 24) return S_RP_TIP_IDLE; /* a farm and more */
     if (me->refused * 8 > actions) return S_RP_TIP_REFUSED;
     if (me->blocked * 4 > actions) return S_RP_TIP_BLOCKED;
     if (me->produced * 2 < it->produced) return S_RP_TIP_FARMS;
+    if (materials(me) * 2 < materials(it)) return S_RP_TIP_HAULED;
     if (me->lost > it->lost + 2) return S_RP_TIP_LOSSES;
     if (arena_repertoire(me) < arena_repertoire(it)) return S_RP_TIP_REPERTOIRE;
     return S_RP_TIP_COST;
@@ -63,7 +74,8 @@ void report_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
     Row rows[16];
     char line[160];
     int count = fill(m, rows);
-    grid_window(g, x, y, w, h, tr(S_RP_TITLE), BOX_SINGLE, st[ST_WARM]);
+    snprintf(line, sizeof line, "%s · %s", tr(S_RP_TITLE), way_name(m->arena.way));
+    grid_window(g, x, y, w, h, line, BOX_SINGLE, st[ST_WARM]);
     snprintf(line, sizeof line, "%26s %9s %9s", tr(S_RP_YOU), tr(S_RP_RIVAL), tr(S_RP_BEFORE));
     grid_print_n(g, x + 2, y + 1, line, w - 4, st[ST_DIM]);
     for (int i = 0; i < count && i < h - 5; i++) {

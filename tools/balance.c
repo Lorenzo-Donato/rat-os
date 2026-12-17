@@ -15,9 +15,9 @@
 #include "core/conquest.h"
 #include "core/difficulty.h"
 
-enum { CRAFTED = 2, PLAYERS = 1 + CRAFTED + 4 };
+enum { CRAFTED = 4, PLAYERS = 1 + CRAFTED + 4 };
 
-static const char *const crafted[CRAFTED] = {"aprendiz", "construtora"};
+static const char *const crafted[CRAFTED] = {"aprendiz", "construtora", "escultora", "sabia"};
 
 static Match match;
 static BotProgram players[PLAYERS];

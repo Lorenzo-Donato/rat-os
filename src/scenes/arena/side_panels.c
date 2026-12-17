@@ -7,6 +7,7 @@
 #include "core/i18n.h"
 #include "core/trail.h"
 #include "scenes/arena/round_view.h"
+#include "scenes/arena/stock_view.h"
 #include "scenes/arena/ui.h"
 #include "scenes/code_line.h"
 
@@ -57,17 +58,19 @@ void battle_small_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int 
     grid_window(g, x, y, w, h, line, BOX_SINGLE, st[ST_FRAME]);
     snprintf(line, sizeof line, tr(S_BT_SMALL_1), c->stored, arena_score(a, SIDE_COLONY));
     grid_print_n(g, x + 2, y + 1, line, w - 3, st[ST_WARM]);
+    snprintf(line, sizeof line, tr(S_ST_SMALL), c->goods[MAT_WOOD - 1], c->goods[MAT_STONE - 1], c->goods[MAT_SCRAP - 1]);
+    grid_print_n(g, x + 2, y + 2, line, w - 3, st[ST_WARM]);
     snprintf(line, sizeof line, tr(S_BT_SMALL_2), c->nest_hp > 0 ? c->nest_hp : 0, NEST_HP, arena_population(a, SIDE_COLONY),
              arena_population_max(a, SIDE_COLONY));
-    grid_print_n(g, x + 2, y + 2, line, w - 3, st[ST_TEXT]);
+    grid_print_n(g, x + 2, y + 3, line, w - 3, st[ST_TEXT]);
     snprintf(line, sizeof line, tr(S_BT_SMALL_3), arena_upkeep(a, SIDE_COLONY), c->debt);
-    grid_print_n(g, x + 2, y + 3, line, w - 3, st[c->debt > 0 ? ST_FAULT : ST_DIM]);
+    grid_print_n(g, x + 2, y + 4, line, w - 3, st[c->debt > 0 ? ST_FAULT : ST_DIM]);
     if (a->round_every > 0) {
         snprintf(line, sizeof line, tr(S_RD_SMALL), round_name(a->now), arena_round_left(a));
-        grid_print_n(g, x + 2, y + 4, line, w - 3, st[ST_WARM]);
+        grid_print_n(g, x + 2, y + 5, line, w - 3, st[ST_WARM]);
     }
     foe_line(s, line, sizeof line);
-    grid_print_wrapped(g, x + 2, y + 5, w - 3, h - 6, line, st[ST_DIM]);
+    grid_print_wrapped(g, x + 2, y + 6, w - 3, h - 7, line, st[ST_DIM]);
 }
 
 void battle_state_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
@@ -78,13 +81,13 @@ void battle_state_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int 
     char line[200];
     snprintf(line, sizeof line, tr(S_BT_WIN_STATE), a->turn, a->max_turns);
     grid_window(g, x, y, w, h, line, BOX_SINGLE, st[ST_FRAME]);
-    snprintf(line, sizeof line, tr(S_BT_STATE_1), c->stored, arena_score(a, SIDE_COLONY), c->nest_hp > 0 ? c->nest_hp : 0, NEST_HP);
+    stock_line(a, line, sizeof line);
     grid_print_n(g, x + 2, y + 1, line, w - 4, st[ST_WARM]);
     snprintf(line, sizeof line, tr(S_BT_STATE_2), arena_population(a, SIDE_COLONY), arena_population_max(a, SIDE_COLONY),
-             arena_upkeep(a, SIDE_COLONY), UPKEEP_EVERY);
-    grid_print_n(g, x + 2, y + 2, line, w - 4, st[ST_TEXT]);
-    snprintf(line, sizeof line, tr(S_BT_STATE_3), bot_budget(a, SIDE_COLONY), c->debt);
-    grid_print_n(g, x + 2, y + 3, line, w - 4, st[c->debt > 0 ? ST_FAULT : ST_DIM]);
+             arena_upkeep(a, SIDE_COLONY), UPKEEP_EVERY, bot_budget(a, SIDE_COLONY), c->debt);
+    grid_print_n(g, x + 2, y + 2, line, w - 4, st[c->debt > 0 ? ST_FAULT : ST_TEXT]);
+    bool danger = stock_plans(a, line, sizeof line);
+    grid_print_n(g, x + 2, y + 3, line, w - 4, st[danger ? ST_FAULT : ST_DIM]);
     foe_line(s, line, sizeof line);
     grid_print_n(g, x + 2, y + 4, line, w - 4, st[ST_DIM]);
     round_line(s, line, sizeof line);

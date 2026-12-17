@@ -2,6 +2,7 @@
 
 #include <stdio.h>
 
+#include "arena/word_help.h"
 #include "core/i18n.h"
 
 const Style *arena_styles(void)
@@ -35,6 +36,8 @@ static const char *action_name(ActionKind k)
     case ACT_REPAIR: return "repair";
     case ACT_DIG: return "dig";
     case ACT_TRAIN: return "train";
+    case ACT_SALVAGE: return "salvage";
+    case ACT_EQUIP: return "equip";
     default: return "-";
     }
 }
@@ -47,6 +50,8 @@ PaletteIndex arena_op_color(ActionKind kind)
     case ACT_GATHER:
     case ACT_DROP:
     case ACT_BUILD:
+    case ACT_SALVAGE:
+    case ACT_EQUIP:
     case ACT_REPAIR: return PAL_AMBER;
     case ACT_ATTACK: return PAL_FAULT;
     default: return PAL_PHOSPHOR;
@@ -67,11 +72,9 @@ void arena_intent_text(const Intent *in, char *out, size_t size)
 {
     if (in->kind == ACT_NONE) {
         snprintf(out, size, "-");
-    } else if (in->kind == ACT_BUILD || in->kind == ACT_TRAIN) {
-        static const char *const kinds[KIND_END] = {"?", "STORE", "FARM", "TOWER", "BARRACKS", "LAB", "RADAR", "FENCE", "INN", "PIPE",
-                                                    "WORKER", "SCOUT", "SOLDIER", "ENGINEER", "CARRIER", "MEDIC"};
-        bool sound = in->what > KIND_NONE && in->what < KIND_END;
-        snprintf(out, size, "%s(%s, %s)", in->kind == ACT_BUILD ? "build" : "train", dir_name(in->dir), kinds[sound ? in->what : 0]);
+    } else if (in->kind == ACT_BUILD || in->kind == ACT_TRAIN || in->kind == ACT_EQUIP) {
+        snprintf(out, size, "%s(%s, %s)", action_name(in->kind), dir_name(in->dir),
+                 in->kind == ACT_EQUIP ? item_word((Item)in->what) : kind_word((Kind)in->what));
     } else {
         snprintf(out, size, "%s(%s)", action_name(in->kind), dir_name(in->dir));
     }

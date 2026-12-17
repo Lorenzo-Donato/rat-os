@@ -13,11 +13,14 @@ typedef struct {
     int turns;
     int caves;         /* where bugs come out, in pairs */
     int bugs;
+    int groves, heaps; /* for each side */
 } Scale;
 
 static Scale scale_of(int size)
 {
-    return size <= 12 ? (Scale){2, 8, 150, 0, 0} : size <= 32 ? (Scale){8, 14, 300, 1, 4} : (Scale){20, 24, 500, 2, 8};
+    return size <= 12   ? (Scale){2, 8, 150, 0, 0, 2, 1}
+           : size <= 32 ? (Scale){8, 14, 300, 1, 4, 5, 3}
+                        : (Scale){20, 24, 500, 2, 8, 12, 7};
 }
 
 static int below(Arena *a, int n)
@@ -219,6 +222,25 @@ static void place_deposits(Arena *a, Scale s)
     }
 }
 
+/* Wood and scrap: one of each near the nest, the others anywhere on the
+ * side. Open fields have more trees, ruins more scrap; caves and ruins
+ * already have more walls to dig. */
+static void place_materials(Arena *a, Tile t, int count)
+{
+    const int nest = a->colony[SIDE_COLONY].nest_x;
+    int placed = 0;
+    for (int tries = 0; tries < 3000 && placed < count; tries++) {
+        int x = 1 + below(a, a->w - 2);
+        int y = 1 + below(a, a->h - 2);
+        int dist = abs(x - nest) + abs(y - nest);
+        bool right = placed == 0 ? dist >= 3 && dist <= 7 : dist > 5;
+        if (right && own_half(a, x, y) && a->tile[y][x] == TILE_FLOOR) {
+            put(a, x, y, t, t == TILE_GROVE ? 8 : 6);
+            placed++;
+        }
+    }
+}
+
 static void place_caves(Arena *a, Scale s)
 {
     a->spawn_count = 0;
@@ -246,7 +268,8 @@ static bool playable(const Arena *a, Scale s)
     int deposits = 0;
     for (int y = 0; y < a->h; y++) {
         for (int x = 0; x < a->w; x++) {
-            if ((a->tile[y][x] == TILE_CRUMBS || a->tile[y][x] == TILE_NEST) && !reached[y][x]) {
+            int t = a->tile[y][x];
+            if ((t == TILE_CRUMBS || t == TILE_NEST || t == TILE_GROVE || t == TILE_HEAP) && !reached[y][x]) {
                 return false;
             }
             deposits += a->tile[y][x] == TILE_CRUMBS;
@@ -297,6 +320,8 @@ void arena_generate(Arena *a, const BattleSetup *setup, uint32_t seed)
         dig_way(a);
         close_pockets(a);
         place_deposits(a, s);
+        place_materials(a, TILE_GROVE, s.groves + (setup->terrain == TERRAIN_PLAIN ? s.groves / 2 : 0));
+        place_materials(a, TILE_HEAP, s.heaps * (setup->terrain == TERRAIN_RUINS ? 2 : 1));
         place_caves(a, s);
         if (playable(a, s)) {
             break;
@@ -307,6 +332,10 @@ void arena_generate(Arena *a, const BattleSetup *setup, uint32_t seed)
         a->colony[c].playing = true;
         a->colony[c].nest_hp = NEST_HP;
         a->colony[c].stored = 12 + setup->start[c].bytes;
+        for (int g = 0; g < GOODS; g++) {
+            static const int first[GOODS] = {8, 5, 4};
+            a->colony[c].goods[g] = first[g];
+        }
         a->forecast[c] = setup->start[c].forecast;
         for (int t = 0; t < TECH_COUNT; t++) {
             a->colony[c].tech[t] = (setup->start[c].techs >> t & 1u) != 0;

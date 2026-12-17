@@ -212,6 +212,7 @@ unsigned match_play_turn(Match *m, const Programs *p)
     rival_slips(m, &in);
     for (int c = 0; c < COLONIES; c++) {
         bot_note_thrift(a, (Side)c, m->reports, &m->minds[c], &in);
+        in.orders[c].held = a->colony[c].held;
     }
     arena_bug_intents(a, in.intents);
     record_input(m, &in);

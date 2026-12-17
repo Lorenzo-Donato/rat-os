@@ -6,6 +6,7 @@
 #include "app/keys.h"
 #include "arena/bot_tests.h"
 #include "arena/round_words.h"
+#include "arena/word_help.h"
 #include "scenes/arena/board.h"
 #include "scenes/arena/round_view.h"
 #include "scenes/arena/side_panels.h"
@@ -538,6 +539,40 @@ static void draw_editor(const ArenaSession *s, Tab *t, Grid *g, int x, int y, in
     t->ed.breaks = NULL;
 }
 
+static bool name_char(uint32_t c)
+{
+    return c == '_' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+}
+
+/* What the game's word under the cursor means. False if it is none. */
+static bool draw_word(ArenaSession *s, Grid *g, int x, int y, int w, int rows)
+{
+    const Tab *t = tabs_current(&s->tabs);
+    if (t == NULL) {
+        return false;
+    }
+    const Buffer *b = &t->ed.buf;
+    const TextPos at = buffer_cursor(b);
+    int from = at.col;
+    char word[40];
+    size_t n = 0;
+    while (from > 0 && name_char(buffer_char(b, (TextPos){at.row, from - 1}))) {
+        from--;
+    }
+    for (int c = from; n + 1 < sizeof word && name_char(buffer_char(b, (TextPos){at.row, c})); c++) {
+        word[n++] = (char)buffer_char(b, (TextPos){at.row, c});
+    }
+    word[n] = 0;
+    char text[400];
+    if (n == 0 || !word_help(&s->match.arena, word, text, sizeof text)) {
+        return false;
+    }
+    const Style *st = arena_styles();
+    int used = grid_print(g, x, y, word, st[ST_WARM]);
+    grid_print_wrapped(g, x + used + 2, y, w - used - 2, rows, text, st[ST_TEXT]);
+    return true;
+}
+
 void code_draw(ArenaSession *s, Grid *g)
 {
     if (code_alone(s)) {
@@ -566,7 +601,9 @@ void code_draw(ArenaSession *s, Grid *g)
     draw_editor(s, tabs_current(&s->tabs), g, x, y, w, h);
     arena_draw_build(s, g, x, y + h, w, BUILD_H);
     if (s->bot.ok && s->bot.result.warning_count == 0 && s->mistake[0] == 0) {
-        round_idea_draw(s, g, x + 2, y + h + 2, w - 4, BUILD_H - 3);
+        if (!draw_word(s, g, x + 2, y + h + 2, w - 4, BUILD_H - 3)) {
+            round_idea_draw(s, g, x + 2, y + h + 2, w - 4, BUILD_H - 3);
+        }
     }
 }
 
