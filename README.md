@@ -103,7 +103,9 @@ Na mesa, digite `batalha` (ou tecle B na Arena). Duas colônias, o mesmo mapa es
 
 A rival tem as mesmas palavras, a mesma tarefa, e também escreve a cada rodada; a carta que ela pega aparece para você. Quem sai no meio continua de onde parou. **A conquista** é feita de runs: oito setores em fila, e a colônia leva adiante o que pesquisou.
 
-**O modo livre** é a batalha com todas as palavras desde o começo, para testar um programa que joga sozinho. Aliados, liga e o código de outras pessoas ficam nele.
+**O modo livre** é a batalha com todas as palavras desde o começo, para testar um programa que joga sozinho. A liga e o código de outras pessoas ficam nele.
+
+**A partida autônoma** é para escrever uma vez e assistir: no primeiro turno o programa é lacrado, e reage sozinho ao que o jogo avisa (`on_rat_lost`, `on_work_lost`, `on_nest_hit`, `on_hungry`, `on_enemy_spell`, `on_round_started`...). A tela acompanha o que acontece, e no fim F3 mostra os avisos que nenhuma função ouviu.
 
 - **Quatro materiais:** bytes, madeira, pedra e sucata, cada um de um lugar, e toda ação custa alguma coisa: material, fôlego, tempo ou passos.
 - **Quatro jeitos de vencer**, no modo livre: força, monumento, conhecimento ou valor. Na run, força ou valor, com os selos. Cinco vocações, oito classes e quatorze obras dão caminhos diferentes a cada um.
@@ -115,7 +117,7 @@ A rival tem as mesmas palavras, a mesma tarefa, e também escreve a cada rodada;
 - Mapas de 12, 32 ou 64 células, gerados por seed; quatro rivais, o seu próprio campeão ou o código de outra pessoa.
 - **Pensar pouco compensa em dobro:** quem gasta menos passos age primeiro, e quem exagera esquenta e perde um turno. **Ofícios:** cada classe de rato faz algo que só ela faz.
 - **Replay (H):** volta a qualquer turno com o código que rodou ali, mostra onde a partida virou e por quê, e R retoma a rodada com o código de agora. **Versões (V):** o código de hoje contra os de antes.
-- **Aliado:** dois programas na mesma colônia. **Liga (L):** o seu programa contra todos.
+- **Aliado:** dois programas na mesma colônia. Na run, o aliado é do jogo: cuida da economia e dos módulos, e a tarefa continua sendo sua. **Liga (L):** o seu programa contra todos.
 - `Z` muda o zoom, `F10` abre o mapa inteiro, `V` troca a visão.
 - Ferramentas: testes em `tests/` (Ctrl+R), paradas em linhas (Ctrl+B), RatMonitor (F3: tropas, inventário, economia, tático, custo por função, eventos, ações perdidas com motivo e linha, ranking dos ratos), e na mesa `commit`, `log`, `diff`, `restore`, `test`, `export`, `import` e `desafiar`.
 
