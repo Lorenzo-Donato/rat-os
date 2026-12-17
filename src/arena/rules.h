@@ -65,8 +65,22 @@ void effort_give(Unit *u, int breath);
 
 /* crafts.c */
 void crafts_orders(Arena *a, const ColonyOrder orders[COLONIES], ArenaLog *log);
-ArenaRefusal craft_check_equip(const Arena *a, const Unit *u, Item item, int x, int y);
-void craft_equip(Arena *a, Unit *u, Item item, int line, ArenaLog *log);
+
+/* gear.c */
+void gear_begin(Arena *a);
+void gear_round(Arena *a);
+bool gear_place(Arena *a, Item item, int quality, int x, int y);
+void gear_drop(Arena *a, Unit *u, ArenaLog *log);            /* it just died */
+void gear_built_over(Arena *a, int x, int y, Side side);
+void gear_take(Arena *a, const TurnInput *in, ArenaLog *log);
+bool gear_wants(const Arena *a, int i);                      /* the game's answer for a rat with none of its own */
+void gear_spot(Arena *a, ArenaLog *log);                     /* after the vision; log may be NULL */
+int gear_cargo(const Unit *u);
+void gear_fit(const Arena *a, Unit *u);                      /* its limits, after it or its item changed */
+ArenaRefusal gear_check_equip(const Arena *a, const Unit *u, Item item, int x, int y);
+void gear_equip(Arena *a, Unit *u, Item item, int line, ArenaLog *log);
+ArenaRefusal gear_check_hand(const Arena *a, const Unit *u, int x, int y);
+void gear_hand(Arena *a, Unit *u, int x, int y, int line, ArenaLog *log);
 static inline int worn(const Unit *u, Item item) { return u->item == item ? item_effect(item, u->quality) : 0; }
 
 /* vocations.c */

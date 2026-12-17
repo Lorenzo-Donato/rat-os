@@ -112,6 +112,8 @@ static const char *plain_refusal(ArenaRefusal why)
     case REFUSE_NOT_YOURS: return tr(S_REF_NOT_YOURS);
     case REFUSE_LOCKED: return tr(S_REF_LOCKED);
     case REFUSE_NO_MARK: return tr(S_REF_NO_MARK);
+    case REFUSE_BARE: return tr(S_REF_BARE);
+    case REFUSE_NOBODY_THERE: return tr(S_REF_NOBODY_THERE);
     default: return "?";
     }
 }
@@ -147,6 +149,31 @@ static const char *order_name(int what)
            : what < ORDER_ITEM  ? spell_name((Spell)(what - ORDER_SPELL))
            : what < ORDER_VOCATION ? item_name((Item)(what - ORDER_ITEM))
                                    : vocation_name((Vocation)(what - ORDER_VOCATION));
+}
+
+/* "lamp *2": an item and, if it is a fine one, how fine. */
+void item_label(Item item, int quality, char *out, size_t size)
+{
+    if (quality > 0) {
+        snprintf(out, size, "%s *%d", item_name(item), quality);
+    } else {
+        snprintf(out, size, "%s", item_name(item));
+    }
+}
+
+/* What lies about the map. */
+static bool find_event_text(const ArenaEvent *ev, const char *who, char *out, size_t size)
+{
+    char item[48];
+    item_label((Item)ev->other, ev->value, item, sizeof item);
+    switch (ev->kind) {
+    case EV_FIND: snprintf(out, size, tr(S_EV_FIND), ev->x, ev->y, item); break;
+    case EV_FELL: snprintf(out, size, tr(S_EV_FELL), ev->x, ev->y, item); break;
+    case EV_TOOK: snprintf(out, size, tr(S_EV_TOOK), who, item); break;
+    case EV_HANDED: snprintf(out, size, tr(S_EV_HANDED), who, item); break;
+    default: return false;
+    }
+    return true;
 }
 
 /* Materials and what is made of them. */
@@ -195,7 +222,7 @@ static bool round_event_text(const ArenaEvent *ev, const char *who, char *out, s
     case EV_OVERHEATED: snprintf(out, size, tr(S_EV_OVERHEATED), who); break;
     case EV_TRAINED: snprintf(out, size, tr(S_EV_TRAINED), who, kind_name((Kind)ev->other)); break;
     case EV_STUMBLED: snprintf(out, size, tr(S_EV_STUMBLED), ev->value); break;
-    default: return task_event_text(ev, who, out, size) || craft_event_text(ev, who, out, size);
+    default: return task_event_text(ev, who, out, size) || craft_event_text(ev, who, out, size) || find_event_text(ev, who, out, size);
     }
     return true;
 }

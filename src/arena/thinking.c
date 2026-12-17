@@ -60,7 +60,8 @@ void thinking_heat(Arena *a, ArenaLog *log)
             a->colony[u->side].stats.overheated++;
             arena_emit(log, unit_event(u, EV_OVERHEATED, 0, 0));
         } else {
-            u->heat = u->heat > COOLS ? u->heat - COOLS : 0;
+            const int cools = COOLS + worn(u, ITEM_FAN);
+            u->heat = u->heat > cools ? u->heat - cools : 0;
         }
     }
 }

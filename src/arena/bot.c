@@ -10,7 +10,8 @@
 static const char *const callback_names[CB_COUNT] = {
     "on_enemy_detected", "on_resource_depleted", "on_unit_damaged", "on_route_blocked",
     "on_inventory_full", "on_turn_started", "on_turn_ended", "on_colony_turn", "on_round_started", "on_craft",
-    "on_task", "on_rat_lost", "on_work_lost", "on_nest_hit", "on_hungry", "on_enemy_spell", "on_spells", "on_monument", "on_walls", "on_barracks", "on_workshop", "on_inns", "on_library", "on_school",
+    "on_task", "on_rat_lost", "on_work_lost", "on_nest_hit", "on_hungry", "on_enemy_spell",
+    "on_item", "on_item_found", "on_spells", "on_monument", "on_walls", "on_barracks", "on_workshop", "on_inns", "on_library", "on_school",
     "on_tunnels", "on_atlas",
 };
 
@@ -274,7 +275,7 @@ static bool call(BotProgram *p, BotReport *rep, Callback cb, const int32_t *args
         rep->missed |= 1u << cb;
         return false;
     }
-    if (rep->failed || rep->calls >= BOT_MAX_CALLS + 2 + MOD_COUNT) {
+    if (rep->failed || rep->calls >= BOT_MAX_CALLS + 4 + MOD_COUNT) {
         return false;
     }
     int budget = bot_budget(bot_current.arena, bot_current.side) - rep->steps;
@@ -436,6 +437,8 @@ static void deliver_news(BotProgram *p, const Arena *a, Side side, const ArenaLo
         } else if (ev->kind == EV_CAST && ev->side != side) {
             args[0] = ev->value;
             told += call(p, mind, CB_ENEMY_SPELL, args, 1);
+        } else if (ev->kind == EV_FIND && ev->side == side) {
+            told += call(p, mind, CB_ITEM_FOUND, (int32_t[]){ev->x, ev->y, ev->other}, 3);
         } else if (ev->kind == EV_STRUCK && !struck && arena_nest_at(a, ev->x, ev->y) == (int)side) {
             struck = true; /* however many hit it */
             args[0] = a->colony[side].nest_hp;
@@ -492,6 +495,31 @@ static void call_modules(BotProgram *p, const Arena *a, Side side, const Intent 
     }
 }
 
+/* What the program says an item is worth to this rat; 0 for none at all. */
+static int worth(BotProgram *p, Item item, int quality, BotReport *rep)
+{
+    const int32_t args[2] = {(int32_t)item, quality};
+    return item != ITEM_NONE && call(p, rep, CB_ITEM, args, 2) ? run.exit_code : 0;
+}
+
+/* It stands on something: change what it wears for that? The higher note
+ * stays, and with no function to ask, the game's own table answers. */
+static bool takes(BotProgram *p, const Arena *a, int i, BotReport *rep)
+{
+    const Unit *u = &a->units[i];
+    const int at = arena_find_at(a, u->x, u->y);
+    if (at < 0) {
+        return false;
+    }
+    const Find *f = &a->finds[at];
+    if (!p->has[CB_ITEM]) {
+        rep->missed |= 1u << CB_ITEM;
+        return gear_wants(a, i);
+    }
+    const int found = worth(p, f->item, f->quality, rep);
+    return found > 0 && found > worth(p, u->item, u->quality, rep) && !rep->failed;
+}
+
 static void plan_rat(BotProgram *p, const Arena *a, int i, const ArenaLog *last, TurnInput *in, BotReport *rep)
 {
     Intent *intent = &in->intents[i];
@@ -502,6 +530,9 @@ static void plan_rat(BotProgram *p, const Arena *a, int i, const ArenaLog *last,
     if (last != NULL) {
         deliver_events(p, a, i, last, rep);
     }
+    bot_current.may_act = false;
+    in->takes[i] = takes(p, a, i, rep);
+    bot_current.may_act = true;
     call_modules(p, a, a->units[i].side, intent, rep);
     if (!a->run || intent->kind == ACT_NONE) {
         call(p, rep, CB_TURN_STARTED, NULL, 0);

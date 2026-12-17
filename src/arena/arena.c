@@ -198,6 +198,9 @@ static bool place_tile(Arena *a, const ArenaScenario *sc, int x, int y)
         a->target_x = x;
         a->target_y = y;
         return true;
+    case 'M': return gear_place(a, ITEM_BAG, 1, x, y);
+    case 'L': return gear_place(a, ITEM_LAMP, 1, x, y);
+    case 'V': return gear_place(a, ITEM_FAN, 1, x, y);
     case 'r':
     case 'B':
     case '.':
@@ -266,6 +269,7 @@ bool arena_load(Arena *a, const ArenaScenario *sc, uint32_t seed)
     a->rng = seed != 0 ? seed : 0x9E3779B9u;
     a->outcome = OUTCOME_RUNNING;
     arena_update_vision(a);
+    gear_spot(a, NULL);
     return true;
 }
 
@@ -661,6 +665,7 @@ void arena_hurt_unit(Arena *a, int index, int damage, ArenaLog *log)
     u->hp = 0;
     u->alive = false;
     u->cargo = 0;  /* what it carried is lost */
+    gear_drop(a, u, log);
     a->defeated += u->side == SIDE_BUGS;
     if (side_is_colony(u->side)) {
         a->colony[u->side].stats.lost++;
@@ -848,6 +853,7 @@ void arena_resolve_turn(Arena *a, const TurnInput *in, ArenaLog *log)
         effort_spend(a, acts);
     }
     recover(a);
+    gear_take(a, in, log);
     if (a->faults) {
         faults_apply(a, in, log);
     }
@@ -881,6 +887,7 @@ void arena_resolve_turn(Arena *a, const TurnInput *in, ArenaLog *log)
     }
     spawn_bugs(a, log);
     arena_update_vision(a);
+    gear_spot(a, log);
     spot_enemies(a, log);
     decide_outcome(a, log);
 }
@@ -919,6 +926,12 @@ uint32_t arena_hash(const Arena *a)
     h = fnv(h, &a->rng, sizeof a->rng);
     h = fnv(h, a->tile, sizeof a->tile);
     h = fnv(h, a->amount, sizeof a->amount);
+    h = fnv(h, &a->find_luck, sizeof a->find_luck);
+    for (int i = 0; i < a->find_count; i++) {
+        const Find *f = &a->finds[i];
+        int fields[] = {(int)f->item, f->quality, f->x, f->y, f->gone, f->known[SIDE_COLONY], f->known[SIDE_RIVAL]};
+        h = fnv(h, fields, sizeof fields);
+    }
     for (int i = 0; i < a->unit_count; i++) {
         const Unit *u = &a->units[i];
         int fields[] = {u->id, u->alive, u->x, u->y, u->hp, u->cargo, (int)u->side, (int)u->kind, u->stunned, u->heat,

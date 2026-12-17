@@ -290,6 +290,8 @@ static const VmMessage table[] = {
     {"arquivos de código demais no projeto: a RatVM compila até 32", "too many source files in the project: the RatVM compiles up to 32"},
     {"%s vem com o módulo %s, que a colônia ainda não pegou nesta run",
      "%s comes with the module %s, which the colony has not taken in this run"},
+    {"%s(%d): finds() diz quantos objetos a colônia conhece, e o primeiro é o 0",
+     "%s(%d): finds() tells how many objects the colony knows of, and the first is 0"},
     {"%s(%d): marks() diz quantas marcas há, e a primeira é a 0", "%s(%d): marks() tells how many marks there are, and the first is 0"},
     {"o projeto é grande demais para compilar", "the project is too large to compile"},
     {"falta 'void on_turn_started(void)': é a função que o jogo chama para cada rato a cada turno",

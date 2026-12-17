@@ -99,6 +99,7 @@ add_library(ratos_core STATIC
   src/arena/materials.c
   src/arena/effort.c
   src/arena/crafts.c
+  src/arena/gear.c
   src/arena/vocations.c
   src/arena/word_help.c
   src/arena/victory.c
@@ -251,6 +252,7 @@ if(RATOS_BUILD_TESTS)
     tests/test_rounds.c
     tests/test_trades.c
     tests/test_materials.c
+    tests/test_gear.c
     tests/stage.c
     src/scenes/arena/doc_pages.c
     tests/test_replay.c)

@@ -28,6 +28,10 @@ static const struct {
     [ITEM_ARMOR] = {S_ITEM_ARMOR, {{0, 0, 2, 1}}, {1, 1, 2, 2}}, /* less damage */
     [ITEM_BOOTS] = {S_ITEM_BOOTS, {{0, 2, 0, 1}}, {1, 2, 2, 2}}, /* see effort.c */
     [ITEM_LAMP] = {S_ITEM_LAMP, {{0, 0, 1, 2}}, {2, 3, 4, 5}},   /* farther sight */
+    /* only found */
+    [ITEM_FAN] = {S_ITEM_FAN, {{0, 0, 0, 0}}, {8, 14, 20, 30}},   /* heat lost each turn */
+    [ITEM_FLASK] = {S_ITEM_FLASK, {{0, 0, 0, 0}}, {15, 25, 35, 50}}, /* more breath */
+    [ITEM_NOTES] = {S_ITEM_NOTES, {{0, 0, 0, 0}}, {4, 8, 12, 16}}, /* more to remember */
 };
 
 static bool real(Item item)
@@ -120,7 +124,7 @@ static ArenaRefusal begin(Arena *a, Side side, Item item, ArenaLog *log)
 {
     Colony *c = &a->colony[side];
     int level;
-    if (!real(item)) {
+    if (!item_made(item)) {
         return REFUSE_BAD_KIND;
     }
     if (workshops(a, side, &level) == 0) {
@@ -184,48 +188,4 @@ int arena_mastered(const Arena *a, Side side)
         n += (int)(bits & 1u);
     }
     return n;
-}
-
-/* --- wearing ---------------------------------------------------------------------------- */
-
-static int best_of(const Colony *c, Item item)
-{
-    int q = QUALITIES - 1;
-    while (q >= 0 && c->items[item][q] == 0) {
-        q--;
-    }
-    return q;
-}
-
-/* Beside the nest or a workshop. */
-ArenaRefusal craft_check_equip(const Arena *a, const Unit *u, Item item, int x, int y)
-{
-    int b = arena_building_at(a, x, y);
-    bool shop = b >= 0 && a->buildings[b].side == u->side && a->buildings[b].kind == BUILD_WORKSHOP && a->buildings[b].work == 0;
-    if (!real(item)) {
-        return REFUSE_BAD_KIND;
-    }
-    if (!shop && arena_nest_at(a, x, y) != (int)u->side) {
-        return REFUSE_NOT_NEST;
-    }
-    return best_of(&a->colony[u->side], item) < 0 ? REFUSE_NO_ITEM : REFUSE_NONE;
-}
-
-/* What it wore goes back to the nest. */
-void craft_equip(Arena *a, Unit *u, Item item, int line, ArenaLog *log)
-{
-    Colony *c = &a->colony[u->side];
-    const int quality = best_of(c, item);
-    u->cargo_max -= u->cargo_max > 0 ? worn(u, ITEM_BAG) : 0;
-    if (u->item != ITEM_NONE) {
-        c->items[u->item][u->quality]++;
-    }
-    c->items[item][quality]--;
-    u->item = item;
-    u->quality = quality;
-    u->cargo_max += u->cargo_max > 0 ? worn(u, ITEM_BAG) : 0;
-    u->cargo = u->cargo < u->cargo_max ? u->cargo : u->cargo_max;
-    ArenaEvent ev = unit_event(u, EV_EQUIPPED, quality, line);
-    ev.other = (int)item;
-    arena_emit(log, ev);
 }

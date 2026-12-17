@@ -10,7 +10,7 @@ static const char *const kinds[KIND_END] = {
     "?", "STORE", "FARM", "TOWER", "BARRACKS", "LAB", "RADAR", "FENCE", "INN", "PIPE", "CLINIC", "KITCHEN", "WORKSHOP", "ARCHIVE",
     "MONUMENT", "WORKER", "SCOUT", "SOLDIER", "ENGINEER", "CARRIER", "MEDIC", "SLINGER", "MINER",
 };
-static const char *const items[ITEM_COUNT] = {"?", "BAG", "BLADE", "ARMOR", "BOOTS", "LAMP"};
+static const char *const items[ITEM_COUNT] = {"?", "BAG", "BLADE", "ARMOR", "BOOTS", "LAMP", "FAN", "FLASK", "NOTES"};
 static const char *const vocations[VOCATION_COUNT] = {"?", "FORESTERS", "MASONS", "TINKERS", "SCHOLARS", "RAIDERS"};
 static const char *const rounds[ROUND_KINDS] = {"CALM", "CAVE_IN", "OPENING", "FEAST", "DROUGHT", "BLACKOUT", "JAMMING", "COLD", "SWARM", "SALE"};
 static const char *const spells[SPELL_COUNT] = {"?", "FLOW", "RUSH", "SHIELD", "SWEEP", "FORK"};
@@ -55,6 +55,10 @@ static const struct {
                            "The game calls it before on_turn_started when this rat's load got full."}},
     {"on_task", {"O jogo chama numa run, para cada rato, enquanto a tarefa da rodada está aberta. Vem antes de tudo: o rato que age aqui não chega a on_turn_started.",
      "The game calls it in a run, for each rat, while the round's task is open. It comes before everything: a rat that acts here does not reach on_turn_started."}},
+    {"on_item", {"Só na batalha. O rato está em cima de um objeto, e o jogo pergunta a nota dele e a do que o rato veste. Fica a maior. Uma nota de 0 para baixo nunca é pega.",
+                 "Battles only. The rat stands on an object, and the game asks for its note and for that of what the rat wears. The higher stays. A note of 0 or less is never taken."}},
+    {"on_item_found", {"Só na batalha. O jogo chama antes de on_colony_turn quando alguém vê um objeto novo em (x, y). item diz qual: BAG, LAMP, FLASK...",
+                       "Battles only. The game calls it before on_colony_turn when somebody sees a new object at (x, y). item tells which: BAG, LAMP, FLASK..."}},
     {"on_rat_lost", {"Só na batalha. O jogo chama antes de on_colony_turn quando um rato da colônia caiu em (x, y) no turno passado.",
                      "Battles only. The game calls it before on_colony_turn when a rat of the colony fell at (x, y) in the last turn."}},
     {"on_work_lost", {"Só na batalha. O jogo chama antes de on_colony_turn quando uma obra da colônia foi derrubada: kind diz qual (FARM, TOWER...), e (x, y) onde ficava.",
@@ -190,6 +194,19 @@ static const struct {
     {"craft", {"Em on_colony_turn, com uma WORKSHOP pronta: põe uma peça na bancada. Uma por vez.", "In on_colony_turn, with a finished WORKSHOP: puts a piece on the bench. One at a time."}},
     {"crafting", {"A peça que está na bancada, ou 0.", "The piece on the bench, or 0."}},
     {"items", {"Quantas dessa peça esperam no ninho.", "How many of that piece wait in the nest."}},
+    {"finds", {"Quantos objetos no chão a colônia conhece. Com i de 0 a finds() - 1, find_x(i) e as outras falam de cada um, do mais perto do ninho ao mais longe.",
+               "How many things on the ground the colony knows of. With i from 0 to finds() - 1, find_x(i) and the others tell of each, from the nearest to the nest on."}},
+    {"find_x", {"A coluna do objeto i.", "The column of object i."}},
+    {"find_y", {"A linha do objeto i.", "The row of object i."}},
+    {"find_item", {"O que é o objeto i: BAG, LAMP, FLASK...", "What object i is: BAG, LAMP, FLASK..."}},
+    {"find_grade", {"O grau do objeto i, de 0, comum, a 3, o melhor.", "The grade of object i, from 0, plain, to 3, the best."}},
+    {"my_grade", {"O grau do que este rato veste, de 0 a 3.", "The grade of what this rat wears, from 0 to 3."}},
+    {"grade", {"O melhor grau dessa peça no ninho, de 0 a 3, ou -1 se não há nenhuma.", "The best grade of that item in the nest, from 0 to 3, or -1 if there is none."}},
+    {"gives", {"Quanto uma peça dá nesse grau: gives(BLADE, 2) é o dano a mais. Cada peça mede uma coisa, e os números de duas peças não se comparam.",
+               "How much an item gives at that grade: gives(BLADE, 2) is the extra damage. Each item measures one thing, and the numbers of two items do not compare."}},
+    {"memory_slots", {"Quantos inteiros este rato guarda agora: 8, e mais com um caderno.", "How many integers this rat keeps now: 8, and more with a notebook."}},
+    {"hand", {"Entrega o que veste ao ninho, à oficina ou a um dos nossos ao lado. O colega devolve o que vestia. Gasta o turno.",
+              "Hands over what it wears to the nest, the workshop or one of ours beside it. The other gives back what it wore. Takes the turn."}},
     {"adopt", {"Em on_colony_turn, até o turno 15, uma vez só: escolhe a vocação da colônia.", "In on_colony_turn, until turn 15, only once: chooses the colony's vocation."}},
     {"vocation", {"A vocação escolhida, ou 0.", "The vocation chosen, or 0."}},
     {"monument_left", {"Turnos até o seu monumento vencer, ou -1.", "Turns until your monument wins, or -1."}},
@@ -224,7 +241,7 @@ static const struct {
     {"NOBODY", {"O que unit_at() responde quando a célula à vista está vazia.", "What unit_at() answers when the cell in sight is empty."}},
     {"ALLY", {"O que unit_at() responde quando há um rato da sua colônia ali.", "What unit_at() answers when a rat of your colony is there."}},
     {"ENEMY", {"O que unit_at() responde quando há um rival ou um inseto ali.", "What unit_at() answers when a rival or a bug is there."}},
-    {"MEMORY_SLOTS", {"Quantos inteiros cada rato guarda com remember(): 8, de 0 a 7.", "How many integers each rat keeps with remember(): 8, from 0 to 7."}},
+    {"MEMORY_SLOTS", {"Quantos inteiros cada rato guarda com remember(): 8, de 0 a 7. Um caderno achado dá mais: veja memory_slots().", "How many integers each rat keeps with remember(): 8, from 0 to 7. A notebook found gives more: see memory_slots()."}},
     {"GROVE", {"Bosque: gather() tira madeira. Cresce 1 a cada 12 turnos, se não for raspado até o fim.", "Grove: gather() takes wood. It grows 1 every 12 turns, unless it is emptied."}},
     {"HEAP", {"Monte de sucata: gather() tira sucata. Não volta.", "A heap of scrap: gather() takes scrap. It does not come back."}},
     {"WALL", {"Parede: dig() a derruba e rende pedra. As da borda não caem.", "Wall: dig() brings it down and gives stone. Those on the edge never fall."}},
@@ -303,10 +320,14 @@ static bool kind_help(const Arena *a, const char *word, char *out, size_t size)
 
 static bool item_help(const char *word, char *out, size_t size)
 {
-    static const StrId texts[ITEM_COUNT] = {S_ITEM_NONE, S_WK_BAG, S_WK_BLADE, S_WK_ARMOR, S_WK_BOOTS, S_WK_LAMP};
+    static const StrId texts[ITEM_COUNT] = {S_ITEM_NONE, S_WK_BAG, S_WK_BLADE, S_WK_ARMOR, S_WK_BOOTS, S_WK_LAMP, S_WK_FAN, S_WK_FLASK, S_WK_NOTES};
     const int i = index_of(items, ITEM_COUNT, word);
     if (i <= ITEM_NONE) {
         return false;
+    }
+    if (!item_made((Item)i)) {
+        snprintf(out, size, tr(S_WH_FOUND), item_name((Item)i), tr(texts[i]));
+        return true;
     }
     char price[96];
     const Price cost = item_cost((Item)i);

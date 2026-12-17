@@ -80,7 +80,7 @@ static bool pair_is(const Arena *a, int x, int y, Tile t)
     int my = a->h - 1 - y;
     bool inside = x > 0 && y > 0 && x < a->w - 1 && y < a->h - 1;
     return inside && a->tile[y][x] == t && a->tile[my][mx] == t && arena_unit_at(a, x, y) < 0 &&
-           arena_unit_at(a, mx, my) < 0 && !near_nest(a, x, y) && !near_nest(a, mx, my) && !task_marked(a, x, y);
+           arena_unit_at(a, mx, my) < 0 && arena_find_at(a, x, y) < 0 && arena_find_at(a, mx, my) < 0 && !near_nest(a, x, y) && !near_nest(a, mx, my) && !task_marked(a, x, y);
 }
 
 static void set_pair(Arena *a, int x, int y, Tile t, int amount)
@@ -228,4 +228,5 @@ void rounds_advance(Arena *a, ArenaLog *log)
     if (a->run) {
         run_round(a);
     }
+    gear_round(a);
 }

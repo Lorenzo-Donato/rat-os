@@ -429,6 +429,7 @@ int main(void)
     test_rounds();
     test_trades();
     test_materials();
+    test_gear();
     test_replay();
     test_versions();
     test_vm();

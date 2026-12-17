@@ -30,6 +30,10 @@
  *   void on_nest_hit(int left)          nest after on_round_started and
  *   void on_hungry(int missing)         before on_colony_turn
  *   void on_enemy_spell(int spell)
+ *   void on_item_found(int x, int y, int item)
+ *   int on_item(int item, int grade)    battles: what an item is worth to
+ *                                       this rat; asked about the one it
+ *                                       stands on and the one it wears
  *   void on_craft(int *piece, int n)    battles: the workshop began a
  *                                       piece; sorted, it comes out fine
  *   void on_task(void)                runs: the round's task, before
@@ -68,6 +72,8 @@ typedef enum {
     CB_NEST_HIT,
     CB_HUNGRY,
     CB_ENEMY_SPELL,
+    CB_ITEM,
+    CB_ITEM_FOUND,
     CB_MODULES,              /* one for each, in their order */
     CB_COUNT = CB_MODULES + MOD_COUNT - 1
 } Callback;

@@ -1,5 +1,6 @@
 #include "arena/match.h"
 
+#include "arena/rules.h"
 #include "arena/run_code.h"
 
 #include <string.h>
@@ -54,6 +55,7 @@ static bool colony_knows(const Arena *a, const ArenaEvent *ev)
     case EV_SOLVED:
         return true;
     case EV_ENEMY_SEEN: /* the rival's scouts keep it to themselves */
+    case EV_FIND:
     case EV_INVALID:
     case EV_ORDER_REFUSED:
     case EV_SCRIPT_ERROR:
@@ -319,6 +321,9 @@ unsigned match_play_by_hand(Match *m, int unit, Intent intent)
     m->reports[unit].unit_id = m->arena.units[unit].id;
     m->reports[unit].intent = intent;
     m->by_hand = true;
+    for (int i = 0; i < m->arena.unit_count; i++) {
+        in.takes[i] = m->arena.units[i].side == SIDE_COLONY && gear_wants(&m->arena, i);
+    }
     match_remember_positions(m);
     arena_bug_intents(&m->arena, in.intents);
     record_input(m, &in);

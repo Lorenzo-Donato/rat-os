@@ -38,9 +38,7 @@ static const struct {
     {MOD_MONUMENT, "MONUMENT"}, {MOD_MONUMENT, "monument_left"},
     {MOD_WALLS, "TOWER"}, {MOD_WALLS, "FENCE"},
     {MOD_BARRACKS, "BARRACKS"}, {MOD_BARRACKS, "SOLDIER"}, {MOD_BARRACKS, "SLINGER"}, {MOD_BARRACKS, "aim"},
-    {MOD_WORKSHOP, "WORKSHOP"}, {MOD_WORKSHOP, "craft"}, {MOD_WORKSHOP, "crafting"}, {MOD_WORKSHOP, "items"},
-    {MOD_WORKSHOP, "equip"}, {MOD_WORKSHOP, "my_item"}, {MOD_WORKSHOP, "BAG"}, {MOD_WORKSHOP, "BLADE"},
-    {MOD_WORKSHOP, "ARMOR"}, {MOD_WORKSHOP, "BOOTS"}, {MOD_WORKSHOP, "LAMP"},
+    {MOD_WORKSHOP, "WORKSHOP"}, {MOD_WORKSHOP, "craft"}, {MOD_WORKSHOP, "crafting"},
     {MOD_INNS, "INN"}, {MOD_INNS, "KITCHEN"}, {MOD_INNS, "CLINIC"},
     {MOD_LIBRARY, "LAB"}, {MOD_LIBRARY, "research"}, {MOD_LIBRARY, "knows"}, {MOD_LIBRARY, "BIG_CHEEKS"},
     {MOD_LIBRARY, "SHARP_TEETH"}, {MOD_LIBRARY, "FAST_CLOCK"}, {MOD_LIBRARY, "CARTOGRAPHY"}, {MOD_LIBRARY, "ARCHIVE"},
@@ -144,7 +142,6 @@ static Module of_kind(Kind k)
 bool run_locked(const Arena *a, Side side, const Intent *in)
 {
     Module m = in->kind == ACT_DIG     ? MOD_TUNNELS
-               : in->kind == ACT_EQUIP ? MOD_WORKSHOP
                : in->kind == ACT_TRAIN ? MOD_SCHOOL
                : in->kind == ACT_BUILD ? of_kind((Kind)in->what)
                                        : MOD_NONE;

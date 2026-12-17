@@ -20,7 +20,7 @@ int arena_weight(const Unit *u)
 
 int arena_breath_max(const Unit *u)
 {
-    return kind_facts(u->kind)->breath;
+    return kind_facts(u->kind)->breath + worn(u, ITEM_FLASK);
 }
 
 void effort_give(Unit *u, int breath)
