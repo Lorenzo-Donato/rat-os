@@ -60,4 +60,4 @@ wait 2
 expect RELATÓRIO DA BATALHA
 key F4
 wait 2
-expect Batalha de colônias
+expect Batalha: modo livre
