@@ -41,6 +41,9 @@ void setup_open(ArenaSession *s)
     Battles *b = battles();
     s->play.running = false;
     setup.open = true;
+    if (session_under_way(s)) {
+        session_say(s, tr(S_RN_BEHIND), s->match.arena.turn);
+    }
     setup.was_free = b->free;
     setup.was_conquest = b->conquest;
     if (!commander_exists(b->foe)) { /* a version that went, a save that was erased */

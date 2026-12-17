@@ -72,7 +72,7 @@ void run_small_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
     const bool done = a->colony[SIDE_COLONY].run.solved > 0;
     char text[400];
     char mine[40];
-    title_text(a, text, sizeof text);
+    snprintf(text, sizeof text, "%d/%d · %s", a->round + 1, RUN_ROUNDS, task_name(a->task.kind)); /* the long title is cut here */
     grid_window(g, x, y, w, h, text, BOX_SINGLE, st[done ? ST_FRAME : ST_WARM]);
     const int bottom = y + h - 1;
     int row = y + 1;

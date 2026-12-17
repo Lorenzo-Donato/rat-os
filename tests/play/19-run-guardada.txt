@@ -21,3 +21,9 @@ expect 2/5 Relógio
 key F2
 wait 3
 expect tarefa.c
+# nor does a slip of the finger: R asks first
+key F1
+key R
+wait 3
+expect de novo larga essa
+expect 2/5 Relógio

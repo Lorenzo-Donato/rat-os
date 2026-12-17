@@ -122,10 +122,10 @@ static void turn_keys(ArenaSession *s, App *app)
         s->play.mode = (Autonomy)((s->play.mode + 1) % MODE_COUNT);
         s->play.running = false;
     }
-    if (letter(KEY_R)) {
+    if (letter(KEY_R) && !desk_holds(s)) {
         restart_match(s, s->match.start.seed);
     }
-    if (letter(KEY_N)) {
+    if (letter(KEY_N) && !desk_holds(s)) {
         restart_match(s, s->match.start.seed + 1);
     }
 }

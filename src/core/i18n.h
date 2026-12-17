@@ -403,7 +403,7 @@ typedef enum {
     X(S_SLIP_GOODS, "o material não é esse", "that is not the material") \
     X(S_MD_BYTES, "só bytes", "only bytes") \
     X(S_MD_SPELLS, "Feitiços", "Spells") \
-    X(S_MD_SPELLS_IS, "Ratos parados em um desenho lançam um efeito para a colônia inteira: colher em dobro, morder mais, proteger.", "Rats standing in a pattern cast an effect on the whole colony: gather twice, bite harder, shield.") \
+    X(S_MD_SPELLS_IS, "Ratos parados em um desenho lançam um efeito: colheita em dobro, mordida maior, escudo.", "Rats standing in a pattern cast an effect: gather twice, bite harder, shield.") \
     X(S_MD_SPELLS_COSTS, "O desenho tira três ratos do trabalho, e cada lançamento encarece o próximo.", "The pattern takes three rats off work, and each cast makes the next dearer.") \
     X(S_MD_MONUMENT, "Monumento", "Monument") \
     X(S_MD_MONUMENT_IS, "Uma obra cara que vale 56 pontos se estiver de pé no fim.", "A dear work worth 56 points if it stands at the end.") \
@@ -479,6 +479,9 @@ typedef enum {
     X(S_RN_MODE_AUTO, "autônomo: só para quando a rodada vira", "autonomous: stops only when the round turns") \
     X(S_RP_TIP_SEALS, "Os selos decidiram: cada tarefa vale 10 pontos e os bytes do prêmio. Comece a rodada por tarefa.c e ensaie antes de jogar.", "The seals decided it: each task is worth 10 points and bytes. Begin a round with tarefa.c, and rehearse.") \
     X(S_RN_TAKEN_BACK, "De volta à run contra %s: rodada %d de %d, turno %d. B monta outra batalha.", "Back to the run against %s: round %d of %d, turn %d. B sets up another battle.") \
+    X(S_RN_NEW_BUILD, "Build %d vale a partir do turno %d.", "Build %d counts from turn %d on.") \
+    X(S_RN_GIVE_UP, "Há uma run no turno %d. A mesma tecla de novo larga essa e começa outra.", "There is a run at turn %d. The same key again drops it and starts another.") \
+    X(S_RN_BEHIND, "Há uma run no turno %d. ESC volta para ela; Enter larga essa e começa outra.", "There is a run at turn %d. ESC goes back to it; Enter drops it and starts another.") \
     X(S_RN_KIT, "Traz", "Brings") \
     X(S_RN_CHARGE, "de carga", \
       "of charge") \
@@ -533,12 +536,12 @@ typedef enum {
       "The project is full: delete files with Ctrl+T so that the round's fits.") \
     X(S_RN_REHEARSING, "Ensaio: %d turnos com o código de agora. Nada disto vale.", \
       "Rehearsal: %d turns with the code as it is. None of this counts.") \
-    X(S_RN_REHEARSED, "Ensaio de %d turnos: marcas %d/%d, %d erro(s), %+d bytes. Espaço volta ao turno %d.", \
-      "Rehearsal of %d turns: marks %d/%d, %d mistake(s), %+d bytes. Space goes back to turn %d.") \
-    X(S_RN_REHEARSED_RAIN, "Ensaio de %d turnos: %d telha(s) na cabeça, %+d bytes. Espaço volta ao turno %d.", \
-      "Rehearsal of %d turns: %d tile(s) on the head, %+d bytes. Space goes back to turn %d.") \
-    X(S_RN_REHEARSED_SOLVED, "Ensaio de %d turnos: a tarefa sai, com %+d bytes. Espaço volta ao turno %d para valer.", \
-      "Rehearsal of %d turns: the task gets done, with %+d bytes. Space goes back to turn %d, for real.") \
+    X(S_RN_REHEARSED, "Ensaio de %d turnos: marcas %d/%d, %d erro(s), %+d bytes. Escreva ou jogue: volta ao turno %d.", \
+      "Rehearsal of %d turns: marks %d/%d, %d mistake(s), %+d bytes. Write or play: back to turn %d.") \
+    X(S_RN_REHEARSED_RAIN, "Ensaio de %d turnos: %d telha(s) na cabeça, %+d bytes. Escreva ou jogue: volta ao turno %d.", \
+      "Rehearsal of %d turns: %d tile(s) on the head, %+d bytes. Write or play: back to turn %d.") \
+    X(S_RN_REHEARSED_SOLVED, "Ensaio de %d turnos: a tarefa sai, com %+d bytes. Escreva ou jogue: volta ao turno %d.", \
+      "Rehearsal of %d turns: the task gets done, with %+d bytes. Write or play: back to turn %d.") \
     X(S_RN_BACK, "De volta ao turno %d. Agora vale.", \
       "Back at turn %d. Now it counts.") \
     X(S_RN_NO_REHEARSAL, "Não há mais ensaios nesta rodada: agora é para valer.", \
@@ -555,8 +558,8 @@ typedef enum {
       "Run lost, %d to %d, with %d seal(s) of %d. Space tries another; H shows where.") \
     X(S_RN_DONE, "resolvida", \
       "solved") \
-    X(S_RN_TILES, "%d telha(s) de %d", \
-      "%d tile(s) of %d") \
+    X(S_RN_TILES, "telhas %d/%d", \
+      "tiles %d/%d") \
     X(S_RN_LINE, "%d/%d %s · você %s · rival %s · vira em %d", \
       "%d/%d %s · you %s · rival %s · turns in %d") \
     X(S_RN_PANEL, "RODADA %d/%d · %s", \

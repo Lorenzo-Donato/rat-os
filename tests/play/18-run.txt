@@ -38,14 +38,13 @@ key E
 wait 20
 expect Nada disto vale
 until a tarefa sai
+# playing goes back, and a TODO elsewhere is told once
 key Space
 wait 3
 expect turno 0/
+expect bot.c ainda tem um TODO
 key M
 type ++++
-key Space
-wait 5
-# playing with a TODO elsewhere asks once
 key Space
 wait 600
 # solved: a card to choose, from three

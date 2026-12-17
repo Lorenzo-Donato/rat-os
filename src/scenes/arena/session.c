@@ -136,7 +136,7 @@ bool session_build(ArenaSession *s)
         session_restart(s, s->match.start.seed);
         session_say(s, tr(S_AR_LESSON_BUILD), s->build_number);
     } else if (ok) {
-        session_say(s, tr(S_AR_NEW_BUILD), s->build_number, s->match.arena.turn + 1);
+        session_say(s, tr(desk_run(s) ? S_RN_NEW_BUILD : S_AR_NEW_BUILD), s->build_number, s->match.arena.turn + 1);
     } else {
         char line[VM_MSG_BYTES + 96];
         vm_format_diag(&s->bot.result.diag, "arena", line, sizeof line);
@@ -659,8 +659,7 @@ static void replay_tick(ArenaSession *s, double dt)
 bool session_go(ArenaSession *s)
 {
     if (s->desk.tried) {
-        desk_rehearsal_end(s);
-        return true;
+        desk_rehearsal_end(s); /* and now for real */
     }
     if (s->play.running) {
         s->play.running = false;
