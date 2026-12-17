@@ -1240,8 +1240,7 @@ typedef enum {
     X(S_WV_NO_FILE, "%s não está mais no projeto.", "%s is not in the project any more.") \
     X(S_WV_AT_LINE, "%s. Foi esta linha que pediu.", "%s. This is the line that asked.") \
     X(S_WV_REWRITTEN, "%s. A linha já foi reescrita: era por aqui.", "%s. That line has been rewritten: it was around here.") \
-    X(S_WV_WORST, "%d%% das ações se perderam. Mais que tudo: %s (%d), em %s. F3 e A.", \
-      "%d%% of the actions were lost. Above all: %s (%d), at %s. F3 and A.") \
+    X(S_WV_WORST, "%d%% das ações perdidas. %s (%d), %s. F3 e A.", "%d%% of the actions lost. %s (%d), %s. F3 and A.") \
     X(S_WV_LAST_ROUND, "Rodada passada: %s", "Last round: %s") \
     X(S_WV_CARD_FIRST, "Primeiro a mesa: ESC volta a ela. Depois de jogar ou escrever, Enter e R funcionam aqui.", \
       "The table first: ESC goes back to it. Once you are writing or playing, Enter and R work here.") \

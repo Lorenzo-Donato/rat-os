@@ -253,7 +253,7 @@ bool waste_worst(const ArenaSession *s, int from, int to, char *out, size_t size
         return false;
     }
     const WasteSite *site = &s->waste.sites[worst[0].site];
-    place_text(site, where, sizeof where);
-    snprintf(out, size, tr(S_WV_WORST), waste_percent(sum), waste_name(site->cause), worst[0].count, where);
+    snprintf(where, sizeof where, "%s:%d", site->path, site->line);
+    snprintf(out, size, tr(S_WV_WORST), waste_percent(sum), waste_name(site->cause), worst[0].count, site->path[0] != 0 ? where : tr(S_WV_OUTSIDE));
     return true;
 }
