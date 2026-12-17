@@ -79,6 +79,7 @@ static void take_up(ArenaSession *s, App *app)
     match_forget_picks(&s->match, at);
     rewind_cut(&s->rewind, at);
     chronicle_cut(&s->story, at);
+    waste_cut(&s->waste, &s->match.arena);
     s->practice = s->practice || won || s->retakes >= allowed;
     s->retakes++;
     s->turn_age = 1000.0;

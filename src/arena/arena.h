@@ -264,6 +264,7 @@ typedef enum {
     REFUSE_NOT_YOURS,     /* nothing of one's own to take apart there */
     REFUSE_LOCKED,        /* it comes with a module the colony did not take */
     REFUSE_NO_MARK,       /* no mark to press there */
+    REFUSE_COUNT
 } ArenaRefusal;
 
 typedef struct {

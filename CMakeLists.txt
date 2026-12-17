@@ -128,6 +128,8 @@ add_library(ratos_core STATIC
   src/arena/match.c
   src/arena/rewind.c
   src/arena/chronicle.c
+  src/arena/waste.c
+  src/arena/waste_text.c
   src/arena/scenarios.c
   src/core/project.c
   src/core/files.c
@@ -206,6 +208,7 @@ add_executable(ratos
   src/scenes/code_line.c
   src/scenes/arena/code.c
   src/scenes/arena/diag.c
+  src/scenes/arena/waste_view.c
   src/scenes/arena/docs.c
   src/scenes/arena/doc_pages.c
 )
@@ -225,6 +228,7 @@ if(RATOS_BUILD_TESTS)
     tests/test_match.c tests/test_vm_memory.c tests/test_vm_types.c tests/test_shell.c tests/test_versions.c tests/test_campaign.c tests/test_teaching.c tests/test_editor.c tests/test_player.c tests/test_trail.c
     tests/test_battle.c
     tests/test_run.c
+    tests/test_waste.c
     tests/test_rounds.c
     tests/test_trades.c
     tests/test_materials.c

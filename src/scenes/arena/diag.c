@@ -7,6 +7,7 @@
 #include "arena/profile.h"
 #include "core/i18n.h"
 #include "scenes/arena/ui.h"
+#include "scenes/arena/waste_view.h"
 
 /* The step shown of the chosen rat's turn, and whose it is. */
 static struct {
@@ -14,6 +15,7 @@ static struct {
     int turn;
     int rat;
     bool costs;   /* the profile in place of the rat's turn */
+    bool waste;   /* the lost actions, in place of everything */
 } walk;
 
 enum { STEP_H = 4, LIST_W = 30, LIST_H = 10, DETAIL_H = 17, MATCH_Y = 18, MATCH_W = 58, MATCH_H = SCREEN_ROWS - 2 - MATCH_Y };
@@ -33,8 +35,13 @@ static int neighbor_rat(const ArenaSession *s, int from, int step)
 
 void diag_input(ArenaSession *s, App *app)
 {
-    (void)app;
     const Arena *a = &s->match.arena;
+    if (IsKeyPressed(KEY_A) && !key_ctrl()) walk.waste = !walk.waste;
+    if (walk.waste) {
+        waste_view_input(s, app);
+        key_discard_text();
+        return;
+    }
     if (IsKeyPressed(KEY_P)) walk.costs = !walk.costs;
     if (key_hit(KEY_UP)) s->rat = neighbor_rat(s, s->rat, -1);
     if (key_hit(KEY_DOWN)) s->rat = neighbor_rat(s, s->rat, 1);
@@ -147,17 +154,6 @@ static void draw_unit_state(const Unit *u, DetailPen *pen)
     put(pen, line, st[ST_TEXT]);
 }
 
-/* Copies line n of text (from 1), without its indentation. */
-static void copy_line(const char *text, int n, char *out, size_t size)
-{
-    for (; n > 1 && *text != 0; n--) {
-        text += strcspn(text, "\n");
-        text += *text == '\n';
-    }
-    text += strspn(text, " \t");
-    snprintf(out, size, "%.*s", (int)strcspn(text, "\r\n"), text);
-}
-
 /* The turn from the inside: the line of one step and the variables just
  * before it. PgUp and PgDn walk. */
 static void draw_step(const BotProgram *bot, const BotReport *r, DetailPen *pen)
@@ -170,11 +166,9 @@ static void draw_step(const BotProgram *bot, const BotReport *r, DetailPen *pen)
     }
     const BotStep *s = &r->trail[walk.step < r->trail_count ? walk.step : 0];
     const char *path = "?";
-    const char *text = bot_source_at(bot, s->file, &path);
-    char code[160] = "";
-    if (text != NULL) {
-        copy_line(text, s->line, code, sizeof code);
-    }
+    char code[160];
+    bot_source_at(bot, s->file, &path);
+    bot_line_at(bot, s->file, s->line, code, sizeof code);
     snprintf(line, sizeof line, tr(r->steps > r->trail_count ? S_AR_D_STEP_MORE : S_AR_D_STEP), walk.step + 1, r->trail_count, r->steps);
     put(pen, line, st[ST_DIM]);
     snprintf(line, sizeof line, "%s:%d  %s", path, s->line, code);
@@ -218,12 +212,8 @@ static void draw_costs(const Match *m, const BotProgram *bot, Grid *g)
     put(&pen, tr(S_AR_COST_HEAD), st[ST_DIM]);
     for (int i = 0; i < count && pen.y < DETAIL_H; i++) {
         const ProfileRow *r = &rows[i];
-        const char *path;
-        char code[160] = "";
-        const char *text = bot_source_at(bot, r->fn->file_index, &path);
-        if (text != NULL) {
-            copy_line(text, r->hot_line, code, sizeof code);
-        }
+        char code[160];
+        bot_line_at(bot, r->fn->file_index, r->hot_line, code, sizeof code);
         snprintf(line, sizeof line, "%-18.18s %6d %3d%%  %4d: %s", r->fn->name, r->steps,
                  total > 0 ? (int)(100LL * r->steps / total) : 0, r->hot_line, code);
         put(&pen, line, st[i == 0 ? ST_WARM : ST_TEXT]);
@@ -287,8 +277,17 @@ static void draw_turns(const Match *m, Grid *g)
     }
 }
 
+StrId diag_help(void)
+{
+    return walk.waste ? S_WV_HELP : S_AR_HELP_DIAG;
+}
+
 void diag_draw(ArenaSession *s, Grid *g)
 {
+    if (walk.waste) {
+        waste_view_draw(s, g);
+        return;
+    }
     draw_rats(&s->match, s->rat, g);
     if (walk.costs) {
         draw_costs(&s->match, session_program(s), g);

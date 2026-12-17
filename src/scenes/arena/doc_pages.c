@@ -178,6 +178,8 @@ static const DocPage pages[] = {
       "\n"
       "CUSTO. P no F3 soma os passos da colônia no último turno por função, e mostra a linha mais cara de cada uma. É por ali que vale a pena otimizar.\n"
       "\n"
+      "AÇÕES PERDIDAS. A no F3 junta os turnos que os ratos perderam por motivo e por linha do código, na partida, na rodada ou nos últimos 10 turnos. Enter abre a linha; R abre o replay no turno em que aconteceu.\n"
+      "\n"
       "VERSÕES. No terminal: commit o que mudou guarda uma versão do projeto; log mostra as guardadas; diff 2 compara com a 2; restore 2 volta para ela, guardando antes o que havia.\n"
       "\n"
       "TROCAS. export nome escreve o projeto em trocas/nome.wt, na pasta de dados do jogo. Mande o arquivo para alguém: com import nome ele vira o projeto, e com desafiar nome, o próximo rival.",
@@ -208,6 +210,8 @@ static const DocPage pages[] = {
       "WHAT STOPS SEMI-AUTOMATIC. In F1, in semi-automatic mode, 1 to 6 switch each reason on and off.\n"
       "\n"
       "COST. P in F3 adds up the colony's steps in the last turn by function, and shows the costliest line of each. That is where optimising pays off.\n"
+      "\n"
+      "LOST ACTIONS. A in F3 gathers the turns the rats lost by reason and by line of code, in the match, in the round or in the last 10 turns. Enter opens the line; R opens the replay at the turn when it happened.\n"
       "\n"
       "VERSIONS. In the terminal: commit what changed keeps a version of the project; log shows the ones kept; diff 2 compares with number 2; restore 2 goes back to it, keeping what was there first.\n"
       "\n"

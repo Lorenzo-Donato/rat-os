@@ -6,6 +6,7 @@
 #include "arena/chronicle.h"
 #include "arena/match.h"
 #include "arena/rewind.h"
+#include "arena/waste.h"
 #include "core/battles.h"
 #include "core/project.h"
 #include "arena/breaks.h"
@@ -50,6 +51,7 @@ struct ArenaSession {
     Match present;
     Rewind rewind;        /* what looking back needs */
     Chronicle story;      /* the battle in numbers, turn by turn */
+    Waste waste;          /* the turns its rats lost, and where in the code */
     int retakes;          /* rounds taken up again in this battle */
     bool practice;        /* too many of them: the result does not count */
     double turn_age;      /* seconds since the last turn */
@@ -61,6 +63,7 @@ struct ArenaSession {
     char status[240];
     char mistake[240];    /* what the compiler says of the text being typed */
     RunDesk desk;         /* between the turns of a run */
+    int go_to;            /* another workspace asked for: its F key, or 0 */
     int bottom;           /* the first row the workspaces may not draw on */
 };
 
