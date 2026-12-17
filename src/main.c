@@ -348,6 +348,14 @@ static void draw(App *app)
     }
 }
 
+/* A script reads the grid, behind a hidden window: the picture is drawn
+ * now and then, only to know that it can be. Where there is no graphics
+ * card, drawing all of them took most of the time. */
+static bool worth_drawing(bool scripted, bool last, int frame)
+{
+    return !scripted || last || record_on() || frame % 60 == 0;
+}
+
 static void run(App *app, Display *display)
 {
     const StartOptions *start = &app->start;
@@ -361,7 +369,11 @@ static void run(App *app, Display *display)
         draw(app);
         script_check(&app->grid);
         bool last = scripted ? !script_running() : fixed_clock && frame + 1 >= start->frames;
-        display_draw(display, app, last ? start->screenshot : NULL);
+        if (worth_drawing(scripted, last, frame)) {
+            display_draw(display, app, last ? start->screenshot : NULL);
+        } else {
+            PollInputEvents(); /* EndDrawing does it otherwise */
+        }
         if (last && start->dump_grid != NULL && !grid_dump(&app->grid, start->dump_grid)) {
             fprintf(stderr, "RatOS: could not write %s\n", start->dump_grid);
         }
