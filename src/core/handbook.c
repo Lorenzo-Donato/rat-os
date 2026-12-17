@@ -762,7 +762,7 @@ static const HandbookPage pages[] = {
       "# Conquista, aliado e liga\n"
       "Em Partida, a conquista são oito setores em fila: a colônia leva adiante o que pesquisou e parte dos bytes. Perder não tira nada, e o setor que resiste gasta parte do que tinha.\n"
       "Em Aliado, outro programa dirige metade dos seus ratos. Combinem com share e shared.\n"
-      "L joga o seu programa contra todos os adversários, no mesmo mapa. V, contra as suas versões anteriores.\n"
+      "L joga o seu programa contra todos os adversários, no mesmo mapa. V, contra as suas versões anteriores. C compara duas versões em muitos mapas: veja a página da bancada.\n"
       "# Contra um amigo\n"
       "Cada um escreve a colônia no próprio save, neste computador. Em Adversário, escolha o jogo do outro.\n"
       "F4 tem todas as funções e preços.",
@@ -785,7 +785,7 @@ static const HandbookPage pages[] = {
       "# Conquest, ally and league\n"
       "In Match, the conquest is eight sectors in a row: the colony takes along what it researched and part of the bytes. Losing takes nothing away, and the sector that holds out spends part of what it had.\n"
       "In Ally, another program runs half of your rats. Agree through share and shared.\n"
-      "L plays your program against every opponent, on the same map. V, against your earlier versions.\n"
+      "L plays your program against every opponent, on the same map. V, against your earlier versions. C compares two versions on many maps: see the page of the bench.\n"
       "# Against a friend\n"
       "Each writes a colony in their own save, on this computer. In Opponent, choose the other's game.\n"
       "F4 has every function and price."},

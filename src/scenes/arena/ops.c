@@ -5,6 +5,7 @@
 #include "app/keys.h"
 #include "core/i18n.h"
 #include "core/trail.h"
+#include "scenes/arena/bench_view.h"
 #include "scenes/arena/board.h"
 #include "scenes/arena/director.h"
 #include "scenes/arena/replay.h"
@@ -556,7 +557,9 @@ void ops_draw(ArenaSession *s, Grid *g)
 
 bool ops_escape(ArenaSession *s)
 {
-    if (setup_is_open()) {
+    if (setup_is_open() && setup_escape()) {
+        s->status[0] = 0;
+    } else if (setup_is_open()) {
         setup_close(s);
     } else if (s->desk.trying > 0 || s->desk.tried) {
         desk_rehearsal_end(s);
@@ -573,7 +576,7 @@ bool ops_escape(ArenaSession *s)
 StrId ops_help(const ArenaSession *s)
 {
     if (setup_is_open()) {
-        return battles()->free ? S_BT_HELP : S_BT_HELP_RUN;
+        return bench_view_open() ? S_BN_HELP : battles()->free ? S_BT_HELP : S_BT_HELP_RUN;
     }
     if (desk_run(s) && !s->replaying && session_battle(s)) {
         return S_RN_HELP_OPS;

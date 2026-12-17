@@ -17,6 +17,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "arena/ledger.h"
 #include "arena/match.h"
 #include "arena/rivals.h"
 #include "arena/run_code.h"
@@ -52,6 +53,29 @@ static void count_round(void)
         tally[a->task.kind].turns += us->solved > 0 ? us->solved - began : 0;
         tally[a->task.kind].first += us->solved > 0 && (them->solved == 0 || us->solved <= them->solved);
     }
+}
+
+/* Where the colony's bytes and materials came from. */
+static Ledger ledger;
+static struct { long hauled, made, other; int runs; } income;
+
+static void count_income(void)
+{
+    const LedgerTurn *end = &ledger.at[ledger.last];
+    income.hauled += end->hauled;
+    income.made += end->produced;
+    income.other += ledger_income(&ledger, 0, ledger.last) - end->hauled - end->produced;
+    income.runs++;
+}
+
+static void print_income(void)
+{
+    const long all = income.hauled + income.made + income.other;
+    if (income.runs > 0 && all > 0) {
+        printf("    por run: %ld do transporte (%ld%%), %ld das obras (%ld%%), %ld de premios e espolio (%ld%%)\n", income.hauled / income.runs,
+               100 * income.hauled / all, income.made / income.runs, 100 * income.made / all, income.other / income.runs, 100 * income.other / all);
+    }
+    memset(&income, 0, sizeof income);
 }
 
 static void print_tally(void)
@@ -118,6 +142,7 @@ static Outcome play(const Player *p, int rival, const MatchStart *start, bool to
     bot_init(&bot);
     bot_init(&foe);
     match_restart(&match, start, 0);
+    ledger_start(&ledger, &match.arena);
     Arena *a = &match.arena;
     while (a->outcome == OUTCOME_RUNNING) {
         if (a->turn % a->round_every == 0) {
@@ -133,11 +158,13 @@ static Outcome play(const Player *p, int rival, const MatchStart *start, bool to
             }
         }
         match_play_turn(&match, &(Programs){.colony = &bot, .ally = start->ally > 0 ? &friend : NULL, .rival = &foe});
+        ledger_note(&ledger, &match);
         count_round();
         if (told) {
             tell_turn();
         }
     }
+    count_income();
     (void)rival;
     bot_free(&bot);
     bot_free(&foe);
@@ -239,6 +266,7 @@ int main(int argc, char **argv)
             fflush(stdout);
         }
         printf("\n");
+        print_income();
         if (players[p].tasks) {
             print_tally();
         }

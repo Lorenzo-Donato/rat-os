@@ -9,6 +9,9 @@
 void setup_open(ArenaSession *s);
 bool setup_is_open(void);
 void setup_close(ArenaSession *s);
+
+/* ESC inside it: closes what is over it. False if there is nothing. */
+bool setup_escape(void);
 void setup_input(ArenaSession *s, App *app);
 void setup_draw(const ArenaSession *s, Grid *g);
 

@@ -9,9 +9,11 @@
 #include "arena/scenarios.h"
 #include "arena/rivals.h"
 #include "core/battles.h"
+#include "core/bench.h"
 #include "core/conquest.h"
 #include "core/difficulty.h"
 #include "core/i18n.h"
+#include "core/matches.h"
 #include "core/progress.h"
 #include "core/trail.h"
 #include "scenes/arena/director.h"
@@ -292,17 +294,7 @@ void session_restart(ArenaSession *s, uint32_t seed)
 {
     MatchStart start = {.scenario = field_at(s->field)->scenario, .seed = seed};
     if (session_battle(s)) {
-        /* a sector of the conquest is always the same map */
-        start = (MatchStart){.setup = s->battle.setup, .seed = s->battle.conquest ? s->battle.seed : seed,
-                             .slips = {0}};
-        if (s->battle.foe.by == BY_RIVAL) {
-            start.slips = level_rules(level_now())->slips;
-            start.rival = s->battle.foe.index;
-            start.ally = s->battle.setup.run && s->allied ? s->battle.ally.index + 1 : 0;
-            level_setup(level_now(), &start.setup);
-        } else { /* code against code: nothing but the code decides */
-            start.setup.start[SIDE_COLONY].forecast = level_rules(level_now())->forecast;
-        }
+        start = battle_start(&s->battle, seed);
     }
     session_replay(s, false);
     match_restart(&s->match, &start, s->build_number);
@@ -492,16 +484,34 @@ static void finish_run(ArenaSession *s, int mine, int theirs)
 
 /* The code that fought stays among the versions, with how it went: it can
  * be played against later. */
-static void keep_version(ArenaSession *s, int mine, int theirs)
+static int keep_version(ArenaSession *s, int mine, int theirs)
 {
     char note[HISTORY_NOTE_BYTES];
     if (session_stale(s)) {
-        return; /* what is in the editor is not what fought */
+        return 0; /* what is in the editor is not what fought */
     }
     snprintf(note, sizeof note, tr(S_BT_KEPT_NOTE), mine, theirs, s->foe_name);
-    if (history_add_battle(project_history(s->project), &s->project->wt, note, (long long)time(NULL)) > 0) {
+    Versions *h = project_history(s->project);
+    const int added = history_add_battle(h, &s->project->wt, note, (long long)time(NULL));
+    if (added > 0) {
         project_save_history(s->project);
+        return added;
     }
+    const Version *newest = history_find(h, 0);
+    return newest != NULL && history_same(newest, &s->project->wt) ? newest->number : 0;
+}
+
+/* One more line in the story of the save's matches. */
+static void note_match(const ArenaSession *s, int version)
+{
+    const Arena *a = &s->match.arena;
+    const ColonyStats *us = &a->colony[SIDE_COLONY].stats;
+    MatchNote m = {.when = (long long)time(NULL), .size = a->w, .seed = s->match.start.seed, .won = a->outcome == OUTCOME_WON,
+                   .mine = arena_score(a, SIDE_COLONY), .theirs = arena_score(a, SIDE_RIVAL), .turns = a->turn,
+                   .wasted = waste_percent(waste_sum(&s->waste, 1, a->turn)), .cost = battle_cost(us), .version = version};
+    m.mode = desk_run(s) ? (s->battle.conquest ? MATCH_CONQUEST : MATCH_RUN) : session_solo(s) ? MATCH_SOLO : MATCH_FREE;
+    snprintf(m.foe, sizeof m.foe, "%.39s", s->foe_name);
+    matches_add(&m);
 }
 
 /* A battle's end: the record, and what the numbers say. */
@@ -518,6 +528,7 @@ static void finish_battle(ArenaSession *s, App *app)
         return;
     }
     if (desk_run(s)) {
+        note_match(s, 0);
         finish_run(s, mine, theirs);
         return;
     }
@@ -530,9 +541,7 @@ static void finish_battle(ArenaSession *s, App *app)
     if (won && s->battle.foe.by == BY_RIVAL && rival_notes(s->battle.foe.index, &s->project->wt)) {
         s->unsaved = !project_save(s->project);
     }
-    if (s->battle.foe.by != BY_VERSION) {
-        keep_version(s, mine, theirs);
-    }
+    note_match(s, s->battle.foe.by != BY_VERSION ? keep_version(s, mine, theirs) : 0);
     if (s->battle.foe.by == BY_VERSION) {
         const int old = s->battle.foe.index;
         session_say(s, tr(won ? S_BT_BEAT_VERSION : S_BT_LOST_VERSION), mine, theirs, old, old, old);

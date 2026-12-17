@@ -4,6 +4,7 @@
 
 #include "arena/fields.h"
 #include "core/battles.h"
+#include "core/matches.h"
 #include "core/conquest.h"
 #include "core/progress.h"
 #include "core/project.h"
@@ -19,6 +20,7 @@ static void forget_all(void)
     project_forget();
     progress_forget();
     battles_forget();
+    matches_forget();
     conquest_forget();
 }
 

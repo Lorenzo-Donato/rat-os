@@ -44,3 +44,4 @@ play 21-monitor.txt run --scene desk # and the whole monitor over it
 play 22-autonoma.txt autonoma --scene desk
 play 23-aliado.txt aliado --scene desk
 play 24-aliado-de-volta.txt aliado --scene desk # the same run, from the save
+play 25-bancada.txt bancada --scene desk
