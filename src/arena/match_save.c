@@ -94,9 +94,9 @@ size_t match_save(const Match *m, char *out, size_t size)
 
 static bool same_version(const char *text, int *turns, unsigned *hash, Match *m)
 {
-    size_t start;
-    size_t input;
-    size_t arena;
+    size_t start = 0;
+    size_t input = 0;
+    size_t arena = 0;
     return sscanf(text, HEAD, &start, &input, &arena, turns, hash, &m->rival_back, &m->steps) == 7 && start == sizeof(MatchStart) &&
            input == sizeof(TurnInput) && arena == sizeof(Arena) && *turns >= 0 && *turns < MATCH_MAX_TURNS;
 }
@@ -104,9 +104,9 @@ static bool same_version(const char *text, int *turns, unsigned *hash, Match *m)
 bool match_load(Match *m, const char *text, MatchTurnFn each, void *ctx)
 {
     static Arena kept;
-    MatchStart start;
-    int turns;
-    unsigned hash;
+    MatchStart start = {0};
+    int turns = 0;
+    unsigned hash = 0;
     match_restart(m, &m->start, 0);
     if (!same_version(text, &turns, &hash, m)) {
         return false;

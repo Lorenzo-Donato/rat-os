@@ -61,12 +61,12 @@ static void tell_story(void *ctx, const Match *m)
 static bool take(ArenaSession *s, const char *text)
 {
     const Battles next = battle_next();
-    int sector;
-    int foe;
-    int read;
-    int rehearsed;
-    int retakes;
-    int practice;
+    int sector = 0;
+    int foe = 0;
+    int read = 0;
+    int rehearsed = 0;
+    int retakes = 0;
+    int practice = 0;
     const char *body = strstr(text, "match ");
     const char *head = strstr(text, "desk ");
     if (head == NULL || body == NULL || sscanf(head, HEAD, &sector, &foe, &read, &rehearsed, &retakes, &practice) != 6 ||
