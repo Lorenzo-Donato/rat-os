@@ -32,6 +32,7 @@ typedef struct {
     uint32_t seed;
     RivalSlips slips;               /* none: the rival never errs */
     int rival;                      /* in a run, whose habits it has: see run_rival.c */
+    int ally;                       /* in a run, the same of who shares the colony, plus 1; 0: nobody */
 } MatchStart;
 
 typedef struct {

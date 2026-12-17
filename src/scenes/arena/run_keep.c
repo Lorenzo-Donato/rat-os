@@ -89,9 +89,11 @@ static bool take(ArenaSession *s, const char *text)
     s->battle.setup = s->match.start.setup;
     s->battle.seed = s->match.start.seed;
     s->battle.foe = (Commander){BY_RIVAL, foe};
+    s->allied = s->match.start.ally > 0;
+    s->battle.ally = s->allied ? (Commander){BY_RIVAL, s->match.start.ally - 1} : (Commander){BY_NOBODY, 0};
     commander_name(s->battle.foe, s->foe_name, sizeof s->foe_name);
     for (int i = 0; i < ARENA_MAX_UNITS && turn > 0; i++) {
-        s->bot.last[i] = s->foe.last[i] = s->match.inputs[turn - 1].intents[i];
+        s->bot.last[i] = s->foe.last[i] = s->ally.last[i] = s->match.inputs[turn - 1].intents[i];
     }
     s->retakes = retakes;
     s->practice = practice != 0;

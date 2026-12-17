@@ -391,6 +391,52 @@ static void count_turn(void *ctx, const Match *m)
     ++*(int *)ctx;
 }
 
+/* Two programs in a colony, one of them the game's: it has the modules and
+ * never the task, but for getting out of the rain. */
+static void test_ally(void)
+{
+    static BotProgram friend;
+    static Rewind past;
+    static char kept[1 << 20];
+    MatchStart s = start_of(12, TERRAIN_PLAIN, 3, 3);
+    s.ally = 2;
+    bot_free(&bot);
+    bot_free(&foe);
+    match_restart(&match, &s, 0);
+    rewind_init(&past);
+    CHECK(builds_with("vazio.c", "\n", EVERY_MODULE));
+    const Programs programs = {.colony = &bot, .ally = &friend, .rival = &foe};
+    uint32_t at_60 = 0;
+    bool modules = false;
+    while (match.arena.turn < 90) {
+        match_pick(&match, 1);
+        rewind_note(&past, &match, &programs);
+        match_play_turn(&match, &programs);
+        const Arena *a = &match.arena;
+        if (a->turn % a->round_every != 0) { /* then the task is already the next one */
+            CHECK(friend.ok && (wt_read(&friend.build, RUN_TASK_FILE) != NULL) == (a->task.kind == TASK_RAIN));
+        }
+        modules = modules || friend.locked != EVERY_MODULE;
+        at_60 = a->turn == 60 ? arena_hash(a) : at_60;
+        for (int i = 0; i < a->unit_count; i++) {
+            CHECK(a->units[i].side != SIDE_COLONY || !match.reports[i].ran || match.reports[i].ally == (a->units[i].pilot == 1));
+        }
+    }
+    CHECK(modules);
+    const uint32_t end = arena_hash(&match.arena);
+    match_state_at(&match, 90, &world);
+    CHECK(arena_hash(&world) == end);
+    rewind_enter(&past, &programs);
+    rewind_to(&past, &match, 60, &programs, &seen);
+    CHECK(arena_hash(&seen.arena) == at_60);
+    rewind_leave(&past, &programs);
+    /* who the ally is goes with the save */
+    CHECK(match_save(&match, kept, sizeof kept) < sizeof kept);
+    CHECK(match_load(&seen, kept, NULL, NULL) && seen.start.ally == 2 && arena_hash(&seen.arena) == end);
+    rewind_free(&past);
+    bot_free(&friend);
+}
+
 /* Left in the middle and taken up, it goes on as if nothing happened. */
 static void test_kept(void)
 {
@@ -446,6 +492,7 @@ void test_run(void)
     bot_init(&foe);
     test_files();
     test_kept();
+    test_ally();
     test_words();
     test_code();
     test_languages();

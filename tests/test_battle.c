@@ -311,6 +311,20 @@ static void test_records(void)
     CHECK(b->sealed && b->solo == 2 && b->solo_wins == 1 && battle_next().sealed);
     b->free = false; /* a run is never sealed: it is written as it goes */
     CHECK(!battle_next().sealed);
+    b->ally = (Commander){BY_RIVAL, 1}; /* the game's colonies can join a run, a finished program cannot */
+    CHECK(battle_next().ally.by == BY_RIVAL && battle_next().ally.index == 1);
+    b->ally = (Commander){BY_CHAMPION, 0};
+    CHECK(battle_next().ally.by == BY_NOBODY);
+    b->ally = (Commander){BY_RIVAL, 1};
+    b->conquest = true;
+    CHECK(battle_next().ally.by == BY_NOBODY);
+    b->conquest = false;
+    const int wins = b->run_wins;
+    world.outcome = OUTCOME_WON;
+    battle_record_run(b, &world, true);
+    CHECK(b->run_wins == wins);
+    battle_record_run(b, &world, false);
+    CHECK(b->run_wins == wins + 1);
     CHECK(b->best[0][0].wins == 2 && b->best[0][0].best_lead == 30 && b->best[0][0].best_cost == 50);
     CHECK(b->setup.size == 64 && b->setup.terrain == TERRAIN_RUINS && b->setup.faults);
     battle_crown(&wt);

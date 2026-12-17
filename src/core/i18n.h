@@ -638,6 +638,8 @@ typedef enum {
     X(S_MO_TOLD_NOTE, "Sem função não é erro: perguntar event() ou enemy_x() a cada turno também serve, e custa passos. Enter abre a função.", \
       "No function is not a mistake: asking event() or enemy_x() every turn works too, and costs steps. Enter opens the function.") \
     X(S_MO_TOLD_NO_CODE, "%s não está no seu programa. Digite o nome no editor e ele completa.", "%s is not in your program. Type its name in the editor and it completes the rest.") \
+    X(S_RN_NOTE_ALLY, "Metade dos ratos é de um aliado. Ele escreve a economia e os módulos, mas não leu a tarefa: essa é sua. Só da chuva ele foge sozinho. A vitória não entra no recorde.", \
+      "Half the rats are an ally's. It writes the economy and the modules, but has not read the task: that one is yours. Only from the rain it runs by itself. The win does not count for the record.") \
     X(S_BT_NOTE_RUN_FOE, "Cada rival tem suas preferências de módulo, e escreve a cada rodada como você.", \
       "Each rival has modules it likes, and writes every round as you do.") \
     X(S_BT_RUN_RECORD, "Runs: %d, vitórias: %d. Mais selos em uma: %d de %d.", \

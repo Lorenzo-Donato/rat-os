@@ -286,12 +286,12 @@ void battle_record_solo(Battles *b, const Arena *a)
     battles_save();
 }
 
-void battle_record_run(Battles *b, const Arena *a)
+void battle_record_run(Battles *b, const Arena *a, bool allied)
 {
     const int seals = a->colony[SIDE_COLONY].run.seals;
     b->runs++;
-    b->run_wins += a->outcome == OUTCOME_WON;
-    b->best_seals = seals > b->best_seals ? seals : b->best_seals;
+    b->run_wins += a->outcome == OUTCOME_WON && !allied;
+    b->best_seals = seals > b->best_seals && !allied ? seals : b->best_seals;
     battles_save();
 }
 

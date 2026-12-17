@@ -243,10 +243,10 @@ bool session_start_battle(ArenaSession *s)
     s->battle = battle_next();
     prepare_battle(s);
     commander_name(s->battle.foe, s->foe_name, sizeof s->foe_name);
-    /* in a run the rival writes as it goes: see run_rival.c */
+    /* in a run the rival and the ally write as they go: see run_rival.c */
     bool ready = s->battle.setup.run || commander_build(s->battle.foe, &s->foe);
     s->allied = s->battle.ally.by != BY_NOBODY;
-    bool joined = !s->allied || commander_build(s->battle.ally, &s->ally);
+    bool joined = !s->allied || s->battle.setup.run || commander_build(s->battle.ally, &s->ally);
     session_restart(s, s->battle.seed);
     if (!s->battle.setup.run) {
         session_say(s, tr(!joined ? S_BT_ALLY_BROKEN : !ready ? S_BT_FOE_BROKEN : session_solo(s) ? S_AU_STARTED : S_BT_STARTED), s->foe_name);
@@ -298,6 +298,7 @@ void session_restart(ArenaSession *s, uint32_t seed)
         if (s->battle.foe.by == BY_RIVAL) {
             start.slips = level_rules(level_now())->slips;
             start.rival = s->battle.foe.index;
+            start.ally = s->battle.setup.run && s->allied ? s->battle.ally.index + 1 : 0;
             level_setup(level_now(), &start.setup);
         } else { /* code against code: nothing but the code decides */
             start.setup.start[SIDE_COLONY].forecast = level_rules(level_now())->forecast;
@@ -480,7 +481,7 @@ static void finish_run(ArenaSession *s, int mine, int theirs)
 {
     const Arena *a = &s->match.arena;
     const bool won = a->outcome == OUTCOME_WON;
-    battle_record_run(battles(), a);
+    battle_record_run(battles(), a, s->allied);
     run_forget();
     if (s->battle.conquest) {
         finish_conquest(s, mine, theirs);

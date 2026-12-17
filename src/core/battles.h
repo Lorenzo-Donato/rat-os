@@ -74,8 +74,9 @@ void battle_crown(const Worktree *project);
 /* Keeps how an autonomous match ended. */
 void battle_record_solo(Battles *b, const Arena *a);
 
-/* Keeps how a run ended, of the conquest or not. */
-void battle_record_run(Battles *b, const Arena *a);
+/* Keeps how a run ended, of the conquest or not. With an ally it is
+ * played, but not counted among the wins. */
+void battle_record_run(Battles *b, const Arena *a, bool allied);
 
 /* Keeps a win against b's foe. True if it beat an earlier record. */
 bool battle_record_win(Battles *b, const Arena *a);

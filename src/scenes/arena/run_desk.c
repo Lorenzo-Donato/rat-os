@@ -180,6 +180,7 @@ void desk_read(ArenaSession *s)
 
 static Intent my_last[ARENA_MAX_UNITS];
 static Intent their_last[ARENA_MAX_UNITS];
+static Intent ally_last[ARENA_MAX_UNITS];
 
 int desk_rehearsals_left(const ArenaSession *s)
 {
@@ -210,6 +211,7 @@ void desk_rehearse(ArenaSession *s, App *app)
     s->present = s->match;
     memcpy(my_last, s->bot.last, sizeof my_last);
     memcpy(their_last, s->foe.last, sizeof their_last);
+    memcpy(ally_last, s->ally.last, sizeof ally_last);
     s->desk.rehearsed++;
     s->desk.trying = desk_rehearsal_turns(s);
     s->play.running = true;
@@ -267,6 +269,7 @@ void desk_rehearsal_end(ArenaSession *s)
     s->match = s->present;
     memcpy(s->bot.last, my_last, sizeof my_last);
     memcpy(s->foe.last, their_last, sizeof their_last);
+    memcpy(s->ally.last, ally_last, sizeof ally_last);
     s->play.running = false;
     s->turn_age = 1000.0;
     session_say(s, tr(S_RN_BACK), s->match.arena.turn);

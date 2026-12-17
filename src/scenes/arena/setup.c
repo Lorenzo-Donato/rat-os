@@ -49,10 +49,11 @@ static void preview(void)
     arena_generate(&setup.preview, &b.setup, b.seed);
 }
 
-/* A run has its own rounds and no allies: those rows are of the free mode. */
+/* A run has its own rounds, and the sectors of a conquest are held alone. */
 static bool row_shown(int row)
 {
-    return battles()->free || (row != ROW_PACE && row != ROW_ALLY && row != ROW_FAULTS);
+    const Battles *b = battles();
+    return b->free || (row != ROW_PACE && row != ROW_FAULTS && (row != ROW_ALLY || !b->conquest));
 }
 
 void setup_open(ArenaSession *s)
@@ -125,12 +126,13 @@ static void change_mode(ArenaSession *s, int dir)
     }
 }
 
-static Commander next_foe(const Battles *b, int dir)
+/* In a run whoever is not the player writes as it goes: only the game's
+ * colonies do. */
+static Commander next_one(const Battles *b, Commander c, int dir, bool or_nobody)
 {
-    Commander c = b->foe;
     do {
-        c = commander_next(c, dir, false);
-    } while (!b->free && c.by != BY_RIVAL);
+        c = commander_next(c, dir, or_nobody);
+    } while (!b->free && c.by != BY_RIVAL && c.by != BY_NOBODY);
     return c;
 }
 
@@ -144,7 +146,7 @@ static void change(ArenaSession *s, int dir)
     }
     switch (setup.row) {
     case ROW_MODE: change_mode(s, dir); break;
-    case ROW_ALLY: b->ally = commander_next(b->ally, dir, true); break;
+    case ROW_ALLY: b->ally = next_one(b, b->ally, dir, true); break;
     case ROW_LEVEL:
         level_set((Level)(((int)level_now() + dir + LEVEL_COUNT) % LEVEL_COUNT));
         saves_write((long long)time(NULL));
@@ -152,7 +154,7 @@ static void change(ArenaSession *s, int dir)
     case ROW_PACE: b->setup.pace = (Pace)(((int)b->setup.pace + dir + PACE_COUNT) % PACE_COUNT); break;
     case ROW_SIZE: b->setup.size = sizes[(battle_size_index(b->setup.size) + dir + BATTLE_SIZES) % BATTLE_SIZES]; break;
     case ROW_TERRAIN: b->setup.terrain = (Terrain)(((int)b->setup.terrain + dir + TERRAIN_COUNT) % TERRAIN_COUNT); break;
-    case ROW_FOE: b->foe = next_foe(b, dir); break;
+    case ROW_FOE: b->foe = next_one(b, b->foe, dir, false); break;
     case ROW_FAULTS: b->setup.faults = !b->setup.faults; break;
     default: b->seed = b->seed + (uint32_t)dir; break;
     }
@@ -239,6 +241,8 @@ static void draw_notes(const Battles *b, Grid *g, int x, int y, int w)
         y += grid_print_wrapped(g, x, y, w, 3, rival_at(b->foe.index)->style[i18n_lang()], st[ST_WARM]);
     } else if (setup.row == ROW_MODE) {
         y += grid_print_wrapped(g, x, y, w, 6, tr(nexts[next_of(b)].note), st[ST_WARM]);
+    } else if (setup.row == ROW_ALLY && !b->free) {
+        y += grid_print_wrapped(g, x, y, w, 6, tr(S_RN_NOTE_ALLY), st[ST_WARM]);
     } else {
         y += grid_print_wrapped(g, x, y, w, 5, tr(notes[setup.row]), st[ST_WARM]);
     }
