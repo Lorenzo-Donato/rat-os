@@ -149,7 +149,7 @@ static void tick(const Node *n)
     }
     if (++steps > step_limit) {
         vm_src.phase = VM_ERR_STEPS;
-        fail_node(n, "o programa passou de %d passos sem terminar (loop infinito?)", step_limit);
+        fail_node(n, "o programa passou de %d passos sem terminar (laço sem fim, ou a mesma conta refeita muitas vezes?)", step_limit);
     }
 }
 

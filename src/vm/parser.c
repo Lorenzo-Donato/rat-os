@@ -490,7 +490,7 @@ static void parse_signature(Signature *sig)
     if (strcmp(sig->name, "main") == 0 && sig->returns != T_INT) {
         vm_fail_at(sig->line, sig->col, "o programa precisa começar com 'int main(void)': main devolve int");
     }
-    if (sym_host_func(sig->name) >= 0) {
+    if (sym_host_owns(sig->name)) {
         vm_fail_at(sig->line, sig->col, "'%s' já é uma função da API e não pode ser redefinida", sig->name);
     }
     parse_params(sig);

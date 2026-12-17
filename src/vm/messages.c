@@ -60,7 +60,7 @@ static const VmMessage table[] = {
 
     /* running */
     {"a saída passou de %d bytes", "the output went over %d bytes"},
-    {"o programa passou de %d passos sem terminar (loop infinito?)", "the program went over %d steps without ending (endless loop?)"},
+    {"o programa passou de %d passos sem terminar (laço sem fim, ou a mesma conta refeita muitas vezes?)", "the program went over %d steps without ending (endless loop, or the same sum done many times?)"},
     {"a pilha de chamadas estourou: mais de %d chamadas aninhadas (recursão sem fim?)",
      "the call stack overflowed: more than %d nested calls (endless recursion?)"},
     {"a pilha de chamadas estourou: sem espaço para as variáveis de '%s'",
@@ -137,6 +137,9 @@ static const VmMessage table[] = {
     {"esperado o nome da função antes de '%s'", "expected the function's name before '%s'"},
     {"o programa precisa começar com 'int main(void)': main devolve int", "the program must start with 'int main(void)': main returns int"},
     {"o programa precisa começar com 'int main(void)'", "the program must start with 'int main(void)'"},
+    {"%s(%d): esse pedaço do arquivo não foi pedido com grab(), ou já foi devolvido",
+     "%s(%d): that piece of the archive was not asked for with grab(), or was given back"},
+    {"release(%d): nenhum pedaço do arquivo começa aí", "release(%d): no piece of the archive begins there"},
     {"'%s' já é uma função da API e não pode ser redefinida", "'%s' is already an API function and cannot be redefined"},
     {"tipos conflitantes para '%s' (declarada antes em %s:%d)", "conflicting types for '%s' (declared before at %s:%d)"},
     {"funções demais (limite de %d)", "too many functions (limit of %d)"},

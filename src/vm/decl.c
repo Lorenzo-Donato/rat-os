@@ -234,7 +234,7 @@ void parse_global(VmType type, const char *name, Storage how, int line, int col)
     if (type == T_VOID) {
         vm_fail_at(line, col, "uma variável é 'int', 'int *' ou 'int **', não '%s'", type_name(type));
     }
-    if (sym_host_func(name) >= 0 || vm_lookup_func(name, sym_unit()) >= 0) {
+    if (sym_host_owns(name) || vm_lookup_func(name, sym_unit()) >= 0) {
         vm_fail_at(line, col, "'%s' já é o nome de uma função", name);
     }
     static_values(&d, line, col);

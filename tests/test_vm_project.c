@@ -136,7 +136,7 @@ void test_vm_project(void)
         {"check", 1, false, host_refuse},
     };
     const VmConst consts[] = {{"NORTH", 0}, {"EAST", 1}};
-    VmHost host = {funcs, 3, consts, 2, &probe};
+    VmHost host = {funcs, 3, consts, 2, &probe, 0};
     VmFile bot[] = {{"bot.c",
         "void on_turn(int n) {\n"
         "  push(twice(n) + EAST);\n"

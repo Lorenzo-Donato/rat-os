@@ -17,6 +17,7 @@ typedef struct {
     bool pointers;
     bool record;              /* a struct, or several */
     bool freed;
+    bool lent;          /* by the host: see mem_lend */
     int file, line;           /* declared or allocated */
     int free_line;
 } Object;
@@ -512,6 +513,23 @@ int32_t mem_alloc(int64_t bytes, bool zeroed, const Node *at)
     return address_of(&heap, first);
 }
 
+/* Always the first thing on the heap: see vm_call_with_array. */
+int32_t mem_lend(const int32_t *cells, int count)
+{
+    static const Node nowhere;
+    int32_t addr = mem_alloc((int64_t)count * 4, true, &nowhere);
+    if (addr != 0) {
+        heap.objects[0].lent = true;
+        memcpy(heap.cell, cells, sizeof cells[0] * (size_t)count);
+    }
+    return addr;
+}
+
+void mem_take_back(int32_t *cells, int count)
+{
+    memcpy(cells, heap.cell, sizeof cells[0] * (size_t)count);
+}
+
 void mem_free(int32_t addr, const Node *at)
 {
     if (addr == 0) {
@@ -538,7 +556,7 @@ int mem_leaks(VmDiag *first)
     int count = 0;
     for (int i = 0; i < heap.object_count; i++) {
         const Object *o = &heap.objects[i];
-        if (o->freed) {
+        if (o->freed || o->lent) {
             continue;
         }
         if (count++ == 0) {

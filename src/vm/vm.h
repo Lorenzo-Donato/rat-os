@@ -184,6 +184,8 @@ typedef struct {
     const VmConst *consts;
     int const_count;
     void *ctx;   /* passed to every host function */
+    int firm;    /* functions from this index on give way to one of the program's
+                  * with the same name: names the host came up with later. 0: none do */
 } VmHost;
 
 /* Compiles and runs one file: int main(void). */
@@ -227,6 +229,12 @@ bool vm_function_at(int program, int index, VmFunction *out);
 /* Runs one function of a compiled program from a fresh stack. Stops
  * with an error after step_limit steps (0 means VM_STEP_LIMIT). */
 void vm_call(int program, const char *name, const int32_t *args, int argc, int step_limit, VmResult *out);
+
+/* The same for "void name(int *cells, int count)": the program works on a
+ * copy lent to it, and what it left there comes back. False if the
+ * function takes something else. */
+bool vm_takes_array(int program, const char *name);
+void vm_call_with_array(int program, const char *name, int32_t *cells, int count, int step_limit, VmResult *out);
 
 /* Which lines ran, for a host that wants to light them up. Files and
  * lines beyond the limits are not recorded. */

@@ -44,6 +44,7 @@ bool sym_outside(void);               /* not in any function */
 /* --- other names --- */
 int sym_visible_func(const char *name);
 int sym_host_func(const char *name);
+bool sym_host_owns(const char *name);
 int sym_host_const(const char *name);
 
 /* --- tokens --- */

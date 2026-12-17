@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "vm/machine.h"
+#include "vm/memory.h"
 #include "vm/messages.h"
 #include "vm/parser.h"
 
@@ -122,7 +123,8 @@ bool vm_function_at(int program, int index, VmFunction *out)
     return false;
 }
 
-void vm_call(int program, const char *name, const int32_t *args, int argc, int limit, VmResult *out)
+/* cells: what to lend the function; NULL for one of plain numbers. */
+static void call(int program, const char *name, const int32_t *args, int argc, int32_t *cells, int count, int limit, VmResult *out)
 {
     memset(out, 0, sizeof *out);
     copy_warnings(out);
@@ -144,8 +146,31 @@ void vm_call(int program, const char *name, const int32_t *args, int argc, int l
         vm_fail_in(vm_prog.funcs[f].file, vm_prog.funcs[f].line, vm_prog.funcs[f].col,
                 "'%s' precisa receber %d argumento(s), mas o jogo chama com %d", name, vm_prog.funcs[f].param_count, argc);
     }
-    vm_machine_run(f, args, argc);
+    int32_t lent[2] = {0, count};
+    if (cells != NULL) {
+        lent[0] = mem_lend(cells, count);
+    }
+    vm_machine_run(f, cells != NULL ? lent : args, argc);
+    if (cells != NULL) {
+        mem_take_back(cells, count);
+    }
     vm_machine_report(out, true);
+}
+
+void vm_call(int program, const char *name, const int32_t *args, int argc, int limit, VmResult *out)
+{
+    call(program, name, args, argc, NULL, 0, limit, out);
+}
+
+bool vm_takes_array(int program, const char *name)
+{
+    int f = program != 0 && program == program_id ? vm_lookup_func(name, -1) : -1;
+    return f >= 0 && vm_prog.funcs[f].param_count == 2 && vm_prog.funcs[f].params[0].type == T_INT_PTR && vm_prog.funcs[f].params[1].type == T_INT;
+}
+
+void vm_call_with_array(int program, const char *name, int32_t *cells, int count, int limit, VmResult *out)
+{
+    call(program, name, NULL, 2, cells, count, limit, out);
 }
 
 void vm_run(const char *source, VmResult *out)
