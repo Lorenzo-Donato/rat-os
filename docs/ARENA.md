@@ -79,7 +79,31 @@ Depois vieram a v2 (vetores, ponteiros e heap) e a v3 (`char`, textos, structs, 
 
 ### Batalhas de colônias
 
-**Arena ou Batalha?** A Arena é o treino: uma colônia só, contra o mapa, um campo por ideia. Ali nada se constrói e ninguém se cansa. A Batalha é o jogo inteiro: duas colônias no mesmo mapa espelhado, com obras, materiais, fôlego, oficina, rodadas e quatro jeitos de vencer. A conquista e a liga são feitas de batalhas.
+**Arena ou Batalha?** A Arena é o treino: uma colônia só, contra o mapa, um campo por ideia. Ali nada se constrói e ninguém se cansa. A Batalha é o jogo inteiro: duas colônias no mesmo mapa espelhado, com obras, materiais, fôlego, oficina, rodadas e quatro jeitos de vencer. A conquista é feita de runs, e a liga, de batalhas do modo livre.
+
+#### A run: programar durante a partida
+
+No começo a batalha era ganha antes de começar: escrevia-se um programa e assistia-se. Um teste no próprio jogo mostrou isso, e a partida principal mudou. O que havia virou o **modo livre**.
+
+- **Cinco rodadas** (`run.c`, `run_types.h`): de 40 em 40 turnos no mapa pequeno. Em cada virada o jogo para, e só segue quando o jogador manda.
+- **Módulos** (`modules.c`): dez conjuntos de palavras da API. A colônia começa sem nenhum. Usar uma palavra de um módulo que falta é erro de compilação (`bot_locks`), e a mensagem diz de qual módulo ela é. Um módulo traz material, um arquivo e uma função que o jogo chama (`on_walls`, `on_atlas`...); sem código nela, nada acontece.
+- **Tarefas** (`tasks.c`): seis tipos (sequência, peneira, cofre, relógio, encomenda, chuva de telhas), com a regra sorteada. O programa recebe os números das marcas, nunca a regra: ela só existe em palavras, na tela. Por isso nenhum programa pronto resolve a tarefa de uma run nova.
+- **Cartas:** três; duas para quem não resolveu a última tarefa. A quarta opção são 10 bytes.
+- **Código que cresce** (`run_tasks.c`, `run_modules.c`, `run_lib.c`): o que vem escrito em `tarefa.c` depende da dificuldade: lacunas no iniciante e no intermediário, só as palavras no avançado, nada no purista. Os arquivos da run são um projeto à parte (`run_files.c`); o que sai de uso vai para `guardados/` e volta quando serve de novo.
+- **Ensaio** (`run_desk.c`): até 30 turnos numa cópia da partida; 3, 2, 1 ou nenhum por rodada.
+- **A rival** (`run_rival.c`): escolhe cartas e escreve código pelas mesmas regras, alguns turnos depois da virada, conforme a dificuldade. Às vezes não entende a tarefa.
+- **Run guardada** (`match_save.c`, `run_keep.c`): ficam no save as decisões de cada turno. Ao voltar, a partida é jogada de novo e conferida por hash; se as regras do jogo mudaram, é descartada.
+- **Fim:** o ninho que cair ou, no turno final, o valor, com 10 pontos por selo. Monumento e conhecimento não encerram uma run.
+
+`build/runs` mede se vale a pena programar durante a partida. Três jogadores: o exemplo, sem mexer; um que escreve uma vez, antes da primeira rodada; e um que resolve cada tarefa e usa cada módulo. Vitórias em 8 runs por caso, 12 × 12, em campo, contra Distraída, Coletora, Muralha e Enxame:
+
+| Programa | iniciante | intermediário | avançado | purista |
+| --- | --- | --- | --- | --- |
+| exemplo, sem mexer | 37 25 25 25% | 0 0 0 0% | 0 0 0 0% | 0 0 0 0% |
+| escreve uma vez | 75 100 75 62% | 12 12 12 50% | 0 12 12 25% | 12 0 12 0% |
+| adapta a cada rodada | 100 100 87 87% | 100 100 87 62% | 87 75 87 37% | 75 62 75 25% |
+
+Na conquista (`build/runs sectors`, 4 runs por setor), escrever uma vez não toma nenhum setor na primeira tentativa no intermediário nem no avançado. Adaptar toma entre 25% e 100% conforme o setor no intermediário, e entre 0% e 100% no avançado, em que a Despensa é o mais duro. São poucas partidas por caso, e o jogador que adapta é um programa que sempre acerta a regra: gente erra, e ainda não houve teste com gente.
 
 Na mesa, `batalha`; na Arena, B. As regras completas, com preços e chamadas, estão no F4.
 
@@ -92,7 +116,7 @@ Na mesa, `batalha`; na Arena, B. As regras completas, com preços e chamadas, es
 - **Ofícios** (`classes.c`): cada classe faz algo que nenhuma outra faz, e um operário pode aprender um ofício (`train`) ao lado do ninho.
 - **Pensar custa** (`thinking.c`): quem gastou menos passos age primeiro quando dois querem a mesma coisa; quem pensa muito por vários turnos esquenta e perde um. Só nas batalhas.
 - **Replay** (`rewind.*`, `chronicle.*`): H. O jogo guarda um ponto a cada 20 turnos e roda de novo os programas a partir dele, com o código que cada lado tinha ali; por isso o F3 mostra linhas e variáveis do passado. A crônica desenha a curva das duas colônias, marca os momentos importantes, acha o turno da virada e diz o que mais pesou em cada rodada. R retoma a rodada com o código de agora.
-- **Conquista** (`core/conquest.*`): oito setores em fila. A colônia leva adiante pesquisas e parte dos bytes; as rivais também começam com vantagem, que perde um quarto a cada derrota do jogador ali (menos no purista).
+- **Conquista** (`core/conquest.*`): oito setores em fila, cada um uma run. A colônia leva adiante pesquisas e parte dos bytes; as rivais também começam com vantagem, que perde um quarto a cada derrota do jogador ali (menos no purista).
 - **Aliado:** dois programas na mesma colônia, ratos alternados, mural em comum.
 - **Liga** (`core/league.*`): o programa atual contra todos os adversários, no mesmo mapa (L), ou contra as versões anteriores do próprio projeto (V). Cada batalha guarda o código que lutou, até dez.
 - **Adversários de gente:** o código de outro save deste computador, ou um arquivo recebido (`export`, `import`, `desafiar`).
@@ -139,7 +163,7 @@ O mesmo programa dos dois lados deve vencer metade das vezes. A primeira mediç�
 
 Cada caminho de vitória é jogável, e nenhum programa vence sempre. O exemplo só ganha no mapa pequeno. O Enxame é a rival mais dura em 32 × 32: quem só constrói perde para ele quatro em cada cinco vezes. São programas escritos por quem fez o jogo, não por jogadores.
 
-Os mapas da conquista saíram da mesma ferramenta: nos quatro níveis, cada um dos oito setores cai para pelo menos um programa pronto na primeira tentativa, e do intermediário ao purista o exemplo não passa do segundo setor. Cada derrota ali também enfraquece a rival (menos no purista).
+Estes números são do modo livre. Os da run e da conquista estão na seção da run.
 
 **Guardar vale metade.** No fim contam o preço do que está de pé e metade dos bytes no ninho. Antes contavam todos, e o programa de exemplo, que só colhe, vencia cerca de 90% das batalhas de 12 × 12 no intermediário.
 
