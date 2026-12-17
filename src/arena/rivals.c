@@ -421,7 +421,7 @@ static const char core[] =
     "    if (foe >= 0 && my_kind() != SCOUT\n"
     "        && spell() != SHIELD) {\n"
     "        attack(foe);\n"
-    "    } else if (dress()) {\n"
+    "    } else if (dress() || go_find()) {\n"
     "        return;\n"
     "    } else if (my_kind() == SOLDIER) {\n"
     "        fight();\n"
