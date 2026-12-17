@@ -44,8 +44,10 @@ void reactions_start(Reactions *r)
 static void count(Told now[CB_COUNT], const BotReport *rep)
 {
     for (int i = 0; i < notice_count(); i++) {
-        now[notices[i]].heard += (rep->heard >> notices[i]) & 1u;
-        now[notices[i]].missed += (rep->missed >> notices[i]) & 1u;
+        Told *t = &now[notices[i]];
+        const uint32_t bit = 1u << notices[i];
+        t->heard = (uint16_t)(t->heard + ((rep->heard & bit) != 0));
+        t->missed = (uint16_t)(t->missed + ((rep->missed & bit) != 0));
     }
 }
 

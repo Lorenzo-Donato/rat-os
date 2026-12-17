@@ -1,5 +1,6 @@
 #include "test.h"
 
+#include <stdio.h>
 #include <string.h>
 
 #include "arena/match.h"
@@ -88,6 +89,48 @@ static void test_names(void)
     CHECK(notice_of(&world, &(ArenaEvent){.kind = EV_CAST, .side = SIDE_RIVAL}, SIDE_COLONY) == CB_ENEMY_SPELL);
 }
 
+/* With an ally each has the colony every other turn, and neither misses
+ * what happened in the other's. */
+static void test_shared(void)
+{
+    static Match match;
+    static BotProgram friend;
+    static BotProgram foe;
+    /* the board is one for both: each counts in its own slots */
+    static const char counter[] =
+        "void on_round_started(int event) { share(%d, shared(%d) + 1); }\n"
+        "void on_rat_lost(int x, int y) { share(%d, shared(%d) + 1); }\n"
+        "void on_colony_turn(void) { printf(\"%%d %%d\", shared(%d), shared(%d)); }\n"
+        "void on_turn_started(void) { move(turn() %% 4); }\n";
+    char mine[400];
+    char theirs[400];
+    snprintf(mine, sizeof mine, counter, 10, 10, 11, 11, 10, 11);
+    snprintf(theirs, sizeof theirs, counter, 20, 20, 21, 21, 20, 21);
+    Worktree wt;
+    wt_init(&wt);
+    CHECK(wt_write(&wt, "bot.c", theirs) == WT_OK && bot_build(&friend, &wt) && bot_build(&foe, &wt));
+    wt_free(&wt);
+    write_bot(mine);
+    const MatchStart s = {.setup = {.size = 12, .terrain = TERRAIN_PLAIN, .pace = PACE_NORMAL}, .seed = 4};
+    match_restart(&match, &s, 0);
+    CHECK(match.arena.round_every % 2 == 1); /* the case that went wrong */
+    const Programs programs = {.colony = &bot, .ally = &friend, .rival = &foe};
+    int rounds[2] = {0, 0};
+    int lost[2] = {0, 0};
+    for (int i = 0; i < 81 && match.arena.outcome == OUTCOME_RUNNING; i++) {
+        if (i == 5 || i == 6) { /* a loss in each one's turn */
+            match.log.events[match.log.count++] = (ArenaEvent){.kind = EV_DIED, .unit = 1, .x = 4, .y = 5, .side = SIDE_COLONY};
+        }
+        match_play_turn(&match, &programs);
+        const BotReport *told = &match.minds[SIDE_COLONY];
+        CHECK(told->ally == (i % 2 == 1) && sscanf(told->output, "%d %d", &rounds[i % 2], &lost[i % 2]) == 2);
+    }
+    CHECK(rounds[0] == 4 && rounds[1] == 4); /* turns 0, 25, 50 and 75 */
+    CHECK(lost[0] >= 2 && lost[0] == lost[1]);
+    bot_free(&friend);
+    bot_free(&foe);
+}
+
 static void test_count(void)
 {
     static Match match;
@@ -128,6 +171,7 @@ void test_notices(void)
 {
     test_news();
     test_names();
+    test_shared();
     test_count();
     bot_free(&bot);
 }

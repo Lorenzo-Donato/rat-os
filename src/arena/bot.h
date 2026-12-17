@@ -114,6 +114,7 @@ typedef struct {
     int file_count;          /* files the build used */
     uint64_t revision;       /* of those files; see bot_revision_add */
     unsigned locked;         /* modules whose words do not build: set it before building */
+    const ArenaLog *earlier; /* with an ally, the turn when the colony was the other's to run; or NULL */
     uint32_t coached;        /* what a rival's project was made for: see run_rival.c */
     bool has[CB_COUNT];
     VmFunction funcs[VM_MAX_FUNCS]; /* for the profile */

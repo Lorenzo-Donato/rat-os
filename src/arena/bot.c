@@ -455,10 +455,15 @@ static void plan_colony(BotProgram *p, Arena *a, const ArenaLog *last, TurnInput
     bot_current.report = mind;
     bot_current.may_act = false;
     if (a->goal_kind == GOAL_RIVAL) {
-        int late = a->round > 0 ? a->colony[bot_current.side].reaction : 0;
-        if (a->round_every > 0 && a->turn % a->round_every == late) {
+        /* who runs the colony every other turn hears of both */
+        const int late = a->round > 0 ? a->colony[bot_current.side].reaction : 0;
+        const int since = a->round_every > 0 ? a->turn % a->round_every - late : -1;
+        if (since == 0 || (since == 1 && p->earlier != NULL)) {
             int32_t now = (int32_t)a->now;
             call(p, mind, CB_ROUND_STARTED, &now, 1);
+        }
+        if (p->earlier != NULL) {
+            deliver_news(p, a, bot_current.side, p->earlier, mind);
         }
         if (last != NULL) {
             deliver_news(p, a, bot_current.side, last, mind);

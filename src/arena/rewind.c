@@ -8,7 +8,7 @@ enum { EVERY = 20 };        /* turns between states kept, besides the start of e
 struct Checkpoint {
     int turn;
     Arena arena;
-    ArenaLog log;
+    ArenaLog log, before;
     int rival_back;
     int steps;
     Intent last[3][ARENA_MAX_UNITS]; /* of the colony's program, the ally's and the rival's */
@@ -107,6 +107,7 @@ void rewind_note(Rewind *r, const Match *m, const Programs *p)
     c->turn = a->turn;
     c->arena = *a;
     c->log = m->log;
+    c->before = m->before;
     c->rival_back = m->rival_back;
     c->steps = m->steps;
     keep_last(c->last[0], p->colony);
@@ -177,6 +178,7 @@ static void restore(Rewind *r, const Checkpoint *c, const Match *real, const Pro
     match_forget_after(m, c->turn);
     m->arena = c->arena;
     m->log = c->log;
+    m->before = c->before;
     m->rival_back = c->rival_back;
     m->steps = c->steps;
     memset(m->reports, 0, sizeof m->reports);

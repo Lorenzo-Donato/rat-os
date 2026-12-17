@@ -4,7 +4,7 @@ key Enter
 wait 5
 expect < run >
 expect cinco rodadas
-absent Aliado
+expect < ninguém >
 key Down
 key Down
 key Left

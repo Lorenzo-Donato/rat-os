@@ -121,6 +121,7 @@ static void record_input(Match *m, const TurnInput *in)
 void match_replay_turn(Match *m)
 {
     match_remember_positions(m);
+    m->before = m->log;
     arena_resolve_turn(&m->arena, &m->inputs[m->arena.turn], &m->log);
     finish_turn(m);
 }
@@ -167,6 +168,7 @@ void match_forget_after(Match *m, int turn)
 static void plan(Match *m, BotProgram *bot, Side side, int pilot, TurnInput *in)
 {
     if (bot != NULL) {
+        bot->earlier = pilot == EVERY_PILOT ? NULL : &m->before;
         bot_plan(bot, &m->arena, side, pilot, &m->log, in, m->reports, &m->minds[side]);
     }
 }
@@ -296,6 +298,7 @@ unsigned match_play_turn(Match *m, const Programs *p)
     }
     arena_bug_intents(a, in.intents);
     record_input(m, &in);
+    m->before = m->log;
     arena_resolve_turn(a, &in, &m->log);
     bot_report_errors(a, m->reports, &m->log);
     turn_ended(m, p->colony, SIDE_COLONY, mine);

@@ -14,7 +14,9 @@ wait 3
 expect < run >
 key Left
 wait 2
-expect modo livre
+key Left
+wait 2
+expect < modo livre >
 key Esc
 wait 3
 expect 2/5 Relógio

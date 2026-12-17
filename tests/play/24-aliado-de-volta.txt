@@ -1,0 +1,14 @@
+# The run the last one left: the ally is still there, and goes on playing.
+type batalha
+key Enter
+wait 8
+expect De volta à run
+key F1
+wait 2
+expect (do aliado)
+key F7
+wait 3
+key F7
+wait 3
+expect turno 3/200
+absent não compila

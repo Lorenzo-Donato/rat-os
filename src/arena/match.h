@@ -49,6 +49,7 @@ typedef struct {
 typedef struct {
     Arena arena;
     ArenaLog log;                       /* the last turn */
+    ArenaLog before;                    /* and the one before it */
     BotReport reports[ARENA_MAX_UNITS]; /* the last turn */
     BotReport minds[COLONIES];          /* on_colony_turn of each side */
     MatchStart start;
