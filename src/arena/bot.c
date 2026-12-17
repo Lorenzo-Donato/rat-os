@@ -96,6 +96,34 @@ const char *bot_source_at(const BotProgram *p, int index, const char **path)
     return NULL;
 }
 
+const char *bot_function_at(const BotProgram *p, int file, int line)
+{
+    const VmFunction *in = NULL;
+    for (int i = 0; i < p->func_count; i++) {
+        const VmFunction *fn = &p->funcs[i];
+        if (fn->file_index == file && fn->line <= line && (in == NULL || fn->line > in->line)) {
+            in = fn;
+        }
+    }
+    return in != NULL ? in->name : "";
+}
+
+void bot_line_at(const BotProgram *p, int file, int line, char *out, size_t size)
+{
+    const char *path;
+    const char *text = bot_source_at(p, file, &path);
+    for (; text != NULL && line > 1 && *text != 0; line--) {
+        text += strcspn(text, "\n");
+        text += *text == '\n';
+    }
+    if (text == NULL || line < 1) {
+        out[0] = 0;
+        return;
+    }
+    text += strspn(text, " \t");
+    snprintf(out, size, "%.*s", (int)strcspn(text, "\r\n"), text);
+}
+
 void bot_acted_at(const BotProgram *p, const BotReport *r, char *out, size_t size)
 {
     const char *path = "?";
@@ -460,6 +488,8 @@ void bot_plan(BotProgram *p, Arena *a, Side side, int pilot, const ArenaLog *las
     bot_current.arena = a;
     bot_current.side = side;
     bot_current.order = &in->orders[side];
+    bot_current.ordered_in = &p->ordered_in;
+    p->ordered_in = -1;
     if (ready && (pilot == EVERY_PILOT || a->turn % 2 == pilot)) {
         plan_colony(p, a, in, mind);
     }
@@ -507,7 +537,7 @@ void bot_turn_ended(BotProgram *p, Arena *a, Side side, int pilot, BotReport rep
         }
         Intent ignored;
         memset(&ignored, 0, sizeof ignored);
-        bot_current = (BotCtx){a, i, side, &ignored, &none, &reports[i], false};
+        bot_current = (BotCtx){a, i, side, &ignored, &none, &p->ordered_in, &reports[i], false};
         call(p, &reports[i], CB_TURN_ENDED, NULL, 0);
     }
     bot_current.arena = NULL;

@@ -364,13 +364,20 @@ static int32_t api_aim(void *ctx, const int32_t *args, int argc)
     return -1;
 }
 
+/* Where the program asked the colony for something. */
+static void note_order(const BotCtx *c)
+{
+    c->order->line = vm_host_line();
+    *c->ordered_in = vm_host_file();
+}
+
 static int32_t api_craft(void *ctx, const int32_t *args, int argc)
 {
     (void)argc;
     ColonyOrder *o = ((BotCtx *)ctx)->order;
     if (o->craft == 0) {
         o->craft = args[0];
-        o->line = vm_host_line();
+        note_order(ctx);
     }
     return 0;
 }
@@ -397,7 +404,7 @@ static int32_t api_adopt(void *ctx, const int32_t *args, int argc)
     ColonyOrder *o = ((BotCtx *)ctx)->order;
     if (o->adopt == 0) {
         o->adopt = args[0];
-        o->line = vm_host_line();
+        note_order(ctx);
     }
     return 0;
 }
@@ -543,7 +550,7 @@ static int32_t api_recruit(void *ctx, const int32_t *args, int argc)
     ColonyOrder *o = ((BotCtx *)ctx)->order;
     if (o->recruit == 0) {
         o->recruit = args[0];
-        o->line = vm_host_line();
+        note_order(ctx);
     }
     return 0;
 }
@@ -554,7 +561,7 @@ static int32_t api_research(void *ctx, const int32_t *args, int argc)
     ColonyOrder *o = ((BotCtx *)ctx)->order;
     if (o->research == 0) {
         o->research = args[0] + 1;
-        o->line = vm_host_line();
+        note_order(ctx);
     }
     return 0;
 }
@@ -616,7 +623,7 @@ static int32_t api_cast(void *ctx, const int32_t *args, int argc)
     ColonyOrder *o = ((BotCtx *)ctx)->order;
     if (o->cast == 0) {
         o->cast = args[0];
-        o->line = vm_host_line();
+        note_order(ctx);
     }
     return 0;
 }

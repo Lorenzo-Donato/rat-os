@@ -108,6 +108,7 @@ typedef struct {
     VmFunction funcs[VM_MAX_FUNCS]; /* for the profile */
     int func_count;
     Intent last[ARENA_MAX_UNITS]; /* what each rat asked last turn */
+    int ordered_in;          /* the file of this turn's ColonyOrder.line; -1: it gave no order */
 } BotProgram;
 
 void bot_init(BotProgram *p);
@@ -140,6 +141,12 @@ const char *bot_source(const BotProgram *p, const char *path, int *index);
 /* The other way round: the text of the source file at an index, and its
  * path; NULL if there is none. */
 const char *bot_source_at(const BotProgram *p, int index, const char **path);
+
+/* The function a line belongs to; "" if none does. */
+const char *bot_function_at(const BotProgram *p, int file, int line);
+
+/* A line of a file, from 1, without its indentation. */
+void bot_line_at(const BotProgram *p, int file, int line, char *out, size_t size);
 
 /* "lib.c:101", where the action of a report was asked for. */
 void bot_acted_at(const BotProgram *p, const BotReport *r, char *out, size_t size);
