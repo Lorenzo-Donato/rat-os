@@ -33,6 +33,10 @@ typedef struct {
     Commander foe;
     Commander ally;            /* BY_NOBODY: the player's program alone */
     bool conquest;             /* the next one is a sector of the conquest */
+    bool free;                 /* or a battle with everything unlocked; neither: a run */
+    int runs;                  /* played to the end: the cards and tasks of the next depend on it */
+    int run_wins;
+    int best_seals;            /* in one run */
     char visitor[WT_NAME_MAX + 1];
     BattleRecord best[BATTLE_RIVALS][BATTLE_SIZES];
 } Battles;
@@ -64,6 +68,9 @@ int battle_cost(const ColonyStats *s);
 
 /* Keeps the project as the new champion. */
 void battle_crown(const Worktree *project);
+
+/* Keeps how a run ended, of the conquest or not. */
+void battle_record_run(Battles *b, const Arena *a);
 
 /* Keeps a win against b's foe. True if it beat an earlier record. */
 bool battle_record_win(Battles *b, const Arena *a);

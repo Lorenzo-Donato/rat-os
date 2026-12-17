@@ -44,10 +44,11 @@ int conquest_sector(const Conquest *c);
  * part of its head start, so that insisting pays. Not for a purist. */
 HeadStart conquest_garrison(const Conquest *c);
 
-/* The battle for it, as the player set the rest (the ally) up. */
+/* The battle for it. */
 Battles conquest_battle(const Conquest *c, const Battles *b);
 
-/* The next battle of the open save, of the conquest or on its own. */
+/* The next battle of the open save: a run, of the conquest or not, or a
+ * free battle as it was set up. */
 Battles battle_next(void);
 
 /* A battle for the sector ended. A victory takes along what was learned

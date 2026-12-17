@@ -4,6 +4,7 @@
 #include <stdbool.h>
 
 #include "arena/arena.h"
+#include "arena/run_code.h"
 #include "core/brain.h"
 
 /* How hard the open save plays. In the Arena the rival's program is the
@@ -19,6 +20,8 @@ typedef struct {
     RivalSlips slips;
     int bytes;           /* the player's head start in a battle */
     int retakes;         /* rounds of a battle that may be taken up again, and still count */
+    CodeHelp code;       /* how much of a run's new files comes written */
+    int rehearsals;      /* of the code in each round of a run */
     bool gives_way;      /* a sector's colony spends its head start on every battle it wins */
     bool forecast;       /* told what the next round brings, without a radar */
     bool advice;         /* what a round changes, in words */

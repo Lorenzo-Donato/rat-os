@@ -109,7 +109,17 @@ Battles conquest_battle(const Conquest *c, const Battles *b)
 Battles battle_next(void)
 {
     const Battles *b = battles();
-    return b->conquest ? conquest_battle(conquest(), b) : *b;
+    if (b->free) {
+        return *b;
+    }
+    Battles next = b->conquest ? conquest_battle(conquest(), b) : *b;
+    if (!b->conquest) {
+        next.setup = (BattleSetup){.size = b->setup.size, .terrain = b->setup.terrain, .pace = PACE_STILL, .run = true};
+        next.foe = b->foe.by == BY_RIVAL ? b->foe : (Commander){BY_RIVAL, 0};
+    }
+    next.ally = (Commander){BY_NOBODY, 0}; /* everyone in a run learns the same words at the same time */
+    next.setup.luck = (uint32_t)b->runs;
+    return next;
 }
 
 void conquest_record(Conquest *c, const Arena *a)
