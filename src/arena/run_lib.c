@@ -253,6 +253,8 @@ static const char bot_c[] =
     "    // TODO: uma fazenda rende bytes e sustenta\n"
     "    // mais ratos. Custa bytes e madeira:\n"
     "    // if (put_up(FARM, 2)) { return; }\n"
+    "    // TODO: e o rato que tem só um pouco de madeira?\n"
+    "    // Siga o caminho dele até o gather.\n"
     "    if (my_cargo() == cargo_max()) {\n"
     "        deliver();\n"
     "    } else {\n"
