@@ -382,11 +382,11 @@ static const Find *find_of(const BotCtx *c, int32_t i, const char *fn)
 {
     int known[ARENA_MAX_FINDS];
     const int n = arena_known_finds(c->arena, c->side, known);
-    if (i < 0 || i >= n) {
+    const bool there = i >= 0 && i < n;
+    if (!there) {
         vm_host_fail("%s(%d): finds() diz quantos objetos a colônia conhece, e o primeiro é o 0", fn, i);
-        return &c->arena->finds[0];
     }
-    return &c->arena->finds[known[i]];
+    return &c->arena->finds[there ? known[i] : 0];
 }
 
 static int32_t api_find_x(void *ctx, const int32_t *args, int argc)
