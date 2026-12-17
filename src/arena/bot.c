@@ -9,6 +9,8 @@
 static const char *const callback_names[CB_COUNT] = {
     "on_enemy_detected", "on_resource_depleted", "on_unit_damaged", "on_route_blocked",
     "on_inventory_full", "on_turn_started", "on_turn_ended", "on_colony_turn", "on_round_started", "on_craft",
+    "on_task", "on_spells", "on_monument", "on_walls", "on_barracks", "on_workshop", "on_inns", "on_library", "on_school",
+    "on_tunnels", "on_atlas",
 };
 
 const char *bot_callback_name(Callback cb)
@@ -111,6 +113,33 @@ static bool refuse(BotProgram *p, const char *why)
     return false;
 }
 
+unsigned bot_locks(const Arena *a, Side side)
+{
+    unsigned locked = 0;
+    for (int m = MOD_NONE + 1; m < MOD_COUNT; m++) {
+        locked |= module_owned(a, side, (Module)m) ? 0 : MODULE_BIT(m);
+    }
+    return locked;
+}
+
+/* "Unknown name" is true and helps nobody when the name is a word that
+ * some module brings. */
+static void explain_locked(BotProgram *p)
+{
+    int index;
+    const char *text = bot_source(p, p->result.diag.file, &index);
+    for (int line = 1; text != NULL && line < p->result.diag.line; line++) {
+        text = strchr(text, '\n');
+        text += text != NULL;
+    }
+    char word[32];
+    const Module m = text != NULL ? bot_locked_word(text, p->locked, word, sizeof word) : MOD_NONE;
+    if (m != MOD_NONE) {
+        snprintf(p->result.diag.msg, sizeof p->result.diag.msg, vm_text("%s vem com o módulo %s, que a colônia ainda não pegou nesta run"),
+                 word, module_name(m));
+    }
+}
+
 static bool compile_build(BotProgram *p)
 {
     VmFile files[VM_MAX_FILES];
@@ -130,8 +159,11 @@ static bool compile_build(BotProgram *p)
         count++;
     }
     p->file_count = count;
-    p->program = vm_compile(files, count, &bot_host, &p->result);
+    p->program = vm_compile(files, count, bot_host_without(p->locked), &p->result);
     p->ok = p->program != 0;
+    if (!p->ok && p->locked != 0) {
+        explain_locked(p);
+    }
     if (p->ok && !vm_has_function(p->program, "on_turn_started")) {
         p->ok = false;
         p->program = 0;
@@ -208,7 +240,7 @@ static VmResult run;
 
 static bool call(BotProgram *p, BotReport *rep, Callback cb, const int32_t *args, int argc)
 {
-    if (!p->has[cb] || rep->failed || rep->calls >= BOT_MAX_CALLS + 2) {
+    if (!p->has[cb] || rep->failed || rep->calls >= BOT_MAX_CALLS + 2 + MOD_COUNT) {
         return false;
     }
     int budget = bot_budget(bot_current.arena, bot_current.side) - rep->steps;
@@ -377,6 +409,20 @@ static void plan_colony(BotProgram *p, Arena *a, TurnInput *in, BotReport *mind)
     a->colony[bot_current.side].stats.steps += mind->steps + mind->craft_steps;
 }
 
+/* In a run: the task, and then each module the colony took, until one of
+ * them asks for an action. */
+static void call_modules(BotProgram *p, const Arena *a, Side side, const Intent *asked, BotReport *rep)
+{
+    if (a->run && asked->kind == ACT_NONE && a->task.kind != TASK_NONE && a->colony[side].run.solved == 0) {
+        call(p, rep, CB_TASK, NULL, 0);
+    }
+    for (int m = MOD_NONE + 1; a->run && m < MOD_COUNT && asked->kind == ACT_NONE; m++) {
+        if (module_owned(a, side, (Module)m)) {
+            call(p, rep, bot_module_callback((Module)m), NULL, 0);
+        }
+    }
+}
+
 static void plan_rat(BotProgram *p, const Arena *a, int i, const ArenaLog *last, TurnInput *in, BotReport *rep)
 {
     Intent *intent = &in->intents[i];
@@ -387,7 +433,10 @@ static void plan_rat(BotProgram *p, const Arena *a, int i, const ArenaLog *last,
     if (last != NULL) {
         deliver_events(p, a, i, last, rep);
     }
-    call(p, rep, CB_TURN_STARTED, NULL, 0);
+    call_modules(p, a, a->units[i].side, intent, rep);
+    if (!a->run || intent->kind == ACT_NONE) {
+        call(p, rep, CB_TURN_STARTED, NULL, 0);
+    }
     if (rep->failed) {
         memset(intent, 0, sizeof *intent); /* a crashed program does nothing */
         intent->line = rep->error.line;

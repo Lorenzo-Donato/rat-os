@@ -22,6 +22,10 @@ typedef struct {
 extern BotCtx bot_current;
 extern const VmHost bot_host;
 
+/* The same without the words of some modules (MODULE_BITs). */
+const VmHost *bot_host_without(unsigned locked);
+Module bot_locked_word(const char *line, unsigned locked, char *word, size_t size);
+
 /* Writes the plain variables alive now, innermost first: "n=7  d=1". */
 void bot_note_variables(const VmSnapshot *m, char *out, size_t size);
 

@@ -1,7 +1,7 @@
 #ifndef RATOS_BOT_H
 #define RATOS_BOT_H
 
-#include "arena/arena.h"
+#include "arena/run.h"
 #include "core/highlight.h"
 #include "core/worktree.h"
 #include "vm/vm.h"
@@ -26,7 +26,12 @@
  *   void on_round_started(int event)    battles: when the map changed,
  *                                       before on_colony_turn
  *   void on_craft(int *piece, int n)    battles: the workshop began a
- *                                       piece; sorted, it comes out fine */
+ *                                       piece; sorted, it comes out fine
+ *   void on_task(void)                runs: the round's task, before
+ *                                       anything else a rat does
+ *   void on_spells(void) ...          runs: one for each module the
+ *                                       colony took, before on_turn_started
+ * In a run, once a rat asked for its action the rest are not called. */
 
 #define BOT_STEP_BUDGET ARENA_STEPS
 
@@ -52,7 +57,9 @@ typedef enum {
     CB_COLONY_TURN,
     CB_ROUND_STARTED,
     CB_CRAFT,
-    CB_COUNT
+    CB_TASK,
+    CB_MODULES,              /* one for each, in their order */
+    CB_COUNT = CB_MODULES + MOD_COUNT - 1
 } Callback;
 
 /* One step of a rat's turn: the line about to run, and the variables
@@ -95,6 +102,8 @@ typedef struct {
     VmResult result;         /* the build's error and warnings */
     int file_count;          /* files the build used */
     uint64_t revision;       /* of those files; see bot_revision_add */
+    unsigned locked;         /* modules whose words do not build: set it before building */
+    uint32_t coached;        /* what a rival's project was made for: see run_rival.c */
     bool has[CB_COUNT];
     VmFunction funcs[VM_MAX_FUNCS]; /* for the profile */
     int func_count;
@@ -154,5 +163,9 @@ void bot_play_turn(BotProgram *p, Arena *a, ArenaLog *log, BotReport reports[ARE
 const KnownWord *bot_words(int *count);
 bool bot_words_complete(void);  /* for the tests */
 const char *bot_callback_name(Callback cb);
+static inline Callback bot_module_callback(Module m) { return (Callback)(CB_MODULES + (int)m - 1); }
+
+/* The modules a side of a run still does not have, as MODULE_BITs. */
+unsigned bot_locks(const Arena *a, Side side);
 
 #endif

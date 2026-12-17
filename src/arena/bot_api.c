@@ -1,4 +1,5 @@
 #include "arena/bot_api.h"
+#include "arena/run.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -780,6 +781,98 @@ static int32_t api_remember(void *ctx, const int32_t *args, int argc)
     return 0;
 }
 
+/* --- the task of a run ------------------------------------------------------------ */
+
+static const Task *task_of(const BotCtx *c)
+{
+    return &c->arena->task;
+}
+
+static void check_mark(const BotCtx *c, int32_t i, const char *fn)
+{
+    if (i < 0 || i >= task_of(c)->marks) {
+        vm_host_fail("%s(%d): marks() diz quantas marcas há, e a primeira é a 0", fn, i);
+    }
+}
+
+static int32_t api_marks(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    return task_of(ctx)->marks;
+}
+
+static int32_t mark_place(const BotCtx *c, int32_t i, const char *fn, bool row)
+{
+    int x;
+    int y;
+    check_mark(c, i, fn);
+    task_mark(c->arena, c->side, i, &x, &y);
+    return row ? y : x;
+}
+
+static int32_t api_mark_x(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    return mark_place(ctx, args[0], "mark_x", false);
+}
+
+static int32_t api_mark_y(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    return mark_place(ctx, args[0], "mark_y", true);
+}
+
+static int32_t api_mark_value(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    check_mark(ctx, args[0], "mark_value");
+    return task_of(ctx)->value[args[0]];
+}
+
+static int32_t api_mark_done(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    check_mark(ctx, args[0], "mark_done");
+    return ours(ctx)->run.lit[args[0]];
+}
+
+/* One of ours stands on it. */
+static int32_t api_mark_taken(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    const BotCtx *c = ctx;
+    const int o = arena_unit_at(c->arena, mark_place(c, args[0], "mark_taken", false), mark_place(c, args[0], "mark_taken", true));
+    return o >= 0 && c->arena->units[o].side == c->side;
+}
+
+static int32_t api_task_open(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    const BotCtx *c = ctx;
+    return task_of(c)->kind != TASK_NONE && ours(c)->run.solved == 0;
+}
+
+/* Runs only: elsewhere a way is something to research. */
+static int32_t api_toward(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    const BotCtx *c = ctx;
+    const Unit *u = me(c);
+    return c->arena->run ? arena_toward(c->arena, c->side, u->x, u->y, args[0], args[1]) : -1;
+}
+
+static int32_t api_press(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    return act(ctx, ACT_PRESS, 0);
+}
+
+static int32_t api_stay(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    return act(ctx, ACT_STAY, 0);
+}
+
 static const VmHostFunc api[] = {
     {"my_id", 0, false, api_my_id},
     {"my_x", 0, false, api_my_x},
@@ -862,9 +955,19 @@ static const VmHostFunc api[] = {
     {"rival_monument", 0, false, api_rival_monument},
     {"monument_x", 0, false, api_monument_x},
     {"monument_y", 0, false, api_monument_y},
+    {"marks", 0, false, api_marks},
+    {"mark_x", 1, false, api_mark_x},
+    {"mark_y", 1, false, api_mark_y},
+    {"mark_value", 1, false, api_mark_value},
+    {"mark_done", 1, false, api_mark_done},
+    {"mark_taken", 1, false, api_mark_taken},
+    {"task_open", 0, false, api_task_open},
+    {"press", 0, true, api_press},
+    {"stay", 0, true, api_stay},
+    {"toward", 2, false, api_toward},
 };
 
-#define API_LATER 22 /* how many those are */
+#define API_LATER 32 /* how many those are */
 
 static const VmConst consts[] = {
     {"NORTH", DIR_NORTH}, {"EAST", DIR_EAST}, {"SOUTH", DIR_SOUTH}, {"WEST", DIR_WEST},
@@ -932,6 +1035,11 @@ const KnownWord *bot_words(int *count)
         {"grab", "grab(n)", HL_API}, {"release", "release(i)", HL_API}, {"monument_left", "monument_left()", HL_API},
         {"rival_monument", "rival_monument()", HL_API}, {"monument_x", "monument_x()", HL_API},
         {"monument_y", "monument_y()", HL_API},
+        {"marks", "marks()", HL_API}, {"mark_x", "mark_x(i)", HL_API}, {"mark_y", "mark_y(i)", HL_API},
+        {"mark_value", "mark_value(i)", HL_API}, {"mark_done", "mark_done(i)", HL_API},
+        {"mark_taken", "mark_taken(i)", HL_API}, {"task_open", "task_open()", HL_API},
+        {"press", "press()", HL_CARGO}, {"stay", "stay()", HL_MOVE},
+        {"toward", "toward(x, y)", HL_API},
         {"NORTH", NULL, HL_API}, {"EAST", NULL, HL_API},
         {"SOUTH", NULL, HL_API}, {"WEST", NULL, HL_API}, {"UNKNOWN", NULL, HL_API}, {"FLOOR", NULL, HL_API},
         {"WALL", NULL, HL_API}, {"CRUMBS", NULL, HL_API}, {"NEST", NULL, HL_API}, {"NOBODY", NULL, HL_API},
@@ -962,6 +1070,17 @@ const KnownWord *bot_words(int *count)
         {"on_colony_turn", "void on_colony_turn(void) {\n    $\n}", HL_API},
         {"on_round_started", "void on_round_started(int event) {\n    $\n}", HL_API},
         {"on_craft", "void on_craft(int *piece, int n) {\n    $\n}", HL_API},
+        {"on_task", "void on_task(void) {\n    $\n}", HL_API},
+        {"on_spells", "void on_spells(void) {\n    $\n}", HL_API},
+        {"on_monument", "void on_monument(void) {\n    $\n}", HL_API},
+        {"on_walls", "void on_walls(void) {\n    $\n}", HL_API},
+        {"on_barracks", "void on_barracks(void) {\n    $\n}", HL_API},
+        {"on_workshop", "void on_workshop(void) {\n    $\n}", HL_API},
+        {"on_inns", "void on_inns(void) {\n    $\n}", HL_API},
+        {"on_library", "void on_library(void) {\n    $\n}", HL_API},
+        {"on_school", "void on_school(void) {\n    $\n}", HL_API},
+        {"on_tunnels", "void on_tunnels(void) {\n    $\n}", HL_API},
+        {"on_atlas", "void on_atlas(void) {\n    $\n}", HL_API},
     };
     *count = (int)(sizeof words / sizeof words[0]);
     return words;
@@ -988,3 +1107,61 @@ bool bot_words_complete(void)
 
 BotCtx bot_current;
 const VmHost bot_host = {api, API_COUNT, consts, CONST_COUNT, &bot_current, API_COUNT - API_LATER};
+
+/* --- what a run keeps locked --------------------------------------------------------- */
+
+/* Without the words of those modules. Words of modules give way to the
+ * program's own, locked or not: who wrote a route() before the Atlas came
+ * keeps it. */
+const VmHost *bot_host_without(unsigned locked)
+{
+    static VmHostFunc funcs[API_COUNT];
+    static VmConst names[CONST_COUNT];
+    static VmHost host;
+    if (locked == 0) {
+        return &bot_host;
+    }
+    host = (VmHost){funcs, 0, names, 0, &bot_current, 0};
+    for (int later = 0; later < 2; later++) {
+        for (int i = 0; i < API_COUNT; i++) {
+            const Module of = module_of_word(api[i].name);
+            const bool gives_way = i >= API_COUNT - API_LATER || of != MOD_NONE;
+            if (gives_way == (later == 1) && (locked & MODULE_BIT(of)) == 0) {
+                funcs[host.func_count++] = api[i];
+            }
+        }
+        host.firm = later == 0 ? host.func_count : host.firm;
+    }
+    for (int i = 0; i < CONST_COUNT; i++) {
+        if ((locked & MODULE_BIT(module_of_word(consts[i].name))) == 0) {
+            names[host.const_count++] = consts[i];
+        }
+    }
+    return &host;
+}
+
+static bool word_char(char c)
+{
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
+}
+
+/* The first word of a line that waits for a module. */
+Module bot_locked_word(const char *line, unsigned locked, char *word, size_t size)
+{
+    for (size_t i = 0; line[i] != 0 && line[i] != '\n';) {
+        size_t n = 0;
+        while (word_char(line[i + n])) {
+            n++;
+        }
+        if (n > 0 && n < size) {
+            memcpy(word, line + i, n);
+            word[n] = 0;
+            const Module m = module_of_word(word);
+            if (m != MOD_NONE && (locked & MODULE_BIT(m)) != 0) {
+                return m;
+            }
+        }
+        i += n > 0 ? n : 1;
+    }
+    return MOD_NONE;
+}
