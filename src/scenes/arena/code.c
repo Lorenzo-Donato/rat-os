@@ -8,6 +8,7 @@
 #include "arena/round_words.h"
 #include "scenes/arena/board.h"
 #include "scenes/arena/round_view.h"
+#include "scenes/arena/side_panels.h"
 #include "scenes/arena/ui.h"
 
 typedef enum { PROMPT_NONE, PROMPT_NEW_FILE, PROMPT_NEW_DIR, PROMPT_MOVE, PROMPT_FIND, PROMPT_DELETE } PromptKind;

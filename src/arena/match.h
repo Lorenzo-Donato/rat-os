@@ -80,7 +80,13 @@ unsigned match_play_turn(Match *m, const Programs *p);
  * recorded. The programs do not run. */
 void match_state_at(const Match *m, int turn, Arena *out);
 
-/* The same, but unit does what the operator says and the other rats
+/* Takes what happened after a turn out of the history. */
+void match_forget_after(Match *m, int turn);
+
+/* Where everyone is now becomes where they were before the last turn. */
+void match_remember_positions(Match *m);
+
+/* The same as a turn, but unit does what the operator says and the other rats
  * wait. For rehearsing a move before writing the code. */
 unsigned match_play_by_hand(Match *m, int unit, Intent intent);
 

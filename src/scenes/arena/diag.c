@@ -291,9 +291,9 @@ void diag_draw(ArenaSession *s, Grid *g)
 {
     draw_rats(&s->match, s->rat, g);
     if (walk.costs) {
-        draw_costs(&s->match, &s->bot, g);
+        draw_costs(&s->match, session_program(s), g);
     } else {
-        draw_detail(&s->match, &s->bot, s->rat, g);
+        draw_detail(&s->match, session_program(s), s->rat, g);
     }
     arena_draw_build(s, g, 0, 1 + LIST_H, LIST_W, DETAIL_H - LIST_H);
     draw_comparison(s, g);

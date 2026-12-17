@@ -71,6 +71,11 @@ static void first_visit(App *app)
     ready = true;
 }
 
+bool arena_shows_text(void)
+{
+    return open_ws != WS_OPS;
+}
+
 void arena_enter(App *app)
 {
     if (ready) {

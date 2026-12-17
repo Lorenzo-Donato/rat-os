@@ -91,7 +91,7 @@ add_library(ratos_core STATIC
   src/arena/arena.c
   src/arena/arena_text.c
   src/arena/bugs.c
-  src/arena/colony.c
+  src/arena/colony.c src/arena/thinking.c src/arena/classes.c
   src/arena/faults.c
   src/arena/rounds.c
   src/arena/round_words.c
@@ -106,6 +106,8 @@ add_library(ratos_core STATIC
   src/arena/profile.c
   src/arena/breaks.c
   src/arena/match.c
+  src/arena/rewind.c
+  src/arena/chronicle.c
   src/arena/scenarios.c
   src/core/project.c
   src/core/files.c
@@ -166,9 +168,13 @@ add_executable(ratos
   src/scenes/arena/ui.c
   src/scenes/arena/ops.c
   src/scenes/arena/board.c
+  src/scenes/arena/picture.c
+  src/scenes/arena/side_panels.c
+  src/scenes/arena/turn_fx.c
   src/scenes/arena/setup.c
   src/scenes/arena/league_view.c
   src/scenes/arena/report.c
+  src/scenes/arena/replay.c
   src/scenes/arena/round_view.c
   src/scenes/code_line.c
   src/scenes/arena/code.c
@@ -191,7 +197,9 @@ if(RATOS_BUILD_TESTS)
   add_executable(ratos_tests tests/test_main.c tests/test_messages.c tests/test_vm_project.c tests/test_worktree.c tests/test_arena.c
     tests/test_match.c tests/test_vm_memory.c tests/test_vm_types.c tests/test_shell.c tests/test_versions.c tests/test_campaign.c tests/test_teaching.c tests/test_editor.c tests/test_player.c tests/test_trail.c
     tests/test_battle.c
-    tests/test_rounds.c)
+    tests/test_rounds.c
+    tests/test_trades.c
+    tests/test_replay.c)
   target_link_libraries(ratos_tests PRIVATE ratos_core)
   target_compile_definitions(ratos_tests PRIVATE RATOS_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
   if(UNIX)
@@ -202,6 +210,9 @@ if(RATOS_BUILD_TESTS)
   add_executable(ratvm tools/ratvm.c)
   target_link_libraries(ratvm PRIVATE ratos_core)
   ratos_warnings(ratvm)
+  add_executable(balance EXCLUDE_FROM_ALL tools/balance.c)
+  target_link_libraries(balance PRIVATE ratos_core)
+  ratos_warnings(balance)
   if(UNIX)
     add_test(NAME differential COMMAND ${CMAKE_SOURCE_DIR}/tests/differential.sh
              $<TARGET_FILE:ratvm> ${CMAKE_C_COMPILER} ${CMAKE_SOURCE_DIR}/tests/c)

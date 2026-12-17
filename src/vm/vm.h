@@ -257,6 +257,9 @@ void vm_host_fail(const char *fmt, ...);
 int vm_host_line(void);
 int vm_host_file(void);
 
+/* Steps the call to the program has taken so far. */
+int vm_host_steps(void);
+
 /* The memory at that moment, for a host function that wants to show why
  * the program called it. */
 void vm_host_memory(VmSnapshot *out);

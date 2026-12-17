@@ -33,6 +33,7 @@ static int fill(const Match *m, Row rows[])
     rows[n++] = row_of(S_RP_WALKED, me->walked, it->walked, old->walked, 0);
     rows[n++] = row_of(S_RP_WASTED, me->refused + me->blocked, it->refused + it->blocked, old->refused + old->blocked, -1);
     rows[n++] = row_of(S_RP_FAULTS, me->faults, it->faults, old->faults, -1);
+    rows[n++] = row_of(S_RP_HEAT, me->overheated, it->overheated, old->overheated, -1);
     rows[n++] = row_of(S_RP_REPERTOIRE, arena_repertoire(me), arena_repertoire(it), arena_repertoire(old), 1);
     rows[n++] = row_of(S_RP_COST, battle_cost(me), battle_cost(it), battle_cost(old), -1);
     return n;
@@ -45,6 +46,7 @@ static StrId advice(const Match *m)
     const ColonyStats *it = &m->arena.colony[SIDE_RIVAL].stats;
     int actions = me->walked + me->refused + me->blocked + 1;
     if (me->faults > 0) return S_RP_TIP_FAULTS;
+    if (me->overheated > 2) return S_RP_TIP_HEAT;
     if (m->arena.colony[SIDE_COLONY].stored >= 24) return S_RP_TIP_IDLE; /* a farm and more */
     if (me->refused * 8 > actions) return S_RP_TIP_REFUSED;
     if (me->blocked * 4 > actions) return S_RP_TIP_BLOCKED;

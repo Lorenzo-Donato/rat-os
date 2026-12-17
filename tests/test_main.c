@@ -164,12 +164,15 @@ static void test_palette(void)
 static void test_prefs(void)
 {
     const char *path = "ratos_test_prefs.ini";
-    Preferences saved = {{false, true, true, false, true, 3, 1}, LANG_EN};
+    Preferences saved = {{.crt = false, .crt_rest = false, .reduce_motion = true, .high_contrast = true,
+                          .audio = false, .ctrl_keys = true, .crt_level = 3, .window_scale = 1}, LANG_EN};
     CHECK(prefs_save(path, &saved));
 
-    Preferences loaded = {{true, false, false, true, false, 2, 0}, LANG_PT};
+    Preferences loaded = {{.crt = true, .crt_rest = true, .reduce_motion = false, .high_contrast = false,
+                           .audio = true, .ctrl_keys = false, .crt_level = 2, .window_scale = 0}, LANG_PT};
     CHECK(prefs_load(path, &loaded));
     CHECK(loaded.settings.crt == false);
+    CHECK(loaded.settings.crt_rest == false);
     CHECK(loaded.settings.reduce_motion == true);
     CHECK(loaded.settings.high_contrast == true);
     CHECK(loaded.settings.audio == false && loaded.settings.ctrl_keys);
@@ -183,11 +186,13 @@ static void test_prefs(void)
         fprintf(f, "crt=maybe\naudio=0\nfuture_key=1\nlang=klingon\ncrt_level=9\nwindow_scale=2x\n# comment\n");
         fclose(f);
     }
-    Preferences bad = {{true, false, false, true, false, 2, 0}, LANG_PT};
+    Preferences bad = {{.crt = true, .crt_rest = true, .reduce_motion = false, .high_contrast = false,
+                        .audio = true, .ctrl_keys = false, .crt_level = 2, .window_scale = 0}, LANG_PT};
     CHECK(prefs_load(path, &bad));
     CHECK(bad.settings.crt == true);      /* bad value keeps default */
     CHECK(bad.settings.crt_level == 2 && bad.settings.window_scale == 0);
     CHECK(bad.settings.audio == false);   /* good value applied */
+    CHECK(bad.settings.crt_rest);         /* a file from before it existed keeps the default */
     CHECK(bad.lang == LANG_PT);           /* unknown language keeps default */
 
     CHECK(!prefs_load("ratos_no_such_file.ini", &bad));
@@ -417,6 +422,8 @@ int main(void)
     test_trail();
     test_battle();
     test_rounds();
+    test_trades();
+    test_replay();
     test_versions();
     test_vm();
     test_first_mission();

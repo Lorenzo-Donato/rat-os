@@ -1,0 +1,233 @@
+#include "arena/rewind.h"
+
+#include <stdlib.h>
+#include <string.h>
+
+enum { EVERY = 20 };        /* turns between states kept, besides the start of each round */
+
+struct Checkpoint {
+    int turn;
+    Arena arena;
+    ArenaLog log;
+    int rival_back;
+    int steps;
+    Intent last[3][ARENA_MAX_UNITS]; /* of the colony's program, the ally's and the rival's */
+};
+
+void rewind_init(Rewind *r)
+{
+    memset(r, 0, sizeof *r);
+    bot_init(&r->bot);
+    r->running = -1;
+}
+
+static void forget(Rewind *r, int checkpoints, int takes)
+{
+    while (r->count > checkpoints) {
+        free(r->at[--r->count]);
+    }
+    while (r->take_count > takes) {
+        wt_free(&r->takes[--r->take_count].code);
+    }
+}
+
+void rewind_free(Rewind *r)
+{
+    forget(r, 0, 0);
+    free(r->at);
+    free(r->takes);
+    bot_free(&r->bot);
+    rewind_init(r);
+}
+
+/* --- keeping ----------------------------------------------------------------------- */
+
+static bool copy_code(Worktree *dst, const Worktree *code)
+{
+    size_t need = wt_serialize(code, NULL, 0) + 1;
+    char *data = malloc(need);
+    wt_init(dst);
+    bool ok = data != NULL;
+    if (ok) {
+        wt_serialize(code, data, need);
+        ok = wt_deserialize(dst, data, need - 1);
+    }
+    free(data);
+    return ok;
+}
+
+static void note_code(Rewind *r, int turn, const BotProgram *bot)
+{
+    if (bot == NULL || (r->take_count > 0 && r->takes[r->take_count - 1].revision == bot->revision)) {
+        return;
+    }
+    if (r->take_count == r->take_room) {
+        int room = r->take_room * 2 + 8;
+        Take *more = realloc(r->takes, (size_t)room * sizeof *more);
+        if (more == NULL) {
+            return;
+        }
+        r->takes = more;
+        r->take_room = room;
+    }
+    Take *t = &r->takes[r->take_count];
+    t->turn = turn;
+    t->revision = bot->revision;
+    r->take_count += copy_code(&t->code, &bot->build);
+}
+
+static void keep_last(Intent *out, const BotProgram *bot)
+{
+    if (bot != NULL) {
+        memcpy(out, bot->last, sizeof bot->last);
+    }
+}
+
+void rewind_note(Rewind *r, const Match *m, const Programs *p)
+{
+    const Arena *a = &m->arena;
+    note_code(r, a->turn, p->colony);
+    const bool round = a->round_every > 0 && a->turn % a->round_every == 0;
+    if ((a->turn % EVERY != 0 && !round) || (r->count > 0 && r->at[r->count - 1]->turn >= a->turn)) {
+        return;
+    }
+    if (r->count == r->room) {
+        int room = r->room * 2 + 16;
+        Checkpoint **more = realloc(r->at, (size_t)room * sizeof *more);
+        if (more == NULL) {
+            return;
+        }
+        r->at = more;
+        r->room = room;
+    }
+    Checkpoint *c = calloc(1, sizeof *c);
+    if (c == NULL) {
+        return;
+    }
+    c->turn = a->turn;
+    c->arena = *a;
+    c->log = m->log;
+    c->rival_back = m->rival_back;
+    c->steps = m->steps;
+    keep_last(c->last[0], p->colony);
+    keep_last(c->last[1], p->ally);
+    keep_last(c->last[2], p->rival);
+    r->at[r->count++] = c;
+}
+
+void rewind_cut(Rewind *r, int turn)
+{
+    int checkpoints = r->count;
+    int takes = r->take_count;
+    while (checkpoints > 0 && r->at[checkpoints - 1]->turn > turn) {
+        checkpoints--;
+    }
+    while (takes > 0 && r->takes[takes - 1].turn >= turn) {
+        takes--;
+    }
+    forget(r, checkpoints, takes);
+    r->running = -1;
+}
+
+/* --- going back ---------------------------------------------------------------------- */
+
+static void set_last(BotProgram *bot, const Intent *last)
+{
+    if (bot != NULL) {
+        memcpy(bot->last, last, sizeof bot->last);
+    }
+}
+
+void rewind_enter(Rewind *r, const Programs *p)
+{
+    keep_last(r->foe_last, p->rival);
+    keep_last(r->ally_last, p->ally);
+    r->running = -1;
+}
+
+void rewind_leave(Rewind *r, const Programs *p)
+{
+    set_last(p->rival, r->foe_last);
+    set_last(p->ally, r->ally_last);
+}
+
+/* The program that ran in the turn about to be played. */
+static bool run_take_of(Rewind *r, int turn)
+{
+    int k = r->take_count - 1;
+    while (k > 0 && r->takes[k].turn > turn) {
+        k--;
+    }
+    if (k < 0) {
+        return false;
+    }
+    if (k != r->running) {
+        Intent last[ARENA_MAX_UNITS];
+        memcpy(last, r->bot.last, sizeof last);
+        bool ok = bot_build(&r->bot, &r->takes[k].code);
+        memcpy(r->bot.last, last, sizeof last);
+        r->running = ok ? k : -1;
+    }
+    return r->running == k;
+}
+
+static void restore(Rewind *r, const Checkpoint *c, const Match *real, const Programs *p, Match *m)
+{
+    *m = *real;
+    match_forget_after(m, c->turn);
+    m->arena = c->arena;
+    m->log = c->log;
+    m->rival_back = c->rival_back;
+    m->steps = c->steps;
+    memset(m->reports, 0, sizeof m->reports);
+    memset(m->minds, 0, sizeof m->minds);
+    memcpy(r->bot.last, c->last[0], sizeof r->bot.last);
+    set_last(p->ally, c->last[1]);
+    set_last(p->rival, c->last[2]);
+}
+
+/* The nearest state from which the turn itself is still to be played. */
+static const Checkpoint *before(const Rewind *r, int turn)
+{
+    const Checkpoint *best = NULL;
+    for (int i = 0; i < r->count; i++) {
+        if (r->at[i]->turn < turn || r->at[i]->turn == 0) {
+            best = r->at[i];
+        }
+    }
+    return best;
+}
+
+/* What was recorded, without running any program: no reports. */
+static void play_recorded(const Match *real, int turn, Match *m)
+{
+    *m = *real;
+    match_forget_after(m, turn);
+    memset(m->reports, 0, sizeof m->reports);
+    memset(m->minds, 0, sizeof m->minds);
+    if (turn > 0) {
+        match_state_at(real, turn - 1, &m->arena);
+        match_remember_positions(m);
+    }
+    match_state_at(real, turn, &m->arena);
+}
+
+void rewind_to(Rewind *r, const Match *real, int turn, const Programs *p, Match *m)
+{
+    const Checkpoint *c = before(r, turn);
+    if (real->by_hand || c == NULL || r->take_count == 0) {
+        play_recorded(real, turn, m);
+        return;
+    }
+    const bool near = r->running >= 0 && m->arena.turn < turn && m->arena.turn >= c->turn;
+    if (!near) {
+        restore(r, c, real, p, m);
+    }
+    while (m->arena.turn < turn && m->arena.outcome == OUTCOME_RUNNING) {
+        if (!run_take_of(r, m->arena.turn)) {
+            play_recorded(real, turn, m);
+            return;
+        }
+        match_play_turn(m, &(Programs){&r->bot, p->ally, p->rival});
+    }
+}
