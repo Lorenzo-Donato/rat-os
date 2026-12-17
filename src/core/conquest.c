@@ -117,6 +117,7 @@ Battles battle_next(void)
         next.setup = (BattleSetup){.size = b->setup.size, .terrain = b->setup.terrain, .pace = PACE_STILL, .run = true};
         next.foe = b->foe.by == BY_RIVAL ? b->foe : (Commander){BY_RIVAL, 0};
     }
+    next.sealed = false;
     next.ally = (Commander){BY_NOBODY, 0}; /* everyone in a run learns the same words at the same time */
     next.setup.luck = (uint32_t)b->runs;
     return next;

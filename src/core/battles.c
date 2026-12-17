@@ -60,6 +60,12 @@ static void parse_line(const char *line)
         }
     } else if (sscanf(line, "free %d", &r) == 1) {
         state.free = r == 1;
+    } else if (sscanf(line, "solo %d %d %d", &r, &z, &b.wins) == 3) {
+        if (z >= 0 && b.wins >= 0 && b.wins <= z) {
+            state.sealed = r == 1;
+            state.solo = z;
+            state.solo_wins = b.wins;
+        }
     } else if (sscanf(line, "pace %d", &r) == 1) {
         state.setup.pace = r >= 0 && r < PACE_COUNT ? (Pace)r : PACE_NORMAL;
     } else if (strncmp(line, "visitor ", 8) == 0) {
@@ -95,8 +101,9 @@ void battles_save(void)
         return;
     }
     const BattleSetup *s = &state.setup;
-    int n = snprintf(text, sizeof text, "next %d %d %d %d %d %u\nwith %d %d %d\npace %d\nfree %d\nruns %d %d %d\n", s->size, (int)s->terrain, s->faults, (int)state.foe.by,
-                     state.foe.index, (unsigned)state.seed, (int)state.ally.by, state.ally.index, state.conquest, (int)s->pace, state.free, state.runs, state.run_wins, state.best_seals);
+    int n = snprintf(text, sizeof text, "next %d %d %d %d %d %u\nwith %d %d %d\npace %d\nfree %d\nruns %d %d %d\nsolo %d %d %d\n", s->size, (int)s->terrain, s->faults, (int)state.foe.by,
+                     state.foe.index, (unsigned)state.seed, (int)state.ally.by, state.ally.index, state.conquest, (int)s->pace, state.free, state.runs, state.run_wins, state.best_seals,
+                     state.sealed, state.solo, state.solo_wins);
     if (state.visitor[0] != 0) {
         n += snprintf(text + n, sizeof text - (size_t)n, "visitor %s\n", state.visitor);
     }
@@ -270,6 +277,13 @@ void battle_crown(const Worktree *project)
     if (save_file_path(CHAMPION, path, sizeof path)) {
         wt_save(project, path);
     }
+}
+
+void battle_record_solo(Battles *b, const Arena *a)
+{
+    b->solo++;
+    b->solo_wins += a->outcome == OUTCOME_WON;
+    battles_save();
 }
 
 void battle_record_run(Battles *b, const Arena *a)

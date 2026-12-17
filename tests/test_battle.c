@@ -300,9 +300,17 @@ static void test_records(void)
     world.colony[SIDE_COLONY].stats.steps = 500;
     CHECK(battle_record_win(b, &world) && !battle_record_win(b, &world));
     b->setup = (BattleSetup){.size = 64, .terrain = TERRAIN_RUINS, .faults = true};
-    battles_save();
+    CHECK(!b->sealed && b->solo == 0);
+    b->free = b->sealed = true;
+    world.outcome = OUTCOME_WON;
+    battle_record_solo(b, &world);
+    world.outcome = OUTCOME_LOST_RIVAL;
+    battle_record_solo(b, &world);
     battles_forget();
     b = battles();
+    CHECK(b->sealed && b->solo == 2 && b->solo_wins == 1 && battle_next().sealed);
+    b->free = false; /* a run is never sealed: it is written as it goes */
+    CHECK(!battle_next().sealed);
     CHECK(b->best[0][0].wins == 2 && b->best[0][0].best_lead == 30 && b->best[0][0].best_cost == 50);
     CHECK(b->setup.size == 64 && b->setup.terrain == TERRAIN_RUINS && b->setup.faults);
     battle_crown(&wt);

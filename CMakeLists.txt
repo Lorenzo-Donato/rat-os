@@ -206,6 +206,8 @@ add_executable(ratos
   src/scenes/arena/run_desk.c
   src/scenes/arena/run_keep.c
   src/scenes/arena/draft.c
+  src/scenes/arena/director.c
+  src/scenes/arena/told_view.c
   src/scenes/arena/draft_art.c
   src/scenes/arena/stock_view.c
   src/scenes/code_line.c

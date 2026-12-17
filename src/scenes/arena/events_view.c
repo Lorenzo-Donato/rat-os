@@ -4,11 +4,12 @@
 
 #include "app/keys.h"
 #include "core/i18n.h"
+#include "scenes/arena/told_view.h"
 #include "scenes/arena/ui.h"
 
 /* Tab 6: what happened, by subject, with the way back to the turn. */
 
-typedef enum { ABOUT_ALL, ABOUT_TROUBLE, ABOUT_FIGHT, ABOUT_HAUL, ABOUT_WORK, ABOUT_ROUND, ABOUTS } About;
+typedef enum { ABOUT_ALL, ABOUT_TROUBLE, ABOUT_FIGHT, ABOUT_HAUL, ABOUT_WORK, ABOUT_ROUND, ABOUT_TOLD, ABOUTS } About;
 
 static About about;
 static int back;  /* how many of those shown are newer than the chosen one */
@@ -60,7 +61,7 @@ static int pick(const Match *m)
 {
     int n = 0;
     for (int i = 0; i < match_events_kept(m); i++) {
-        if (about == ABOUT_ALL || about_of(match_event(m, i)->ev.kind) == about) {
+        if (about == ABOUT_ALL || about == ABOUT_TOLD || about_of(match_event(m, i)->ev.kind) == about) {
             picked[n++] = i;
         }
     }
@@ -71,10 +72,13 @@ static int pick(const Match *m)
 
 void events_input(ArenaSession *s, App *app)
 {
-    (void)app;
     if (!key_alt() && (IsKeyPressed(KEY_RIGHT) || IsKeyPressed(KEY_LEFT))) {
         about = (About)((about + (IsKeyPressed(KEY_RIGHT) ? 1 : ABOUTS - 1)) % ABOUTS);
         back = 0;
+    }
+    if (about == ABOUT_TOLD) {
+        told_input(s, app);
+        return;
     }
     back += key_hit(KEY_UP) - key_hit(KEY_DOWN) - (TAB_H - 4) * key_page();
     const int n = pick(&s->match);
@@ -86,7 +90,7 @@ void events_input(ArenaSession *s, App *app)
 
 void events_draw(ArenaSession *s, Grid *g)
 {
-    static const StrId names[ABOUTS] = {S_MO_EV_ALL, S_MO_EV_TROUBLE, S_MO_EV_FIGHT, S_MO_EV_HAUL, S_MO_EV_WORK, S_MO_EV_ROUND};
+    static const StrId names[ABOUTS] = {S_MO_EV_ALL, S_MO_EV_TROUBLE, S_MO_EV_FIGHT, S_MO_EV_HAUL, S_MO_EV_WORK, S_MO_EV_ROUND, S_MO_EV_TOLD};
     const Style *st = arena_styles();
     const Match *m = &s->match;
     const int rows = TAB_H - 4;
@@ -99,6 +103,10 @@ void events_draw(ArenaSession *s, Grid *g)
     for (int i = 0; i < ABOUTS; i++) {
         snprintf(line, sizeof line, " %s ", tr(names[i]));
         x += grid_print(g, x, TAB_Y + 1, line, st[i == (int)about ? ST_SEL : ST_DIM]) + 1;
+    }
+    if (about == ABOUT_TOLD) {
+        told_draw(s, g);
+        return;
     }
     if (n == 0) {
         grid_print_n(g, 2, TAB_Y + 3, tr(S_MO_EV_NONE), SCREEN_COLS - 4, st[ST_DIM]);

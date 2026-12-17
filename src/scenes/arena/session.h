@@ -29,6 +29,12 @@ typedef struct {
     unsigned stops; /* STOP_*: what pauses the semi-automatic mode */
 } Playback;
 
+/* What the screen is following in an autonomous match: see director.c. */
+typedef struct {
+    int weight, until;  /* of the last event shown, and the turn it gives way */
+    int yielded;        /* the player chose a rat: leave it until this turn */
+} SceneCue;
+
 #define HAND_CALLS 8    /* kept while rehearsing */
 
 struct ArenaSession {
@@ -67,6 +73,7 @@ struct ArenaSession {
     char status[240];
     char mistake[240];    /* what the compiler says of the text being typed */
     RunDesk desk;         /* between the turns of a run */
+    SceneCue scene;
     int go_to;            /* another workspace asked for: its F key, or 0 */
     int bottom;           /* the first row the workspaces may not draw on */
 };
@@ -82,7 +89,13 @@ bool session_save(ArenaSession *s, bool quiet);
 /* Builds what is in the project into trial, with the words the colony has. */
 bool session_check(const ArenaSession *s, BotProgram *trial);
 
-/* Saves, then builds. In a lesson the match starts again. */
+/* An autonomous battle: the program is written before it and plays alone.
+ * Sealed, from the first turn to the last, nothing changes it: what is
+ * written meanwhile is for the next one. */
+bool session_solo(const ArenaSession *s);
+bool session_sealed(const ArenaSession *s);
+
+/* Saves, then builds. Sealed, it only checks. In a lesson the match starts again. */
 bool session_build(ArenaSession *s);
 
 /* A file of the project as it is now, in its tab or not; NULL if there is

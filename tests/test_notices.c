@@ -4,6 +4,7 @@
 
 #include "arena/match.h"
 #include "arena/reactions.h"
+#include "arena/rules.h"
 #include "core/difficulty.h"
 
 /* What the game tells a program when something happens to its colony, and
@@ -74,6 +75,19 @@ static void test_news(void)
     CHECK(mind.failed && input.orders[SIDE_COLONY].recruit == 0);
 }
 
+/* What the screen says of an event is what the program is told. */
+static void test_names(void)
+{
+    arena_generate(&world, &(BattleSetup){.size = 12}, 5);
+    const ArenaEvent lost = {.kind = EV_DIED, .unit = 1, .side = SIDE_COLONY};
+    const ArenaEvent bite = {.kind = EV_BITE, .unit = 2, .other = world.units[0].id, .side = side_other(world.units[0].side)};
+    const ArenaEvent nest = {.kind = EV_RUINED, .unit = -1, .other = KIND_NONE, .side = SIDE_COLONY};
+    CHECK(notice_of(&world, &lost, SIDE_COLONY) == CB_RAT_LOST && notice_of(&world, &lost, SIDE_RIVAL) == CB_COUNT);
+    CHECK(notice_of(&world, &bite, world.units[0].side) == CB_UNIT_DAMAGED && notice_of(&world, &bite, bite.side) == CB_COUNT);
+    CHECK(notice_of(&world, &nest, SIDE_COLONY) == CB_COUNT);
+    CHECK(notice_of(&world, &(ArenaEvent){.kind = EV_CAST, .side = SIDE_RIVAL}, SIDE_COLONY) == CB_ENEMY_SPELL);
+}
+
 static void test_count(void)
 {
     static Match match;
@@ -113,6 +127,7 @@ static void test_count(void)
 void test_notices(void)
 {
     test_news();
+    test_names();
     test_count();
     bot_free(&bot);
 }

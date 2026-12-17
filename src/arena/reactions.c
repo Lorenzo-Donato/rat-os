@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+enum { COLONY_NOTICES = 6 }; /* the first ones are told to the whole colony */
+
 static const Callback notices[] = {
     CB_ROUND_STARTED, CB_RAT_LOST, CB_WORK_LOST, CB_NEST_HIT, CB_HUNGRY, CB_ENEMY_SPELL,
     CB_ENEMY_DETECTED, CB_UNIT_DAMAGED, CB_ROUTE_BLOCKED, CB_INVENTORY_FULL, CB_RESOURCE_DEPLETED,
@@ -15,6 +17,23 @@ int notice_count(void)
 Callback notice_at(int i)
 {
     return notices[i];
+}
+
+Callback notice_of(const Arena *a, const ArenaEvent *ev, Side side)
+{
+    const Unit *hit = arena_unit_by_id(a, ev->other);
+    const bool ours = ev->side == side;
+    switch (ev->kind) {
+    case EV_ROUND: return CB_ROUND_STARTED;
+    case EV_DIED: return ours ? CB_RAT_LOST : CB_COUNT;
+    case EV_RUINED: return ours && ev->other != KIND_NONE ? CB_WORK_LOST : CB_COUNT;
+    case EV_HUNGRY: return ours ? CB_HUNGRY : CB_COUNT;
+    case EV_CAST: return ours ? CB_COUNT : CB_ENEMY_SPELL;
+    case EV_ENEMY_SEEN: return ours ? CB_ENEMY_DETECTED : CB_COUNT;
+    case EV_BITE:
+    case EV_SHOT: return hit != NULL && hit->side == side ? CB_UNIT_DAMAGED : CB_COUNT;
+    default: return CB_COUNT;
+    }
 }
 
 void reactions_start(Reactions *r)
@@ -68,6 +87,9 @@ bool reactions_worst(const Reactions *r, int from, int to, Callback *cb, int *ti
     *times = 0;
     for (int i = 0; i < notice_count(); i++) {
         const Told t = reactions_sum(r, notices[i], from, to);
+        if (i == COLONY_NOTICES && *times > 0) {
+            break; /* the colony's losses come before a rat's bumps */
+        }
         if (t.missed > *times) {
             *times = t.missed;
             *cb = notices[i];

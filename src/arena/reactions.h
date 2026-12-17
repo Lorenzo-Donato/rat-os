@@ -20,6 +20,9 @@ void reactions_start(Reactions *r);
 void reactions_note(Reactions *r, const Match *m);  /* after a turn */
 void reactions_cut(Reactions *r, int turn);         /* the match goes on from there */
 
+/* The notice that an event sends to a side's program, or CB_COUNT. */
+Callback notice_of(const Arena *a, const ArenaEvent *ev, Side side);
+
 /* From one turn to another, both included. */
 Told reactions_sum(const Reactions *r, Callback cb, int from, int to);
 
@@ -28,7 +31,8 @@ Told reactions_sum(const Reactions *r, Callback cb, int from, int to);
 int notice_count(void);
 Callback notice_at(int i);
 
-/* The one that went by the most without an answer; false if none did. */
+/* The one that went by the most without an answer, the colony's before
+ * a rat's; false if none did. */
 bool reactions_worst(const Reactions *r, int from, int to, Callback *cb, int *times);
 
 #endif

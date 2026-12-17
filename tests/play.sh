@@ -41,3 +41,4 @@ play 18-run.txt run --scene desk
 play 19-run-guardada.txt run --scene desk # goes on from the run the last one left
 play 20-perdas.txt run --scene desk # the same run, and what it lost
 play 21-monitor.txt run --scene desk # and the whole monitor over it
+play 22-autonoma.txt autonoma --scene desk
