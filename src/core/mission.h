@@ -23,6 +23,7 @@ typedef enum {
     CONCEPT_POINTERS,
     CONCEPT_HEAP,
     CONCEPT_STRUCTURES,
+    CONCEPT_ALGORITHMS,
     CONCEPT_COUNT
 } Concept;
 

@@ -31,4 +31,8 @@ void case_print(const int32_t *v, int n, char *out, size_t size);
 #define STRUCTURE_MISSIONS 6
 extern const Mission structure_missions[STRUCTURE_MISSIONS];
 
+/* Act 9, in campaign_algorithms.c: after those. */
+#define ALGORITHM_MISSIONS 7
+extern const Mission algorithm_missions[ALGORITHM_MISSIONS];
+
 #endif
