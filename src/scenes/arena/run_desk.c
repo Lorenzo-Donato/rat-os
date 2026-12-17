@@ -43,22 +43,38 @@ void desk_sync(ArenaSession *s)
     }
 }
 
+static bool pending(const ArenaSession *s, const char *file)
+{
+    return run_file_pending(session_text(s, file), &s->match.arena, level_rules(level_now())->code, file);
+}
+
 int desk_pending(const ArenaSession *s, const char *out[DESK_FILES])
 {
     const Arena *a = &s->match.arena;
     int n = 0;
-    if (run_file_pending(session_text(s, RUN_TASK_FILE)) && a->colony[SIDE_COLONY].run.solved == 0) {
+    if (pending(s, RUN_TASK_FILE) && a->colony[SIDE_COLONY].run.solved == 0) {
         out[n++] = RUN_TASK_FILE;
     }
     for (int m = MOD_NONE + 1; m < MOD_COUNT && n < DESK_FILES - 1; m++) {
-        if (module_owned(a, SIDE_COLONY, (Module)m) && run_file_pending(session_text(s, module_file((Module)m)))) {
+        if (module_owned(a, SIDE_COLONY, (Module)m) && pending(s, module_file((Module)m))) {
             out[n++] = module_file((Module)m);
         }
     }
-    if (run_file_pending(session_text(s, "bot.c"))) {
+    if (pending(s, "bot.c")) {
         out[n++] = "bot.c";
     }
     return n;
+}
+
+bool desk_holds(ArenaSession *s)
+{
+    const int turn = s->match.arena.turn;
+    if (s->desk.leaving == turn || !session_under_way(s)) { /* under way, turn is never 0 */
+        return false;
+    }
+    s->desk.leaving = turn;
+    session_say(s, tr(S_RN_GIVE_UP), turn);
+    return true;
 }
 
 bool desk_warns(ArenaSession *s)

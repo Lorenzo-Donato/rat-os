@@ -28,7 +28,8 @@ bool run_files_sync(Worktree *wt, const Arena *a, CodeHelp help, RunFiles *out);
  * given back as it was at first. */
 void run_files_unlock(Worktree *wt, const Arena *a, RunFiles *out);
 
-/* True while the file still asks for something to be written. */
-bool run_file_pending(const char *text);
+/* True while the code under some TODO is still as the file came: the
+ * comment may stay, it is what it asks for that matters. */
+bool run_file_pending(const char *text, const Arena *a, CodeHelp help, const char *file);
 
 #endif

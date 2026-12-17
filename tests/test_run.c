@@ -211,7 +211,13 @@ static void test_files(void)
     wt_init(&wt);
     run_starter_project(&wt);
     CHECK(run_files_sync(&wt, a, CODE_GAPS, &got) && strcmp(got.opened[0], RUN_TASK_FILE) == 0 && got.opened[1][0] == 0);
-    CHECK(run_file_pending(wt_read(&wt, RUN_TASK_FILE)));
+    CHECK(run_file_pending(wt_read(&wt, RUN_TASK_FILE), a, CODE_GAPS, RUN_TASK_FILE));
+    CHECK(run_file_pending(wt_read(&wt, "bot.c"), a, CODE_GAPS, "bot.c"));
+    /* written, though the comment stayed */
+    CHECK(!run_file_pending("int counts(int v) {\n    // TODO: com 0, rato nenhum sai do lugar.\n    return v % 2;\n}\n", a, CODE_GAPS, RUN_TASK_FILE));
+    CHECK(!run_file_pending("// TODO: uma ideia minha\nvoid on_task(void) { stay(); }\n", a, CODE_GAPS, RUN_TASK_FILE));
+    CHECK(run_file_pending("void on_task(void) {\n    // TODO\n}\n", a, CODE_BARE, RUN_TASK_FILE));
+    CHECK(!run_file_pending("void on_task(void) {\n    // TODO\n    press();\n}\n", a, CODE_BARE, RUN_TASK_FILE));
     const int files = wt.count;
     CHECK(run_files_sync(&wt, a, CODE_GAPS, &got) && got.opened[0][0] == 0 && wt.count == files);
     /* a module comes, is written, goes with the run and comes back */

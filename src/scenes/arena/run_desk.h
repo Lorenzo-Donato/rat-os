@@ -16,6 +16,7 @@ typedef struct {
     int card;            /* the one under the cursor, 1 to CARD_BYTES */
     int read;            /* rounds whose task was read */
     double age;          /* seconds since the page opened */
+    int leaving;         /* the turn at which starting over was asked for, or 0 */
     bool warned;         /* that a file still has something to be written */
     int rehearsed;       /* times, in this round */
     int trying;          /* turns left of a rehearsal */
@@ -47,6 +48,10 @@ void desk_sync(ArenaSession *s);
 
 /* The files of this round that still have a TODO, by path. */
 int desk_pending(const ArenaSession *s, const char *out[DESK_FILES]);
+
+/* True if starting over would throw a run away that was not confirmed
+ * yet: the second time at the same turn, it is. */
+bool desk_holds(ArenaSession *s);
 
 /* True, once a round, if it would be played with something unwritten. */
 bool desk_warns(ArenaSession *s);

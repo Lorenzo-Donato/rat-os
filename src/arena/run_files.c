@@ -155,7 +155,92 @@ void run_files_unlock(Worktree *wt, const Arena *a, RunFiles *out)
     bot_free(&trial);
 }
 
-bool run_file_pending(const char *text)
+/* --- what is left to write ------------------------------------------------------------ */
+
+enum { UNDER_BYTES = 160, UNDER_LINES = 2 };
+
+/* A line's code, without its comment nor the blanks around it. */
+static size_t code_of(const char *line, const char **from)
 {
-    return text != NULL && strstr(text, "TODO") != NULL;
+    const size_t n = strcspn(line, "\n");
+    size_t end = 0;
+    while (end < n && strncmp(line + end, "//", 2) != 0) {
+        end++;
+    }
+    size_t start = strspn(line, " \t");
+    start = start < end ? start : end;
+    while (end > start && (line[end - 1] == ' ' || line[end - 1] == '\t')) {
+        end--;
+    }
+    *from = line + start;
+    return end - start;
+}
+
+/* The next TODO at or after text, and the code it is about: what is left
+ * of its own line and after. Returns where to look for another, or NULL. */
+static const char *next_todo(const char *text, char under[UNDER_BYTES])
+{
+    const char *todo = strstr(text, "TODO");
+    if (todo == NULL) {
+        return NULL;
+    }
+    const char *line = todo;
+    while (line > text && line[-1] != '\n') {
+        line--;
+    }
+    size_t used = 0;
+    under[0] = 0;
+    for (int kept = 0; kept < UNDER_LINES && *line != 0;) {
+        const char *code;
+        const size_t n = code_of(line, &code);
+        if (n > 0 && used + n + 2 < UNDER_BYTES) {
+            used += (size_t)snprintf(under + used, UNDER_BYTES - used, "%.*s\n", (int)n, code);
+            kept++;
+        }
+        line += strcspn(line, "\n");
+        line += *line == '\n';
+    }
+    return todo + 4;
+}
+
+static bool asks(const char *given, const char *under)
+{
+    char same[UNDER_BYTES];
+    for (const char *at = next_todo(given, same); at != NULL; at = next_todo(at, same)) {
+        if (strcmp(same, under) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* The file as it came. */
+static const char *as_given(const Arena *a, CodeHelp help, const char *file)
+{
+    if (strcmp(file, RUN_TASK_FILE) == 0) {
+        task_code(a, SIDE_COLONY, help, fresh, sizeof fresh);
+        return fresh;
+    }
+    for (int m = MOD_NONE + 1; m < MOD_COUNT; m++) {
+        if (strcmp(file, module_file((Module)m)) == 0) {
+            module_code((Module)m, help, fresh, sizeof fresh);
+            return fresh;
+        }
+    }
+    return run_starter_file(file);
+}
+
+bool run_file_pending(const char *text, const Arena *a, CodeHelp help, const char *file)
+{
+    char under[UNDER_BYTES];
+    const char *given = as_given(a, help, file);
+    if (text == NULL || given == NULL) {
+        return false;
+    }
+    for (const char *at = next_todo(text, under); at != NULL; at = next_todo(at, under)) {
+        if (under[0] != '#' && asks(given, under)) { /* over the #include it is an idea, not a gap */
+            return true;
+        }
+    }
+    return false;
 }
