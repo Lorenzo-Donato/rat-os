@@ -80,7 +80,6 @@ static int draw_enemies(const ArenaSession *s, Grid *g, int y, int h)
             }
             seen++;
             if (row < y + h - 1) {
-                snprintf(line, sizeof line, "%-11.11s", u->side == SIDE_BUGS ? tr(S_MO_BUG) : kind_name(u->kind));
                 grid_print_n(g, INFO_X + 2, row, u->side == SIDE_BUGS ? tr(S_MO_BUG) : kind_name(u->kind), 11, st[ST_FAULT]);
                 snprintf(line, sizeof line, "%4d  (%2d,%2d)  %2d/%-2d  %5d", u->id, u->x, u->y, u->hp, u->max_hp, dist);
                 grid_print_n(g, INFO_X + 14, row++, line, INFO_W - 16, st[dist <= 4 ? ST_FAULT : ST_TEXT]);
