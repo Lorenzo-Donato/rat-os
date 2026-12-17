@@ -54,7 +54,7 @@ Depois vieram a v2 (vetores, ponteiros e heap) e a v3 (`char`, textos, structs, 
 | F1 | Operações | tabuleiro com coordenadas e três visões (mapa, "o que o código vê", bytes), inspetor de célula, tabela da colônia, acontecimentos com causa, controle de turnos |
 | F2 | Worktree | árvore de arquivos, até 4 abas, editor com destaque de sintaxe, busca, compilação com diagnósticos, F6 vai ao erro |
 | F3 | Diagnóstico | por rato: chamadas, passos, intenção, ações ignoradas, erro, memória e saída do `printf`; esta partida contra a anterior; histórico de turnos com sinais |
-| F4 | Documentação | ciclo do turno, API, ações, memória, eventos, regras, Worktree, limites, e o problema do caminho reto, sem dar a solução |
+| F4 | Documentação | ciclo do turno, API, ações, memória, as funções on_, regras, Worktree, limites, e o problema do caminho reto, sem dar a solução |
 
 - Trocar de espaço não perde nada: arquivo, cursor, posição no tabuleiro e partida em andamento vivem no mesmo estado. A partida continua rodando com o editor aberto.
 - Autonomia: manual (Espaço resolve um turno), semiautomático (para em mordida, inimigo, erro ou fim) e autônomo (vai até o fim). Velocidade de 1 a 20 turnos/s, R reinicia com a mesma seed e N troca a seed.
@@ -79,10 +79,12 @@ Depois vieram a v2 (vetores, ponteiros e heap) e a v3 (`char`, textos, structs, 
 
 ### Batalhas de colônias
 
+**Arena ou Batalha?** A Arena é o treino: uma colônia só, contra o mapa, um campo por ideia. Ali nada se constrói e ninguém se cansa. A Batalha é o jogo inteiro: duas colônias no mesmo mapa espelhado, com obras, materiais, fôlego, oficina, rodadas e quatro jeitos de vencer. A conquista e a liga são feitas de batalhas.
+
 Na mesa, `batalha`; na Arena, B. As regras completas, com preços e chamadas, estão no F4.
 
 - **Mapas** (`mapgen.c`): 12, 32 ou 64 células de lado, em campo, cavernas ou ruínas, a partir de uma seed. Uma metade é a outra girada; um mapa em que algo não pode ser alcançado é descartado.
-- **Regras** (`colony.c`): nove instalações, seis classes de ratos, quatro pesquisas, produção e manutenção. Tudo é pedido pelo programa: `build`, `repair`, `dig`, `recruit`, `research`. A estalagem cura, abriga mais ratos e protege do frio; a tubulação entrega de longe, cobra 1 byte e para inteira se um cano quebra.
+- **Regras** (`colony.c`): quatorze instalações, oito classes de ratos, quatro pesquisas, produção e manutenção. Tudo é pedido pelo programa: `build`, `repair`, `salvage`, `dig`, `recruit`, `research`, `craft`, `adopt`, `equip`. A estalagem cura, abriga mais ratos e protege do frio; a tubulação entrega de longe, cobra 1 byte e para inteira se um cano quebra.
 - **Falhas** (`faults.c`): com a opção ligada, memória corrompida, vazamento e laço infinito viram problemas no mapa, para os dois lados. Nunca nos campos de lição nem na RatStudio.
 - **Rivais** (`rivals.c`): quatro projetos em C na mesma RatVM, com a mesma API, o mesmo orçamento e a mesma névoa. Um deles erra de propósito. Quem vence recebe o código.
 - **Mapa na tela:** câmera, zoom, minimapa, tela inteira e visões de ameaças, de vida e obras, e do que o código vê.
@@ -94,6 +96,19 @@ Na mesa, `batalha`; na Arena, B. As regras completas, com preços e chamadas, es
 - **Aliado:** dois programas na mesma colônia, ratos alternados, mural em comum.
 - **Liga** (`core/league.*`): o programa atual contra todos os adversários, no mesmo mapa (L), ou contra as versões anteriores do próprio projeto (V). Cada batalha guarda o código que lutou, até dez.
 - **Adversários de gente:** o código de outro save deste computador, ou um arquivo recebido (`export`, `import`, `desafiar`).
+
+#### Materiais, fôlego, oficina e vocações
+
+Nenhuma ação é de graça, e cada coisa que se ganha tira outra. Tudo isto só existe nas batalhas.
+
+- **Materiais** (`materials.c`): além dos bytes, madeira (bosques, que crescem de novo se não forem raspados), pedra (`dig` nas paredes, o que também abre caminho para o rival) e sucata (montes, ratos rivais caídos e obras destruídas). Um rato leva um material por vez, e a pedra pesa o dobro. Cada obra pede a sua mistura; `salvage` devolve metade.
+- **Fôlego** (`effort.c`): andar, colher, cavar, construir e atacar gastam. Sem fôlego, a ação é recusada e o rato descansa. Estalagem, cozinha e clínica são três casas com usos diferentes: descanso, refeição por 1 byte, cura e cabeça fria.
+- **Tropas novas:** o atirador acerta a três casas em linha reta e cai fácil; o pedreiro derruba uma parede por turno.
+- **Oficina** (`crafts.c`): `craft` põe na bancada uma mochila, lâmina, couraça, botas ou lanterna. Sem código, a peça sai comum. Se o projeto tiver `on_craft(int *piece, int n)`, o jogo entrega as partes fora de ordem, e ordená-las deixa a peça fina. A pilha vem misturada, quase pronta, ao contrário ou com poucos tamanhos, com 20, 32 ou 48 partes, e cada 500 passos somam um turno: por isso nenhuma ordenação é a melhor sempre. O manual traz os passos medidos de oito delas.
+- **Arquivo** (`archive.c`): memória que dura entre turnos, pedida com `grab(n)` e devolvida com `release(i)`. O que fica preso sem uso entra na manutenção.
+- **Vocações** (`vocations.c`): até o turno 15, `adopt` escolhe uma de cinco, sem volta. Cada uma dá uma vantagem e cobra outra.
+- **Quatro vitórias** (`victory.c`): força (derrubar o ninho), monumento (erguer um e mantê-lo de pé por 30 turnos, à vista do rival), conhecimento (as quatro pesquisas e peças finas de três tipos) ou valor, quando o tempo acaba.
+- **Explicado no jogo:** com o cursor sobre qualquer palavra da API, o painel do editor diz o que ela faz e o preço de agora (`word_help.c`; um teste cobre todas). Digitar `on_` oferece as funções que o jogo chama, já com os parâmetros. O manual tem sete páginas novas, e o F4 foi reescrito.
 
 #### Rodadas: o mapa muda o código, e o código muda o mapa
 
@@ -112,15 +127,19 @@ Iniciante, intermediário, avançado e purista (`core/difficulty.c`) valem para 
 
 O mesmo programa dos dois lados deve vencer metade das vezes. A primeira medição mostrou cerca de 75% para o canto de cima nos mapas 32 × 32. A causa eram empates resolvidos na ordem de varredura e rivais que exploravam como se nascessem sempre no mesmo canto. Depois de espelhar os empates, cada canto vence entre 40% e 62%, conforme a rival e o terreno, em 120 a 400 partidas por caso. `test_fair_ties` cobre as rotas.
 
-`tools/balance.c` joga sem tela e conta quem vence: o exemplo como vem, dois programas de tamanho crescente em `tools/players/` (`aprendiz.c`, `construtora.c`) e os das rivais. Vitórias em 20 partidas por caso, em campo, contra Distraída, Coletora, Muralha e Enxame, nesta ordem:
+`tools/balance.c` joga sem tela e conta quem vence: o exemplo como vem, quatro programas em `tools/players/`, cada um com um plano, e os das rivais. Vitórias em 24 partidas por caso, em campo, contra Distraída, Coletora, Muralha e Enxame, nesta ordem:
 
 | Programa | iniciante, 12 | intermediário, 12 | purista, 12 | intermediário, 32 | purista, 32 |
 | --- | --- | --- | --- | --- | --- |
-| exemplo, sem mexer | 90 100 80 90% | 65 55 50 70% | 50 25 15 45% | 0 0 0 0% | 0 0 0 0% |
-| aprendiz | 100 100 100 100% | 100 80 95 55% | 100 75 85 85% | 100 65 75 50% | 100 65 75 60% |
-| construtora | 100 100 100 100% | 90 90 90 85% | 80 85 65 90% | 95 65 60 60% | 100 65 50 40% |
+| exemplo, sem mexer | 70 83 66 75% | 33 25 45 33% | 12 16 37 25% | 0 0 0 4% | 0 0 0 0% |
+| aprendiz (colhe, constrói pouco) | 100 100 95 100% | 87 54 70 41% | 75 58 83 45% | 100 62 54 29% | 100 79 70 25% |
+| construtora (valor) | 95 91 91 91% | 66 58 58 50% | 58 45 58 41% | 87 75 66 20% | 95 79 54 16% |
+| escultora (monumento) | 100 100 95 95% | 66 54 66 62% | 75 45 79 75% | 95 87 83 66% | 100 83 75 62% |
+| sábia (conhecimento) | 100 95 100 95% | 66 45 66 58% | 75 37 66 62% | 95 83 87 50% | 95 87 83 50% |
 
-Um programa simples vence a maioria; o exemplo só no mapa pequeno. Os mapas da conquista saíram da mesma ferramenta: do intermediário ao purista, quase sempre o exemplo não vence nenhum setor. Um setor que resiste gasta parte do que tinha, e quem insiste encontra um rival mais fraco. As Galerias continuam duras: do intermediário ao purista só caíram, entre os programas prontos, com o setor já desgastado.
+Cada caminho de vitória é jogável, e nenhum programa vence sempre. O exemplo só ganha no mapa pequeno. O Enxame é a rival mais dura em 32 × 32: quem só constrói perde para ele quatro em cada cinco vezes. São programas escritos por quem fez o jogo, não por jogadores.
+
+Os mapas da conquista saíram da mesma ferramenta: nos quatro níveis, cada um dos oito setores cai para pelo menos um programa pronto na primeira tentativa, e do intermediário ao purista o exemplo não passa do segundo setor. Cada derrota ali também enfraquece a rival (menos no purista).
 
 **Guardar vale metade.** No fim contam o preço do que está de pé e metade dos bytes no ninho. Antes contavam todos, e o programa de exemplo, que só colhe, vencia cerca de 90% das batalhas de 12 × 12 no intermediário.
 
