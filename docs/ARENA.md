@@ -53,7 +53,7 @@ Depois vieram a v2 (vetores, ponteiros e heap) e a v3 (`char`, textos, structs, 
 | --- | --- | --- |
 | F1 | Operações | tabuleiro com coordenadas e três visões (mapa, "o que o código vê", bytes), inspetor de célula, tabela da colônia, acontecimentos com causa, controle de turnos |
 | F2 | Worktree | árvore de arquivos, até 4 abas, editor com destaque de sintaxe, busca, compilação com diagnósticos, F6 vai ao erro |
-| F3 | Diagnóstico | por rato: chamadas, passos, intenção, ações ignoradas, erro, memória e saída do `printf`; esta partida contra a anterior; histórico de turnos com sinais; custo por função (P); ações perdidas (A) |
+| F3 | RatMonitor | oito abas (1 a 8, ou Tab): Tropas, Inventário, Economia, Tático, Profiler (P), Eventos, Perdas (A), Analytics; num campo da trilha, só as que têm o que mostrar |
 | F4 | Documentação | ciclo do turno, API, ações, memória, as funções on_, regras, Worktree, limites, e o problema do caminho reto, sem dar a solução |
 
 - Trocar de espaço não perde nada: arquivo, cursor, posição no tabuleiro e partida em andamento vivem no mesmo estado. A partida continua rodando com o editor aberto.
@@ -173,8 +173,13 @@ O ritmo das rodadas foi escolhido por simulação, não por gente jogando. Ningu
 
 - **Testes** (`bot_tests.c`): funções `void test_*(void)` em `tests/` rodam numa sala de 12 × 12 com `put_tile`, `put_rat`, `asked`, `play_turn`, `expect` e `expect_equal`. Ctrl+R no F2, ou `test` na mesa.
 - **Paradas** (`breaks.c`): Ctrl+B marca uma linha; a partida para no fim do turno em que ela rodar, com as variáveis daquele momento. No modo semiautomático, as teclas 1 a 6 escolhem em que acontecimentos parar.
-- **Custo por função** (`profile.c`): P no F3.
-- **Ações perdidas** (`waste.*`, `waste_text.c`, `waste_view.*`): A no F3. Depois de cada turno, `waste_note` dá um motivo a cada ação recusada ou bloqueada, e separa os encontros pelo que o rato da frente fazia: parado, trabalhando, também na fila, inimigo. A soma fecha com `refused + blocked` de `ColonyStats`, e um teste confere isso a cada turno de quatro runs inteiras. Ir e voltar, não pedir nada, chegar a um depósito esgotado e falhar contam à parte (`*`).
+- **RatMonitor** (`monitor.*`, uma aba por arquivo: `troops_view.c`, `stores_view.c`, `economy_view.c`, `tactics_view.c`, `profiler_view.c`, `events_view.c`, `waste_view.c`, `ranking_view.c`; barras em `graph.*`): F3. Cada aba faz uma pergunta e leva a outro lugar: o evento ao turno no replay, a função e a perda à linha do código, o ranking ao rato.
+  - Os números por turno e por rato vêm de `ledger.*`, um livro-caixa alimentado depois de cada turno só com o estado da arena, as entradas e o registro de eventos. Ele se refaz inteiro a partir das entradas da partida, então retomar uma rodada ou uma run guardada dá os mesmos números; um teste compara os dois byte a byte.
+  - "Ativo" é a parte dos turnos em que o rato andou, carregou, trabalhou ou lutou, e a regra aceitou. É uma medida de uso, não de mérito: por isso o ranking tem quatro ordens, mostra o ofício, e deixa no fim quem tem menos de 10 turnos.
+  - Da rival aparece só o que está à vista agora (`visible`), e os eventos que a colônia percebeu. No fim da batalha, tudo.
+  - Limite: numa partida retomada, o que os programas pensaram no último turno não fica guardado; a tela diz isso até o próximo turno. Os passos por turno ficam.
+- **Custo por função** (`profile.c`): aba 5 do F3, ou P.
+- **Ações perdidas** (`waste.*`, `waste_text.c`, `waste_view.*`): aba 7 do F3, ou A. Depois de cada turno, `waste_note` dá um motivo a cada ação recusada ou bloqueada, e separa os encontros pelo que o rato da frente fazia: parado, trabalhando, também na fila, inimigo. A soma fecha com `refused + blocked` de `ColonyStats`, e um teste confere isso a cada turno de quatro runs inteiras. Ir e voltar, não pedir nada, chegar a um depósito esgotado e falhar contam à parte (`*`).
   - Um lugar é motivo + arquivo + função + texto da linha, não o número: assim ele continua o mesmo quando a linha muda de posição entre dois builds. O registro vai com a run guardada; retomar uma rodada corta o que veio depois.
   - O que não é medido: o motivo de um pedido ruim. A tela mostra as variáveis daquela hora e faz uma pergunta; a causa no raciocínio é trabalho de quem escreveu. Ações de um aliado e de ensaios à mão aparecem como "fora do seu código".
   - **Primeiro caso.** Uma run vencida por 229 a 183 perdeu 913 de 2285 turnos (39%). Parecia aperto; a maior causa (331, 36%) era um `gather` do código inicial: seis ratos com um pouco de madeira pediam migalhas turno após turno. O `bot.c` que o jogo entrega ganhou um TODO que pergunta por esse rato. Com uma condição corrigida, a mesma run na mesma seed perdeu 720 de 2426 (29%) e terminou 249 a 189: o motivo sumiu da lista, e o que sobrou é fila e disputa de célula.

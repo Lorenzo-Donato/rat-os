@@ -138,4 +138,42 @@ const HandbookPage handbook_run_pages[HANDBOOK_RUN_PAGES] = {
       "# Not every loss is a mistake\n"
       "With many rats, some bumping is the price of having hands. Zero losses with three rats bring less than 15% with twelve. What matters is how much the colony gathers, and what the fix would cost."},
      false},
+    {"monitor", {"RatMonitor: ler a colônia", "RatMonitor: reading the colony"},
+     {"O F3 mostra a colônia por dentro. Cada aba responde a uma pergunta; as teclas 1 a 8 e Tab trocam de aba.\n"
+      "# As abas\n"
+      "1. Tropas: o que este rato decidiu, em que linha e com que variáveis? Mostra também onde ele está e para onde foram os turnos dele.\n"
+      "2. Inventário: o que há no ninho, nas mãos dos ratos e na bancada?\n"
+      "3. Economia: quanto entra, quanto sai, e o que já dá para pagar?\n"
+      "4. Tático: quem está à vista, perto de quê, e o que precisa ficar de pé?\n"
+      "5. Profiler: que função gasta os passos, e que rato pensa mais?\n"
+      "6. Eventos: o que aconteceu, separado por assunto?\n"
+      "7. Perdas: que turnos foram embora, e por quê?\n"
+      "8. Analytics: que ratos rendem mais, e esta partida foi melhor que a anterior?\n"
+      "# Da tela ao código\n"
+      "Enter leva adiante: de um evento ao turno dele no replay, de uma função à linha mais cara, do ranking ao rato. Em Tropas, C abre a linha do passo mostrado.\n"
+      "# O que ele não mostra\n"
+      "Inimigo fora de vista não aparece, nem em número. Se a aba Tático está vazia, talvez falte um explorador, e não perigo.\n"
+      "# Um jeito de usar\n"
+      "- No fim da rodada, compare as linhas da Economia. Gastou mais do que entrou? Veja em quê.\n"
+      "- No ranking, procure o rato que destoa dos outros do mesmo ofício. Abra-o em Tropas e leia as variáveis.\n"
+      "- Ofícios diferentes rendem de jeitos diferentes: um soldado que não entrega nada pode ter salvado o ninho.",
+      "F3 shows the colony from the inside. Each tab answers a question; keys 1 to 8 and Tab change tabs.\n"
+      "# The tabs\n"
+      "1. Troops: what did this rat decide, at which line, with what variables? It also shows where the rat is and where its turns went.\n"
+      "2. Inventory: what is in the nest, on the rats and on the bench?\n"
+      "3. Economy: how much comes in, how much goes out, and what can be paid for?\n"
+      "4. Tactics: who is in sight, near what, and what must stay standing?\n"
+      "5. Profiler: which function spends the steps, and which rat thinks the most?\n"
+      "6. Events: what happened, sorted by subject?\n"
+      "7. Losses: which turns were gone, and why?\n"
+      "8. Analytics: which rats get more done, and was this match better than the last?\n"
+      "# From the screen to the code\n"
+      "Enter goes further: from an event to its turn in the replay, from a function to its costliest line, from the ranking to the rat. In Troops, C opens the line of the step shown.\n"
+      "# What it does not show\n"
+      "An enemy out of sight is not there, not even as a number. If the Tactics tab is empty, maybe a scout is missing, not the danger.\n"
+      "# One way to use it\n"
+      "- At the end of a round, compare the rows of the Economy. Did more go out than came in? See on what.\n"
+      "- In the ranking, look for the rat unlike the others of its trade. Open it in Troops and read the variables.\n"
+      "- Trades get things done in different ways: a soldier that delivers nothing may have saved the nest."},
+     false},
 };

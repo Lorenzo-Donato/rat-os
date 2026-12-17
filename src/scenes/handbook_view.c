@@ -8,7 +8,7 @@
 #include "scenes/page_view.h"
 #include "term/utf8.h"
 
-enum { LIST_W = 34, TOP = 1, HEIGHT = SCREEN_ROWS - 2, MAX_PAGES = 40 };
+enum { LIST_W = 34, TOP = 1, HEIGHT = SCREEN_ROWS - 2 };
 
 typedef struct {
     bool open;
@@ -17,7 +17,7 @@ typedef struct {
     const char *note;     /* shown on the page it came with */
     int first;
     char query[32];
-    int found[MAX_PAGES];
+    int found[HANDBOOK_MOST_PAGES];
     int found_count;
 } HandbookView;
 
@@ -25,7 +25,7 @@ static HandbookView view;
 
 static void search(void)
 {
-    view.found_count = handbook_count() <= MAX_PAGES ? handbook_find(view.query, i18n_lang(), view.found) : 0;
+    view.found_count = handbook_count() <= HANDBOOK_MOST_PAGES ? handbook_find(view.query, i18n_lang(), view.found) : 0;
 }
 
 static void show(int page)
