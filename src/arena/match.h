@@ -87,6 +87,9 @@ void match_forget_picks(Match *m, int turn); /* from that turn on */
  * recorded. The programs do not run. */
 void match_state_at(const Match *m, int turn, Arena *out);
 
+/* The next turn as m->inputs has it, into the history like any other. */
+void match_replay_turn(Match *m);
+
 /* Takes what happened after a turn out of the history. */
 void match_forget_after(Match *m, int turn);
 

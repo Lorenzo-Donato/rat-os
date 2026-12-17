@@ -112,6 +112,13 @@ static void record_input(Match *m, const TurnInput *in)
     }
 }
 
+void match_replay_turn(Match *m)
+{
+    match_remember_positions(m);
+    arena_resolve_turn(&m->arena, &m->inputs[m->arena.turn], &m->log);
+    finish_turn(m);
+}
+
 void match_state_at(const Match *m, int turn, Arena *out)
 {
     static ArenaLog log;

@@ -3,6 +3,7 @@
 #include <errno.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 
@@ -104,15 +105,16 @@ static uint32_t sum_of(const char *text, size_t len)
 
 bool file_write_record(const char *path, const char *text)
 {
-    static char sealed[16384];
-    size_t len = strlen(text);
-    if (len + 8 + SEAL_BYTES >= sizeof sealed) {
+    const size_t size = strlen(text) + 8 + SEAL_BYTES + 1;
+    char *sealed = malloc(size);
+    if (sealed == NULL) {
         return false;
     }
-    snprintf(sealed, sizeof sealed, "#sealed\n%s", text);
-    len = strlen(sealed);
-    snprintf(sealed + len, sizeof sealed - len, SEAL "%08x\n", (unsigned)sum_of(sealed, len));
-    return file_write(path, sealed);
+    const size_t len = (size_t)snprintf(sealed, size, "#sealed\n%s", text);
+    snprintf(sealed + len, size - len, SEAL "%08x\n", (unsigned)sum_of(sealed, len));
+    const bool ok = file_write(path, sealed);
+    free(sealed);
+    return ok;
 }
 
 static bool intact(const char *text)
