@@ -8,7 +8,7 @@
 #include "scenes/page_view.h"
 #include "term/utf8.h"
 
-enum { LIST_W = 34, TOP = 1, HEIGHT = SCREEN_ROWS - 2, MAX_PAGES = 32 };
+enum { LIST_W = 34, TOP = 1, HEIGHT = SCREEN_ROWS - 2, MAX_PAGES = 40 };
 
 typedef struct {
     bool open;

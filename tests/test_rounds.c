@@ -434,10 +434,10 @@ static void test_words(void)
 /* The programs in the handbook's pages about battles build. */
 static void test_pages_build(void)
 {
-    static const char *const ids[] = {"ideias", "feiticos", "padroes", "padroes2"};
+    static const char *const ids[] = {"ideias", "feiticos", "padroes", "padroes2", "eventos", "pecas"};
     static BotProgram bot;
     static char code[8192];
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 6; i++) {
         for (int lang = 0; lang < LANG_COUNT; lang++) {
             const char *p = handbook_page(handbook_index(ids[i]))->body[lang];
             size_t n = 0;

@@ -124,6 +124,7 @@ add_library(ratos_core STATIC
   src/core/tutorial.c
   src/core/handbook.c
   src/core/handbook_battle.c
+  src/core/handbook_colony.c
   src/core/trail.c
   src/core/progress.c
   src/arena/fields.c
@@ -211,6 +212,7 @@ if(RATOS_BUILD_TESTS)
     tests/test_trades.c
     tests/test_materials.c
     tests/stage.c
+    src/scenes/arena/doc_pages.c
     tests/test_replay.c)
   target_link_libraries(ratos_tests PRIVATE ratos_core)
   target_compile_definitions(ratos_tests PRIVATE RATOS_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
