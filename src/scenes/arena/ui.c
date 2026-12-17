@@ -34,6 +34,7 @@ static const char *action_name(ActionKind k)
     case ACT_BUILD: return "build";
     case ACT_REPAIR: return "repair";
     case ACT_DIG: return "dig";
+    case ACT_TRAIN: return "train";
     default: return "-";
     }
 }
@@ -52,13 +53,25 @@ PaletteIndex arena_op_color(ActionKind kind)
     }
 }
 
+Style arena_ink(PaletteIndex color)
+{
+    return style_of(color, PAL_BG, ATTR_NONE);
+}
+
+Style arena_stamp(PaletteIndex color)
+{
+    return style_of(PAL_BG, color, ATTR_NONE);
+}
+
 void arena_intent_text(const Intent *in, char *out, size_t size)
 {
     if (in->kind == ACT_NONE) {
         snprintf(out, size, "-");
-    } else if (in->kind == ACT_BUILD) {
-        static const char *const kinds[BUILD_END] = {"?", "STORE", "FARM", "TOWER", "BARRACKS", "LAB", "RADAR", "FENCE", "INN", "PIPE"};
-        snprintf(out, size, "build(%s, %s)", dir_name(in->dir), kinds[kind_is_building((Kind)in->what) ? in->what : 0]);
+    } else if (in->kind == ACT_BUILD || in->kind == ACT_TRAIN) {
+        static const char *const kinds[KIND_END] = {"?", "STORE", "FARM", "TOWER", "BARRACKS", "LAB", "RADAR", "FENCE", "INN", "PIPE",
+                                                    "WORKER", "SCOUT", "SOLDIER", "ENGINEER", "CARRIER", "MEDIC"};
+        bool sound = in->what > KIND_NONE && in->what < KIND_END;
+        snprintf(out, size, "%s(%s, %s)", in->kind == ACT_BUILD ? "build" : "train", dir_name(in->dir), kinds[sound ? in->what : 0]);
     } else {
         snprintf(out, size, "%s(%s)", action_name(in->kind), dir_name(in->dir));
     }

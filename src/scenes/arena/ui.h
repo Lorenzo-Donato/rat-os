@@ -10,6 +10,10 @@ enum { ST_FRAME, ST_TEXT, ST_DIM, ST_WARM, ST_FAULT, ST_BAR, ST_BAR_DIM, ST_SEL 
 
 const Style *arena_styles(void);   /* indexed by ST_* */
 
+/* A color over the background, and the background over the color. */
+Style arena_ink(PaletteIndex color);
+Style arena_stamp(PaletteIndex color);
+
 /* "move(EAST)", or "-" when the rat asked for nothing. */
 void arena_intent_text(const Intent *in, char *out, size_t size);
 

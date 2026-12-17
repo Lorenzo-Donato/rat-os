@@ -1,0 +1,196 @@
+#include "scenes/arena/side_panels.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "arena/fields.h"
+#include "core/i18n.h"
+#include "core/trail.h"
+#include "scenes/arena/round_view.h"
+#include "scenes/arena/ui.h"
+#include "scenes/code_line.h"
+
+/* --- objective --------------------------------------------------------------------- */
+
+void objective_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
+{
+    const Style *st = arena_styles();
+    const ArenaField *f = field_at(s->field);
+    const Arena *a = &s->match.arena;
+    Lang lang = i18n_lang();
+    char line[300];
+    int stage = trail_of(STAGE_FIELD, s->field);
+    snprintf(line, sizeof line, tr(S_AR_WIN_GOAL), stage + 1, trail_count());
+    grid_window(g, x, y, w, h, line, BOX_SINGLE, st[ST_FRAME]);
+    int last = y + h - 2;
+    int row = y + 1;
+    row += grid_print_wrapped(g, x + 2, row, w - 4, last - row, f->brief[lang], st[ST_TEXT]);
+    if (row < last) {
+        bool stuck = s->defeats > 0 && a->outcome != OUTCOME_WON;
+        snprintf(line, sizeof line, tr(stuck ? S_AR_HINT : S_STUDIO_IDEA), stuck ? f->hint[lang] : trail_idea(stage));
+        grid_print_wrapped(g, x + 2, row, w - 4, last - row, line, st[ST_WARM]);
+    }
+    snprintf(line, sizeof line, tr(S_AR_PROGRESS), arena_progress(a), a->goal, a->turn, a->max_turns);
+    grid_print_n(g, x + 2, last, line, w - 4, st[a->outcome == OUTCOME_WON ? ST_TEXT : ST_DIM]);
+}
+
+/* --- battle ------------------------------------------------------------------------- */
+
+static void foe_line(const ArenaSession *s, char *out, size_t size)
+{
+    const Colony *home = &s->match.arena.colony[SIDE_COLONY];
+    const Colony *rival = &s->match.arena.colony[SIDE_RIVAL];
+    if (session_over(s) || home->visible[rival->nest_y][rival->nest_x]) {
+        snprintf(out, size, tr(S_BT_FOE_SEEN), s->foe_name, rival->nest_hp > 0 ? rival->nest_hp : 0, NEST_HP);
+    } else {
+        snprintf(out, size, tr(S_BT_FOE_HIDDEN), s->foe_name);
+    }
+}
+
+void battle_small_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
+{
+    const Style *st = arena_styles();
+    const Arena *a = &s->match.arena;
+    const Colony *c = &a->colony[SIDE_COLONY];
+    char line[200];
+    snprintf(line, sizeof line, tr(S_BT_SMALL_TITLE), a->turn, a->max_turns);
+    grid_window(g, x, y, w, h, line, BOX_SINGLE, st[ST_FRAME]);
+    snprintf(line, sizeof line, tr(S_BT_SMALL_1), c->stored, arena_score(a, SIDE_COLONY));
+    grid_print_n(g, x + 2, y + 1, line, w - 3, st[ST_WARM]);
+    snprintf(line, sizeof line, tr(S_BT_SMALL_2), c->nest_hp > 0 ? c->nest_hp : 0, NEST_HP, arena_population(a, SIDE_COLONY),
+             arena_population_max(a, SIDE_COLONY));
+    grid_print_n(g, x + 2, y + 2, line, w - 3, st[ST_TEXT]);
+    snprintf(line, sizeof line, tr(S_BT_SMALL_3), arena_upkeep(a, SIDE_COLONY), c->debt);
+    grid_print_n(g, x + 2, y + 3, line, w - 3, st[c->debt > 0 ? ST_FAULT : ST_DIM]);
+    if (a->round_every > 0) {
+        snprintf(line, sizeof line, tr(S_RD_SMALL), round_name(a->now), arena_round_left(a));
+        grid_print_n(g, x + 2, y + 4, line, w - 3, st[ST_WARM]);
+    }
+    foe_line(s, line, sizeof line);
+    grid_print_wrapped(g, x + 2, y + 5, w - 3, h - 6, line, st[ST_DIM]);
+}
+
+void battle_state_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
+{
+    const Style *st = arena_styles();
+    const Arena *a = &s->match.arena;
+    const Colony *c = &a->colony[SIDE_COLONY];
+    char line[200];
+    snprintf(line, sizeof line, tr(S_BT_WIN_STATE), a->turn, a->max_turns);
+    grid_window(g, x, y, w, h, line, BOX_SINGLE, st[ST_FRAME]);
+    snprintf(line, sizeof line, tr(S_BT_STATE_1), c->stored, arena_score(a, SIDE_COLONY), c->nest_hp > 0 ? c->nest_hp : 0, NEST_HP);
+    grid_print_n(g, x + 2, y + 1, line, w - 4, st[ST_WARM]);
+    snprintf(line, sizeof line, tr(S_BT_STATE_2), arena_population(a, SIDE_COLONY), arena_population_max(a, SIDE_COLONY),
+             arena_upkeep(a, SIDE_COLONY), UPKEEP_EVERY);
+    grid_print_n(g, x + 2, y + 2, line, w - 4, st[ST_TEXT]);
+    snprintf(line, sizeof line, tr(S_BT_STATE_3), bot_budget(a, SIDE_COLONY), c->debt);
+    grid_print_n(g, x + 2, y + 3, line, w - 4, st[c->debt > 0 ? ST_FAULT : ST_DIM]);
+    foe_line(s, line, sizeof line);
+    grid_print_n(g, x + 2, y + 4, line, w - 4, st[ST_DIM]);
+    round_line(s, line, sizeof line);
+    grid_print_n(g, x + 2, y + 5, line, w - 4, st[ST_WARM]);
+    if (h > 7) {
+        int none = snprintf(line, sizeof line, "%s", tr(S_BT_WORKS));
+        int n = none;
+        for (int k = BUILD_STORE; k < BUILD_END && n < (int)sizeof line - 40; k++) {
+            int count = arena_count(a, SIDE_COLONY, (Kind)k);
+            n += count > 0 ? snprintf(line + n, sizeof line - (size_t)n, "  %s %d", kind_name((Kind)k), count) : 0;
+        }
+        if (n > none) {
+            grid_print_n(g, x + 2, y + 6, line, w - 4, st[ST_DIM]);
+        }
+    }
+}
+
+/* --- lens --------------------------------------------------------------------------- */
+
+static void draw_rehearsal(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
+{
+    const Style *st = arena_styles();
+    char title[64];
+    snprintf(title, sizeof title, tr(S_AR_WIN_HAND), s->match.arena.units[s->rat].id);
+    grid_window(g, x, y, w, h, title, BOX_SINGLE, st[ST_WARM]);
+    int rows = h - 2;
+    if (s->hand_count == 0) {
+        grid_print_wrapped(g, x + 2, y + 1, w - 4, rows, tr(S_AR_HAND_HELP), st[ST_TEXT]);
+        return;
+    }
+    int shown = s->hand_count < HAND_CALLS ? s->hand_count : HAND_CALLS;
+    shown = shown < rows ? shown : rows;
+    for (int i = 0; i < shown; i++) {
+        const Intent *in = &s->hand[(s->hand_count - shown + i) % HAND_CALLS];
+        char call[40];
+        char line[48];
+        arena_intent_text(in, call, sizeof call);
+        snprintf(line, sizeof line, "%s;", call);
+        bool newest = i == shown - 1;
+        int n = grid_print(g, x + 2, y + 1 + i, line, newest ? arena_stamp(arena_op_color(in->kind)) : arena_ink(arena_op_color(in->kind)));
+        if (newest) {
+            grid_print_n(g, x + 4 + n, y + 1 + i, tr(S_AR_HAND_THIS), w - 6 - n, st[ST_DIM]);
+        }
+    }
+}
+
+static const char *next_line(const char *p)
+{
+    p = strchr(p, '\n');
+    return p != NULL ? p + 1 : NULL;
+}
+
+void lens_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
+{
+    if (s->by_hand) {
+        draw_rehearsal(s, g, x, y, w, h);
+        return;
+    }
+    const Style *st = arena_styles();
+    const BotReport *r = &s->match.reports[s->rat];
+    int action = r->failed ? r->error.line : r->intent.line;
+    int file = r->acted_in;
+    const char *path = r->error.file;
+    const char *text = r->failed ? bot_source(session_program(s), path, &file) : bot_source_at(session_program(s), file, &path);
+    char title[96 + WT_PATH_BYTES];
+    char call[40];
+    arena_intent_text(&r->intent, call, sizeof call);
+    bool acted = text != NULL && action > 0;
+    snprintf(title, sizeof title, tr(S_AR_WIN_LENS), s->match.arena.units[s->rat].id, r->failed ? tr(S_AR_ERR) : call,
+             acted ? " · " : "", acted ? path : "");
+    grid_window(g, x, y, w, h, title, BOX_SINGLE, st[ST_FRAME]);
+    if (!acted) {
+        bool played = s->match.arena.turn > 0;
+        grid_print_wrapped(g, x + 2, y + 1, w - 4, h - 2, tr(played ? S_AR_LENS_IDLE : S_AR_LENS_EMPTY), st[ST_DIM]);
+        return;
+    }
+    int rows = h - 2;
+    if (!r->failed && r->seen[0] != 0) { /* the values that led to the action */
+        rows--;
+        grid_print_n(g, x + 2, y + h - 2, r->seen, w - 4, st[ST_WARM]);
+    }
+    int first = action - rows / 2 > 1 ? action - rows / 2 : 1;
+    int count;
+    const KnownWord *words = bot_words(&count);
+    bool in_comment = false;
+    unsigned char kinds[BUFFER_LINE_BYTES];
+    const char *p = text;
+    for (int n = 1; p != NULL && *p != 0 && n < first + rows; n++, p = next_line(p)) {
+        char line[BUFFER_LINE_BYTES];
+        snprintf(line, sizeof line, "%.*s", (int)strcspn(p, "\n"), p);
+        memset(kinds, 0, sizeof kinds);
+        highlight_line(line, kinds, &in_comment, words, count);
+        if (n < first) {
+            continue;
+        }
+        int sy = y + 1 + n - first;
+        bool here = n == action;
+        bool ran = vm_line_ran(&r->lines, file, n);
+        PaletteIndex bg = here ? PAL_CIRCUIT : PAL_BG;
+        PaletteIndex color = r->failed ? PAL_FAULT : arena_op_color(r->intent.kind);
+        char number[16];
+        snprintf(number, sizeof number, "%3d", n);
+        grid_hline(g, x + 1, sy, w - 2, ' ', style_of(PAL_SIGNAL, bg, ATTR_NONE));
+        grid_print(g, x + 1, sy, number, style_of(here ? color : ran ? PAL_SIGNAL : PAL_DIM, bg, ATTR_NONE));
+        grid_put(g, x + 5, sy, here ? 0x25B8 : ran ? 0x2502 : ' ', style_of(here ? color : PAL_PHOSPHOR, bg, ATTR_NONE));
+        code_line_draw(g, x + 7, sy, 0, w - 9, line, kinds, bg);
+        code_turns_draw(g, x + w - 2, sy, vm_line_turns(&r->lines, file, n), bg);
+    }
+}
