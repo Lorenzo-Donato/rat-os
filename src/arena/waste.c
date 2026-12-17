@@ -256,6 +256,15 @@ WasteSum waste_sum(const Waste *w, int from, int to)
     return s;
 }
 
+int waste_of_rat(const Waste *w, int unit)
+{
+    int lost = 0;
+    for (int i = 0; i < w->note_count; i++) {
+        lost += w->notes[i].unit == unit && waste_counts(w->sites[w->notes[i].site].cause);
+    }
+    return lost;
+}
+
 int waste_percent(WasteSum s)
 {
     const int share = s.rats > 0 ? 100 * s.lost / s.rats : 0;

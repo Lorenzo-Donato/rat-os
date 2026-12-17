@@ -37,6 +37,7 @@ void test_trail(void);
 void test_battle(void);
 void test_run(void);
 void test_waste(void);
+void test_ledger(void);
 void test_rounds(void);
 void test_trades(void);
 void test_materials(void);
