@@ -410,7 +410,7 @@ typedef enum {
     X(S_MD_MONUMENT_COSTS, "Come quase todo o material, e não produz nada até lá.", "It eats nearly all the material, and makes nothing until then.") \
     X(S_MD_WALLS, "Torres", "Towers") \
     X(S_MD_WALLS_IS, "Torres acertam sozinhas quem chega perto; cercas trancam o caminho.", "Towers hit whoever comes near by themselves; fences bar the way.") \
-    X(S_MD_WALLS_COSTS, "Torre não colhe nem anda: contra quem não ataca, é peso.", "A tower neither gathers nor walks: against one who does not attack, it is dead weight.") \
+    X(S_MD_WALLS_COSTS, "Torre não colhe nem anda: contra quem não ataca, é peso.", "A tower neither gathers nor walks: useless if nobody attacks.") \
     X(S_MD_BARRACKS, "Quartel", "Barracks") \
     X(S_MD_BARRACKS_IS, "Soldados e fundeiros, para defender ou para atacar o outro ninho.", "Soldiers and slingers, to defend or to attack the other nest.") \
     X(S_MD_BARRACKS_COSTS, "Quem luta não colhe, e come igual.", "Who fights does not gather, and eats the same.") \
@@ -477,7 +477,7 @@ typedef enum {
       "This card was for whoever solved the last task.") \
     X(S_RN_LOCKED_WORD, " Nesta run, só com o módulo %s.", " In this run, only with the module %s.") \
     X(S_RN_MODE_AUTO, "autônomo: só para quando a rodada vira", "autonomous: stops only when the round turns") \
-    X(S_RP_TIP_SEALS, "Os selos decidiram: cada tarefa vale 10 pontos e os bytes do prêmio. Comece a rodada por tarefa.c e ensaie antes de jogar.", "The seals decided it: each task is worth 10 points and the bytes of the prize. Start the round with tarefa.c and rehearse before playing.") \
+    X(S_RP_TIP_SEALS, "Os selos decidiram: cada tarefa vale 10 pontos e os bytes do prêmio. Comece a rodada por tarefa.c e ensaie antes de jogar.", "The seals decided it: each task is worth 10 points and bytes. Begin a round with tarefa.c, and rehearse.") \
     X(S_RN_TAKEN_BACK, "De volta à run contra %s: rodada %d de %d, turno %d. B monta outra batalha.", "Back to the run against %s: round %d of %d, turn %d. B sets up another battle.") \
     X(S_RN_KIT, "Traz", "Brings") \
     X(S_RN_CHARGE, "de carga", \
@@ -500,7 +500,7 @@ typedef enum {
       "Nothing left to write: check that it still fits.") \
     X(S_RN_FILE_TASK, "a regra acima, em C", \
       "the rule above, in C") \
-    X(S_RN_FILE_BOT, "o seu programa ainda pede algo", "your program still asks for something") \
+    X(S_RN_FILE_BOT, "o seu programa ainda pede algo", "your program has a TODO too") \
     X(S_RN_FILE_MODULE, "as palavras novas do módulo", \
       "the module's new words") \
     X(S_RN_ENTER_WRITES, " Enter abre o editor no lugar certo ", \
@@ -520,7 +520,7 @@ typedef enum {
     X(S_RN_LOOKING, "Olhe o mapa à vontade. Espaço volta à mesa.", \
       "Look at the map as long as you like. Space goes back to the table.") \
     X(S_RN_WRITE, "A regra está à esquerda; onde há TODO, falta código. Ctrl+E ensaia, Ctrl+P joga, F7 anda um turno.", \
-      "The rule is on the left; where there is a TODO, code is missing. Ctrl+E rehearses, Ctrl+P plays, F7 plays a turn.") \
+      "The rule is on the left; a TODO is code to write. Ctrl+E rehearses, Ctrl+P plays, F7 steps.") \
     X(S_RN_WRITE_BOTH, "%s também está aberto, com as palavras novas: Ctrl+Tab. Ctrl+E ensaia, Ctrl+P joga.", \
       "%s is open too, with the new words: Ctrl+Tab. Ctrl+E rehearses, Ctrl+P plays.") \
     X(S_RN_WRITE_BOTH_AGAIN, "%s voltou como você deixou na última vez: Ctrl+Tab. Ctrl+E ensaia, Ctrl+P joga.", \
@@ -563,8 +563,8 @@ typedef enum {
       "ROUND %d/%d · %s") \
     X(S_RN_SMALL_1, "%s · vira em %d", \
       "%s · turns in %d") \
-    X(S_RN_SMALL_RIVAL_DID, "rival: feita · ensaios %d", "rival: done · rehearse %d") \
-    X(S_RN_SMALL_RIVAL_NOT, "rival: não · ensaios %d", "rival: not yet · rehearse %d") \
+    X(S_RN_SMALL_RIVAL_DID, "rival: feita · ensaios %d", "rival: yes · rehearsals %d") \
+    X(S_RN_SMALL_RIVAL_NOT, "rival: não · ensaios %d", "rival: no · rehearsals %d") \
     X(S_RN_NOTHING_LEFT, "nada por escrever", \
       "nothing left to write") \
     X(S_RN_FILE_OPEN, "TODO em %s", \

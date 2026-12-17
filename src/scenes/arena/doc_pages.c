@@ -1,5 +1,7 @@
 #include "scenes/arena/doc_pages.h"
 
+#include <string.h>
+
 #include "core/i18n.h"
 
 typedef struct {
@@ -238,7 +240,52 @@ static const DocPage pages[] = {
       "- Later, with arrays: breadth-first search (BFS) from the target, which finds the shortest path.\n"
       "\n"
       "Try an idea, compare it in F3 with the previous match, and keep whichever stores more bytes in fewer turns."}},
-    {{"Batalha de colônias", "Colony battles"},
+    {{"Run: programar na partida", "Runs: code as you play"},
+     {"Na mesa, digite batalha; na Arena, tecle B. Uma run tem cinco rodadas. A cada virada o jogo para, e só segue quando você mandar.\n"
+      "\n"
+      "A CARTA. Um módulo entre os três sorteados. Ele libera palavras, traz um pouco de material e abre um arquivo. As palavras de um módulo que a colônia não tem não compilam, e o erro diz de qual módulo são.\n"
+      "\n"
+      "  on_colony_turn()    uma vez por turno, para a colônia\n"
+      "  on_task()           cada rato, primeiro: a tarefa da rodada\n"
+      "  on_walls(), ...     quem não agiu: a função de cada módulo\n"
+      "  on_turn_started()   quem ainda não agiu: o dia a dia\n"
+      "\n"
+      "O primeiro que pede uma ação encerra o turno daquele rato. Para deixar o rato parado de propósito, stay().\n"
+      "\n"
+      "A TAREFA. A regra aparece em palavras e muda de run para run. Na Peneira, na Sequência, no Relógio, no Cofre e na Encomenda há marcas no chão:\n"
+      "  marks()             quantas marcas há\n"
+      "  mark_x(i) mark_y(i) onde fica a marca i\n"
+      "  mark_value(i)       o número dela\n"
+      "  mark_done(i)        acesa, ou quanto já recebeu\n"
+      "  mark_taken(i)       há um rato nosso em cima dela?\n"
+      "  press()             aperta a marca em que o rato está\n"
+      "\n"
+      "O ENSAIO. E roda até 30 turnos numa cópia, com o código de agora, e volta. Iniciante: 3 por rodada; intermediário: 2; avançado: 1; purista: nenhum.\n"
+      "\n"
+      "O FIM. Vence o ninho que sobrar ou, no último turno, quem valer mais. Cada selo vale 10 pontos.",
+      "At the desk, type battle; in the Arena, press B. A run has five rounds. At each turn of a round the game stops, and goes on only when you say so.\n"
+      "\n"
+      "THE CARD. One module out of three drawn. It unlocks words, brings some material and opens a file. The words of a module the colony does not have will not build, and the error says which module they belong to.\n"
+      "\n"
+      "  on_colony_turn()    once a turn, for the colony\n"
+      "  on_task()           each rat, first: the round's task\n"
+      "  on_walls(), ...     who has not acted: a module's function\n"
+      "  on_turn_started()   who still has not: everyday work\n"
+      "\n"
+      "The first to ask for an action ends that rat's turn. To leave a rat still on purpose, stay().\n"
+      "\n"
+      "THE TASK. The rule comes in words and changes from run to run. In Sieve, Sequence, Clock, Vault and Supply there are marks on the floor:\n"
+      "  marks()             how many marks there are\n"
+      "  mark_x(i) mark_y(i) where mark i is\n"
+      "  mark_value(i)       its number\n"
+      "  mark_done(i)        lit, or how much it has been given\n"
+      "  mark_taken(i)       is there a rat of ours on it?\n"
+      "  press()             presses the mark the rat stands on\n"
+      "\n"
+      "THE REHEARSAL. E plays up to 30 turns on a copy, with the code as it is, and comes back. Beginner: 3 a round; intermediate: 2; advanced: 1; purist: none.\n"
+      "\n"
+      "THE END. The nest left standing wins or, at the last turn, whoever is worth more. Each seal is worth 10 points."}},
+    {{"Batalha: modo livre", "Battles: free mode"},
      {"Na mesa, digite batalha; na Arena, tecle B. Duas colônias, em lados opostos de um mapa simétrico, com as mesmas regras, os mesmos bytes e a mesma névoa. Cada uma é dirigida por um programa em C.\n"
       "\n"
       "Na Arena, uma colônia só treina contra o mapa. Aqui vale o jogo inteiro, e há quatro jeitos de vencer:\n"
@@ -270,18 +317,18 @@ static const DocPage pages[] = {
       "\n"
       "The report compares the two colonies and your match before. VM steps/byte is the price of your code: how hard the RatVM worked per byte earned. A winner takes the rival's code, in rivais/."}},
     {{"Conquista, aliado e liga", "Conquest, ally and league"},
-     {"Na tela da batalha (tecla B), a primeira linha troca a partida avulsa pela conquista.\n"
+     {"Na tela da batalha (tecla B), a primeira linha troca entre run, conquista e modo livre. Aliado e liga são do modo livre.\n"
       "\n"
-      "CONQUISTA. Oito setores em fila, da Copa ao Setor 7, cada um com mapa, terreno e rival próprios. A cada vitória a colônia leva para o próximo um quarto dos bytes guardados (no mínimo 4, no máximo 20) e tudo o que pesquisou. A partir do segundo, as rivais também trazem bytes e pesquisas. Uma derrota não tira nada de você, e custa à colônia do setor um quarto do que ela trazia (menos no purista): o mesmo setor espera, e Espaço tenta de novo. O progresso fica no save.\n"
+      "CONQUISTA. Oito setores em fila, da Copa ao Setor 7, cada um uma run, com mapa, terreno e rival próprios. A cada vitória a colônia leva para o próximo um quarto dos bytes guardados (no mínimo 4, no máximo 20) e tudo o que pesquisou. A partir do segundo, as rivais também trazem bytes e pesquisas. Uma derrota não tira nada de você, e custa à colônia do setor um quarto do que ela trazia (menos no purista): o mesmo setor espera, e Espaço tenta de novo. O progresso fica no save.\n"
       "\n"
       "ALIADO. Dois programas na mesma colônia. Os ratos se alternam entre eles, e on_colony_turn roda um turno de cada. O ninho, os bytes, a névoa e o mural são dos dois: combinem com share() e shared(). O aliado pode ser uma colônia do jogo, o seu código que venceu por último ou o de outro jogo salvo. Vitória com aliado não vale recorde.\n"
       "\n"
       "LIGA. A tecla L joga o seu programa contra todos os adversários, no mapa e no terreno escolhidos, e mostra o valor das duas colônias, os turnos e o custo. Serve para saber se uma mudança melhorou o programa ou só venceu um rival. A tecla V faz o mesmo contra as suas versões anteriores: cada batalha guarda uma, e commit também.\n"
       "\n"
       "O MESMO MAPA PARA OS DOIS. Uma metade é a outra de cabeça para baixo, e os empates de nearest_x e route também são espelhados. Medido com o mesmo programa nos dois lados, cada canto vence perto de metade das partidas.",
-      "On the battle screen (B), the first row changes a match on its own into the conquest.\n"
+      "On the battle screen (B), the first row changes between run, conquest and free mode. Ally and league belong to free mode.\n"
       "\n"
-      "CONQUEST. Eight sectors in a row, from the Pantry to Sector 7, each with its own map, terrain and rival. With each win the colony takes to the next one a quarter of its stored bytes (4 at least, 20 at most) and all it researched. From the second on, rivals bring bytes and research too. A defeat takes nothing from you, and costs the sector's colony a quarter of what it brought (except for a purist): the same sector waits, and Space tries again. Progress stays in the save.\n"
+      "CONQUEST. Eight sectors in a row, from the Pantry to Sector 7, each a run, with its own map, terrain and rival. With each win the colony takes to the next one a quarter of its stored bytes (4 at least, 20 at most) and all it researched. From the second on, rivals bring bytes and research too. A defeat takes nothing from you, and costs the sector's colony a quarter of what it brought (except for a purist): the same sector waits, and Space tries again. Progress stays in the save.\n"
       "\n"
       "ALLY. Two programs in one colony. Rats alternate between them, and on_colony_turn runs one turn of each. The nest, the bytes, the fog and the board belong to both: agree through share() and shared(). The ally can be one of the game's colonies, your own code that won last or another saved game's. A win with an ally sets no record.\n"
       "\n"
@@ -513,6 +560,15 @@ static const DocPage pages[] = {
 };
 
 #define PAGE_COUNT ((int)(sizeof pages / sizeof pages[0]))
+
+int arena_doc_run(void)
+{
+    int i = arena_doc_count() - 1;
+    while (i > 0 && strncmp(pages[i].title[LANG_PT], "Run:", 4) != 0) {
+        i--;
+    }
+    return i;
+}
 
 int arena_doc_count(void)
 {

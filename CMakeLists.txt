@@ -135,7 +135,7 @@ add_library(ratos_core STATIC
   src/core/tutorial.c
   src/core/handbook.c
   src/core/handbook_battle.c
-  src/core/handbook_colony.c
+  src/core/handbook_run.c src/core/handbook_colony.c
   src/core/trail.c
   src/core/progress.c
   src/arena/fields.c
