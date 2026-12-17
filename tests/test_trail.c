@@ -79,6 +79,7 @@ static void test_lessons(void)
         {"estados", "        estado = ENTREGA;\n    }\n    if (estado == ENTREGA &&", "        estado = VOLTA;\n    }\n    if (estado == VOLTA && estou(5, 5)) { estado = ENTREGA; }\n    if (estado == ENTREGA &&", "        case ENTREGA:\n", "        case VOLTA: anda(5, 5); break;\n        case ENTREGA:\n"},
         {"alarme", "// TODO: escreva no mural. Em 0, quando foi:\n    // turn() + 1, porque 0 quer dizer nunca.\n    // Em 1 e 2, onde foi: x e y.", "share(0, turn() + 1); share(1, x); share(2, y);"},
         {"planos", "// TODO: quando vale a pena parar de colher?", "if (enemy_x() >= 0) { return DEFENDE; }"},
+        {"achados", "    return 1;\n}\n\nint dx", "    if (item == BAG) { return 3; }\n    if (item == LAMP) { return 2; }\n    return 0;\n}\n\nint dx"},
     };
     int lessons = 0;
     for (int i = 0; i < field_count(); i++) {
