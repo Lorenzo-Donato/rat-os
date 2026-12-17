@@ -80,6 +80,7 @@ static void take_up(ArenaSession *s, App *app)
     rewind_cut(&s->rewind, at);
     chronicle_cut(&s->story, at);
     waste_cut(&s->waste, &s->match.arena);
+    ledger_rebuild(&s->ledger, &s->match);
     s->practice = s->practice || won || s->retakes >= allowed;
     s->retakes++;
     s->turn_age = 1000.0;

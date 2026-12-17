@@ -67,6 +67,12 @@ static bool colony_knows(const Arena *a, const ArenaEvent *ev)
     return arena_in_bounds(a, ev->x, ev->y) && a->colony[SIDE_COLONY].visible[ev->y][ev->x];
 }
 
+int match_steps(const Match *m, int unit)
+{
+    const int turn = m->arena.turn;
+    return turn > 0 && turn <= MATCH_MAX_TURNS ? m->inputs[turn - 1].steps[unit] : 0;
+}
+
 static void record_turn(Match *m, unsigned triggers)
 {
     for (int i = 0; i < m->log.count; i++) {
@@ -79,7 +85,7 @@ static void record_turn(Match *m, unsigned triggers)
     }
     int steps = 0;
     for (int i = 0; i < m->arena.unit_count; i++) {
-        steps += m->arena.units[i].side == SIDE_COLONY ? m->reports[i].steps : 0;
+        steps += m->arena.units[i].side == SIDE_COLONY ? match_steps(m, i) : 0;
     }
     m->steps += steps;
     TurnSummary *t = &m->turns[m->turn_count++ % MATCH_TURNS];
@@ -119,13 +125,21 @@ void match_replay_turn(Match *m)
     finish_turn(m);
 }
 
-void match_state_at(const Match *m, int turn, Arena *out)
+void match_walk(const Match *m, int turn, Arena *out, MatchWalkFn each, void *ctx)
 {
     static ArenaLog log;
     begin(&m->start, out);
     for (int t = 0; t < turn && t < MATCH_MAX_TURNS; t++) {
         arena_resolve_turn(out, &m->inputs[t], &log);
+        if (each != NULL) {
+            each(ctx, out, &m->inputs[t], &log);
+        }
     }
+}
+
+void match_state_at(const Match *m, int turn, Arena *out)
+{
+    match_walk(m, turn, out, NULL, NULL);
 }
 
 void match_forget_after(Match *m, int turn)

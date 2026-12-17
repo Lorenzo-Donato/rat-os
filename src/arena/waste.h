@@ -101,6 +101,9 @@ typedef struct {
 
 WasteSum waste_sum(const Waste *w, int from, int to);
 
+/* Turns one rat lost, in the whole match. */
+int waste_of_rat(const Waste *w, int unit);
+
 /* Out of a hundred turns of a rat, how many were lost. */
 int waste_percent(WasteSum s);
 

@@ -20,6 +20,9 @@ void arena_intent_text(const Intent *in, char *out, size_t size);
 /* An operation's color, the same on the map and in the code. */
 PaletteIndex arena_op_color(ActionKind kind);
 
+/* How an event is written: trouble, good news, steps, or the rest. */
+Style arena_event_style(EventKind kind);
+
 /* The build's error or summary and its warnings, in a window. */
 void arena_draw_build(const ArenaSession *s, Grid *g, int x, int y, int w, int h);
 

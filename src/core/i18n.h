@@ -890,7 +890,7 @@ typedef enum {
     X(S_AR_TITLE, "RATS: ARENA", "RATS: ARENA") \
     X(S_AR_WS_OPS, "F1 Operações", "F1 Operations") \
     X(S_AR_WS_CODE, "F2 Worktree", "F2 Worktree") \
-    X(S_AR_WS_DIAG, "F3 Diagnóstico", "F3 Diagnostics") \
+    X(S_AR_WS_DIAG, "F3 RatMonitor", "F3 RatMonitor") \
     X(S_AR_WS_DOCS, "F4 Documentação", "F4 Docs") \
     X(S_AR_HELP_OPS, "Espaço turno  E ensaio  Tab rato  M modo  +/- ritmo  V visão  R recomeçar  C trilha  F8 próxima", \
                      "Space turn  E rehearse  Tab rat  M mode  +/- pace  V view  R restart  C trail  F8 next") \
@@ -898,8 +898,6 @@ typedef enum {
                       "Arrows act  Space waits  R starts over  Tab rat  E ends the rehearsal  F2 program") \
     X(S_AR_HELP_TREE, "Enter abrir  N arquivo  D pasta  R renomear/mover  Del apagar  Ctrl+T editor  ESC sair", \
                       "Enter open  N file  D folder  R rename/move  Del delete  Ctrl+T editor  ESC leave") \
-    X(S_AR_HELP_DIAG, "↑↓ rato  PgUp/PgDn passo do turno  A ações perdidas  P custo  F7 turno  F5 compilar  ESC sair", \
-                      "↑↓ pick a rat  PgUp/PgDn step of the turn  P cost  F7 turn  F5 build  ESC leave") \
     X(S_AR_HELP_DOCS, "↑↓ página  PgUp/PgDn rolar  ESC sair", "↑↓ page  PgUp/PgDn scroll  ESC leave") \
     X(S_AR_WIN_GOAL, "OBJETIVO · etapa %d/%d", "GOAL · stage %d/%d") \
     X(S_AR_HINT, "Dica: %s", "Hint: %s") \
@@ -1244,10 +1242,96 @@ typedef enum {
     X(S_WV_LAST_ROUND, "Rodada passada: %s", "Last round: %s") \
     X(S_WV_CARD_FIRST, "Primeiro a mesa: ESC volta a ela. Depois de jogar ou escrever, Enter e R funcionam aqui.", \
       "The table first: ESC goes back to it. Once you are writing or playing, Enter and R work here.") \
-    X(S_WV_HELP, "↑↓ motivo  ←→ período  Enter linha no código  R turno no replay  A volta ao rato  ESC sair", \
-      "↑↓ reason  ←→ period  Enter line in the code  R turn in the replay  A back to the rat  ESC leave") \
+    X(S_WV_HELP, "↑↓ motivo  ←→ período  Enter linha no código  R turno no replay  1-8 aba  ESC sair", \
+      "↑↓ reason  ←→ period  Enter line in the code  R turn in the replay  1-8 tab  ESC leave") \
+    X(S_MO_TROOPS, "Tropas", "Troops") \
+    X(S_MO_STORES, "Inventário", "Inventory") \
+    X(S_MO_ECONOMY, "Economia", "Economy") \
+    X(S_MO_TACTICS, "Tático", "Tactics") \
+    X(S_MO_PROFILER, "Profiler", "Profiler") \
+    X(S_MO_EVENTS, "Eventos", "Events") \
+    X(S_MO_LOSSES, "Perdas", "Losses") \
+    X(S_MO_ANALYTICS, "Analytics", "Analytics") \
+    X(S_MO_HELP_TROOPS, "1-8 ou Tab aba  ↑↓ rato  PgUp/PgDn passo  C código do passo  Enter acha no mapa  ESC sair", \
+      "1-8 or Tab tab  ↑↓ rat  PgUp/PgDn step  C code of the step  Enter find on the map  ESC leave") \
+    X(S_MO_HELP_LOOK, "1-8 ou Tab muda de aba  F7 turno  F1 arena  F2 código  ESC sair", \
+      "1-8 or Tab changes tab  F7 turn  F1 arena  F2 code  ESC leave") \
+    X(S_MO_HELP_TACTICS, "1-8 ou Tab aba  ↑↓ rato no centro  V visão do mapa  F7 turno  ESC sair", \
+      "1-8 or Tab tab  ↑↓ rat in the middle  V view of the map  F7 turn  ESC leave") \
+    X(S_MO_HELP_PROFILER, "1-8 ou Tab aba  ↑↓ função  Enter linha mais cara no código  F7 turno  ESC sair", \
+      "1-8 or Tab tab  ↑↓ function  Enter costliest line in the code  F7 turn  ESC leave") \
+    X(S_MO_HELP_EVENTS, "1-8 ou Tab aba  ←→ assunto  ↑↓ evento  Enter vê o turno no replay  ESC sair", \
+      "1-8 or Tab tab  ←→ subject  ↑↓ event  Enter see the turn in the replay  ESC leave") \
+    X(S_MO_HELP_RANKING, "1-8 ou Tab aba  ←→ ordem  ↑↓ rato  Enter abre o rato em Tropas  ESC sair", \
+      "1-8 or Tab tab  ←→ order  ↑↓ rat  Enter opens the rat in Troops  ESC leave") \
+    X(S_MO_RATS_HEAD, "id   ofício     vida  carga  ativo", "id   trade      hp    cargo  busy") \
+    X(S_MO_RAT_TURNS, "Em %d turno(s): andou %d, carga %d, obras %d, luta %d", \
+      "In %d turn(s): walked %d, cargo %d, works %d, fight %d") \
+    X(S_MO_RAT_IDLE, "Descansou %d, não rendeu %d: ativo em %d%% deles", "Rested %d, got nothing done %d: busy in %d%% of them") \
+    X(S_MO_NO_REPORTS, "Partida retomada: o que os programas pensaram não fica guardado. Jogue um turno (F7) para ver.", \
+      "Match taken up again: what the programs thought is not kept. Play a turn (F7) to see it.") \
+    X(S_MO_RAT_GONE, "Esse rato não está na arena agora.", "That rat is not on the arena now.") \
+    X(S_MO_WIN_HOME, "MATERIAIS", "MATERIALS") \
+    X(S_MO_HOME_HEAD, "            no ninho              com ratos", "            in the nest            on rats") \
+    X(S_MO_WIN_ITEMS, "ITENS", "ITEMS") \
+    X(S_MO_ITEMS_HEAD, "item            comum  finos  em uso", "item            plain   fine  in use") \
+    X(S_MO_ITEMS_HOW, "craft() faz, equip() veste. Item fino vale mais: ordene as peças em on_craft.", \
+      "craft() makes, equip() puts on. A fine item is worth more: sort the pieces in on_craft.") \
+    X(S_MO_NO_WORKSHOP, "Sem oficina de pé: nada se fabrica.", "No workshop standing: nothing is made.") \
+    X(S_MO_CRAFTED, "Feitos: %d, finos %d. Tipos finos: %d de %d.", "Made: %d, fine %d. Kinds made fine: %d of %d.") \
+    X(S_MO_WIN_AWAY, "COM OS RATOS", "ON THE RATS") \
+    X(S_MO_AWAY_HEAD, "rato carga           veste        ofício", "rat  cargo           wears        trade") \
+    X(S_MO_WIN_CURVES, "AO LONGO DA PARTIDA", "ALONG THE MATCH") \
+    X(S_MO_CURVE_STORED, "Bytes no ninho", "Bytes in the nest") \
+    X(S_MO_CURVE_IN, "Entrou (tudo)", "Came in (all)") \
+    X(S_MO_CURVE_OUT, "Saiu (tudo)", "Went out (all)") \
+    X(S_MO_CURVE_RATS, "Ratos vivos", "Rats alive") \
+    X(S_MO_CURVE_MOST, "máximo %d", "at most %d") \
+    X(S_MO_WIN_ROUNDS, "POR RODADA · os quatro materiais somados", "BY ROUND · the four materials together") \
+    X(S_MO_ROUNDS_HEAD, "rod  turnos  trouxe produção outros gastou ratos obras", "rnd  turns   hauled     made  other  spent  rats works") \
+    X(S_MO_WIN_REACH, "O QUE DÁ PARA PAGAR", "WHAT IT CAN PAY FOR") \
+    X(S_MO_UPKEEP, "Manutenção: %d bytes a cada %d turnos; a próxima em %d.", "Upkeep: %d bytes every %d turns; the next in %d.") \
+    X(S_MO_WORTH, "Pontos: %d, dos quais %d são bytes parados. Dívida: %d%%.", "Points: %d, of which %d are idle bytes. Debt: %d%%.") \
+    X(S_MO_WIN_STAND, "COLÔNIA", "COLONY") \
+    X(S_MO_NEST, "Ninho: %d de %d de vida", "Nest: %d of %d hp") \
+    X(S_MO_FOE_NEST, "Ninho rival: %d de %d, em (%d,%d)", "Rival nest: %d of %d, at (%d,%d)") \
+    X(S_MO_FOE_NEST_HIDDEN, "Ninho rival: fora de vista", "Rival nest: out of sight") \
+    X(S_MO_FOUGHT, "Baixas: %d · abatidos: %d", "Lost: %d · beaten: %d") \
+    X(S_MO_TROOP_KINDS, "Tropa:", "Troop:") \
+    X(S_MO_WIN_ENEMIES, "INIMIGOS À VISTA", "ENEMIES IN SIGHT") \
+    X(S_MO_ENEMIES_HEAD, "quem          id  lugar     vida   do ninho", "who           id  place     hp     from nest") \
+    X(S_MO_NO_ENEMY, "Ninguém à vista. O que a colônia não enxerga não aparece aqui.", \
+      "Nobody in sight. What the colony cannot see is not shown here.") \
+    X(S_MO_BUG, "inseto", "bug") \
+    X(S_MO_WIN_WORKS, "OBRAS", "WORKS") \
+    X(S_MO_WORKS_HEAD, "obra       nível  lugar     vida   do ninho", "work       level  place     hp     from nest") \
+    X(S_MO_NO_WORKS, "Nada construído ainda.", "Nothing built yet.") \
+    X(S_MO_WORK_LEFT, "%4d  (%2d,%2d)  falta trabalho: %d", "%4d  (%2d,%2d)  work left: %d") \
+    X(S_MO_WIN_THINKERS, "QUEM MAIS PENSOU", "WHO THOUGHT THE MOST") \
+    X(S_MO_THINKERS_HEAD, "passos no turno, de %d", "steps in the turn, of %d") \
+    X(S_MO_HEAT, "calor %d%%", "heat %d%%") \
+    X(S_MO_WIN_STEPS, "PASSOS POR RATO", "STEPS PER RAT") \
+    X(S_MO_STEPS_MOST, "máximo %d, agora %d   ^ o código mudou", "at most %d, now %d   ^ the code changed") \
+    X(S_MO_WIN_EVENTS, "EVENTOS · %d", "EVENTS · %d") \
+    X(S_MO_EV_ALL, "tudo", "all") \
+    X(S_MO_EV_TROUBLE, "problemas", "trouble") \
+    X(S_MO_EV_FIGHT, "combate", "combat") \
+    X(S_MO_EV_HAUL, "coleta", "hauling") \
+    X(S_MO_EV_WORK, "obras", "works") \
+    X(S_MO_EV_ROUND, "rodada", "round") \
+    X(S_MO_EV_NONE, "Nada sobre isso por enquanto.", "Nothing about this so far.") \
+    X(S_MO_WIN_RANKING, "RATOS · %s", "RATS · %s") \
+    X(S_MO_BY_BUSY, "do mais ocupado ao mais parado", "from the busiest to the idlest") \
+    X(S_MO_BY_LOAD, "por entrega em 100 turnos", "by delivery in 100 turns") \
+    X(S_MO_BY_LOST, "por ações perdidas em 100 turnos", "by actions lost in 100 turns") \
+    X(S_MO_BY_AGE, "por turnos de vida", "by turns alive") \
+    X(S_MO_RANKING_HEAD, "    rato    ofício     turnos ocupado  andou  carga  obras   luta entrega em 100  perdeu  dano", \
+      "    rat     trade       turns    busy walked  cargo  works  fight deliver in 100    lost  hurt") \
+    X(S_MO_RANKING_NONE, "Jogue alguns turnos para comparar os ratos.", "Play some turns to compare the rats.") \
+    X(S_MO_RANKING_HOW, "ocupado: andou, carregou, trabalhou ou lutou, e deu certo. Menos de 10 turnos: fim da lista.", \
+      "busy: walked, hauled, worked or fought, and it worked out. Fewer than 10 turns: end of the list.") \
     X(S_AR_WIN_COSTS, "CUSTO POR FUNÇÃO", "COST BY FUNCTION") \
-    X(S_AR_COST_TOTAL, "%d passos da colônia no turno %d. P volta ao rato.", "%d steps of the colony in turn %d. P goes back to the rat.") \
+    X(S_AR_COST_TOTAL, "%d passos da colônia no turno %d.", "%d steps of the colony in turn %d.") \
     X(S_AR_COST_HEAD, "função             passos         linha mais cara", "function            steps         costliest line") \
     X(S_AR_PAUSED_BY, "Pausado no turno %d: %s.", "Paused at turn %d: %s.") \
     X(S_AR_RESTARTED, "Partida reiniciada com a seed %u.", "Match restarted with seed %u.") \
@@ -1326,8 +1410,7 @@ typedef enum {
                      "m bite i bug r refused X error d dry b delivery F end") \
     X(S_AR_WIN_DOCS, "DOCUMENTAÇÃO", "DOCUMENTATION") \
     X(S_AR_ERR, "erro", "error") \
-    X(S_AR_ERR_AT, "erro l.%d", "error l.%d") \
-    X(S_AR_DIAG_ROW, "r%d  %-7s %4d passos", "r%d  %-7s %4d steps")
+    X(S_AR_ERR_AT, "erro l.%d", "error l.%d")
 
 typedef enum {
 #define RATOS_STRING_ID(id, pt, en) id,

@@ -35,4 +35,4 @@ key F3
 wait 2
 key A
 wait 2
-expect Chamadas:
+expect Memória (recall

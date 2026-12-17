@@ -248,8 +248,8 @@ static bool code_lines_fit(const char *body)
 
 static void test_handbook(void)
 {
-    int found[64];
-    CHECK(handbook_count() <= 40);
+    int found[HANDBOOK_MOST_PAGES];
+    CHECK(handbook_count() <= HANDBOOK_MOST_PAGES);
     for (int i = 0; i < handbook_count(); i++) {
         const HandbookPage *p = handbook_page(i);
         CHECK(handbook_index(p->id) == i);

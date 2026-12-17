@@ -102,3 +102,35 @@ void arena_draw_build(const ArenaSession *s, Grid *g, int x, int y, int w, int h
         grid_print_n(g, x + 2, row++, line, w - 4, st[ST_WARM]);
     }
 }
+
+Style arena_event_style(EventKind kind)
+{
+    const Style *st = arena_styles();
+    switch (kind) {
+    case EV_INVALID:
+    case EV_SCRIPT_ERROR:
+    case EV_DIED:
+    case EV_RUINED:
+    case EV_OVERHEATED:
+    case EV_BITE:
+    case EV_SLIP:
+    case EV_TILE:
+        return st[ST_FAULT];
+    case EV_DELIVERED:
+    case EV_OUTCOME:
+    case EV_ROUND:
+    case EV_CAST:
+    case EV_BUILT:
+    case EV_TRAINED:
+    case EV_CRAFTED:
+    case EV_ADOPTED:
+    case EV_MONUMENT:
+    case EV_MARK:
+    case EV_SOLVED:
+        return st[ST_WARM];
+    case EV_MOVED:
+        return st[ST_DIM];
+    default:
+        return st[ST_TEXT];
+    }
+}

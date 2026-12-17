@@ -210,7 +210,7 @@ Falta:
 A ordem é esta de propósito: quanto mais imprevisível o mundo, melhores precisam ser as ferramentas para entendê-lo. Cada bloco é um PR.
 
 - [x] Ações perdidas: motivo, rato, turno, função e linha; a pergunta de cada motivo; salto para a linha e para o replay; perdas por versão do código
-- [ ] RatMonitor: abas Tropas, Inventário, Economia, Tático, Profiler, Eventos e Analytics, só com dados da simulação
+- [x] RatMonitor: abas Tropas, Inventário, Economia, Tático, Profiler, Eventos, Perdas e Analytics, só com dados da simulação e só o que a colônia enxerga
 - [ ] Modo autônomo de ponta a ponta (escrever uma vez e assistir), com mais eventos na API; comentários da run em inglês; aliado na run
 - [ ] Comparação de duas versões na mesma seed, e benchmark com muitas seeds
 - [ ] Equipamento e espólio; depois armadilhas e eventos do mapa, cada um já visível no monitor e com as suas lições
@@ -241,7 +241,7 @@ Detalhes em [ARENA.md](ARENA.md).
 - [x] Worktree: arquivos virtuais, caminhos seguros, limites, salvamento atômico com `.bak`
 - [x] Simulação determinística 12×12: movimento, coleta, entrega, mordidas, névoa, conflitos com prioridade giratória
 - [x] API das tropas, memória entre turnos, eventos (`on_*`), orçamento de passos por rato
-- [x] Espaços F1 Operações, F2 Worktree, F3 Diagnóstico, F4 Documentação; modos manual, semiautomático e autônomo
+- [x] Espaços F1 Operações, F2 Worktree, F3 RatMonitor, F4 Documentação; modos manual, semiautomático e autônomo
 - [x] Shell da mesa sobre o projeto (`ls`, `cd`, `tree`, `cat`, `mkdir`, `touch`, `rm`, `mv`, `build`)
 - [x] Setor 7 com progressão verificada por teste (exemplo 0, TODO 12/15, desvio vence)
 - [x] Replay navegável (H) e comparação com a partida anterior

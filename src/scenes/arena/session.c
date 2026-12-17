@@ -276,6 +276,7 @@ void session_restart(ArenaSession *s, uint32_t seed)
     rewind_free(&s->rewind);
     chronicle_start(&s->story, &s->match.arena);
     waste_start(&s->waste, &s->match.arena);
+    ledger_start(&s->ledger, &s->match.arena);
     s->retakes = 0;
     s->practice = false;
     s->rat = 0;
@@ -411,6 +412,7 @@ void session_drive(ArenaSession *s, App *app, int dir)
     unsigned t = match_play_by_hand(&s->match, s->rat, in);
     chronicle_note(&s->story, &s->match);
     waste_note(&s->waste, &s->match, &s->bot);
+    ledger_note(&s->ledger, &s->match);
     s->hand[s->hand_count++ % HAND_CALLS] = in;
     s->turn_age = 0.0;
     tell_turn(s);
@@ -580,6 +582,7 @@ void session_play_turn(ArenaSession *s, App *app)
     unsigned t = match_play_turn(&s->match, &programs);
     chronicle_note(&s->story, &s->match);
     waste_note(&s->waste, &s->match, &s->bot);
+    ledger_note(&s->ledger, &s->match);
     tutorial_event(&app->tutorial, (t & STOP_REFUSED) != 0 ? TE_REFUSED : TE_NEVER);
     s->turn_age = 0.0;
     if (!a->units[s->rat].alive) {

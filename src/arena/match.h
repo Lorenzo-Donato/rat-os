@@ -87,6 +87,10 @@ void match_forget_picks(Match *m, int turn); /* from that turn on */
  * recorded. The programs do not run. */
 void match_state_at(const Match *m, int turn, Arena *out);
 
+/* The same, telling each turn as it goes by. each may be NULL. */
+typedef void (*MatchWalkFn)(void *ctx, const Arena *a, const TurnInput *in, const ArenaLog *log);
+void match_walk(const Match *m, int turn, Arena *out, MatchWalkFn each, void *ctx);
+
 /* The next turn as m->inputs has it, into the history like any other. */
 void match_replay_turn(Match *m);
 
@@ -99,6 +103,10 @@ void match_remember_positions(Match *m);
 /* The same as a turn, but unit does what the operator says and the other rats
  * wait. For rehearsing a move before writing the code. */
 unsigned match_play_by_hand(Match *m, int unit, Intent intent);
+
+/* The steps a unit's program took in the last turn. They are kept with the
+ * inputs, so a match taken up from a save has them, and no reports. */
+int match_steps(const Match *m, int unit);
 
 MatchSummary match_summary(const Match *m, int build);
 

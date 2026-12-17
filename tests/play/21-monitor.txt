@@ -1,0 +1,59 @@
+# The RatMonitor: a question to a tab, and from each one to the rat, the
+# turn or the line.
+type batalha
+key Enter
+wait 5
+expect De volta à run
+key F3
+wait 2
+key 1
+wait 2
+expect 8 Analytics
+expect Memória (recall
+key 2
+wait 2
+expect MATERIAIS
+expect COM OS RATOS
+key 3
+wait 2
+expect Bytes no ninho
+expect POR RODADA
+expect O QUE DÁ PARA PAGAR
+key 4
+wait 2
+expect COLÔNIA
+expect OBRAS
+key 5
+wait 2
+expect CUSTO POR FUNÇÃO
+expect QUEM MAIS PENSOU
+key 7
+wait 2
+expect AÇÕES PERDIDAS
+key 8
+wait 2
+expect do mais ocupado ao mais parado
+key Right
+wait 2
+expect por entrega em 100 turnos
+# from the ranking to the rat
+key Enter
+wait 2
+expect Memória (recall
+# from an event to its turn
+key 6
+wait 2
+expect problemas
+key Enter
+wait 3
+expect REPLAY · turno
+key H
+wait 3
+# Tab walks, and wraps
+key F3
+wait 2
+key 8
+wait 2
+key Tab
+wait 2
+expect Memória (recall
