@@ -41,7 +41,7 @@ void vocations_orders(Arena *a, const ColonyOrder orders[COLONIES], ArenaLog *lo
     for (int i = 0; i < COLONIES; i++) {
         Colony *c = &a->colony[i];
         const int v = orders[i].adopt;
-        if (v == 0) {
+        if (v == 0 || v == (int)c->vocation) { /* asked for again every turn: fine */
             continue;
         }
         ArenaRefusal why = v < 0 || v >= VOCATION_COUNT ? REFUSE_BAD_KIND

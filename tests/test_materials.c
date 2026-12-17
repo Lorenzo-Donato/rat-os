@@ -263,6 +263,8 @@ static void test_vocations(void)
     order((ColonyOrder){.adopt = VOCATION_MASONS});
     CHECK(home()->vocation == VOCATION_MASONS && arena_cost(&world, SIDE_COLONY, BUILD_TOWER).of[MAT_STONE] == 3);
     CHECK(arena_price(&world, SIDE_COLONY, UNIT_WORKER) == 7 && arena_price(&world, SIDE_RIVAL, UNIT_WORKER) == 6);
+    order((ColonyOrder){.adopt = VOCATION_MASONS});
+    CHECK(stage_told(EV_ORDER_REFUSED) == NULL);
     order((ColonyOrder){.adopt = VOCATION_RAIDERS});
     CHECK(home()->vocation == VOCATION_MASONS && stage_told(EV_ORDER_REFUSED)->value == REFUSE_LATE);
 

@@ -345,6 +345,7 @@ typedef enum {
     X(S_VO_TINKERS, "sucateiros", "tinkers") \
     X(S_VO_SCHOLARS, "estudiosos", "scholars") \
     X(S_VO_RAIDERS, "saqueadores", "raiders") \
+    X(S_VT_OF, "vocação: %s", "vocation: %s") \
     X(S_VT_NONE, "nem vantagem, nem custo: adopt() escolhe uma", "no edge and no cost: adopt() picks one") \
     X(S_VT_FORESTERS, "2 de madeira por vez; 1 pedra a menos por parede", "2 wood at a time; 1 stone less per wall") \
     X(S_VT_MASONS, "obras com 1/3 menos pedra e mais vida; ratos custam 1 a mais", "works take 1/3 less stone and stand longer; rats cost 1 more") \
@@ -765,8 +766,8 @@ typedef enum {
     X(S_BT_STATE_2, "Ratos %d/%d · manutenção %d/%d turnos · passos %d · dívida %d%%", "Rats %d/%d · upkeep %d/%d turns · steps %d · debt %d%%") \
     X(S_ST_MONUMENT, "seu monumento vence em %d", "your monument wins in %d") \
     X(S_ST_FOE_MONUMENT, "MONUMENTO RIVAL: vence em %d", "RIVAL MONUMENT: wins in %d") \
-    X(S_ST_JOB, "na bancada: %s, pilha %s, falta %d", "on the bench: %s, pile %s, %d left") \
-    X(S_ST_IDLE, "oficina parada: craft() pede uma peça", "workshop idle: craft() asks for a piece") \
+    X(S_ST_JOB, "bancada: %s, pilha %s, falta %d", "bench: %s, pile %s, %d left") \
+    X(S_ST_IDLE, "oficina parada: craft()", "workshop idle: craft()") \
     X(S_ST_MASTERED, "peças finas %d/%d", "fine pieces %d/%d") \
     X(S_ST_WEARS, "veste: %s +%d", "wears: %s +%d") \
     X(S_ST_HEALTH, "%s %d · vida %d/%d", "%s %d · health %d/%d") \

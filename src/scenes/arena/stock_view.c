@@ -5,6 +5,9 @@
 #include <string.h>
 
 #include "core/i18n.h"
+#include "term/utf8.h"
+
+enum { PLANS_COLS = 67 }; /* what the battle panel holds in a line */
 
 uint32_t stock_mark(Matter m)
 {
@@ -19,18 +22,20 @@ void stock_line(const Arena *a, char *out, size_t size)
              arena_score(a, SIDE_COLONY), c->nest_hp > 0 ? c->nest_hp : 0, NEST_HP);
 }
 
-/* Adds one more part, after a dot if there is something before it. */
+/* Adds one more part, after a dot if there is something before it. Parts
+ * come from the most urgent on: one that does not fit the panel is left out. */
 static void add(char *out, size_t size, const char *fmt, ...)
 {
-    size_t used = strlen(out);
+    char part[160];
     va_list ap;
-    if (used > 0 && used + 5 < size) {
-        memcpy(out + used, " · ", sizeof " · ");
-        used += sizeof " · " - 1;
-    }
     va_start(ap, fmt);
-    vsnprintf(out + used, size - used, fmt, ap);
+    vsnprintf(part, sizeof part, fmt, ap);
     va_end(ap);
+    const char *dot = out[0] != 0 ? " · " : "";
+    if (utf8_length(out) + utf8_length(dot) + utf8_length(part) <= PLANS_COLS) {
+        const size_t used = strlen(out);
+        snprintf(out + used, size - used, "%s%s", dot, part);
+    }
 }
 
 bool stock_plans(const Arena *a, char *out, size_t size)
@@ -45,11 +50,6 @@ bool stock_plans(const Arena *a, char *out, size_t size)
     if (mine >= 0) {
         add(out, size, tr(S_ST_MONUMENT), mine);
     }
-    if (c->vocation != VOCATION_NONE) {
-        add(out, size, "%s", vocation_name(c->vocation));
-    } else if (a->turn <= VOCATION_UNTIL) {
-        add(out, size, "%s", vocation_trait(VOCATION_NONE));
-    }
     if (c->job.item != ITEM_NONE) {
         add(out, size, tr(S_ST_JOB), item_name(c->job.item), pile_name(craft_pile(&c->job)), c->job.work);
     } else if (arena_count(a, SIDE_COLONY, BUILD_WORKSHOP) > 0) {
@@ -57,6 +57,11 @@ bool stock_plans(const Arena *a, char *out, size_t size)
     }
     if (c->stats.mastered != 0) {
         add(out, size, tr(S_ST_MASTERED), arena_mastered(a, SIDE_COLONY), MASTERY_FINE);
+    }
+    if (c->vocation != VOCATION_NONE) {
+        add(out, size, tr(S_VT_OF), vocation_name(c->vocation));
+    } else if (a->turn <= VOCATION_UNTIL) {
+        add(out, size, "%s", vocation_trait(VOCATION_NONE));
     }
     return theirs >= 0;
 }
