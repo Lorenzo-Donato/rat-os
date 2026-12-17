@@ -395,8 +395,8 @@ static MovePlan plan_moves(const Arena *a, const Intent *acts)
     return p;
 }
 
-/* Several want the same cell: one goes, chosen by a priority that rotates
- * every turn, so a tie never repeats forever. */
+/* Several want the same cell: one goes, the one that thought least, and
+ * ties rotate every turn, so one never repeats forever. */
 static void block_contested(const Arena *a, const Intent *acts, MovePlan *p, ArenaLog *log)
 {
     bool grouped[ARENA_MAX_UNITS] = {false};
@@ -412,13 +412,11 @@ static void block_contested(const Arena *a, const Intent *acts, MovePlan *p, Are
                 grouped[j] = true;
             }
         }
-        int winner = group[a->turn % count];
-        for (int k = 0; k < count; k++) {
+        thinking_order(a, group, count);
+        for (int k = 1; k < count; k++) {
             int j = group[k];
-            if (j != winner) {
-                p->blocked[j] = true;
-                emit(log, EV_COLLISION, &a->units[j], a->units[winner].id, p->x[j], p->y[j], 0, acts[j].line);
-            }
+            p->blocked[j] = true;
+            emit(log, EV_COLLISION, &a->units[j], a->units[group[0]].id, p->x[j], p->y[j], 0, acts[j].line);
         }
     }
 }
@@ -509,9 +507,9 @@ static void resolve_gathering(Arena *a, Intent *acts, ArenaLog *log)
                 done[j] = true;
             }
         }
-        int start = a->turn % count;
+        thinking_order(a, who, count);
         for (int k = 0; k < count; k++) {
-            int j = who[(start + k) % count];
+            int j = who[k];
             Unit *u = &a->units[j];
             if (a->amount[y][x] == 0) {
                 emit(log, EV_CONTESTED, u, -1, x, y, 0, acts[j].line);
@@ -619,7 +617,7 @@ static void resolve_bites(Arena *a, Intent *acts, bool *gnaw, ArenaLog *log)
         int y = u->y + dir_dy(acts[i].dir);
         int o = arena_unit_at(a, x, y);
         if (o >= 0) {
-            int hit = spell_damage(a, a->units[o].side, spell_attack(a, u));
+            int hit = class_shelter(a, o, spell_damage(a, a->units[o].side, spell_attack(a, u)));
             damage[o] += hit;
             emit(log, EV_BITE, u, a->units[o].id, x, y, hit, acts[i].line);
         } else if (u->side == SIDE_BUGS && arena_nest_at(a, x, y) < COLONIES) {
@@ -644,7 +642,7 @@ static void deliver(Arena *a, Unit *u, const Intent *act, ArenaLog *log)
     int y = u->y + dir_dy(act->dir);
     bool nest = arena_nest_at(a, x, y) == (int)u->side;
     if (nest || arena_building_at(a, x, y) >= 0) {
-        int kept = u->cargo - arena_deliver_toll(a, x, y);
+        int kept = u->cargo - (u->kind == UNIT_CARRIER ? 0 : arena_deliver_toll(a, x, y));
         a->colony[u->side].stored += kept;
         u->delivered += kept;
         emit(log, EV_DELIVERED, u, -1, x, y, kept, act->line);
@@ -779,6 +777,7 @@ void arena_resolve_turn(Arena *a, const TurnInput *in, ArenaLog *log)
     bool battle = a->goal_kind == GOAL_RIVAL;
     memcpy(acts, in->intents, sizeof acts);
 
+    thinking_begin(a, in);
     refuse_impossible(a, acts, log);
     recover(a);
     if (a->faults) {
@@ -797,6 +796,7 @@ void arena_resolve_turn(Arena *a, const TurnInput *in, ArenaLog *log)
         works_orders(a, in->orders, log);
         spells_orders(a, in->orders, log);
         spells_pass(a);
+        thinking_heat(a, log);
         rounds_advance(a, log);
     }
     if (a->faults) {
@@ -840,7 +840,7 @@ uint32_t arena_hash(const Arena *a)
     h = fnv(h, a->amount, sizeof a->amount);
     for (int i = 0; i < a->unit_count; i++) {
         const Unit *u = &a->units[i];
-        int fields[] = {u->id, u->alive, u->x, u->y, u->hp, u->cargo, (int)u->side, (int)u->kind, u->stunned};
+        int fields[] = {u->id, u->alive, u->x, u->y, u->hp, u->cargo, (int)u->side, (int)u->kind, u->stunned, u->heat};
         h = fnv(h, fields, sizeof fields);
     }
     return h;

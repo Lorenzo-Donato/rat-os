@@ -26,7 +26,7 @@
  *   void on_round_started(int event)    battles: when the map changed,
  *                                       before on_colony_turn */
 
-#define BOT_STEP_BUDGET 6000     /* RatVM steps per rat per turn, on a small map */
+#define BOT_STEP_BUDGET ARENA_STEPS
 
 #define BOT_THRIFTY 350          /* a colony averaging less than this saves charge */
 #define BOT_VERY_THRIFTY 200     /* and under this, twice as much */

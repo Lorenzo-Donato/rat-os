@@ -37,6 +37,7 @@ enum {
     DIG_WORK = 8,
     UNITS_PER_UPKEEP = 3,    /* this many mouths or walls cost one byte */
     DEBT_PAID = 10,          /* of the leaks, per repair of the nest */
+    CROWD = 4,               /* each of a kind adds its price over this to the next */
 };
 
 const KindFacts *kind_facts(Kind kind)
@@ -115,10 +116,19 @@ int arena_upkeep(const Arena *a, Side side)
     return due;
 }
 
-int arena_price(const Arena *a, Kind kind)
+static int on_sale(const Arena *a, Kind kind, int cost)
+{
+    return kind != KIND_NONE && a->now == ROUND_SALE && a->on_sale == kind ? (cost + 1) / 2 : cost;
+}
+
+int arena_price(const Arena *a, Side side, Kind kind)
 {
     int cost = kind_facts(kind)->cost;
-    return kind != KIND_NONE && a->now == ROUND_SALE && a->on_sale == kind ? (cost + 1) / 2 : cost;
+    int same = 0;
+    for (int i = 0; i < a->building_count && kind_is_building(kind); i++) {
+        same += a->buildings[i].kind == kind && a->buildings[i].side == side;
+    }
+    return on_sale(a, kind, cost + (kind == BUILD_FENCE || kind == BUILD_PIPE ? 0 : same * cost / CROWD));
 }
 
 /* --- pipes ---------------------------------------------------------------------- */
@@ -186,9 +196,11 @@ int arena_score(const Arena *a, Side side)
 
 /* --- checking ------------------------------------------------------------------ */
 
-static int build_price(const Arena *a, const Building *here, Kind kind)
+/* A new one, or the next level of the one that is there. */
+static int build_price(const Arena *a, const Unit *u, const Building *here, Kind kind)
 {
-    return arena_price(a, kind) * (here != NULL ? here->level + 1 : 1);
+    int price = here != NULL ? on_sale(a, kind, facts[kind].cost) * (here->level + 1) : arena_price(a, u->side, kind);
+    return class_work_price(u->kind, price);
 }
 
 static ArenaRefusal check_build(const Arena *a, const Unit *u, Kind kind, int x, int y)
@@ -213,7 +225,7 @@ static ArenaRefusal check_build(const Arena *a, const Unit *u, Kind kind, int x,
     if (b == NULL && a->tile[y][x] != TILE_FLOOR) {
         return REFUSE_OCCUPIED;
     }
-    return a->colony[u->side].stored < build_price(a, b, kind) ? REFUSE_POOR : REFUSE_NONE;
+    return a->colony[u->side].stored < build_price(a, u, b, kind) ? REFUSE_POOR : REFUSE_NONE;
 }
 
 static ArenaRefusal check_repair(const Arena *a, const Unit *u, int x, int y)
@@ -229,7 +241,7 @@ static ArenaRefusal check_repair(const Arena *a, const Unit *u, int x, int y)
         if (t->side != u->side || u->kind != UNIT_MEDIC) {
             return REFUSE_CLASS;
         }
-        return t->hp < t->max_hp || t->stunned > 0 ? REFUSE_NONE : REFUSE_NOTHING_BROKEN;
+        return t->hp < t->max_hp || t->stunned > 0 || t->heat > 0 ? REFUSE_NONE : REFUSE_NOTHING_BROKEN;
     }
     if (a->tile[y][x] == TILE_CORRUPT) {
         return REFUSE_NONE;
@@ -255,7 +267,9 @@ ArenaRefusal works_check(const Arena *a, int index, const Intent *in, int x, int
         bool edge = x == 0 || y == 0 || x == a->w - 1 || y == a->h - 1;
         return facts[u->kind].build == 0 ? REFUSE_CLASS : a->tile[y][x] != TILE_WALL || edge ? REFUSE_NO_WALL : REFUSE_NONE;
     }
-    return in->kind == ACT_BUILD ? check_build(a, u, (Kind)in->what, x, y) : check_repair(a, u, x, y);
+    return in->kind == ACT_TRAIN   ? class_check_train(a, u, (Kind)in->what, x, y)
+           : in->kind == ACT_BUILD ? check_build(a, u, (Kind)in->what, x, y)
+                                   : check_repair(a, u, x, y);
 }
 
 /* --- works ------------------------------------------------------------------------ */
@@ -306,7 +320,7 @@ static void build(Arena *a, Unit *u, const Intent *act, int x, int y, ArenaLog *
     int at = arena_building_at(a, x, y);
     Building *b = at >= 0 ? &a->buildings[at] : NULL;
     if (b == NULL || b->work == 0) {
-        int price = build_price(a, b, kind);
+        int price = build_price(a, u, b, kind);
         b = b != NULL ? b : new_building(a, u->side, kind, x, y);
         if (b == NULL) {
             refuse(a, u, x, y, REFUSE_OCCUPIED, act->line, log);
@@ -342,6 +356,7 @@ static void repair(Arena *a, Unit *u, const Intent *act, int x, int y, ArenaLog 
     int done = 0;
     if (o >= 0 && a->units[o].side == u->side) {
         a->units[o].stunned = 0;
+        a->units[o].heat = 0;
         done = mended(&a->units[o].hp, a->units[o].max_hp, MEDIC_HEALS);
     } else if (a->tile[y][x] == TILE_CORRUPT) {
         done = a->amount[y][x] < amount ? a->amount[y][x] : amount;
@@ -375,10 +390,28 @@ static void dig(Arena *a, const Unit *u, int x, int y, int line, ArenaLog *log)
     }
 }
 
+/* Someone before it may have spent the bytes. */
+static void train(Arena *a, Unit *u, const Intent *act, int x, int y, ArenaLog *log)
+{
+    Kind kind = (Kind)act->what;
+    ArenaRefusal why = class_check_train(a, u, kind, x, y);
+    if (why != REFUSE_NONE) {
+        refuse(a, u, x, y, why, act->line, log);
+        return;
+    }
+    spend(&a->colony[u->side], arena_train_price(kind));
+    class_train(a, u, kind, act->line, log);
+}
+
 void works_resolve(Arena *a, const Intent *acts, ArenaLog *log)
 {
+    int order[ARENA_MAX_UNITS];
+    for (int i = 0; i < a->unit_count; i++) {
+        order[i] = i;
+    }
+    thinking_order(a, order, a->unit_count);
     for (int k = 0; k < a->unit_count; k++) {
-        int i = (k + a->turn) % a->unit_count; /* who goes first rotates */
+        int i = order[k];
         Unit *u = &a->units[i];
         int x = u->x + dir_dx(acts[i].dir);
         int y = u->y + dir_dy(acts[i].dir);
@@ -388,6 +421,8 @@ void works_resolve(Arena *a, const Intent *acts, ArenaLog *log)
             repair(a, u, &acts[i], x, y, log);
         } else if (u->alive && acts[i].kind == ACT_DIG) {
             dig(a, u, x, y, acts[i].line, log);
+        } else if (u->alive && acts[i].kind == ACT_TRAIN) {
+            train(a, u, &acts[i], x, y, log);
         }
     }
 }
@@ -438,13 +473,13 @@ void works_shoot(Arena *a, int damage[ARENA_MAX_UNITS], ArenaLog *log)
         for (int k = 0; k < a->unit_count; k++) {
             const Unit *u = &a->units[k];
             int dist = abs(u->x - b->x) + abs(u->y - b->y);
-            if (u->alive && u->side != b->side && dist < near) {
+            if (u->alive && u->side != b->side && dist < near && class_noticed(u, dist)) {
                 near = dist;
                 best = k;
             }
         }
         if (best >= 0) {
-            int hit = spell_damage(a, a->units[best].side, facts[BUILD_TOWER].attack + (b->level == BUILD_LEVELS));
+            int hit = class_shelter(a, best, spell_damage(a, a->units[best].side, facts[BUILD_TOWER].attack + (b->level == BUILD_LEVELS)));
             damage[best] += hit;
             arena_emit(log, (ArenaEvent){.kind = EV_SHOT, .unit = -1, .other = a->units[best].id, .x = a->units[best].x,
                                          .y = a->units[best].y, .value = hit, .side = b->side});

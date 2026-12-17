@@ -362,10 +362,20 @@ typedef enum {
                      "The rival rewrote its code and it did not build: stopped for %d turns.") \
     X(S_REF_SPELL, "o feitiço em vigor na sua colônia não deixa", "your colony's own spell does not allow it") \
     X(S_REF_NO_PATTERN, "não há ratos no desenho que o feitiço pede", "no rats stand in the pattern the spell asks for") \
+    X(S_REF_NO_SCHOOL, "um ofício se aprende ao lado do ninho; o de soldado, ao lado de um quartel pronto", \
+      "a trade is learned beside the nest; a soldier's, beside a finished barracks") \
+    X(S_TRAIT_WORKER, "aprende ofícios: train()", "learns a trade: train()") \
+    X(S_TRAIT_SCOUT, "torre só o vê de perto", "towers see it only near") \
+    X(S_TRAIT_SOLDIER, "abriga quem está ao lado", "shelters who is beside it") \
+    X(S_TRAIT_ENGINEER, "começa obra por 3/4", "starts a work for 3/4") \
+    X(S_TRAIT_CARRIER, "não paga pedágio no cano", "pays no toll at a pipe") \
+    X(S_TRAIT_MEDIC, "cura e esfria a cabeça", "mends, and cools heads") \
+    X(S_EV_OVERHEATED, "%s pensou demais e esquentou: perde o próximo turno.", "%s thought too hard and overheated: it loses the next turn.") \
+    X(S_EV_TRAINED, "%s aprendeu um ofício: %s.", "%s learned a trade: %s.") \
     X(S_REF_NO_CHARGE, "falta carga", "there is not enough charge") \
     X(S_REF_NO_WALL, "não há parede que se possa cavar em (%d,%d)", "there is no wall to dig at (%d,%d)") \
-    X(S_KIND_WORKER, "trabalhador", "worker") \
-    X(S_KIND_SCOUT, "batedor", "scout") \
+    X(S_KIND_WORKER, "operário", "worker") \
+    X(S_KIND_SCOUT, "explorador", "scout") \
     X(S_KIND_SOLDIER, "soldado", "soldier") \
     X(S_KIND_ENGINEER, "engenheiro", "engineer") \
     X(S_KIND_CARRIER, "carregador", "carrier") \
@@ -506,6 +516,7 @@ typedef enum {
     X(S_OPT_KEYS_NOTE, "Ctrl+1 a Ctrl+9 sempre valem por F1 a F9. ^5 na tela quer dizer Ctrl+5.", \
                        "Ctrl+1 to Ctrl+9 always stand for F1 to F9. ^5 on screen means Ctrl+5.") \
     X(S_OPT_CRT, "Efeito CRT", "CRT effect") \
+    X(S_OPT_REST, "Suavizar o CRT ao ler código", "Soften the CRT over code") \
     X(S_OPT_MOTION, "Movimento reduzido", "Reduced motion") \
     X(S_OPT_CONTRAST, "Alto contraste", "High contrast") \
     X(S_OPT_AUDIO, "Som", "Sound") \
@@ -614,8 +625,21 @@ typedef enum {
                 "%s conquered, %d to %d. The colony takes %d byte(s). Space goes to the next sector.") \
     X(S_CQ_ALL, "%s conquistado, %d a %d. A casa inteira é da sua colônia, com %d byte(s) de sobra.", \
                 "%s conquered, %d to %d. The whole house is your colony's, with %d byte(s) to spare.") \
-    X(S_CQ_LOST, "%s resistiu, %d a %d. Nada do que a colônia trouxe se perdeu. Espaço tenta de novo.", \
-                 "%s held out, %d to %d. Nothing the colony brought is lost. Space tries again.") \
+    X(S_CQ_LOST, "%s resistiu, %d a %d, e gastou parte do que tinha: agora traz %d byte(s) a mais. Espaço tenta de novo.", \
+                 "%s held out, %d to %d, and spent some of what it had: it now brings %d more byte(s). Space tries again.") \
+    X(S_CQ_LOST_PURIST, "%s resistiu, %d a %d, e ainda traz %d byte(s) a mais. Nada do que é seu se perdeu. Espaço tenta de novo.", \
+                        "%s held out, %d to %d, and still brings %d more byte(s). Nothing of yours is lost. Space tries again.") \
+    X(S_BT_VERSION, "Sua versão %d: %s", "Your version %d: %s") \
+    X(S_BT_KEPT_NOTE, "%d a %d contra %s", "%d to %d against %s") \
+    X(S_BT_BEAT_VERSION, "%d a %d contra a sua versão %d: a mudança valeu a pena neste mapa. No terminal, diff %d mostra qual foi.", \
+                         "%d to %d against your version %d: the change was worth it on this map. In the terminal, diff %d shows it.") \
+    X(S_BT_LOST_VERSION, "%d a %d: a sua versão %d ainda joga melhor aqui. No terminal, diff %d compara e restore %d a traz de volta.", \
+                         "%d to %d: your version %d still plays better here. In the terminal, diff %d compares and restore %d brings it back.") \
+    X(S_LG_MINE, "VOCÊ CONTRA VOCÊ", "YOU AGAINST YOU") \
+    X(S_LG_NO_VERSIONS, "Ainda não há versões diferentes do código de agora. Cada batalha terminada guarda uma, e o comando commit, no terminal, também.", \
+                        "There are no versions other than the code as it is now. Every finished battle keeps one, and so does commit, in the terminal.") \
+    X(S_LG_MINE_TOTAL, "O código de agora vence %d de %d versões. Mesmo mapa, sem deslizes. V volta.", \
+                       "The code as it is now beats %d of %d versions. The same map, no slips. V goes back.") \
     X(S_LG_TITLE, "LIGA", "LEAGUE") \
     X(S_LG_HEAD, "adversário            você rival turno  custo", "opponent               you rival turns   cost") \
     X(S_LG_PLAYING, "jogando...", "playing...") \
@@ -636,15 +660,15 @@ typedef enum {
                       "12: a quick match. 32: logistics and buildings. 64: many rats, and every step of the program counts.") \
     X(S_BT_NOTE_TERRAIN, "Campo tem muros curtos; cavernas têm gargantas; ruínas têm salas e portas.", \
                          "Plains have short walls; caves have narrow throats; ruins have rooms and doors.") \
-    X(S_BT_NOTE_FOE, "A última versão sua que venceu, ou a colônia de outro jogo salvo neste computador: código contra código.", \
-                     "Your last version that won, or the colony of another game saved on this computer: code against code.") \
+    X(S_BT_NOTE_FOE, "O seu campeão, uma versão anterior do seu código, ou a colônia de outro jogo salvo: código contra código, sem deslizes nem vantagem.", \
+                     "Your champion, an earlier version of your code, or the colony of another saved game: code against code, with no slips and no head start.") \
     X(S_BT_NOTE_FAULTS, "Laço sem fim trava o rato. Escrita fora do limite corrompe uma célula. Usar memória liberada quebra instalações. Vazamento tira passos de todos. Engenheiros consertam com repair().", \
                         "An endless loop hangs the rat. An out-of-bounds write corrupts a cell. Using freed memory breaks buildings. A leak takes steps from everyone. Engineers mend with repair().") \
     X(S_BT_NOTE_SEED, "A mesma seed faz o mesmo mapa. Troque para ver se o seu programa vale em qualquer lugar.", \
                       "The same seed makes the same map. Change it to see whether your program holds anywhere.") \
     X(S_BT_RECORD, "Vitórias: %d. Maior vantagem: %d. Menor custo: %d passos por byte.", "Wins: %d. Best lead: %d. Lowest cost: %d steps per byte.") \
     X(S_BT_NO_RECORD, "Você ainda não venceu esta colônia neste tamanho.", "You have not beaten this colony at this size yet.") \
-    X(S_BT_HELP, "↑ ↓ escolhem  ← → mudam  Enter começa a batalha  L liga contra todos  ESC volta", "↑ ↓ choose  ← → change  Enter starts the battle  L league against all  ESC goes back") \
+    X(S_BT_HELP, "↑ ↓ escolhem  ← → mudam  Enter começa  L liga contra todos  V contra as suas versões  ESC volta", "↑ ↓ choose  ← → change  Enter starts  L league against all  V against your versions  ESC goes back") \
     X(S_BT_STARTED, "R-07: %s está do outro lado. F2 abre o programa; Espaço anda um turno.", "R-07: %s is across the map. F2 opens the program; Space plays a turn.") \
     X(S_BT_FOE_BROKEN, "O programa do adversário não compila. Escolha outro.", "The opponent's program does not build. Choose another.") \
     X(S_BT_WON, "Vitória por %d a %d. O código do rival está em rivais/, no F2. B monta a próxima.", "Victory, %d to %d. The rival's code is in rivais/, in F2. B sets up the next one.") \
@@ -662,8 +686,41 @@ typedef enum {
     X(S_BT_SMALL_3, "manutenção %d · dívida %d%%", "upkeep %d · debt %d%%") \
     X(S_BT_WORKS, "Obras:", "Works:") \
     X(S_BT_COLONY_FAILED, "on_colony_turn falhou na linha %d: %s", "on_colony_turn failed at line %d: %s") \
-    X(S_BT_REPLAY, "REPLAY · turno %d de %d · ← → andam, PgUp/PgDn 10, Home/End, Espaço roda, H sai", \
-                   "REPLAY · turn %d of %d · ← → step, PgUp/PgDn 10, Home/End, Space plays, H leaves") \
+    X(S_BT_REPLAY, "Revendo o turno %d de %d. F2 muda o código sem sair daqui; H volta ao presente.", \
+                   "Looking back at turn %d of %d. F2 changes the code from here; H goes back to the present.") \
+    X(S_RW_HELP, "← → turno  ↑ ↓ momento  PgUp/PgDn 10  Espaço roda  Tab rato  F3 linhas  R retoma a rodada  H sai", \
+                 "← → turn  ↑ ↓ moment  PgUp/PgDn 10  Space plays  Tab rat  F3 lines  R retakes the round  H leaves") \
+    X(S_RW_HELP_FIELD, "← → turno  ↑ ↓ momento  PgUp/PgDn 10  Home/End  Espaço roda  Tab rato  F3 linhas  H sai", \
+                       "← → turn  ↑ ↓ moment  PgUp/PgDn 10  Home/End  Space plays  Tab rat  F3 lines  H leaves") \
+    X(S_RW_TITLE, "REPLAY · turno %d de %d · rodada %d: %s", "REPLAY · turn %d of %d · round %d: %s") \
+    X(S_RW_NO_CURVE, "A curva contra a rival aparece quando a batalha termina: até lá, ninguém sabe quanto ela vale.", \
+                     "The curve against the rival shows when the battle ends: until then nobody knows what it is worth.") \
+    X(S_RW_SCORE, "Você %d · rival %d · diferença %+d   %s", "You %d · rival %d · difference %+d   %s") \
+    X(S_RW_TURNING, "Aqui a rival passou e não foi mais alcançada.", "Here the rival passed and was never caught.") \
+    X(S_RW_FAULT, "O seu programa quebrou.", "Your program broke.") \
+    X(S_RW_RUIN, "Uma obra sua caiu.", "A work of yours fell.") \
+    X(S_RW_LOSS, "Um rato seu caiu.", "A rat of yours fell.") \
+    X(S_RW_HEAT, "Um rato pensou demais e parou.", "A rat thought too hard and stopped.") \
+    X(S_RW_ROUND, "O mapa virou.", "The map turned.") \
+    X(S_RW_REASON, "Turnos %d a %d: %+d. %s", "Turns %d to %d: %+d. %s") \
+    X(S_WHY_EVEN, "As duas colônias andaram juntas.", "Both colonies kept pace.") \
+    X(S_WHY_FAULTS, "O programa quebrou %d vez(es), o dela %d: F3 mostra a linha.", "The program broke %d time(s), theirs %d: F3 shows the line.") \
+    X(S_WHY_LOSSES, "Você perdeu %d rato(s) e ela %d: recue, abrigue ou lute em grupo.", "You lost %d rat(s) and they lost %d: retreat, shelter or fight together.") \
+    X(S_WHY_PRODUCED, "As suas fazendas deram %d byte(s) e as dela %d: faltou obra, ou a estação não deixou.", \
+                      "Your farms gave %d byte(s) and theirs %d: works were missing, or the season did not allow them.") \
+    X(S_WHY_GATHERED, "Você colheu %d migalha(s) e ela %d: caminho longo, ou ratos sem o que fazer.", \
+                      "You gathered %d crumb(s) and they gathered %d: long ways, or rats with nothing to do.") \
+    X(S_WHY_WASTED, "%d ação(ões) perdida(s), as dela %d: recusas, trombadas e cabeça quente.", "%d action(s) wasted, theirs %d: refusals, bumps and hot heads.") \
+    X(S_WHY_FAULTS_OK, "O programa dela quebrou mais: %d a %d.", "Their program broke more: %d to %d.") \
+    X(S_WHY_LOSSES_OK, "Você perdeu %d rato(s) e ela %d.", "You lost %d rat(s) and they lost %d.") \
+    X(S_WHY_PRODUCED_OK, "As suas fazendas deram %d byte(s) e as dela %d.", "Your farms gave %d byte(s) and theirs %d.") \
+    X(S_WHY_GATHERED_OK, "Você colheu %d migalha(s) e ela %d.", "You gathered %d crumb(s) and they gathered %d.") \
+    X(S_WHY_WASTED_OK, "Você perdeu %d ação(ões) e ela %d.", "You wasted %d action(s) and they wasted %d.") \
+    X(S_RW_TAKEN, "De volta ao turno %d, com o código de agora. Ainda vale: restam %d retomada(s).", \
+                  "Back at turn %d, with the code as it is now. It still counts: %d retake(s) left.") \
+    X(S_RW_PRACTICE, "De volta ao turno %d, como treino: o resultado não será registrado.", "Back at turn %d, as practice: the result will not be recorded.") \
+    X(S_RW_PRACTICE_WON, "Treino vencido, %d a %d. Espaço começa uma batalha que vale.", "Practice won, %d to %d. Space starts a battle that counts.") \
+    X(S_RW_PRACTICE_LOST, "Treino perdido, %d a %d. H mostra onde; Espaço começa de novo.", "Practice lost, %d to %d. H shows where; Space starts again.") \
     X(S_BT_NO_REPLAY, "Ainda não há turnos para rever.", "There are no turns to look back at yet.") \
     X(S_BT_HELP_OPS, "Espaço turno  M modo  +/- ritmo  Z zoom  F10 mapa  V visão  Tab rato  H replay  B batalha", \
                      "Space turn  M mode  +/- pace  Z zoom  F10 map  V view  Tab rat  H replay  B battle") \
@@ -679,6 +736,9 @@ typedef enum {
     X(S_RP_LOST, "Ratos perdidos", "Rats lost") \
     X(S_RP_WALKED, "Passos andados", "Cells walked") \
     X(S_RP_WASTED, "Ações perdidas", "Wasted actions") \
+    X(S_RP_HEAT, "Superaqueceu", "Overheated") \
+    X(S_RP_TIP_HEAT, "Ratos parados de cabeça quente: guarde em shared o que uma varredura achou, em vez de varrer todo turno.", \
+      "Rats stopped with hot heads: keep in shared what a scan found, instead of scanning every turn.") \
     X(S_RP_FAULTS, "Falhas", "Faults") \
     X(S_RP_COST, "Passos VM/byte", "VM steps/byte") \
     X(S_RP_TIP_FAULTS, "Comece pelas falhas: o F3 mostra a linha de cada uma.", "Start with the faults: F3 shows the line of each one.") \
@@ -724,8 +784,9 @@ typedef enum {
     X(S_AR_UNIT_LINE, "%s vida %d/%d carga %d/%d", "%s health %d/%d cargo %d/%d") \
     X(S_AR_NOBODY, "ninguém aqui", "nobody here") \
     X(S_AR_HIDDEN, "fora da vista: o código não sabe", "out of sight: the code does not know") \
-    X(S_AR_COL_HEADER, "rato   vida  carga  pos      última ação        passos", \
-                       "rat    hp    cargo  pos      last action        steps") \
+    X(S_AR_COL_HEAT, "calor", "heat") \
+    X(S_AR_COL_HEADER, "rato   vida  carga  pos      última ação            passos", \
+                       "rat    hp    cargo  pos      last action            steps") \
     X(S_AR_FALLEN, "caído", "fallen") \
     X(S_AR_WHY_DAMAGE, "um rato foi mordido", "a rat was bitten") \
     X(S_AR_WHY_ENEMY, "um inimigo apareceu", "an enemy came into view") \

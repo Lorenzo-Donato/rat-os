@@ -8,6 +8,7 @@ static void begin(const MatchStart *start, Arena *a)
         arena_load(a, start->scenario, start->seed);
     } else {
         arena_generate(a, &start->setup, start->seed);
+        a->colony[SIDE_RIVAL].reaction = start->slips.reaction;
     }
 }
 
@@ -86,7 +87,7 @@ static void record_turn(Match *m, unsigned triggers)
     t->triggers = triggers;
 }
 
-static void remember_positions(Match *m)
+void match_remember_positions(Match *m)
 {
     for (int i = 0; i < ARENA_MAX_UNITS; i++) {
         m->from_x[i] = m->arena.units[i].x;
@@ -115,6 +116,28 @@ void match_state_at(const Match *m, int turn, Arena *out)
     for (int t = 0; t < turn && t < MATCH_MAX_TURNS; t++) {
         arena_resolve_turn(out, &m->inputs[t], &log);
     }
+}
+
+void match_forget_after(Match *m, int turn)
+{
+    static PastEvent kept[MATCH_EVENTS];
+    static TurnSummary turns[MATCH_TURNS];
+    int n = 0;
+    for (int i = 0; i < match_events_kept(m); i++) {
+        if (match_event(m, i)->turn <= turn) {
+            kept[n++] = *match_event(m, i);
+        }
+    }
+    memcpy(m->events, kept, sizeof kept[0] * (size_t)n);
+    m->event_count = n;
+    n = 0;
+    for (int i = 0; i < match_turns_kept(m); i++) {
+        if (match_turn(m, i)->turn <= turn) {
+            turns[n++] = *match_turn(m, i);
+        }
+    }
+    memcpy(m->turns, turns, sizeof turns[0] * (size_t)n);
+    m->turn_count = n;
 }
 
 static void plan(Match *m, BotProgram *bot, Side side, int pilot, TurnInput *in)
@@ -178,7 +201,7 @@ unsigned match_play_turn(Match *m, const Programs *p)
     if (m->arena.outcome != OUTCOME_RUNNING) {
         return 0;
     }
-    remember_positions(m);
+    match_remember_positions(m);
     Arena *a = &m->arena;
     TurnInput in;
     memset(&in, 0, sizeof in);
@@ -212,7 +235,7 @@ unsigned match_play_by_hand(Match *m, int unit, Intent intent)
     m->reports[unit].unit_id = m->arena.units[unit].id;
     m->reports[unit].intent = intent;
     m->by_hand = true;
-    remember_positions(m);
+    match_remember_positions(m);
     arena_bug_intents(&m->arena, in.intents);
     record_input(m, &in);
     arena_resolve_turn(&m->arena, &in, &m->log);

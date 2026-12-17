@@ -39,6 +39,18 @@ void works_strike(Arena *a, const Unit *u, int x, int y, int line, ArenaLog *log
 void works_economy(Arena *a, ArenaLog *log);
 void works_orders(Arena *a, const ColonyOrder orders[COLONIES], ArenaLog *log);
 
+/* thinking.c */
+void thinking_begin(Arena *a, const TurnInput *in);
+void thinking_order(const Arena *a, int *who, int count); /* units by who goes first */
+void thinking_heat(Arena *a, ArenaLog *log);
+
+/* classes.c */
+int class_shelter(const Arena *a, int index, int damage); /* what gets past a soldier */
+bool class_noticed(const Unit *u, int distance);          /* by a tower */
+int class_work_price(Kind who, int price);
+ArenaRefusal class_check_train(const Arena *a, const Unit *u, Kind kind, int x, int y);
+void class_train(Arena *a, Unit *u, Kind kind, int line, ArenaLog *log);
+
 bool works_free_beside(const Arena *a, int x, int y, int *fx, int *fy);
 void works_refusal(Arena *a, Side side, int what, ArenaRefusal why, int line, ArenaLog *log);
 

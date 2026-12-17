@@ -7,6 +7,7 @@
 #include "arena/scenarios.h"
 #include "core/files.h"
 #include "core/i18n.h"
+#include "core/project.h"
 #include "core/saves.h"
 
 #define FILE_NAME "batalhas.dat"
@@ -19,6 +20,9 @@ static bool loaded;
 
 static bool sound(int by, int index)
 {
+    if (by == BY_VERSION) {
+        return index > 0;
+    }
     return by >= BY_RIVAL && by <= BY_NOBODY && index >= 0 && index < (by == BY_RIVAL ? rival_count() : by == BY_SAVE ? SAVE_SLOTS : 1);
 }
 
@@ -111,6 +115,17 @@ int battle_size_index(int size)
 
 /* --- whose program ------------------------------------------------------------ */
 
+static const Version *version_of(Commander c)
+{
+    return c.index > 0 ? history_find(project_history(project_arena()), c.index) : NULL;
+}
+
+static void version_name(Commander c, char *out, size_t size)
+{
+    const Version *v = version_of(c);
+    snprintf(out, size, tr(S_BT_VERSION), c.index, v != NULL && v->note[0] != 0 ? v->note : "-");
+}
+
 void commander_name(Commander c, char *out, size_t size)
 {
     switch (c.by) {
@@ -118,6 +133,7 @@ void commander_name(Commander c, char *out, size_t size)
     case BY_SAVE: snprintf(out, size, tr(S_BT_SAVE), saves_slot(c.index)->name); break;
     case BY_VISITOR: snprintf(out, size, tr(S_BT_VISITOR), battles()->visitor); break;
     case BY_NOBODY: snprintf(out, size, "%s", tr(S_BT_NOBODY)); break;
+    case BY_VERSION: version_name(c, out, size); break;
     default: snprintf(out, size, "%s", rival_at(c.index)->name[i18n_lang()]); break;
     }
 }
@@ -132,16 +148,22 @@ static bool archive_of(Commander c, char *path, size_t size)
     }
 }
 
-/* Everyone in one line: the rivals, the champion, the visitor, the saves,
- * nobody. */
+/* Everyone in one line: the rivals, the champion, the player's versions
+ * from the newest, the visitor, the saves, nobody. */
 static int place_of(Commander c)
 {
-    const int rivals = rival_count();
+    const int versions = rival_count() + 1;
+    const int after = versions + HISTORY_MAX;
     switch (c.by) {
-    case BY_CHAMPION: return rivals;
-    case BY_VISITOR: return rivals + 1;
-    case BY_SAVE: return rivals + 2 + c.index;
-    case BY_NOBODY: return rivals + 2 + SAVE_SLOTS;
+    case BY_CHAMPION: return versions - 1;
+    case BY_VERSION: {
+        const Versions *h = project_history(project_arena());
+        const Version *v = version_of(c);
+        return v != NULL ? versions + h->count - 1 - (int)(v - h->at) : versions;
+    }
+    case BY_VISITOR: return after;
+    case BY_SAVE: return after + 1 + c.index;
+    case BY_NOBODY: return after + 1 + SAVE_SLOTS;
     default: return c.index;
     }
 }
@@ -153,28 +175,43 @@ static Commander at_place(int at)
         return (Commander){BY_RIVAL, at};
     }
     at -= rivals;
-    return at == 0 ? (Commander){BY_CHAMPION, 0} : at == 1 ? (Commander){BY_VISITOR, 0}
-         : at < 2 + SAVE_SLOTS ? (Commander){BY_SAVE, at - 2} : (Commander){BY_NOBODY, 0};
+    if (at == 0) {
+        return (Commander){BY_CHAMPION, 0};
+    }
+    at--;
+    if (at < HISTORY_MAX) {
+        const Versions *h = project_history(project_arena());
+        return (Commander){BY_VERSION, at < h->count ? h->at[h->count - 1 - at].number : 0};
+    }
+    at -= HISTORY_MAX;
+    return at == 0 ? (Commander){BY_VISITOR, 0} : at <= SAVE_SLOTS ? (Commander){BY_SAVE, at - 1} : (Commander){BY_NOBODY, 0};
 }
 
-static bool exists(Commander c, bool or_nobody)
+bool commander_exists(Commander c)
 {
     char path[SAVE_PATH_BYTES];
-    if (c.by == BY_RIVAL || c.by == BY_NOBODY) {
-        return c.by == BY_RIVAL || or_nobody;
+    switch (c.by) {
+    case BY_RIVAL:
+    case BY_NOBODY: return true;
+    case BY_VERSION: return version_of(c) != NULL;
+    case BY_SAVE:
+        if (c.index == saves_current()) {
+            return false; /* the one being played */
+        }
+        break;
+    default: break;
     }
-    bool open_one = c.by == BY_SAVE && c.index == saves_current();
-    return !open_one && archive_of(c, path, sizeof path) && file_exists(path);
+    return archive_of(c, path, sizeof path) && file_exists(path);
 }
 
 Commander commander_next(Commander c, int dir, bool or_nobody)
 {
-    const int total = rival_count() + 3 + SAVE_SLOTS;
+    const int total = rival_count() + HISTORY_MAX + 3 + SAVE_SLOTS;
     int at = place_of(c);
     do {
         at = (at + dir + total) % total;
         c = at_place(at);
-    } while (!exists(c, or_nobody));
+    } while (!commander_exists(c) || (c.by == BY_NOBODY && !or_nobody));
     return c;
 }
 
@@ -186,6 +223,9 @@ bool commander_build(Commander c, BotProgram *out)
     bool found = true;
     if (c.by == BY_RIVAL) {
         rival_project(c.index, &wt);
+    } else if (c.by == BY_VERSION) {
+        const Version *v = version_of(c);
+        found = v != NULL && history_read(v, &wt);
     } else {
         found = archive_of(c, path, sizeof path) && wt_load_or_backup(&wt, path);
     }

@@ -6,9 +6,12 @@
 
 /* The league: the player's program against everyone there is, one after
  * another, on the same map and without drawing. Run in small steps, so
- * the screen goes on. */
+ * the screen goes on. The league of versions is the same against what the
+ * player's own program used to be. */
 
-#define LEAGUE_MAX 16
+#define LEAGUE_MAX 21
+
+typedef enum { LEAGUE_EVERYONE, LEAGUE_VERSIONS } LeagueKind;
 
 typedef struct {
     Commander who;
@@ -22,6 +25,7 @@ typedef struct {
 } LeagueRow;
 
 typedef struct {
+    LeagueKind kind;
     LeagueRow at[LEAGUE_MAX];
     int count;
     int now;           /* the one being played; count when it is over */
@@ -33,7 +37,7 @@ typedef struct {
 } League;
 
 /* False if there is no memory or the project does not build. */
-bool league_start(League *l, const Battles *b, const Worktree *project);
+bool league_start(League *l, LeagueKind kind, const Battles *b, const Worktree *project);
 void league_free(League *l);
 
 /* Plays some turns. True while there is more. */

@@ -187,9 +187,8 @@ static void note_trail(BotReport *rep, const VmResult *run)
 
 int bot_budget(const Arena *a, Side side)
 {
-    int steps = a->w > 24 ? 2 * BOT_STEP_BUDGET : BOT_STEP_BUDGET;
     const Colony *c = &a->colony[side];
-    steps += c->tech[TECH_CLOCK] ? steps / 2 : 0;
+    int steps = arena_steps(a, side);
     steps /= a->now == ROUND_BLACKOUT ? BLACKOUT_SHARE : 1;
     return steps - steps * c->debt / 100;
 }
@@ -318,7 +317,8 @@ static void plan_colony(BotProgram *p, Arena *a, TurnInput *in, BotReport *mind)
     bot_current.report = mind;
     bot_current.may_act = false;
     if (a->goal_kind == GOAL_RIVAL) {
-        if (a->round_every > 0 && a->turn % a->round_every == 0) {
+        int late = a->round > 0 ? a->colony[bot_current.side].reaction : 0;
+        if (a->round_every > 0 && a->turn % a->round_every == late) {
             int32_t now = (int32_t)a->now;
             call(p, mind, CB_ROUND_STARTED, &now, 1);
         }
@@ -346,6 +346,7 @@ static void plan_rat(BotProgram *p, const Arena *a, int i, const ArenaLog *last,
         intent->line = rep->error.line;
     }
     note_faults(rep, &in->faults[i], &in->leaks[i]);
+    in->steps[i] = (uint16_t)(rep->steps < UINT16_MAX ? rep->steps : UINT16_MAX);
     rep->intent = *intent;
     p->last[i] = *intent;
 }

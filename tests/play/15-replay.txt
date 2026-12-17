@@ -1,0 +1,66 @@
+# A battle is lost; the replay says where, a round is taken up again with
+# other code, and the old code becomes an opponent.
+type batalha
+key Enter
+wait 5
+key Down
+key Down
+key Left
+key Down
+key Down
+key Down
+key Right
+wait 2
+expect 12 x 12
+key Enter
+wait 3
+expect BATALHA · turno 0/
+key M
+type ++++++
+key Space
+wait 900
+expect RELATÓRIO DA BATALHA
+key H
+wait 2
+expect REPLAY · turno
+expect diferença
+expect Turnos
+key Home
+wait 2
+expect REPLAY · turno 0 de
+key Down
+wait 2
+absent REPLAY · turno 0 de
+key Up
+wait 2
+expect REPLAY · turno 0 de
+key PgDn
+key PgDn
+key PgDn
+wait 2
+expect REPLAY · turno 30 de
+# the lines that ran then, and the code of now, without leaving
+key F3
+wait 2
+key F1
+wait 2
+expect REPLAY · turno 30 de
+key R
+wait 2
+expect BATALHA · turno 25/
+expect Ainda vale
+key Space
+wait 900
+expect RELATÓRIO DA BATALHA
+# every battle keeps the code that fought
+key B
+wait 2
+key V
+wait 2
+expect VOCÊ CONTRA VOCÊ
+expect Ainda não há versões
+key V
+wait 2
+absent VOCÊ CONTRA VOCÊ
+expect Adversário
+key F2

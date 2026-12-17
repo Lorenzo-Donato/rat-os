@@ -3,7 +3,9 @@
 
 #include "app/app.h"
 #include "arena/bot.h"
+#include "arena/chronicle.h"
 #include "arena/match.h"
+#include "arena/rewind.h"
 #include "core/battles.h"
 #include "core/project.h"
 #include "arena/breaks.h"
@@ -42,9 +44,13 @@ typedef struct {
     int stop_step;        /* of the rat followed, where a breakpoint stopped; or 0 */
     int rat;              /* the one being followed, an index in the units */
     int defeats;          /* in this field, since it was opened */
-    bool replaying;       /* match.arena shows replay_turn; present is the real state */
+    bool replaying;       /* match shows replay_turn; present is the real one */
     int replay_turn;
-    Arena present;
+    Match present;
+    Rewind rewind;        /* what looking back needs */
+    Chronicle story;      /* the battle in numbers, turn by turn */
+    int retakes;          /* rounds taken up again in this battle */
+    bool practice;        /* too many of them: the result does not count */
     double turn_age;      /* seconds since the last turn */
     double turn_progress; /* of its playback: 0 to 1 */
     bool by_hand;         /* rehearsing: the operator drives the rat */
@@ -89,7 +95,12 @@ bool session_runs(const ArenaSession *s, int unit);
 /* The match ended: the whole map, rival included, may be shown. */
 bool session_over(const ArenaSession *s);
 
-/* Looks back at the match, turn by turn, from what was recorded. */
+/* Who plays this match; and the player's program as it ran in the turn
+ * shown, which in a replay may be an older build. */
+Programs session_programs(ArenaSession *s);
+const BotProgram *session_program(const ArenaSession *s);
+
+/* Looks back at the match, turn by turn (replay.c). */
 void session_replay(ArenaSession *s, bool on);
 void session_replay_to(ArenaSession *s, int turn);
 

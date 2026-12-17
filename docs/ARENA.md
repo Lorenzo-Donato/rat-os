@@ -86,10 +86,13 @@ Na mesa, `batalha`; na Arena, B. As regras completas, com preços e chamadas, es
 - **Falhas** (`faults.c`): com a opção ligada, memória corrompida, vazamento e laço infinito viram problemas no mapa, para os dois lados. Nunca nos campos de lição nem na RatStudio.
 - **Rivais** (`rivals.c`): quatro projetos em C na mesma RatVM, com a mesma API, o mesmo orçamento e a mesma névoa. Um deles erra de propósito. Quem vence recebe o código.
 - **Mapa na tela:** câmera, zoom, minimapa, tela inteira e visões de ameaças, de vida e obras, e do que o código vê.
-- **Relatório e replay:** as duas colônias lado a lado, a partida anterior, e o replay turno a turno (H). O replay refaz a partida a partir das intenções gravadas, sem rodar os programas.
-- **Conquista** (`core/conquest.*`): oito setores em fila. A colônia leva adiante pesquisas e parte dos bytes; as rivais também começam com vantagem.
+- **Relatório:** as duas colônias lado a lado e a partida anterior.
+- **Ofícios** (`classes.c`): cada classe faz algo que nenhuma outra faz, e um operário pode aprender um ofício (`train`) ao lado do ninho.
+- **Pensar custa** (`thinking.c`): quem gastou menos passos age primeiro quando dois querem a mesma coisa; quem pensa muito por vários turnos esquenta e perde um. Só nas batalhas.
+- **Replay** (`rewind.*`, `chronicle.*`): H. O jogo guarda um ponto a cada 20 turnos e roda de novo os programas a partir dele, com o código que cada lado tinha ali; por isso o F3 mostra linhas e variáveis do passado. A crônica desenha a curva das duas colônias, marca os momentos importantes, acha o turno da virada e diz o que mais pesou em cada rodada. R retoma a rodada com o código de agora.
+- **Conquista** (`core/conquest.*`): oito setores em fila. A colônia leva adiante pesquisas e parte dos bytes; as rivais também começam com vantagem, que perde um quarto a cada derrota do jogador ali (menos no purista).
 - **Aliado:** dois programas na mesma colônia, ratos alternados, mural em comum.
-- **Liga** (`core/league.*`): o programa atual contra todos os adversários, no mesmo mapa.
+- **Liga** (`core/league.*`): o programa atual contra todos os adversários, no mesmo mapa (L), ou contra as versões anteriores do próprio projeto (V). Cada batalha guarda o código que lutou, até dez.
 - **Adversários de gente:** o código de outro save deste computador, ou um arquivo recebido (`export`, `import`, `desafiar`).
 
 #### Rodadas: o mapa muda o código, e o código muda o mapa
@@ -103,24 +106,23 @@ Na mesa, `batalha`; na Arena, B. As regras completas, com preços e chamadas, es
 
 #### Dificuldade
 
-Iniciante, intermediário, avançado e purista (`core/difficulty.c`) valem para a Arena e para a RatStudio e ficam no save. O programa da rival é o mesmo em todas; muda quantas ordens saem erradas (25%, 5%, 2%, 0) e quantas vezes o código novo dela não compila na virada da rodada. Os erros são sorteados da seed e gravados no replay. No iniciante, o jogador também começa com 8 bytes a mais e vê o próximo evento sem radar, e a vitória não vale recorde. Na RatStudio muda a ajuda: da dica um degrau mais cedo até só o contraexemplo.
+Iniciante, intermediário, avançado e purista (`core/difficulty.c`) valem para a Arena e para a RatStudio e ficam no save. O programa da rival é o mesmo em todas; muda quantas ordens saem erradas (25%, 5%, 2%, 0) quantas vezes o código novo dela não compila na virada da rodada, e quantos turnos ela leva para perceber a virada (10, 6, 3, 0). Muda também quantas retomadas de rodada valem por batalha (3, 1, 0, 0). Os erros são sorteados da seed e gravados no replay. No iniciante, o jogador também começa com 8 bytes a mais e vê o próximo evento sem radar, e a vitória não vale recorde. Na RatStudio muda a ajuda: da dica um degrau mais cedo até só o contraexemplo.
 
 #### Equilíbrio medido
 
 O mesmo programa dos dois lados deve vencer metade das vezes. A primeira medição mostrou cerca de 75% para o canto de cima nos mapas 32 × 32. A causa eram empates resolvidos na ordem de varredura e rivais que exploravam como se nascessem sempre no mesmo canto. Depois de espelhar os empates, cada canto vence entre 40% e 62%, conforme a rival e o terreno, em 120 a 400 partidas por caso. `test_fair_ties` cobre as rotas.
 
-Os mapas da conquista foram escolhidos por simulação, com as rodadas ligadas e nos níveis intermediário e avançado: em cada setor algum dos programas das rivais vence no lugar do jogador, e o exemplo como vem não vence. Nos dois últimos isso vale só para parte dos começos: com as pesquisas que a rival leva, os programas prontos quase sempre perdem, e o jogador precisa de um melhor. Um teste confere os três primeiros setores.
+`tools/balance.c` joga sem tela e conta quem vence: o exemplo como vem, dois programas de tamanho crescente em `tools/players/` (`aprendiz.c`, `construtora.c`) e os das rivais. Vitórias em 20 partidas por caso, em campo, contra Distraída, Coletora, Muralha e Enxame, nesta ordem:
 
-Quem é mais forte depende do mapa. Vitórias de cada lado em 40 partidas por caso, com rodadas normais (o resto são empates):
+| Programa | iniciante, 12 | intermediário, 12 | purista, 12 | intermediário, 32 | purista, 32 |
+| --- | --- | --- | --- | --- | --- |
+| exemplo, sem mexer | 90 100 80 90% | 65 55 50 70% | 50 25 15 45% | 0 0 0 0% | 0 0 0 0% |
+| aprendiz | 100 100 100 100% | 100 80 95 55% | 100 75 85 85% | 100 65 75 50% | 100 65 75 60% |
+| construtora | 100 100 100 100% | 90 90 90 85% | 80 85 65 90% | 95 65 60 60% | 100 65 50 40% |
 
-| Par | 12, campo | 12, ruínas | 32, campo | 32, cavernas |
-| --- | --- | --- | --- | --- |
-| Coletora × Muralha | 16 a 21 | 21 a 18 | 22 a 16 | 22 a 17 |
-| Muralha × Enxame | 21 a 19 | 19 a 19 | 14 a 26 | 15 a 24 |
-| Enxame × Coletora | 9 a 29 | 14 a 25 | 30 a 10 | 20 a 20 |
-| Distraída × Coletora | 4 a 36 | 10 a 30 | 0 a 40 | 1 a 39 |
+Um programa simples vence a maioria; o exemplo só no mapa pequeno. Os mapas da conquista saíram da mesma ferramenta: do intermediário ao purista, quase sempre o exemplo não vence nenhum setor. Um setor que resiste gasta parte do que tinha, e quem insiste encontra um rival mais fraco. As Galerias continuam duras: do intermediário ao purista só caíram, entre os programas prontos, com o setor já desgastado.
 
-**Guardar vale metade.** No fim contam o preço do que está de pé e metade dos bytes no ninho. Antes contavam todos, e o programa de exemplo, que só colhe, vencia cerca de 90% das batalhas de 12 × 12 no intermediário sem o jogador escrever nada. Agora, em campo e ruínas de 12 × 12, ele vence de 55% a 63% contra a Distraída, que é a adversária de estreia, e de 22% a 55% contra as outras; nos de 32 × 32 quase sempre perde. Na partida gravada em vídeo, o mesmo exemplo com uma função que ergue fazendas e uma memória no mural passou de uma derrota por 61 a 73 para uma vitória por 143 a 66.
+**Guardar vale metade.** No fim contam o preço do que está de pé e metade dos bytes no ninho. Antes contavam todos, e o programa de exemplo, que só colhe, vencia cerca de 90% das batalhas de 12 × 12 no intermediário.
 
 O ritmo das rodadas foi escolhido por simulação, não por gente jogando. Ninguém de fora jogou a conquista ainda.
 

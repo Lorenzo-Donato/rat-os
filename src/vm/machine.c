@@ -43,6 +43,11 @@ void vm_host_fail(const char *fmt, ...)
     vm_vfail_in(host_call->file, host_call->line, host_call->col, fmt, ap);
 }
 
+int vm_host_steps(void)
+{
+    return steps;
+}
+
 int vm_host_line(void)
 {
     return host_call != NULL ? host_call->line : 0;

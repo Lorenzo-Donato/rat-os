@@ -36,18 +36,4 @@ void board_draw_preview(const Arena *a, Grid *g, int x, int y, int w, int h);
 /* The unit the operator can see at a cell, or NULL. */
 const Unit *board_unit(const Arena *a, int x, int y);
 
-/* The battle: both colonies in a few lines. */
-void battle_state_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h);
-
-
-/* The same in a narrow window. */
-void battle_small_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h);
-
-/* What to do here, the hint after a defeat and how far it went. */
-void objective_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h);
-
-/* The lines of the program around the action of the selected rat, lit
- * where they ran; while rehearsing, the calls the operator's keys made. */
-void lens_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h);
-
 #endif

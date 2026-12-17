@@ -11,13 +11,14 @@
 #define BATTLE_SIZES 3         /* 12, 32, 64 */
 
 /* Whose program: one of the game's colonies (see rivals.h), the player's
- * own last winning one, the project of another save, or one that another
- * player sent (see battle_invite). */
-typedef enum { BY_RIVAL, BY_CHAMPION, BY_SAVE, BY_VISITOR, BY_NOBODY } Author;
+ * own last winning one, the project of another save, one that another
+ * player sent (see battle_invite), or an earlier version of the player's
+ * colony (see core/history.h). The numbers are in the file of battles. */
+typedef enum { BY_RIVAL, BY_CHAMPION, BY_SAVE, BY_VISITOR, BY_NOBODY, BY_VERSION } Author;
 
 typedef struct {
     Author by;
-    int index;                 /* a rival, or a save slot */
+    int index;                 /* a rival, a save slot, or a version's number */
 } Commander;
 
 typedef struct {
@@ -44,6 +45,9 @@ int battle_size_index(int size);
 
 /* The program's name, in the player's language. */
 void commander_name(Commander c, char *out, size_t size);
+
+/* True if there is such a program to play with. */
+bool commander_exists(Commander c);
 
 /* The next or previous there is; saves without a colony are skipped.
  * BY_NOBODY is one of them when asked for. */

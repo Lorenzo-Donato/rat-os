@@ -3,6 +3,7 @@
 #include <stdio.h>
 
 #include "app/keys.h"
+#include "core/conquest.h"
 #include "core/i18n.h"
 #include "core/league.h"
 #include "scenes/arena/ui.h"
@@ -22,16 +23,28 @@ void league_view_close(void)
     }
 }
 
+static void open_league(ArenaSession *s, LeagueKind kind)
+{
+    if (!session_save(s, true)) {
+        return;
+    }
+    const Battles next = battle_next(); /* the map that the setup shows */
+    view.open = league_start(&view.league, kind, &next, &s->project->wt);
+    session_say(s, "%s", view.open ? "" : tr(S_LG_NO_BUILD));
+}
+
 bool league_view_input(ArenaSession *s)
 {
-    if (IsKeyPressed(KEY_L) && view.open) {
+    const bool everyone = IsKeyPressed(KEY_L);
+    if (everyone || IsKeyPressed(KEY_V)) {
+        const LeagueKind kind = everyone ? LEAGUE_EVERYONE : LEAGUE_VERSIONS;
+        const bool leaves = view.open && view.league.kind == kind;
         league_view_close();
         key_discard_text();
-        return true;
-    }
-    if (IsKeyPressed(KEY_L) && session_save(s, true)) {
-        view.open = league_start(&view.league, battles(), &s->project->wt);
-        session_say(s, "%s", view.open ? "" : tr(S_LG_NO_BUILD));
+        if (leaves) {
+            return true;
+        }
+        open_league(s, kind);
     }
     if (view.open) {
         league_step(&view.league, TURNS_PER_FRAME);
@@ -62,15 +75,19 @@ bool league_view_draw(Grid *g, int x, int y, int w, int h)
     if (!view.open) {
         return false;
     }
+    const bool versions = l->kind == LEAGUE_VERSIONS;
     char line[160];
     int played = 0;
-    grid_window(g, x, y, w, h, tr(S_LG_TITLE), BOX_SINGLE, st[ST_WARM]);
+    grid_window(g, x, y, w, h, tr(versions ? S_LG_MINE : S_LG_TITLE), BOX_SINGLE, st[ST_WARM]);
     grid_print_n(g, x + 2, y + 1, tr(S_LG_HEAD), w - 4, st[ST_DIM]);
     for (int i = 0; i < l->count; i++) {
         draw_row(&l->at[i], i == l->now, g, x + 2, y + 2 + i, w - 4);
         played += l->at[i].played;
     }
-    snprintf(line, sizeof line, tr(S_LG_TOTAL), league_wins(l), played);
+    if (l->count == 0) {
+        grid_print_wrapped(g, x + 2, y + 3, w - 4, 6, tr(S_LG_NO_VERSIONS), st[ST_TEXT]);
+    }
+    snprintf(line, sizeof line, tr(versions ? S_LG_MINE_TOTAL : S_LG_TOTAL), league_wins(l), played);
     grid_print_wrapped(g, x + 2, y + h - 3, w - 4, 2, line, st[ST_WARM]);
     return true;
 }

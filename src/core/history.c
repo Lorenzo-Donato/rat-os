@@ -44,20 +44,40 @@ static void set_note(Version *v, const char *note)
     }
 }
 
+static void drop(Versions *h, int at)
+{
+    free(h->at[at].data);
+    memmove(&h->at[at], &h->at[at + 1], sizeof h->at[0] * (size_t)(h->count - at - 1));
+    h->count--;
+}
+
+/* Those of battles, and where the oldest of them is. */
+static int count_battles(const Versions *h, int *oldest)
+{
+    int n = 0;
+    for (int i = h->count - 1; i >= 0; i--) {
+        if (h->at[i].battle) {
+            *oldest = i;
+            n++;
+        }
+    }
+    return n;
+}
+
 static void push(Versions *h, Version v)
 {
-    if (h->count == HISTORY_MAX) {
-        free(h->at[0].data);
-        memmove(&h->at[0], &h->at[1], sizeof h->at[0] * (HISTORY_MAX - 1));
-        h->count--;
+    int oldest = 0;
+    int battles = count_battles(h, &oldest);
+    if (h->count == HISTORY_MAX || (v.battle && battles == HISTORY_BATTLES)) {
+        drop(h, oldest);
     }
     h->at[h->count++] = v;
     h->last = v.number;
 }
 
-int history_add(Versions *h, const Worktree *wt, const char *note, long long when)
+static int add(Versions *h, const Worktree *wt, const char *note, long long when, bool battle)
 {
-    Version v = {.number = h->last + 1, .when = when, .data = serialized(wt)};
+    Version v = {.number = h->last + 1, .when = when, .battle = battle, .data = serialized(wt)};
     if (v.data == NULL) {
         return -1;
     }
@@ -68,6 +88,26 @@ int history_add(Versions *h, const Worktree *wt, const char *note, long long whe
     set_note(&v, note);
     push(h, v);
     return v.number;
+}
+
+int history_add(Versions *h, const Worktree *wt, const char *note, long long when)
+{
+    return add(h, wt, note, when, false);
+}
+
+int history_add_battle(Versions *h, const Worktree *wt, const char *note, long long when)
+{
+    int oldest;
+    bool room = h->count < HISTORY_MAX || count_battles(h, &oldest) > 0;
+    return room ? add(h, wt, note, when, true) : 0;
+}
+
+bool history_same(const Version *v, const Worktree *wt)
+{
+    char *now = serialized(wt);
+    bool same = now != NULL && strcmp(now, v->data) == 0;
+    free(now);
+    return same;
 }
 
 const Version *history_find(const Versions *h, int number)
@@ -87,15 +127,18 @@ bool history_read(const Version *v, Worktree *out)
 
 /* --- the file ------------------------------------------------------------------- */
 
-/* One "v number when bytes note" line and its data. */
+/* One "v number when bytes note" line and its data; "b" when a battle
+ * kept it. */
 static const char *read_version(Versions *h, const char *at)
 {
     Version v = {0};
     unsigned long bytes;
     int used = 0;
-    if (sscanf(at, "v %d %lld %lu%n", &v.number, &v.when, &bytes, &used) != 3 || v.number <= h->last || bytes > ENTRY_BYTES) {
+    char mark;
+    if (sscanf(at, "%c %d %lld %lu%n", &mark, &v.number, &v.when, &bytes, &used) != 4 || (mark != 'v' && mark != 'b') || v.number <= h->last || bytes > ENTRY_BYTES) {
         return NULL;
     }
+    v.battle = mark == 'b';
     set_note(&v, at + used);
     at += strcspn(at, "\n");
     if (*at == 0 || strlen(at + 1) < bytes + 1 || (v.data = malloc(bytes + 1)) == NULL) {
@@ -145,7 +188,7 @@ bool history_save(const Versions *h, const char *path)
     size_t n = (size_t)snprintf(text, size, "%s", MAGIC);
     for (int i = 0; i < h->count; i++) {
         const Version *v = &h->at[i];
-        n += (size_t)snprintf(text + n, size - n, "v %d %lld %lu %s\n%s\n", v->number, v->when,
+        n += (size_t)snprintf(text + n, size - n, "%c %d %lld %lu %s\n%s\n", v->battle ? 'b' : 'v', v->number, v->when,
                               (unsigned long)strlen(v->data), v->note, v->data);
     }
     snprintf(text + n, size - n, "end\n");

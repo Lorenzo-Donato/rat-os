@@ -186,6 +186,8 @@ void spells_orders(Arena *a, const ColonyOrder orders[COLONIES], ArenaLog *log)
         }
         if (a->turn % IDLE_EVERY == 0) {
             charge_add(a, (Side)c, o->thrift);
+            a->colony[c].stored += o->thrift == THRIFT_MUCH;
+            a->colony[c].stats.produced += o->thrift == THRIFT_MUCH;
         }
     }
 }

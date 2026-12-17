@@ -30,8 +30,15 @@ static void preview(void)
 
 void setup_open(ArenaSession *s)
 {
+    Battles *b = battles();
     s->play.running = false;
     setup.open = true;
+    if (!commander_exists(b->foe)) { /* a version that went, a save that was erased */
+        b->foe = commander_next((Commander){BY_RIVAL, 0}, 1, false);
+    }
+    if (!commander_exists(b->ally)) {
+        b->ally = (Commander){BY_NOBODY, 0};
+    }
     preview();
 }
 

@@ -178,10 +178,10 @@ static void test_round_rules(void)
     put(BUILD_INN, 8, 6);
     CHECK(arena_upkeep(&world, SIDE_COLONY) < 2 * due);
 
-    int farm = arena_price(&world, BUILD_FARM);
+    int farm = arena_price(&world, SIDE_COLONY, BUILD_FARM);
     world.now = ROUND_SALE;
     world.on_sale = BUILD_FARM;
-    CHECK(arena_price(&world, BUILD_FARM) == (farm + 1) / 2 && arena_price(&world, BUILD_LAB) == kind_facts(BUILD_LAB)->cost);
+    CHECK(arena_price(&world, SIDE_COLONY, BUILD_FARM) == (farm + 1) / 2 && arena_price(&world, SIDE_COLONY, BUILD_LAB) == kind_facts(BUILD_LAB)->cost);
 
     world.now = ROUND_CALM;
     int steps = bot_budget(&world, SIDE_COLONY);

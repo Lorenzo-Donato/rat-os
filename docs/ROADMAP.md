@@ -161,6 +161,18 @@ Falta:
 - [ ] Grafos, ordenação e complexidade nas missões (o resto da F5)
 - [ ] Textos das lições e missões novas lidos por quem está aprendendo
 
+## Ofícios, replay e versões: checklist
+
+- [x] CRT mais suave enquanto há código na tela (opção em Configurações)
+- [x] Ataques, tiros, obras, mortes e coleta animados em ASCII
+- [x] Passos da RatVM como recurso: ordem de ação, calor e economia
+- [x] Um ofício exclusivo por classe, e operários que aprendem outro
+- [x] Batalhas contra versões anteriores do próprio código
+- [x] Replay com curva, momentos, motivo, código da época e retomada da rodada
+- [x] Rivais mais humanas: demoram a notar a rodada, e setores que cedem
+- [x] Medição de equilíbrio repetível (`tools/balance.c`)
+- [ ] Playtest
+
 ## P2, linguagem e ferramentas: checklist
 
 - [x] RatVM v3 (ver F4), conferida contra o gcc e com programas estragados de propósito

@@ -6,6 +6,7 @@
 #include "arena/rivals.h"
 #include "core/battles.h"
 #include "core/conquest.h"
+#include "core/difficulty.h"
 #include "core/files.h"
 #include "core/league.h"
 #include "core/saves.h"
@@ -100,7 +101,7 @@ static void test_works(void)
     order(ACT_BUILD, BUILD_TOWER);
     turn();
     int at = arena_building_at(&world, 7, 3);
-    CHECK(at >= 0 && c->stored == 2 && world.buildings[at].work == 6 && told(EV_BUILD_STARTED, 1));
+    CHECK(at >= 0 && c->stored == 4 && world.buildings[at].work == 6 && told(EV_BUILD_STARTED, 1));
     order(ACT_BUILD, BUILD_FARM); /* another kind on the same cell */
     turn();
     CHECK(told(EV_INVALID, REFUSE_OCCUPIED));
@@ -337,7 +338,19 @@ static void test_conquest(void)
     arena_generate(&world, &next.setup, next.seed);
     world.outcome = OUTCOME_LOST_RIVAL;
     conquest_record(conquest(), &world);
-    CHECK(conquest()->held == 0 && conquest()->battles == 1);
+    CHECK(conquest()->held == 0 && conquest()->battles == 1 && conquest()->siege == 1);
+    /* insisting wears the sector down, but not for a purist */
+    Conquest c = {.held = 3};
+    const HeadStart whole = sector_at(3)->setup.start[SIDE_RIVAL];
+    CHECK(conquest_garrison(&c).bytes == whole.bytes && conquest_garrison(&c).techs == whole.techs);
+    c.siege = 2;
+    CHECK(conquest_garrison(&c).bytes == whole.bytes / 2 && conquest_battle(&c, battles()).setup.start[SIDE_RIVAL].bytes == whole.bytes / 2);
+    c.siege = 9;
+    CHECK(conquest_garrison(&c).bytes == 0 && conquest_garrison(&c).techs == 0);
+    const Level level = level_now();
+    level_set(LEVEL_PURIST);
+    CHECK(conquest_garrison(&c).bytes == whole.bytes);
+    level_set(level);
     world.outcome = OUTCOME_WON;
     world.colony[SIDE_COLONY].stored = 41;
     world.colony[SIDE_COLONY].tech[TECH_TEETH] = true;
@@ -345,7 +358,7 @@ static void test_conquest(void)
     battles_save();
     battles_forget();
     conquest_forget();
-    CHECK(battles()->conquest && conquest()->held == 1 && conquest()->bytes == 10 && conquest()->wins == 1);
+    CHECK(battles()->conquest && conquest()->held == 1 && conquest()->bytes == 10 && conquest()->wins == 1 && conquest()->siege == 0);
     next = battle_next();
     arena_generate(&world, &next.setup, next.seed);
     CHECK(world.colony[SIDE_COLONY].stored == 22 && world.colony[SIDE_COLONY].tech[TECH_TEETH] && !world.colony[SIDE_RIVAL].tech[TECH_TEETH]);
@@ -482,9 +495,9 @@ static void test_league(void)
     wt_init(&wt);
     Battles b = {.setup = {.size = 12}, .seed = 5};
     wt_write(&wt, "bot.c", "int x");
-    CHECK(!league_start(&l, &b, &wt) && l.match == NULL);
+    CHECK(!league_start(&l, LEAGUE_EVERYONE, &b, &wt) && l.match == NULL);
     battle_starter_project(&wt);
-    CHECK(league_start(&l, &b, &wt) && l.count == rival_count());
+    CHECK(league_start(&l, LEAGUE_EVERYONE, &b, &wt) && l.count == rival_count());
     int guard = 0;
     while (league_step(&l, 50) && guard++ < 1000) {
     }

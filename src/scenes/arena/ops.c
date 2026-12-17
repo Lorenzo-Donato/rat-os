@@ -6,9 +6,11 @@
 #include "core/i18n.h"
 #include "core/trail.h"
 #include "scenes/arena/board.h"
+#include "scenes/arena/replay.h"
 #include "scenes/arena/report.h"
 #include "scenes/arena/round_view.h"
 #include "scenes/arena/setup.h"
+#include "scenes/arena/side_panels.h"
 #include "scenes/arena/ui.h"
 #include "scenes/game.h"
 #include "scenes/scenes.h"
@@ -41,21 +43,6 @@ static void restart_match(ArenaSession *s, uint32_t seed)
 static bool letter(int key)
 {
     return IsKeyPressed(key) && !key_ctrl();
-}
-
-/* Looking back: the arrows walk the turns. */
-static void replay_keys(ArenaSession *s)
-{
-    int step = (key_hit(KEY_RIGHT) && !key_alt()) - (key_hit(KEY_LEFT) && !key_alt()) + 10 * key_page();
-    if (step != 0) {
-        session_replay_to(s, s->replay_turn + step);
-    }
-    if (IsKeyPressed(KEY_HOME)) session_replay_to(s, 0);
-    if (IsKeyPressed(KEY_END)) session_replay_to(s, s->present.turn);
-    if (IsKeyPressed(KEY_SPACE)) {
-        s->play.running = !s->play.running && s->replay_turn < s->present.turn;
-        s->play.clock = 0.0;
-    }
 }
 
 static void look_keys(ArenaSession *s, App *app)
@@ -183,7 +170,7 @@ void ops_input(ArenaSession *s, App *app)
         return;
     }
     if (s->replaying) {
-        replay_keys(s);
+        replay_keys(s, app);
         pace_keys(s);
         return;
     }
@@ -260,9 +247,13 @@ static void draw_cell_info(const ArenaSession *s, Grid *g, int x0, int y0, int w
     char line[128];
     snprintf(line, sizeof line, tr(S_AR_CELL_POS), x, y, x, y, a->colony[SIDE_COLONY].seen[y][x]);
     grid_print_n(g, x0 + 2, y0 + 1, line, w - 4, st[ST_TEXT]);
-    tile_text(a, x, y, line, sizeof line);
-    grid_print_n(g, x0 + 2, y0 + 2, line, w - 4, st[ST_WARM]);
     const Unit *un = board_unit(a, x, y);
+    if (un != NULL && session_battle(s) && un->side != SIDE_BUGS) {
+        snprintf(line, sizeof line, "%s", class_trait(un->kind)); /* it says more than the floor */
+    } else {
+        tile_text(a, x, y, line, sizeof line);
+    }
+    grid_print_n(g, x0 + 2, y0 + 2, line, w - 4, st[ST_WARM]);
     if (un != NULL) {
         char name[32];
         if (session_battle(s) && un->side != SIDE_BUGS) {
@@ -346,12 +337,15 @@ static void doing_text(const Unit *u, const BotReport *r, char *out, size_t size
     }
 }
 
-/* One letter for the class; in a lesson everyone is a worker. */
-static char class_letter(Kind kind)
+/* How hot its head is, in six marks. Only a battle heats anyone. */
+static void draw_heat(const Unit *u, Grid *g, int x, int y)
 {
-    static const char letters[KIND_END] = {[UNIT_WORKER] = 'r', [UNIT_SCOUT] = 'b', [UNIT_SOLDIER] = 's',
-                                           [UNIT_ENGINEER] = 'e', [UNIT_CARRIER] = 'c', [UNIT_MEDIC] = 'm'};
-    return letters[kind] != 0 ? letters[kind] : 'r';
+    enum { MARKS = 6 };
+    const int lit = (u->heat * MARKS + HEAT_MAX / 2) / HEAT_MAX;
+    const PaletteIndex color = u->heat * 10 >= HEAT_MAX * 7 ? PAL_FAULT : u->heat * 10 >= HEAT_MAX * 4 ? PAL_AMBER : PAL_PHOSPHOR;
+    for (int i = 0; i < MARKS; i++) {
+        grid_put(g, x + i, y, i < lit ? 0x2588 : 0xB7, arena_ink(i < lit ? color : PAL_DIM));
+    }
 }
 
 static void draw_rat_row(const ArenaSession *s, Grid *g, int i, int y)
@@ -366,10 +360,13 @@ static void draw_rat_row(const ArenaSession *s, Grid *g, int i, int y)
     } else {
         snprintf(act, sizeof act, "%s", tr(S_BT_ALLY_RAT));
     }
-    snprintf(line, sizeof line, "%c%-5d %d/%-3d %d/%-4d (%2d,%2d)  %-18s %5d", class_letter(u->kind), u->id, u->hp, u->max_hp,
+    snprintf(line, sizeof line, "%c%-5d %d/%-3d %d/%-4d (%2d,%2d)  %-22.22s %5d", kind_letter(u->kind), u->id, u->hp, u->max_hp,
              u->cargo, u->cargo_max, u->x, u->y, act, r->steps);
     Style row = i == s->rat && u->alive ? st[ST_SEL] : !u->alive ? st[ST_DIM] : r->failed ? st[ST_FAULT] : st[ST_TEXT];
     grid_print_n(g, SIDE_X + 2, y, line, SIDE_W - 4, row);
+    if (session_battle(s)) {
+        draw_heat(u, g, SIDE_X + SIDE_W - 9, y);
+    }
 }
 
 /* The rats, with the one followed always in the window. A big colony
@@ -395,6 +392,9 @@ static int draw_colony(const ArenaSession *s, Grid *g)
     snprintf(title, sizeof title, tr(S_AR_WIN_COLONY), arena_colony_alive(a));
     grid_window(g, SIDE_X, BOARD_Y, SIDE_W, h, title, BOX_SINGLE, st[ST_FRAME]);
     grid_print_n(g, SIDE_X + 2, BOARD_Y + 1, tr(S_AR_COL_HEADER), SIDE_W - 4, st[ST_DIM]);
+    if (session_battle(s)) {
+        grid_print(g, SIDE_X + SIDE_W - 9, BOARD_Y + 1, tr(S_AR_COL_HEAT), st[ST_DIM]);
+    }
     for (int k = 0; k < rows; k++) {
         draw_rat_row(s, g, shown[first + k], BOARD_Y + 2 + k);
     }
@@ -408,12 +408,16 @@ static Style event_style(EventKind kind)
     case EV_INVALID:
     case EV_SCRIPT_ERROR:
     case EV_DIED:
+    case EV_RUINED:
+    case EV_OVERHEATED:
     case EV_BITE:
         return st[ST_FAULT];
     case EV_DELIVERED:
     case EV_OUTCOME:
     case EV_ROUND:
     case EV_CAST:
+    case EV_BUILT:
+    case EV_TRAINED:
         return st[ST_WARM];
     case EV_MOVED:
         return st[ST_DIM];
@@ -471,11 +475,14 @@ static void draw_panels(ArenaSession *s, Grid *g)
     draw_cell_info(s, g, BOARD_X, BOARD_Y + BOARD_H, BOARD_W);
     draw_control(s, g);
     int y = BOARD_Y + draw_colony(s, g);
-    if (session_battle(s) && s->match.arena.outcome != OUTCOME_RUNNING) {
+    if (session_battle(s) && !s->replaying && s->match.arena.outcome != OUTCOME_RUNNING) {
         report_draw(s, g, SIDE_X, y, SIDE_W, SCREEN_ROWS - 2 - y);
         return;
     }
-    if (session_battle(s)) {
+    if (session_battle(s) && s->replaying) {
+        replay_draw(s, g, SIDE_X, y, SIDE_W, STATE_H);
+        y += STATE_H;
+    } else if (session_battle(s)) {
         battle_state_draw(s, g, SIDE_X, y, SIDE_W, STATE_H);
         y += STATE_H;
     } else {
@@ -529,5 +536,5 @@ bool ops_escape(ArenaSession *s)
 
 StrId ops_help(const ArenaSession *s)
 {
-    return setup_is_open() ? S_BT_HELP : session_battle(s) ? S_BT_HELP_OPS : s->by_hand ? S_AR_HELP_HAND : S_AR_HELP_OPS;
+    return setup_is_open() ? S_BT_HELP : s->replaying ? (session_battle(s) ? S_RW_HELP : S_RW_HELP_FIELD) : session_battle(s) ? S_BT_HELP_OPS : s->by_hand ? S_AR_HELP_HAND : S_AR_HELP_OPS;
 }

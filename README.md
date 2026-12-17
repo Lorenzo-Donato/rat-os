@@ -100,8 +100,10 @@ Na mesa, digite `batalha` (ou tecle B na Arena). Duas colônias, o mesmo mapa es
 - **Pensar pouco compensa:** quanto menos passos por rato, mais carga para feitiços. Estruturas de dados não são cobradas: são um jeito de continuar jogando quando a rodada tira alguma coisa, e o painel sugere uma ideia para cada evento.
 - **Dificuldade:** iniciante, intermediário, avançado e purista, ao criar o jogo ou em Configurações. Muda o quanto a rival erra e o quanto R-07 ajuda na RatStudio.
 - Mapas de 12, 32 ou 64 células, gerados por seed; quatro rivais, o seu próprio campeão ou o código de outra pessoa.
+- **Pensar pouco compensa em dobro:** quem gasta menos passos age primeiro, e quem exagera esquenta e perde um turno. **Ofícios:** cada classe de rato faz algo que só ela faz.
+- **Replay (H):** volta a qualquer turno com o código que rodou ali, mostra onde a partida virou e por quê, e R retoma a rodada com o código de agora. **Versões (V):** o código de hoje contra os de antes.
 - **Conquista:** oito setores em fila, e a colônia leva adiante o que pesquisou. **Aliado:** dois programas na mesma colônia. **Liga (L):** o seu programa contra todos.
-- `H` volta no tempo, `Z` muda o zoom, `F10` abre o mapa inteiro, `V` troca a visão.
+- `Z` muda o zoom, `F10` abre o mapa inteiro, `V` troca a visão.
 - Ferramentas: testes em `tests/` (Ctrl+R), paradas em linhas (Ctrl+B), custo por função (P no F3), e na mesa `commit`, `log`, `diff`, `restore`, `test`, `export`, `import` e `desafiar`.
 
 ## Compilar e rodar
@@ -144,7 +146,7 @@ No terminal: `ajuda`, `limpar`, `idioma`, `crt`, `boot`, `sobre`, `estudio`, `ar
 
 ## Opções de linha de comando
 
-`--lang en`, `--no-crt`, `--crt 1|2|3`, `--reduce-motion`, `--high-contrast`, `--no-audio`, `--no-save`, `--scene boot|title|desk|studio|arena`, `--data PASTA` (preferências e saves em outra pasta).
+`--lang en`, `--no-crt`, `--crt 1|2|3`, `--crt-always` (não suaviza ao ler código), `--reduce-motion`, `--high-contrast`, `--no-audio`, `--no-save`, `--scene boot|title|desk|studio|arena`, `--data PASTA` (preferências e saves em outra pasta).
 Para testes automáticos e capturas: `--frames N --screenshot arquivo.png` roda N quadros com relógio fixo de 60 fps e salva o último; `--boot-time S` começa o boot em S segundos; `--field ID` abre a Arena num campo (`passo`, `curva`, ..., `migalhas`); `--workspace ops|code|diag|docs` e `--turns N` abrem a Arena num espaço de trabalho depois de N turnos; `--mission ID`, `--view mission|memory|campaign` e `--step N` abrem a RatStudio numa missão, numa visão e num passo da execução; `--dump-grid arquivo.txt` grava a tela como texto, sem mostrar a janela; `--title new|load|options` e `--tutorial N` abrem nessas telas.
 
 `--script arquivo.txt` joga sozinho: aperta teclas de verdade (`key Ctrl+S`, `type texto`, `wait quadros`) e confere a tela (`expect texto`, `absent texto`, `until texto`). `slow N` digita em ritmo de gente. Com `--record ARQUIVO`, o jogo grava cada quadro (RGBA cru, 60 por segundo) e o som em `ARQUIVO.wav`; com um FIFO no lugar do arquivo, o ffmpeg faz o vídeo na hora. Os roteiros em `tests/play` vão do boot ao tutorial, aos saves e à Arena, e `tests/play.sh build/ratos` roda todos.
@@ -180,6 +182,7 @@ src/
 ├── fx/                 efeito CRT (shaders) e sons sintetizados
 └── scenes/             boot, tela inicial, mesa, RatStudio, Arena; editor, manual e tutorial compartilhados
 tests/                  testes unitários sem janela; tests/play, roteiros com teclas reais
+tools/balance.c         mede a dificuldade das batalhas; tools/players, os programas que jogam
 tools/ratvm.c           RatVM na linha de comando (testes diferenciais)
 tools/psf2c.py          converte fontes de console PSF em C
 assets/fonts/OFL.txt    licença da fonte Terminus

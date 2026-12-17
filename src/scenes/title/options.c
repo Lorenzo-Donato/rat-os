@@ -6,7 +6,7 @@
 #include "core/saves.h"
 #include "scenes/title/title.h"
 
-typedef enum { OPT_LANG, OPT_LEVEL, OPT_KEYS, OPT_CRT, OPT_MOTION, OPT_CONTRAST, OPT_AUDIO, OPT_SIZE, OPT_FULLSCREEN, OPT_COUNT } Option;
+typedef enum { OPT_LANG, OPT_LEVEL, OPT_KEYS, OPT_CRT, OPT_REST, OPT_MOTION, OPT_CONTRAST, OPT_AUDIO, OPT_SIZE, OPT_FULLSCREEN, OPT_COUNT } Option;
 
 static int chosen;
 
@@ -50,6 +50,7 @@ static void change(App *app, Option option, int step)
     case OPT_LEVEL: turn_level(step); break;
     case OPT_KEYS: s->ctrl_keys = !s->ctrl_keys; break;
     case OPT_CRT: turn_crt(s, step); break;
+    case OPT_REST: s->crt_rest = !s->crt_rest; break;
     case OPT_MOTION: s->reduce_motion = !s->reduce_motion; break;
     case OPT_CONTRAST: s->high_contrast = !s->high_contrast; break;
     case OPT_AUDIO: s->audio = !s->audio; break;
@@ -68,6 +69,7 @@ static const char *value_of(const App *app, Option option)
     case OPT_LEVEL: return has_level() ? level_name(level_now()) : tr(S_LV_NO_SAVE);
     case OPT_KEYS: return s->ctrl_keys ? "Ctrl+1 .. Ctrl+9" : "F1 .. F9";
     case OPT_CRT: return tr(s->crt ? levels[s->crt_level - 1] : S_OFF);
+    case OPT_REST: return tr(s->crt_rest ? S_ON : S_OFF);
     case OPT_MOTION: return tr(s->reduce_motion ? S_ON : S_OFF);
     case OPT_CONTRAST: return tr(s->high_contrast ? S_ON : S_OFF);
     case OPT_AUDIO: return tr(s->audio ? S_ON : S_OFF);
@@ -91,14 +93,16 @@ void options_input(App *app)
 void options_draw(App *app)
 {
     static const StrId labels[OPT_COUNT] = {
-        S_OPT_LANG, S_LV_LABEL, S_OPT_KEYS, S_OPT_CRT, S_OPT_MOTION, S_OPT_CONTRAST, S_OPT_AUDIO,
+        S_OPT_LANG, S_LV_LABEL, S_OPT_KEYS, S_OPT_CRT, S_OPT_REST, S_OPT_MOTION, S_OPT_CONTRAST, S_OPT_AUDIO,
         S_OPT_SIZE, S_OPT_FULLSCREEN,
     };
     Grid *g = &app->grid;
     grid_window(g, PAGE_X, PAGE_Y, PAGE_W, PAGE_H, tr(S_TT_OPTIONS), BOX_SINGLE,
                 style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
+    int y = PAGE_Y + 1;
     for (int i = 0; i < OPT_COUNT; i++) {
-        int y = PAGE_Y + 2 + i * 2;
+        bool apart = i == 0 || i == OPT_CRT || i == OPT_AUDIO || i == OPT_SIZE; /* a new group */
+        y += apart ? 2 : 1;
         Style st = title_row_style(i == chosen);
         grid_hline(g, PAGE_X + 2, y, PAGE_W - 4, ' ', st);
         grid_print(g, PAGE_X + 4, y, tr(labels[i]), st);

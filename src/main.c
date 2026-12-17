@@ -212,6 +212,7 @@ typedef struct {
     TermRenderer renderer;
     RenderTexture2D screen;
     Crt crt;
+    float rest;      /* 0 to 1: how much the CRT gives way to the text */
 } Display;
 
 static bool open_window(const StartOptions *start, int scale)
@@ -260,6 +261,24 @@ static void save_screenshot(const char *path)
     UnloadImage(shot);
 }
 
+/* Something to read is on the screen. */
+static bool reading(const App *app)
+{
+    return handbook_is_open() || app->scene == SCENE_STUDIO || (app->scene == SCENE_ARENA && arena_shows_text());
+}
+
+/* The CRT as it is now: it softens over code, and comes back, in a
+ * quarter of a second. */
+static CrtParams crt_now(Display *d, const App *app)
+{
+    const float step = app->settings.reduce_motion ? 1.0f : 4.0f / 60.0f;
+    const float goal = app->settings.crt_rest && reading(app) ? 1.0f : 0.0f;
+    d->rest = goal > d->rest ? fminf(goal, d->rest + step) : fmaxf(goal, d->rest - step);
+    CrtParams params = crt_soften(crt_params(app->settings.crt_level, app->settings.reduce_motion), d->rest);
+    params.time = (float)app->time;
+    return params;
+}
+
 /* Draws the grid into the window; screenshot may be NULL. */
 static void display_draw(Display *d, const App *app, const char *screenshot)
 {
@@ -269,8 +288,7 @@ static void display_draw(Display *d, const App *app, const char *screenshot)
     EndTextureMode();
 
     bool use_crt = app->settings.crt && d->crt.ready;
-    CrtParams params = crt_params(app->settings.crt_level, app->settings.reduce_motion);
-    params.time = (float)app->time;
+    const CrtParams params = crt_now(d, app);
     if (use_crt) {
         crt_update(&d->crt, d->screen.texture, &params);
     }

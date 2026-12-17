@@ -30,7 +30,8 @@
  * when one turns, something happens to the map, to both sides alike
  * (rounds.c). Rats standing
  * in a pattern can cast a spell, which always costs something too
- * (spells.c). */
+ * (spells.c). Thinking is paid for as well (thinking.c), and each class of
+ * rat has something only it can do (classes.c). */
 
 #define ARENA_MAX_W 64
 #define ARENA_MAX_H 64
@@ -42,13 +43,16 @@
 #define ARENA_MAX_EVENTS 256
 #define ARENA_MAX_SPAWNS 4
 #define ARENA_VISION 3        /* Manhattan distance a rat can see */
+#define ARENA_STEPS 6000      /* of the RatVM a rat may take in a turn, on a small map */
+#define HEAT_MAX 100          /* a rat that gets here loses a turn */
 
 typedef enum { TILE_UNKNOWN = -1, TILE_FLOOR = 0, TILE_WALL, TILE_CRUMBS, TILE_NEST,
                TILE_BUILDING, TILE_CORRUPT, TILE_RIVAL_NEST /* only in what a colony saw */ } Tile;
 typedef enum { DIR_NORTH, DIR_EAST, DIR_SOUTH, DIR_WEST, DIR_COUNT } Dir;
 typedef enum { SIDE_COLONY, SIDE_RIVAL, SIDE_BUGS } Side; /* the first two index Arena.colony */
 #define COLONIES 2
-typedef enum { ACT_NONE, ACT_MOVE, ACT_GATHER, ACT_DROP, ACT_ATTACK, ACT_BUILD, ACT_REPAIR, ACT_DIG } ActionKind;
+typedef enum { ACT_NONE, ACT_MOVE, ACT_GATHER, ACT_DROP, ACT_ATTACK, ACT_BUILD, ACT_REPAIR, ACT_DIG,
+               ACT_TRAIN } ActionKind;
 typedef enum { OUTCOME_RUNNING, OUTCOME_WON, OUTCOME_LOST_TIME, OUTCOME_LOST_COLONY,
                OUTCOME_LOST_RIVAL, OUTCOME_DRAW } Outcome;
 
@@ -104,7 +108,7 @@ typedef struct {
     ActionKind kind;
     int dir;
     int line;   /* source line that asked for it, 0 if none */
-    int what;   /* ACT_BUILD: a Kind */
+    int what;   /* ACT_BUILD, ACT_TRAIN: a Kind */
 } Intent;
 
 typedef struct {
@@ -120,6 +124,8 @@ typedef struct {
     bool seen[COLONIES]; /* by the other colony, at the end of the last turn */
     int pilot;        /* 0 or 1, by turns: with an ally, which program runs it */
     int stunned;      /* turns it still loses after a fault */
+    int thought;      /* steps of its program this turn; 0 outside battles */
+    int heat;         /* of thinking hard, up to HEAT_MAX */
     /* totals, for the diagnostics */
     int gathered, delivered, invalid, blocked, damage_taken;
 } Unit;
@@ -163,6 +169,8 @@ typedef enum {
     EV_ROUND,            /* a round turned; value: its RoundKind */
     EV_CAST,             /* value: the Spell */
     EV_STUMBLED,         /* the rival's operator broke the build: value turns lost */
+    EV_OVERHEATED,       /* thought too much: loses the next turn */
+    EV_TRAINED,          /* other: the Kind it became */
 } EventKind;
 
 /* What a fault of the program does to the colony. */
@@ -197,6 +205,7 @@ typedef enum {
     REFUSE_NO_PATTERN,    /* nobody stands in the spell's pattern */
     REFUSE_NO_CHARGE,
     REFUSE_NO_WALL,       /* nothing to dig there */
+    REFUSE_NO_SCHOOL,     /* a trade is learned at the nest, or at a barracks */
 } ArenaRefusal;
 
 typedef struct {
@@ -231,6 +240,7 @@ typedef struct {
     int lost, beaten;      /* units */
     int steps;             /* of the RatVM */
     int faults;
+    int overheated;       /* turns lost to thinking too much */
     int casts;            /* spells */
     unsigned repertoire;       /* one bit for each thing done at least once: see arena_repertoire */
 } ColonyStats;
@@ -240,6 +250,7 @@ typedef struct {
     int nest_x, nest_y;
     int nest_hp;           /* battles */
     int stored;
+    int reaction;          /* turns its operator takes to notice a new round */
     int8_t seen[ARENA_MAX_H][ARENA_MAX_W];  /* the tile as last seen, or TILE_UNKNOWN */
     bool visible[ARENA_MAX_H][ARENA_MAX_W]; /* seen right now */
     bool tech[TECH_COUNT];
@@ -277,7 +288,7 @@ typedef struct {
     bool forecast[COLONIES];
     int round;         /* rounds gone by, from 0 */
     int round_every;   /* turns in each; 0: the map stays as it is */
-    RoundKind now, next;
+    RoundKind before, now, next;
     Kind on_sale;      /* ROUND_SALE: of this kind */
     int crumbs;        /* deposits the map started with */
     uint32_t seed;
@@ -318,7 +329,8 @@ ArenaRefusal arena_check(const Arena *a, int unit_index, const Intent *in);
 /* Resolves one turn. intents are indexed like a->units. */
 void arena_resolve(Arena *a, const Intent intents[ARENA_MAX_UNITS], ArenaLog *log);
 
-/* Charge earned now and then by a program that thinks little. */
+/* Charge earned now and then by a program that thinks little; one that
+ * thinks very little also earns a byte: the cycles left over go to work. */
 #define THRIFT_SOME 1
 #define THRIFT_MUCH 2
 
@@ -339,6 +351,7 @@ typedef struct {
     int stumbled;             /* the rival's rewrite did not build: stopped for so many turns */
     uint8_t faults[ARENA_MAX_UNITS]; /* FaultEffect + 1 */
     uint8_t leaks[ARENA_MAX_UNITS];  /* blocks lost this turn */
+    uint16_t steps[ARENA_MAX_UNITS]; /* each rat's program took */
 } TurnInput;
 
 void arena_resolve_turn(Arena *a, const TurnInput *in, ArenaLog *log);
@@ -359,6 +372,7 @@ typedef struct {
     int wrong;            /* in a hundred orders given to its rats */
     int broken;           /* in a hundred rounds: a rewrite that does not build */
     int turns;            /* stopped, then */
+    int reaction;         /* turns until its program is told of a new round */
 } RivalSlips;
 
 /* How often the map changes by itself. */
@@ -388,6 +402,8 @@ static inline bool kind_is_unit(Kind k) { return k >= UNIT_WORKER && k < KIND_EN
 #define NEST_HP 40
 int tech_cost(Tech t);
 const char *kind_name(Kind kind);    /* in the player's language; KIND_NONE is the nest */
+char kind_letter(Kind kind);         /* on the map: rats are small letters, works are capitals */
+const char *class_trait(Kind kind);  /* what only that class of rat does, in a few words */
 const char *tech_name(Tech t);
 /* True on the rival's side of the diagonal between the nests. */
 static inline bool arena_rival_half(const Arena *a, int x, int y) { return x + y > a->w - 1; }
@@ -396,7 +412,11 @@ int arena_count(const Arena *a, Side side, Kind kind);     /* alive or finished 
 int arena_population(const Arena *a, Side side);
 int arena_population_max(const Arena *a, Side side);
 int arena_upkeep(const Arena *a, Side side);               /* bytes each time it is due */
-int arena_price(const Arena *a, Kind kind);                /* now: see ROUND_SALE */
+/* What one more costs the side now: each building of a kind makes the next
+ * of the same dearer, so a colony of one idea grows slowly. */
+int arena_price(const Arena *a, Side side, Kind kind);
+int arena_train_price(Kind kind);                          /* of a worker's new trade */
+int arena_steps(const Arena *a, Side side);                /* a rat's share of thinking, whole */
 /* A pipe at (x, y) joined to the side's nest or to a store by others. */
 bool arena_piped(const Arena *a, Side side, int x, int y);
 int arena_deliver_toll(const Arena *a, int x, int y);      /* bytes a pipe keeps of each load */
@@ -414,6 +434,8 @@ int arena_route(const Arena *a, Side side, int x, int y, int tx, int ty);
 
 /* The next round's kind, if the side may know it: -1 if not. */
 int arena_forecast(const Arena *a, Side side);
+/* The round as the side's operator knows it: see Colony.reaction. */
+RoundKind arena_told(const Arena *a, Side side);
 int arena_round_left(const Arena *a);                      /* turns until it changes; 0 without rounds */
 const char *round_name(RoundKind k);
 const char *round_advice(RoundKind k);                     /* what it changes, and what to look at */
@@ -424,8 +446,6 @@ int spell_length(Spell s);                                 /* in turns; 0: it ha
 /* True if rats of the side stand in the spell's pattern now. */
 bool arena_formed(const Arena *a, Side side, Spell s);
 const char *spell_name(Spell s);
-
-/* The problem of a round, the same for both sides. */
 
 /* How many different things a colony has done: buildings finished
  * and spells. Each new one gives a charge. */
