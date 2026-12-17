@@ -3,10 +3,12 @@
 #include <string.h>
 
 #include "arena/match.h"
+#include "arena/match_save.h"
 #include "arena/rewind.h"
 #include "arena/rivals.h"
 #include "arena/rules.h"
 #include "arena/run_code.h"
+#include "arena/run_files.h"
 #include "core/difficulty.h"
 #include "core/i18n.h"
 
@@ -103,8 +105,6 @@ static void test_cards(void)
     Arena *a = &match.arena;
     CHECK(a->run && a->max_turns == RUN_ROUNDS * a->round_every && !run_offered(a, SIDE_COLONY));
     CHECK(!match_pick(&match, 1));
-    bot_init(&bot);
-    bot_init(&foe);
     CHECK(builds_with("vazio.c", "\n", EVERY_MODULE));
     const Programs programs = {.colony = &bot, .rival = &foe};
     while (a->turn < a->round_every) {
@@ -191,10 +191,123 @@ static void test_whole_run(void)
     rewind_free(&back);
 }
 
+static bool shelved(const Worktree *wt, const char *name)
+{
+    char path[WT_PATH_BYTES];
+    snprintf(path, sizeof path, RUN_SHELF "/%s", name);
+    return wt_read(wt, path) != NULL;
+}
+
+/* What the player writes is never thrown away, and comes back when it is
+ * of use again. */
+static void test_files(void)
+{
+    static const char mine[] = "// meu\nvoid on_walls(void) { }\n";
+    Worktree wt;
+    RunFiles got;
+    const MatchStart s = start_of(12, TERRAIN_PLAIN, 5, 2);
+    arena_generate(&world, &s.setup, s.seed);
+    Arena *a = &world;
+    wt_init(&wt);
+    run_starter_project(&wt);
+    CHECK(run_files_sync(&wt, a, CODE_GAPS, &got) && strcmp(got.opened[0], RUN_TASK_FILE) == 0 && got.opened[1][0] == 0);
+    CHECK(run_file_pending(wt_read(&wt, RUN_TASK_FILE)));
+    const int files = wt.count;
+    CHECK(run_files_sync(&wt, a, CODE_GAPS, &got) && got.opened[0][0] == 0 && wt.count == files);
+    /* a module comes, is written, goes with the run and comes back */
+    a->colony[SIDE_COLONY].run.modules = MODULE_BIT(MOD_WALLS) | MODULE_BIT(MOD_INNS);
+    CHECK(run_files_sync(&wt, a, CODE_GAPS, &got) && got.opened[1][0] != 0 && !got.returned);
+    CHECK(wt_write(&wt, module_file(MOD_WALLS), mine) == WT_OK);
+    a->colony[SIDE_COLONY].run.modules = 0;
+    CHECK(run_files_sync(&wt, a, CODE_GAPS, &got) && wt_read(&wt, module_file(MOD_WALLS)) == NULL);
+    CHECK(shelved(&wt, "torres.txt") && !shelved(&wt, "estalagens.txt")); /* nobody touched that one */
+    a->colony[SIDE_COLONY].run.modules = MODULE_BIT(MOD_WALLS);
+    CHECK(run_files_sync(&wt, a, CODE_GAPS, &got) && got.returned && strcmp(wt_read(&wt, module_file(MOD_WALLS)), mine) == 0);
+    /* so does a task, if it is the very same one */
+    static char done[WT_FILE_MAX];
+    snprintf(done, sizeof done, "%s// feito\n", wt_read(&wt, RUN_TASK_FILE));
+    CHECK(wt_write(&wt, RUN_TASK_FILE, done) == WT_OK);
+    static Arena later;
+    later = *a;
+    later.round = 1;
+    task_draw(&later);
+    CHECK(run_files_sync(&wt, &later, CODE_GAPS, &got) && strcmp(got.opened[0], RUN_TASK_FILE) == 0 && shelved(&wt, "tarefa1.txt"));
+    CHECK(strcmp(wt_read(&wt, RUN_TASK_FILE), done) != 0);
+    CHECK(run_files_sync(&wt, a, CODE_GAPS, &got) && strcmp(wt_read(&wt, RUN_TASK_FILE), done) == 0);
+    /* a new run begins without modules: what uses their words makes way */
+    a->colony[SIDE_COLONY].run.modules = 0;
+    CHECK(run_files_sync(&wt, a, CODE_GAPS, &got));
+    CHECK(wt_write(&wt, "bot.c", "void on_turn_started(void) {\n    if (count(TOWER) > 0) { }\n}\n") == WT_OK);
+    run_files_unlock(&wt, a, &got);
+    CHECK(strcmp(got.shelved, "bot.c") == 0 && shelved(&wt, "bot.txt") && strcmp(wt_read(&wt, "bot.c"), run_starter_file("bot.c")) == 0);
+    /* but a mistake of any other kind is left for its author */
+    CHECK(wt_write(&wt, "bot.c", "void on_turn_started(void) { x }\n") == WT_OK);
+    run_files_unlock(&wt, a, &got);
+    CHECK(strstr(wt_read(&wt, "bot.c"), "{ x }") != NULL);
+    wt_free(&wt);
+}
+
+static void count_turn(void *ctx, const Match *m)
+{
+    (void)m;
+    ++*(int *)ctx;
+}
+
+/* Left in the middle and taken up, it goes on as if nothing happened. */
+static void test_kept(void)
+{
+    static char kept[1 << 20];
+    const MatchStart s = start_of(12, TERRAIN_PLAIN, 3, 3);
+    bot_free(&bot);
+    bot_free(&foe);
+    match_restart(&match, &s, 0);
+    const Programs programs = {.colony = &bot, .rival = &foe};
+    int told = 0;
+    for (int half = 0; half < 2; half++) {
+        for (int i = 0; i < 70; i++) {
+            match_pick(&match, run_rival_card(1, &match.arena, SIDE_COLONY));
+            run_rival_adapt(&bot, 1, &match.arena, SIDE_COLONY, true);
+            match_play_turn(&match, &programs);
+        }
+        if (half == 0) {
+            const size_t n = match_save(&match, kept, sizeof kept);
+            CHECK(n < sizeof kept && n == strlen(kept) && match_save(&match, NULL, 0) == n);
+            CHECK(match_load(&seen, kept, count_turn, &told) && told == 70);
+            CHECK(arena_hash(&seen.arena) == arena_hash(&match.arena) && seen.arena.colony[0].run.took[1] == match.arena.colony[0].run.took[1]);
+            CHECK(match_events_kept(&seen) == match_events_kept(&match));
+        }
+    }
+    const uint32_t end = arena_hash(&match.arena);
+    /* a card just taken is not part of any turn yet, and is kept too */
+    match = seen;
+    while (!run_offered(&match.arena, SIDE_COLONY)) {
+        run_rival_adapt(&bot, 1, &match.arena, SIDE_COLONY, true);
+        match_play_turn(&match, &programs);
+    }
+    CHECK(match_pick(&match, 2));
+    static char chosen[1 << 20];
+    CHECK(match_save(&match, chosen, sizeof chosen) < sizeof chosen && match_load(&match, chosen, NULL, NULL));
+    CHECK(!run_offered(&match.arena, SIDE_COLONY) && match.arena.turn == 80);
+    match = seen;
+    for (int i = 0; i < 70; i++) {
+        match_pick(&match, run_rival_card(1, &match.arena, SIDE_COLONY));
+        run_rival_adapt(&bot, 1, &match.arena, SIDE_COLONY, true);
+        match_play_turn(&match, &programs);
+    }
+    CHECK(arena_hash(&match.arena) == end);
+    /* of other rules, or cut short: refused */
+    kept[strlen(kept) / 2] = 0;
+    CHECK(!match_load(&seen, kept, NULL, NULL));
+    CHECK(!match_load(&seen, "match 1 1 1 1 5 00000000 0 0\n", NULL, NULL));
+    CHECK(!match_load(&seen, "", NULL, NULL));
+}
+
 void test_run(void)
 {
     bot_init(&bot);
     bot_init(&foe);
+    test_files();
+    test_kept();
     test_words();
     test_code();
     test_cards();

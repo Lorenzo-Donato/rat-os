@@ -5,7 +5,11 @@ wait 5
 expect BATALHA DE COLÔNIAS
 expect 32 x 32
 # the smallest map, against the first rival
-expect avulsa
+expect < run >
+# free mode: a finished program, from the first turn to the last
+key Left
+wait 2
+expect modo livre
 expect Dificuldade
 key Down
 key Down
