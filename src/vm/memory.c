@@ -516,7 +516,7 @@ int32_t mem_alloc(int64_t bytes, bool zeroed, const Node *at)
 /* Always the first thing on the heap: see vm_call_with_array. */
 int32_t mem_lend(const int32_t *cells, int count)
 {
-    static const Node nowhere;
+    static const Node nowhere = {0};
     int32_t addr = mem_alloc((int64_t)count * 4, true, &nowhere);
     if (addr != 0) {
         heap.objects[0].lent = true;
