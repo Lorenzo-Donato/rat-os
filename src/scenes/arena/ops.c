@@ -6,6 +6,7 @@
 #include "core/i18n.h"
 #include "core/trail.h"
 #include "scenes/arena/board.h"
+#include "scenes/arena/director.h"
 #include "scenes/arena/replay.h"
 #include "scenes/arena/report.h"
 #include "scenes/arena/round_view.h"
@@ -68,6 +69,7 @@ static void look_keys(ArenaSession *s, App *app)
     }
     if (IsKeyPressed(KEY_TAB)) {
         session_next_rat(s);
+        director_yield(s);
         ops_look_at_rat(s);
     }
     if (letter(KEY_H)) {
@@ -354,7 +356,9 @@ static void draw_control(const ArenaSession *s, Grid *g)
     if (y >= y0 + h - 1) {
         return; /* the stops took the room */
     }
-    if (s->build_number > 0 && session_stale(s)) {
+    if (session_sealed(s)) {
+        grid_print_n(g, BOARD_X + 2, y++, tr(session_stale(s) ? S_AU_SEALED_OTHER : S_AU_SEALED), BOARD_W - 4, st[ST_WARM]);
+    } else if (s->build_number > 0 && session_stale(s)) {
         grid_print_n(g, BOARD_X + 2, y++, tr(S_AR_BUILD_OLD), BOARD_W - 4, st[ST_WARM]);
     } else if (s->bot.ok) {
         snprintf(line, sizeof line, tr(S_AR_BUILD_SHORT), s->build_number, s->bot.result.warning_count);

@@ -121,6 +121,7 @@ static void record_input(Match *m, const TurnInput *in)
 void match_replay_turn(Match *m)
 {
     match_remember_positions(m);
+    m->before = m->log;
     arena_resolve_turn(&m->arena, &m->inputs[m->arena.turn], &m->log);
     finish_turn(m);
 }
@@ -167,6 +168,7 @@ void match_forget_after(Match *m, int turn)
 static void plan(Match *m, BotProgram *bot, Side side, int pilot, TurnInput *in)
 {
     if (bot != NULL) {
+        bot->earlier = pilot == EVERY_PILOT ? NULL : &m->before;
         bot_plan(bot, &m->arena, side, pilot, &m->log, in, m->reports, &m->minds[side]);
     }
 }
@@ -257,13 +259,18 @@ static void settle_picks(Match *m, TurnInput *in)
 
 /* The rival gets its module to work at once, and the task some turns
  * into the round, if it gets it at all. */
-static void coach_rival(const Match *m, BotProgram *rival)
+static void coach(const Match *m, const Programs *p)
 {
     const Arena *a = &m->arena;
     const RivalSlips *s = &m->start.slips;
-    if (a->run && rival != NULL) {
+    if (a->run && p->ally != NULL) {
+        /* it looks after the colony; the task is the player's to read. But
+         * a tile on any rat counts: from those, it gets its own away */
+        run_rival_adapt(p->ally, m->start.ally - 1, a, SIDE_COLONY, a->task.kind == TASK_RAIN);
+    }
+    if (a->run && p->rival != NULL) {
         const bool understands = luck(m, a->round * 1000, -7) >= s->lost;
-        run_rival_adapt(rival, m->start.rival, a, SIDE_RIVAL, understands && a->turn % a->round_every >= s->writing);
+        run_rival_adapt(p->rival, m->start.rival, a, SIDE_RIVAL, understands && a->turn % a->round_every >= s->writing);
     }
 }
 
@@ -279,7 +286,7 @@ unsigned match_play_turn(Match *m, const Programs *p)
     if (a->run && a->turn < MATCH_MAX_TURNS) {
         settle_picks(m, &in);
     }
-    coach_rival(m, p->rival);
+    coach(m, p);
     const int mine = p->ally != NULL ? 0 : EVERY_PILOT;
     plan(m, p->colony, SIDE_COLONY, mine, &in);
     plan(m, p->ally, SIDE_COLONY, 1, &in);
@@ -291,6 +298,7 @@ unsigned match_play_turn(Match *m, const Programs *p)
     }
     arena_bug_intents(a, in.intents);
     record_input(m, &in);
+    m->before = m->log;
     arena_resolve_turn(a, &in, &m->log);
     bot_report_errors(a, m->reports, &m->log);
     turn_ended(m, p->colony, SIDE_COLONY, mine);

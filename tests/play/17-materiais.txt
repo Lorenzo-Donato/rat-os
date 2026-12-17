@@ -6,7 +6,9 @@ expect Duas colônias no mesmo mapa
 # free mode: a finished program, from the first turn to the last
 key Left
 wait 2
-expect modo livre
+key Left
+wait 2
+expect < modo livre >
 key Down
 key Down
 key Left

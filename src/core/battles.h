@@ -34,6 +34,8 @@ typedef struct {
     Commander ally;            /* BY_NOBODY: the player's program alone */
     bool conquest;             /* the next one is a sector of the conquest */
     bool free;                 /* or a battle with everything unlocked; neither: a run */
+    bool sealed;               /* a free one whose program cannot change once it starts */
+    int solo, solo_wins;       /* of those, played to the end */
     int runs;                  /* played to the end: the cards and tasks of the next depend on it */
     int run_wins;
     int best_seals;            /* in one run */
@@ -69,8 +71,12 @@ int battle_cost(const ColonyStats *s);
 /* Keeps the project as the new champion. */
 void battle_crown(const Worktree *project);
 
-/* Keeps how a run ended, of the conquest or not. */
-void battle_record_run(Battles *b, const Arena *a);
+/* Keeps how an autonomous match ended. */
+void battle_record_solo(Battles *b, const Arena *a);
+
+/* Keeps how a run ended, of the conquest or not. With an ally it is
+ * played, but not counted among the wins. */
+void battle_record_run(Battles *b, const Arena *a, bool allied);
 
 /* Keeps a win against b's foe. True if it beat an earlier record. */
 bool battle_record_win(Battles *b, const Arena *a);

@@ -3,6 +3,7 @@
  *
  *   runs LEVEL SIZE TERRAIN MATCHES [SEED [PLAYER]]   all the players, or one
  *   runs sectors LEVEL [SEEDS]                       the conquest, sector by sector
+ *   runs ally STYLE ...                              any of these, with an ally
  *   runs trace LEVEL SIZE TERRAIN SEED RIVAL PLAYER   one of them, told
  *
  * The players differ in when they write code:
@@ -34,6 +35,7 @@ static const Player players[] = {
 #define PLAYERS ((int)(sizeof players / sizeof players[0]))
 
 static Match match;
+static int ally; /* its style plus 1; 0: nobody */
 
 /* How the tasks went for the player, by kind. */
 static struct { int played, solved, turns, first; } tally[TASK_KINDS];
@@ -111,6 +113,8 @@ static Outcome play(const Player *p, int rival, const MatchStart *start, bool to
 {
     static BotProgram bot;
     static BotProgram foe;
+    static BotProgram friend;
+    bot_init(&friend);
     bot_init(&bot);
     bot_init(&foe);
     match_restart(&match, start, 0);
@@ -128,7 +132,7 @@ static Outcome play(const Player *p, int rival, const MatchStart *start, bool to
                        arena_score(a, SIDE_RIVAL), a->colony[0].run.modules, a->colony[1].run.modules);
             }
         }
-        match_play_turn(&match, &(Programs){.colony = &bot, .rival = &foe});
+        match_play_turn(&match, &(Programs){.colony = &bot, .ally = start->ally > 0 ? &friend : NULL, .rival = &foe});
         count_round();
         if (told) {
             tell_turn();
@@ -137,13 +141,14 @@ static Outcome play(const Player *p, int rival, const MatchStart *start, bool to
     (void)rival;
     bot_free(&bot);
     bot_free(&foe);
+    bot_free(&friend);
     return a->outcome;
 }
 
 static MatchStart start_of(Level level, int size, Terrain terrain, uint32_t seed, int rival)
 {
     MatchStart start = {.setup = {.size = size, .terrain = terrain, .run = true, .luck = seed}, .seed = seed,
-                        .slips = level_rules(level)->slips, .rival = rival};
+                        .slips = level_rules(level)->slips, .rival = rival, .ally = ally};
     level_setup(level, &start.setup);
     return start;
 }
@@ -183,6 +188,11 @@ static void sectors(Level level, int seeds)
 
 int main(int argc, char **argv)
 {
+    if (argc >= 3 && strcmp(argv[1], "ally") == 0) {
+        ally = atoi(argv[2]) + 1;
+        argc -= 2;
+        argv += 2;
+    }
     if (argc >= 8 && strcmp(argv[1], "trace") == 0) {
         const int rival = atoi(argv[6]);
         const MatchStart start = start_of((Level)atoi(argv[2]), atoi(argv[3]), (Terrain)atoi(argv[4]), (uint32_t)atoi(argv[5]), rival);

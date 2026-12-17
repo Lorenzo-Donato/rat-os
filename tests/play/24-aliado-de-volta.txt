@@ -1,0 +1,27 @@
+# The run the last one left: the ally is still there, and goes on playing.
+type batalha
+key Enter
+wait 8
+expect De volta à run
+key F1
+wait 2
+expect (do aliado)
+# what the rat thought in the last turn came back with it
+key F3
+wait 2
+key 1
+wait 2
+absent não trouxe o código da época
+expect lib.c:
+key 6
+key Left
+wait 2
+expect O QUE O JOGO AVISOU
+key F1
+wait 2
+key F7
+wait 3
+key F7
+wait 3
+expect turno 3/200
+absent não compila

@@ -9,7 +9,9 @@ expect < run >
 # free mode: a finished program, from the first turn to the last
 key Left
 wait 2
-expect modo livre
+key Left
+wait 2
+expect < modo livre >
 expect Dificuldade
 key Down
 key Down

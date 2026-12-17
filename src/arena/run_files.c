@@ -3,9 +3,27 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "core/i18n.h"
+
 enum { UNLOCK_TRIES = 12 };
 
 static char fresh[WT_FILE_MAX];
+
+/* The game's language may have changed since a file came: what is the
+ * same file in the other one is not something the player wrote. */
+typedef bool (*SameFn)(const char *text, const void *of);
+
+static bool in_either_language(SameFn same, const char *text, const void *of)
+{
+    const Lang mine = i18n_lang();
+    bool found = false;
+    for (int lang = 0; lang < LANG_COUNT && !found; lang++) {
+        i18n_set_lang((Lang)lang);
+        found = same(text, of);
+    }
+    i18n_set_lang(mine);
+    return found;
+}
 
 /* "guardados/oficina.txt", or "guardados/tarefa3.txt": not a source. */
 static void shelf_path(const char *file, int round, char *out, size_t size)
@@ -40,6 +58,18 @@ static void shelve(Worktree *wt, const char *file, int round)
 
 /* --- modules ---------------------------------------------------------------------- */
 
+typedef struct {
+    Module m;
+    CodeHelp help;
+} ModuleFile;
+
+static bool same_module(const char *text, const void *of)
+{
+    const ModuleFile *f = of;
+    module_code(f->m, f->help, fresh, sizeof fresh);
+    return strcmp(text, fresh) == 0;
+}
+
 static bool sync_module(Worktree *wt, const Arena *a, Module m, CodeHelp help, RunFiles *out)
 {
     char path[WT_PATH_BYTES + 16];
@@ -49,9 +79,8 @@ static bool sync_module(Worktree *wt, const Arena *a, Module m, CodeHelp help, R
     if (owned == (now != NULL)) {
         return true;
     }
-    module_code(m, help, fresh, sizeof fresh);
     if (!owned) {
-        if (strcmp(now, fresh) == 0) {
+        if (in_either_language(same_module, now, &(ModuleFile){m, help})) {
             wt_remove(wt, file, false); /* nobody touched it */
         } else {
             shelve(wt, file, 0);
@@ -60,6 +89,7 @@ static bool sync_module(Worktree *wt, const Arena *a, Module m, CodeHelp help, R
     }
     shelf_path(file, 0, path, sizeof path);
     const char *kept = wt_read(wt, path);
+    module_code(m, help, fresh, sizeof fresh);
     if (kept != NULL) {
         snprintf(fresh, sizeof fresh, "%s", kept);
     }
@@ -85,15 +115,18 @@ static int round_of(const char *text)
     return at < line && strncmp(text, "//", 2) == 0 ? text[at] - '0' : 0;
 }
 
+/* The file is for this round's task, whatever was written in it. */
+static bool same_task(const char *text, const void *of)
+{
+    task_code(of, SIDE_COLONY, CODE_BARE, fresh, sizeof fresh);
+    return strncmp(text, fresh, head_of(fresh)) == 0;
+}
+
 static bool sync_task(Worktree *wt, const Arena *a, CodeHelp help, RunFiles *out)
 {
     char path[WT_PATH_BYTES + 16];
-    char head[900];
-    task_code(a, SIDE_COLONY, CODE_BARE, fresh, sizeof fresh);
-    const size_t n = head_of(fresh);
-    snprintf(head, sizeof head, "%.*s", (int)n, fresh);
     const char *now = wt_read(wt, RUN_TASK_FILE);
-    if (now != NULL && strncmp(now, head, strlen(head)) == 0) {
+    if (now != NULL && in_either_language(same_task, now, a)) {
         return true;
     }
     if (now != NULL) {
@@ -101,7 +134,7 @@ static bool sync_task(Worktree *wt, const Arena *a, CodeHelp help, RunFiles *out
     }
     shelf_path(RUN_TASK_FILE, a->round + 1, path, sizeof path);
     const char *kept = wt_read(wt, path);
-    if (kept != NULL && strncmp(kept, head, strlen(head)) == 0) {
+    if (kept != NULL && in_either_language(same_task, kept, a)) {
         snprintf(fresh, sizeof fresh, "%s", kept);
     } else {
         task_code(a, SIDE_COLONY, help, fresh, sizeof fresh);
@@ -122,6 +155,20 @@ bool run_files_sync(Worktree *wt, const Arena *a, CodeHelp help, RunFiles *out)
 
 /* --- the start ----------------------------------------------------------------------- */
 
+static bool same_starter(const char *text, const void *of)
+{
+    return strcmp(text, run_starter_file(of)) == 0;
+}
+
+/* What nobody touched goes over to the language the game speaks now. */
+static void translate(Worktree *wt, const char *file)
+{
+    const char *now = wt_read(wt, file);
+    if (now != NULL && run_starter_file(file) != NULL && in_either_language(same_starter, now, file)) {
+        wt_write(wt, file, run_starter_file(file));
+    }
+}
+
 static void restore(Worktree *wt, const char *file)
 {
     const char *starter = run_starter_file(file);
@@ -133,6 +180,10 @@ static void restore(Worktree *wt, const char *file)
 void run_files_unlock(Worktree *wt, const Arena *a, RunFiles *out)
 {
     static BotProgram trial;
+    static const char *const files[] = {"bot.c", "lib.h", "lib.c", "obras.c"};
+    for (int i = 0; i < 4; i++) {
+        translate(wt, files[i]);
+    }
     restore(wt, "bot.c");
     for (int k = 0; k < UNLOCK_TRIES; k++) {
         trial.locked = bot_locks(a, SIDE_COLONY);

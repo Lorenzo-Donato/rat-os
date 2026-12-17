@@ -25,6 +25,11 @@
  *                                       whole colony, before its rats
  *   void on_round_started(int event)    battles: when the map changed,
  *                                       before on_colony_turn
+ *   void on_rat_lost(int x, int y)      battles: what befell the colony in
+ *   void on_work_lost(int kind, int x, int y)  the last turn, told to the
+ *   void on_nest_hit(int left)          nest after on_round_started and
+ *   void on_hungry(int missing)         before on_colony_turn
+ *   void on_enemy_spell(int spell)
  *   void on_craft(int *piece, int n)    battles: the workshop began a
  *                                       piece; sorted, it comes out fine
  *   void on_task(void)                runs: the round's task, before
@@ -58,6 +63,11 @@ typedef enum {
     CB_ROUND_STARTED,
     CB_CRAFT,
     CB_TASK,
+    CB_RAT_LOST,
+    CB_WORK_LOST,
+    CB_NEST_HIT,
+    CB_HUNGRY,
+    CB_ENEMY_SPELL,
     CB_MODULES,              /* one for each, in their order */
     CB_COUNT = CB_MODULES + MOD_COUNT - 1
 } Callback;
@@ -80,6 +90,7 @@ typedef struct {
     VmDiag error;
     int steps;
     int calls;               /* callbacks the game called */
+    uint32_t heard, missed;  /* one bit for each Callback: called, and not there to be called */
     char called[96];         /* their names, for the diagnostics */
     char output[BOT_LOG_BYTES]; /* what printf wrote */
     Intent intent;
@@ -103,6 +114,7 @@ typedef struct {
     int file_count;          /* files the build used */
     uint64_t revision;       /* of those files; see bot_revision_add */
     unsigned locked;         /* modules whose words do not build: set it before building */
+    const ArenaLog *earlier; /* with an ally, the turn when the colony was the other's to run; or NULL */
     uint32_t coached;        /* what a rival's project was made for: see run_rival.c */
     bool has[CB_COUNT];
     VmFunction funcs[VM_MAX_FUNCS]; /* for the profile */

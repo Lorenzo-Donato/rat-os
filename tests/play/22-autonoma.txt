@@ -1,0 +1,61 @@
+# An autonomous match: one program from the first turn to the last. What
+# is written meanwhile waits for the next, and the notices tell what the
+# program had no function to hear.
+type batalha
+key Enter
+wait 5
+key Left
+wait 2
+expect < autônoma >
+expect Escreva uma vez, compile e assista
+key Down
+key Down
+key Left
+key Enter
+wait 5
+expect no primeiro turno o programa é lacrado
+key F7
+wait 3
+expect lacrado até o fim
+# the editor is free, and the match is not
+key F2
+wait 3
+key Ctrl+End
+type // depois
+wait 2
+key F5
+wait 5
+expect a mudança vale na próxima
+key F1
+wait 2
+expect lacrado · código mudou
+# the round cannot be taken up again
+key H
+wait 3
+expect REPLAY
+key R
+wait 2
+expect Numa partida autônoma não se retoma
+key H
+wait 3
+# and it goes on by itself, through the rounds, to the end
+type +++++
+key Space
+wait 3
+until RELATÓRIO
+expect não havia função para ouvir
+key F3
+wait 2
+key 6
+key Left
+wait 2
+expect O QUE O JOGO AVISOU
+expect on_round_started
+key Enter
+wait 2
+expect não está no seu programa
+key F1
+wait 2
+key B
+wait 3
+expect Autônomas: 1 até o fim

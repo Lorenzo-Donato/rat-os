@@ -14,6 +14,7 @@
 #include "core/i18n.h"
 #include "core/progress.h"
 #include "core/trail.h"
+#include "scenes/arena/director.h"
 #include "scenes/arena/round_view.h"
 #include "scenes/arena/run_keep.h"
 #include "scenes/arena/ui.h"
@@ -30,7 +31,7 @@ static const int speeds[] = {1, 2, 4, 8, 20};
 /* A battle flows, and waits for the player only where it has to. */
 static void prepare_battle(ArenaSession *s)
 {
-    s->play.mode = MODE_SEMI;
+    s->play.mode = s->battle.free && s->battle.sealed ? MODE_AUTO : MODE_SEMI;
     s->play.stops = STOP_BATTLE;
 }
 
@@ -120,6 +121,34 @@ bool session_check(const ArenaSession *s, BotProgram *trial)
     return bot_build(trial, &s->project->wt);
 }
 
+bool session_solo(const ArenaSession *s)
+{
+    return session_battle(s) && s->battle.free && s->battle.sealed;
+}
+
+bool session_sealed(const ArenaSession *s)
+{
+    const Arena *now = s->replaying ? &s->present.arena : &s->match.arena;
+    return session_solo(s) && now->turn > 0 && now->outcome == OUTCOME_RUNNING;
+}
+
+/* The match goes on with what it began with; this is for the next one. */
+static bool build_for_later(ArenaSession *s)
+{
+    static BotProgram trial;
+    const bool ok = session_check(s, &trial);
+    s->mistake[0] = 0;
+    if (ok) {
+        session_say(s, "%s", tr(S_AU_BUILT_LATER));
+    } else {
+        char line[VM_MSG_BYTES + 96];
+        vm_format_diag(&trial.result.diag, "arena", line, sizeof line);
+        session_say(s, "%s", line);
+    }
+    bot_free(&trial);
+    return ok;
+}
+
 bool session_build(ArenaSession *s)
 {
     /* what cannot reach the project cannot be built: running the last
@@ -129,6 +158,9 @@ bool session_build(ArenaSession *s)
         return false;
     }
     s->unsaved = !project_save(s->project); /* the build is still right, and the bar says so */
+    if (session_sealed(s)) {
+        return build_for_later(s);
+    }
     bool ok = session_check(s, &s->bot);
     s->build_number++;
     s->mistake[0] = 0;
@@ -178,7 +210,7 @@ bool session_stale(const ArenaSession *s)
 
 bool session_refresh(ArenaSession *s)
 {
-    return !session_stale(s) || session_build(s);
+    return session_sealed(s) || !session_stale(s) || session_build(s);
 }
 
 bool session_battle(const ArenaSession *s)
@@ -211,13 +243,13 @@ bool session_start_battle(ArenaSession *s)
     s->battle = battle_next();
     prepare_battle(s);
     commander_name(s->battle.foe, s->foe_name, sizeof s->foe_name);
-    /* in a run the rival writes as it goes: see run_rival.c */
+    /* in a run the rival and the ally write as they go: see run_rival.c */
     bool ready = s->battle.setup.run || commander_build(s->battle.foe, &s->foe);
     s->allied = s->battle.ally.by != BY_NOBODY;
-    bool joined = !s->allied || commander_build(s->battle.ally, &s->ally);
+    bool joined = !s->allied || s->battle.setup.run || commander_build(s->battle.ally, &s->ally);
     session_restart(s, s->battle.seed);
     if (!s->battle.setup.run) {
-        session_say(s, tr(!joined ? S_BT_ALLY_BROKEN : ready ? S_BT_STARTED : S_BT_FOE_BROKEN), s->foe_name);
+        session_say(s, tr(!joined ? S_BT_ALLY_BROKEN : !ready ? S_BT_FOE_BROKEN : session_solo(s) ? S_AU_STARTED : S_BT_STARTED), s->foe_name);
     }
     return ready && joined;
 }
@@ -266,6 +298,7 @@ void session_restart(ArenaSession *s, uint32_t seed)
         if (s->battle.foe.by == BY_RIVAL) {
             start.slips = level_rules(level_now())->slips;
             start.rival = s->battle.foe.index;
+            start.ally = s->battle.setup.run && s->allied ? s->battle.ally.index + 1 : 0;
             level_setup(level_now(), &start.setup);
         } else { /* code against code: nothing but the code decides */
             start.setup.start[SIDE_COLONY].forecast = level_rules(level_now())->forecast;
@@ -277,6 +310,8 @@ void session_restart(ArenaSession *s, uint32_t seed)
     chronicle_start(&s->story, &s->match.arena);
     waste_start(&s->waste, &s->match.arena);
     ledger_start(&s->ledger, &s->match.arena);
+    reactions_start(&s->told);
+    s->scene = (SceneCue){0};
     s->retakes = 0;
     s->practice = false;
     s->rat = 0;
@@ -446,7 +481,7 @@ static void finish_run(ArenaSession *s, int mine, int theirs)
 {
     const Arena *a = &s->match.arena;
     const bool won = a->outcome == OUTCOME_WON;
-    battle_record_run(battles(), a);
+    battle_record_run(battles(), a, s->allied);
     run_forget();
     if (s->battle.conquest) {
         finish_conquest(s, mine, theirs);
@@ -486,7 +521,10 @@ static void finish_battle(ArenaSession *s, App *app)
         finish_run(s, mine, theirs);
         return;
     }
-    if (won) {
+    if (session_solo(s)) {
+        battle_record_solo(battles(), a);
+    }
+    if (won && !session_stale(s)) { /* what is in the editor is what fought */
         battle_crown(&s->project->wt);
     }
     if (won && s->battle.foe.by == BY_RIVAL && rival_notes(s->battle.foe.index, &s->project->wt)) {
@@ -583,6 +621,7 @@ void session_play_turn(ArenaSession *s, App *app)
     chronicle_note(&s->story, &s->match);
     waste_note(&s->waste, &s->match, &s->bot);
     ledger_note(&s->ledger, &s->match);
+    reactions_note(&s->told, &s->match);
     tutorial_event(&app->tutorial, (t & STOP_REFUSED) != 0 ? TE_REFUSED : TE_NEVER);
     s->turn_age = 0.0;
     if (!a->units[s->rat].alive) {
@@ -594,6 +633,8 @@ void session_play_turn(ArenaSession *s, App *app)
         const VmDiag *d = &s->match.minds[SIDE_COLONY].error;
         s->play.running = s->play.running && s->play.mode == MODE_AUTO;
         session_say(s, tr(S_BT_COLONY_FAILED), d->line, d->msg);
+    } else if (session_solo(s) && s->play.running) {
+        director_note(s);
     } else if (desk_run(s) && desk_tell(s, app, t)) {
         s->play.running = false;
     } else if (stop_at_break(s)) {

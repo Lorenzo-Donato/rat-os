@@ -109,6 +109,7 @@ add_library(ratos_core STATIC
   src/arena/modules.c
   src/arena/tasks.c
   src/arena/run_lib.c
+  src/arena/run_text.c
   src/arena/run_modules.c
   src/arena/run_tasks.c
   src/arena/run_rival.c
@@ -130,6 +131,7 @@ add_library(ratos_core STATIC
   src/arena/chronicle.c
   src/arena/waste.c
   src/arena/ledger.c
+  src/arena/reactions.c
   src/arena/waste_text.c
   src/arena/scenarios.c
   src/core/project.c
@@ -204,6 +206,8 @@ add_executable(ratos
   src/scenes/arena/run_desk.c
   src/scenes/arena/run_keep.c
   src/scenes/arena/draft.c
+  src/scenes/arena/director.c
+  src/scenes/arena/told_view.c
   src/scenes/arena/draft_art.c
   src/scenes/arena/stock_view.c
   src/scenes/code_line.c
@@ -239,6 +243,7 @@ if(RATOS_BUILD_TESTS)
     tests/test_run.c
     tests/test_waste.c
     tests/test_ledger.c
+    tests/test_notices.c
     tests/test_rounds.c
     tests/test_trades.c
     tests/test_materials.c

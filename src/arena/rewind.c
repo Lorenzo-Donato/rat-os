@@ -1,5 +1,8 @@
 #include "arena/rewind.h"
 
+#include "arena/run.h"
+
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -8,7 +11,7 @@ enum { EVERY = 20 };        /* turns between states kept, besides the start of e
 struct Checkpoint {
     int turn;
     Arena arena;
-    ArenaLog log;
+    ArenaLog log, before;
     int rival_back;
     int steps;
     Intent last[3][ARENA_MAX_UNITS]; /* of the colony's program, the ally's and the rival's */
@@ -56,21 +59,30 @@ static bool copy_code(Worktree *dst, const Worktree *code)
     return ok;
 }
 
+/* Room for one more take; NULL if there is no memory. */
+static Take *next_take(Rewind *r)
+{
+    if (r->take_count == r->take_room) {
+        int room = r->take_room * 2 + 8;
+        Take *more = realloc(r->takes, (size_t)room * sizeof *more);
+        if (more == NULL) {
+            return NULL;
+        }
+        r->takes = more;
+        r->take_room = room;
+    }
+    return &r->takes[r->take_count];
+}
+
 static void note_code(Rewind *r, int turn, const BotProgram *bot)
 {
     if (bot == NULL || (r->take_count > 0 && r->takes[r->take_count - 1].revision == bot->revision)) {
         return;
     }
-    if (r->take_count == r->take_room) {
-        int room = r->take_room * 2 + 8;
-        Take *more = realloc(r->takes, (size_t)room * sizeof *more);
-        if (more == NULL) {
-            return;
-        }
-        r->takes = more;
-        r->take_room = room;
+    Take *t = next_take(r);
+    if (t == NULL) {
+        return;
     }
-    Take *t = &r->takes[r->take_count];
     t->turn = turn;
     t->revision = bot->revision;
     r->take_count += copy_code(&t->code, &bot->build);
@@ -83,10 +95,9 @@ static void keep_last(Intent *out, const BotProgram *bot)
     }
 }
 
-void rewind_note(Rewind *r, const Match *m, const Programs *p)
+static void keep_state(Rewind *r, const Match *m, const Programs *p)
 {
     const Arena *a = &m->arena;
-    note_code(r, a->turn, p->colony);
     const bool round = a->round_every > 0 && a->turn % a->round_every == 0;
     if ((a->turn % EVERY != 0 && !round) || (r->count > 0 && r->at[r->count - 1]->turn >= a->turn)) {
         return;
@@ -107,12 +118,19 @@ void rewind_note(Rewind *r, const Match *m, const Programs *p)
     c->turn = a->turn;
     c->arena = *a;
     c->log = m->log;
+    c->before = m->before;
     c->rival_back = m->rival_back;
     c->steps = m->steps;
     keep_last(c->last[0], p->colony);
     keep_last(c->last[1], p->ally);
     keep_last(c->last[2], p->rival);
     r->at[r->count++] = c;
+}
+
+void rewind_note(Rewind *r, const Match *m, const Programs *p)
+{
+    note_code(r, m->arena.turn, p->colony);
+    keep_state(r, m, p);
 }
 
 void rewind_cut(Rewind *r, int turn)
@@ -177,6 +195,7 @@ static void restore(Rewind *r, const Checkpoint *c, const Match *real, const Pro
     match_forget_after(m, c->turn);
     m->arena = c->arena;
     m->log = c->log;
+    m->before = c->before;
     m->rival_back = c->rival_back;
     m->steps = c->steps;
     memset(m->reports, 0, sizeof m->reports);
@@ -230,4 +249,105 @@ void rewind_to(Rewind *r, const Match *real, int turn, const Programs *p, Match 
         }
         match_play_turn(m, &(Programs){&r->bot, p->ally, p->rival});
     }
+}
+
+/* --- left in the middle ---------------------------------------------------------------- */
+
+#define HEAD "takes %d\n"
+#define TAKE "take %d %llu %zu\n"
+
+size_t rewind_save(const Rewind *r, char *out, size_t size)
+{
+    char line[80];
+    size_t used = 0;
+    for (int i = -1; i < r->take_count; i++) {
+        const Take *t = i >= 0 ? &r->takes[i] : NULL;
+        const size_t code = t != NULL ? wt_serialize(&t->code, NULL, 0) : 0;
+        const size_t n = (size_t)(t != NULL ? snprintf(line, sizeof line, TAKE, t->turn, (unsigned long long)t->revision, code)
+                                            : snprintf(line, sizeof line, HEAD, r->take_count));
+        if (used + n + code + 1 <= size) {
+            memcpy(out + used, line, n + 1);
+            if (t != NULL) {
+                wt_serialize(&t->code, out + used + n, size - used - n);
+            }
+        }
+        used += n + code;
+    }
+    return used;
+}
+
+/* One take into r; where the next begins, or NULL. */
+static const char *get_take(Rewind *r, const char *s)
+{
+    int turn = 0;
+    unsigned long long revision = 0;
+    size_t code = 0;
+    const char *body = strchr(s, '\n');
+    const int before = r->take_count > 0 ? r->takes[r->take_count - 1].turn : 0;
+    if (body == NULL || sscanf(s, TAKE, &turn, &revision, &code) != 3 || turn < before || turn >= MATCH_MAX_TURNS || code > strlen(body + 1)) {
+        return NULL;
+    }
+    Take *t = next_take(r);
+    if (t == NULL) {
+        return NULL;
+    }
+    t->turn = turn;
+    t->revision = revision;
+    wt_init(&t->code);
+    if (!wt_deserialize(&t->code, body + 1, code)) {
+        wt_free(&t->code);
+        return NULL;
+    }
+    r->take_count++;
+    return body + 1 + code;
+}
+
+bool rewind_load(Rewind *r, const char *text)
+{
+    int count = 0;
+    rewind_free(r);
+    const char *at = text != NULL && sscanf(text, HEAD, &count) == 1 ? strchr(text, '\n') : NULL;
+    at = at != NULL ? at + 1 : NULL;
+    for (int i = 0; i < count && at != NULL; i++) {
+        at = get_take(r, at);
+    }
+    if (at == NULL || r->take_count == 0) {
+        rewind_free(r);
+        return false;
+    }
+    return true;
+}
+
+bool rewind_relive(Rewind *r, Match *m, const Programs *p, Match *scratch, RewindTurnFn each, void *ctx)
+{
+    const Programs programs = {&r->bot, p->ally, p->rival};
+    const int turns = m->arena.turn;
+    static const Intent nothing[ARENA_MAX_UNITS] = {0};
+    set_last(p->ally, nothing);
+    set_last(p->rival, nothing);
+    match_restart(scratch, &m->start, 0);
+    memcpy(scratch->inputs, m->inputs, sizeof scratch->inputs); /* the cards that were taken */
+    bool same = true;
+    while (same && scratch->arena.turn < turns) {
+        same = scratch->arena.outcome == OUTCOME_RUNNING && run_take_of(r, scratch->arena.turn);
+        if (same) {
+            keep_state(r, scratch, &programs);
+            match_play_turn(scratch, &programs);
+            if (each != NULL) {
+                each(ctx, scratch);
+            }
+        }
+    }
+    for (int c = 0; c < COLONIES; c++) {
+        run_pick(&scratch->arena, (Side)c, m->inputs[turns].pick[c]);
+    }
+    if (!same || arena_hash(&scratch->arena) != arena_hash(&m->arena)) {
+        rewind_free(r);
+        return false;
+    }
+    m->log = scratch->log;
+    m->before = scratch->before;
+    memcpy(m->reports, scratch->reports, sizeof m->reports);
+    memcpy(m->minds, scratch->minds, sizeof m->minds);
+    return true;
 }

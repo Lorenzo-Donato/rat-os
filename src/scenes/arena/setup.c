@@ -20,9 +20,28 @@ typedef enum { ROW_MODE, ROW_LEVEL, ROW_SIZE, ROW_TERRAIN, ROW_PACE, ROW_FOE, RO
 static struct {
     bool open;
     int row;
-    bool was_free, was_conquest; /* when it opened */
+    int was;       /* the mode when it opened */
     Arena preview; /* the map that will be played */
 } setup;
+
+/* Which match comes next. */
+typedef enum { NEXT_RUN, NEXT_CONQUEST, NEXT_FREE, NEXT_SOLO, NEXT_COUNT } Next;
+
+static const struct {
+    StrId name, note;
+} nexts[NEXT_COUNT] = {{S_BT_RUN, S_BT_NOTE_RUN}, {S_BT_CONQUEST, S_BT_NOTE_CONQUEST}, {S_BT_FREE, S_BT_NOTE_FREE}, {S_AU_NAME, S_AU_NOTE}};
+
+static Next next_of(const Battles *b)
+{
+    return b->free ? (b->sealed ? NEXT_SOLO : NEXT_FREE) : b->conquest ? NEXT_CONQUEST : NEXT_RUN;
+}
+
+static void set_next(Battles *b, Next to)
+{
+    b->free = to == NEXT_FREE || to == NEXT_SOLO;
+    b->sealed = to == NEXT_SOLO;
+    b->conquest = to == NEXT_CONQUEST;
+}
 
 static void preview(void)
 {
@@ -30,10 +49,11 @@ static void preview(void)
     arena_generate(&setup.preview, &b.setup, b.seed);
 }
 
-/* A run has its own rounds and no allies: those rows are of the free mode. */
+/* A run has its own rounds, and the sectors of a conquest are held alone. */
 static bool row_shown(int row)
 {
-    return battles()->free || (row != ROW_PACE && row != ROW_ALLY && row != ROW_FAULTS);
+    const Battles *b = battles();
+    return b->free || (row != ROW_PACE && row != ROW_FAULTS && (row != ROW_ALLY || !b->conquest));
 }
 
 void setup_open(ArenaSession *s)
@@ -44,8 +64,7 @@ void setup_open(ArenaSession *s)
     if (session_under_way(s)) {
         session_say(s, tr(S_RN_BEHIND), s->match.arena.turn);
     }
-    setup.was_free = b->free;
-    setup.was_conquest = b->conquest;
+    setup.was = (int)next_of(b);
     if (!commander_exists(b->foe)) { /* a version that went, a save that was erased */
         b->foe = commander_next((Commander){BY_RIVAL, 0}, 1, false);
     }
@@ -76,8 +95,7 @@ void setup_close(ArenaSession *s)
     league_view_close();
     setup.open = false;
     if (desk_run(s) == battles()->free) { /* the one behind is of the other kind, and goes on */
-        battles()->free = setup.was_free;
-        battles()->conquest = setup.was_conquest;
+        set_next(battles(), (Next)setup.was);
         session_follow_setup(s);
         open_program(s);
     }
@@ -97,27 +115,24 @@ static void next_row(int dir)
     } while (!row_shown(setup.row));
 }
 
-/* Run, conquest, free mode. The two kinds of battle have a project each. */
+/* A run has a project, and the battles with everything unlocked another. */
 static void change_mode(ArenaSession *s, int dir)
 {
     Battles *b = battles();
-    const bool free = b->free;
-    const bool conquest = b->conquest;
-    const int to = ((free ? 2 : conquest ? 1 : 0) + dir + 3) % 3;
-    b->free = to == 2;
-    b->conquest = to == 1;
+    const Next now = next_of(b);
+    set_next(b, (Next)(((int)now + dir + NEXT_COUNT) % NEXT_COUNT));
     if (!session_follow_setup(s)) {
-        b->free = free;
-        b->conquest = conquest;
+        set_next(b, now);
     }
 }
 
-static Commander next_foe(const Battles *b, int dir)
+/* In a run whoever is not the player writes as it goes: only the game's
+ * colonies do. */
+static Commander next_one(const Battles *b, Commander c, int dir, bool or_nobody)
 {
-    Commander c = b->foe;
     do {
-        c = commander_next(c, dir, false);
-    } while (!b->free && c.by != BY_RIVAL);
+        c = commander_next(c, dir, or_nobody);
+    } while (!b->free && c.by != BY_RIVAL && c.by != BY_NOBODY);
     return c;
 }
 
@@ -131,7 +146,7 @@ static void change(ArenaSession *s, int dir)
     }
     switch (setup.row) {
     case ROW_MODE: change_mode(s, dir); break;
-    case ROW_ALLY: b->ally = commander_next(b->ally, dir, true); break;
+    case ROW_ALLY: b->ally = next_one(b, b->ally, dir, true); break;
     case ROW_LEVEL:
         level_set((Level)(((int)level_now() + dir + LEVEL_COUNT) % LEVEL_COUNT));
         saves_write((long long)time(NULL));
@@ -139,7 +154,7 @@ static void change(ArenaSession *s, int dir)
     case ROW_PACE: b->setup.pace = (Pace)(((int)b->setup.pace + dir + PACE_COUNT) % PACE_COUNT); break;
     case ROW_SIZE: b->setup.size = sizes[(battle_size_index(b->setup.size) + dir + BATTLE_SIZES) % BATTLE_SIZES]; break;
     case ROW_TERRAIN: b->setup.terrain = (Terrain)(((int)b->setup.terrain + dir + TERRAIN_COUNT) % TERRAIN_COUNT); break;
-    case ROW_FOE: b->foe = next_foe(b, dir); break;
+    case ROW_FOE: b->foe = next_one(b, b->foe, dir, false); break;
     case ROW_FAULTS: b->setup.faults = !b->setup.faults; break;
     default: b->seed = b->seed + (uint32_t)dir; break;
     }
@@ -180,7 +195,7 @@ static void row_value(const Battles *b, int row, char *out, size_t size)
     switch (row) {
     case ROW_LEVEL: snprintf(out, size, "%s", level_name(level_now())); break;
     case ROW_PACE: snprintf(out, size, "%s", tr(paces[b->setup.pace])); break;
-    case ROW_MODE: snprintf(out, size, "%s", tr(b->free ? S_BT_FREE : b->conquest ? S_BT_CONQUEST : S_BT_RUN)); break;
+    case ROW_MODE: snprintf(out, size, "%s", tr(nexts[next_of(b)].name)); break;
     case ROW_ALLY: commander_name(b->ally, out, size); break;
     case ROW_SIZE: snprintf(out, size, "%d x %d", b->setup.size, b->setup.size); break;
     case ROW_TERRAIN: snprintf(out, size, "%s", tr(terrains[b->setup.terrain])); break;
@@ -225,7 +240,9 @@ static void draw_notes(const Battles *b, Grid *g, int x, int y, int w)
     } else if (setup.row == ROW_FOE && b->foe.by == BY_RIVAL) {
         y += grid_print_wrapped(g, x, y, w, 3, rival_at(b->foe.index)->style[i18n_lang()], st[ST_WARM]);
     } else if (setup.row == ROW_MODE) {
-        y += grid_print_wrapped(g, x, y, w, 6, tr(b->free ? S_BT_NOTE_FREE : b->conquest ? S_BT_NOTE_CONQUEST : S_BT_NOTE_RUN), st[ST_WARM]);
+        y += grid_print_wrapped(g, x, y, w, 6, tr(nexts[next_of(b)].note), st[ST_WARM]);
+    } else if (setup.row == ROW_ALLY && !b->free) {
+        y += grid_print_wrapped(g, x, y, w, 6, tr(S_RN_NOTE_ALLY), st[ST_WARM]);
     } else {
         y += grid_print_wrapped(g, x, y, w, 5, tr(notes[setup.row]), st[ST_WARM]);
     }
@@ -243,7 +260,12 @@ static void draw_notes(const Battles *b, Grid *g, int x, int y, int w)
         } else {
             snprintf(line, sizeof line, "%s", tr(S_BT_NO_RECORD));
         }
-        grid_print_wrapped(g, x, y + 1, w, 3, line, st[ST_DIM]);
+        y += 1 + grid_print_wrapped(g, x, y + 1, w, 3, line, st[ST_DIM]);
+    }
+    if (b->free && b->sealed) {
+        char line[160];
+        snprintf(line, sizeof line, tr(S_AU_RECORD), b->solo, b->solo_wins);
+        grid_print_wrapped(g, x, y + (b->foe.by != BY_RIVAL), w, 2, line, st[ST_DIM]);
     }
 }
 

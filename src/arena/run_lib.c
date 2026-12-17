@@ -2,12 +2,16 @@
 
 #include <string.h>
 
+#include "arena/run_text.h"
+
 /* What every run begins with. Small on purpose: what is missing is what
  * the player writes. */
 
 static const char lib_h[] =
-    "// O que os arquivos usam. Cada .c que chama estas\n"
-    "// funções inclui este cabeçalho.\n"
+    TWO("// O que os arquivos usam. Cada .c que chama estas\n"
+        "// funções inclui este cabeçalho.\n",
+        "// What the files share. Every .c that calls these\n"
+        "// functions includes this header.\n")
     "int dx(int dir);\n"
     "int dy(int dir);\n"
     "int distance(int x, int y);\n"
@@ -24,7 +28,8 @@ static const char lib_h[] =
 static const char lib_c[] =
     "#include \"lib.h\"\n"
     "\n"
-    "// Quanto x e y mudam em cada direção.\n"
+    TWO("// Quanto x e y mudam em cada direção.\n",
+        "// How much x and y change in each direction.\n")
     "int dx(int dir) {\n"
     "    return (dir == EAST) - (dir == WEST);\n"
     "}\n"
@@ -33,7 +38,8 @@ static const char lib_c[] =
     "    return (dir == SOUTH) - (dir == NORTH);\n"
     "}\n"
     "\n"
-    "// Quantos passos, sem contar as paredes.\n"
+    TWO("// Quantos passos, sem contar as paredes.\n",
+        "// How many steps, walls not counted.\n")
     "int distance(int x, int y) {\n"
     "    int a = x - my_x();\n"
     "    int b = y - my_y();\n"
@@ -42,7 +48,8 @@ static const char lib_c[] =
     "    return a + b;\n"
     "}\n"
     "\n"
-    "// A direção de (x, y), se fica ao lado, ou -1.\n"
+    TWO("// A direção de (x, y), se fica ao lado, ou -1.\n",
+        "// The direction of (x, y) if it is beside, or -1.\n")
     "int beside(int x, int y) {\n"
     "    for (int d = 0; d < 4; d++) {\n"
     "        if (my_x() + dx(d) == x\n"
@@ -51,7 +58,8 @@ static const char lib_c[] =
     "    return -1;\n"
     "}\n"
     "\n"
-    "// A direção de um vizinho com 'what', ou -1.\n"
+    TWO("// A direção de um vizinho com 'what', ou -1.\n",
+        "// The direction of a neighbour with 'what', or -1.\n")
     "int find_beside(int what) {\n"
     "    for (int d = 0; d < 4; d++) {\n"
     "        if (look(my_x() + dx(d),\n"
@@ -79,11 +87,16 @@ static const char lib_c[] =
     "        && unit_at(x, y) == NOBODY;\n"
     "}\n"
     "\n"
-    "// Um passo na direção de (x, y). toward(x, y) acha o\n"
-    "// caminho de perto. Com um dos nossos no meio, insiste:\n"
-    "// quem vem de frente troca de lugar. Longe, ou parado,\n"
-    "// só olha os quatro vizinhos. A memória 7 guarda a\n"
-    "// última direção, mais 1, para não voltar atrás.\n"
+    TWO("// Um passo na direção de (x, y). toward(x, y) acha o\n"
+        "// caminho de perto. Com um dos nossos no meio, insiste:\n"
+        "// quem vem de frente troca de lugar. Longe, ou parado,\n"
+        "// só olha os quatro vizinhos. A memória 7 guarda a\n"
+        "// última direção, mais 1, para não voltar atrás.\n",
+        "// One step towards (x, y). toward(x, y) finds the way\n"
+        "// when it is near. With one of ours in between, it\n"
+        "// insists: two face to face swap places. Far away, or\n"
+        "// stuck, it only looks at the four neighbours. Memory 7\n"
+        "// keeps the last direction, plus 1, so as not to go back.\n")
     "void walk_to(int x, int y) {\n"
     "    int d = toward(x, y);\n"
     "    if (d >= 0 && (can_step(d)\n"
@@ -110,8 +123,10 @@ static const char lib_c[] =
     "    if (best < 0 && back >= 0 && can_step(back)) {\n"
     "        best = back;\n"
     "    }\n"
-    "    // De vez em quando, outro lado: sem isso um\n"
-    "    // canto vira armadilha.\n"
+    TWO("    // De vez em quando, outro lado: sem isso um\n"
+        "    // canto vira armadilha.\n",
+        "    // Now and then, another side: without this a\n"
+        "    // corner becomes a trap.\n")
     "    if ((turn() + my_id() * 5) % 17 == 0) {\n"
     "        d = (turn() / 17 + my_id()) % 4;\n"
     "        if (can_step(d)) { best = d; }\n"
@@ -120,9 +135,12 @@ static const char lib_c[] =
     "    if (best >= 0) { move(best); }\n"
     "}\n"
     "\n"
-    "// Reserva a vaga i para este rato: 1 se é dele.\n"
-    "// O mural guarda quem e quando; três turnos sem\n"
-    "// renovar e a vaga passa adiante.\n"
+    TWO("// Reserva a vaga i para este rato: 1 se é dele.\n"
+        "// O mural guarda quem e quando; três turnos sem\n"
+        "// renovar e a vaga passa adiante.\n",
+        "// Books place i for this rat: 1 if it is his.\n"
+        "// The board keeps who and when; three turns without\n"
+        "// renewing and the place goes to another.\n")
     "int claim(int i) {\n"
     "    int v = shared(240 + i);\n"
     "    int age = turn() - v / 1000;\n"
@@ -133,19 +151,24 @@ static const char lib_c[] =
     "    return 0;\n"
     "}\n"
     "\n"
-    "// Este rato está em cima da marca i?\n"
+    TWO("// Este rato está em cima da marca i?\n",
+        "// Is this rat standing on mark i?\n")
     "int on_mark(int i) {\n"
     "    return my_x() == mark_x(i)\n"
     "        && my_y() == mark_y(i);\n"
     "}\n";
 
 static const char works_c[] =
-    "// O que a colônia constrói, e quem constrói.\n"
+    TWO("// O que a colônia constrói, e quem constrói.\n",
+        "// What the colony builds, and who builds it.\n")
     "#include \"lib.h\"\n"
     "\n"
-    "// Dá para construir em (x, y) sem fechar a passagem?\n"
-    "// Dá a volta pelos oito vizinhos: se o chão aparece em\n"
-    "// mais de um pedaço, a obra separaria um do outro.\n"
+    TWO("// Dá para construir em (x, y) sem fechar a passagem?\n"
+        "// Dá a volta pelos oito vizinhos: se o chão aparece em\n"
+        "// mais de um pedaço, a obra separaria um do outro.\n",
+        "// Can (x, y) be built on without closing the way?\n"
+        "// Goes around the eight neighbours: if the floor comes\n"
+        "// in more than one piece, the work would part them.\n")
     "int free_site(int x, int y) {\n"
     "    int rx[9] = {0, 1, 1, 1, 0, -1, -1, -1, 0};\n"
     "    int ry[9] = {-1, -1, 0, 1, 1, 1, 0, -1, -1};\n"
@@ -161,9 +184,12 @@ static const char works_c[] =
     "    return pieces <= 1;\n"
     "}\n"
     "\n"
-    "// Ergue uma obra perto do ninho, até haver 'many'.\n"
-    "// Um rato por vez: 1 se este rato se ocupou dela.\n"
-    "// No mural, 250 e 251 dizem onde ela está.\n"
+    TWO("// Ergue uma obra perto do ninho, até haver 'many'.\n"
+        "// Um rato por vez: 1 se este rato se ocupou dela.\n"
+        "// No mural, 250 e 251 dizem onde ela está.\n",
+        "// Puts up a work near the nest, until there are 'many'.\n"
+        "// One rat at a time: 1 if this rat saw to it.\n"
+        "// On the board, 250 and 251 tell where it is.\n")
     "int put_up(int kind, int many) {\n"
     "    int x = shared(250);\n"
     "    int y = shared(251);\n"
@@ -198,15 +224,19 @@ static const char works_c[] =
     "    return 1;\n"
     "}\n"
     "\n"
-    "// Alguém está juntando para uma obra.\n"
+    TWO("// Alguém está juntando para uma obra.\n",
+        "// Somebody is saving for a work.\n")
     "int saving(void) {\n"
     "    return turn() - shared(249) < 3;\n"
     "}\n";
 
 static const char bot_c[] =
-    "// A sua colônia. A partida para a cada rodada, e\n"
-    "// você escreve o que falta: a tarefa nova do mapa,\n"
-    "// o módulo novo da linguagem. F4 lista as palavras.\n"
+    TWO("// A sua colônia. A partida para a cada rodada, e\n"
+        "// você escreve o que falta: a tarefa nova do mapa,\n"
+        "// o módulo novo da linguagem. F4 lista as palavras.\n",
+        "// Your colony. The match stops at every round, and\n"
+        "// you write what is missing: the new task of the map,\n"
+        "// the new module of the language. F4 lists the words.\n")
     "#include \"lib.h\"\n"
     "\n"
     "void deliver(void) {\n"
@@ -218,7 +248,8 @@ static const char bot_c[] =
     "    }\n"
     "}\n"
     "\n"
-    "// CRUMBS dão bytes, GROVE madeira, HEAP sucata.\n"
+    TWO("// CRUMBS dão bytes, GROVE madeira, HEAP sucata.\n",
+        "// CRUMBS give bytes, GROVE wood, HEAP scrap.\n")
     "void collect(int what) {\n"
     "    int d = find_beside(what);\n"
     "    int x = nearest_x(what);\n"
@@ -227,13 +258,15 @@ static const char bot_c[] =
     "    } else if (x >= 0) {\n"
     "        walk_to(x, nearest_y(what));\n"
     "    } else {\n"
-    "        // Nada conhecido: rumo ao outro lado.\n"
+    TWO("        // Nada conhecido: rumo ao outro lado.\n",
+        "        // Nothing known: off to the other side.\n")
     "        walk_to(map_width() - 1 - nest_x(),\n"
     "                map_height() - 1 - nest_y());\n"
     "    }\n"
     "}\n"
     "\n"
-    "// Uma vez por turno, para a colônia inteira.\n"
+    TWO("// Uma vez por turno, para a colônia inteira.\n",
+        "// Once a turn, for the whole colony.\n")
     "void on_colony_turn(void) {\n"
     "    if (population() < population_max()\n"
     "        && !saving()\n"
@@ -242,19 +275,25 @@ static const char bot_c[] =
     "    }\n"
     "}\n"
     "\n"
-    "// Uma vez por turno, para cada rato que ainda não\n"
-    "// agiu na tarefa nem em um módulo.\n"
+    TWO("// Uma vez por turno, para cada rato que ainda não\n"
+        "// agiu na tarefa nem em um módulo.\n",
+        "// Once a turn, for each rat that has not acted yet\n"
+        "// in the task nor in a module.\n")
     "void on_turn_started(void) {\n"
     "    int foe = enemy_beside();\n"
     "    if (foe >= 0) {\n"
     "        attack(foe);\n"
     "        return;\n"
     "    }\n"
-    "    // TODO: uma fazenda rende bytes e sustenta\n"
-    "    // mais ratos. Custa bytes e madeira:\n"
+    TWO("    // TODO: uma fazenda rende bytes e sustenta\n"
+        "    // mais ratos. Custa bytes e madeira:\n",
+        "    // TODO: a farm gives bytes and feeds\n"
+        "    // more rats. It costs bytes and wood:\n")
     "    // if (put_up(FARM, 2)) { return; }\n"
-    "    // TODO: e o rato que tem só um pouco de madeira?\n"
-    "    // Siga o caminho dele até o gather.\n"
+    TWO("    // TODO: e o rato que tem só um pouco de madeira?\n"
+        "    // Siga o caminho dele até o gather.\n",
+        "    // TODO: what of the rat with only a little wood?\n"
+        "    // Follow its way down to the gather.\n")
     "    if (my_cargo() == cargo_max()) {\n"
     "        deliver();\n"
     "    } else {\n"
@@ -262,19 +301,28 @@ static const char bot_c[] =
     "    }\n"
     "}\n";
 
+static const struct {
+    const char *path;
+    const char *text;
+} starters[] = {{"bot.c", bot_c}, {"lib.h", lib_h}, {"lib.c", lib_c}, {"obras.c", works_c}};
+enum { STARTERS = sizeof starters / sizeof starters[0] };
+
 const char *run_starter_file(const char *path)
 {
-    return strcmp(path, "lib.h") == 0     ? lib_h
-           : strcmp(path, "lib.c") == 0   ? lib_c
-           : strcmp(path, "obras.c") == 0 ? works_c
-           : strcmp(path, "bot.c") == 0   ? bot_c
-                                          : NULL;
+    static char made[STARTERS][4096];
+    for (int i = 0; i < STARTERS; i++) {
+        if (strcmp(path, starters[i].path) == 0) {
+            CodeText t = code_text(made[i], sizeof made[i]);
+            code_put(&t, starters[i].text);
+            return made[i];
+        }
+    }
+    return NULL;
 }
 
 void run_starter_project(Worktree *wt)
 {
-    wt_write(wt, "bot.c", bot_c);
-    wt_write(wt, "lib.h", lib_h);
-    wt_write(wt, "lib.c", lib_c);
-    wt_write(wt, "obras.c", works_c);
+    for (int i = 0; i < STARTERS; i++) {
+        wt_write(wt, starters[i].path, run_starter_file(starters[i].path));
+    }
 }

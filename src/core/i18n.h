@@ -614,6 +614,32 @@ typedef enum {
       "Conquest: eight sectors in a row, each of them a run. The colony takes along what it researched and part of the bytes.") \
     X(S_BT_NOTE_FREE, "Modo livre: tudo desbloqueado e o mesmo programa do começo ao fim. É aqui que se joga contra versões suas, outros saves e visitantes, e onde fica a liga.", \
       "Free mode: everything unlocked and one program from start to end. Here you play against your own versions, other saves and visitors, and here is the league.") \
+    X(S_AU_NAME, "autônoma", "autonomous") \
+    X(S_AU_NOTE, "Escreva uma vez, compile e assista: do primeiro ao último turno o programa não muda. Ele tem de reagir sozinho ao que o jogo avisa, com as funções on_ e com event().", \
+      "Write once, build and watch: from the first turn to the last the program does not change. It has to react by itself to what the game tells, with the on_ functions and event().") \
+    X(S_AU_RECORD, "Autônomas: %d até o fim, %d vencida(s).", "Autonomous: %d to the end, %d won.") \
+    X(S_AU_STARTED, "R-07: %s está do outro lado. Escreva tudo agora: no primeiro turno o programa é lacrado. Espaço começa.", \
+      "R-07: %s is across the map. Write it all now: at the first turn the program is sealed. Space starts.") \
+    X(S_AU_SEALED, "lacrado até o fim", "sealed to the end") \
+    X(S_AU_SEALED_OTHER, "lacrado · código mudou", "sealed · code changed") \
+    X(S_AU_BUILT_LATER, "Compila. Esta partida segue com o programa lacrado: a mudança vale na próxima.", \
+      "It builds. This match goes on with the sealed program: the change is for the next one.") \
+    X(S_AU_NO_RETAKE, "Numa partida autônoma não se retoma a rodada: o programa responde sozinho. No modo livre, sim.", \
+      "In an autonomous match rounds are not retaken: the program answers alone. In free mode, they are.") \
+    X(S_AU_TOLD, "T%d: %s", "T%d: %s") \
+    X(S_AU_TOLD_HEARD, "T%d: %s  → %s responde", "T%d: %s  → %s answers") \
+    X(S_AU_TOLD_MISSED, "T%d: %s  → sem %s no programa", "T%d: %s  → no %s in the program") \
+    X(S_AU_WORST, "%s: aconteceu %d× e não havia função para ouvir. F3, Eventos, avisos, mostra todos.", \
+      "%s: it happened %d× and there was no function to hear it. F3, Events, notices, shows them all.") \
+    X(S_MO_EV_TOLD, "avisos", "notices") \
+    X(S_MO_TOLD_HEAD, "O QUE O JOGO AVISOU", "WHAT THE GAME TOLD") \
+    X(S_MO_TOLD_HEARD, "ouvidos", "heard") \
+    X(S_MO_TOLD_MISSED, "sem função", "no function") \
+    X(S_MO_TOLD_NOTE, "Sem função não é erro: perguntar event() ou enemy_x() a cada turno também serve, e custa passos. Enter abre a função.", \
+      "No function is not a mistake: asking event() or enemy_x() every turn works too, and costs steps. Enter opens the function.") \
+    X(S_MO_TOLD_NO_CODE, "%s não está no seu programa. Digite o nome no editor e ele completa.", "%s is not in your program. Type its name in the editor and it completes the rest.") \
+    X(S_RN_NOTE_ALLY, "Metade dos ratos é de um aliado. Ele escreve a economia e os módulos, mas não leu a tarefa: essa é sua. Só da chuva ele foge sozinho. A vitória não entra no recorde.", \
+      "Half the rats are an ally's. It writes the economy and the modules, but has not read the task: that one is yours. Only from the rain it runs by itself. The win does not count for the record.") \
     X(S_BT_NOTE_RUN_FOE, "Cada rival tem suas preferências de módulo, e escreve a cada rodada como você.", \
       "Each rival has modules it likes, and writes every round as you do.") \
     X(S_BT_RUN_RECORD, "Runs: %d, vitórias: %d. Mais selos em uma: %d de %d.", \
@@ -1268,8 +1294,8 @@ typedef enum {
     X(S_MO_RAT_TURNS, "Em %d turno(s): andou %d, carga %d, obras %d, luta %d", \
       "In %d turn(s): walked %d, cargo %d, works %d, fight %d") \
     X(S_MO_RAT_IDLE, "Descansou %d, não rendeu %d: ativo em %d%% deles", "Rested %d, got nothing done %d: busy in %d%% of them") \
-    X(S_MO_NO_REPORTS, "Partida retomada: o que os programas pensaram não fica guardado. Jogue um turno (F7) para ver.", \
-      "Match taken up again: what the programs thought is not kept. Play a turn (F7) to see it.") \
+    X(S_MO_NO_REPORTS, "O save desta partida não trouxe o código da época: não há o que mostrar. Jogue um turno (F7) para ver.", \
+      "The save of this match came without the code of the time: there is nothing to show. Play a turn (F7) to see it.") \
     X(S_MO_RAT_GONE, "Esse rato não está na arena agora.", "That rat is not on the arena now.") \
     X(S_MO_WIN_HOME, "MATERIAIS", "MATERIALS") \
     X(S_MO_HOME_HEAD, "            no ninho              com ratos", "            in the nest            on rats") \

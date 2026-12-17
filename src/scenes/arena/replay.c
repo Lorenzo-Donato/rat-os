@@ -66,6 +66,11 @@ static int round_start(const Arena *a, int turn)
  * practice: nothing is recorded. */
 static void take_up(ArenaSession *s, App *app)
 {
+    if (session_solo(s)) { /* the program is on its own */
+        session_say(s, "%s", tr(S_AU_NO_RETAKE));
+        beeper_play(&app->beeper, BEEP_FAULT);
+        return;
+    }
     const int at = round_start(&s->match.arena, s->replay_turn);
     const int allowed = level_rules(level_now())->retakes;
     if (!session_refresh(s)) {
@@ -80,6 +85,7 @@ static void take_up(ArenaSession *s, App *app)
     rewind_cut(&s->rewind, at);
     chronicle_cut(&s->story, at);
     waste_cut(&s->waste, &s->match.arena);
+    reactions_cut(&s->told, at);
     ledger_rebuild(&s->ledger, &s->match);
     s->practice = s->practice || won || s->retakes >= allowed;
     s->retakes++;

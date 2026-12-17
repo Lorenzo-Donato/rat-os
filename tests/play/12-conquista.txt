@@ -5,7 +5,9 @@ wait 5
 # free mode: a finished program, from the first turn to the last
 key Left
 wait 2
-expect modo livre
+key Left
+wait 2
+expect < modo livre >
 # every rival in a row, on the smallest map
 key Down
 key Down

@@ -23,7 +23,9 @@ const HandbookPage handbook_run_pages[HANDBOOK_RUN_PAGES] = {
       "- Depois tarefa.c, e um ensaio.\n"
       "- Por último o módulo. Um módulo sem código não faz nada.\n"
       "# Modo livre\n"
-      "Na tela da batalha (B), a primeira linha troca a run pelo modo livre: todas as palavras desde o começo, e um programa que joga sozinho. É lá que estão os aliados, a liga e os adversários de gente.",
+      "Na tela da batalha (B), a primeira linha troca a run pelo modo livre: todas as palavras desde o começo, e um programa que joga sozinho. É lá que estão a liga e os adversários de gente. A partida autônoma é igual, com o programa lacrado do começo ao fim.\n"
+      "# Aliado\n"
+      "Em Aliado, metade dos ratos fica com uma das colônias do jogo. Ela cuida da economia e dos módulos, mas não leu a tarefa. A vitória não entra no recorde.",
       "A run is the battle in which you write code from start to end. The colony begins knowing little: to walk, gather, deliver and raise farms. The rest comes during the match. The conquest is made of runs.\n"
       "# A round\n"
       "1. A card: three modules, and you keep one. The other two are lost. Key 4 takes 10 bytes instead.\n"
@@ -42,7 +44,9 @@ const HandbookPage handbook_run_pages[HANDBOOK_RUN_PAGES] = {
       "- Then tarefa.c, and a rehearsal.\n"
       "- The module last. A module with no code does nothing.\n"
       "# Free mode\n"
-      "On the battle screen (B), the first row changes the run into free mode: every word from the start, and a program that plays by itself. Allies, the league and other people's programs are there."},
+      "On the battle screen (B), the first row changes the run into free mode: every word from the start, and a program that plays by itself. The league and other people's programs are there. The autonomous match is the same, with the program sealed from start to end.\n"
+      "# Ally\n"
+      "In Ally, one of the game's colonies gets half of the rats. It sees to the economy and the modules, but has not read the task. The win does not count for the record."},
      false},
     {"tarefas", {"Run: pensar cada tarefa", "Run: thinking a task through"},
      {"A regra vem em palavras. O trabalho é achar a conta que diz a mesma coisa. Teste a conta no papel com dois números: um que entra e um que fica de fora.\n"
@@ -175,5 +179,55 @@ const HandbookPage handbook_run_pages[HANDBOOK_RUN_PAGES] = {
       "- At the end of a round, compare the rows of the Economy. Other means prizes and spoils. Did more go out than came in? See on what.\n"
       "- In the ranking, look for the rat unlike the others of its trade. Open it in Troops and read the variables.\n"
       "- Trades get things done in different ways: a soldier that delivers nothing may have saved the nest."},
+     false},
+    {"autonoma", {"Autônoma: escrever e assistir", "Autonomous: write and watch"},
+     {"Numa run você reescreve a cada rodada. Na partida autônoma, escreve uma vez: no primeiro turno o programa é lacrado, e só ele joga até o fim. Escolha em Partida, na tela da batalha (B).\n"
+      "# O que muda\n"
+      "- As rodadas viram sem parar. O editor continua livre, mas o que você escrever vale na próxima.\n"
+      "- Pausar, andar turno a turno, abrir o F3 e ver o replay continuam valendo. Retomar uma rodada, não.\n"
+      "- A tela acompanha o rato com quem algo acontece. Tab escolhe outro.\n"
+      "# Perguntar ou ouvir\n"
+      "Um programa sabe das coisas de dois jeitos. Perguntando a cada turno, com event() ou enemy_x(), o que custa passos sempre. Ou ouvindo: o jogo chama a função na hora em que algo acontece, e só aí ela custa.\n"
+      "  on_round_started(event)    o mapa mudou\n"
+      "  on_rat_lost(x, y)          um rato caiu\n"
+      "  on_work_lost(kind, x, y)   uma obra foi derrubada\n"
+      "  on_nest_hit(left)          o ninho levou golpes\n"
+      "  on_hungry(missing)         faltaram bytes na manutenção\n"
+      "  on_enemy_spell(spell)      a rival lançou um feitiço\n"
+      "Essas falam com a colônia, antes de on_colony_turn. As de cada rato estão no F4.\n"
+      "# Guardar o que ouviu\n"
+      "A função roda uma vez; a resposta leva vários turnos. Deixe o recado no quadro, com prazo:\n"
+      "  void on_work_lost(int kind, int x, int y) {\n"
+      "      share(1, x);\n"
+      "      share(2, y);\n"
+      "      share(3, turn() + 20);\n"
+      "  }\n"
+      "Quem lê o quadro decide: enquanto turn() for menor que shared(3), dois ratos vão a esse lugar. Passado o prazo, todos voltam à rotina.\n"
+      "# Depois da partida\n"
+      "Em F3, Eventos, o último assunto são os avisos: quantas vezes cada um veio, e quantas não havia função para ouvir. Comece pelo que aconteceu muito e custou caro. Nem todo aviso merece resposta: um programa que corre atrás de tudo não colhe.",
+      "In a run you rewrite at each round. In an autonomous match you write once: at the first turn the program is sealed, and it alone plays to the end. Choose it in Match, on the battle screen (B).\n"
+      "# What changes\n"
+      "- Rounds turn without stopping. The editor stays free, but what you write is for the next match.\n"
+      "- Pausing, going turn by turn, opening F3 and the replay still work. Retaking a round does not.\n"
+      "- The screen follows the rat something happens to. Tab chooses another.\n"
+      "# To ask or to listen\n"
+      "A program learns of things in two ways. By asking every turn, with event() or enemy_x(), which always costs steps. Or by listening: the game calls the function when something happens, and only then does it cost.\n"
+      "  on_round_started(event)    the map changed\n"
+      "  on_rat_lost(x, y)          a rat fell\n"
+      "  on_work_lost(kind, x, y)   a work was pulled down\n"
+      "  on_nest_hit(left)          the nest took blows\n"
+      "  on_hungry(missing)         too few bytes for the upkeep\n"
+      "  on_enemy_spell(spell)      the rival cast a spell\n"
+      "These speak to the colony, before on_colony_turn. Those of each rat are in F4.\n"
+      "# To keep what was heard\n"
+      "The function runs once; the answer takes many turns. Leave word on the board, with a deadline:\n"
+      "  void on_work_lost(int kind, int x, int y) {\n"
+      "      share(1, x);\n"
+      "      share(2, y);\n"
+      "      share(3, turn() + 20);\n"
+      "  }\n"
+      "Whoever reads the board decides: while turn() is less than shared(3), two rats go to that place. Past the deadline, everybody goes back to the routine.\n"
+      "# After the match\n"
+      "In F3, Events, the last subject is the notices: how many times each one came, and how many there was no function to hear it. Begin with what happened a lot and cost dear. Not every notice deserves an answer: a program that runs after everything gathers nothing."},
      false},
 };
