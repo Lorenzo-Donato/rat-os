@@ -69,7 +69,7 @@ void effort_spend(Arena *a, const Intent *acts)
         if (!u->alive || !side_is_colony(u->side)) {
             continue;
         }
-        if (acts[i].kind == ACT_NONE) {
+        if (acts[i].kind == ACT_NONE || acts[i].kind == ACT_STAY) {
             effort_give(u, RESTS + (beside_inn(a, u) ? INN_RESTS : 0));
         } else {
             u->breath -= effort_of(u, &acts[i]);

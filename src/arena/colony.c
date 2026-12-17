@@ -222,6 +222,7 @@ int arena_score(const Arena *a, Side side)
     for (int t = 0; t < TECH_COUNT; t++) {
         n += a->colony[side].tech[t] ? tech_cost((Tech)t) : 0;
     }
+    n += c->run.seals * SEAL_WORTH;
     return n + arena_repertoire(&a->colony[side].stats); /* trying something new is worth a point */
 }
 
@@ -266,7 +267,7 @@ static ArenaRefusal check_build(const Arena *a, const Unit *u, Kind kind, int x,
     if (b == NULL && kind == BUILD_MONUMENT && has_monument(a, u->side)) {
         return REFUSE_ONLY_ONE;
     }
-    if (b == NULL && a->tile[y][x] != TILE_FLOOR) {
+    if (b == NULL && (a->tile[y][x] != TILE_FLOOR || task_marked(a, x, y))) {
         return REFUSE_OCCUPIED;
     }
     const Price price = build_price(a, u, b, kind);
@@ -563,7 +564,8 @@ void works_strike(Arena *a, const Unit *u, int x, int y, int line, ArenaLog *log
     if (nest == COLONIES && b < 0) {
         return;
     }
-    const int hit = spell_damage(a, b >= 0 ? a->buildings[b].side : (Side)nest, spell_attack(a, u));
+    /* a run is five rounds long: its nests do not fall in a few turns */
+    const int hit = a->run && b < 0 ? 1 : spell_damage(a, b >= 0 ? a->buildings[b].side : (Side)nest, spell_attack(a, u));
     arena_emit(log, (ArenaEvent){.kind = EV_STRUCK, .unit = u->id, .other = -1, .x = x, .y = y,
                                  .value = hit, .line = line, .side = u->side});
     if (b >= 0) {

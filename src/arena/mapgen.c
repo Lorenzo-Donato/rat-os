@@ -342,6 +342,9 @@ void arena_generate(Arena *a, const BattleSetup *setup, uint32_t seed)
         }
     }
     place_rats(a);
-    rounds_begin(a, setup->pace);
+    rounds_begin(a, setup->run ? PACE_STILL : setup->pace);
+    if (setup->run) {
+        run_begin(a, setup->luck);
+    }
     arena_update_vision(a);
 }

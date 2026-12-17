@@ -390,6 +390,80 @@ typedef enum {
     X(S_REF_LATE, "a vocação se escolhe uma vez só, nos primeiros 15 turnos", "a vocation is chosen only once, in the first 15 turns") \
     X(S_REF_ONLY_ONE, "um monumento por colônia", "one monument per colony") \
     X(S_REF_NOT_YOURS, "não há obra sua ali para desmontar", "there is nothing of yours there to take apart") \
+    X(S_REF_LOCKED, "isso vem com um módulo que a colônia não pegou", "that comes with a module the colony did not take") \
+    X(S_REF_NO_MARK, "não há marca para apertar ali", "there is no mark to press there") \
+    X(S_EV_MARK, "%s apertou a marca %d.", "%s pressed mark %d.") \
+    X(S_EV_SLIP, "%s errou na marca %d: %s.", "%s got mark %d wrong: %s.") \
+    X(S_EV_SOLVED, "%s resolveu a tarefa da rodada: +%d bytes e um selo.", "%s solved the round's task: +%d bytes and a seal.") \
+    X(S_EV_TILE, "Uma telha acertou %s.", "A tile hit %s.") \
+    X(S_SLIP_WANT, "essa marca não entra na regra", "that mark is not in the rule") \
+    X(S_SLIP_FIRST, "havia outra antes dela", "another one came before it") \
+    X(S_SLIP_TURN, "não era o turno", "it was not the turn") \
+    X(S_SLIP_ALONE, "faltou gente nas outras marcas", "the other marks were empty") \
+    X(S_SLIP_GOODS, "o material não é esse", "that is not the material") \
+    X(S_MD_BYTES, "só bytes", "only bytes") \
+    X(S_MD_SPELLS, "Feitiços", "Spells") \
+    X(S_MD_SPELLS_IS, "Ratos parados em um desenho lançam um efeito para a colônia inteira: colher em dobro, morder mais, proteger.", "Rats standing in a pattern cast an effect on the whole colony: gather twice, bite harder, shield.") \
+    X(S_MD_SPELLS_COSTS, "O desenho tira três ratos do trabalho, e cada lançamento encarece o próximo.", "The pattern takes three rats off work, and each cast makes the next dearer.") \
+    X(S_MD_MONUMENT, "Monumento", "Monument") \
+    X(S_MD_MONUMENT_IS, "Uma obra cara que vale 56 pontos se estiver de pé no fim.", "A dear work worth 56 points if it stands at the end.") \
+    X(S_MD_MONUMENT_COSTS, "Come quase todo o material, e não produz nada até lá.", "It eats nearly all the material, and makes nothing until then.") \
+    X(S_MD_WALLS, "Torres", "Towers") \
+    X(S_MD_WALLS_IS, "Torres acertam sozinhas quem chega perto; cercas trancam o caminho.", "Towers hit whoever comes near by themselves; fences bar the way.") \
+    X(S_MD_WALLS_COSTS, "Torre não colhe nem anda: contra quem não ataca, é peso.", "A tower neither gathers nor walks: against one who does not attack, it is dead weight.") \
+    X(S_MD_BARRACKS, "Quartel", "Barracks") \
+    X(S_MD_BARRACKS_IS, "Soldados e fundeiros, para defender ou para atacar o outro ninho.", "Soldiers and slingers, to defend or to attack the other nest.") \
+    X(S_MD_BARRACKS_COSTS, "Quem luta não colhe, e come igual.", "Who fights does not gather, and eats the same.") \
+    X(S_MD_WORKSHOP, "Oficina", "Workshop") \
+    X(S_MD_WORKSHOP_IS, "Peças para vestir: carregar mais, cansar menos, ver longe. Com as partes ordenadas, saem finas.", "Things to wear: carry more, tire less, see farther. With their parts sorted, they come out fine.") \
+    X(S_MD_WORKSHOP_COSTS, "Gasta madeira e sucata, e ordenar mal gasta turnos.", "It spends wood and scrap, and sorting badly spends turns.") \
+    X(S_MD_INNS, "Estalagens", "Inns") \
+    X(S_MD_INNS_IS, "Lugar para mais ratos, e para descansar, comer e curar.", "Room for more rats, and to rest, eat and heal.") \
+    X(S_MD_INNS_COSTS, "Rato parado na porta descansa, mas não trabalha.", "A rat at the door rests, but does not work.") \
+    X(S_MD_LIBRARY, "Biblioteca", "Library") \
+    X(S_MD_LIBRARY_IS, "Um laboratório que melhora todos os ratos de uma vez, e um arquivo com grab e release.", "A lab that improves every rat at once, and an archive with grab and release.") \
+    X(S_MD_LIBRARY_COSTS, "Demora a se pagar: quanto mais tarde, pior o negócio.", "It takes long to pay off: the later, the worse the deal.") \
+    X(S_MD_SCHOOL, "Ofícios", "Trades") \
+    X(S_MD_SCHOOL_IS, "Engenheiro, carregador, batedor e médico: cada um muito bom em uma coisa.", "Engineer, carrier, scout and medic: each very good at one thing.") \
+    X(S_MD_SCHOOL_COSTS, "E ruim nas outras: carregador não colhe, batedor quase não carrega.", "And bad at the others: a carrier does not gather, a scout hardly carries.") \
+    X(S_MD_TUNNELS, "Túneis", "Tunnels") \
+    X(S_MD_TUNNELS_IS, "Cavar paredes, tirar pedra delas e levar a carga por canos.", "Dig through walls, get stone out of them and send loads through pipes.") \
+    X(S_MD_TUNNELS_COSTS, "O atalho que você abre serve à rival também.", "The shortcut you open serves the rival too.") \
+    X(S_MD_ATLAS, "Atlas", "Atlas") \
+    X(S_MD_ATLAS_IS, "O mapa inteiro agora, e route(x, y): o primeiro passo do caminho mais curto.", "The whole map now, and route(x, y): the first step of the shortest way.") \
+    X(S_MD_ATLAS_COSTS, "Não traz nada para comer nem para brigar, e as paredes mudam a cada rodada.", "It brings nothing to eat or to fight with, and the walls change every round.") \
+    X(S_TK_NONE, "sem tarefa", "no task") \
+    X(S_TK_SEQUENCE, "Sequência", "Sequence") \
+    X(S_TK_SIEVE, "Peneira", "Sieve") \
+    X(S_TK_VAULT, "Cofre", "Vault") \
+    X(S_TK_CLOCK, "Relógio", "Clock") \
+    X(S_TK_SUPPLY, "Encomenda", "Supply") \
+    X(S_TK_RAIN, "Chuva de telhas", "Rain of tiles") \
+    X(S_TK_PRESS, "Aperte %s%s.", "Press %s%s.") \
+    X(S_TK_ALL, "todas as marcas", "every mark") \
+    X(S_TK_EVEN, "só as marcas de número par", "only the marks with an even number") \
+    X(S_TK_ODD, "só as marcas de número ímpar", "only the marks with an odd number") \
+    X(S_TK_THREES, "só as marcas de número múltiplo de 3", "only the marks whose number is a multiple of 3") \
+    X(S_TK_BIG, "só as marcas de número maior que 50", "only the marks with a number above 50") \
+    X(S_TK_LEANING, "só as marcas em que a dezena é maior que a unidade", "only the marks whose tens digit is greater than the ones digit") \
+    X(S_TK_ANY, ", na ordem que quiser", ", in any order") \
+    X(S_TK_SMALL, ", da menor para a maior", ", from the smallest to the largest") \
+    X(S_TK_LARGE, ", da maior para a menor", ", from the largest to the smallest") \
+    X(S_TK_LAST_DIGIT, ", em ordem crescente do último algarismo", ", by their last digit, smallest first") \
+    X(S_TK_DIGIT_SUM, ", em ordem crescente da soma dos algarismos", ", by the sum of their digits, smallest first") \
+    X(S_TK_WHEN, " E só em turnos múltiplos de %d.", " And only on turns that are multiples of %d.") \
+    X(S_TK_WHEN_REST, " E só quando o resto de turn() por %d é %d.", " And only when turn() divided by %d leaves %d.") \
+    X(S_TK_VAULT_RULE, "Há %d marcas. Ponha um rato em cada uma e aperte todas no mesmo turno.", "There are %d marks. Put a rat on each and press them all in the same turn.") \
+    X(S_TK_SUPPLY_RULE, "Leve %s até as marcas. O número é quanto cada uma pede: em cima dela, press() solta a carga.", "Take %s to the marks. The number is how much each asks for: standing on it, press() leaves the load.") \
+    X(S_TK_RAIN_RULE, "Do turno %d ao %d cai telha em toda célula em que (%d * x + %d * y + turn()) %% %d == %d. Leve no máximo %d.", "From turn %d to %d a tile falls on every cell where (%d * x + %d * y + turn()) %% %d == %d. Take %d at most.") \
+    X(S_TK_RISK, "Apertar errado apaga as marcas acesas e fere o rato.", "A wrong press puts the marks out and hurts the rat.") \
+    X(S_TK_RISK_VAULT, "Apertar com uma marca vazia fere quem apertou.", "Pressing while a mark is empty hurts whoever pressed.") \
+    X(S_TK_RISK_SUPPLY, "Soltar outro material fere o rato.", "Leaving another material hurts the rat.") \
+    X(S_TK_RISK_RAIN, "Cada telha tira um ponto de vida.", "Each tile takes a point of health.") \
+    X(S_TK_HEAD, "Rodada %d: %s.", "Round %d: %s.") \
+    X(S_TK_WORDS, "Você tem marks(), mark_x(i), mark_y(i), mark_value(i), mark_done(i), press(), stay(), e claim(i) e on_mark(i) em lib.c.", "You have marks(), mark_x(i), mark_y(i), mark_value(i), mark_done(i), press(), stay(), and claim(i) and on_mark(i) in lib.c.") \
+    X(S_TK_WORDS_VAULT, "Você tem marks(), mark_x(i), mark_y(i), mark_taken(i), press(), stay(), e claim(i) e on_mark(i) em lib.c.", "You have marks(), mark_x(i), mark_y(i), mark_taken(i), press(), stay(), and claim(i) and on_mark(i) in lib.c.") \
+    X(S_TK_WORDS_RAIN, "Você tem turn(), my_x(), my_y(), move(d), stay(), e can_step(d), dx(d) e dy(d) em lib.c.", "You have turn(), my_x(), my_y(), move(d), stay(), and can_step(d), dx(d) and dy(d) in lib.c.") \
     X(S_EV_QUARRIED, "%s tirou %d de pedra da parede.", "%s got %d stone out of the wall.") \
     X(S_EV_SALVAGED, "%s desmontou: %s. Metade do material voltou.", "%s took apart: %s. Half of the material came back.") \
     X(S_EV_LOOT, "%s recolheu %d de sucata.", "%s picked up %d scrap.") \

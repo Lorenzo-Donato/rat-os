@@ -1,4 +1,4 @@
-#include "arena/arena.h"
+#include "arena/run.h"
 
 #include <stdio.h>
 
@@ -110,6 +110,8 @@ static const char *plain_refusal(ArenaRefusal why)
     case REFUSE_LATE: return tr(S_REF_LATE);
     case REFUSE_ONLY_ONE: return tr(S_REF_ONLY_ONE);
     case REFUSE_NOT_YOURS: return tr(S_REF_NOT_YOURS);
+    case REFUSE_LOCKED: return tr(S_REF_LOCKED);
+    case REFUSE_NO_MARK: return tr(S_REF_NO_MARK);
     default: return "?";
     }
 }
@@ -167,6 +169,20 @@ static bool craft_event_text(const ArenaEvent *ev, const char *who, char *out, s
     return true;
 }
 
+/* The task of a run. */
+static bool task_event_text(const ArenaEvent *ev, const char *who, char *out, size_t size)
+{
+    static const StrId slips[SLIP_COUNT] = {S_SLIP_WANT, S_SLIP_FIRST, S_SLIP_TURN, S_SLIP_ALONE, S_SLIP_GOODS};
+    switch (ev->kind) {
+    case EV_MARK: snprintf(out, size, tr(S_EV_MARK), who, ev->value); break;
+    case EV_SLIP: snprintf(out, size, tr(S_EV_SLIP), who, ev->other, tr(slips[ev->value % SLIP_COUNT])); break;
+    case EV_SOLVED: snprintf(out, size, tr(S_EV_SOLVED), tr(ev->side == SIDE_RIVAL ? S_UNIT_FOES : S_UNIT_COLONY), ev->value); break;
+    case EV_TILE: snprintf(out, size, tr(S_EV_TILE), who); break;
+    default: return false;
+    }
+    return true;
+}
+
 /* Rounds and spells. */
 static bool round_event_text(const ArenaEvent *ev, const char *who, char *out, size_t size)
 {
@@ -179,7 +195,7 @@ static bool round_event_text(const ArenaEvent *ev, const char *who, char *out, s
     case EV_OVERHEATED: snprintf(out, size, tr(S_EV_OVERHEATED), who); break;
     case EV_TRAINED: snprintf(out, size, tr(S_EV_TRAINED), who, kind_name((Kind)ev->other)); break;
     case EV_STUMBLED: snprintf(out, size, tr(S_EV_STUMBLED), ev->value); break;
-    default: return craft_event_text(ev, who, out, size);
+    default: return task_event_text(ev, who, out, size) || craft_event_text(ev, who, out, size);
     }
     return true;
 }

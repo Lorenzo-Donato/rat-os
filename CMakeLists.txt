@@ -105,6 +105,9 @@ add_library(ratos_core STATIC
   src/arena/archive.c
   src/arena/faults.c
   src/arena/rounds.c
+  src/arena/run.c
+  src/arena/modules.c
+  src/arena/tasks.c
   src/arena/round_words.c
   src/arena/spells.c
   src/arena/mapgen.c
@@ -229,6 +232,7 @@ if(RATOS_BUILD_TESTS)
   add_executable(balance EXCLUDE_FROM_ALL tools/balance.c)
   target_link_libraries(balance PRIVATE ratos_core)
   ratos_warnings(balance)
+  ratos_warnings(runs)
   if(UNIX)
     add_test(NAME differential COMMAND ${CMAKE_SOURCE_DIR}/tests/differential.sh
              $<TARGET_FILE:ratvm> ${CMAKE_C_COMPILER} ${CMAKE_SOURCE_DIR}/tests/c)

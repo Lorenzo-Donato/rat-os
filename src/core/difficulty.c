@@ -4,12 +4,12 @@
 #include "core/saves.h"
 
 static const LevelRules rules[LEVEL_COUNT] = {
-    [LEVEL_BEGINNER] = {.slips = {.wrong = 25, .broken = 50, .turns = 5, .reaction = 10}, .bytes = 8, .retakes = 3, .forecast = true, .gives_way = true, .advice = true,
+    [LEVEL_BEGINNER] = {.slips = {.wrong = 25, .broken = 50, .turns = 5, .reaction = 10, .lost = 60, .writing = 20}, .bytes = 8, .retakes = 3, .forecast = true, .gives_way = true, .advice = true,
                         .structure = true, .hints = true, .most_help = HELP_HINT, .sooner = 1},
-    [LEVEL_INTERMEDIATE] = {.slips = {.wrong = 5, .broken = 15, .turns = 3, .reaction = 6}, .retakes = 1, .gives_way = true, .advice = true, .structure = true,
+    [LEVEL_INTERMEDIATE] = {.slips = {.wrong = 5, .broken = 15, .turns = 3, .reaction = 6, .lost = 25, .writing = 12}, .retakes = 1, .gives_way = true, .advice = true, .structure = true,
                             .hints = true, .most_help = HELP_HINT},
-    [LEVEL_ADVANCED] = {.slips = {.wrong = 2, .broken = 8, .turns = 2, .reaction = 3}, .gives_way = true, .advice = true, .most_help = HELP_QUESTION},
-    [LEVEL_PURIST] = {.most_help = HELP_NONE},
+    [LEVEL_ADVANCED] = {.slips = {.wrong = 2, .broken = 8, .turns = 2, .reaction = 3, .lost = 10, .writing = 7}, .gives_way = true, .advice = true, .most_help = HELP_QUESTION},
+    [LEVEL_PURIST] = {.slips = {.writing = 4}, .most_help = HELP_NONE},
 };
 
 static Level sound(Level l)

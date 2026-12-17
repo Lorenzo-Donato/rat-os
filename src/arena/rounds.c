@@ -80,7 +80,7 @@ static bool pair_is(const Arena *a, int x, int y, Tile t)
     int my = a->h - 1 - y;
     bool inside = x > 0 && y > 0 && x < a->w - 1 && y < a->h - 1;
     return inside && a->tile[y][x] == t && a->tile[my][mx] == t && arena_unit_at(a, x, y) < 0 &&
-           arena_unit_at(a, mx, my) < 0 && !near_nest(a, x, y) && !near_nest(a, mx, my);
+           arena_unit_at(a, mx, my) < 0 && !near_nest(a, x, y) && !near_nest(a, mx, my) && !task_marked(a, x, y);
 }
 
 static void set_pair(Arena *a, int x, int y, Tile t, int amount)
@@ -220,8 +220,12 @@ void rounds_advance(Arena *a, ArenaLog *log)
     a->round++;
     a->before = a->now;
     a->now = a->next;
-    a->next = draw_next(a);
+    a->next = a->run ? ROUND_CALM : draw_next(a);
     a->on_sale = KIND_NONE;
     arena_emit(log, (ArenaEvent){.kind = EV_ROUND, .unit = -1, .other = -1, .x = -1, .y = -1, .value = (int)a->now, .side = SIDE_BUGS});
+    a->task.marks = a->run ? 0 : a->task.marks; /* the old ones are nobody's way any more */
     happen(a, log);
+    if (a->run) {
+        run_round(a);
+    }
 }

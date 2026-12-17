@@ -1,7 +1,7 @@
 #ifndef RATOS_ARENA_RULES_H
 #define RATOS_ARENA_RULES_H
 
-#include "arena/arena.h"
+#include "arena/run.h"
 
 /* What the files that make up the rules share. Only they include it. */
 
@@ -104,6 +104,18 @@ int spell_damage(const Arena *a, Side side, int damage); /* what gets through to
 void repertoire_add(Arena *a, Side side, int what);      /* a bit, see spells.c */
 void charge_add(Arena *a, Side side, int amount);
 enum { REPERTOIRE_BUILD = 0, REPERTOIRE_SPELL = BUILD_END, REPERTOIRE_ITEM = BUILD_END + SPELL_COUNT };
+
+/* run.c, modules.c, tasks.c */
+#define RUN_LENGTH(w) ((w) <= 12 ? 40 : (w) <= 32 ? 50 : 70) /* turns in a round */
+void run_begin(Arena *a, uint32_t luck);
+void run_round(Arena *a);                                 /* the round just turned */
+void run_screen(Arena *a, ColonyOrder orders[COLONIES], ArenaLog *log); /* what is locked */
+bool run_locked(const Arena *a, Side side, const Intent *in);
+uint32_t run_random(Arena *a);
+void task_draw(Arena *a);
+bool task_marked(const Arena *a, int x, int y);           /* a mark of either side */
+ArenaRefusal task_check_press(const Arena *a, const Unit *u);
+void task_resolve(Arena *a, const Intent *acts, ArenaLog *log);
 
 /* faults.c */
 void faults_apply(Arena *a, const TurnInput *in, ArenaLog *log);
