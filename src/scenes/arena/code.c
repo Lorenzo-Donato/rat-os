@@ -22,6 +22,7 @@ enum { TREE_W = BOARD_W, BUILD_H = 7 };
 typedef struct {
     PromptKind kind;
     char text[WT_PATH_BYTES];
+    bool untouched; /* the last search: typing replaces it whole */
 } Prompt;
 
 typedef struct {
@@ -105,7 +106,9 @@ void code_open_task(ArenaSession *s, const char *path)
     code_open(s, path);
     const int i = tabs_find(&s->tabs, path);
     const char *text = wt_read(&s->project->wt, path);
-    const char *todo = text != NULL ? strstr(text, "TODO") : NULL;
+    const char *code_starts = text != NULL ? strstr(text, "#include") : NULL; /* above it, a TODO is an idea */
+    const char *todo = code_starts != NULL ? strstr(code_starts, "TODO") : NULL;
+    todo = todo != NULL || text == NULL ? todo : strstr(text, "TODO");
     if (i < 0 || todo == NULL) {
         return;
     }
@@ -113,6 +116,7 @@ void code_open_task(ArenaSession *s, const char *path)
     for (const char *p = text; p < todo; p++) {
         line += *p == '\n';
     }
+    s->tabs.at[i].ed.top = 0;
     tab_go_to(&s->tabs.at[i], line, 1);
 }
 
@@ -200,6 +204,7 @@ static void selected_folder(const Worktree *wt, char *out, size_t size)
 static void prompt_start(PromptKind kind, const char *initial)
 {
     prompt.kind = kind;
+    prompt.untouched = kind == PROMPT_FIND;
     snprintf(prompt.text, sizeof prompt.text, "%s", initial);
     key_discard_text(); /* the key that opened it must not be typed into it */
 }
@@ -331,6 +336,10 @@ void code_prompt_input(ArenaSession *s)
     }
     int ch;
     while ((ch = key_char()) != 0) {
+        if (prompt.untouched) {
+            prompt.text[0] = 0;
+            prompt.untouched = false;
+        }
         size_t len = strlen(prompt.text);
         if (ch >= 32 && ch < 127 && len + 1 < sizeof prompt.text) {
             prompt.text[len] = (char)ch;
@@ -339,7 +348,8 @@ void code_prompt_input(ArenaSession *s)
     }
     size_t len = strlen(prompt.text);
     if (key_hit(KEY_BACKSPACE) && len > 0) {
-        prompt.text[len - 1] = 0;
+        prompt.text[prompt.untouched ? 0 : len - 1] = 0;
+        prompt.untouched = false;
     }
     if (key_enter()) {
         prompt_finish(s);
@@ -417,6 +427,9 @@ static void editor_input(ArenaSession *s, App *app)
         code.unchecked = true;
         code.idle = 0.0;
         s->mistake[0] = 0;
+        if (s->desk.tried) {
+            desk_rehearsal_end(s); /* whoever writes has seen enough */
+        }
     }
 }
 
