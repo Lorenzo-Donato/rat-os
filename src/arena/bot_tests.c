@@ -197,7 +197,8 @@ static void set_room(void)
 {
     memset(&room, 0, sizeof room);
     arena_load(&room.arena, &room_scenario, 1);
-    bot_current = (BotCtx){&room.arena, 0, SIDE_COLONY, &room.intent, &room.order, &room.report, true};
+    static int ordered_in;
+    bot_current = (BotCtx){&room.arena, 0, SIDE_COLONY, &room.intent, &room.order, &ordered_in, &room.report, true};
 }
 
 static void run_one(int program, const VmFunction *fn, VmResult *result, BotTest *t)

@@ -516,10 +516,10 @@ typedef enum {
       "Last round: there are no more cards. The task joins two rules and pays double. Idle bytes in the nest are worth half: spend them.") \
     X(S_RN_RIVAL_TOOK, "Ela ficou com: %s", \
       "It took: %s") \
-    X(S_RN_HELP_CARDS, "← → escolhem  1-3 carta  4 bytes  Enter fica com ela  F4 palavras  ESC olha o mapa antes", \
-      "← → choose  1-3 card  4 bytes  Enter takes it  F4 words  ESC looks at the map first") \
-    X(S_RN_HELP_TASK, "Enter abre o editor  F4 palavras  ESC olha o mapa antes", \
-      "Enter opens the editor  F4 words  ESC looks at the map first") \
+    X(S_RN_HELP_CARDS, "← → escolhem  1-3 carta  4 bytes  Enter fica com ela  F3 perdas  F4 palavras  ESC vê o mapa", \
+      "← → choose  1-3 card  4 bytes  Enter takes it  F3 losses  F4 words  ESC sees the map") \
+    X(S_RN_HELP_TASK, "Enter abre o editor  F3 perdas  F4 palavras  ESC olha o mapa antes", \
+      "Enter opens the editor  F3 losses  F4 words  ESC looks at the map first") \
     X(S_RN_LOOKING, "Olhe o mapa à vontade. Espaço volta à mesa.", \
       "Look at the map as long as you like. Space goes back to the table.") \
     X(S_RN_WRITE, "A regra está à esquerda; onde há TODO, falta código. Ctrl+E ensaia, Ctrl+P joga, F7 anda um turno.", \
@@ -898,7 +898,7 @@ typedef enum {
                       "Arrows act  Space waits  R starts over  Tab rat  E ends the rehearsal  F2 program") \
     X(S_AR_HELP_TREE, "Enter abrir  N arquivo  D pasta  R renomear/mover  Del apagar  Ctrl+T editor  ESC sair", \
                       "Enter open  N file  D folder  R rename/move  Del delete  Ctrl+T editor  ESC leave") \
-    X(S_AR_HELP_DIAG, "↑↓ escolher rato  PgUp/PgDn passo do turno  P custo  F7 turno  F5 compilar  ESC sair", \
+    X(S_AR_HELP_DIAG, "↑↓ rato  PgUp/PgDn passo do turno  A ações perdidas  P custo  F7 turno  F5 compilar  ESC sair", \
                       "↑↓ pick a rat  PgUp/PgDn step of the turn  P cost  F7 turn  F5 build  ESC leave") \
     X(S_AR_HELP_DOCS, "↑↓ página  PgUp/PgDn rolar  ESC sair", "↑↓ page  PgUp/PgDn scroll  ESC leave") \
     X(S_AR_WIN_GOAL, "OBJETIVO · etapa %d/%d", "GOAL · stage %d/%d") \
@@ -1148,6 +1148,104 @@ typedef enum {
     X(S_AR_BREAK_FAR, "Turno %d: %s:%d, rato %d. Variáveis: %s", "Turn %d: %s:%d, rat %d. Variables: %s") \
     X(S_AR_BREAKS_FULL, "Só cabem %d pontos de parada. Ctrl+B numa linha marcada a desmarca.", \
                         "Only %d breakpoints fit. Ctrl+B on a marked line clears it.") \
+    X(S_WC_BAD_DIR, "Direção que não existe", "No such direction") \
+    X(S_WC_WALL, "Parede no caminho", "A wall in the way") \
+    X(S_WC_EDGE, "Fora do mapa", "Off the map") \
+    X(S_WC_INTO_THING, "Obra ou depósito à frente", "A work or a deposit ahead") \
+    X(S_WC_NOT_DEPOSIT, "Nada para colher ali", "Nothing to gather there") \
+    X(S_WC_NOT_NEST, "O ninho não era ali", "The nest was not there") \
+    X(S_WC_NO_TARGET, "Ninguém para morder", "Nobody to bite") \
+    X(S_WC_FRIENDLY, "Mordida em amigo", "Biting a friend") \
+    X(S_WC_OCCUPIED, "Sem lugar para a obra", "No room for the work") \
+    X(S_WC_NOTHING_BROKEN, "Nada para consertar", "Nothing to mend") \
+    X(S_WC_NO_WALL, "Nada para cavar", "Nothing to dig") \
+    X(S_WC_NOT_YOURS, "Nada seu para desmontar", "Nothing of yours there") \
+    X(S_WC_NO_MARK, "Nenhuma marca ali", "No mark there") \
+    X(S_WC_CARGO_FULL, "Carga já cheia", "Load already full") \
+    X(S_WC_CARGO_EMPTY, "Nada para entregar", "Nothing to deliver") \
+    X(S_WC_MIXED, "Outro material na carga", "Another material on board") \
+    X(S_WC_TIRED, "Sem fôlego", "Out of breath") \
+    X(S_WC_POOR, "Faltou com que pagar", "Not enough to pay") \
+    X(S_WC_CROWDED, "Colônia cheia", "The colony is full") \
+    X(S_WC_NEEDS, "Faltou a obra que permite", "It needs a missing work") \
+    X(S_WC_NO_ITEM, "Peça em falta", "No such item in stock") \
+    X(S_WC_CLASS, "Esta classe não faz isso", "Not a job for this class") \
+    X(S_WC_STUNNED, "Parado à força", "Forced to stop") \
+    X(S_WC_SPELL, "O feitiço não deixou", "The spell forbids it") \
+    X(S_WC_RESTING, "Rato parado no caminho", "A rat resting in the way") \
+    X(S_WC_WORKING, "Rato trabalhando à frente", "A rat at work ahead") \
+    X(S_WC_QUEUE, "Fila: o da frente parou", "A queue that stopped") \
+    X(S_WC_FOE, "Inimigo no caminho", "An enemy in the way") \
+    X(S_WC_RACE, "Disputa: outro entrou", "Contest: another got in") \
+    X(S_WC_SWAP, "Frente a frente", "Face to face") \
+    X(S_WC_BACK, "Foi e voltou", "There and back") \
+    X(S_WC_EMPTY, "O depósito acabou antes", "The deposit ran out first") \
+    X(S_WC_IDLE, "Não pediu nada", "Asked for nothing") \
+    X(S_WC_FAULT, "O programa falhou", "The program failed") \
+    X(S_WC_OTHER, "Pedido impossível", "Impossible request") \
+    X(S_WQ_CELL, "O que havia naquela célula antes do pedido? Veja de onde vem a direção, e quem confere se dá para pisar lá.", \
+      "What was on that cell before the request? See where the direction comes from, and who checks that the rat can step there.") \
+    X(S_WQ_TARGET, "O alvo ainda estava ao lado? Ele pode ter mudado depois de escolhido: quando o código volta a olhar?", \
+      "Was the target still beside it? It may have changed after being chosen: when does the code look again?") \
+    X(S_WQ_LOAD, "O que o rato levava naquela hora? O pedido depende da carga, e talvez o código não pergunte por ela.", \
+      "What was the rat carrying then? The request depends on the load, and the code may not be asking about it.") \
+    X(S_WQ_TIRED, "Quanto fôlego sobrava alguns turnos antes? Onde parar rende mais descanso: no caminho ou em outro lugar?", \
+      "How much breath was left some turns before? Where does stopping give more rest: on the way, or elsewhere?") \
+    X(S_WQ_MEANS, "O que faltava, e dava para saber antes de pedir? Um pedido recusado todo turno costuma ser uma condição que falta.", \
+      "What was missing, and could it be known before asking? A request refused every turn is often a missing condition.") \
+    X(S_WQ_TRADE, "Quem recebeu essa tarefa? Nem toda classe faz tudo: em que ponto o código separa os ofícios?", \
+      "Who was given this job? Not every class does everything: where does the code tell the trades apart?") \
+    X(S_WQ_STUNNED, "Este turno foi perdido pelo anterior, em que o programa falhou ou pensou demais. Olhe o turno de antes.", \
+      "This turn was lost because of the one before, in which the program failed or thought too much. Look at that one.") \
+    X(S_WQ_SPELL, "Um feitiço da própria colônia proíbe isso enquanto dura. O código sabe qual está valendo?", \
+      "A spell of the colony itself forbids this while it lasts. Does the code know which one is on?") \
+    X(S_WQ_RESTING, "Por que havia um rato parado bem ali? Descansar faz falta, mas o lugar também se escolhe.", \
+      "Why was a rat standing right there? Rest is needed, but the place can be chosen too.") \
+    X(S_WQ_WORKING, "O da frente trabalhava. Quantos cabem em volta do mesmo alvo, e o que faz quem chega depois?", \
+      "The one ahead was working. How many fit around the same target, and what does the next one to arrive do?") \
+    X(S_WQ_QUEUE, "Uma fila anda no passo do primeiro. Por que tantos ratos escolheram o mesmo caminho ao mesmo tempo?", \
+      "A queue moves at the pace of the first. Why did so many rats choose the same way at the same time?") \
+    X(S_WQ_RACE, "Dois quiseram a mesma célula, e só cabe um: este ficou de fora. Como ele poderia saber o que o outro escolheu?", \
+      "Two wanted the same cell, and only one fits: this one stayed out. How could it know what the other chose?") \
+    X(S_WQ_FOE, "Havia um inimigo ali. Era caso de contornar, de lutar ou de esperar? O código distingue os três?", \
+      "There was an enemy there. Was it time to go around, to fight or to wait? Does the code tell the three apart?") \
+    X(S_WQ_BACK, "O rato voltou para onde estava, com a mesma carga. O destino mudou, ou ele não lembrava de onde vinha?", \
+      "The rat went back to where it was, with the same load. Did the goal change, or did it not remember where it came from?") \
+    X(S_WQ_EMPTY, "Outro levou o último pedaço no mesmo turno. Quantos foram mandados para o que só dava para um?", \
+      "Another took the last piece in the same turn. How many were sent to what was enough for one?") \
+    X(S_WQ_IDLE, "Que caminho pelo código chega ao fim sem pedir nada? Se a ideia era descansar, stay() diz isso.", \
+      "Which path through the code ends without asking for anything? If the idea was to rest, stay() says so.") \
+    X(S_WQ_FAULT, "O programa parou nesta linha. Que valor ela recebeu que você não esperava?", \
+      "The program stopped at this line. Which value did it get that you did not expect?") \
+    X(S_WV_TITLE, "AÇÕES PERDIDAS · %s", "LOST ACTIONS · %s") \
+    X(S_WV_MATCH, "a partida toda", "the whole match") \
+    X(S_WV_ROUND, "esta rodada", "this round") \
+    X(S_WV_RECENT, "últimos 10 turnos", "last 10 turns") \
+    X(S_WV_SUM, "%d de %d turnos de rato: %d%%. À toa: %d*", "%d of %d rat turns: %d%%. To no use: %d*") \
+    X(S_WV_SPARE, "* a regra aceitou, mas não rendeu nada: conta à parte", "* allowed, but nothing came of it: counted apart") \
+    X(S_WV_NOTHING_YET, "Jogue alguns turnos: cada ação perdida aparece aqui, com o motivo e a linha do código que a pediu.", \
+      "Play some turns: every lost action shows up here, with the reason and the line of code that asked for it.") \
+    X(S_WV_NOTHING, "Nenhuma ação perdida nestes turnos.", "No action lost in these turns.") \
+    X(S_WV_WHY, "POR QUÊ", "WHY") \
+    X(S_WV_HOW_OFTEN, "%d vez(es), com %d rato(s). A última: turno %d, rato %d.", "%d time(s), with %d rat(s). The last: turn %d, rat %d.") \
+    X(S_WV_ORDERS, "%d pedido(s) da colônia. O último: turno %d.", "%d request(s) of the colony. The last: turn %d.") \
+    X(S_WV_WORDS, "Palavras: %s", "Words: %s") \
+    X(S_WV_NO_LINE, "(nenhuma linha agiu)", "(no line acted)") \
+    X(S_WV_OUTSIDE, "(fora do seu código)", "(not in your code)") \
+    X(S_WV_CURVE, "PERDAS AO LONGO DA PARTIDA", "LOSSES ALONG THE MATCH") \
+    X(S_WV_CURVE_LEGEND, "^ o código mudou", "^ the code changed") \
+    X(S_WV_VERSIONS, "A CADA VERSÃO DO CÓDIGO", "WITH EACH VERSION OF THE CODE") \
+    X(S_WV_VERSIONS_HEAD, "vers   turnos  perdeu      %        *", "code   turns     lost      %        *") \
+    X(S_WV_NOT_YOURS, "Nenhuma linha do seu código pediu isso.", "No line of your code asked for that.") \
+    X(S_WV_NO_FILE, "%s não está mais no projeto.", "%s is not in the project any more.") \
+    X(S_WV_AT_LINE, "%s. Foi esta linha que pediu.", "%s. This is the line that asked.") \
+    X(S_WV_REWRITTEN, "%s. A linha já foi reescrita: era por aqui.", "%s. That line has been rewritten: it was around here.") \
+    X(S_WV_WORST, "%d%% das ações perdidas. %s (%d), %s. F3 e A.", "%d%% of the actions lost. %s (%d), %s. F3 and A.") \
+    X(S_WV_LAST_ROUND, "Rodada passada: %s", "Last round: %s") \
+    X(S_WV_CARD_FIRST, "Primeiro a mesa: ESC volta a ela. Depois de jogar ou escrever, Enter e R funcionam aqui.", \
+      "The table first: ESC goes back to it. Once you are writing or playing, Enter and R work here.") \
+    X(S_WV_HELP, "↑↓ motivo  ←→ período  Enter linha no código  R turno no replay  A volta ao rato  ESC sair", \
+      "↑↓ reason  ←→ period  Enter line in the code  R turn in the replay  A back to the rat  ESC leave") \
     X(S_AR_WIN_COSTS, "CUSTO POR FUNÇÃO", "COST BY FUNCTION") \
     X(S_AR_COST_TOTAL, "%d passos da colônia no turno %d. P volta ao rato.", "%d steps of the colony in turn %d. P goes back to the rat.") \
     X(S_AR_COST_HEAD, "função             passos         linha mais cara", "function            steps         costliest line") \

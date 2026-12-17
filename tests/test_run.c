@@ -150,6 +150,44 @@ static void test_rules(void)
     CHECK(arena_population(&world, SIDE_COLONY) == before + 1);
 }
 
+/* One body to a cell, always, and never inside something. */
+static bool apart(const Arena *a)
+{
+    bool taken[ARENA_MAX_H][ARENA_MAX_W] = {{false}};
+    for (int i = 0; i < a->unit_count; i++) {
+        const Unit *u = &a->units[i];
+        if (!u->alive) {
+            continue;
+        }
+        if (taken[u->y][u->x] || a->tile[u->y][u->x] != TILE_FLOOR) {
+            return false;
+        }
+        taken[u->y][u->x] = true;
+    }
+    return true;
+}
+
+static void test_apart(void)
+{
+    static const uint32_t seeds[] = {1, 2, 3, 13, 16}; /* some close the holes the bugs come from */
+    for (int k = 0; k < 10; k++) {
+        const uint32_t seed = seeds[k / 2];
+        const MatchStart s = start_of(k % 2 == 0 ? 12 : 24, (Terrain)(seed % 3), seed, (int)seed % rival_count());
+        bot_free(&bot);
+        bot_free(&foe);
+        match_restart(&match, &s, 0);
+        const Programs programs = {.colony = &bot, .rival = &foe};
+        bool good = true;
+        while (match.arena.outcome == OUTCOME_RUNNING) {
+            match_pick(&match, run_rival_card(1, &match.arena, SIDE_COLONY));
+            run_rival_adapt(&bot, 1, &match.arena, SIDE_COLONY, true);
+            match_play_turn(&match, &programs);
+            good = good && apart(&match.arena);
+        }
+        CHECK(good);
+    }
+}
+
 /* A run played by someone who writes everything, and looked back at. */
 static void test_whole_run(void)
 {
@@ -318,6 +356,7 @@ void test_run(void)
     test_code();
     test_cards();
     test_rules();
+    test_apart();
     test_whole_run();
     bot_free(&bot);
     bot_free(&foe);

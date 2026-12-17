@@ -52,7 +52,7 @@ expect RODADA 3
 # the handbook has the round's subjects
 key F9
 wait 2
-expect Batalha: rodadas e eventos
+expect Batalha de colônias
 type hashmap
 wait 2
 expect C: tabela de espalhamento

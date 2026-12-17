@@ -134,6 +134,17 @@ static void show_diag(ArenaSession *s, const VmDiag *d)
     session_say(s, "%s", line);
 }
 
+void code_open_at(ArenaSession *s, const char *path, int line)
+{
+    code_open(s, path);
+    const int i = tabs_find(&s->tabs, path);
+    if (i >= 0) {
+        tab_go_to(&s->tabs.at[i], line, 1);
+        code.seen_turn = s->match.arena.turn; /* this line, not the one that acted */
+        code.show_action = false;
+    }
+}
+
 void code_go_to_error(ArenaSession *s)
 {
     const VmDiag *d = &s->bot.result.diag;
@@ -141,13 +152,7 @@ void code_go_to_error(ArenaSession *s)
     if (!s->bot.ok && d->file[0] != 0) {
         show_diag(s, d);
     } else if (session_battle(s) && round_hit(&s->project->wt, &s->match.arena, &hit)) {
-        code_open(s, hit.path);
-        int i = tabs_find(&s->tabs, hit.path);
-        if (i >= 0) {
-            tab_go_to(&s->tabs.at[i], hit.line, 1);
-            code.seen_turn = s->match.arena.turn; /* this line, not the one that acted */
-            code.show_action = false;
-        }
+        code_open_at(s, hit.path, hit.line);
         round_tell(s);
     } else {
         session_say(s, "%s", tr(S_AR_NO_ERROR));

@@ -256,20 +256,26 @@ static void autosave(double dt)
     }
 }
 
-/* The cards and the task are over everything else, except for what it
- * takes to decide: the list of words. */
+/* What helps to decide, with the cards on the table: the list of words
+ * and what went wrong in the last round. */
+static bool consulting(void)
+{
+    return open_ws == WS_DOCS || open_ws == WS_DIAG;
+}
+
+/* The cards and the task are over everything else. */
 static bool table_input(App *app)
 {
     if (!draft_is_open(&session) || setup_is_open()) {
         return false;
     }
-    if (open_ws == WS_DOCS) {
+    if (consulting()) {
         const bool back = IsKeyPressed(KEY_ESCAPE);
-        open_ws = back ? WS_OPS : WS_DOCS;
+        open_ws = back ? WS_OPS : open_ws;
         return back;
     }
-    if (key_f(4)) {
-        open_ws = WS_DOCS;
+    if (key_f(3) || key_f(4)) {
+        open_ws = key_f(3) ? WS_DIAG : WS_DOCS;
         return true;
     }
     switch (draft_input(&session, app)) {
@@ -313,6 +319,10 @@ void arena_update(App *app, double dt)
     }
     shared_keys(app);
     workspaces[open_ws].input(&session, app);
+    if (session.go_to > 0) {
+        open_ws = session.go_to - 1;
+        session.go_to = 0;
+    }
     session_tick(&session, app, dt); /* whatever workspace is open */
     code_check(&session, dt);
     autosave(dt);
@@ -325,7 +335,7 @@ static StrId help_line(void)
     switch (open_ws) {
     case WS_OPS: return ops_help(&session);
     case WS_CODE: return code_help(&session);
-    case WS_DIAG: return S_AR_HELP_DIAG;
+    case WS_DIAG: return diag_help();
     default: return S_AR_HELP_DOCS;
     }
 }
@@ -366,7 +376,7 @@ void arena_draw(App *app)
     Grid *g = &app->grid;
     grid_clear(g, arena_styles()[ST_FRAME]);
     session.bottom = tutorial_floor(&app->tutorial, AT_ARENA, SCREEN_ROWS - 2);
-    const bool table = draft_is_open(&session) && open_ws != WS_DOCS && !setup_is_open();
+    const bool table = draft_is_open(&session) && !consulting() && !setup_is_open();
     if (table) {
         draft_draw(&session, g);
     } else {

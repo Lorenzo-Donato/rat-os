@@ -7,6 +7,7 @@
 /* F2 Worktree: the file tree, the tabs, the editor and the prompts. */
 
 void code_open(ArenaSession *s, const char *path);
+void code_open_at(ArenaSession *s, const char *path, int line);
 
 /* Opens a file where there is something to write: at its first TODO. */
 void code_open_task(ArenaSession *s, const char *path);

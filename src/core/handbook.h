@@ -21,7 +21,7 @@ typedef struct {
 
 /* handbook_run.c, handbook_colony.c and handbook_battle.c: in this order, they come after
  * the page on battles. */
-#define HANDBOOK_RUN_PAGES 2
+#define HANDBOOK_RUN_PAGES 3
 #define HANDBOOK_COLONY_PAGES 7
 #define HANDBOOK_BATTLE_PAGES 12
 extern const HandbookPage handbook_run_pages[HANDBOOK_RUN_PAGES];

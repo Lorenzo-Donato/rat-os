@@ -6,6 +6,7 @@
 #include "core/i18n.h"
 #include "scenes/arena/run_view.h"
 #include "scenes/arena/ui.h"
+#include "scenes/arena/waste_view.h"
 
 typedef struct {
     StrId name;
@@ -92,5 +93,7 @@ void report_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
         snprintf(line, sizeof line, "%9d", r->value[2]);
         grid_print(g, x + 39, y + 2 + i, m->previous.valid ? line : "        -", st[ST_DIM]);
     }
-    grid_print_wrapped(g, x + 2, y + h - 3, w - 4, 2, tr(advice(m)), st[ST_WARM]);
+    const StrId tip = advice(m);
+    const bool lost = (tip == S_RP_TIP_REFUSED || tip == S_RP_TIP_BLOCKED) && waste_worst(s, 1, s->waste.last, line, sizeof line);
+    grid_print_wrapped(g, x + 2, y + h - 3, w - 4, 2, lost ? line : tr(tip), st[ST_WARM]);
 }

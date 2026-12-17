@@ -1,0 +1,91 @@
+#include "arena/waste.h"
+#include "core/i18n.h"
+
+/* What to ask oneself about a lost turn. A question, never the answer:
+ * the line is the player's. */
+typedef struct {
+    StrId question;
+    const char *words;
+} Lesson;
+
+static const Lesson cell = {S_WQ_CELL, "look  toward"};
+static const Lesson target = {S_WQ_TARGET, "look  unit_at  building_at"};
+static const Lesson load = {S_WQ_LOAD, "my_cargo  cargo_max  my_load"};
+static const Lesson tired = {S_WQ_TIRED, "breath  breath_max  stay"};
+static const Lesson means = {S_WQ_MEANS, "affordable  cost  stock  count"};
+static const Lesson trade = {S_WQ_TRADE, "my_kind"};
+static const Lesson stunned = {S_WQ_STUNNED, "heat  steps_left"};
+static const Lesson spell = {S_WQ_SPELL, "spell"};
+static const Lesson resting = {S_WQ_RESTING, "stay  breath  unit_at"};
+static const Lesson working = {S_WQ_WORKING, "share  shared  my_id"};
+static const Lesson queue = {S_WQ_QUEUE, "share  shared  my_id"};
+static const Lesson race = {S_WQ_RACE, "share  shared  steps_left"};
+static const Lesson foe = {S_WQ_FOE, "unit_at  enemy_x  enemy_y"};
+static const Lesson back = {S_WQ_BACK, "remember  recall"};
+static const Lesson empty = {S_WQ_EMPTY, "left_at  crumbs  share"};
+static const Lesson idle = {S_WQ_IDLE, "stay"};
+static const Lesson fault = {S_WQ_FAULT, "printf  steps_left"};
+
+typedef struct {
+    StrId name;
+    const Lesson *lesson;
+} CauseText;
+
+static CauseText text_of(int cause)
+{
+    switch (cause) {
+    case REFUSE_BAD_DIR: return (CauseText){S_WC_BAD_DIR, &cell};
+    case REFUSE_WALL: return (CauseText){S_WC_WALL, &cell};
+    case REFUSE_EDGE: return (CauseText){S_WC_EDGE, &cell};
+    case REFUSE_INTO_THING: return (CauseText){S_WC_INTO_THING, &cell};
+    case REFUSE_NOT_DEPOSIT: return (CauseText){S_WC_NOT_DEPOSIT, &target};
+    case REFUSE_NOT_NEST: return (CauseText){S_WC_NOT_NEST, &target};
+    case REFUSE_NO_TARGET: return (CauseText){S_WC_NO_TARGET, &target};
+    case REFUSE_FRIENDLY: return (CauseText){S_WC_FRIENDLY, &target};
+    case REFUSE_OCCUPIED: return (CauseText){S_WC_OCCUPIED, &target};
+    case REFUSE_NOTHING_BROKEN: return (CauseText){S_WC_NOTHING_BROKEN, &target};
+    case REFUSE_NO_WALL: return (CauseText){S_WC_NO_WALL, &target};
+    case REFUSE_NOT_YOURS: return (CauseText){S_WC_NOT_YOURS, &target};
+    case REFUSE_NO_MARK: return (CauseText){S_WC_NO_MARK, &target};
+    case REFUSE_CARGO_FULL: return (CauseText){S_WC_CARGO_FULL, &load};
+    case REFUSE_CARGO_EMPTY: return (CauseText){S_WC_CARGO_EMPTY, &load};
+    case REFUSE_MIXED: return (CauseText){S_WC_MIXED, &load};
+    case REFUSE_TIRED: return (CauseText){S_WC_TIRED, &tired};
+    case REFUSE_POOR: return (CauseText){S_WC_POOR, &means};
+    case REFUSE_CROWDED: return (CauseText){S_WC_CROWDED, &means};
+    case REFUSE_NEEDS_BARRACKS:
+    case REFUSE_NEEDS_LAB:
+    case REFUSE_NEEDS_WORKSHOP:
+    case REFUSE_NO_SCHOOL: return (CauseText){S_WC_NEEDS, &means};
+    case REFUSE_NO_ITEM: return (CauseText){S_WC_NO_ITEM, &means};
+    case REFUSE_CLASS: return (CauseText){S_WC_CLASS, &trade};
+    case REFUSE_STUNNED: return (CauseText){S_WC_STUNNED, &stunned};
+    case REFUSE_SPELL: return (CauseText){S_WC_SPELL, &spell};
+    case LOST_RESTING: return (CauseText){S_WC_RESTING, &resting};
+    case LOST_WORKING: return (CauseText){S_WC_WORKING, &working};
+    case LOST_QUEUE: return (CauseText){S_WC_QUEUE, &queue};
+    case LOST_FOE: return (CauseText){S_WC_FOE, &foe};
+    case LOST_RACE: return (CauseText){S_WC_RACE, &race};
+    case LOST_SWAP: return (CauseText){S_WC_SWAP, &race};
+    case SPARE_BACK: return (CauseText){S_WC_BACK, &back};
+    case SPARE_EMPTY: return (CauseText){S_WC_EMPTY, &empty};
+    case SPARE_IDLE: return (CauseText){S_WC_IDLE, &idle};
+    case SPARE_FAULT: return (CauseText){S_WC_FAULT, &fault};
+    default: return (CauseText){S_WC_OTHER, &means}; /* what an order may lack */
+    }
+}
+
+const char *waste_name(int cause)
+{
+    return tr(text_of(cause).name);
+}
+
+const char *waste_question(int cause)
+{
+    return tr(text_of(cause).lesson->question);
+}
+
+const char *waste_words(int cause)
+{
+    return text_of(cause).lesson->words;
+}

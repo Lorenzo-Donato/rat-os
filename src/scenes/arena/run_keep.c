@@ -43,11 +43,13 @@ void run_keep(const ArenaSession *s)
     const Match *m = s->replaying || s->desk.trying > 0 || s->desk.tried ? &s->present : &s->match;
     char head[120];
     const int n = snprintf(head, sizeof head, HEAD, which(&s->battle), s->battle.foe.index, s->desk.read, s->desk.rehearsed, s->retakes, s->practice);
-    const size_t size = (size_t)n + match_save(m, NULL, 0) + 1;
+    const size_t played = match_save(m, NULL, 0);
+    const size_t size = (size_t)n + played + waste_save(&s->waste, NULL, 0) + 1;
     char *text = malloc(size);
     if (text != NULL) {
         memcpy(text, head, (size_t)n);
         match_save(m, text + n, size - (size_t)n);
+        waste_save(&s->waste, text + n + played, size - (size_t)n - played);
         file_write_record(path, text);
         free(text);
     }
@@ -55,7 +57,9 @@ void run_keep(const ArenaSession *s)
 
 static void tell_story(void *ctx, const Match *m)
 {
-    chronicle_note(ctx, m);
+    ArenaSession *s = ctx;
+    chronicle_note(&s->story, m);
+    waste_note(&s->waste, m, NULL);
 }
 
 static bool take(ArenaSession *s, const char *text)
@@ -74,9 +78,11 @@ static bool take(ArenaSession *s, const char *text)
         return false;
     }
     chronicle_start(&s->story, &s->match.arena);
-    if (!match_load(&s->match, body, tell_story, &s->story) || !s->match.arena.run) {
+    waste_start(&s->waste, &s->match.arena);
+    if (!match_load(&s->match, body, tell_story, s) || !s->match.arena.run) {
         return false;
     }
+    waste_load(&s->waste, strstr(body, "waste ")); /* without it, the causes are known and the lines are not */
     const int turn = s->match.arena.turn;
     s->battle = next;
     s->battle.setup = s->match.start.setup;

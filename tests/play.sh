@@ -39,3 +39,4 @@ play 16-algoritmos.txt algoritmos --scene studio --mission encaixe
 play 17-materiais.txt materiais --scene desk
 play 18-run.txt run --scene desk
 play 19-run-guardada.txt run --scene desk # goes on from the run the last one left
+play 20-perdas.txt run --scene desk # the same run, and what it lost

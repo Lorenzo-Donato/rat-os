@@ -1,7 +1,7 @@
 #include "core/handbook.h"
 
-/* The handbook about runs: how one goes, and how to think about each kind
- * of task without being told the answer. */
+/* The handbook about runs: how one goes, how to think about each kind of
+ * task without being told the answer, and where the lost turns went. */
 
 const HandbookPage handbook_run_pages[HANDBOOK_RUN_PAGES] = {
     {"run", {"Run: cinco rodadas", "Run: five rounds"},
@@ -89,5 +89,53 @@ const HandbookPage handbook_run_pages[HANDBOOK_RUN_PAGES] = {
       "- Rehearse. The end of a rehearsal counts marks and mistakes.\n"
       "- One mistake puts it all out: better one rat that gets it right than three that run.\n"
       "- Open F3: it shows the line each rat is at."},
+     false},
+    {"perdas", {"Ações perdidas: investigar", "Lost actions: investigating"},
+     {"Um rato age uma vez por turno. Se o pedido é recusado, ou se outro rato está na frente, o turno foi embora. F3 e depois A (Ações perdidas) mostram para onde foi cada um.\n"
+      "# O que a tela diz\n"
+      "- Cada linha da lista é um motivo num lugar do código: quantas vezes, por quê, arquivo, linha e função.\n"
+      "- À direita: a última vez em que aconteceu, as variáveis daquela hora e uma pergunta. A resposta é sua.\n"
+      "- O asterisco (*) marca turnos que a regra aceitou e não renderam nada: ir e voltar, não pedir nada, chegar a um depósito que acabou. Contam à parte.\n"
+      "- Embaixo, as perdas ao longo da partida e a cada versão do código.\n"
+      "# Três teclas\n"
+      "- Enter abre o código naquela linha.\n"
+      "- R abre o replay no turno em que aconteceu, com aquele rato.\n"
+      "- As setas para os lados trocam o período: a partida, a rodada ou os últimos 10 turnos.\n"
+      "# Um caso de verdade\n"
+      "Uma run vencida por 229 a 183 perdeu 913 de 2285 turnos: 39%. Parecia culpa do aperto, com 16 ratos num mapa pequeno. A lista contou outra história:\n"
+      "  331  Outro material na carga    bot.c    collect\n"
+      "  163  Rato trabalhando à frente  lib.c    walk_to\n"
+      "  154  Fila: o da frente parou    lib.c    walk_to\n"
+      "O primeiro motivo vinha de uma linha só e de seis ratos. Com o R, via-se um deles parado ao lado de um depósito, pedindo a mesma coisa turno após turno. Uma condição a mais no código, e a mesma run, com o mesmo mapa, perdeu 720 e terminou 249 a 189.\n"
+      "# Como investigar\n"
+      "1. Comece pelo primeiro da lista: um motivo grande vale mais que dez pequenos.\n"
+      "2. Olhe quantos ratos. Muitas vezes com poucos ratos: alguém está preso. Muitas vezes com todos: é o plano que não serve.\n"
+      "3. Veja o turno com R antes de mexer no código. Diga em uma frase o que o rato achava que ia acontecer.\n"
+      "4. Mude uma coisa só, compile e jogue. A tabela das versões diz se melhorou.\n"
+      "# Nem toda perda é erro\n"
+      "Com muitos ratos, alguma trombada é o preço de ter braços. Zero perdas com três ratos rende menos que 15% com doze. O que importa é quanto a colônia junta, e o que custaria consertar.",
+      "A rat acts once a turn. If the request is refused, or another rat is in the way, the turn is gone. F3 and then A (Lost actions) show where each one went.\n"
+      "# What the screen says\n"
+      "- Each row of the list is a reason at a place in the code: how often, why, file, line and function.\n"
+      "- On the right: the last time it happened, the variables then, and a question. The answer is yours.\n"
+      "- The asterisk (*) marks turns the rules allowed and nothing came of: there and back, asking for nothing, getting to a deposit that ran out. They are counted apart.\n"
+      "- Below, the losses along the match and with each version of the code.\n"
+      "# Three keys\n"
+      "- Enter opens the code at that line.\n"
+      "- R opens the replay at the turn when it happened, with that rat.\n"
+      "- Left and right change the period: the match, the round or the last 10 turns.\n"
+      "# A real case\n"
+      "A run won by 229 to 183 lost 913 of 2285 turns: 39%. It looked like the crowd, with 16 rats on a small map. The list told another story:\n"
+      "  331  Another material on board  bot.c    collect\n"
+      "  163  A rat at work ahead        lib.c    walk_to\n"
+      "  154  A queue that stopped       lib.c    walk_to\n"
+      "The first reason came from a single line and from six rats. With R, one of them could be seen standing beside a deposit, asking for the same thing turn after turn. One more condition in the code, and the same run, on the same map, lost 720 and ended 249 to 189.\n"
+      "# How to investigate\n"
+      "1. Start with the first of the list: one big reason is worth more than ten small ones.\n"
+      "2. Look at how many rats. Many times with few rats: someone is stuck. Many times with all of them: the plan does not work.\n"
+      "3. See the turn with R before touching the code. Say in one sentence what the rat thought would happen.\n"
+      "4. Change one thing only, build and play. The table of versions tells whether it got better.\n"
+      "# Not every loss is a mistake\n"
+      "With many rats, some bumping is the price of having hands. Zero losses with three rats bring less than 15% with twelve. What matters is how much the colony gathers, and what the fix would cost."},
      false},
 };

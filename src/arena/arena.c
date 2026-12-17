@@ -609,7 +609,8 @@ static void spawn_bugs(Arena *a, ArenaLog *log)
         int s = (first + k) % a->spawn_count;
         int x = a->spawn_x[s];
         int y = a->spawn_y[s];
-        if (arena_unit_at(a, x, y) < 0) {
+        /* the map may have closed the hole since */
+        if (a->tile[y][x] == TILE_FLOOR && arena_unit_at(a, x, y) < 0) {
             int slot = arena_add_unit(a, SIDE_BUGS, KIND_NONE, x, y);
             if (slot >= 0) {
                 emit(log, EV_SPAWNED, &a->units[slot], -1, x, y, 0, 0);

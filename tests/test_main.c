@@ -422,6 +422,7 @@ int main(void)
     test_trail();
     test_battle();
     test_run();
+    test_waste();
     test_rounds();
     test_trades();
     test_materials();

@@ -14,6 +14,7 @@ typedef struct {
     Side side;
     Intent *intent;
     ColonyOrder *order;
+    int *ordered_in;     /* the file of order->line */
     BotReport *report;
     bool may_act;
 } BotCtx;

@@ -8,6 +8,7 @@
 #include "core/i18n.h"
 #include "scenes/arena/run_keep.h"
 #include "scenes/arena/session.h"
+#include "scenes/arena/waste_view.h"
 
 bool desk_run(const ArenaSession *s)
 {
@@ -108,6 +109,16 @@ void desk_begin(ArenaSession *s)
     }
 }
 
+/* What to look at before writing again: where the last round was lost. */
+static void tell_losses(ArenaSession *s)
+{
+    const Arena *a = &s->match.arena;
+    char text[200];
+    if (a->turn > 0 && waste_worst(s, a->turn - a->round_every + 1, a->turn, text, sizeof text)) {
+        session_say(s, tr(S_WV_LAST_ROUND), text);
+    }
+}
+
 void desk_round(ArenaSession *s)
 {
     RunDesk *d = &s->desk;
@@ -119,6 +130,7 @@ void desk_round(ArenaSession *s)
     }
     d->read = s->match.arena.round;
     desk_waits(s);
+    tell_losses(s);
 }
 
 bool desk_waits(ArenaSession *s)
