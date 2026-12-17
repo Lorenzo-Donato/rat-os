@@ -212,11 +212,14 @@ A ordem é esta de propósito: quanto mais imprevisível o mundo, melhores preci
 - [x] Ações perdidas: motivo, rato, turno, função e linha; a pergunta de cada motivo; salto para a linha e para o replay; perdas por versão do código
 - [x] RatMonitor: abas Tropas, Inventário, Economia, Tático, Profiler, Eventos, Perdas e Analytics, só com dados da simulação e só o que a colônia enxerga
 - [x] Modo autônomo de ponta a ponta (escrever uma vez e assistir), com cinco eventos novos na API e a conta dos que ninguém ouviu; comentários da run em inglês; aliado na run
-- [ ] Eventos de itens encontrados e de armadilhas: chegam com o espólio e as armadilhas
+- [x] Evento de item encontrado (`on_item_found`)
+- [ ] Evento de armadilha: chega com as armadilhas
 - [x] Bancada: duas versões nas mesmas seeds, de 8 a 64 mapas, com a conta de quanto a sorte explicaria; histórico das últimas 40 partidas
 - [x] Prêmios contra transporte, medido em `build/runs` (8 runs por rival, nível intermediário): para quem resolve as tarefas, transporte, obras e prêmios dão perto de um terço cada, em 12, 32 e 64. Nada foi mudado
 - [ ] Bancada para runs inteiras: precisaria guardar o código de cada rodada e repeti-lo em outro mapa
-- [ ] Equipamento e espólio; depois armadilhas e eventos do mapa, cada um já visível no monitor e com as suas lições
+- [x] Equipamento e espólio: peças no chão, queda de quem morre, três que só se acham, nota escrita pelo jogador (`on_item`), troca entre ratos, lição de função de avaliação
+- [ ] Armadilhas e eventos do mapa, já visíveis no monitor e com as suas lições
+- [ ] Decidir com gente jogando: o que se veste e o que há no ninho não conta no valor final da colônia
 
 ## P2, linguagem e ferramentas: checklist
 

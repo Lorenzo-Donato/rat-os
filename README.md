@@ -75,9 +75,9 @@ Parênteses, chaves e aspas fecham sozinhos, e um erro de compilação aparece m
 
 ### A trilha
 
-Missões da RatStudio e campos da Arena formam uma sequência só, de 43 etapas. Cada etapa apresenta uma ideia nova: aprende-se na oficina e usa-se logo depois comandando um rato. F8 segue para a próxima, e F6 (na RatStudio) ou C (na Arena) mostra a trilha inteira. Nada fica trancado.
+Missões da RatStudio e campos da Arena formam uma sequência só, de 44 etapas. Cada etapa apresenta uma ideia nova: aprende-se na oficina e usa-se logo depois comandando um rato. F8 segue para a próxima, e F6 (na RatStudio) ou C (na Arena) mostra a trilha inteira. Nada fica trancado.
 
-Os três últimos atos preparam para as batalhas. No 7, cada estrutura aparece numa missão e várias voltam num mapa: a pilha lembra o caminho de volta, a fila acha o caminho mais curto. No 8, quatro lições mostram um padrão de projeto cada uma (Command, State, Observer e Strategy), sempre a partir do problema que ele resolve. No 9, sete missões ensinam a ordenar e a não refazer contas, o que a oficina das batalhas recompensa.
+Os três últimos atos preparam para as batalhas. No 7, cada estrutura aparece numa missão e várias voltam num mapa: a pilha lembra o caminho de volta, a fila acha o caminho mais curto, e uma função de avaliação escolhe qual peça no chão vale o desvio. No 8, quatro lições mostram um padrão de projeto cada uma (Command, State, Observer e Strategy), sempre a partir do problema que ele resolve. No 9, sete missões ensinam a ordenar e a não refazer contas, o que a oficina das batalhas recompensa.
 
 ### Rats: Arena
 
@@ -105,8 +105,9 @@ A rival tem as mesmas palavras, a mesma tarefa, e também escreve a cada rodada;
 
 **O modo livre** é a batalha com todas as palavras desde o começo, para testar um programa que joga sozinho. A liga e o código de outras pessoas ficam nele, e também a **bancada** (C): dois programas seus em até 64 mapas iguais, para saber se a mudança melhorou o código ou se foi sorte do mapa.
 
-**A partida autônoma** é para escrever uma vez e assistir: no primeiro turno o programa é lacrado, e reage sozinho ao que o jogo avisa (`on_rat_lost`, `on_work_lost`, `on_nest_hit`, `on_hungry`, `on_enemy_spell`, `on_round_started`...). A tela acompanha o que acontece, e no fim F3 mostra os avisos que nenhuma função ouviu.
+**A partida autônoma** é para escrever uma vez e assistir: no primeiro turno o programa é lacrado, e reage sozinho ao que o jogo avisa (`on_rat_lost`, `on_work_lost`, `on_nest_hit`, `on_hungry`, `on_enemy_spell`, `on_item_found`, `on_round_started`...). A tela acompanha o que acontece, e no fim F3 mostra os avisos que nenhuma função ouviu.
 
+- **Peças no chão:** nos cantos do mapa, com quem morre e a cada rodada. São oito, de mochila a caderno, e três só se acham. Cada rato veste uma e pega sozinho a de nota maior; a nota é a sua função `on_item(item, grade)`. Há névoa também para elas, e nem todo desvio paga.
 - **Quatro materiais:** bytes, madeira, pedra e sucata, cada um de um lugar, e toda ação custa alguma coisa: material, fôlego, tempo ou passos.
 - **Quatro jeitos de vencer**, no modo livre: força, monumento, conhecimento ou valor. Na run, força ou valor, com os selos. Cinco vocações, oito classes e quatorze obras dão caminhos diferentes a cada um.
 - **Oficina:** peças que os ratos vestem. Se o seu `on_craft` ordenar as partes, a peça sai melhor, e a ordenação certa depende de como elas chegam.
