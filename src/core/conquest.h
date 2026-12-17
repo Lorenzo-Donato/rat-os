@@ -18,6 +18,7 @@ typedef struct {
 enum {
     CONQUEST_LEAST = 4,        /* bytes a victory always carries on */
     CONQUEST_STOCK = 20,       /* and the most it does */
+    CONQUEST_SIEGE = 4,        /* defeats in a sector that leave its colony with nothing extra */
 };
 
 typedef struct {
@@ -26,6 +27,7 @@ typedef struct {
     unsigned techs;            /* bit t: Tech t */
     int battles;
     int wins;
+    int siege;                 /* defeats in this sector since the last victory */
 } Conquest;
 
 int sector_count(void);
@@ -37,6 +39,10 @@ void conquest_forget(void);
 
 /* The sector being fought for; after the last one, the last again. */
 int conquest_sector(const Conquest *c);
+
+/* What the sector's colony still brings: each battle it wins costs it a
+ * part of its head start, so that insisting pays. Not for a purist. */
+HeadStart conquest_garrison(const Conquest *c);
 
 /* The battle for it, as the player set the rest (the ally) up. */
 Battles conquest_battle(const Conquest *c, const Battles *b);

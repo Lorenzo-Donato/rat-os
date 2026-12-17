@@ -8,7 +8,8 @@
 
 /* How hard the open save plays. In the Arena the rival's program is the
  * same at every level and what changes is its operator: how often a rat
- * gets the wrong order, and how often a rewrite does not build. In the
+ * gets the wrong order, how often a rewrite does not build, and how long
+ * it takes to notice a new round. In the
  * RatStudio the missions are the same too, and what changes is how much
  * R-07 says. It may be changed at any time. */
 
@@ -17,6 +18,8 @@ typedef enum { LEVEL_BEGINNER, LEVEL_INTERMEDIATE, LEVEL_ADVANCED, LEVEL_PURIST,
 typedef struct {
     RivalSlips slips;
     int bytes;           /* the player's head start in a battle */
+    int retakes;         /* rounds of a battle that may be taken up again, and still count */
+    bool gives_way;      /* a sector's colony spends its head start on every battle it wins */
     bool forecast;       /* told what the next round brings, without a radar */
     bool advice;         /* what a round changes, in words */
     bool structure;      /* an idea of code for each round */
