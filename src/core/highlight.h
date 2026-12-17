@@ -24,7 +24,9 @@ typedef enum {
 /* A name the editor knows: a function of the game, a constant... */
 typedef struct {
     const char *name;
-    const char *usage;  /* "look(x, y)"; NULL if there is nothing to say */
+    const char *usage;  /* "look(x, y)"; for a function the program writes and
+                         * the game calls, all of it, with $ where the cursor
+                         * goes; NULL if there is nothing to say */
     Highlight tone;     /* HL_API or one of the operations */
 } KnownWord;
 
