@@ -44,6 +44,19 @@ void rewind_leave(Rewind *r, const Programs *p);
  * the real match. p says who else plays; its colony program is not used. */
 void rewind_to(Rewind *r, const Match *real, int turn, const Programs *p, Match *m);
 
+/* The code of every take as text, for a match left in the middle: bytes
+ * needed without the NUL, like snprintf. Loading forgets what there was;
+ * false, with nothing kept, if the text is not whole. */
+size_t rewind_save(const Rewind *r, char *out, size_t size);
+bool rewind_load(Rewind *r, const char *text);
+
+/* Plays a match just loaded again, in scratch, with the programs of the
+ * time: what they thought in the last turn goes into m, and any turn may
+ * be looked back at. each, if not NULL, sees every turn. False, with m as
+ * it was and nothing kept, if it did not come out the same. */
+typedef void (*RewindTurnFn)(void *ctx, const Match *m);
+bool rewind_relive(Rewind *r, Match *m, const Programs *p, Match *scratch, RewindTurnFn each, void *ctx);
+
 /* The match goes on from turn, with other code: forgets what came after. */
 void rewind_cut(Rewind *r, int turn);
 

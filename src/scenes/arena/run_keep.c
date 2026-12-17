@@ -44,12 +44,19 @@ void run_keep(const ArenaSession *s)
     char head[120];
     const int n = snprintf(head, sizeof head, HEAD, which(&s->battle), s->battle.foe.index, s->desk.read, s->desk.rehearsed, s->retakes, s->practice);
     const size_t played = match_save(m, NULL, 0);
-    const size_t size = (size_t)n + played + waste_save(&s->waste, NULL, 0) + 1;
+    const size_t lost = waste_save(&s->waste, NULL, 0);
+    const size_t rest = (size_t)n + played + lost;
+    size_t code = rewind_save(&s->rewind, NULL, 0);
+    code = rest + code < MOST ? code : 0; /* without it, only what was done is known */
+    const size_t size = rest + code + 1;
     char *text = malloc(size);
     if (text != NULL) {
         memcpy(text, head, (size_t)n);
         match_save(m, text + n, size - (size_t)n);
         waste_save(&s->waste, text + n + played, size - (size_t)n - played);
+        if (code > 0) {
+            rewind_save(&s->rewind, text + rest, code + 1);
+        }
         file_write_record(path, text);
         free(text);
     }
@@ -60,6 +67,29 @@ static void tell_story(void *ctx, const Match *m)
     ArenaSession *s = ctx;
     chronicle_note(&s->story, m);
     waste_note(&s->waste, m, NULL);
+}
+
+static void tell_reactions(void *ctx, const Match *m)
+{
+    reactions_note(&((ArenaSession *)ctx)->told, m);
+}
+
+/* The programs of the time play it all again: what they thought, and what
+ * they were told, is there as if nobody had left. */
+static bool relive(ArenaSession *s, const char *lost)
+{
+    const Programs programs = session_programs(s);
+    const char *code = lost != NULL ? strstr(lost, "\ntakes ") : NULL;
+    reactions_start(&s->told);
+    if (code == NULL || !rewind_load(&s->rewind, code + 1)) {
+        return false;
+    }
+    if (rewind_relive(&s->rewind, &s->match, &programs, &s->present, tell_reactions, s)) {
+        memcpy(s->bot.last, s->rewind.bot.last, sizeof s->bot.last);
+        return true;
+    }
+    reactions_start(&s->told);
+    return false;
 }
 
 static bool take(ArenaSession *s, const char *text)
@@ -82,7 +112,8 @@ static bool take(ArenaSession *s, const char *text)
     if (!match_load(&s->match, body, tell_story, s) || !s->match.arena.run) {
         return false;
     }
-    waste_load(&s->waste, strstr(body, "waste ")); /* without it, the causes are known and the lines are not */
+    const char *lost = strstr(body, "waste ");
+    waste_load(&s->waste, lost); /* without it, the causes are known and the lines are not */
     ledger_rebuild(&s->ledger, &s->match);
     const int turn = s->match.arena.turn;
     s->battle = next;
@@ -92,7 +123,8 @@ static bool take(ArenaSession *s, const char *text)
     s->allied = s->match.start.ally > 0;
     s->battle.ally = s->allied ? (Commander){BY_RIVAL, s->match.start.ally - 1} : (Commander){BY_NOBODY, 0};
     commander_name(s->battle.foe, s->foe_name, sizeof s->foe_name);
-    for (int i = 0; i < ARENA_MAX_UNITS && turn > 0; i++) {
+    const bool known = relive(s, lost);
+    for (int i = 0; i < ARENA_MAX_UNITS && turn > 0 && !known; i++) {
         s->bot.last[i] = s->foe.last[i] = s->ally.last[i] = s->match.inputs[turn - 1].intents[i];
     }
     s->retakes = retakes;

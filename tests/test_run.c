@@ -4,6 +4,7 @@
 
 #include "arena/match.h"
 #include "arena/match_save.h"
+#include "arena/reactions.h"
 #include "arena/rewind.h"
 #include "arena/rivals.h"
 #include "arena/rules.h"
@@ -437,6 +438,74 @@ static void test_ally(void)
     bot_free(&friend);
 }
 
+static void count_told(void *ctx, const Match *m)
+{
+    reactions_note(ctx, m);
+}
+
+/* A run from a save, played again by the programs it had: what everyone
+ * thought and was told is what it was, and the past may be read. */
+static void test_relived(void)
+{
+    static char run[1 << 20];
+    static char code[1 << 20];
+    static Rewind past;
+    static Match scratch;
+    static Match then; /* turn 30, live */
+    static Reactions told;
+    static Reactions again;
+    const MatchStart s = start_of(12, TERRAIN_PLAIN, 3, 2);
+    bot_free(&bot);
+    bot_free(&foe);
+    match_restart(&match, &s, 0);
+    rewind_init(&past);
+    reactions_start(&told);
+    reactions_start(&again);
+    const Programs programs = {.colony = &bot, .rival = &foe};
+    while (match.arena.turn < 97) {
+        match_pick(&match, run_rival_card(1, &match.arena, SIDE_COLONY));
+        run_rival_adapt(&bot, 1, &match.arena, SIDE_COLONY, true); /* other code each round */
+        rewind_note(&past, &match, &programs);
+        match_play_turn(&match, &programs);
+        reactions_note(&told, &match);
+        if (match.arena.turn == 30) {
+            then = match;
+        }
+    }
+    const size_t n = rewind_save(&past, code, sizeof code);
+    CHECK(past.take_count >= 3 && n < sizeof code && n == strlen(code) && rewind_save(&past, NULL, 0) == n);
+    CHECK(match_save(&match, run, sizeof run) < sizeof run);
+    bot_free(&foe); /* nothing of the sitting before is left */
+    CHECK(match_load(&seen, run, NULL, NULL) && !seen.reports[0].ran);
+    CHECK(rewind_load(&past, code) && rewind_relive(&past, &seen, &programs, &scratch, count_told, &again));
+    CHECK(arena_hash(&seen.arena) == arena_hash(&match.arena) && seen.reports[0].ran);
+    for (int i = 0; i < match.arena.unit_count; i++) {
+        const BotReport *a = &seen.reports[i];
+        const BotReport *b = &match.reports[i];
+        if (match.arena.units[i].side == SIDE_COLONY) {
+            CHECK(a->steps == b->steps && a->trail_count == b->trail_count && a->intent.line == b->intent.line && strcmp(a->seen, b->seen) == 0);
+        }
+    }
+    CHECK(seen.minds[SIDE_COLONY].steps == match.minds[SIDE_COLONY].steps);
+    for (int i = 0; i < notice_count(); i++) {
+        const Told a = reactions_sum(&again, notice_at(i), 1, 97);
+        const Told b = reactions_sum(&told, notice_at(i), 1, 97);
+        CHECK(a.heard == b.heard && a.missed == b.missed);
+    }
+    rewind_enter(&past, &programs);
+    rewind_to(&past, &seen, 30, &programs, &scratch);
+    CHECK(arena_hash(&scratch.arena) == arena_hash(&then.arena) && scratch.reports[0].steps == then.reports[0].steps && scratch.reports[0].ran);
+    rewind_leave(&past, &programs);
+    /* another program did not play this match: nothing is made up */
+    CHECK(match_load(&seen, run, NULL, NULL) && rewind_load(&past, code));
+    CHECK(wt_write(&past.takes[0].code, "bot.c", "void on_turn_started(void) { stay(); }\n") == WT_OK);
+    CHECK(!rewind_relive(&past, &seen, &programs, &scratch, NULL, NULL) && past.take_count == 0 && !seen.reports[0].ran);
+    /* nor does a text cut short pass */
+    code[n / 2] = 0;
+    CHECK(!rewind_load(&past, code) && past.take_count == 0 && !rewind_load(&past, NULL));
+    rewind_free(&past);
+}
+
 /* Left in the middle and taken up, it goes on as if nothing happened. */
 static void test_kept(void)
 {
@@ -493,6 +562,7 @@ void test_run(void)
     test_files();
     test_kept();
     test_ally();
+    test_relived();
     test_words();
     test_code();
     test_languages();

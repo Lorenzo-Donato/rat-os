@@ -1294,8 +1294,8 @@ typedef enum {
     X(S_MO_RAT_TURNS, "Em %d turno(s): andou %d, carga %d, obras %d, luta %d", \
       "In %d turn(s): walked %d, cargo %d, works %d, fight %d") \
     X(S_MO_RAT_IDLE, "Descansou %d, não rendeu %d: ativo em %d%% deles", "Rested %d, got nothing done %d: busy in %d%% of them") \
-    X(S_MO_NO_REPORTS, "Partida retomada: o que os programas pensaram não fica guardado. Jogue um turno (F7) para ver.", \
-      "Match taken up again: what the programs thought is not kept. Play a turn (F7) to see it.") \
+    X(S_MO_NO_REPORTS, "O save desta partida não trouxe o código da época: não há o que mostrar. Jogue um turno (F7) para ver.", \
+      "The save of this match came without the code of the time: there is nothing to show. Play a turn (F7) to see it.") \
     X(S_MO_RAT_GONE, "Esse rato não está na arena agora.", "That rat is not on the arena now.") \
     X(S_MO_WIN_HOME, "MATERIAIS", "MATERIALS") \
     X(S_MO_HOME_HEAD, "            no ninho              com ratos", "            in the nest            on rats") \
