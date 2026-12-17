@@ -300,7 +300,8 @@ static int32_t api_cost(void *ctx, const int32_t *args, int argc)
 {
     (void)argc;
     const BotCtx *c = ctx;
-    return args[1] >= 0 && args[1] < MAT_COUNT ? arena_cost(c->arena, c->side, (Kind)args[0]).of[args[1]] : 0;
+    const Price cost = arena_cost(c->arena, c->side, (Kind)args[0]);
+    return args[1] >= 0 && args[1] < MAT_COUNT ? cost.of[args[1]] : 0;
 }
 
 static int32_t api_affordable(void *ctx, const int32_t *args, int argc)

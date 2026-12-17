@@ -157,7 +157,8 @@ Price arena_cost(const Arena *a, Side side, Kind kind)
 
 int arena_price(const Arena *a, Side side, Kind kind)
 {
-    return arena_cost(a, side, kind).of[MAT_BYTES];
+    const Price cost = arena_cost(a, side, kind);
+    return cost.of[MAT_BYTES];
 }
 
 /* --- pipes ---------------------------------------------------------------------- */
