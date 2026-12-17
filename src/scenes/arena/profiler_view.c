@@ -1,0 +1,136 @@
+#include "scenes/arena/monitor_tabs.h"
+
+#include <stdio.h>
+
+#include "app/keys.h"
+#include "arena/profile.h"
+#include "core/i18n.h"
+#include "scenes/arena/graph.h"
+#include "scenes/arena/ui.h"
+
+/* Tab 5: what thinking costs, by function and by rat. */
+
+enum { COSTS_H = 14, LOW_Y = TAB_Y + COSTS_H, LOW_H = TAB_H - COSTS_H, RATS_W = 44, CURVE_X = RATS_W, CURVE_W = SCREEN_COLS - RATS_W };
+
+static ProfileRow rows[VM_MAX_FUNCS];
+static int chosen;
+
+static int take(const ArenaSession *s, int *total)
+{
+    const int count = profile_turn(session_program(s), &s->match.arena, SIDE_COLONY, s->match.reports, rows, total);
+    chosen = chosen >= count ? count - 1 : chosen;
+    chosen = chosen < 0 ? 0 : chosen;
+    return count;
+}
+
+void profiler_input(ArenaSession *s, App *app)
+{
+    int total;
+    chosen += key_hit(KEY_DOWN) - key_hit(KEY_UP);
+    const int count = take(s, &total);
+    if (count > 0 && key_enter()) {
+        const char *path = NULL;
+        bot_source_at(session_program(s), rows[chosen].fn->file_index, &path);
+        monitor_show_line(s, app, path, rows[chosen].hot_line);
+    }
+}
+
+/* Which functions the last turn's steps went to, all rats together. */
+static void draw_costs(const ArenaSession *s, Grid *g)
+{
+    const Style *st = arena_styles();
+    const BotProgram *bot = session_program(s);
+    const int room = COSTS_H - 4;
+    int total;
+    const int count = take(s, &total);
+    const int first = chosen >= room ? chosen - room + 1 : 0;
+    char line[300];
+    int all = 0;
+    grid_window(g, 0, TAB_Y, SCREEN_COLS, COSTS_H, tr(S_AR_WIN_COSTS), BOX_SINGLE, st[ST_FRAME]);
+    for (int i = 0; i < s->match.arena.unit_count; i++) {
+        all += session_runs(s, i) ? match_steps(&s->match, i) : 0;
+    }
+    snprintf(line, sizeof line, tr(S_AR_COST_TOTAL), all, s->match.arena.turn);
+    grid_print_n(g, 2, TAB_Y + 1, line, SCREEN_COLS - 4, st[ST_WARM]);
+    grid_print_n(g, 2, TAB_Y + 2, tr(S_AR_COST_HEAD), SCREEN_COLS - 4, st[ST_DIM]);
+    if (!monitor_has_reports(s)) {
+        grid_print_wrapped(g, 2, TAB_Y + 4, SCREEN_COLS - 4, 2, tr(S_MO_NO_REPORTS), st[ST_DIM]);
+        return;
+    }
+    for (int i = first; i < count && i - first < room; i++) {
+        const ProfileRow *r = &rows[i];
+        const int y = TAB_Y + 3 + i - first;
+        const Style row = st[i == chosen ? ST_SEL : ST_TEXT];
+        const char *path = "?";
+        char code[160];
+        bot_source_at(bot, r->fn->file_index, &path);
+        bot_line_at(bot, r->fn->file_index, r->hot_line, code, sizeof code);
+        grid_hline(g, 1, y, SCREEN_COLS - 2, ' ', row);
+        snprintf(line, sizeof line, "%-20.20s %6d %3d%%", r->fn->name, r->steps, total > 0 ? (int)(100LL * r->steps / total) : 0);
+        grid_print(g, 2, y, line, row);
+        graph_level(g, 36, y, 12, r->steps, total, PAL_AMBER);
+        snprintf(line, sizeof line, "%s:%d  %s", path, r->hot_line, code);
+        grid_print_n(g, 50, y, line, SCREEN_COLS - 52, row);
+    }
+}
+
+/* The rats that thought the most, with how hot their heads are. */
+static void draw_thinkers(const ArenaSession *s, Grid *g)
+{
+    const Style *st = arena_styles();
+    const Arena *a = &s->match.arena;
+    const int budget = bot_budget(a, SIDE_COLONY);
+    bool done[ARENA_MAX_UNITS] = {false};
+    char line[120];
+    grid_window(g, 0, LOW_Y, RATS_W, LOW_H, tr(S_MO_WIN_THINKERS), BOX_SINGLE, st[ST_FRAME]);
+    snprintf(line, sizeof line, tr(S_MO_THINKERS_HEAD), budget);
+    grid_print_n(g, 2, LOW_Y + 1, line, RATS_W - 4, st[ST_DIM]);
+    for (int row = 0; row < LOW_H - 3; row++) {
+        int top = -1;
+        for (int i = 0; i < a->unit_count; i++) {
+            if (session_runs(s, i) && a->units[i].alive && !done[i] && (top < 0 || match_steps(&s->match, i) > match_steps(&s->match, top))) {
+                top = i;
+            }
+        }
+        if (top < 0) {
+            return;
+        }
+        done[top] = true;
+        const int steps = match_steps(&s->match, top);
+        const int y = LOW_Y + 2 + row;
+        snprintf(line, sizeof line, "r%-4d %5d", a->units[top].id, steps);
+        grid_print(g, 2, y, line, st[top == s->rat ? ST_WARM : ST_TEXT]);
+        graph_level(g, 14, y, 18, steps, budget, steps * 2 > budget ? PAL_FAULT : PAL_AMBER);
+        if (session_battle(s)) {
+            const int heat = a->units[top].heat;
+            snprintf(line, sizeof line, tr(S_MO_HEAT), heat * 100 / HEAT_MAX);
+            grid_print_n(g, 34, y, line, RATS_W - 35, st[heat * 10 >= HEAT_MAX * 7 ? ST_FAULT : ST_DIM]);
+        }
+    }
+}
+
+static void draw_curve(const ArenaSession *s, Grid *g)
+{
+    static int values[MATCH_MAX_TURNS];
+    const Style *st = arena_styles();
+    const Ledger *l = &s->ledger;
+    const GraphBox box = {CURVE_X + 2, LOW_Y + 3, CURVE_W - 4, LOW_H - 5};
+    int most = 0;
+    char line[160];
+    for (int t = 1; t <= l->last; t++) {
+        values[t - 1] = l->at[t].rats > 0 ? (l->at[t].steps - l->at[t - 1].steps) / l->at[t].rats : 0;
+        most = values[t - 1] > most ? values[t - 1] : most;
+    }
+    grid_window(g, CURVE_X, LOW_Y, CURVE_W, LOW_H, tr(S_MO_WIN_STEPS), BOX_SINGLE, st[ST_FRAME]);
+    snprintf(line, sizeof line, tr(S_MO_STEPS_MOST), most, l->last > 0 ? values[l->last - 1] : 0);
+    grid_print_n(g, CURVE_X + 2, LOW_Y + 1, line, CURVE_W - 4, st[ST_DIM]);
+    graph_draw(g, box, values, l->last, most, PAL_AMBER);
+    graph_rebuilds(g, box, &s->waste);
+}
+
+void profiler_draw(ArenaSession *s, Grid *g)
+{
+    draw_costs(s, g);
+    draw_thinkers(s, g);
+    draw_curve(s, g);
+}

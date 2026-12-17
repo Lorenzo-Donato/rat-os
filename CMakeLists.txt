@@ -208,7 +208,15 @@ add_executable(ratos
   src/scenes/arena/stock_view.c
   src/scenes/code_line.c
   src/scenes/arena/code.c
-  src/scenes/arena/diag.c
+  src/scenes/arena/monitor.c
+  src/scenes/arena/troops_view.c
+  src/scenes/arena/stores_view.c
+  src/scenes/arena/economy_view.c
+  src/scenes/arena/tactics_view.c
+  src/scenes/arena/profiler_view.c
+  src/scenes/arena/events_view.c
+  src/scenes/arena/ranking_view.c
+  src/scenes/arena/graph.c
   src/scenes/arena/waste_view.c
   src/scenes/arena/docs.c
   src/scenes/arena/doc_pages.c

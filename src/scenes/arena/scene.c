@@ -8,7 +8,7 @@
 #include "core/progress.h"
 #include "core/trail.h"
 #include "scenes/arena/code.h"
-#include "scenes/arena/diag.h"
+#include "scenes/arena/monitor.h"
 #include "scenes/arena/docs.h"
 #include "scenes/arena/draft.h"
 #include "scenes/arena/ops.h"
@@ -35,7 +35,7 @@ typedef struct {
 static const Workspace workspaces[] = {
     {S_AR_WS_OPS, TE_NEVER, ops_input, ops_draw},
     {S_AR_WS_CODE, TE_WS_CODE, code_input, code_draw},
-    {S_AR_WS_DIAG, TE_NEVER, diag_input, diag_draw},
+    {S_AR_WS_DIAG, TE_NEVER, monitor_input, monitor_draw},
     {S_AR_WS_DOCS, TE_NEVER, docs_input, docs_draw},
 };
 enum { WS_OPS, WS_CODE, WS_DIAG, WS_DOCS, WS_COUNT };
@@ -276,6 +276,7 @@ static bool table_input(App *app)
     }
     if (key_f(3) || key_f(4)) {
         open_ws = key_f(3) ? WS_DIAG : WS_DOCS;
+        monitor_open_losses(); /* what to fix in the round about to be written */
         return true;
     }
     switch (draft_input(&session, app)) {
@@ -335,7 +336,7 @@ static StrId help_line(void)
     switch (open_ws) {
     case WS_OPS: return ops_help(&session);
     case WS_CODE: return code_help(&session);
-    case WS_DIAG: return diag_help();
+    case WS_DIAG: return monitor_help(&session);
     default: return S_AR_HELP_DOCS;
     }
 }

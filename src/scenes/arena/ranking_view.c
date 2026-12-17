@@ -1,0 +1,171 @@
+#include "scenes/arena/monitor_tabs.h"
+
+#include <stdio.h>
+
+#include "app/keys.h"
+#include "core/i18n.h"
+#include "scenes/arena/ui.h"
+
+/* Tab 8: the rats side by side, the match against the one before it, and
+ * the turns one by one. */
+
+enum {
+    RANK_H = 15, LOW_Y = TAB_Y + RANK_H, LOW_H = TAB_H - RANK_H, MATCH_W = 58, ROWS = RANK_H - 4,
+    PER = 100, /* turns */
+    NEWBORN = 10, /* too few turns to say anything: after all the others */
+};
+
+typedef enum { BY_BUSY, BY_LOAD, BY_LOST, BY_AGE, BYS } By;
+
+typedef struct {
+    const RatTally *rat;
+    int lost;
+} Place;
+
+static struct {
+    By by;
+    int row;
+} view;
+
+static Place places[LEDGER_RATS];
+
+static int per_hundred(int n, const RatTally *r)
+{
+    return r->turns > 0 ? n * PER / r->turns : 0;
+}
+
+static int worth(const Place *p)
+{
+    const int late = p->rat->turns < NEWBORN ? -1000 * PER : 0;
+    switch (view.by) {
+    case BY_BUSY: return late + ledger_busy(p->rat);
+    case BY_LOAD: return late + per_hundred(p->rat->delivered, p->rat);
+    case BY_LOST: return late + per_hundred(p->lost, p->rat);
+    default: return p->rat->turns;
+    }
+}
+
+/* Best first; of those that tie, the oldest. */
+static int rank(const ArenaSession *s)
+{
+    int n = 0;
+    for (int i = 0; i < s->ledger.rat_count; i++) {
+        const Place p = {&s->ledger.rats[i], waste_of_rat(&s->waste, s->ledger.rats[i].id)};
+        if (p.rat->turns == 0) {
+            continue;
+        }
+        int at = n++;
+        for (; at > 0 && worth(&places[at - 1]) < worth(&p); at--) {
+            places[at] = places[at - 1];
+        }
+        places[at] = p;
+    }
+    view.row = view.row >= n ? n - 1 : view.row;
+    view.row = view.row < 0 ? 0 : view.row;
+    return n;
+}
+
+void ranking_input(ArenaSession *s, App *app)
+{
+    (void)app;
+    if (!key_alt() && (IsKeyPressed(KEY_RIGHT) || IsKeyPressed(KEY_LEFT))) {
+        view.by = (By)((view.by + (IsKeyPressed(KEY_RIGHT) ? 1 : BYS - 1)) % BYS);
+        view.row = 0;
+    }
+    view.row += key_hit(KEY_DOWN) - key_hit(KEY_UP) + ROWS * key_page();
+    if (rank(s) > 0 && key_enter()) {
+        monitor_show_rat(s, places[view.row].rat->id);
+    }
+}
+
+static void draw_places(const ArenaSession *s, Grid *g)
+{
+    static const StrId orders[BYS] = {S_MO_BY_BUSY, S_MO_BY_LOAD, S_MO_BY_LOST, S_MO_BY_AGE};
+    const Style *st = arena_styles();
+    const int n = rank(s);
+    const int first = view.row >= ROWS ? view.row - ROWS + 1 : 0;
+    char line[160];
+    snprintf(line, sizeof line, tr(S_MO_WIN_RANKING), tr(orders[view.by]));
+    grid_window(g, 0, TAB_Y, SCREEN_COLS, RANK_H, line, BOX_SINGLE, st[ST_FRAME]);
+    grid_print_n(g, 2, TAB_Y + 1, tr(S_MO_RANKING_HEAD), SCREEN_COLS - 4, st[ST_DIM]);
+    if (n == 0) {
+        grid_print_n(g, 2, TAB_Y + 3, tr(S_MO_RANKING_NONE), SCREEN_COLS - 4, st[ST_DIM]);
+    }
+    for (int i = first; i < n && i - first < ROWS; i++) {
+        const RatTally *r = places[i].rat;
+        const int y = TAB_Y + 2 + i - first;
+        const Style row = st[i == view.row ? ST_SEL : r->alive ? ST_TEXT : ST_DIM];
+        grid_hline(g, 1, y, SCREEN_COLS - 2, ' ', row);
+        snprintf(line, sizeof line, "%2d  r%d%s", i + 1, r->id, r->alive ? "" : " †");
+        grid_print_n(g, 2, y, line, 11, row);
+        grid_print_n(g, 14, y, kind_name(r->kind), 11, row);
+        snprintf(line, sizeof line, "%6d %6d%% %6d %6d %6d %6d %7d %6d %6d%% %5d", r->turns, ledger_busy(r), r->did[DID_WALK],
+                 r->did[DID_HAUL], r->did[DID_WORK], r->did[DID_FIGHT], r->delivered, per_hundred(r->delivered, r), per_hundred(places[i].lost, r), r->hurt);
+        grid_print_n(g, 25, y, line, SCREEN_COLS - 27, row);
+    }
+    grid_print_n(g, 2, TAB_Y + RANK_H - 2, tr(S_MO_RANKING_HOW), SCREEN_COLS - 4, st[ST_DIM]);
+}
+
+static void draw_match_row(Grid *g, int y, const char *label, const MatchSummary *m, Style st)
+{
+    char line[200];
+    snprintf(line, sizeof line, "%-10s %6d %6d %6d %8d %8d", label, m->build, m->turn, m->stored, m->steps, m->refused);
+    grid_print_n(g, 2, y, line, MATCH_W - 4, st);
+}
+
+/* This match against the one before, side by side in columns. */
+static void draw_comparison(const ArenaSession *s, Grid *g)
+{
+    const Style *st = arena_styles();
+    MatchSummary now = match_summary(&s->match, s->build_number);
+    grid_window(g, 0, LOW_Y, MATCH_W, LOW_H, tr(S_AR_WIN_MATCH), BOX_SINGLE, st[ST_FRAME]);
+    grid_print_n(g, 2, LOW_Y + 1, tr(S_AR_D_TABLE), MATCH_W - 4, st[ST_DIM]);
+    draw_match_row(g, LOW_Y + 2, tr(S_AR_D_THIS), &now, st[ST_TEXT]);
+    if (s->match.previous.valid) {
+        draw_match_row(g, LOW_Y + 3, tr(S_AR_D_BEFORE), &s->match.previous, st[ST_DIM]);
+    } else {
+        grid_print_wrapped(g, 2, LOW_Y + 3, MATCH_W - 4, 3, tr(S_AR_D_NO_BEFORE), st[ST_DIM]);
+    }
+}
+
+/* One letter per STOP_* flag, in bit order; the legend explains them. */
+static void trigger_marks(unsigned triggers, char out[8])
+{
+    static const char marks[] = "mirXdbF";
+    int n = 0;
+    for (int b = 0; marks[b] != 0; b++) {
+        if (triggers & (1u << b)) {
+            out[n++] = marks[b];
+        }
+    }
+    out[n] = 0;
+}
+
+static void draw_turns(const Match *m, Grid *g)
+{
+    const Style *st = arena_styles();
+    const int x = MATCH_W + 2;
+    const int w = SCREEN_COLS - MATCH_W - 4;
+    grid_window(g, MATCH_W, LOW_Y, SCREEN_COLS - MATCH_W, LOW_H, tr(S_AR_WIN_HISTORY), BOX_SINGLE, st[ST_FRAME]);
+    grid_print_n(g, x, LOW_Y + 1, tr(S_AR_D_HIST_HEAD), w, st[ST_DIM]);
+    grid_print_wrapped(g, x, LOW_Y + LOW_H - 3, w, 2, tr(S_AR_D_LEGEND), st[ST_DIM]);
+    int rows = LOW_H - 5;
+    int kept = match_turns_kept(m);
+    int first = kept > rows ? kept - rows : 0;
+    for (int k = first; k < kept; k++) {
+        const TurnSummary *t = match_turn(m, k);
+        char flags[8];
+        char line[80];
+        trigger_marks(t->triggers, flags);
+        snprintf(line, sizeof line, "%5d %5d %7d %6d %s", t->turn, t->stored, t->events, t->steps, flags);
+        bool hurt = (t->triggers & (STOP_ERROR | STOP_DAMAGE)) != 0;
+        grid_print_n(g, x, LOW_Y + 2 + k - first, line, w, hurt ? st[ST_WARM] : st[ST_TEXT]);
+    }
+}
+
+void ranking_draw(ArenaSession *s, Grid *g)
+{
+    draw_places(s, g);
+    draw_comparison(s, g);
+    draw_turns(&s->match, g);
+}

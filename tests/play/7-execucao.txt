@@ -10,7 +10,11 @@ expect ×7
 key F3
 wait 2
 expect Nessa hora: n=7  d=
+key 8
+wait 2
 expect F fim
+key 1
+wait 2
 # and the turn from the inside, step by step
 expect Passo a passo: 1 de
 key PgDn

@@ -1,0 +1,250 @@
+#include "scenes/arena/monitor_tabs.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "app/keys.h"
+#include "core/i18n.h"
+#include "scenes/arena/board.h"
+#include "scenes/arena/ops.h"
+#include "scenes/arena/stock_view.h"
+#include "scenes/arena/ui.h"
+
+/* Tab 1: the rats, where the chosen one is, and how it decided. */
+
+/* The step shown of the chosen rat's turn, and whose it is. */
+static struct {
+    int step;
+    int turn;
+    int rat;
+} walk;
+
+enum {
+    LIST_W = 38, LIST_H = 14, STEP_H = 4, HALF = 50,
+    DETAIL_X = LIST_W + 2, DETAIL_TEXT_W = SCREEN_COLS - LIST_W - 4,
+};
+
+/* --- input ------------------------------------------------------------------ */
+
+int troops_neighbor(const ArenaSession *s, int from, int step)
+{
+    for (int i = from + step; i >= 0 && i < s->match.arena.unit_count; i += step) {
+        if (session_runs(s, i) && (s->match.arena.units[i].alive || !session_battle(s))) {
+            return i;
+        }
+    }
+    return from;
+}
+
+void troops_input(ArenaSession *s, App *app)
+{
+    const Arena *a = &s->match.arena;
+    if (key_hit(KEY_UP)) s->rat = troops_neighbor(s, s->rat, -1);
+    if (key_hit(KEY_DOWN)) s->rat = troops_neighbor(s, s->rat, 1);
+    if (walk.turn != a->turn || walk.rat != s->rat) {
+        walk.step = s->stop_step; /* another turn, or another rat */
+        walk.turn = a->turn;
+        walk.rat = s->rat;
+    }
+    const BotReport *r = &s->match.reports[s->rat];
+    int last = r->trail_count - 1;
+    int next = walk.step + key_page();
+    next = next > last ? last : next;
+    walk.step = next < 0 ? 0 : next;
+    if (key_enter()) {
+        ops_look_at_rat(s);
+        s->go_to = 1;
+    } else if (IsKeyPressed(KEY_C) && !key_ctrl()) {
+        const BotStep *step = r->trail_count > 0 ? &r->trail[walk.step] : NULL;
+        const char *path = NULL;
+        if (step != NULL) {
+            bot_source_at(session_program(s), step->file, &path);
+        }
+        monitor_show_line(s, app, path, step != NULL ? step->line : 0);
+    }
+}
+
+/* --- drawing ---------------------------------------------------------------- */
+
+static void draw_rat(const ArenaSession *s, Grid *g, int i, int y)
+{
+    const Style *st = arena_styles();
+    const Unit *u = &s->match.arena.units[i];
+    const BotReport *r = &s->match.reports[i];
+    const RatTally *t = ledger_rat(&s->ledger, u->id);
+    char line[96];
+    const char *state = !u->alive ? tr(S_AR_FALLEN) : r->failed ? tr(S_AR_ERR) : !session_runs(s, i) ? tr(S_BT_ALLY_RAT) : kind_name(u->kind);
+    const Style row = i == s->rat ? st[ST_SEL] : r->failed ? st[ST_FAULT] : st[u->alive ? ST_TEXT : ST_DIM];
+    snprintf(line, sizeof line, "r%-3d ", u->id);
+    grid_hline(g, 1, y, LIST_W - 2, ' ', row);
+    grid_print(g, 2, y, line, row);
+    grid_print_n(g, 7, y, state, 10, row);
+    snprintf(line, sizeof line, "%d/%d", u->hp, u->max_hp);
+    grid_print(g, 18, y, line, row);
+    snprintf(line, sizeof line, "%d/%d", u->cargo, u->cargo_max);
+    grid_print(g, 24, y, line, row);
+    grid_put(g, 28, y, u->cargo > 0 ? stock_mark(u->load) : ' ', row);
+    snprintf(line, sizeof line, "%3d%%", t != NULL ? ledger_busy(t) : 0);
+    grid_print(g, 31, y, line, row);
+}
+
+static void draw_rats(const ArenaSession *s, Grid *g)
+{
+    const Style *st = arena_styles();
+    const Arena *a = &s->match.arena;
+    const int rows = LIST_H - 3;
+    int shown[ARENA_MAX_UNITS];
+    int count = 0;
+    int at = 0;
+    for (int i = 0; i < a->unit_count; i++) {
+        if (a->units[i].side == SIDE_COLONY && (a->units[i].alive || !session_battle(s))) {
+            at = i == s->rat ? count : at;
+            shown[count++] = i;
+        }
+    }
+    const int first = at >= rows ? at - rows + 1 : 0;
+    grid_window(g, 0, TAB_Y, LIST_W, LIST_H, tr(S_AR_WIN_UNITS), BOX_SINGLE, st[ST_FRAME]);
+    grid_print_n(g, 2, TAB_Y + 1, tr(S_MO_RATS_HEAD), LIST_W - 3, st[ST_DIM]);
+    for (int k = first; k < count && k - first < rows; k++) {
+        draw_rat(s, g, shown[k], TAB_Y + 2 + k - first);
+    }
+}
+
+/* Writes lines down the detail window. */
+typedef struct {
+    Grid *g;
+    int y;
+} DetailPen;
+
+static void put(DetailPen *pen, const char *line, Style st)
+{
+    grid_print_n(pen->g, DETAIL_X, pen->y++, line, DETAIL_TEXT_W, st);
+}
+
+static void put_wrapped(DetailPen *pen, const char *line, Style st)
+{
+    pen->y += grid_print_wrapped(pen->g, DETAIL_X, pen->y, DETAIL_TEXT_W, 2, line, st);
+}
+
+/* What the program did: calls, steps, the action, what went wrong. */
+static void draw_decision(const BotProgram *bot, const BotReport *r, int budget, DetailPen *pen)
+{
+    const Style *st = arena_styles();
+    char line[400];
+    snprintf(line, sizeof line, tr(S_AR_D_CALLED), r->called[0] != 0 ? r->called : "-");
+    put(pen, line, st[ST_TEXT]);
+    snprintf(line, sizeof line, tr(S_AR_D_STEPS), r->steps, budget);
+    put(pen, line, r->steps > budget / 2 ? st[ST_WARM] : st[ST_TEXT]);
+    if (r->intent.kind != ACT_NONE) {
+        char act[48];
+        char where[WT_PATH_BYTES + 12];
+        arena_intent_text(&r->intent, act, sizeof act);
+        bot_acted_at(bot, r, where, sizeof where);
+        snprintf(line, sizeof line, tr(S_AR_D_INTENT), act, where);
+    } else {
+        snprintf(line, sizeof line, "%s", tr(S_AR_D_NO_INTENT));
+    }
+    put(pen, line, st[ST_TEXT]);
+    if (r->intent.kind != ACT_NONE && r->seen[0] != 0) {
+        snprintf(line, sizeof line, tr(S_AR_D_SEEN), r->seen);
+        put(pen, line, st[ST_TEXT]);
+    }
+    if (r->ignored > 0) {
+        snprintf(line, sizeof line, tr(S_AR_D_IGNORED), r->ignored, r->ignored_line);
+        put_wrapped(pen, line, st[ST_WARM]);
+    }
+    if (r->failed) {
+        vm_format_diag(&r->error, "bot.c", line, sizeof line);
+        put_wrapped(pen, line, st[ST_FAULT]);
+    }
+}
+
+/* Where its turns went, since it was born. */
+static void draw_turns(const RatTally *r, DetailPen *pen)
+{
+    char line[200];
+    if (r == NULL || r->turns == 0) {
+        return;
+    }
+    snprintf(line, sizeof line, tr(S_MO_RAT_TURNS), r->turns, r->did[DID_WALK], r->did[DID_HAUL], r->did[DID_WORK], r->did[DID_FIGHT]);
+    put(pen, line, arena_styles()[ST_TEXT]);
+    snprintf(line, sizeof line, tr(S_MO_RAT_IDLE), r->did[DID_REST], r->did[DID_NOTHING], ledger_busy(r));
+    put(pen, line, arena_styles()[ledger_busy(r) < HALF ? ST_WARM : ST_TEXT]);
+}
+
+/* What the rat carries between turns: totals and memory. */
+static void draw_unit_state(const Unit *u, const RatTally *tally, DetailPen *pen)
+{
+    const Style *st = arena_styles();
+    char line[200];
+    snprintf(line, sizeof line, tr(S_AR_D_TOTALS), u->gathered, u->delivered, u->invalid, u->blocked, u->damage_taken);
+    put(pen, line, st[ST_DIM]);
+    draw_turns(tally, pen);
+    put(pen, tr(S_AR_D_MEMORY), st[ST_DIM]);
+    line[0] = 0;
+    for (int k = 0; k < ARENA_MEMORY; k++) {
+        char item[24];
+        snprintf(item, sizeof item, "[%d]=%d  ", k, u->memory[k]);
+        strncat(line, item, sizeof line - strlen(line) - 1);
+    }
+    put(pen, line, st[ST_TEXT]);
+}
+
+/* The turn from the inside: the line of one step and the variables just
+ * before it. PgUp and PgDn walk. */
+static void draw_step(const BotProgram *bot, const BotReport *r, DetailPen *pen)
+{
+    const Style *st = arena_styles();
+    char line[300];
+    if (r->trail_count == 0) {
+        put_wrapped(pen, tr(S_AR_D_NO_STEP), st[ST_DIM]);
+        return;
+    }
+    const BotStep *s = &r->trail[walk.step < r->trail_count ? walk.step : 0];
+    const char *path = "?";
+    char code[160];
+    bot_source_at(bot, s->file, &path);
+    bot_line_at(bot, s->file, s->line, code, sizeof code);
+    snprintf(line, sizeof line, tr(r->steps > r->trail_count ? S_AR_D_STEP_MORE : S_AR_D_STEP), walk.step + 1, r->trail_count, r->steps);
+    put(pen, line, st[ST_DIM]);
+    snprintf(line, sizeof line, "%s:%d  %s", path, s->line, code);
+    bool acted = r->intent.kind != ACT_NONE && r->acted_in == s->file && r->intent.line == s->line;
+    put(pen, line, st[acted ? ST_WARM : ST_TEXT]);
+    put(pen, s->vars[0] != 0 ? s->vars : tr(S_MEM_NONE), st[ST_TEXT]);
+}
+
+static void draw_detail(const ArenaSession *s, Grid *g)
+{
+    const Style *st = arena_styles();
+    const Match *m = &s->match;
+    const BotProgram *bot = session_program(s);
+    const Unit *u = s->rat < m->arena.unit_count ? &m->arena.units[s->rat] : NULL;
+    char title[48];
+    snprintf(title, sizeof title, tr(S_AR_WIN_DETAIL), u != NULL ? u->id : 0);
+    grid_window(g, LIST_W, TAB_Y, SCREEN_COLS - LIST_W, TAB_H, title, BOX_SINGLE, st[ST_FRAME]);
+    if (u == NULL) {
+        return;
+    }
+    const BotReport *r = &m->reports[s->rat];
+    DetailPen pen = {g, TAB_Y + 1};
+    if (monitor_has_reports(s)) {
+        draw_decision(bot, r, bot_budget(&m->arena, SIDE_COLONY), &pen);
+    } else {
+        put_wrapped(&pen, tr(S_MO_NO_REPORTS), st[ST_DIM]);
+    }
+    pen.y++;
+    draw_unit_state(u, ledger_rat(&s->ledger, u->id), &pen);
+    put(&pen, tr(S_AR_D_OUTPUT), st[ST_DIM]);
+    const int bottom = TAB_Y + TAB_H - 1 - STEP_H;
+    grid_print_wrapped(g, DETAIL_X, pen.y, DETAIL_TEXT_W, bottom - pen.y, r->output[0] != 0 ? r->output : "-", st[ST_TEXT]);
+    pen.y = bottom;
+    draw_step(bot, r, &pen);
+}
+
+void troops_draw(ArenaSession *s, Grid *g)
+{
+    const BoardLook look = {VIEW_MAP, ZOOM_NEAR, false, 0, 0}; /* it follows the rat */
+    draw_rats(s, g);
+    board_draw_in(s, g, &look, 0, TAB_Y + LIST_H, LIST_W, TAB_H - LIST_H);
+    draw_detail(s, g);
+}

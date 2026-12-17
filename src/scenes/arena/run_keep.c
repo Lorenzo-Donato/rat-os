@@ -83,6 +83,7 @@ static bool take(ArenaSession *s, const char *text)
         return false;
     }
     waste_load(&s->waste, strstr(body, "waste ")); /* without it, the causes are known and the lines are not */
+    ledger_rebuild(&s->ledger, &s->match);
     const int turn = s->match.arena.turn;
     s->battle = next;
     s->battle.setup = s->match.start.setup;

@@ -4,6 +4,7 @@
 #include "app/app.h"
 #include "arena/bot.h"
 #include "arena/chronicle.h"
+#include "arena/ledger.h"
 #include "arena/match.h"
 #include "arena/rewind.h"
 #include "arena/waste.h"
@@ -52,6 +53,7 @@ struct ArenaSession {
     Rewind rewind;        /* what looking back needs */
     Chronicle story;      /* the battle in numbers, turn by turn */
     Waste waste;          /* the turns its rats lost, and where in the code */
+    Ledger ledger;        /* its economy by turn, and its rats one by one */
     int retakes;          /* rounds taken up again in this battle */
     bool practice;        /* too many of them: the result does not count */
     double turn_age;      /* seconds since the last turn */

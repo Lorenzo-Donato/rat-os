@@ -47,6 +47,14 @@ static bool letter(int key)
     return IsKeyPressed(key) && !key_ctrl();
 }
 
+void ops_look_at_rat(const ArenaSession *s)
+{
+    ops.look.cur_x = s->match.arena.units[s->rat].x;
+    ops.look.cur_y = s->match.arena.units[s->rat].y;
+    ops.placed = true;
+    ops.field = s->field;
+}
+
 static void look_keys(ArenaSession *s, App *app)
 {
     if (letter(KEY_V)) {
@@ -60,8 +68,7 @@ static void look_keys(ArenaSession *s, App *app)
     }
     if (IsKeyPressed(KEY_TAB)) {
         session_next_rat(s);
-        ops.look.cur_x = s->match.arena.units[s->rat].x;
-        ops.look.cur_y = s->match.arena.units[s->rat].y;
+        ops_look_at_rat(s);
     }
     if (letter(KEY_H)) {
         session_replay(s, !s->replaying);
@@ -445,38 +452,6 @@ static int draw_colony(const ArenaSession *s, Grid *g)
     return h;
 }
 
-static Style event_style(EventKind kind)
-{
-    const Style *st = arena_styles();
-    switch (kind) {
-    case EV_INVALID:
-    case EV_SCRIPT_ERROR:
-    case EV_DIED:
-    case EV_RUINED:
-    case EV_OVERHEATED:
-    case EV_BITE:
-    case EV_SLIP:
-    case EV_TILE:
-        return st[ST_FAULT];
-    case EV_DELIVERED:
-    case EV_OUTCOME:
-    case EV_ROUND:
-    case EV_CAST:
-    case EV_BUILT:
-    case EV_TRAINED:
-    case EV_CRAFTED:
-    case EV_ADOPTED:
-    case EV_MONUMENT:
-    case EV_MARK:
-    case EV_SOLVED:
-        return st[ST_WARM];
-    case EV_MOVED:
-        return st[ST_DIM];
-    default:
-        return st[ST_TEXT];
-    }
-}
-
 static void draw_events(const Match *m, Grid *g, int y0)
 {
     const Style *st = arena_styles();
@@ -500,7 +475,7 @@ static void draw_events(const Match *m, Grid *g, int y0)
         char line[240];
         arena_event_text(&m->arena, &p->ev, text, sizeof text);
         snprintf(line, sizeof line, "%3d %s", p->turn, text);
-        grid_print_n(g, SIDE_X + 2, y++, line, SIDE_W - 4, event_style(p->ev.kind));
+        grid_print_n(g, SIDE_X + 2, y++, line, SIDE_W - 4, arena_event_style(p->ev.kind));
     }
 }
 
