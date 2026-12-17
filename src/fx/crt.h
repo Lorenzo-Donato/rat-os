@@ -41,6 +41,10 @@ typedef struct {
 /* level 1 is soft, for reading; 3 is an old monitor. */
 CrtParams crt_params(int level, bool reduce_motion);
 
+/* The same look with the parts that blur or move letters almost gone.
+ * amount goes from 0 (as it is) to 1 (for reading code). */
+CrtParams crt_soften(CrtParams p, float amount);
+
 bool crt_init(Crt *crt, int width, int height);
 void crt_free(Crt *crt);
 

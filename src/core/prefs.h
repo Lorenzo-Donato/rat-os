@@ -11,6 +11,7 @@
 
 typedef struct {
     bool crt;            /* CRT post-processing (decoration only) */
+    bool crt_rest;       /* soften it where there is code to read */
     bool reduce_motion;  /* no blinking, trembling or flicker */
     bool high_contrast;  /* high-contrast palette */
     bool audio;          /* synthesized beeps */

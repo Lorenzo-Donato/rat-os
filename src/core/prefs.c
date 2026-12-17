@@ -34,9 +34,9 @@ bool prefs_save(const char *path, const Preferences *prefs)
     const Settings *s = &prefs->settings;
     char text[512];
     snprintf(text, sizeof text,
-             "# RatOS preferences\nlang=%s\ncrt=%d\nreduce_motion=%d\nhigh_contrast=%d\naudio=%d\nctrl_keys=%d\n"
+             "# RatOS preferences\nlang=%s\ncrt=%d\ncrt_rest=%d\nreduce_motion=%d\nhigh_contrast=%d\naudio=%d\nctrl_keys=%d\n"
              "crt_level=%d\nwindow_scale=%d\n",
-             prefs->lang == LANG_EN ? "en" : "pt", s->crt, s->reduce_motion, s->high_contrast, s->audio, s->ctrl_keys,
+             prefs->lang == LANG_EN ? "en" : "pt", s->crt, s->crt_rest, s->reduce_motion, s->high_contrast, s->audio, s->ctrl_keys,
              s->crt_level, s->window_scale);
     return file_write(path, text);
 }
@@ -68,6 +68,8 @@ bool prefs_load(const char *path, Preferences *prefs)
             }
         } else if (strcmp(line, "crt") == 0 && parse_bool(value, &b)) {
             prefs->settings.crt = b;
+        } else if (strcmp(line, "crt_rest") == 0 && parse_bool(value, &b)) {
+            prefs->settings.crt_rest = b;
         } else if (strcmp(line, "reduce_motion") == 0 && parse_bool(value, &b)) {
             prefs->settings.reduce_motion = b;
         } else if (strcmp(line, "high_contrast") == 0 && parse_bool(value, &b)) {

@@ -77,6 +77,23 @@ CrtParams crt_params(int level, bool reduce_motion)
     return p;
 }
 
+static float toward(float from, float to, float amount)
+{
+    return from > to ? from + (to - from) * amount : from; /* never stronger than it was */
+}
+
+CrtParams crt_soften(CrtParams p, float amount)
+{
+    p.decay = toward(p.decay, 0.10f, amount);
+    p.curvature = toward(p.curvature, 0.0f, amount);
+    p.scanlines = toward(p.scanlines, 0.05f, amount);
+    p.glow = toward(p.glow, 0.10f, amount);
+    p.flicker = toward(p.flicker, 0.0f, amount);
+    p.noise = toward(p.noise, 0.0f, amount);
+    p.vignette = toward(p.vignette, 0.10f, amount);
+    return p;
+}
+
 static bool shader_ok(Shader shader)
 {
     return shader.id != 0 && shader.id != rlGetShaderIdDefault();
