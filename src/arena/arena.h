@@ -216,7 +216,7 @@ typedef enum {
     EV_MONUMENT,         /* it stands; value: turns until it wins */
     EV_FED,              /* at a kitchen: value of breath */
     EV_MARK,             /* a mark was done; value: its number */
-    EV_SLIP,             /* pressed wrong; value: Slip; other: the number */
+    EV_SLIP,             /* pressed wrong; value: TaskSlip; other: the number */
     EV_SOLVED,           /* the round's task; value: the prize */
     EV_TILE,             /* the rain hit a rat */
 } EventKind;
@@ -624,6 +624,8 @@ enum {
     STOP_DELIVERED = 1 << 5, /* bytes reached the nest */
     STOP_END = 1 << 6,       /* the match ended */
     STOP_ROUND = 1 << 7,     /* the map changed: a new round */
+    STOP_SLIP = 1 << 8,      /* a task was done wrong */
+    STOP_SOLVED = 1 << 9,    /* a task was solved */
 };
 
 /* The STOP_* flags that the events of one turn raise. Only events of

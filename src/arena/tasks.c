@@ -369,7 +369,7 @@ static bool all_lit(const Task *t, const RunSide *r)
 }
 
 /* What is wrong with pressing mark i now; SLIP_COUNT if nothing is. */
-static Slip wrong(const Arena *a, const RunSide *r, int i)
+static TaskSlip wrong(const Arena *a, const RunSide *r, int i)
 {
     const Task *t = &a->task;
     if (!task_wants(t, t->value[i])) {
@@ -386,7 +386,7 @@ static Slip wrong(const Arena *a, const RunSide *r, int i)
     return SLIP_COUNT;
 }
 
-static void slip(Arena *a, int who, int mark, Slip why, int line, ArenaLog *log)
+static void slip(Arena *a, int who, int mark, TaskSlip why, int line, ArenaLog *log)
 {
     Unit *u = &a->units[who];
     RunSide *r = &a->colony[u->side].run;
@@ -520,14 +520,29 @@ static void marks_rule(const Task *t, char *out, size_t size)
     }
 }
 
+/* "3 * x", or just "x". */
+enum { TERM_BYTES = 16 };
+static void times(int n, char of, char out[TERM_BYTES])
+{
+    if (n == 1) {
+        snprintf(out, TERM_BYTES, "%c", of);
+    } else {
+        snprintf(out, TERM_BYTES, "%d * %c", n, of);
+    }
+}
+
 void task_rule(const Arena *a, char *out, size_t size)
 {
     const Task *t = &a->task;
+    char across[TERM_BYTES];
+    char down[TERM_BYTES];
     switch (t->kind) {
     case TASK_VAULT: snprintf(out, size, tr(S_TK_VAULT_RULE), t->marks); break;
     case TASK_SUPPLY: snprintf(out, size, tr(S_TK_SUPPLY_RULE), material_name((Matter)t->goods)); break;
     case TASK_RAIN:
-        snprintf(out, size, tr(S_TK_RAIN_RULE), t->begins, t->ends, t->across, t->down, t->every, t->rest, RAIN_SPARES);
+        times(t->across, 'x', across);
+        times(t->down, 'y', down);
+        snprintf(out, size, tr(S_TK_RAIN_RULE), t->begins, t->ends, across, down, t->every, t->rest, RAIN_SPARES);
         break;
     default: marks_rule(t, out, size); break;
     }

@@ -949,6 +949,8 @@ unsigned arena_log_triggers(const Arena *a, const ArenaLog *log)
         case EV_DELIVERED: if (ours) flags |= STOP_DELIVERED; break;
         case EV_OUTCOME: flags |= STOP_END; break;
         case EV_ROUND: flags |= STOP_ROUND; break;
+        case EV_SLIP: if (ours) flags |= STOP_SLIP; break;
+        case EV_SOLVED: if (ours) flags |= STOP_SOLVED; break;
         default: break;
         }
     }

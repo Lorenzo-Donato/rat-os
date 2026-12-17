@@ -187,6 +187,7 @@ bool bot_build(BotProgram *p, const Worktree *wt)
     if (!copy_tree(&p->build, wt)) {
         return refuse(p, "o projeto é grande demais para compilar");
     }
+    p->coached = 0;
     return compile_build(p);
 }
 

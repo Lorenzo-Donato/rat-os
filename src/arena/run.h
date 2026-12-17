@@ -46,6 +46,6 @@ bool task_rains(const Arena *a, Side side, int x, int y, int turn);
 #define SEAL_WORTH 10      /* points, in the end */
 
 /* Why a press was wrong. */
-typedef enum { SLIP_WANT, SLIP_FIRST, SLIP_TURN, SLIP_ALONE, SLIP_GOODS, SLIP_COUNT } Slip;
+typedef enum { SLIP_WANT, SLIP_FIRST, SLIP_TURN, SLIP_ALONE, SLIP_GOODS, SLIP_COUNT } TaskSlip;
 
 #endif
