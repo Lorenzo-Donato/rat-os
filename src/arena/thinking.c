@@ -18,7 +18,7 @@ enum {
 int arena_steps(const Arena *a, Side side)
 {
     int steps = a->w > 24 ? 2 * ARENA_STEPS : ARENA_STEPS;
-    return steps + (a->colony[side].tech[TECH_CLOCK] ? steps / CLOCK_BONUS : 0);
+    return steps + (a->colony[side].tech[TECH_CLOCK] ? steps / CLOCK_BONUS : 0) + (follows(a, side, VOCATION_SCHOLARS) ? steps / 4 : 0);
 }
 
 void thinking_begin(Arena *a, const TurnInput *in)

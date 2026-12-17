@@ -8,7 +8,7 @@
 #include "vm/messages.h"
 
 #define FOLDER "tests/"
-#define MAX_FUNCS 80
+#define MAX_FUNCS 120
 
 static const char *const room_rows[] = {
     "############", "#N.........#", "#..........#", "#..........#", "#..........#", "#....r.....#",
@@ -160,7 +160,7 @@ static const VmHost *test_host(void)
     memcpy(funcs + bot_host.func_count, extra, sizeof extra);
     memcpy(consts, bot_host.consts, sizeof consts[0] * (size_t)bot_host.const_count);
     memcpy(consts + bot_host.const_count, extra_consts, sizeof extra_consts);
-    host = (VmHost){funcs, bot_host.func_count + more, consts, bot_host.const_count + more_consts, bot_host.ctx};
+    host = (VmHost){funcs, bot_host.func_count + more, consts, bot_host.const_count + more_consts, bot_host.ctx, bot_host.firm};
     return &host;
 }
 

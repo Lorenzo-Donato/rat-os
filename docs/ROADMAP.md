@@ -158,7 +158,8 @@ Implementado e coberto por testes automáticos:
 Falta:
 
 - [ ] Playtest do ritmo das rodadas e dos preços
-- [ ] Grafos, ordenação e complexidade nas missões (o resto da F5)
+- [x] Ordenação e memoização nas missões (Ato 9)
+- [ ] Grafos nas missões (o resto da F5)
 - [ ] Textos das lições e missões novas lidos por quem está aprendendo
 
 ## Ofícios, replay e versões: checklist
@@ -172,6 +173,21 @@ Falta:
 - [x] Rivais mais humanas: demoram a notar a rodada, e setores que cedem
 - [x] Medição de equilíbrio repetível (`tools/balance.c`)
 - [ ] Playtest
+
+## Materiais e caminhos de vitória: checklist
+
+- [x] Madeira, pedra e sucata, cada uma obtida de um jeito; obras com preço misto e desmonte
+- [x] Fôlego: toda ação custa; estalagem, cozinha e clínica com funções diferentes
+- [x] Atirador e pedreiro
+- [x] Oficina com cinco peças, e `on_craft`: ordenar as partes melhora a peça
+- [x] Arquivo: memória pedida e devolvida pelo programa, que dura entre turnos
+- [x] Cinco vocações e quatro jeitos de vencer
+- [x] Rivais que colhem materiais, fabricam peças e erguem monumento pelas mesmas regras
+- [x] Ato 9 da RatStudio: bolha, inserção, shell, merge, quick, contagem e memoização
+- [x] O jogo explica as funções `on_` e a diferença entre Arena e Batalha; ajuda por palavra no editor
+- [ ] Rivais que vencem por conhecimento (só a Muralha busca uma vitória especial)
+- [ ] Missões próprias para seleção e baldes (aparecem como outro caminho nas lições)
+- [ ] Playtest: os preços saíram de simulação
 
 ## P2, linguagem e ferramentas: checklist
 

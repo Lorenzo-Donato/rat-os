@@ -117,7 +117,7 @@ static int compile(const Mission *m, const char *source, const VmHost *host, VmR
 bool mission_compiles(const Mission *m, const char *source, VmDiag *diag)
 {
     static VmResult result; /* large */
-    static const VmHost host = {host_funcs, 1, NULL, 0, NULL};
+    static const VmHost host = {host_funcs, 1, NULL, 0, NULL, 0};
     if (compile(m, source, &host, &result) != 0) {
         return true;
     }
@@ -240,7 +240,7 @@ void mission_check(const Mission *m, const char *source, MissionReport *rep)
 {
     memset(rep, 0, sizeof *rep);
     Feed feed = {&rep->input, 0};
-    const VmHost host = {host_funcs, 1, NULL, 0, &feed};
+    const VmHost host = {host_funcs, 1, NULL, 0, &feed, 0};
     int program = compile(m, source, &host, &rep->vm);
     if (program != 0) {
         vm_facts(0, &rep->facts);

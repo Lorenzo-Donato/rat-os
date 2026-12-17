@@ -128,10 +128,11 @@ static void fill_some(Arena *a, int pairs, Tile t, int amount)
     }
 }
 
-static bool beside_floor(const Arena *a, int x, int y)
+/* Floor somebody can stand on: opening into a sealed pocket helps nobody. */
+static bool beside_floor(const Arena *a, bool reached[ARENA_MAX_H][ARENA_MAX_W], int x, int y)
 {
     for (int d = 0; d < DIR_COUNT; d++) {
-        if (a->tile[y + dir_dy(d)][x + dir_dx(d)] == TILE_FLOOR) {
+        if (a->tile[y + dir_dy(d)][x + dir_dx(d)] == TILE_FLOOR && reached[y + dir_dy(d)][x + dir_dx(d)]) {
             return true;
         }
     }
@@ -140,11 +141,13 @@ static bool beside_floor(const Arena *a, int x, int y)
 
 static void open_some(Arena *a, int pairs)
 {
+    static bool reached[ARENA_MAX_H][ARENA_MAX_W];
+    arena_flood(a, reached);
     for (int tries = 0; tries < CHANGE_TRIES && pairs > 0; tries++) {
         int x;
         int y;
         random_cell(a, &x, &y);
-        if (pair_is(a, x, y, TILE_WALL) && beside_floor(a, x, y)) {
+        if (pair_is(a, x, y, TILE_WALL) && beside_floor(a, reached, x, y)) {
             set_pair(a, x, y, TILE_FLOOR, 0);
             pairs--;
         }
@@ -186,7 +189,7 @@ static void happen(Arena *a, ArenaLog *log)
     case ROUND_OPENING: open_some(a, 3 * scale); break;
     case ROUND_FEAST: fill_some(a, scale + 1, TILE_CRUMBS, FEAST_AMOUNT); break;
     case ROUND_SWARM: release_bugs(a, a->w <= 12 ? 1 : scale, log); break;
-    case ROUND_SALE: a->on_sale = (Kind)(BUILD_STORE + (arena_random(a) >> 12) % (BUILD_END - BUILD_STORE)); break;
+    case ROUND_SALE: a->on_sale = (Kind)(BUILD_STORE + (arena_random(a) >> 12) % (BUILD_MONUMENT - BUILD_STORE)); break;
     default: break; /* the others are rules, not cells: see who asks for a->now */
     }
 }

@@ -10,6 +10,7 @@
 #include "core/mission.h"
 #include "core/saves.h"
 #include "core/tutorial.h"
+#include "scenes/arena/doc_pages.h"
 #include "term/font.h"
 #include "term/grid.h"
 #include "term/utf8.h"
@@ -211,7 +212,7 @@ static bool code_compiles(const char *body)
     static char code[8192];
     static VmResult result;
     static const VmHostFunc funcs[] = {{"ler", 0, false, no_input}};
-    static const VmHost host = {funcs, 1, NULL, 0, NULL};
+    static const VmHost host = {funcs, 1, NULL, 0, NULL, 0};
     bool whole = strstr(body, "int main(void)") != NULL;
     size_t n = (size_t)snprintf(code, sizeof code, "%s", whole ? "" : "#include <stdio.h>\n#include <stdlib.h>\nint main(void) {\n");
     while (*body != 0) {
@@ -248,7 +249,7 @@ static bool code_lines_fit(const char *body)
 static void test_handbook(void)
 {
     int found[64];
-    CHECK(handbook_count() <= 32);
+    CHECK(handbook_count() <= 40);
     for (int i = 0; i < handbook_count(); i++) {
         const HandbookPage *p = handbook_page(i);
         CHECK(handbook_index(p->id) == i);
@@ -265,6 +266,19 @@ static void test_handbook(void)
     CHECK(handbook_find("FUNCOES", LANG_PT, found) > 0 && found[0] == handbook_index("funcoes"));
     CHECK(handbook_find("malloc", LANG_EN, found) > 0 && found[0] == handbook_index("heap"));
     CHECK(handbook_find("xyzzy", LANG_PT, found) == 0);
+}
+
+/* The Arena's own pages, on F4, as wide as the handbook's. */
+static void test_docs(void)
+{
+    for (int lang = 0; lang < LANG_COUNT; lang++) {
+        i18n_set_lang((Lang)lang);
+        for (int i = 0; i < arena_doc_count(); i++) {
+            CHECK(drawable(arena_doc_title(i)) && utf8_length(arena_doc_title(i)) <= 30);
+            CHECK(drawable(arena_doc_body(i)) && code_lines_fit(arena_doc_body(i)));
+        }
+    }
+    i18n_set_lang(LANG_PT);
 }
 
 static void test_key_names(void)
@@ -286,6 +300,7 @@ void test_player(void)
     test_saves();
     test_tutorial();
     test_handbook();
+    test_docs();
     test_key_names();
     CHECK(bot_words_complete());
 }

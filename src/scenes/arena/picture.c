@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "scenes/arena/stock_view.h"
 #include "scenes/arena/turn_fx.h"
 #include "scenes/arena/ui.h"
 
@@ -38,6 +39,13 @@ static CellLook look_building(const Building *b, bool health)
     return (CellLook){(uint32_t)kind_letter(b->kind), mark, style_of(color, PAL_CIRCUIT, ATTR_NONE), WEIGHT_THING};
 }
 
+/* What can be gathered: its mark and, when asked, how much is left. */
+static CellLook look_deposit(Matter m, int amount, bool counted)
+{
+    uint32_t shown = !counted ? ' ' : amount > 9 ? '+' : (uint32_t)('0' + amount);
+    return (CellLook){stock_mark(m), shown, arena_ink(m == MAT_WOOD ? PAL_SIGNAL : PAL_AMBER), WEIGHT_CRUMBS};
+}
+
 static CellLook look_tile(const Arena *a, const Colony *c, int x, int y, BoardView view)
 {
     int tile = c != NULL ? c->seen[y][x] : a->tile[y][x];
@@ -51,10 +59,9 @@ static CellLook look_tile(const Arena *a, const Colony *c, int x, int y, BoardVi
         return (CellLook){0x2591, 0x2591, arena_ink(PAL_CIRCUIT), WEIGHT_NONE};
     case TILE_WALL:
         return (CellLook){0x2593, 0x2593, arena_ink(PAL_PHOSPHOR), WEIGHT_WALL};
-    case TILE_CRUMBS: {
-        uint32_t shown = view != VIEW_RESOURCES || !visible ? ' ' : amount > 9 ? '+' : (uint32_t)('0' + amount);
-        return (CellLook){0x2666, shown, arena_ink(PAL_AMBER), WEIGHT_CRUMBS};
-    }
+    case TILE_CRUMBS: return look_deposit(MAT_BYTES, amount, view == VIEW_RESOURCES && visible);
+    case TILE_GROVE: return look_deposit(MAT_WOOD, amount, view == VIEW_RESOURCES && visible);
+    case TILE_HEAP: return look_deposit(MAT_SCRAP, amount, view == VIEW_RESOURCES && visible);
     case TILE_NEST:
     case TILE_RIVAL_NEST: {
         bool rival = tile == TILE_RIVAL_NEST || (c == NULL && arena_rival_half(a, x, y));

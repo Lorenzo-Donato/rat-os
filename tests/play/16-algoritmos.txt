@@ -1,0 +1,36 @@
+# Sorting and memoization in RatStudio: the piece that is missing.
+expect Cada peça no seu lugar
+expect algoritmos
+key F6
+wait 2
+expect Contas que se repetem
+expect memoização
+key Esc
+key F5
+wait 5
+expect LÓGICA
+key Ctrl+E
+wait 2
+expect Quantas casas para trás
+key Ctrl+E
+key Ctrl+A
+type void encaixa(int *v, int i) {
+key Enter
+type int x = v[i];
+key Enter
+type while (i > 0 && v[i - 1] > x) {
+key Enter
+type v[i] = v[i - 1];
+key Enter
+type i--;
+key Down
+key End
+key Enter
+type v[i] = x;
+key F5
+wait 5
+expect Missão concluída
+# and the next one, which wants more than one leap
+key F8
+wait 5
+expect Encaixar aos saltos

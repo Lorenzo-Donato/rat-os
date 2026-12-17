@@ -800,14 +800,19 @@ static const Teaching table[] = {
 
 const Teaching *teaching_for(const Mission *m)
 {
-    for (size_t i = 0; i < sizeof table / sizeof table[0]; i++) {
-        if (strcmp(table[i].id, m->id) == 0) {
-            return &table[i];
-        }
-    }
-    for (int i = 0; i < STRUCTURE_TEACHINGS; i++) {
-        if (strcmp(structure_teachings[i].id, m->id) == 0) {
-            return &structure_teachings[i];
+    const struct {
+        const Teaching *list;
+        size_t count;
+    } parts[] = {
+        {table, sizeof table / sizeof table[0]},
+        {structure_teachings, STRUCTURE_TEACHINGS},
+        {algorithm_teachings, ALGORITHM_TEACHINGS},
+    };
+    for (size_t p = 0; p < sizeof parts / sizeof parts[0]; p++) {
+        for (size_t i = 0; i < parts[p].count; i++) {
+            if (strcmp(parts[p].list[i].id, m->id) == 0) {
+                return &parts[p].list[i];
+            }
         }
     }
     return NULL;

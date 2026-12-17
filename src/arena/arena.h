@@ -30,8 +30,12 @@
  * when one turns, something happens to the map, to both sides alike
  * (rounds.c). Rats standing
  * in a pattern can cast a spell, which always costs something too
- * (spells.c). Thinking is paid for as well (thinking.c), and each class of
- * rat has something only it can do (classes.c). */
+ * (spells.c). Thinking is paid for as well (thinking.c), and so is moving
+ * about (effort.c); each class of rat has something only it can do
+ * (classes.c). Works cost wood, stone and scrap besides bytes
+ * (materials.c), a workshop turns them into things rats wear (crafts.c),
+ * a colony may take up a vocation (vocations.c), and there is more than
+ * one way to win (victory.c). */
 
 #define ARENA_MAX_W 64
 #define ARENA_MAX_H 64
@@ -39,6 +43,7 @@
 #define ARENA_MAX_BUILDINGS 64
 #define ARENA_MAX_POPULATION 24 /* of one colony */
 #define ARENA_SHARED 256        /* ints a colony's rats share */
+#define ARENA_SHARED_MAX 1024   /* with archives: see archive.c */
 #define ARENA_MEMORY 8        /* ints each rat keeps between turns */
 #define ARENA_MAX_EVENTS 256
 #define ARENA_MAX_SPAWNS 4
@@ -47,12 +52,13 @@
 #define HEAT_MAX 100          /* a rat that gets here loses a turn */
 
 typedef enum { TILE_UNKNOWN = -1, TILE_FLOOR = 0, TILE_WALL, TILE_CRUMBS, TILE_NEST,
-               TILE_BUILDING, TILE_CORRUPT, TILE_RIVAL_NEST /* only in what a colony saw */ } Tile;
+               TILE_BUILDING, TILE_CORRUPT, TILE_RIVAL_NEST /* only in what a colony saw */,
+               TILE_GROVE, TILE_HEAP } Tile;
 typedef enum { DIR_NORTH, DIR_EAST, DIR_SOUTH, DIR_WEST, DIR_COUNT } Dir;
 typedef enum { SIDE_COLONY, SIDE_RIVAL, SIDE_BUGS } Side; /* the first two index Arena.colony */
 #define COLONIES 2
 typedef enum { ACT_NONE, ACT_MOVE, ACT_GATHER, ACT_DROP, ACT_ATTACK, ACT_BUILD, ACT_REPAIR, ACT_DIG,
-               ACT_TRAIN } ActionKind;
+               ACT_TRAIN, ACT_SALVAGE, ACT_EQUIP } ActionKind;
 typedef enum { OUTCOME_RUNNING, OUTCOME_WON, OUTCOME_LOST_TIME, OUTCOME_LOST_COLONY,
                OUTCOME_LOST_RIVAL, OUTCOME_DRAW } Outcome;
 
@@ -69,11 +75,32 @@ typedef enum {
 typedef enum {
     KIND_NONE,
     BUILD_STORE, BUILD_FARM, BUILD_TOWER, BUILD_BARRACKS, BUILD_LAB, BUILD_RADAR, BUILD_FENCE,
-    BUILD_INN, BUILD_PIPE,
+    BUILD_INN, BUILD_PIPE, BUILD_CLINIC, BUILD_KITCHEN, BUILD_WORKSHOP, BUILD_ARCHIVE, BUILD_MONUMENT,
     BUILD_END,
     UNIT_WORKER = BUILD_END, UNIT_SCOUT, UNIT_SOLDIER, UNIT_ENGINEER, UNIT_CARRIER, UNIT_MEDIC,
+    UNIT_SLINGER, UNIT_MINER,
     KIND_END
 } Kind;
+
+/* What a rat can carry and a nest can keep. */
+typedef enum { MAT_BYTES, MAT_WOOD, MAT_STONE, MAT_SCRAP, MAT_COUNT } Matter;
+#define GOODS (MAT_COUNT - 1) /* all but bytes */
+
+/* What something costs, or what a nest holds. */
+typedef struct {
+    int of[MAT_COUNT];
+} Price;
+
+/* Made in a workshop, worn by a rat, one at a time. */
+typedef enum { ITEM_NONE, ITEM_BAG, ITEM_BLADE, ITEM_ARMOR, ITEM_BOOTS, ITEM_LAMP, ITEM_COUNT } Item;
+#define QUALITIES 4 /* 0: plain; 1 to 3: fine, as good as the workshop's level */
+
+/* Taken up once, early on: better at something, worse at something else. */
+typedef enum { VOCATION_NONE, VOCATION_FORESTERS, VOCATION_MASONS, VOCATION_TINKERS, VOCATION_SCHOLARS,
+               VOCATION_RAIDERS, VOCATION_COUNT } Vocation;
+
+/* How a battle was decided. */
+typedef enum { WAY_WORTH, WAY_FORCE, WAY_MONUMENT, WAY_KNOWLEDGE, WAY_COUNT } Way;
 
 typedef enum { TECH_MAP, TECH_CHEEKS, TECH_TEETH, TECH_CLOCK, TECH_COUNT } Tech;
 
@@ -108,7 +135,7 @@ typedef struct {
     ActionKind kind;
     int dir;
     int line;   /* source line that asked for it, 0 if none */
-    int what;   /* ACT_BUILD, ACT_TRAIN: a Kind */
+    int what;   /* ACT_BUILD, ACT_TRAIN: a Kind; ACT_EQUIP: an Item */
 } Intent;
 
 typedef struct {
@@ -119,6 +146,10 @@ typedef struct {
     int x, y;
     int hp, max_hp;
     int cargo, cargo_max;
+    Matter load;    /* what the cargo is */
+    int breath;       /* spent by moving and working: see effort.c; 0 outside battles */
+    Item item;        /* what it wears */
+    int quality;
     int attack;
     int32_t memory[ARENA_MEMORY]; /* kept by the engine between turns */
     bool seen[COLONIES]; /* by the other colony, at the end of the last turn */
@@ -138,11 +169,11 @@ typedef enum {
     EV_COLLISION,        /* other: a unit that wanted the same cell */
     EV_BLOCKED,          /* other: the unit that stayed in the cell */
     EV_SWAP,             /* other: the unit it tried to swap with */
-    EV_GATHERED,
+    EV_GATHERED,         /* value: the load; other: the Matter */
     EV_CONTESTED,        /* deposit ran out before this unit's turn */
     EV_DEPLETED,         /* x, y: the deposit that became floor */
     EV_INVENTORY_FULL,
-    EV_DELIVERED,        /* value: bytes */
+    EV_DELIVERED,        /* value: how much; other: the Matter */
     EV_BITE,             /* unit bit other for value */
     EV_DIED,
     EV_EATEN,            /* a bug ate value stored bytes */
@@ -171,6 +202,15 @@ typedef enum {
     EV_STUMBLED,         /* the rival's operator broke the build: value turns lost */
     EV_OVERHEATED,       /* thought too much: loses the next turn */
     EV_TRAINED,          /* other: the Kind it became */
+    EV_QUARRIED,         /* value: stone out of a wall */
+    EV_SALVAGED,         /* other: the Kind taken apart */
+    EV_LOOT,             /* value: scrap from what fell */
+    EV_CRAFT_STARTED,    /* other: the Item */
+    EV_CRAFTED,          /* other: the Item; value: its quality */
+    EV_EQUIPPED,         /* the same */
+    EV_ADOPTED,          /* value: the Vocation */
+    EV_MONUMENT,         /* it stands; value: turns until it wins */
+    EV_FED,              /* at a kitchen: value of breath */
 } EventKind;
 
 /* What a fault of the program does to the colony. */
@@ -206,6 +246,14 @@ typedef enum {
     REFUSE_NO_CHARGE,
     REFUSE_NO_WALL,       /* nothing to dig there */
     REFUSE_NO_SCHOOL,     /* a trade is learned at the nest, or at a barracks */
+    REFUSE_MIXED,         /* it carries something else */
+    REFUSE_TIRED,         /* no breath left for it */
+    REFUSE_NEEDS_WORKSHOP,
+    REFUSE_BUSY,          /* the workshop has a job */
+    REFUSE_NO_ITEM,       /* none in the nest */
+    REFUSE_LATE,          /* vocations are chosen early, and once */
+    REFUSE_ONLY_ONE,      /* monument */
+    REFUSE_NOT_YOURS,     /* nothing of one's own to take apart there */
 } ArenaRefusal;
 
 typedef struct {
@@ -239,24 +287,45 @@ typedef struct {
     int walked, refused, blocked;
     int lost, beaten;      /* units */
     int steps;             /* of the RatVM */
+    int hauled[MAT_COUNT]; /* into the nest */
+    int crafted, fine;     /* items, and how many of them fine */
+    unsigned mastered;     /* one bit for each Item made fine */
     int faults;
     int overheated;       /* turns lost to thinking too much */
     int casts;            /* spells */
     unsigned repertoire;       /* one bit for each thing done at least once: see arena_repertoire */
 } ColonyStats;
 
+/* What a workshop is making. Its pieces come in some order, and a program
+ * with on_craft may sort them: see crafts.c. */
+typedef struct {
+    Item item;             /* ITEM_NONE: idle */
+    int work;              /* left to do */
+    int level;             /* of the workshop, when it began */
+    int quality;
+    bool fresh;            /* the program has not been asked to sort yet */
+    uint32_t seed;         /* of the pieces */
+} Job;
+
 typedef struct {
     bool playing;
     int nest_x, nest_y;
     int nest_hp;           /* battles */
-    int stored;
+    int stored;            /* bytes */
+    int goods[GOODS];      /* wood, stone and scrap: see arena_stock */
+    int items[ITEM_COUNT][QUALITIES];
+    Job job;
+    Vocation vocation;
+    int held;              /* ints of the archive in use: they cost upkeep */
+    uint16_t grabbed[ARENA_SHARED_MAX]; /* ints in the block that begins here; 0 if none does */
+    int monument;          /* turn its monument was finished; 0 without one */
     int reaction;          /* turns its operator takes to notice a new round */
     int8_t seen[ARENA_MAX_H][ARENA_MAX_W];  /* the tile as last seen, or TILE_UNKNOWN */
     bool visible[ARENA_MAX_H][ARENA_MAX_W]; /* seen right now */
     bool tech[TECH_COUNT];
     int born;              /* rats so far */
     int debt;              /* 0 to 90: percent of the steps lost to leaks */
-    int32_t shared[ARENA_SHARED]; /* what its rats tell each other */
+    int32_t shared[ARENA_SHARED_MAX]; /* what its rats tell each other */
     int charge;            /* pays for spells */
     Spell spell;           /* in force, for spell_left turns */
     int spell_left;
@@ -294,6 +363,7 @@ typedef struct {
     uint32_t seed;
     uint32_t rng;
     Outcome outcome;
+    Way way;           /* how it was decided; battles */
 } Arena;
 
 /* A scenario: a map drawn in characters plus the rules of the match.
@@ -341,6 +411,11 @@ typedef struct {
     int line;
     int cast;           /* a Spell */
     int thrift;         /* how little its rats thought: 0, THRIFT_SOME or THRIFT_MUCH */
+    int craft;          /* an Item */
+    int adopt;          /* a Vocation */
+    bool sorted;        /* on_craft left the pieces in order... */
+    int sort_steps;     /* ...and took this many steps */
+    int held;           /* ints of the archive in use */
 } ColonyOrder;
 
 /* Everything that decides a turn. The same inputs from the same start
@@ -392,8 +467,14 @@ void arena_generate(Arena *a, const BattleSetup *setup, uint32_t seed);
 
 /* The facts of a kind of unit or building. Zero where it does not apply. */
 typedef struct {
-    int cost, hp, vision, cargo, attack;
+    int cost;             /* all that goes into it, counted together */
+    int goods[GOODS];     /* of which wood, stone and scrap; the rest is bytes */
+    int hp, vision, cargo, attack;
     int build, mend;      /* work done in a turn */
+    int dig;              /* the same, on a wall */
+    int breath;           /* moves and works before it must rest */
+    int strength;         /* weight it carries without tiring twice as fast */
+    int reach;            /* cells its attack goes */
 } KindFacts;
 const KindFacts *kind_facts(Kind kind);
 static inline bool kind_is_building(Kind k) { return k > KIND_NONE && k < BUILD_END; }
@@ -414,7 +495,8 @@ int arena_population_max(const Arena *a, Side side);
 int arena_upkeep(const Arena *a, Side side);               /* bytes each time it is due */
 /* What one more costs the side now: each building of a kind makes the next
  * of the same dearer, so a colony of one idea grows slowly. */
-int arena_price(const Arena *a, Side side, Kind kind);
+Price arena_cost(const Arena *a, Side side, Kind kind);
+int arena_price(const Arena *a, Side side, Kind kind);     /* the bytes of that */
 int arena_train_price(Kind kind);                          /* of a worker's new trade */
 int arena_steps(const Arena *a, Side side);                /* a rat's share of thinking, whole */
 /* A pipe at (x, y) joined to the side's nest or to a store by others. */
@@ -430,6 +512,44 @@ int arena_score(const Arena *a, Side side);
  * beside (or on) a cell. -1 if there is none. */
 int arena_route(const Arena *a, Side side, int x, int y, int tx, int ty);
 
+/* --- materials, effort, crafts --- */
+
+int arena_stock(const Arena *a, Side side, Matter m);
+bool arena_affords(const Arena *a, Side side, const Price *p);
+const char *material_name(Matter m);
+int arena_weight(const Unit *u);                           /* of what it carries */
+int arena_breath_max(const Unit *u);
+/* The cell an attack in a direction would hit now. False if none. */
+bool arena_aim(const Arena *a, const Unit *u, int dir, int *x, int *y);
+
+Price item_cost(Item item);
+int item_effect(Item item, int quality);                   /* how much it gives */
+const char *item_name(Item item);
+/* The pieces of the job at hand, as they came. Returns how many. */
+#define CRAFT_PIECES_MAX 48
+typedef enum { PILE_MIXED, PILE_NEARLY, PILE_REVERSED, PILE_FEW, PILE_COUNT } Pile;
+int craft_pieces(const Job *j, int32_t pieces[CRAFT_PIECES_MAX]);
+Pile craft_pile(const Job *j);
+const char *pile_name(Pile p);
+
+const char *vocation_name(Vocation v);
+const char *vocation_trait(Vocation v);                    /* what it gives and what it takes */
+#define VOCATION_UNTIL 15                                  /* turns to choose one */
+
+/* Ints the colony's board has now, archives counted. */
+int archive_size(const Arena *a, Side side);
+/* A block of n ints of the archive: its first index, or -1. Like malloc,
+ * it goes to the first hole where it fits. */
+int archive_grab(Arena *a, Side side, int n);
+bool archive_release(Arena *a, Side side, int at);
+bool archive_holds(const Arena *a, Side side, int i);      /* in a block somebody grabbed */
+
+#define MONUMENT_HOLDS 30                                  /* turns it must stand */
+#define MASTERY_FINE 3                                     /* sorts of fine item for a win by knowledge */
+int arena_mastered(const Arena *a, Side side);             /* how many of them it has made */
+int arena_monument_left(const Arena *a, Side side);        /* turns until it wins; -1 without one */
+const char *way_name(Way w);
+
 /* --- rounds and spells --- */
 
 /* The next round's kind, if the side may know it: -1 if not. */
@@ -439,6 +559,10 @@ RoundKind arena_told(const Arena *a, Side side);
 int arena_round_left(const Arena *a);                      /* turns until it changes; 0 without rounds */
 const char *round_name(RoundKind k);
 const char *round_advice(RoundKind k);                     /* what it changes, and what to look at */
+
+/* What an EV_ORDER_REFUSED was about: kinds, then everything else. */
+enum { ORDER_TECH = KIND_END, ORDER_SPELL = ORDER_TECH + TECH_COUNT, ORDER_ITEM = ORDER_SPELL + SPELL_COUNT,
+       ORDER_VOCATION = ORDER_ITEM + ITEM_COUNT };
 
 #define CHARGE_MAX 20
 int spell_price(const Arena *a, Side side, Spell s);       /* goes up each time it is cast */
@@ -450,7 +574,7 @@ const char *spell_name(Spell s);
 /* How many different things a colony has done: buildings finished
  * and spells. Each new one gives a charge. */
 int arena_repertoire(const ColonyStats *s);
-#define REPERTOIRE_MOST (BUILD_END - 1 + SPELL_COUNT - 1)
+#define REPERTOIRE_MOST (BUILD_END - 1 + SPELL_COUNT - 1 + ITEM_COUNT - 1)
 
 /* A fingerprint of the whole state, to compare runs. */
 uint32_t arena_hash(const Arena *a);

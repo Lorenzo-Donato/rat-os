@@ -1,6 +1,7 @@
-// O exemplo mais duas ideias de quem acabou a trilha:
-// um rato ergue fazendas e todos lembram, no mural, da
-// última migalha vista.
+// O exemplo mais três ideias de quem acabou a trilha:
+// um rato ergue fazendas, dois buscam a madeira que
+// elas pedem, e todos lembram, no mural, da última
+// migalha vista.
 #include "lib.h"
 
 void on_colony_turn(void) {
@@ -31,7 +32,7 @@ int raise_one(int kind) {
         }
     }
     int d = turn() % 4;
-    if (stored() < price(kind) || !can_step(d)) {
+    if (!affordable(kind) || !can_step(d)) {
         return 0;
     }
     build(d, kind);
@@ -59,14 +60,32 @@ void collect(void) {
     }
 }
 
+// Madeira para a próxima fazenda. 0 se não há trabalho.
+int cut_wood(void) {
+    if (my_id() % 3 != 0 || my_cargo() > 0) { return 0; }
+    if (stock(WOOD) >= cost(FARM, WOOD)) { return 0; }
+    int d = find_beside(GROVE);
+    if (d >= 0) {
+        gather(d);
+    } else if (nearest_x(GROVE) >= 0) {
+        walk_to(nearest_x(GROVE), nearest_y(GROVE));
+    } else {
+        return 0;
+    }
+    return 1;
+}
+
 void on_turn_started(void) {
     int foe = enemy_beside();
     if (foe >= 0) {
         attack(foe);
     } else if (my_id() == 1 && raise_one(FARM)) {
         return;
-    } else if (my_cargo() == cargo_max()) {
+    } else if (my_cargo() == cargo_max() ||
+               (my_cargo() > 0 && my_load() != BYTES)) {
         deliver();
+    } else if (cut_wood()) {
+        return;
     } else {
         collect();
     }

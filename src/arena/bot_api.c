@@ -170,7 +170,13 @@ static int distance(const Unit *u, int x, int y)
 
 /* The nearest cell the colony remembers with this on it. Ties go to the
  * one nearer the colony's own corner, so both sides of a mirrored map
- * get mirrored answers. */
+ * get mirrored answers. The walls around the map cannot be dug: no use
+ * finding them. */
+static bool on_edge(const Arena *a, int x, int y)
+{
+    return x == 0 || y == 0 || x == a->w - 1 || y == a->h - 1;
+}
+
 static bool nearest_cell(const BotCtx *c, int what, int *fx, int *fy)
 {
     const Arena *a = c->arena;
@@ -182,7 +188,7 @@ static bool nearest_cell(const BotCtx *c, int what, int *fx, int *fy)
         int x = at % a->w;
         int y = at / a->w;
         int dist = distance(u, x, y);
-        if (ours(c)->seen[y][x] == what && dist < best && dist > 0) {
+        if (ours(c)->seen[y][x] == what && dist < best && dist > 0 && !(what == TILE_WALL && on_edge(a, x, y))) {
             best = dist;
             *fx = x;
             *fy = y;
@@ -280,6 +286,170 @@ static int32_t api_price(void *ctx, const int32_t *args, int argc)
     return arena_price(((BotCtx *)ctx)->arena, ((BotCtx *)ctx)->side, (Kind)args[0]);
 }
 
+/* --- materials and crafts ----------------------------------------------------- */
+
+static int32_t api_stock(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    const BotCtx *c = ctx;
+    return arena_stock(c->arena, c->side, (Matter)args[0]);
+}
+
+/* price() tells the bytes; this, any material. */
+static int32_t api_cost(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    const BotCtx *c = ctx;
+    const Price cost = arena_cost(c->arena, c->side, (Kind)args[0]);
+    return args[1] >= 0 && args[1] < MAT_COUNT ? cost.of[args[1]] : 0;
+}
+
+static int32_t api_affordable(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    const BotCtx *c = ctx;
+    const Price p = arena_cost(c->arena, c->side, (Kind)args[0]);
+    return arena_affords(c->arena, c->side, &p);
+}
+
+/* What is left to gather at a cell in sight; -1 out of sight. */
+static int32_t api_left_at(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    const Arena *a = ((BotCtx *)ctx)->arena;
+    if (!arena_in_bounds(a, args[0], args[1]) || !ours(ctx)->visible[args[1]][args[0]]) {
+        return -1;
+    }
+    int t = a->tile[args[1]][args[0]];
+    return t == TILE_CRUMBS || t == TILE_GROVE || t == TILE_HEAP ? a->amount[args[1]][args[0]] : 0;
+}
+
+static int32_t api_my_load(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    return (int32_t)me(ctx)->load;
+}
+
+static int32_t api_breath(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    return me(ctx)->breath;
+}
+
+static int32_t api_breath_max(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    return arena_breath_max(me(ctx));
+}
+
+static int32_t api_my_item(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    return (int32_t)me(ctx)->item;
+}
+
+/* The direction in which an attack would land now, or -1. */
+static int32_t api_aim(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    const BotCtx *c = ctx;
+    int x;
+    int y;
+    for (int d = 0; c->index >= 0 && d < DIR_COUNT; d++) {
+        if (arena_aim(c->arena, me(c), d, &x, &y) && ours(c)->visible[y][x]) {
+            return d;
+        }
+    }
+    return -1;
+}
+
+static int32_t api_craft(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    ColonyOrder *o = ((BotCtx *)ctx)->order;
+    if (o->craft == 0) {
+        o->craft = args[0];
+        o->line = vm_host_line();
+    }
+    return 0;
+}
+
+static int32_t api_crafting(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    return (int32_t)ours(ctx)->job.item;
+}
+
+static int32_t api_items(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    int n = 0;
+    for (int q = 0; q < QUALITIES && args[0] > ITEM_NONE && args[0] < ITEM_COUNT; q++) {
+        n += ours(ctx)->items[args[0]][q];
+    }
+    return n;
+}
+
+static int32_t api_adopt(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    ColonyOrder *o = ((BotCtx *)ctx)->order;
+    if (o->adopt == 0) {
+        o->adopt = args[0];
+        o->line = vm_host_line();
+    }
+    return 0;
+}
+
+static int32_t api_vocation(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    return (int32_t)ours(ctx)->vocation;
+}
+
+static Side foes(const BotCtx *c)
+{
+    return c->side == SIDE_COLONY ? SIDE_RIVAL : SIDE_COLONY;
+}
+
+static int32_t api_monument_left(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    return arena_monument_left(((BotCtx *)ctx)->arena, ((BotCtx *)ctx)->side);
+}
+
+static int32_t api_rival_monument(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    return arena_monument_left(((BotCtx *)ctx)->arena, foes(ctx));
+}
+
+/* Where the rival's stands: everyone sees it. */
+static const Building *their_monument(const BotCtx *c)
+{
+    for (int i = 0; i < c->arena->building_count; i++) {
+        const Building *b = &c->arena->buildings[i];
+        if (b->kind == BUILD_MONUMENT && b->side == foes(c) && b->work == 0) {
+            return b;
+        }
+    }
+    return NULL;
+}
+
+static int32_t api_monument_x(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    const Building *b = their_monument(ctx);
+    return b != NULL ? b->x : -1;
+}
+
+static int32_t api_monument_y(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    const Building *b = their_monument(ctx);
+    return b != NULL ? b->y : -1;
+}
+
 static int32_t api_population(void *ctx, const int32_t *args, int argc)
 {
     (void)args; (void)argc;
@@ -321,24 +491,45 @@ static int32_t api_route(void *ctx, const int32_t *args, int argc)
     return ours(c)->tech[TECH_MAP] && !jammed(c) ? arena_route(c->arena, c->side, u->x, u->y, args[0], args[1]) : -1;
 }
 
-static void check_shared(int32_t slot, const char *fn)
+/* Past the part that is everyone's, only what grab() gave. */
+static void check_shared(const BotCtx *c, int32_t slot, const char *fn)
 {
-    if (slot < 0 || slot >= ARENA_SHARED) {
+    if (slot < 0 || slot >= ARENA_SHARED_MAX) {
         vm_host_fail("%s(%d): o mural da colônia tem %d posições, de 0 a %d", fn, slot, ARENA_SHARED, ARENA_SHARED - 1);
+    }
+    if (slot >= ARENA_SHARED && !archive_holds(c->arena, c->side, slot)) {
+        vm_host_fail("%s(%d): esse pedaço do arquivo não foi pedido com grab(), ou já foi devolvido", fn, slot);
     }
 }
 
 static int32_t api_shared(void *ctx, const int32_t *args, int argc)
 {
     (void)argc;
-    check_shared(args[0], "shared");
+    check_shared(ctx, args[0], "shared");
     return ours(ctx)->shared[args[0]];
+}
+
+static int32_t api_grab(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    BotCtx *c = ctx;
+    return c->arena->goal_kind == GOAL_RIVAL ? archive_grab(c->arena, c->side, args[0]) : -1;
+}
+
+static int32_t api_release(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    BotCtx *c = ctx;
+    if (!archive_release(c->arena, c->side, args[0])) {
+        vm_host_fail("release(%d): nenhum pedaço do arquivo começa aí", args[0]);
+    }
+    return 0;
 }
 
 static int32_t api_share(void *ctx, const int32_t *args, int argc)
 {
     (void)argc;
-    check_shared(args[0], "share");
+    check_shared(ctx, args[0], "share");
     BotCtx *c = ctx;
     c->arena->colony[c->side].shared[args[0]] = args[1];
     return 0;
@@ -512,6 +703,18 @@ static int32_t api_dig(void *ctx, const int32_t *args, int argc)
     return act(ctx, ACT_DIG, args[0]);
 }
 
+static int32_t api_salvage(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    return act(ctx, ACT_SALVAGE, args[0]);
+}
+
+static int32_t api_equip(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    return act_on(ctx, ACT_EQUIP, args[0], args[1]);
+}
+
 static int32_t api_move(void *ctx, const int32_t *args, int argc)
 {
     (void)argc;
@@ -636,7 +839,32 @@ static const VmHostFunc api[] = {
     {"train_price", 1, false, api_train_price},
     {"steps_left", 0, false, api_steps_left},
     {"heat", 0, false, api_heat},
+    /* from here on a project's own function of the same name wins */
+    {"stock", 1, false, api_stock},
+    {"cost", 2, false, api_cost},
+    {"affordable", 1, false, api_affordable},
+    {"left_at", 2, false, api_left_at},
+    {"my_load", 0, false, api_my_load},
+    {"breath", 0, false, api_breath},
+    {"breath_max", 0, false, api_breath_max},
+    {"my_item", 0, false, api_my_item},
+    {"aim", 0, false, api_aim},
+    {"salvage", 1, true, api_salvage},
+    {"equip", 2, true, api_equip},
+    {"craft", 1, true, api_craft},
+    {"crafting", 0, false, api_crafting},
+    {"items", 1, false, api_items},
+    {"adopt", 1, true, api_adopt},
+    {"vocation", 0, false, api_vocation},
+    {"grab", 1, false, api_grab},
+    {"release", 1, true, api_release},
+    {"monument_left", 0, false, api_monument_left},
+    {"rival_monument", 0, false, api_rival_monument},
+    {"monument_x", 0, false, api_monument_x},
+    {"monument_y", 0, false, api_monument_y},
 };
+
+#define API_LATER 22 /* how many those are */
 
 static const VmConst consts[] = {
     {"NORTH", DIR_NORTH}, {"EAST", DIR_EAST}, {"SOUTH", DIR_SOUTH}, {"WEST", DIR_WEST},
@@ -655,6 +883,13 @@ static const VmConst consts[] = {
     {"DROUGHT", ROUND_DROUGHT}, {"BLACKOUT", ROUND_BLACKOUT}, {"JAMMING", ROUND_JAMMING}, {"COLD", ROUND_COLD},
     {"SWARM", ROUND_SWARM}, {"SALE", ROUND_SALE},
     {"FLOW", SPELL_FLOW}, {"RUSH", SPELL_RUSH}, {"SHIELD", SPELL_SHIELD}, {"SWEEP", SPELL_SWEEP}, {"FORK", SPELL_FORK},
+    {"GROVE", TILE_GROVE}, {"HEAP", TILE_HEAP},
+    {"BYTES", MAT_BYTES}, {"WOOD", MAT_WOOD}, {"STONE", MAT_STONE}, {"SCRAP", MAT_SCRAP},
+    {"CLINIC", BUILD_CLINIC}, {"KITCHEN", BUILD_KITCHEN}, {"WORKSHOP", BUILD_WORKSHOP}, {"ARCHIVE", BUILD_ARCHIVE},
+    {"MONUMENT", BUILD_MONUMENT}, {"SLINGER", UNIT_SLINGER}, {"MINER", UNIT_MINER},
+    {"BAG", ITEM_BAG}, {"BLADE", ITEM_BLADE}, {"ARMOR", ITEM_ARMOR}, {"BOOTS", ITEM_BOOTS}, {"LAMP", ITEM_LAMP},
+    {"FORESTERS", VOCATION_FORESTERS}, {"MASONS", VOCATION_MASONS}, {"TINKERS", VOCATION_TINKERS},
+    {"SCHOLARS", VOCATION_SCHOLARS}, {"RAIDERS", VOCATION_RAIDERS},
 };
 
 #define API_COUNT ((int)(sizeof api / sizeof api[0]))
@@ -688,6 +923,15 @@ const KnownWord *bot_words(int *count)
         {"spell_price", "spell_price(spell)", HL_API}, {"formed", "formed(spell)", HL_API},
         {"cast", "cast(spell)", HL_FIGHT}, {"train", "train(dir, kind)", HL_CARGO},
         {"train_price", "train_price(kind)", HL_API}, {"steps_left", "steps_left()", HL_API}, {"heat", "heat()", HL_API},
+        {"stock", "stock(material)", HL_API}, {"cost", "cost(kind, material)", HL_API},
+        {"affordable", "affordable(kind)", HL_API}, {"left_at", "left_at(x, y)", HL_API},
+        {"my_load", "my_load()", HL_API}, {"breath", "breath()", HL_API}, {"breath_max", "breath_max()", HL_API},
+        {"my_item", "my_item()", HL_API}, {"aim", "aim()", HL_API}, {"salvage", "salvage(dir)", HL_CARGO},
+        {"equip", "equip(dir, item)", HL_CARGO}, {"craft", "craft(item)", HL_CARGO}, {"crafting", "crafting()", HL_API},
+        {"items", "items(item)", HL_API}, {"adopt", "adopt(vocation)", HL_CARGO}, {"vocation", "vocation()", HL_API},
+        {"grab", "grab(n)", HL_API}, {"release", "release(i)", HL_API}, {"monument_left", "monument_left()", HL_API},
+        {"rival_monument", "rival_monument()", HL_API}, {"monument_x", "monument_x()", HL_API},
+        {"monument_y", "monument_y()", HL_API},
         {"NORTH", NULL, HL_API}, {"EAST", NULL, HL_API},
         {"SOUTH", NULL, HL_API}, {"WEST", NULL, HL_API}, {"UNKNOWN", NULL, HL_API}, {"FLOOR", NULL, HL_API},
         {"WALL", NULL, HL_API}, {"CRUMBS", NULL, HL_API}, {"NEST", NULL, HL_API}, {"NOBODY", NULL, HL_API},
@@ -702,12 +946,22 @@ const KnownWord *bot_words(int *count)
         {"OPENING", NULL, HL_API}, {"FEAST", NULL, HL_API}, {"DROUGHT", NULL, HL_API}, {"BLACKOUT", NULL, HL_API},
         {"JAMMING", NULL, HL_API}, {"COLD", NULL, HL_API}, {"SWARM", NULL, HL_API}, {"SALE", NULL, HL_API},
         {"FLOW", NULL, HL_API}, {"RUSH", NULL, HL_API}, {"SHIELD", NULL, HL_API}, {"SWEEP", NULL, HL_API},
-        {"FORK", NULL, HL_API},
-        {"on_enemy_detected", NULL, HL_API}, {"on_resource_depleted", NULL, HL_API},
-        {"on_unit_damaged", NULL, HL_API}, {"on_route_blocked", NULL, HL_API},
-        {"on_inventory_full", NULL, HL_API}, {"on_turn_started", NULL, HL_API},
-        {"on_turn_ended", NULL, HL_API}, {"on_colony_turn", NULL, HL_API},
-        {"on_round_started", NULL, HL_API},
+        {"FORK", NULL, HL_API}, {"GROVE", NULL, HL_API}, {"HEAP", NULL, HL_API}, {"BYTES", NULL, HL_API},
+        {"WOOD", NULL, HL_API}, {"STONE", NULL, HL_API}, {"SCRAP", NULL, HL_API}, {"CLINIC", NULL, HL_API},
+        {"KITCHEN", NULL, HL_API}, {"WORKSHOP", NULL, HL_API}, {"ARCHIVE", NULL, HL_API}, {"MONUMENT", NULL, HL_API},
+        {"SLINGER", NULL, HL_API}, {"MINER", NULL, HL_API}, {"BAG", NULL, HL_API}, {"BLADE", NULL, HL_API},
+        {"ARMOR", NULL, HL_API}, {"BOOTS", NULL, HL_API}, {"LAMP", NULL, HL_API}, {"FORESTERS", NULL, HL_API},
+        {"MASONS", NULL, HL_API}, {"TINKERS", NULL, HL_API}, {"SCHOLARS", NULL, HL_API}, {"RAIDERS", NULL, HL_API},
+        {"on_enemy_detected", "void on_enemy_detected(int x, int y) {\n    $\n}", HL_API},
+        {"on_resource_depleted", "void on_resource_depleted(int x, int y) {\n    $\n}", HL_API},
+        {"on_unit_damaged", "void on_unit_damaged(int amount) {\n    $\n}", HL_API},
+        {"on_route_blocked", "void on_route_blocked(int dir) {\n    $\n}", HL_API},
+        {"on_inventory_full", "void on_inventory_full(void) {\n    $\n}", HL_API},
+        {"on_turn_started", "void on_turn_started(void) {\n    $\n}", HL_API},
+        {"on_turn_ended", "void on_turn_ended(void) {\n    $\n}", HL_API},
+        {"on_colony_turn", "void on_colony_turn(void) {\n    $\n}", HL_API},
+        {"on_round_started", "void on_round_started(int event) {\n    $\n}", HL_API},
+        {"on_craft", "void on_craft(int *piece, int n) {\n    $\n}", HL_API},
     };
     *count = (int)(sizeof words / sizeof words[0]);
     return words;
@@ -733,4 +987,4 @@ bool bot_words_complete(void)
 }
 
 BotCtx bot_current;
-const VmHost bot_host = {api, API_COUNT, consts, CONST_COUNT, &bot_current};
+const VmHost bot_host = {api, API_COUNT, consts, CONST_COUNT, &bot_current, API_COUNT - API_LATER};

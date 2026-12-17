@@ -13,7 +13,7 @@ RatOS é um jogo educacional de programação em C ambientado dentro de um siste
 ![Terminal, memória do setor 7 e o corredor de dados](docs/img/desk.jpg)
 ![Uma batalha de colônias, com a linha que decidiu o passo do rato](docs/img/batalha.jpg)
 
-## Estado atual: campanha dos Atos 1 a 8 e batalhas de colônias
+## Estado atual: campanha dos Atos 1 a 9 e batalhas de colônias
 
 ### Começar a jogar
 
@@ -25,7 +25,7 @@ O boot termina na tela inicial: **Continuar**, **Novo jogo**, **Tutorial**, **Ca
 
 ### RatStudio
 
-Na mesa, digite `estudio`. São 21 missões, de variáveis até `malloc`, `free` e estruturas de dados (pilha, fila, tabela de espalhamento, lista encadeada, árvore e heap). O código roda em 48 entradas, metade delas sorteada a partir do próprio texto: qualquer solução correta passa, seja qual for o algoritmo, e uma errada recebe a primeira entrada em que falha, com a linha da saída que difere e o tipo do problema (sintaxe, lógica, formatação, memória...). Espaços a mais e a quebra de linha final não contam. Gastar menos passos rende mais na fazenda, mas nunca reprova. O que falta em cada fase está no [roadmap](docs/ROADMAP.md).
+Na mesa, digite `estudio`. São 28 missões, de variáveis até `malloc`, `free`, estruturas de dados (pilha, fila, tabela de espalhamento, lista encadeada, árvore e heap), ordenação (bolha, inserção, shell, merge, quick, contagem) e memoização. O código roda em 48 entradas, metade delas sorteada a partir do próprio texto: qualquer solução correta passa, seja qual for o algoritmo, e uma errada recebe a primeira entrada em que falha, com a linha da saída que difere e o tipo do problema (sintaxe, lógica, formatação, memória...). Espaços a mais e a quebra de linha final não contam. Gastar menos passos rende mais na fazenda, mas nunca reprova. O que falta em cada fase está no [roadmap](docs/ROADMAP.md).
 
 Cada missão conhece os enganos mais comuns (acumulador que começa na quantidade, `maior` que começa em 0, uma volta a menos, limite incluído sem querer...). O programa é comparado com cada um deles em todas as entradas, então o diagnóstico depende do que o código faz, não de como foi escrito; um erro desconhecido não recebe diagnóstico inventado. A ajuda cresce: a conta no papel, uma pergunta, o que está acontecendo e, por fim, uma dica com código. Depois de passar, um relatório mostra o invariante, os valores pelos quais a variável principal passou, o custo e outro caminho possível.
 
@@ -75,13 +75,13 @@ Parênteses, chaves e aspas fecham sozinhos, e um erro de compilação aparece m
 
 ### A trilha
 
-Missões da RatStudio e campos da Arena formam uma sequência só, de 36 etapas. Cada etapa apresenta uma ideia nova: aprende-se na oficina e usa-se logo depois comandando um rato. F8 segue para a próxima, e F6 (na RatStudio) ou C (na Arena) mostra a trilha inteira. Nada fica trancado.
+Missões da RatStudio e campos da Arena formam uma sequência só, de 43 etapas. Cada etapa apresenta uma ideia nova: aprende-se na oficina e usa-se logo depois comandando um rato. F8 segue para a próxima, e F6 (na RatStudio) ou C (na Arena) mostra a trilha inteira. Nada fica trancado.
 
-Os dois últimos atos preparam para as batalhas. No 7, cada estrutura aparece numa missão e várias voltam num mapa: a pilha lembra o caminho de volta, a fila acha o caminho mais curto. No 8, quatro lições mostram um padrão de projeto cada uma (Command, State, Observer e Strategy), sempre a partir do problema que ele resolve.
+Os três últimos atos preparam para as batalhas. No 7, cada estrutura aparece numa missão e várias voltam num mapa: a pilha lembra o caminho de volta, a fila acha o caminho mais curto. No 8, quatro lições mostram um padrão de projeto cada uma (Command, State, Observer e Strategy), sempre a partir do problema que ele resolve. No 9, sete missões ensinam a ordenar e a não refazer contas, o que a oficina das batalhas recompensa.
 
 ### Rats: Arena
 
-Na mesa, digite `arena`. Três ratos, um setor com migalhas, paredes e insetos. Você não move os ratos: escreve o programa em C que cada um roda a cada turno. F1 operações, F2 Worktree (arquivos e editor), F3 diagnóstico, F4 documentação. Detalhes, limites e próximos passos em [docs/ARENA.md](docs/ARENA.md).
+A Arena é o treino: a sua colônia sozinha contra o mapa, uma ideia por campo. (A Batalha, mais abaixo, é o jogo inteiro, contra outra colônia.) Na mesa, digite `arena`. Três ratos, um setor com migalhas, paredes e insetos. Você não move os ratos: escreve o programa em C que cada um roda a cada turno. F1 operações, F2 Worktree (arquivos e editor), F3 diagnóstico, F4 documentação. Detalhes, limites e próximos passos em [docs/ARENA.md](docs/ARENA.md).
 
 O roadmap completo está em [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -95,6 +95,9 @@ O roadmap completo está em [docs/ROADMAP.md](docs/ROADMAP.md).
 
 Na mesa, digite `batalha` (ou tecle B na Arena). Duas colônias, o mesmo mapa espelhado, os mesmos recursos, e cada uma com o seu programa em C: ela constrói, recruta, pesquisa, colhe e luta pelo que o código decide.
 
+- **Quatro materiais:** bytes, madeira, pedra e sucata, cada um de um lugar, e toda ação custa alguma coisa: material, fôlego, tempo ou passos.
+- **Quatro jeitos de vencer:** força, monumento, conhecimento ou valor. Cinco vocações, oito classes e quatorze obras dão caminhos diferentes a cada um.
+- **Oficina:** peças que os ratos vestem. Se o seu `on_craft` ordenar as partes, a peça sai melhor, e a ordenação certa depende de como elas chegam.
 - **Rodadas:** de tempos em tempos o mapa muda para os dois lados (desabamento, seca, apagão, frio...). O jogo para, o editor marca em vermelho o que deixou de servir, e F6 leva à linha. O plano da rodada anterior raramente é o melhor da próxima.
 - **Feitiços:** ratos parados em certo desenho deixam a colônia lançar um efeito, com um preço e um lado ruim que a rival pode aproveitar.
 - **Pensar pouco compensa:** quanto menos passos por rato, mais carga para feitiços. Estruturas de dados não são cobradas: são um jeito de continuar jogando quando a rodada tira alguma coisa, e o painel sugere uma ideia para cada evento.

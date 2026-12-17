@@ -423,6 +423,7 @@ int main(void)
     test_battle();
     test_rounds();
     test_trades();
+    test_materials();
     test_replay();
     test_versions();
     test_vm();

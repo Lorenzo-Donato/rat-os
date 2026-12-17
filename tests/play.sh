@@ -35,3 +35,5 @@ play 12-conquista.txt conquista --scene desk
 play 13-rodadas.txt rodadas --scene desk
 play 14-estruturas.txt estruturas --scene studio --mission triagem
 play 15-replay.txt replay --scene desk
+play 16-algoritmos.txt algoritmos --scene studio --mission encaixe
+play 17-materiais.txt materiais --scene desk

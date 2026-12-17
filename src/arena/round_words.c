@@ -3,7 +3,9 @@
 #include <stdio.h>
 #include <string.h>
 
-#define MAX_WORDS 160
+#include "arena/word_help.h"
+
+#define MAX_WORDS 220
 
 typedef struct {
     int when;           /* a RoundKind or a Spell */
@@ -25,8 +27,6 @@ static const Change by_spell[] = {
     {SPELL_FLOW, "gather", HL_UP},    {SPELL_RUSH, "attack", HL_UP},  {SPELL_RUSH, "gather", HL_DOWN},
     {SPELL_SHIELD, "attack", HL_DOWN}, {SPELL_FORK, "recruit", HL_DOWN},
 };
-
-static const char *const on_sale[BUILD_END] = {NULL, "STORE", "FARM", "TOWER", "BARRACKS", "LAB", "RADAR", "FENCE", "INN", "PIPE"};
 
 static void paint(KnownWord *words, int count, const char *name, Highlight tone)
 {
@@ -57,7 +57,7 @@ const KnownWord *round_words(const Arena *a, int *count)
     memcpy(words, plain, sizeof words[0] * (size_t)*count);
     apply(words, *count, by_round, sizeof by_round / sizeof by_round[0], (int)a->now);
     if (a->now == ROUND_SALE && kind_is_building(a->on_sale)) {
-        paint(words, *count, on_sale[a->on_sale], HL_UP);
+        paint(words, *count, kind_word(a->on_sale), HL_UP);
     }
     if (a->colony[SIDE_RIVAL].spell == SPELL_RUSH) {
         paint(words, *count, "SHIELD", HL_UP);

@@ -192,6 +192,7 @@ void setup_draw(const ArenaSession *s, Grid *g)
         grid_print_n(g, 14, y, line, w - 16, st[here ? ST_SEL : ST_FRAME]);
     }
     draw_notes(b, g, 2, y + 1, w - 4);
+    grid_print_n(g, 2, SCREEN_ROWS - 4, tr(S_BT_LEGEND), w - 4, st[ST_FRAME]);
     if (league_view_draw(g, w, 1, SCREEN_COLS - w, SCREEN_ROWS - 3)) {
         return;
     }

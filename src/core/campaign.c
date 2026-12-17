@@ -651,12 +651,14 @@ static const Mission missions[] = {
 
 int mission_count(void)
 {
-    return OWN_MISSIONS + STRUCTURE_MISSIONS;
+    return OWN_MISSIONS + STRUCTURE_MISSIONS + ALGORITHM_MISSIONS;
 }
 
 const Mission *mission_at(int i)
 {
-    return i < OWN_MISSIONS ? &missions[i] : &structure_missions[i - OWN_MISSIONS];
+    const int structure = i - OWN_MISSIONS;
+    const int algorithm = structure - STRUCTURE_MISSIONS;
+    return structure < 0 ? &missions[i] : algorithm < 0 ? &structure_missions[structure] : &algorithm_missions[algorithm];
 }
 
 int mission_find(const char *id)

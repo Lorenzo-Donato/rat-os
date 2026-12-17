@@ -263,6 +263,15 @@ static void test_complete(void)
     complete_find(&b, words, 3, 2, &s);
     CHECK(complete_accept(&b, &s, find_suggestion(&s, "for")));
     CHECK(text_is("    for (int i = 0; i < ; i++) {\n        \n    }") && b.row == 0 && b.col == 24);
+    /* a function the game calls comes whole, and void is not written twice */
+    static const KnownWord called[] = {{"on_craft", "void on_craft(int *piece, int n) {\n    $\n}", HL_API}};
+    static const char *const begun[] = {"on_c", "void on_c"};
+    for (int i = 0; i < 2; i++) {
+        set(begun[i], 0, (int)strlen(begun[i]));
+        complete_find(&b, called, 1, 2, &s);
+        CHECK(complete_accept(&b, &s, find_suggestion(&s, "on_craft")));
+        CHECK(text_is("void on_craft(int *piece, int n) {\n    \n}") && b.row == 1 && b.col == 4);
+    }
     /* silence in comments, strings, numbers, short words, and by the word itself */
     static const struct {
         const char *text;

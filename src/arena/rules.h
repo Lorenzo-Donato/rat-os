@@ -31,10 +31,17 @@ static inline ArenaEvent unit_event(const Unit *u, EventKind kind, int value, in
 /* The colony whose nest is at a cell; COLONIES if none. */
 int arena_nest_at(const Arena *a, int x, int y);
 
+/* What lands on a unit in a turn, and which colony it can thank. */
+typedef struct {
+    int damage;
+    int by;      /* a Side + 1, 0 for nobody */
+} Hit;
+
 /* colony.c: what only a battle has. */
 ArenaRefusal works_check(const Arena *a, int index, const Intent *in, int x, int y);
 void works_resolve(Arena *a, const Intent *acts, ArenaLog *log);
-void works_shoot(Arena *a, int damage[ARENA_MAX_UNITS], ArenaLog *log);
+void works_shoot(Arena *a, Hit hits[ARENA_MAX_UNITS], ArenaLog *log);
+int works_full_hp(const Arena *a, const Building *b);
 void works_strike(Arena *a, const Unit *u, int x, int y, int line, ArenaLog *log);
 void works_economy(Arena *a, ArenaLog *log);
 void works_orders(Arena *a, const ColonyOrder orders[COLONIES], ArenaLog *log);
@@ -44,10 +51,37 @@ void thinking_begin(Arena *a, const TurnInput *in);
 void thinking_order(const Arena *a, int *who, int count); /* units by who goes first */
 void thinking_heat(Arena *a, ArenaLog *log);
 
+/* materials.c */
+int *material_pile(Colony *c, Matter m);
+void material_spend(Colony *c, const Price *p);
+void material_loot(Arena *a, Side side, int scrap, int x, int y, ArenaLog *log);
+Price price_times(Price p, int by, int over); /* rounded up */
+void groves_grow(Arena *a);
+
+/* effort.c */
+ArenaRefusal effort_check(const Arena *a, const Unit *u, const Intent *in);
+void effort_spend(Arena *a, const Intent *acts);
+void effort_give(Unit *u, int breath);
+
+/* crafts.c */
+void crafts_orders(Arena *a, const ColonyOrder orders[COLONIES], ArenaLog *log);
+ArenaRefusal craft_check_equip(const Arena *a, const Unit *u, Item item, int x, int y);
+void craft_equip(Arena *a, Unit *u, Item item, int line, ArenaLog *log);
+static inline int worn(const Unit *u, Item item) { return u->item == item ? item_effect(item, u->quality) : 0; }
+
+/* vocations.c */
+void vocations_orders(Arena *a, const ColonyOrder orders[COLONIES], ArenaLog *log);
+static inline bool follows(const Arena *a, Side side, Vocation v) { return side_is_colony(side) && a->colony[side].vocation == v; }
+Price vocation_price(const Arena *a, Side side, Kind kind, Price p);
+
+/* victory.c */
+Outcome victory_judge(Arena *a, ArenaLog *log);
+
 /* classes.c */
 int class_shelter(const Arena *a, int index, int damage); /* what gets past a soldier */
 bool class_noticed(const Unit *u, int distance);          /* by a tower */
-int class_work_price(Kind who, int price);
+Price class_work_price(Kind who, Price price);
+static inline bool class_fights(Kind k) { return k == UNIT_SOLDIER || k == UNIT_SLINGER; } /* out of a barracks */
 ArenaRefusal class_check_train(const Arena *a, const Unit *u, Kind kind, int x, int y);
 void class_train(Arena *a, Unit *u, Kind kind, int line, ArenaLog *log);
 
@@ -69,7 +103,7 @@ int spell_attack(const Arena *a, const Unit *u);
 int spell_damage(const Arena *a, Side side, int damage); /* what gets through to a side */
 void repertoire_add(Arena *a, Side side, int what);      /* a bit, see spells.c */
 void charge_add(Arena *a, Side side, int amount);
-enum { REPERTOIRE_BUILD = 0, REPERTOIRE_SPELL = BUILD_END };
+enum { REPERTOIRE_BUILD = 0, REPERTOIRE_SPELL = BUILD_END, REPERTOIRE_ITEM = BUILD_END + SPELL_COUNT };
 
 /* faults.c */
 void faults_apply(Arena *a, const TurnInput *in, ArenaLog *log);

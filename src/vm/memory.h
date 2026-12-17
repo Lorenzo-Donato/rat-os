@@ -48,6 +48,9 @@ void mem_check_index(int64_t index, int limit, bool strict, const Node *at);
 /* --- heap --- */
 int32_t mem_alloc(int64_t bytes, bool zeroed, const Node *at); /* 0 when full */
 void mem_free(int32_t addr, const Node *at);
+/* Cells of the host's for the program to work on: nobody has to free them. */
+int32_t mem_lend(const int32_t *cells, int count);
+void mem_take_back(int32_t *cells, int count);
 int mem_leaks(VmDiag *first);     /* blocks never freed */
 
 void mem_snapshot(VmSnapshot *snap);

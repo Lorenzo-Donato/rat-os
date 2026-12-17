@@ -165,6 +165,13 @@ int sym_host_func(const char *name)
     return -1;
 }
 
+/* True for a name of the host that a program may not use for its own. */
+bool sym_host_owns(const char *name)
+{
+    int f = sym_host_func(name);
+    return f >= 0 && (vm_prog.host->firm == 0 || f < vm_prog.host->firm);
+}
+
 int sym_host_const(const char *name)
 {
     if (vm_prog.host == NULL) {

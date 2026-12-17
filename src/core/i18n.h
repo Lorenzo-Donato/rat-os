@@ -124,6 +124,7 @@ typedef enum {
     X(S_CONCEPT_POINTERS, "ponteiros", "pointers") \
     X(S_CONCEPT_HEAP, "heap", "heap") \
     X(S_CONCEPT_STRUCTURES, "estruturas", "structures") \
+    X(S_CONCEPT_ALGORITHMS, "algoritmos", "algorithms") \
     X(S_WIN_CAMPAIGN, "TRILHA", "TRAIL") \
     X(S_WIN_BRAIN, "RATBRAIN", "RATBRAIN") \
     X(S_BR_NEXT, "Siga com \"%s\". Ideia nova: %s.", "Go on with \"%s\". New idea: %s.") \
@@ -315,6 +316,91 @@ typedef enum {
                       "caso em que o programa falhou.", \
                       "The rival never slips; it just cannot see the future. A round tells its name and nothing else. In " \
                       "RatStudio, only the case that failed.") \
+    X(S_MAT_BYTES, "bytes", "bytes") \
+    X(S_MAT_WOOD, "madeira", "wood") \
+    X(S_MAT_STONE, "pedra", "stone") \
+    X(S_MAT_SCRAP, "sucata", "scrap") \
+    X(S_KIND_CLINIC, "clínica", "clinic") \
+    X(S_KIND_KITCHEN, "cozinha", "kitchen") \
+    X(S_KIND_WORKSHOP, "oficina", "workshop") \
+    X(S_KIND_ARCHIVE, "arquivo", "archive") \
+    X(S_KIND_MONUMENT, "monumento", "monument") \
+    X(S_KIND_SLINGER, "atirador", "slinger") \
+    X(S_KIND_MINER, "pedreiro", "miner") \
+    X(S_TRAIT_SLINGER, "acerta a 3 casas, em linha", "hits 3 cells away, in line") \
+    X(S_TRAIT_MINER, "cava em 1 turno, mais pedra", "digs in 1 turn, more stone") \
+    X(S_ITEM_NONE, "nada", "nothing") \
+    X(S_ITEM_BAG, "mochila", "bag") \
+    X(S_ITEM_BLADE, "lâmina", "blade") \
+    X(S_ITEM_ARMOR, "armadura", "armor") \
+    X(S_ITEM_BOOTS, "botas", "boots") \
+    X(S_ITEM_LAMP, "lanterna", "lamp") \
+    X(S_PILE_MIXED, "misturada", "mixed") \
+    X(S_PILE_NEARLY, "quase em ordem", "nearly in order") \
+    X(S_PILE_REVERSED, "ao contrário", "reversed") \
+    X(S_PILE_FEW, "poucos tamanhos", "few sizes") \
+    X(S_VO_NONE, "sem vocação", "no vocation") \
+    X(S_VO_FORESTERS, "lenhadores", "foresters") \
+    X(S_VO_MASONS, "pedreiros-livres", "masons") \
+    X(S_VO_TINKERS, "sucateiros", "tinkers") \
+    X(S_VO_SCHOLARS, "estudiosos", "scholars") \
+    X(S_VO_RAIDERS, "saqueadores", "raiders") \
+    X(S_VT_OF, "vocação: %s", "vocation: %s") \
+    X(S_VT_NONE, "nem vantagem, nem custo: adopt() escolhe uma", "no edge and no cost: adopt() picks one") \
+    X(S_VT_FORESTERS, "2 de madeira por vez; 1 pedra a menos por parede", "2 wood at a time; 1 stone less per wall") \
+    X(S_VT_MASONS, "obras com 1/3 menos pedra e mais vida; ratos custam 1 a mais", "works take 1/3 less stone and stand longer; rats cost 1 more") \
+    X(S_VT_TINKERS, "peças na metade do tempo, mais sucata; fazendas mais lentas", "crafts in half the time, more scrap; slower farms") \
+    X(S_VT_SCHOLARS, "pesquisa por 3/4, 1/4 mais passos; soldados mordem 1 a menos", "research for 3/4, 1/4 more steps; fighters bite 1 less") \
+    X(S_VT_RAIDERS, "soldados 2 bytes mais baratos, 3 bytes por abate; +1 de manutenção", "fighters 2 bytes cheaper, 3 bytes per kill; +1 upkeep") \
+    X(S_WK_STORE, "drop() também entrega nele: o caminho encurta.", "drop() delivers to it too: shorter ways.") \
+    X(S_WK_FARM, "1 byte a cada 6, 4 ou 3 turnos, conforme o nível; sustenta mais 3 ratos. Para na seca.", "1 byte every 6, 4 or 3 turns, by level; feeds 3 more rats. Stops in a drought.") \
+    X(S_WK_TOWER, "Acerta o inimigo mais perto, a até 3 passos. Não sai do lugar.", "Hits the nearest enemy, up to 3 steps away. It stays where it is.") \
+    X(S_WK_BARRACKS, "Permite recrutar soldados e atiradores, que saem dele.", "Allows soldiers and slingers, who leave from it.") \
+    X(S_WK_LAB, "Permite research(). Sozinho não rende nada.", "Allows research(). By itself it yields nothing.") \
+    X(S_WK_RADAR, "Enxerga 8 passos, mais 2 por nível, e prevê o próximo evento.", "Sees 8 steps, plus 2 per level, and foretells the next event.") \
+    X(S_WK_FENCE, "Só atrapalha a passagem, dos dois lados.", "Only gets in the way, of both sides.") \
+    X(S_WK_INN, "Descanso: devolve 12 de fôlego a quem para ao lado, cura devagar, abriga mais 2 ratos e segura o frio.", "Rest: gives 12 breath back to whoever stops beside it, heals slowly, shelters 2 more rats and holds the cold off.") \
+    X(S_WK_PIPE, "Ligado ao ninho, drop() nele entrega na hora, menos 1. Um quebrado corta todos os de trás.", "Joined to the nest, drop() on it delivers at once, less 1. A broken one cuts off all behind it.") \
+    X(S_WK_CLINIC, "Cura 1 por turno quem está ao lado e esfria a cabeça. Não descansa nem abriga ninguém.", "Heals 1 a turn whoever is beside it and cools the head. It gives no rest and no shelter.") \
+    X(S_WK_KITCHEN, "Troca 1 byte por 20 de fôlego, sem parar o rato. Com o ninho vazio, não serve nada.", "Trades 1 byte for 20 breath, without stopping the rat. With an empty nest it serves nothing.") \
+    X(S_WK_WORKSHOP, "Faz peças com craft(). Com on_craft, saem finas.", "Makes pieces with craft(). With on_craft, they come out fine.") \
+    X(S_WK_ARCHIVE, "Mais 256 posições de mural, pedidas com grab() e devolvidas com release().", "256 more places on the board, asked for with grab() and given back with release().") \
+    X(S_WK_MONUMENT, "De pé por 30 turnos, vence a batalha. Os dois lados veem onde está.", "Standing for 30 turns, it wins the battle. Both sides see where it is.") \
+    X(S_WK_BAG, "Mais carga: 2 na comum, 4 a 6 na fina.", "More load: 2 if plain, 4 to 6 if fine.") \
+    X(S_WK_BLADE, "Morde mais: 1 na comum, 2 a 4 na fina.", "Bites harder: 1 if plain, 2 to 4 if fine.") \
+    X(S_WK_ARMOR, "Leva menos dano: 1 na comum, até 2 na fina.", "Takes less damage: 1 if plain, up to 2 if fine.") \
+    X(S_WK_BOOTS, "Na comum, nenhuma carga pesa. Na fina, andar não gasta fôlego.", "If plain, no load is heavy. If fine, walking takes no breath.") \
+    X(S_WK_LAMP, "Enxerga mais longe: 2 na comum, 3 a 5 na fina.", "Sees farther: 2 if plain, 3 to 5 if fine.") \
+    X(S_WK_MAP, "libera route()", "opens route()") \
+    X(S_WK_CHEEKS, "2 a mais de carga para quem carrega", "2 more load for whoever carries") \
+    X(S_WK_TEETH, "soldados e atiradores mordem 1 a mais", "soldiers and slingers bite 1 more") \
+    X(S_WK_CLOCK, "50% mais passos para pensar", "50% more steps to think") \
+    X(S_WH_CLASS, "%s: %s. Vida %d, carga %d, ataque %d, fôlego %d, vê %d. %s", "%s: %s. Health %d, load %d, attack %d, breath %d, sees %d. %s") \
+    X(S_WH_SPELL, "%s: custa %d de carga agora. O manual mostra o desenho de cada feitiço.", "%s: costs %d charge now. The handbook shows each spell's pattern.") \
+    X(S_WH_TECH, "%s: %d bytes, com um LAB pronto. %s.", "%s: %d bytes, with a finished LAB. %s.") \
+    X(S_WAY_WORTH, "pelo valor", "by worth") \
+    X(S_WAY_FORCE, "pela força", "by force") \
+    X(S_WAY_MONUMENT, "pelo monumento", "by the monument") \
+    X(S_WAY_KNOWLEDGE, "pelo saber", "by knowledge") \
+    X(S_REF_MIXED, "ele já carrega outro material: entregue antes", "it already carries another material: deliver first") \
+    X(S_REF_TIRED, "sem fôlego: ele precisa de um turno parado", "out of breath: it needs a turn standing still") \
+    X(S_REF_NEEDS_WORKSHOP, "falta uma oficina pronta", "it needs a finished workshop") \
+    X(S_REF_BUSY, "a oficina já está com uma peça na bancada", "the workshop already has a job on the bench") \
+    X(S_REF_NO_ITEM, "não há dessa peça no ninho", "there is none of that in the nest") \
+    X(S_REF_LATE, "a vocação se escolhe uma vez só, nos primeiros 15 turnos", "a vocation is chosen only once, in the first 15 turns") \
+    X(S_REF_ONLY_ONE, "um monumento por colônia", "one monument per colony") \
+    X(S_REF_NOT_YOURS, "não há obra sua ali para desmontar", "there is nothing of yours there to take apart") \
+    X(S_EV_QUARRIED, "%s tirou %d de pedra da parede.", "%s got %d stone out of the wall.") \
+    X(S_EV_SALVAGED, "%s desmontou: %s. Metade do material voltou.", "%s took apart: %s. Half of the material came back.") \
+    X(S_EV_LOOT, "%s recolheu %d de sucata.", "%s picked up %d scrap.") \
+    X(S_EV_CRAFT_STARTED, "%s começou uma peça: %s.", "%s started a piece: %s.") \
+    X(S_EV_CRAFTED, "%s terminou uma peça comum: %s.", "%s finished a plain piece: %s.") \
+    X(S_EV_CRAFTED_FINE, "%s terminou uma peça fina: %s, qualidade %d.", "%s finished a fine piece: %s, quality %d.") \
+    X(S_EV_EQUIPPED, "%s vestiu: %s.", "%s put on: %s.") \
+    X(S_EV_ADOPTED, "%s escolheu a vocação: %s.", "%s took up a vocation: %s.") \
+    X(S_EV_MONUMENT, "%s ergueu um monumento. Se ele ficar de pé por %d turnos, vence.", \
+                     "%s raised a monument. If it stands for %d turns, that side wins.") \
+    X(S_EV_FED, "%s comeu na cozinha e recuperou o fôlego.", "%s ate at the kitchen and got its breath back.") \
     X(S_KIND_INN, "estalagem", "inn") \
     X(S_KIND_PIPE, "cano", "pipe") \
     X(S_UNIT_FOES, "A colônia rival", "The rival colony") \
@@ -355,7 +441,7 @@ typedef enum {
     X(S_SP_SWEEP, "Faxina", "Sweep") \
     X(S_SP_FORK, "Fork", "Fork") \
     X(S_EV_DUG, "%s abriu a parede em (%d,%d).", "%s dug through the wall at (%d,%d).") \
-    X(S_EV_HEALED, "%s descansou na estalagem: +%d de vida.", "%s rested at the inn: +%d health.") \
+    X(S_EV_HEALED, "%s foi cuidado: +%d de vida.", "%s was looked after: +%d health.") \
     X(S_EV_ROUND, "A rodada virou: %s.", "The round turned: %s.") \
     X(S_EV_CAST, "%s lançou %s.", "%s cast %s.") \
     X(S_EV_STUMBLED, "A rival reescreveu o código e ele não compilou: parada por %d turnos.", \
@@ -391,12 +477,12 @@ typedef enum {
     X(S_EV_BLOCKED, "%s não andou: %s ficou parado em (%d,%d).", "%s did not move: %s stayed at (%d,%d).") \
     X(S_EV_SWAP, "%s e %s tentaram trocar de lugar; ninguém passa pelo outro.", \
                  "%s and %s tried to swap places; nobody walks through anybody.") \
-    X(S_EV_GATHERED, "%s pegou 1 byte em (%d,%d) (carga %d).", "%s took 1 byte at (%d,%d) (cargo %d).") \
+    X(S_EV_GATHERED, "%s pegou %s em (%d,%d) (carga %d).", "%s took %s at (%d,%d) (cargo %d).") \
     X(S_EV_CONTESTED, "%s chegou tarde ao depósito (%d,%d): os bytes acabaram antes da sua vez.", \
                       "%s was late to the deposit (%d,%d): the bytes ran out before its turn.") \
     X(S_EV_DEPLETED, "O depósito em (%d,%d) se esgotou.", "The deposit at (%d,%d) ran dry.") \
     X(S_EV_FULL, "%s está com a carga cheia (%d/%d).", "%s has a full load (%d/%d).") \
-    X(S_EV_DELIVERED, "%s entregou %d byte(s) no ninho.", "%s delivered %d byte(s) to the nest.") \
+    X(S_EV_DELIVERED, "%s entregou no ninho: %d de %s.", "%s delivered to the nest: %d %s.") \
     X(S_EV_BITE, "%s mordeu %s: -%d de vida.", "%s bit %s: -%d health.") \
     X(S_EV_DIED, "%s caiu em (%d,%d).", "%s fell at (%d,%d).") \
     X(S_EV_EATEN, "%s comeu %d byte(s) do ninho.", "%s ate %d byte(s) from the nest.") \
@@ -413,7 +499,7 @@ typedef enum {
                      "direction %d does not exist (use NORTH, EAST, SOUTH or WEST)") \
     X(S_REF_WALL, "há uma parede em (%d,%d)", "there is a wall at (%d,%d)") \
     X(S_REF_EDGE, "(%d,%d) fica fora do mapa", "(%d,%d) is off the map") \
-    X(S_REF_NOT_DEPOSIT, "não há migalhas em (%d,%d)", "there are no crumbs at (%d,%d)") \
+    X(S_REF_NOT_DEPOSIT, "não há o que colher em (%d,%d)", "there is nothing to gather at (%d,%d)") \
     X(S_REF_CARGO_FULL, "a carga já está cheia (%d/%d)", "the load is already full (%d/%d)") \
     X(S_REF_NOT_NEST, "o ninho não fica em (%d,%d)", "the nest is not at (%d,%d)") \
     X(S_REF_CARGO_EMPTY, "não há carga para entregar", "there is nothing to deliver") \
@@ -421,10 +507,10 @@ typedef enum {
     X(S_REF_FRIENDLY, "não se morde um rato da própria colônia", "rats do not bite their own colony") \
     X(S_REF_INTO_THING, "(%d,%d) é um depósito ou o ninho: não dá para andar por cima", \
                         "(%d,%d) is a deposit or the nest: you cannot walk onto it") \
-    X(S_HELP_8, "  arena    abre Rats: Arena, onde o seu código move ratos", \
-                "  arena    opens Rats: Arena, where your code moves rats") \
-    X(S_HELP_15, "  batalha  sua colônia contra outra, cada uma com o seu programa", \
-                 "  battle   your colony against another, each with its own program") \
+    X(S_HELP_8, "  arena    o treino: uma colônia, uma ideia por campo", \
+                "  arena    the training: one colony, one idea per field") \
+    X(S_HELP_15, "  batalha  o jogo inteiro: sua colônia contra outra", \
+                 "  battle   the whole game: your colony against another") \
     X(S_HELP_12, "  edit bot.c   abre o arquivo no editor; build compila", \
                  "  edit bot.c   opens the file in the editor; build compiles") \
     X(S_HELP_13, "  ls cd pwd tree cat mkdir touch rm mv: os seus arquivos", \
@@ -601,8 +687,9 @@ typedef enum {
     X(S_AR_LESSON_BUILD, "Build %d pronta, partida do começo. F7 anda um turno.", "Build %d ready, match from the start. F7 plays a turn.") \
     X(S_AR_WON_NEXT, "Campo vencido em %d turnos! F8 segue a trilha: %s.", "Field won in %d turns! F8 follows the trail: %s.") \
     X(S_BT_TITLE, "BATALHA DE COLÔNIAS", "COLONY BATTLE") \
-    X(S_BT_INTRO, "Duas colônias, o mesmo mapa, as mesmas regras. Cada uma tem o seu programa. Vence quem derrubar o ninho rival, ou quem valer mais no último turno.", \
-                  "Two colonies, the same map, the same rules. Each one has its own program. Bring the rival nest down, or be worth more on the last turn.") \
+    X(S_BT_INTRO, "Na Arena você treina sozinho contra o mapa. Aqui são duas colônias, cada uma com o seu programa. Vence a força, o monumento, o saber ou, no último turno, quem valer mais.", \
+                  "In the Arena you train alone against the map. Here are two colonies, each with its own program. What wins: force, the monument, knowledge or, at the last turn, being worth more.") \
+    X(S_BT_LEGEND, "♦ bytes  ♣ madeira  ▓ pedra  ≡ sucata", "♦ bytes  ♣ wood  ▓ stone  ≡ scrap") \
     X(S_BT_SIZE, "Mapa", "Map") \
     X(S_BT_TERRAIN, "Terreno", "Terrain") \
     X(S_BT_FOE, "Adversário", "Opponent") \
@@ -675,9 +762,18 @@ typedef enum {
     X(S_BT_WON_BEST, "Vitória com recorde, %d a %d. O código do rival está em rivais/, no F2. B: a próxima.", "A record victory, %d to %d. The rival's code is in rivais/, in F2. B: the next one.") \
     X(S_BT_LOST, "R-07: %d a %d. Compare as colunas, mude uma coisa e tente de novo com Espaço.", "R-07: %d to %d. Compare the columns, change one thing and try again with Space.") \
     X(S_BT_WIN_STATE, "BATALHA · turno %d/%d", "BATTLE · turn %d/%d") \
-    X(S_BT_STATE_1, "Bytes %d · vale %d · ninho %d/%d", "Bytes %d · worth %d · nest %d/%d") \
-    X(S_BT_STATE_2, "Ratos %d/%d · manutenção %d a cada %d turnos", "Rats %d/%d · upkeep %d every %d turns") \
-    X(S_BT_STATE_3, "Passos por rato %d · dívida %d%%", "Steps per rat %d · debt %d%%") \
+    X(S_BT_STATE_1, "Bytes %d · madeira %d · pedra %d · sucata %d · vale %d · ninho %d/%d", "Bytes %d · wood %d · stone %d · scrap %d · worth %d · nest %d/%d") \
+    X(S_BT_STATE_2, "Ratos %d/%d · manutenção %d/%d turnos · passos %d · dívida %d%%", "Rats %d/%d · upkeep %d/%d turns · steps %d · debt %d%%") \
+    X(S_ST_MONUMENT, "seu monumento vence em %d", "your monument wins in %d") \
+    X(S_ST_FOE_MONUMENT, "MONUMENTO RIVAL: vence em %d", "RIVAL MONUMENT: wins in %d") \
+    X(S_ST_JOB, "bancada: %s, pilha %s, falta %d", "bench: %s, pile %s, %d left") \
+    X(S_ST_IDLE, "oficina parada: craft()", "workshop idle: craft()") \
+    X(S_ST_MASTERED, "peças finas %d/%d", "fine pieces %d/%d") \
+    X(S_ST_WEARS, "veste: %s +%d", "wears: %s +%d") \
+    X(S_ST_HEALTH, "%s %d · vida %d/%d", "%s %d · health %d/%d") \
+    X(S_ST_LOAD, "carga %d/%d %s", "cargo %d/%d %s") \
+    X(S_ST_BREATH, "fôlego %d/%d", "breath %d/%d") \
+    X(S_ST_SMALL, "madeira %d pedra %d suc. %d", "wood %d stone %d scrap %d") \
     X(S_BT_FOE_SEEN, "Contra %s · ninho rival %d/%d", "Against %s · rival nest %d/%d") \
     X(S_BT_FOE_HIDDEN, "Contra %s · ninho fora da vista", "Against %s · nest out of sight") \
     X(S_BT_SMALL_TITLE, "TURNO %d/%d", "TURN %d/%d") \
@@ -736,6 +832,16 @@ typedef enum {
     X(S_RP_LOST, "Ratos perdidos", "Rats lost") \
     X(S_RP_WALKED, "Passos andados", "Cells walked") \
     X(S_RP_WASTED, "Ações perdidas", "Wasted actions") \
+    X(S_RP_HAULED, "Material colhido", "Materials") \
+    X(S_RP_FINE, "Peças finas", "Fine pieces") \
+    X(S_RP_TIP_MONUMENT, "A rival venceu pelo monumento. Quando rival_monument() responder um número, mande soldados a monument_x(), monument_y().", \
+                         "The rival won by its monument. When rival_monument() answers a number, send soldiers to monument_x(), monument_y().") \
+    X(S_RP_TIP_KNOWLEDGE, "A rival venceu pelo saber: pesquisou tudo e fez três tipos de peça fina. Derrubar o laboratório ou a oficina a atrasa.", \
+                          "The rival won by knowledge: it researched everything and made three sorts of fine piece. Breaking its lab or workshop slows it down.") \
+    X(S_RP_TIP_FORCE, "O ninho caiu. Uma torre perto dele, um soldado em casa e repair() compram o tempo que faltou.", \
+                      "The nest fell. A tower near it, a soldier at home and repair() buy the time that was missing.") \
+    X(S_RP_TIP_HAULED, "A rival juntou mais material. cost(obra, WOOD) diz o que falta, e nearest_x(GROVE), onde há.", \
+                       "The rival gathered more materials. cost(work, WOOD) says what is missing, and nearest_x(GROVE), where it is.") \
     X(S_RP_HEAT, "Superaqueceu", "Overheated") \
     X(S_RP_TIP_HEAT, "Ratos parados de cabeça quente: guarde em shared o que uma varredura achou, em vez de varrer todo turno.", \
       "Rats stopped with hot heads: keep in shared what a scan found, instead of scanning every turn.") \
@@ -779,6 +885,8 @@ typedef enum {
     X(S_AR_TILE_FLOOR, "chão", "floor") \
     X(S_AR_TILE_WALL, "parede", "wall") \
     X(S_AR_TILE_CRUMBS, "migalhas: %d byte(s)", "crumbs: %d byte(s)") \
+    X(S_AR_TILE_GROVE, "bosque: %d de madeira", "grove: %d of wood") \
+    X(S_AR_TILE_HEAP, "monte: %d de sucata", "heap: %d of scrap") \
     X(S_AR_TILE_NEST, "ninho com %d byte(s)", "nest with %d byte(s)") \
     X(S_AR_CELL_POS, "(%d,%d)  look(%d, %d) = %d", "(%d,%d)  look(%d, %d) = %d") \
     X(S_AR_UNIT_LINE, "%s vida %d/%d carga %d/%d", "%s health %d/%d cargo %d/%d") \

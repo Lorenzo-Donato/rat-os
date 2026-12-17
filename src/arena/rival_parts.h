@@ -5,5 +5,7 @@
  * with the round. */
 extern const char rival_round_h[];
 extern const char rival_round_c[];
+extern const char rival_crafts_h[];
+extern const char rival_crafts_c[];
 
 #endif

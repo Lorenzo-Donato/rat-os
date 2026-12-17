@@ -670,7 +670,7 @@ static const HandbookPage pages[] = {
       "- printf tem 2 especificadores e 1 argumento: cada %d precisa de um valor depois do texto.\n"
       "- expressão sem efeito: você escreveu == onde queria =.\n"
       "# Parou no meio\n"
-      "- o programa passou de N passos sem terminar: laço infinito.\n"
+      "- o programa passou de N passos sem terminar: laço infinito, ou trabalho demais.\n"
       "- divisão por zero: teste o divisor antes.\n"
       "- ler(): não há mais leituras: você leu mais do que a missão tinha.\n"
       "- acesso fora do limite: índice menor que 0, ou maior que n - 1. Num texto, quase sempre falta lugar para o \\0.\n"
@@ -689,7 +689,7 @@ static const HandbookPage pages[] = {
       "- printf has 2 specifiers and 1 argument: each %d needs a value after the text.\n"
       "- expression without effect: you wrote == where you wanted =.\n"
       "# It stopped midway\n"
-      "- the program went over N steps without ending: an endless loop.\n"
+      "- the program went over N steps without ending: an endless loop, or too much work.\n"
       "- division by zero: check the divisor first.\n"
       "- ler(): there are no more readings: you read more than the mission had.\n"
       "- out of bounds: an index below 0, or above n - 1.\n"
@@ -743,20 +743,21 @@ static const HandbookPage pages[] = {
       "- F4 has the full documentation."},
      false},
     {"batalha", {"Batalha de colônias", "Colony battles"},
-     {"Digite batalha na mesa, ou tecle B na Arena. Sua colônia contra outra, cada uma com um programa.\n"
+     {"Digite batalha na mesa, ou tecle B na Arena. Sua colônia contra outra, cada uma com um programa. Na Arena você treina sozinho; aqui há obras, materiais e rival.\n"
       "# Os primeiros passos\n"
       "1. Escolha mapa, terreno e adversário com as setas. Comece pela Distraída, em 12 x 12 ou 32 x 32. Enter começa.\n"
       "2. Espaço começa, e a batalha corre até a próxima rodada ou até um erro no programa. + acelera, e 1 a 6 ligam outras paradas.\n"
       "3. Quando a rodada vira, leia o painel. F6 leva à linha do seu código que sente a mudança. Reescreva, e Espaço segue.\n"
       "4. No fim, leia o relatório: a coluna vermelha diz onde o rival foi melhor. Mude uma coisa, e Espaço joga de novo no mesmo mapa.\n"
       "# Boas primeiras mudanças\n"
-      "- build(dir, FARM) quando stored() passar do preço: bytes sem andar.\n"
+      "- build(dir, FARM) quando affordable(FARM): bytes sem andar.\n"
+      "- gather() num bosque (GROVE): a madeira das próximas fazendas.\n"
       "- recruit(WORKER) em on_colony_turn enquanto population() for menor que population_max().\n"
       "- build(dir, TOWER) perto do ninho, se o rival ataca.\n"
       "- share e shared para dois ratos não buscarem o mesmo depósito.\n"
       "# No mapa\n"
       "Z zoom, F10 ou Ctrl+0 mapa na tela toda, V visões, Tab outro rato, H replay.\n"
-      "Suas letras são claras e as do rival, vermelhas: r operário, x explorador, s soldado, e engenheiro, c carregador, m médico. Instalações: A armazém, F fazenda, T torre, Q quartel, L laboratório, R radar, E estalagem, com o nível ao lado; == cano, ## cerca, ░▒▓ obra em andamento.\n"
+      "Suas letras são claras e as do rival, vermelhas: r operário, x explorador, s soldado, a atirador, e engenheiro, c carregador, m médico, p pedreiro. ♦ bytes, ♣ madeira, ≡ sucata, ▓ parede, que vira pedra. Obras: A armazém, F fazenda, T torre, Q quartel, L laboratório, R radar, E estalagem, C clínica, K cozinha, O oficina, D arquivo, M monumento, com o nível ao lado; == cano, ## cerca, ░▒▓ obra em andamento.\n"
       "Com o cursor num rato, a CÉLULA diz o que a classe dele faz de especial. Na tabela, a barra de calor mostra quem pensa demais.\n"
       "# Conquista, aliado e liga\n"
       "Em Partida, a conquista são oito setores em fila: a colônia leva adiante o que pesquisou e parte dos bytes. Perder não tira nada, e o setor que resiste gasta parte do que tinha.\n"
@@ -765,20 +766,21 @@ static const HandbookPage pages[] = {
       "# Contra um amigo\n"
       "Cada um escreve a colônia no próprio save, neste computador. Em Adversário, escolha o jogo do outro.\n"
       "F4 tem todas as funções e preços.",
-      "Type battle at the desk, or press B in the Arena. Your colony against another, each with a program.\n"
+      "Type battle at the desk, or press B in the Arena. Your colony against another, each with a program. In the Arena you train alone; here there are works, materials and a rival.\n"
       "# First steps\n"
       "1. Choose map, terrain and opponent with the arrows. Start with the Scatterbrain, at 12 x 12 or 32 x 32. Enter starts.\n"
       "2. Space starts it, and the battle runs until the next round or a mistake in the program. + speeds up, and 1 to 6 turn on other stops.\n"
       "3. When the round turns, read the panel. F6 goes to the line of your code that feels the change. Rewrite, and Space goes on.\n"
       "4. At the end, read the report: red numbers say where the rival did better. Change one thing, and Space plays again on the same map.\n"
       "# Good first changes\n"
-      "- build(dir, FARM) when stored() goes past the price: bytes without walking.\n"
+      "- build(dir, FARM) when affordable(FARM): bytes without walking.\n"
+      "- gather() in a grove (GROVE): the wood of the next farms.\n"
       "- recruit(WORKER) in on_colony_turn while population() is below population_max().\n"
       "- build(dir, TOWER) near the nest, if the rival attacks.\n"
       "- share and shared so two rats do not go for the same deposit.\n"
       "# On the map\n"
       "Z zoom, F10 or Ctrl+0 the map on the whole screen, V views, Tab another rat, H replay.\n"
-      "Your letters are bright and the rival's are red: r worker, x scout, s soldier, e engineer, c carrier, m medic. Buildings: A store, F farm, T tower, Q barracks, L lab, R radar, E inn, with the level beside; == pipe, ## fence, ░▒▓ being built.\n"
+      "Your letters are bright and the rival's are red: r worker, x scout, s soldier, a slinger, e engineer, c carrier, m medic, p miner. ♦ bytes, ♣ wood, ≡ scrap, ▓ wall, which turns into stone. Works: A store, F farm, T tower, Q barracks, L lab, R radar, E inn, C clinic, K kitchen, O workshop, D archive, M monument, with the level beside; == pipe, ## fence, ░▒▓ being built.\n"
       "With the cursor on a rat, CELL says what its class does that no other does. In the table, the heat bar shows who thinks too much.\n"
       "# Conquest, ally and league\n"
       "In Match, the conquest is eight sectors in a row: the colony takes along what it researched and part of the bytes. Losing takes nothing away, and the sector that holds out spends part of what it had.\n"
@@ -805,19 +807,30 @@ static const HandbookPage pages[] = {
 };
 
 #define OWN_PAGES ((int)(sizeof pages / sizeof pages[0]))
-#define AFTER_BATTLES (OWN_PAGES - 1)   /* the last one stays the last */
+
+/* The last page of this file stays the last of all. */
+static const struct {
+    const HandbookPage *first;
+    int count;
+} parts[] = {
+    {pages, OWN_PAGES - 1},
+    {handbook_colony_pages, HANDBOOK_COLONY_PAGES},
+    {handbook_battle_pages, HANDBOOK_BATTLE_PAGES},
+    {&pages[OWN_PAGES - 1], 1},
+};
 
 int handbook_count(void)
 {
-    return OWN_PAGES + HANDBOOK_BATTLE_PAGES;
+    return OWN_PAGES + HANDBOOK_COLONY_PAGES + HANDBOOK_BATTLE_PAGES;
 }
 
 const HandbookPage *handbook_page(int i)
 {
-    if (i < AFTER_BATTLES) {
-        return &pages[i];
+    int part = 0;
+    while (i >= parts[part].count) {
+        i -= parts[part++].count;
     }
-    return i < AFTER_BATTLES + HANDBOOK_BATTLE_PAGES ? &handbook_battle_pages[i - AFTER_BATTLES] : &pages[i - HANDBOOK_BATTLE_PAGES];
+    return &parts[part].first[i];
 }
 
 int handbook_index(const char *id)

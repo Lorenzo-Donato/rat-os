@@ -10,6 +10,7 @@
 #include "scenes/arena/report.h"
 #include "scenes/arena/round_view.h"
 #include "scenes/arena/setup.h"
+#include "scenes/arena/stock_view.h"
 #include "scenes/arena/side_panels.h"
 #include "scenes/arena/ui.h"
 #include "scenes/game.h"
@@ -212,6 +213,8 @@ static void tile_text(const Arena *a, int x, int y, char *out, size_t size)
     case TILE_UNKNOWN: snprintf(out, size, "%s", tr(S_AR_TILE_UNKNOWN)); break;
     case TILE_WALL: snprintf(out, size, "%s", tr(S_AR_TILE_WALL)); break;
     case TILE_CRUMBS: snprintf(out, size, tr(S_AR_TILE_CRUMBS), a->amount[y][x]); break;
+    case TILE_GROVE: snprintf(out, size, tr(S_AR_TILE_GROVE), a->amount[y][x]); break;
+    case TILE_HEAP: snprintf(out, size, tr(S_AR_TILE_HEAP), a->amount[y][x]); break;
     case TILE_NEST: snprintf(out, size, tr(S_AR_TILE_NEST), c->stored); break;
     case TILE_RIVAL_NEST: snprintf(out, size, "%s", tr(S_AR_TILE_RIVAL_NEST)); break;
     case TILE_CORRUPT: snprintf(out, size, tr(S_AR_TILE_CORRUPT), a->amount[y][x]); break;
@@ -237,6 +240,28 @@ static bool call_for_cell(const ArenaSession *s, int x, int y, char *out, size_t
     return false;
 }
 
+/* A rat of a battle in two lines: what it can still take, and what it
+ * still has. How tired a rival is stays its own business. */
+static void draw_fighter(const Unit *u, Grid *g, int x, int y, int w)
+{
+    const Style *st = arena_styles();
+    char line[96];
+    snprintf(line, sizeof line, tr(S_ST_HEALTH), kind_name(u->kind), u->id, u->hp, u->max_hp);
+    grid_print_n(g, x, y, line, w, st[ST_TEXT]);
+    int at = x;
+    if (u->cargo_max > 0) {
+        snprintf(line, sizeof line, tr(S_ST_LOAD), u->cargo, u->cargo_max, "");
+        at += grid_print(g, at, y + 1, line, st[ST_TEXT]);
+        grid_put(g, at, y + 1, u->cargo > 0 ? stock_mark(u->load) : ' ', st[ST_WARM]);
+        at += 2;
+    }
+    if (u->side == SIDE_COLONY) {
+        bool tired = u->breath * 4 < arena_breath_max(u);
+        snprintf(line, sizeof line, tr(S_ST_BREATH), u->breath, arena_breath_max(u));
+        grid_print_n(g, at, y + 1, line, x + w - at, st[tired ? ST_FAULT : ST_TEXT]);
+    }
+}
+
 static void draw_cell_info(const ArenaSession *s, Grid *g, int x0, int y0, int w)
 {
     const Arena *a = &s->match.arena;
@@ -248,19 +273,18 @@ static void draw_cell_info(const ArenaSession *s, Grid *g, int x0, int y0, int w
     snprintf(line, sizeof line, tr(S_AR_CELL_POS), x, y, x, y, a->colony[SIDE_COLONY].seen[y][x]);
     grid_print_n(g, x0 + 2, y0 + 1, line, w - 4, st[ST_TEXT]);
     const Unit *un = board_unit(a, x, y);
-    if (un != NULL && session_battle(s) && un->side != SIDE_BUGS) {
-        snprintf(line, sizeof line, "%s", class_trait(un->kind)); /* it says more than the floor */
+    const bool fighter = un != NULL && session_battle(s) && un->side != SIDE_BUGS;
+    if (fighter) {
+        stock_wears(un, line, sizeof line); /* it says more than the floor */
     } else {
         tile_text(a, x, y, line, sizeof line);
     }
     grid_print_n(g, x0 + 2, y0 + 2, line, w - 4, st[ST_WARM]);
-    if (un != NULL) {
+    if (fighter) {
+        draw_fighter(un, g, x0 + 2, y0 + 3, w - 4);
+    } else if (un != NULL) {
         char name[32];
-        if (session_battle(s) && un->side != SIDE_BUGS) {
-            snprintf(name, sizeof name, "%s %d", kind_name(un->kind), un->id);
-        } else {
-            unit_label(un, name, sizeof name);
-        }
+        unit_label(un, name, sizeof name);
         snprintf(line, sizeof line, tr(S_AR_UNIT_LINE), name, un->hp, un->max_hp, un->cargo, un->cargo_max);
         grid_print_wrapped(g, x0 + 2, y0 + 3, w - 4, 2, line, st[ST_TEXT]);
     } else if (call_for_cell(s, x, y, line, sizeof line)) {
@@ -365,6 +389,7 @@ static void draw_rat_row(const ArenaSession *s, Grid *g, int i, int y)
     Style row = i == s->rat && u->alive ? st[ST_SEL] : !u->alive ? st[ST_DIM] : r->failed ? st[ST_FAULT] : st[ST_TEXT];
     grid_print_n(g, SIDE_X + 2, y, line, SIDE_W - 4, row);
     if (session_battle(s)) {
+        grid_put(g, SIDE_X + 20, y, u->cargo > 0 ? stock_mark(u->load) : ' ', row);
         draw_heat(u, g, SIDE_X + SIDE_W - 9, y);
     }
 }
@@ -418,6 +443,9 @@ static Style event_style(EventKind kind)
     case EV_CAST:
     case EV_BUILT:
     case EV_TRAINED:
+    case EV_CRAFTED:
+    case EV_ADOPTED:
+    case EV_MONUMENT:
         return st[ST_WARM];
     case EV_MOVED:
         return st[ST_DIM];
@@ -459,7 +487,7 @@ static void draw_wide(const ArenaSession *s, Grid *g)
     const int side = 28;
     const int x = SCREEN_COLS - side;
     board_draw_in(s, g, &ops.look, 0, 1, x, SCREEN_ROWS - 3);
-    const int below = session_battle(s) ? 20 : 21;
+    const int below = session_battle(s) ? 19 : 21;
     board_draw_minimap(s, g, &ops.look, x, 1, side, below - 7);
     draw_cell_info(s, g, x, below - 6, side);
     if (session_battle(s)) {

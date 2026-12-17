@@ -129,6 +129,10 @@ void complete_find(const Buffer *buf, const KnownWord *words, int word_count, in
     }
     Search s = {out, prefix};
     for (int i = 0; i < word_count; i++) {
+        if (words[i].usage != NULL && strchr(words[i].usage, '{') != NULL) {
+            offer(&s, SUGGEST_BLOCK, words[i].name, NULL, words[i].usage);
+            continue;
+        }
         bool function = words[i].usage != NULL && strchr(words[i].usage, '(') != NULL;
         offer(&s, function ? SUGGEST_FUNCTION : SUGGEST_NAME, words[i].name, words[i].usage, NULL);
     }
@@ -157,6 +161,18 @@ static void indented(const char *body, int indent, char *out, size_t size)
     out[n] = 0;
 }
 
+/* A whole function after a "void " already written goes on from there. */
+static const char *not_twice(const Buffer *buf, int before, const char *body)
+{
+    static const char type[] = "void ";
+    const int n = (int)sizeof type - 1;
+    bool there = before >= n && strncmp(body, type, (size_t)n) == 0;
+    for (int i = 0; there && i < n; i++) {
+        there = buffer_char(buf, (TextPos){buf->row, before - n + i}) == (uint32_t)type[i];
+    }
+    return there ? body + n : body;
+}
+
 bool complete_accept(Buffer *buf, const Suggestions *list, int chosen)
 {
     if (chosen < 0 || chosen >= list->count) {
@@ -165,7 +181,7 @@ bool complete_accept(Buffer *buf, const Suggestions *list, int chosen)
     const Suggestion *s = &list->at[chosen];
     char text[512];
     if (s->kind == SUGGEST_BLOCK) {
-        indented(s->body, (int)strspn(buffer_line(buf, buf->row), " "), text, sizeof text);
+        indented(not_twice(buf, buf->col - list->prefix, s->body), (int)strspn(buffer_line(buf, buf->row), " "), text, sizeof text);
     } else if (s->kind == SUGGEST_FUNCTION && buffer_char(buf, buffer_cursor(buf)) != '(') {
         bool empty = s->usage != NULL && strstr(s->usage, "()") != NULL;
         snprintf(text, sizeof text, "%s%s", s->name, empty ? "()" : "($)");

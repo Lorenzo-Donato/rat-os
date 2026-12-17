@@ -310,15 +310,21 @@ static void draw_event(const Fx *fx, const ArenaEvent *ev)
     case EV_EATEN: draw_hit(fx, ev, c, 0.45); break;
     case EV_SHOT: draw_shot(fx, ev, c); break;
     case EV_DIED: draw_death(fx, ev, c); break;
+    case EV_SALVAGED:
     case EV_RUINED: draw_ruin(fx, c); break;
     case EV_GATHERED:
     case EV_GAVE:
     case EV_DELIVERED: draw_cargo(fx, ev, c); break;
     case EV_RECRUITED:
     case EV_TRAINED:
+    case EV_CRAFTED:
+    case EV_EQUIPPED:
     case EV_BUILT: draw_finished(fx, ev, c); break;
     case EV_DUG: draw_dug(fx, c); break;
+    case EV_ADOPTED:
+    case EV_MONUMENT:
     case EV_CAST: draw_spell(fx, ev); break;
+    case EV_FED:
     case EV_HEALED:
     case EV_REPAIRED: draw_mended(fx, ev, c); break;
     case EV_BUILD_STARTED:

@@ -23,6 +23,9 @@ const char *kind_name(Kind kind)
         [BUILD_INN] = S_KIND_INN, [BUILD_PIPE] = S_KIND_PIPE, [UNIT_WORKER] = S_KIND_WORKER,
         [UNIT_SCOUT] = S_KIND_SCOUT, [UNIT_SOLDIER] = S_KIND_SOLDIER, [UNIT_ENGINEER] = S_KIND_ENGINEER,
         [UNIT_CARRIER] = S_KIND_CARRIER, [UNIT_MEDIC] = S_KIND_MEDIC,
+        [BUILD_CLINIC] = S_KIND_CLINIC, [BUILD_KITCHEN] = S_KIND_KITCHEN, [BUILD_WORKSHOP] = S_KIND_WORKSHOP,
+        [BUILD_ARCHIVE] = S_KIND_ARCHIVE, [BUILD_MONUMENT] = S_KIND_MONUMENT,
+        [UNIT_SLINGER] = S_KIND_SLINGER, [UNIT_MINER] = S_KIND_MINER,
     };
     return kind >= KIND_NONE && kind < KIND_END ? tr(names[kind]) : "?";
 }
@@ -33,6 +36,8 @@ char kind_letter(Kind kind)
         [BUILD_STORE] = 'A', [BUILD_FARM] = 'F', [BUILD_TOWER] = 'T', [BUILD_BARRACKS] = 'Q', [BUILD_LAB] = 'L',
         [BUILD_RADAR] = 'R', [BUILD_FENCE] = '#', [BUILD_INN] = 'E', [BUILD_PIPE] = '=', [UNIT_WORKER] = 'r',
         [UNIT_SCOUT] = 'x', [UNIT_SOLDIER] = 's', [UNIT_ENGINEER] = 'e', [UNIT_CARRIER] = 'c', [UNIT_MEDIC] = 'm',
+        [BUILD_CLINIC] = 'C', [BUILD_KITCHEN] = 'K', [BUILD_WORKSHOP] = 'O', [BUILD_ARCHIVE] = 'D', [BUILD_MONUMENT] = 'M',
+        [UNIT_SLINGER] = 'a', [UNIT_MINER] = 'p',
     };
     return kind > KIND_NONE && kind < KIND_END && letters[kind] != 0 ? letters[kind] : '?';
 }
@@ -46,6 +51,8 @@ const char *class_trait(Kind kind)
     case UNIT_ENGINEER: return tr(S_TRAIT_ENGINEER);
     case UNIT_CARRIER: return tr(S_TRAIT_CARRIER);
     case UNIT_MEDIC: return tr(S_TRAIT_MEDIC);
+    case UNIT_SLINGER: return tr(S_TRAIT_SLINGER);
+    case UNIT_MINER: return tr(S_TRAIT_MINER);
     default: return "";
     }
 }
@@ -95,6 +102,14 @@ static const char *plain_refusal(ArenaRefusal why)
     case REFUSE_NO_PATTERN: return tr(S_REF_NO_PATTERN);
     case REFUSE_NO_CHARGE: return tr(S_REF_NO_CHARGE);
     case REFUSE_NO_SCHOOL: return tr(S_REF_NO_SCHOOL);
+    case REFUSE_MIXED: return tr(S_REF_MIXED);
+    case REFUSE_TIRED: return tr(S_REF_TIRED);
+    case REFUSE_NEEDS_WORKSHOP: return tr(S_REF_NEEDS_WORKSHOP);
+    case REFUSE_BUSY: return tr(S_REF_BUSY);
+    case REFUSE_NO_ITEM: return tr(S_REF_NO_ITEM);
+    case REFUSE_LATE: return tr(S_REF_LATE);
+    case REFUSE_ONLY_ONE: return tr(S_REF_ONLY_ONE);
+    case REFUSE_NOT_YOURS: return tr(S_REF_NOT_YOURS);
     default: return "?";
     }
 }
@@ -125,9 +140,31 @@ void arena_refusal_text(const Arena *a, const ArenaEvent *ev, char *out, size_t 
 /* What an order asked for: they share one numbering. */
 static const char *order_name(int what)
 {
-    return what < KIND_END ? kind_name((Kind)what)
-         : what < KIND_END + TECH_COUNT ? tech_name((Tech)(what - KIND_END))
-                                        : spell_name((Spell)(what - KIND_END - TECH_COUNT));
+    return what < ORDER_TECH    ? kind_name((Kind)what)
+           : what < ORDER_SPELL ? tech_name((Tech)(what - ORDER_TECH))
+           : what < ORDER_ITEM  ? spell_name((Spell)(what - ORDER_SPELL))
+           : what < ORDER_VOCATION ? item_name((Item)(what - ORDER_ITEM))
+                                   : vocation_name((Vocation)(what - ORDER_VOCATION));
+}
+
+/* Materials and what is made of them. */
+static bool craft_event_text(const ArenaEvent *ev, const char *who, char *out, size_t size)
+{
+    const char *side = tr(ev->side == SIDE_RIVAL ? S_UNIT_FOES : S_UNIT_COLONY);
+    const char *item = item_name((Item)ev->other);
+    switch (ev->kind) {
+    case EV_QUARRIED: snprintf(out, size, tr(S_EV_QUARRIED), who, ev->value); break;
+    case EV_SALVAGED: snprintf(out, size, tr(S_EV_SALVAGED), who, kind_name((Kind)ev->other)); break;
+    case EV_LOOT: snprintf(out, size, tr(S_EV_LOOT), side, ev->value); break;
+    case EV_CRAFT_STARTED: snprintf(out, size, tr(S_EV_CRAFT_STARTED), side, item); break;
+    case EV_CRAFTED: snprintf(out, size, tr(ev->value > 0 ? S_EV_CRAFTED_FINE : S_EV_CRAFTED), side, item, ev->value); break;
+    case EV_EQUIPPED: snprintf(out, size, tr(S_EV_EQUIPPED), who, item); break;
+    case EV_ADOPTED: snprintf(out, size, tr(S_EV_ADOPTED), side, vocation_name((Vocation)ev->value)); break;
+    case EV_MONUMENT: snprintf(out, size, tr(S_EV_MONUMENT), side, ev->value); break;
+    case EV_FED: snprintf(out, size, tr(S_EV_FED), who); break;
+    default: return false;
+    }
+    return true;
 }
 
 /* Rounds and spells. */
@@ -142,7 +179,7 @@ static bool round_event_text(const ArenaEvent *ev, const char *who, char *out, s
     case EV_OVERHEATED: snprintf(out, size, tr(S_EV_OVERHEATED), who); break;
     case EV_TRAINED: snprintf(out, size, tr(S_EV_TRAINED), who, kind_name((Kind)ev->other)); break;
     case EV_STUMBLED: snprintf(out, size, tr(S_EV_STUMBLED), ev->value); break;
-    default: return false;
+    default: return craft_event_text(ev, who, out, size);
     }
     return true;
 }
@@ -180,7 +217,10 @@ static void outcome_text(const Arena *a, Outcome outcome, char *out, size_t size
     bool battle = a->goal_kind == GOAL_RIVAL;
     if (battle) {
         StrId id = outcome == OUTCOME_WON ? S_EV_WON_RIVAL : outcome == OUTCOME_DRAW ? S_EV_DRAW : S_EV_LOST_RIVAL;
-        snprintf(out, size, tr(id), arena_score(a, SIDE_COLONY), arena_score(a, SIDE_RIVAL));
+        int n = snprintf(out, size, tr(id), arena_score(a, SIDE_COLONY), arena_score(a, SIDE_RIVAL));
+        if (a->way != WAY_WORTH && n > 0 && (size_t)n < size) {
+            snprintf(out + n, size - (size_t)n, " (%s)", way_name(a->way));
+        }
     } else if (outcome == OUTCOME_LOST_TIME) {
         snprintf(out, size, tr(S_EV_LOST_TIME), arena_progress(a), a->goal);
     } else {
@@ -205,11 +245,11 @@ void arena_event_text(const Arena *a, const ArenaEvent *ev, char *out, size_t si
     case EV_COLLISION: snprintf(out, size, tr(S_EV_COLLISION), who, other, ev->x, ev->y); break;
     case EV_BLOCKED: snprintf(out, size, tr(S_EV_BLOCKED), who, other, ev->x, ev->y); break;
     case EV_SWAP: snprintf(out, size, tr(S_EV_SWAP), who, other); break;
-    case EV_GATHERED: snprintf(out, size, tr(S_EV_GATHERED), who, ev->x, ev->y, ev->value); break;
+    case EV_GATHERED: snprintf(out, size, tr(S_EV_GATHERED), who, material_name((Matter)ev->other), ev->x, ev->y, ev->value); break;
     case EV_CONTESTED: snprintf(out, size, tr(S_EV_CONTESTED), who, ev->x, ev->y); break;
     case EV_DEPLETED: snprintf(out, size, tr(S_EV_DEPLETED), ev->x, ev->y); break;
     case EV_INVENTORY_FULL: snprintf(out, size, tr(S_EV_FULL), who, ev->value, u != NULL ? u->cargo_max : 0); break;
-    case EV_DELIVERED: snprintf(out, size, tr(S_EV_DELIVERED), who, ev->value); break;
+    case EV_DELIVERED: snprintf(out, size, tr(S_EV_DELIVERED), who, ev->value, material_name((Matter)ev->other)); break;
     case EV_BITE: snprintf(out, size, tr(S_EV_BITE), who, other, ev->value); break;
     case EV_DIED: snprintf(out, size, tr(S_EV_DIED), who, ev->x, ev->y); break;
     case EV_EATEN: snprintf(out, size, tr(S_EV_EATEN), who, ev->value); break;

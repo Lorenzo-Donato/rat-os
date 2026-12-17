@@ -46,6 +46,13 @@ static const Step steps[] = {
     {STAGE_FIELD, "estados", 8, {"State: estados", "State: states"}},
     {STAGE_FIELD, "alarme", 8, {"Observer: avisar", "Observer: telling"}},
     {STAGE_FIELD, "planos", 8, {"Strategy: planos", "Strategy: plans"}},
+    {STAGE_MISSION, "bolha", 9, {"bolha: até 0 trocas", "bubble: until 0 swaps"}},
+    {STAGE_MISSION, "encaixe", 9, {"inserção", "insertion"}},
+    {STAGE_MISSION, "salto", 9, {"shell: aos saltos", "shell: in leaps"}},
+    {STAGE_MISSION, "intercala", 9, {"merge, com malloc", "merge, with malloc"}},
+    {STAGE_MISSION, "pivo", 9, {"quick: dividir", "quick: splitting"}},
+    {STAGE_MISSION, "gavetas", 9, {"contagem e baldes", "counting and buckets"}},
+    {STAGE_MISSION, "degraus", 9, {"memoização", "memoization"}},
 };
 
 int trail_count(void)

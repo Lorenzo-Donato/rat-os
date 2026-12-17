@@ -22,4 +22,8 @@ void tell_spaced(const int32_t *v, int n, char *out, size_t size);
 #define STRUCTURE_TEACHINGS 6
 extern const Teaching structure_teachings[STRUCTURE_TEACHINGS];
 
+/* Act 9, in teaching_algorithms.c. */
+#define ALGORITHM_TEACHINGS 7
+extern const Teaching algorithm_teachings[ALGORITHM_TEACHINGS];
+
 #endif

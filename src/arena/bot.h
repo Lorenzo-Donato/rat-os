@@ -24,7 +24,9 @@
  *   void on_colony_turn(void)           battles: once per turn, for the
  *                                       whole colony, before its rats
  *   void on_round_started(int event)    battles: when the map changed,
- *                                       before on_colony_turn */
+ *                                       before on_colony_turn
+ *   void on_craft(int *piece, int n)    battles: the workshop began a
+ *                                       piece; sorted, it comes out fine */
 
 #define BOT_STEP_BUDGET ARENA_STEPS
 
@@ -49,6 +51,7 @@ typedef enum {
     CB_TURN_ENDED,
     CB_COLONY_TURN,
     CB_ROUND_STARTED,
+    CB_CRAFT,
     CB_COUNT
 } Callback;
 
@@ -80,6 +83,8 @@ typedef struct {
     BotStep trail[BOT_TRAIL]; /* the first steps of the turn, in order */
     int trail_count;
     int leaked;              /* blocks never freed */
+    int craft_steps;         /* of on_craft, this turn */
+    bool craft_failed;       /* with error */
     char seen[96];           /* "d=2  dist=5": the variables when it asked for the action */
 } BotReport;
 

@@ -19,8 +19,11 @@ typedef struct {
                   * a main; the tests compile them */
 } HandbookPage;
 
-/* handbook_battle.c: they come after the page on battles. */
+/* handbook_colony.c and handbook_battle.c: in this order, they come after
+ * the page on battles. */
+#define HANDBOOK_COLONY_PAGES 7
 #define HANDBOOK_BATTLE_PAGES 12
+extern const HandbookPage handbook_colony_pages[HANDBOOK_COLONY_PAGES];
 extern const HandbookPage handbook_battle_pages[HANDBOOK_BATTLE_PAGES];
 
 int handbook_count(void);

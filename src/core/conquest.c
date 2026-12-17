@@ -15,9 +15,9 @@
  * not win any sector, simple programs lose the later ones at first, and
  * some of them win after insisting (see conquest_garrison). */
 static const Sector sectors[] = {
-    {{"Copa", "Pantry"}, {12, TERRAIN_PLAIN, false, PACE_STILL, {{0, 0, false}, {0, 0, false}}}, 29, 0},
-    {{"Despensa", "Larder"}, {12, TERRAIN_RUINS, false, PACE_CALM, {{0, 0, false}, {4, 0, false}}}, 7, 1},
-    {{"Porão", "Cellar"}, {32, TERRAIN_PLAIN, false, PACE_CALM, {{0, 0, false}, {4, 0, false}}}, 5, 1},
+    {{"Copa", "Pantry"}, {12, TERRAIN_PLAIN, false, PACE_STILL, {{0, 0, false}, {0, 0, false}}}, 10, 0},
+    {{"Despensa", "Larder"}, {12, TERRAIN_RUINS, false, PACE_CALM, {{0, 0, false}, {4, 0, false}}}, 1, 1},
+    {{"Porão", "Cellar"}, {32, TERRAIN_PLAIN, false, PACE_CALM, {{0, 0, false}, {4, 0, false}}}, 3, 1},
     {{"Encanamento", "Plumbing"}, {32, TERRAIN_CAVES, true, PACE_NORMAL, {{0, 0, false}, {8, T(TECH_CHEEKS), false}}}, 10, 2},
     {{"Sala dos cabos", "Cable room"}, {32, TERRAIN_RUINS, true, PACE_NORMAL, {{0, 0, false}, {10, T(TECH_TEETH), false}}}, 9, 2},
     {{"Forro", "Ceiling"}, {64, TERRAIN_PLAIN, true, PACE_NORMAL, {{0, 0, false}, {12, T(TECH_CHEEKS), false}}}, 12, 3},

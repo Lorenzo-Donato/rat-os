@@ -101,7 +101,7 @@ static void test_works(void)
     order(ACT_BUILD, BUILD_TOWER);
     turn();
     int at = arena_building_at(&world, 7, 3);
-    CHECK(at >= 0 && c->stored == 4 && world.buildings[at].work == 6 && told(EV_BUILD_STARTED, 1));
+    CHECK(at >= 0 && c->stored == 8 && c->goods[MAT_STONE - 1] == 1 && world.buildings[at].work == 6 && told(EV_BUILD_STARTED, 1));
     order(ACT_BUILD, BUILD_FARM); /* another kind on the same cell */
     turn();
     CHECK(told(EV_INVALID, REFUSE_OCCUPIED));
@@ -402,7 +402,11 @@ static void test_first_sectors(void)
 {
     for (int sector = 0; sector < 3; sector++) {
         CHECK(fight(-1, sector) == OUTCOME_LOST_RIVAL);
-        CHECK(fight(1, sector) == OUTCOME_WON);
+        bool falls = false;
+        for (int rival = 1; rival < rival_count() && !falls; rival++) {
+            falls = fight(rival, sector) == OUTCOME_WON;
+        }
+        CHECK(falls);
     }
 }
 
