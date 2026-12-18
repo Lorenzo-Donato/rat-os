@@ -145,6 +145,14 @@ static void test_bot_tests(void)
     CHECK(strstr(t->at[6].why.msg, "void test_conta(void)") != NULL);
     CHECK(strstr(t->at[7].why.msg, "NULL") != NULL);
     CHECK(strstr(t->at[8].why.msg, "put_rat(50, 5)") != NULL);
+    t = run_tests("void test_busca(void) {\n"
+                  "  expect_equal(nearest_x(CRUMBS), -1);\n"
+                  "  put_crumbs(4, 5, 2); put_crumbs(7, 5, 2);\n"
+                  "  expect_equal(nearest_x(CRUMBS), 4);\n"
+                  "  move(EAST); play_turn(); expect_equal(nearest_x(CRUMBS), 7);\n"
+                  "  put_rat(5, 5, 0); expect_equal(nearest_x(CRUMBS), 4);\n"
+                  "  put_tile(4, 5, FLOOR); expect_equal(nearest_x(CRUMBS), 7);\n}\n");
+    CHECK(t->built && t->count == 1 && t->passed == 1);
     t = run_tests("void test_x(void) { expect(1) }\n");
     CHECK(!t->built && t->error.line == 1);
 }

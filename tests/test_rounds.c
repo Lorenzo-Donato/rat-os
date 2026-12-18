@@ -419,6 +419,10 @@ static void test_nearest_ties(void)
     CHECK(ask_side(SIDE_RIVAL, "nearest_y(CRUMBS)") == 6);
     world.colony[0].seen[0][5] = world.colony[0].seen[5][0] = TILE_WALL;
     CHECK(ask("nearest_x(WALL)") == -1);
+    CHECK(ask("nearest_x(CRUMBS)*10 + nearest_y(CRUMBS)") == 54);
+    CHECK(ask("nearest_y(CRUMBS) + nearest_x(WALL) + nearest_y(WALL)") == 2);
+    world.colony[0].seen[4][5] = TILE_FLOOR;
+    CHECK(ask("nearest_y(CRUMBS)*10 + nearest_x(CRUMBS)") == 65);
 }
 
 static void test_api(void)

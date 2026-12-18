@@ -59,3 +59,24 @@ Usar `balance csv 3 TAM TERRENO 1 tools/players 10 2 SEED FALHAS` e `tools/compa
 | Erros da Distraída | 1101 → 1103 | 1807 → 2136 |
 
 Os demais nove perfis tiveram zero erros. A Distraída executa falhas deliberadas em `slip()`. O custo subiu nos dois tamanhos e a Engenheira perdeu duas vitórias em 40 participações no maior. Em P3, avaliar a reserva de materiais e a manutenção com sementes independentes e separar terreno de falhas. A amostra não estabelece superioridade estratégica nem substitui testes com jogadores.
+
+## P3 • Engenheira e custo em mapas grandes
+
+Comparação pareada com `ba6b941` nas mesmas configurações de P1. Cada tamanho tem 200 partidas por versão. Em 64×64, acrescentei 152 partidas com a Engenheira em ambas as posições, cruzando sementes 318 e 519, planície e cavernas, falhas ligadas e desligadas. O espelho ocupa duas posições na contagem de vitórias. O filtro `rival:7` de `balance csv` permite reproduzir esse recorte. Na base foi aplicada a mesma seleção de pares.
+
+| Antes → depois | 32×32 | 64×64 | 64×64 com Engenheira, sementes 318 e 519 |
+| --- | --- | --- | --- |
+| Vitórias da Engenheira | 21 → 20 de 40 | 18 → 20 de 40 | 62 → 60 de 160 |
+| Passos por rato e turno | 266,12 → 258,51 | 281,33 → 262,85 | 288,53 → 277,44 |
+| Custo médio por unidade | 2421,81 → 2361,50 | 2618,96 → 2435,07 | 3237,56 → 3123,15 |
+| Fome | 330 → 322 | 323 → 328 | 359 → 365 |
+| Decisões por saber | 50 → 50 | 59 → 59 | 32 → 32 |
+| Partidas no limite | 70 → 71 | 32 → 27 | 51 → 51 |
+
+A Engenheira recuperou os dois confrontos com a Saqueadora na semente 211 por monumento. Isolando a Engenheira na matriz original de 64×64, os passos por rato e turno caíram de 297,16 para 272,10. A fome dela passou de 12 para 18 nessa amostra e de 128 para 120 nas sementes adicionais. As duas perdas adicionais foram contra a Muralha na mesma planície de semente 318 com e sem falhas. A Aranha caiu de 15% para 10% na matriz original de 64×64. Acompanhar esses confrontos em mais sementes. Não há evidência de vantagem universal.
+
+- O programa dos rivais evita a patrulha completa sem alvo próximo. A manutenção usa a posição 4, separada das coordenadas 5 e 6. Sob interferência, a busca conserva a ordem de desempate e elimina a visita duplicada nas extremidades. Os custos de recursos, o limite de passos, a visão e as condições de vitória continuam iguais.
+- A API reutiliza as coordenadas na mesma decisão. Em cinco medições locais com 30 mil pares de consultas de migalhas em 64×64, a mediana de CPU caiu de 488 para 264 ms. Essa medida isola a busca, sem estimar o tempo da partida inteira.
+- Testes em `test_battle.c`, `test_rounds.c` e `test_versions.c` cobrem as decisões, o orçamento, a busca e a invalidação na sala de testes. A dica da lição de vetores, o tutorial de memória e a oficina de torre em F9 explicam o uso de índices distintos em PT e EN.
+
+**Verificação adicional em ruínas.** Com a versão escolhida, semente inédita 873, terreno 2, tamanho 64 e falhas desligadas e ligadas, foram 38 partidas por versão. A Engenheira passou de 16 para 18 vitórias em 40 participações. O custo médio geral caiu de 3162,10 para 3100,76 e os passos de 276,09 para 266,80 por rato e turno. O custo isolado da Engenheira ficou em 2730,68 ante 2727,27. As decisões por saber permaneceram em 8, a fome geral passou de 113 para 125 e as partidas no limite de 8 para 11. Repetir em mais ruínas antes de rever economia ou duração.

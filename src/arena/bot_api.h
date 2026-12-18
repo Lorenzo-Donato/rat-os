@@ -17,6 +17,12 @@ typedef struct {
     int *ordered_in;     /* the file of order->line */
     BotReport *report;
     bool may_act;
+    /* One lookup per tile type requested in succession. The world is
+     * immutable while a single rat or colony plans its actions. */
+    struct {
+        bool valid;
+        int what, x, y;
+    } nearest;
 } BotCtx;
 
 /* The host lives as long as the program: bot_current is the rat being run. */
