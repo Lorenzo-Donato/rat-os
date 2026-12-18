@@ -2,6 +2,7 @@
 #include "arena/run.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 /* The rat being asked; for the whole colony, someone who stands on the
@@ -182,17 +183,25 @@ static bool nearest_cell(const BotCtx *c, int what, int *fx, int *fy)
 {
     const Arena *a = c->arena;
     const Unit *u = me(c);
-    const int cells = a->w * a->h;
+    const Colony *colony = ours(c);
+    const int step = c->side == SIDE_RIVAL ? -1 : 1;
+    const int x_start = step < 0 ? a->w - 1 : 0;
+    const int y_start = step < 0 ? a->h - 1 : 0;
+    const int x_end = step < 0 ? -1 : a->w;
+    const int y_end = step < 0 ? -1 : a->h;
+    const bool wall = what == TILE_WALL;
     int best = ARENA_MAX_W + ARENA_MAX_H;
-    for (int i = 0; i < cells; i++) {
-        int at = c->side == SIDE_RIVAL ? cells - 1 - i : i;
-        int x = at % a->w;
-        int y = at / a->w;
-        int dist = distance(u, x, y);
-        if (ours(c)->seen[y][x] == what && dist < best && dist > 0 && !(what == TILE_WALL && on_edge(a, x, y))) {
+    for (int y = y_start; y != y_end; y += step) {
+        int vertical = abs(u->y - y);
+        if (vertical >= best || (wall && (y == 0 || y == a->h - 1))) continue;
+        for (int x = x_start; x != x_end; x += step) {
+            if (colony->seen[y][x] != what || (wall && on_edge(a, x, y))) continue;
+            int dist = vertical + abs(u->x - x);
+            if (dist == 0 || dist >= best) continue;
             best = dist;
             *fx = x;
             *fy = y;
+            if (best == 1) return true;
         }
     }
     return best < ARENA_MAX_W + ARENA_MAX_H;
