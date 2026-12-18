@@ -74,7 +74,7 @@ static void open_line(ArenaSession *s, App *app, const WasteSite *site)
 void waste_view_input(ArenaSession *s, App *app)
 {
     const int count = take_rows(s);
-    const int step = (key_hit(KEY_DOWN) - key_hit(KEY_UP)) + (LIST_H - 5) * key_page();
+    const int step = (key_hit(KEY_DOWN) - key_hit(KEY_UP)) + reading_delta(LIST_H - 5);
     view.row += step;
     view.row = view.row >= count ? count - 1 : view.row;
     view.row = view.row < 0 ? 0 : view.row;

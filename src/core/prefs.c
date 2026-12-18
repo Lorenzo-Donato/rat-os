@@ -117,6 +117,10 @@ bool data_file_path(const char *name, char *buf, size_t size)
     } else {
         return false;
     }
+    /* A new user may not have ~/.config yet. */
+    if (!file_make_dir(root)) {
+        return false;
+    }
     char dir[600];
     snprintf(dir, sizeof dir, "%s/ratos", root);
     if (!file_make_dir(dir)) {

@@ -121,6 +121,16 @@ key F9
 expect MANUAL DO OPERADOR
 key Esc
 expect ENTER volta à tela inicial
+expect PgUp/PgDn
+absent Para repetir o treino
+key PgDn
+wait 8
+expect Para repetir o treino
+key PgDn
+expect Para repetir o treino
+key Alt+Left
+wait 4
+expect Pronto, você sabe
 key Enter
 wait 5
 # the tutorial ends at the title, and left no save behind

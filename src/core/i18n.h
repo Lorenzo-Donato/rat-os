@@ -178,6 +178,12 @@ typedef enum {
                 "  studio   opens RatStudio: editor and campaign") \
     X(S_TERM_WELCOME1, "RatOS 0.1 · terminal do operador", "RatOS 0.1 · operator terminal") \
     X(S_TERM_WELCOME2, "Digite 'ajuda' para ver os comandos.", "Type 'help' to see the commands.") \
+    X(S_HELP_LEARN, "[Aprender e jogar]", "[Learn and play]") \
+    X(S_HELP_PROJECT, "[Projeto]", "[Project]") \
+    X(S_HELP_SYSTEM, "[Sistema]", "[System]") \
+    X(S_HELP_KEYS, "[Teclas]", "[Keys]") \
+    X(S_HELP_SCROLL, "PgUp/PgDn, Alt+←→ ou roda rolam. Ctrl+End: fim.", \
+                     "PgUp/PgDn, Alt+←→ or wheel scroll. Ctrl+End: latest.") \
     X(S_HELP_1, "  ajuda    mostra esta lista", "  help     shows this list") \
     X(S_HELP_2, "  limpar   limpa o terminal", "  clear    clears the terminal") \
     X(S_HELP_3, "  idioma   alterna português e inglês", "  lang     switches Portuguese and English") \
@@ -969,8 +975,8 @@ typedef enum {
     X(S_HB_SEARCH, "buscar: ", "search: ") \
     X(S_HB_SEARCH_EMPTY, "digite para buscar", "type to search") \
     X(S_HB_NONE, "Nada com essa palavra. Tente outra, ou apague para ver tudo.", "Nothing with that word. Try another, or erase it to see everything.") \
-    X(S_HB_HELP, "↑↓ página  PgUp/PgDn ou Alt+←→ rolam  digite para buscar  ESC fecha", \
-                 "↑↓ page  PgUp/PgDn or Alt+←→ scroll  type to search  ESC closes") \
+    X(S_HB_HELP, "↑↓ página  PgUp/PgDn ou Alt+←→ ou roda rolam  digite para buscar  ESC fecha", \
+                 "↑↓ page  PgUp/PgDn or Alt+←→ or wheel scroll  type to search  ESC closes") \
     X(S_HB_HINT, "Dica desta missão: %s", "Hint for this mission: %s") \
     X(S_AR_TITLE, "RATS: ARENA", "RATS: ARENA") \
     X(S_AR_WS_OPS, "F1 Operações", "F1 Operations") \

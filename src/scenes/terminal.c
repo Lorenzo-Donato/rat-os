@@ -13,14 +13,15 @@
 #include "shell/shell.h"
 #include "term/utf8.h"
 
-#define ROWS 64
+#define ROWS 512
 #define ROW_BYTES 256
 #define COLS 58          /* what fits beside the memory window */
 
 typedef struct {
     char rows[ROWS][ROW_BYTES];
     PaletteIndex colors[ROWS];
-    int count;
+    int count, start, back, visible;
+    unsigned printed;
     LineInput input;
     double since_enter;
 } Terminal;
@@ -31,15 +32,18 @@ static Terminal term;
 
 static void add_row(const char *text, size_t len, PaletteIndex color)
 {
+    int at = (term.start + term.count) % ROWS;
     if (term.count == ROWS) {
-        memmove(term.rows[0], term.rows[1], sizeof term.rows[0] * (ROWS - 1));
-        memmove(&term.colors[0], &term.colors[1], sizeof term.colors[0] * (ROWS - 1));
-        term.count--;
+        term.start = (term.start + 1) % ROWS;
+    } else {
+        term.count++;
     }
+    if (term.back > 0 && term.back < ROWS) term.back++;
+    term.printed++;
     len = len < ROW_BYTES ? len : ROW_BYTES - 1;
-    memcpy(term.rows[term.count], text, len);
-    term.rows[term.count][len] = 0;
-    term.colors[term.count++] = color;
+    memcpy(term.rows[at], text, len);
+    term.rows[at][len] = 0;
+    term.colors[at] = color;
 }
 
 /* Bytes of text that fit in a row, ending at a space when it can. */
@@ -78,10 +82,14 @@ static void print_shell(void *ctx, const char *text, ShellTone tone)
 
 static void run_help(App *app)
 {
-    static const StrId lines[] = {S_HELP_1,  S_HELP_7, S_HELP_8, S_HELP_15, S_HELP_12, S_HELP_16, S_HELP_13, S_HELP_17, S_HELP_18, S_HELP_9, S_HELP_10,
-                                  S_HELP_6,  S_HELP_2, S_HELP_3, S_HELP_4,  S_HELP_5,  S_HELP_11, S_HELP_14};
+    static const StrId lines[] = {
+        S_HELP_LEARN, S_HELP_1, S_HELP_9, S_HELP_10, S_HELP_7, S_HELP_8, S_HELP_15,
+        S_HELP_PROJECT, S_HELP_12, S_HELP_16, S_HELP_13, S_HELP_17, S_HELP_18,
+        S_HELP_SYSTEM, S_HELP_6, S_HELP_2, S_HELP_3, S_HELP_4, S_HELP_5, S_HELP_11,
+        S_HELP_KEYS, S_HELP_14, S_HELP_SCROLL
+    };
     for (size_t i = 0; i < sizeof lines / sizeof lines[0]; i++) {
-        print_text(tr(lines[i]), PAL_PHOSPHOR);
+        print_text(tr(lines[i]), tr(lines[i])[0] == '[' ? PAL_AMBER : PAL_PHOSPHOR);
     }
     (void)app;
 }
@@ -89,7 +97,7 @@ static void run_help(App *app)
 static void run_clear(App *app)
 {
     (void)app;
-    term.count = 0;
+    term.count = term.start = term.back = 0;
 }
 
 static void run_lang(App *app)
@@ -191,7 +199,7 @@ static void run_line(App *app, const char *line)
 
 void terminal_open(void)
 {
-    term.count = 0;
+    term.count = term.start = term.back = 0;
     line_set(&term.input, "");
     term.since_enter = 0.0;
     print_text(tr(S_TERM_WELCOME1), PAL_SIGNAL);
@@ -226,11 +234,11 @@ static void complete(void)
     char text[LINE_BYTES];
     memcpy(text, term.input.text, sizeof text);
     memcpy(before, text, sizeof before);
-    int rows = term.count;
+    unsigned rows = term.printed;
     shell_complete(&shell, project_arena(), text, sizeof text);
     if (strcmp(before, text) != 0) {
         line_set(&term.input, text);
-    } else if (term.count == rows) {
+    } else if (term.printed == rows) {
         line_end(&term.input);
     }
 }
@@ -253,7 +261,14 @@ void terminal_update(App *app, double dt)
 {
     term.since_enter += dt;
     type_characters(app);
-    edit_keys();
+    int delta = reading_delta(term.visible > 1 ? term.visible - 1 : 1);
+    if (key_ctrl() && key_hit(KEY_END)) {
+        term.back = 0;
+    } else if (delta) {
+        term.back -= delta;
+    } else {
+        edit_keys();
+    }
     if (key_enter()) {
         char line[LINE_BYTES];
         line_enter(&term.input, line);
@@ -293,11 +308,18 @@ void terminal_draw(Grid *g, int x, int y, int w, int h)
 {
     grid_window(g, x, y, w, h, tr(S_WIN_TERMINAL), BOX_SINGLE, style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
     int visible = h - 3; /* the last row is the prompt */
-    int first = term.count > visible ? term.count - visible : 0;
-    for (int i = first; i < term.count; i++) {
-        grid_print_n(g, x + 2, y + 1 + i - first, term.rows[i], w - 4, style_of(term.colors[i], PAL_BG, ATTR_NONE));
+    term.visible = visible;
+    int limit = term.count > visible ? term.count - visible : 0;
+    term.back = term.back < 0 ? 0 : term.back > limit ? limit : term.back;
+    int first = limit - term.back;
+    Style hint = style_of(PAL_AMBER, PAL_BG, ATTR_NONE);
+    if (first > 0) grid_put(g, x + w - 2, y + 1, 0x2191, hint);
+    if (term.back > 0) grid_put(g, x + w - 2, y + visible, 0x2193, hint);
+    for (int i = first; i < term.count - term.back; i++) {
+        int at = (term.start + i) % ROWS;
+        grid_print_n(g, x + 2, y + 1 + i - first, term.rows[at], w - 4, style_of(term.colors[at], PAL_BG, ATTR_NONE));
     }
-    int row = y + 1 + term.count - first;
+    int row = y + 1 + term.count - first - term.back;
     int used = grid_print_n(g, x + 2, row, prompt(), w - 16, style_of(PAL_SIGNAL, PAL_BG, ATTR_NONE));
     draw_input(g, x + 2 + used, row, w - 4 - used);
 }

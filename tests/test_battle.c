@@ -3,9 +3,11 @@
 #include <string.h>
 
 #include "arena/match.h"
+#include "arena/rules.h"
 #include "arena/rivals.h"
 #include "arena/run_code.h"
 #include "core/battles.h"
+#include "core/handbook.h"
 #include "core/conquest.h"
 #include "core/difficulty.h"
 #include "core/files.h"
@@ -91,6 +93,52 @@ static void test_maps(void)
         memset(c->visible, 0, sizeof c->visible);
         const Colony *r = &world.colony[SIDE_RIVAL];
         CHECK(arena_route(&world, SIDE_COLONY, c->nest_x, c->nest_y + 1, r->nest_x, r->nest_y) >= 0);
+    }
+}
+
+static void test_repair_lesson(void)
+{
+    static BotProgram bot;
+    static BotReport reports[ARENA_MAX_UNITS];
+    const HandbookPage *page = handbook_page(handbook_index("repair"));
+    for (int lang = 0; lang < LANG_COUNT; lang++) {
+        const char *source = strstr(page->body[lang], "  void on_turn_started");
+        const char *end = source ? strstr(source, "\n# ") : NULL;
+        CHECK(end && end - source < 512);
+        if (!end || end - source >= 512) return;
+        char code[512];
+        snprintf(code, sizeof code, "%.*s", (int)(end - source), source);
+        Worktree wt;
+        wt_init(&wt);
+        wt_write(&wt, "bot.c", code);
+        bot_init(&bot);
+        bool built = bot_build(&bot, &wt);
+        wt_free(&wt);
+        CHECK(built);
+        if (!built) {
+            bot_free(&bot);
+            return;
+        }
+        open_field(false);
+        loner(UNIT_ENGINEER);
+        for (int i = 0; i < 3; i++) {
+            order(ACT_BUILD, BUILD_TOWER);
+            turn();
+        }
+        int at = arena_building_at(&world, 7, 3);
+        CHECK(at >= 0);
+        if (at >= 0) {
+            Building *tower = &world.buildings[at];
+            int full = works_full_hp(&world, tower);
+            int stored = world.colony[SIDE_COLONY].stored;
+            tower->hp = full - 1;
+            bot_play_turn(&bot, &world, &events, reports);
+            CHECK(tower->hp == full && told(EV_REPAIRED, 1));
+            CHECK(world.colony[SIDE_COLONY].stored == stored);
+            bot_play_turn(&bot, &world, &events, reports);
+            CHECK(tower->hp == full && told(EV_INVALID, REFUSE_NOTHING_BROKEN));
+        }
+        bot_free(&bot);
     }
 }
 
@@ -560,6 +608,7 @@ void test_battle(void)
     test_records();
     test_maps();
     test_works();
+    test_repair_lesson();
     test_economy();
     test_faults();
     test_battles();

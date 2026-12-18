@@ -155,6 +155,24 @@ static bool speech_fits(Grid *g, const char *text, int cols, int rows)
     return true;
 }
 
+/* The same first line survives a redraw or a shorter viewport. */
+static void test_reading(void)
+{
+    Grid g;
+    CHECK(grid_init(&g, 20, 8));
+    Style ink = style_of(PAL_SIGNAL, PAL_BG, ATTR_NONE);
+    const char *text = "A\nB\nC\nD\nE\nF\nG\nH\nI\nJ";
+    CHECK(grid_print_wrapped(NULL, 0, 0, 12, 20, text, ink) == 10);
+    for (int height = 5; height >= 1; height--) {
+        grid_clear(&g, ink);
+        grid_print_slice(&g, 1, 1, 12, 5, height, text, ink);
+        CHECK(grid_at_const(&g, 1, 1)->cp == 'F');
+        CHECK(grid_at_const(&g, 1, height)->cp == (uint32_t)('E' + height));
+        CHECK(grid_at_const(&g, 1, height + 1)->cp == ' ');
+    }
+    grid_free(&g);
+}
+
 static void test_tutorial(void)
 {
     Grid g;
@@ -167,7 +185,8 @@ static void test_tutorial(void)
         TutorialBox b = tutorial_box(&t, s->place == AT_ANY ? AT_STUDIO : s->place);
         int step = t.step;
         for (int lang = 0; lang < LANG_COUNT; lang++) {
-            CHECK(speech_fits(&g, s->text[lang], b.w - 11, b.h - 3));
+            CHECK(s->text[lang] && *s->text[lang] && strlen(s->text[lang]) < 600);
+            CHECK(speech_fits(&g, s->text[lang], b.w - 11, tutorial_waits(&t) ? 40 : b.h - 3));
             CHECK(speech_fits(&g, s->ask[lang], b.w - 13, 1));
             CHECK(speech_fits(&g, s->ask[lang], b.w - 4 - 12, 1)); /* folded */
             for (int i = 0; i < s->reaction_count; i++) {
@@ -180,7 +199,8 @@ static void test_tutorial(void)
             CHECK(tutorial_text(&t, LANG_PT) == s->reactions[i].text[LANG_PT]);
             CHECK(!tutorial_event(&t, s->reactions[i].when)); /* said once */
         }
-        CHECK(tutorial_event(&t, s->done) && t.step == step + 1 && t.reaction == 0);
+        t.scroll = 3;
+        CHECK(tutorial_event(&t, s->done) && t.step == step + 1 && t.reaction == 0 && t.scroll == 0);
     }
     CHECK(t.step == tutorial_count() && !t.on);
     CHECK(!tutorial_event(&t, TE_CONTINUE) && !tutorial_waits(&t));
@@ -198,21 +218,23 @@ static void test_tutorial(void)
 
 /* --- handbook ------------------------------------------------------------------- */
 
-static int32_t no_input(void *ctx, const int32_t *args, int argc)
+static int32_t sample_input(void *ctx, const int32_t *args, int argc)
 {
-    (void)ctx;
     (void)args;
     (void)argc;
-    return -1;
+    int *input = ctx;
+    int value = *input;
+    *input = -1;
+    return value;
 }
 
 /* The indented lines of a page, as a program. */
-static bool code_compiles(const char *body)
+static bool code_runs(const char *body, int input)
 {
     static char code[8192];
     static VmResult result;
-    static const VmHostFunc funcs[] = {{"ler", 0, false, no_input}};
-    static const VmHost host = {funcs, 1, NULL, 0, NULL, 0};
+    static const VmHostFunc funcs[] = {{"ler", 0, false, sample_input}};
+    const VmHost host = {funcs, 1, NULL, 0, &input, 0};
     bool whole = strstr(body, "int main(void)") != NULL;
     size_t n = (size_t)snprintf(code, sizeof code, "%s", whole ? "" : "#include <stdio.h>\n#include <stdlib.h>\nint main(void) {\n");
     while (*body != 0) {
@@ -224,7 +246,9 @@ static bool code_compiles(const char *body)
     }
     snprintf(code + n, sizeof code - n, "%s", whole ? "" : "return 0;\n}\n");
     VmFile file = {"pagina.c", code};
-    if (vm_compile(&file, 1, &host, &result) == 0) {
+    int program = vm_compile(&file, 1, &host, &result);
+    if (program) vm_call(program, "main", NULL, 0, 100000, &result);
+    if (!program || !result.ok) {
         char line[VM_MSG_BYTES + 96];
         vm_format_diag(&result.diag, "", line, sizeof line);
         fprintf(stderr, "  %s\n", line);
@@ -249,14 +273,19 @@ static bool code_lines_fit(const char *body)
 static void test_handbook(void)
 {
     int found[HANDBOOK_MOST_PAGES];
+    const char *links[] = {"terminal", "travou", "arena", "teclas"};
+    for (size_t k = 0; k < sizeof links / sizeof links[0]; k++) {
+        CHECK(strcmp(handbook_page(handbook_index(links[k]))->id, links[k]) == 0);
+    }
     CHECK(handbook_count() <= HANDBOOK_MOST_PAGES);
     for (int i = 0; i < handbook_count(); i++) {
         const HandbookPage *p = handbook_page(i);
         CHECK(handbook_index(p->id) == i);
         for (int lang = 0; lang < LANG_COUNT; lang++) {
+            CHECK(p->title[lang] && *p->title[lang] && p->body[lang] && *p->body[lang]);
             CHECK(drawable(p->title[lang]) && drawable(p->body[lang]) && code_lines_fit(p->body[lang]));
             CHECK(utf8_length(p->title[lang]) <= 30);
-            if (p->code && !code_compiles(p->body[lang])) {
+            if (p->code && (!code_runs(p->body[lang], -1) || !code_runs(p->body[lang], 3))) {
                 fprintf(stderr, "  handbook page %s, language %d\n", p->id, lang);
                 CHECK(false);
             }
@@ -298,6 +327,7 @@ void test_player(void)
 {
     test_records();
     test_saves();
+    test_reading();
     test_tutorial();
     test_handbook();
     test_docs();

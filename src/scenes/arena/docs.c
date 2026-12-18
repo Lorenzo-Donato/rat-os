@@ -27,7 +27,9 @@ static void turn_page(int page)
 static void find_page(const ArenaSession *s)
 {
     if (!docs.turned) {
-        docs.page = desk_run(s) ? arena_doc_run() : 0;
+        int page = desk_run(s) ? arena_doc_run() : 0;
+        if (docs.page != page) docs.scroll = 0;
+        docs.page = page;
     }
 }
 
@@ -37,7 +39,7 @@ void docs_input(ArenaSession *s, App *app)
     find_page(s);
     if (key_hit(KEY_UP)) turn_page(docs.page - 1);
     if (key_hit(KEY_DOWN)) turn_page(docs.page + 1);
-    docs.scroll += key_page() * 10;
+    docs.scroll += reading_delta(10);
     key_discard_text();
 }
 

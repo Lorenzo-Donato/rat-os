@@ -53,6 +53,7 @@ bool handbook_is_open(void)
 
 static void move_in_list(int dir)
 {
+    if (dir == 0) return;
     int at = -1;
     for (int i = 0; i < view.found_count; i++) {
         at = view.found[i] == view.page ? i : at;
@@ -106,7 +107,7 @@ void handbook_input(App *app)
             show(view.found[0]);
         }
     }
-    view.scroll += key_page() * (HEIGHT - 4);
+    view.scroll += reading_delta(HEIGHT - 9);
     if (!key_alt()) {
         move_in_list((key_hit(KEY_DOWN) ? 1 : 0) - (key_hit(KEY_UP) ? 1 : 0));
     }

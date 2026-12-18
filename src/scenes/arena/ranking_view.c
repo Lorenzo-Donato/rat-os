@@ -74,7 +74,7 @@ void ranking_input(ArenaSession *s, App *app)
         view.by = (By)((view.by + (IsKeyPressed(KEY_RIGHT) ? 1 : BYS - 1)) % BYS);
         view.row = 0;
     }
-    view.row += key_hit(KEY_DOWN) - key_hit(KEY_UP) + ROWS * key_page();
+    view.row += key_hit(KEY_DOWN) - key_hit(KEY_UP) + reading_delta(ROWS);
     if (rank(s) > 0 && key_enter()) {
         monitor_show_rat(s, places[view.row].rat->id);
     }

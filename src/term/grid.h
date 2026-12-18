@@ -70,6 +70,8 @@ int grid_print_n(Grid *grid, int x, int y, const char *utf8, int max_cols, Style
 
 /* Word-wraps text into width columns from (x, y), using at most
  * max_lines rows; '\n' starts a new line. Returns the rows used. */
+/* Returns rows processed, including skipped rows. NULL measures without drawing. */
+int grid_print_slice(Grid *g, int x, int y, int width, int skip, int max_lines, const char *text, Style style);
 int grid_print_wrapped(Grid *grid, int x, int y, int width, int max_lines, const char *text, Style style);
 
 void grid_fill(Grid *grid, int x, int y, int w, int h, uint32_t cp, Style style);
