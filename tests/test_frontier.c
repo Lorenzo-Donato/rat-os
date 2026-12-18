@@ -175,6 +175,18 @@ static void playback(void)
     static Arena again;
     const MatchStart start = {.setup = {.size = 32, .pace = PACE_NORMAL}, .seed = 13};
     match_restart(&m, &start, 1);
+    Arena *a = &m.arena;
+    const Colony *home = &a->colony[0];
+    a->spawn_x[0] = home->nest_x;
+    a->spawn_y[0] = home->nest_y;
+    match_replay_turn(&m);
+    CHECK(m.hives[1][0].turn == 1 && m.hives[1][0].biomass == 8);
+    a->spawn_x[0] = a->colony[1].nest_x;
+    a->spawn_y[0] = a->colony[1].nest_y;
+    a->field.hive[0].biomass = 2;
+    match_replay_turn(&m);
+    CHECK(m.hives[2][0].turn == 1 && m.hives[2][0].biomass == 8);
+    match_restart(&m, &start, 1);
     for (int i = 0; i < 100; i++) match_replay_turn(&m);
     uint32_t hash = arena_hash(&m.arena);
     match_state_at(&m, m.arena.turn, &again);

@@ -47,6 +47,10 @@ typedef struct {
 } MatchSummary;
 
 typedef struct {
+    /* Last observation at each turn. Reconstructed by replay, outside the save ABI. */
+    struct HiveObservation {
+        int turn, level, biomass;
+    } hives[MATCH_MAX_TURNS + 1][ARENA_MAX_SPAWNS];
     Arena arena;
     ArenaLog log;                       /* the last turn */
     ArenaLog before;                    /* and the one before it */

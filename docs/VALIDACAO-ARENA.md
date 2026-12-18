@@ -1,3 +1,23 @@
+# RatOS | Revisão do balanceamento
+
+A matriz de 1.024 partidas foi repetida após a revisão das rotas, reservas de recrutamento e regras de colmeia. Os quatro adversários originais permaneceram nas duas posições, com as mesmas condições da primeira rodada. A tabela separa as duas etapas para mostrar o custo de cada revisão.
+
+| Indicador | Base 5702035 | Primeira rodada | Revisão |
+|---|---:|---:|---:|
+| Passos por rato-turno | 390,31 | 460,05 | 269,72 |
+| Custo médio por unidade | 3.162,56 | 3.878,09 | 2.203,95 |
+| Episódios de fome | 948 | 971 | 716 |
+| Mutações | 0 | 9 | 49 |
+| Fim no limite | 970 | 635 | 636 |
+| Média / mediana / p95 | 167,8 / 150 / 300 | 145,7 / 150 / 237 | 144,29 / 150 / 200 |
+| Vitórias em casa / fora / empates | 572 / 435 / 17 | 483 / 524 / 17 | 509 / 505 / 10 |
+
+A navegação descarta vizinhos bloqueados antes de calcular a distância e reutiliza as coordenadas na avaliação das armadilhas. A Parasita registra passagens por setor e investe em uma segunda fazenda nos mapas maiores. A Bancada ganhou comparação por espécie e o monitor preserva a data e os valores da última observação. As colmeias reservam biomassa para desenvolvimento e podem fundar novos núcleos até o limite de locais do mapa.
+
+Ainda há margem para ajustar a competição. Na matriz de quatro perfis, a Coletora venceu 60,94% das participações e nenhuma partida terminou por conhecimento. As métricas são descritivas. O limite foi atingido uma vez a mais que na primeira rodada, com redução na média e no p95. Para reproduzir, consulte [o protocolo](FRONTIER.md#campeonatos).
+
+---
+
 # RatOS | Primeira rodada de validação do modo livre
 
 Registro histórico anterior aos ajustes de navegação, expansão das colmeias e painel de ecologia da Bancada.
