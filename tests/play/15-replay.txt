@@ -21,8 +21,9 @@ key Down
 key Down
 key Down
 key Right
+key Right
 wait 2
-expect < 8 >
+expect < 9 >
 expect 12 x 12
 key Enter
 wait 3
