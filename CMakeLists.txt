@@ -11,6 +11,12 @@ option(RATOS_BUILD_TESTS "Build the unit tests" ON)
 
 set(RATOS_RAYLIB_VERSION 6.2)
 
+# Release builds on Windows carry their own C runtime, so players need no
+# Visual C++ redistributable. Set before raylib is fetched, so it follows.
+if(MSVC)
+  set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
+
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
@@ -232,13 +238,34 @@ add_executable(ratos
   src/scenes/arena/doc_pages.c
 )
 target_link_libraries(ratos PRIVATE ratos_core raylib)
+target_compile_definitions(ratos PRIVATE RATOS_VERSION="${PROJECT_VERSION}")
 ratos_warnings(ratos)
 if(WIN32)
+  # Icon and version metadata of ratos.exe
+  enable_language(RC)
+  set(RATOS_ICON_ICO "${CMAKE_SOURCE_DIR}/assets/icons/ratos.ico")
+  configure_file(packaging/windows/ratos.rc.in ${CMAKE_BINARY_DIR}/ratos.rc @ONLY)
+  target_sources(ratos PRIVATE ${CMAKE_BINARY_DIR}/ratos.rc)
   set_target_properties(ratos PROPERTIES WIN32_EXECUTABLE $<CONFIG:Release>)
   if(MSVC)
     target_link_options(ratos PRIVATE $<$<CONFIG:Release>:/ENTRY:mainCRTStartup>)
   endif()
 endif()
+
+# --- ratvm: runs one C file on the game's own VM, outside the window ----------
+# The player's code never reaches a system compiler: the RatVM inside
+# ratos_core runs it. This command-line front end ships with the game.
+add_executable(ratvm tools/ratvm.c)
+target_link_libraries(ratvm PRIVATE ratos_core)
+target_compile_definitions(ratvm PRIVATE RATOS_VERSION="${PROJECT_VERSION}")
+ratos_warnings(ratvm)
+
+# --- install (cmake --install) ----------------------------------------------
+include(GNUInstallDirs)
+install(TARGETS ratos ratvm RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES README.md LICENSE.txt DESTINATION ${CMAKE_INSTALL_DOCDIR} OPTIONAL)
+install(DIRECTORY docs/ DESTINATION ${CMAKE_INSTALL_DOCDIR})
+install(FILES assets/fonts/OFL.txt DESTINATION ${CMAKE_INSTALL_DOCDIR}/licenses RENAME FONT-OFL.txt)
 
 # --- tests ------------------------------------------------------------------
 if(RATOS_BUILD_TESTS)
@@ -267,9 +294,6 @@ if(RATOS_BUILD_TESTS)
   endif()
   ratos_warnings(ratos_tests)
   add_test(NAME unit COMMAND ratos_tests)
-  add_executable(ratvm tools/ratvm.c)
-  target_link_libraries(ratvm PRIVATE ratos_core)
-  ratos_warnings(ratvm)
   add_executable(balance EXCLUDE_FROM_ALL tools/balance.c)
   target_link_libraries(balance PRIVATE ratos_core)
   ratos_warnings(balance)

@@ -15,10 +15,12 @@
 #include "rlgl.h"
 
 #include "app/app.h"
+#include "app/icon_data.h"
 #include "app/keys.h"
 #include "app/record.h"
 #include "app/script.h"
 #include "app/window.h"
+#include "core/files.h"
 #include "core/i18n.h"
 #include "core/prefs.h"
 #include "core/saves.h"
@@ -158,6 +160,15 @@ static bool data_dir(int argc, char **argv, char *out, size_t size)
         snprintf(out, size, "%s", argv[i + 1]);
         return true;
     }
+    /* Portable mode: a portable.txt beside the executable keeps everything
+     * in a data folder beside it too. Never present in installed builds. */
+    const char *here = GetApplicationDirectory();
+    char marker[512];
+    snprintf(marker, sizeof marker, "%sportable.txt", here);
+    if (FileExists(marker)) {
+        snprintf(out, size, "%sdata", here);
+        return file_make_dir(out);
+    }
     if (!data_file_path("", out, size)) {
         return false;
     }
@@ -228,6 +239,8 @@ static bool open_window(const StartOptions *start, int scale)
     if (start->frames == 0) {
         window_set_scale(scale);
     }
+    Image icon = {(void *)icon_rgba, ICON_SIZE, ICON_SIZE, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8};
+    SetWindowIcon(icon); /* raylib copies it */
     SetWindowMinSize(LOGICAL_W, LOGICAL_H);
     SetExitKey(KEY_NULL);
     SetTargetFPS(start->script != NULL ? 0 : 60); /* a script runs as fast as it can */
@@ -387,6 +400,10 @@ int main(int argc, char **argv)
     static App app;
     static Display display;
     static Saved saved;
+    if (find_flag(argc, argv, "--version")) {
+        printf("RatOS %s\n", RATOS_VERSION);
+        return 0;
+    }
     if (!configure(&app, &saved, argc, argv)) {
         return 2;
     }

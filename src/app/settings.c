@@ -24,6 +24,7 @@ static void usage(const char *exe)
     fprintf(stderr,
             "RatOS " RATOS_VERSION "\n"
             "usage: %s [options]\n"
+            "  --version             print the version and exit\n"
             "  --lang pt|en          interface language (default pt)\n"
             "  --no-crt              start with the CRT effect off\n"
             "  --crt 1|2|3           CRT effect: soft, normal or strong\n"

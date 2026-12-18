@@ -128,9 +128,36 @@ O F3 mostra os componentes e o progresso de vitória no inventário e as espéci
 
 Para medir o mesmo confronto em duas versões, compile o alvo `balance`, consulte [o protocolo de simulação](docs/FRONTIER.md#campeonatos) e use `python3 tools/compare.py antes.csv depois.csv`. Custo sem coleta nem produção aparece como `N/A`. Consulte os [resultados e as limitações da validação](docs/VALIDACAO-ARENA.md).
 
-## Compilar e rodar
+## Para jogadores: baixar e jogar
 
-Requisitos: CMake 3.20+, um compilador C17 (GCC, Clang ou MSVC) e git.
+Baixe o arquivo do seu sistema na página de [Releases](../../releases). Não é preciso instalar CMake, Git, compilador, Visual Studio ou raylib: o jogo já traz tudo. O código C que você escreve na RatStudio e na Arena roda na **RatVM**, a máquina virtual embutida; ele nunca chega a um compilador do seu computador, não acessa seus arquivos nem a rede, e tem limite de passos.
+
+| Arquivo | Para quê |
+| --- | --- |
+| `RatOS-X.Y.Z-windows-x64-setup.exe` | Windows 64 bits: instalador (por usuário, sem pedir administrador), com atalhos no Menu Iniciar e, se quiser, na Área de Trabalho |
+| `RatOS-X.Y.Z-windows-x64-portable.zip` | Windows 64 bits: descompacte e rode `ratos.exe` |
+| `RatOS-X.Y.Z-linux-x86_64.AppImage` | Linux 64 bits: `chmod +x` e execute |
+| `RatOS-X.Y.Z-linux-x64-portable.tar.gz` | Linux 64 bits: descompacte e rode `./ratos` (`./install-desktop.sh` põe no menu) |
+| `SHA256SUMS.txt` | somas de verificação |
+
+Confira o download: `sha256sum -c SHA256SUMS.txt --ignore-missing` (Linux) ou `Get-FileHash arquivo -Algorithm SHA256` (Windows) e compare com o arquivo.
+
+**Onde ficam seus saves, configurações e projetos**
+
+| Sistema | Pasta |
+| --- | --- |
+| Windows | `%APPDATA%\RatOS` |
+| Linux | `$XDG_CONFIG_HOME/ratos` (normalmente `~/.config/ratos`) |
+
+Atualizar, reinstalar ou desinstalar **não apaga** essa pasta; para começar do zero, apague-a você mesmo. Para guardar tudo ao lado do jogo (pendrive), crie um arquivo vazio `portable.txt` junto do executável: o jogo passa a usar a pasta `data` ali. `--data PASTA` escolhe outra pasta numa execução.
+
+Requisitos: Windows 10 ou mais novo (validado no runner `windows-latest`) ou Linux x86-64 com glibc 2.35+ (Ubuntu 22.04 ou mais novo), sessão gráfica (X11 ou Wayland com XWayland) e OpenGL 3.3. O instalador e o `.exe` não são assinados digitalmente, então o SmartScreen do Windows pode avisar na primeira execução.
+
+`ratvm arquivo.c` (junto do jogo) roda um arquivo C na mesma VM, sem abrir a janela.
+
+## Para desenvolvedores: compilar e rodar
+
+Requisitos: CMake 3.20+, um compilador C17 (GCC, Clang ou MSVC), git e acesso à rede na primeira configuração (o CMake baixa a raylib 6.2; use `-DRATOS_USE_SYSTEM_RAYLIB=ON` para uma instalada).
 
 **Linux** (Debian/Ubuntu):
 
@@ -151,6 +178,29 @@ build\Release\ratos.exe
 
 Testes unitários (não abrem janela): `ctest --test-dir build` (no Windows, acrescente `-C Release`).
 
+### Empacotar e distribuir
+
+O `scripts/build-local.sh` (Linux) e o `scripts/build-local.ps1` (Windows) compilam, testam, empacotam, rodam o smoke test e gravam tudo em `dist/out`, com `SHA256SUMS.txt`. Precisam de Python 3; o instalador exige o [Inno Setup 6](https://jrsoftware.org/isdl.php) (sem ele o script avisa e segue) e o AppImage exige `curl` (ou `APPIMAGETOOL=`).
+
+```sh
+scripts/build-local.sh [--skip-tests] [--no-appimage]
+powershell -File scripts\build-local.ps1 [-SkipTests] [-NoInstaller]
+```
+
+| Peça | Onde |
+| --- | --- |
+| versão (única fonte) | `project(RatOS VERSION x.y.z)` no `CMakeLists.txt`; vai para o jogo (`ratos --version`), o `.exe` (metadados) e o nome dos arquivos |
+| layout portátil, `.zip`, `.tar.gz`, checksums | `scripts/package.py` |
+| instalador | `packaging/windows/ratos.iss` (+ `ratos.rc.in`: ícone e versão do `.exe`) |
+| AppImage, `.desktop`, menu | `packaging/linux/` |
+| ícones | `tools/make_icons.py` gera `assets/icons/*` e `src/app/icon_data.h` (as saídas são versionadas) |
+| smoke test dos pacotes | `scripts/smoke_test.py`, programas em `tests/smoke/` |
+| `cmake --install build --prefix DIR` | instala `ratos`, `ratvm`, documentação e licenças |
+
+GitHub Actions: o `ci.yml` roda o pacote completo (`package.yml`) a cada push e PR: build, `ctest`, roteiros de jogo sob xvfb, empacotamento, AppImage, instalador, e o smoke test de cada artefato, que compila e roda código de jogador (programa correto, laço infinito barrado pelo limite de passos, erro de sintaxe diagnosticado, `system()` recusada) a partir de outro diretório. No Windows o instalador é instalado, testado e desinstalado, conferindo que `%APPDATA%\RatOS` sobrevive. A janela do jogo só é testada de forma obrigatória no Linux (xvfb); os runners do Windows não têm GPU, então esse passo é "melhor esforço".
+
+**Publicar uma versão:** aumente a versão no `CMakeLists.txt`, faça commit e `git tag vX.Y.Z && git push origin vX.Y.Z`. O `release.yml` recusa a tag se ela não bater com o `CMakeLists.txt`, gera os quatro arquivos e o `SHA256SUMS.txt` e os publica no GitHub Releases com notas automáticas.
+
 ## Controles
 
 | Tecla | Ação |
@@ -168,7 +218,7 @@ No terminal: `ajuda`, `limpar`, `idioma`, `crt`, `boot`, `sobre`, `estudio`, `ar
 
 ## Opções de linha de comando
 
-`--lang en`, `--no-crt`, `--crt 1|2|3`, `--crt-always` (não suaviza ao ler código), `--reduce-motion`, `--high-contrast`, `--no-audio`, `--no-save`, `--scene boot|title|desk|studio|arena`, `--data PASTA` (preferências e saves em outra pasta).
+`--version`, `--lang en`, `--no-crt`, `--crt 1|2|3`, `--crt-always` (não suaviza ao ler código), `--reduce-motion`, `--high-contrast`, `--no-audio`, `--no-save`, `--scene boot|title|desk|studio|arena`, `--data PASTA` (preferências e saves em outra pasta).
 Para testes automáticos e capturas: `--frames N --screenshot arquivo.png` roda N quadros com relógio fixo de 60 fps e salva o último; `--boot-time S` começa o boot em S segundos; `--field ID` abre a Arena num campo (`passo`, `curva`, ..., `migalhas`); `--workspace ops|code|diag|docs` e `--turns N` abrem a Arena num espaço de trabalho depois de N turnos; `--mission ID`, `--view mission|memory|campaign` e `--step N` abrem a RatStudio numa missão, numa visão e num passo da execução; `--dump-grid arquivo.txt` grava a tela como texto, sem mostrar a janela; `--title new|load|options` e `--tutorial N` abrem nessas telas.
 
 `--script arquivo.txt` joga sozinho: aperta teclas de verdade (`key Ctrl+S`, `type texto`, `wait quadros`) e confere a tela (`expect texto`, `absent texto`, `until texto`). `slow N` digita em ritmo de gente. Com `--record ARQUIVO`, o jogo grava cada quadro (RGBA cru, 60 por segundo) e o som em `ARQUIVO.wav`; com um FIFO no lugar do arquivo, o ffmpeg faz o vídeo na hora. Os roteiros em `tests/play` vão do boot ao tutorial, aos saves, à Arena e à run, e `tests/play.sh build/ratos` roda todos.
@@ -218,3 +268,5 @@ Regra de arquitetura: a grade guarda só informação (glifo, cor da paleta, atr
 
 - [raylib](https://github.com/raysan5/raylib): zlib/libpng.
 - Fonte Terminus, de Dimitar Toshkov Zhekov: SIL Open Font License 1.1 ([assets/fonts/OFL.txt](assets/fonts/OFL.txt)).
+
+Os pacotes levam esses avisos em `licenses/`. O repositório ainda não tem um arquivo de licença próprio para o código do RatOS; o empacotamento inclui `LICENSE` ou `LICENSE.txt` assim que ele existir.
