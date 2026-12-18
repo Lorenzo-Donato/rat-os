@@ -5,6 +5,14 @@
 
 #include "term/utf8.h"
 
+/* This exact example also runs against a damaged tower in test_battle. */
+#define REPAIR_EXAMPLE \
+    "  void on_turn_started(void) {\n" \
+    "      if (my_kind() == ENGINEER) {\n" \
+    "          repair(EAST);\n" \
+    "      }\n" \
+    "  }\n"
+
 static const HandbookPage pages[] = {
     {"travou", {"Travou? Comece aqui", "Stuck? Start here"},
      {"# O plano\n"
@@ -52,6 +60,8 @@ static const HandbookPage pages[] = {
       "  Ctrl+1..9     F1..F9\n"
       "  Ctrl+Enter    F5, rodar ou compilar\n"
       "  Alt+← Alt+→   PgUp e PgDn\n"
+      "  Roda          rola textos e listas\n"
+      "  Ctrl+End      fim da saída do terminal\n"
       "Outra saída: Fn+F5, ou Fn+ESC para travar as teclas F em muitos modelos.\n"
       "# RatStudio\n"
       "  F5            roda a missão\n"
@@ -84,6 +94,8 @@ static const HandbookPage pages[] = {
       "  Ctrl+1..9     F1..F9\n"
       "  Ctrl+Enter    F5, run or build\n"
       "  Alt+← Alt+→   PgUp and PgDn\n"
+      "  Wheel         scroll text and lists\n"
+      "  Ctrl+End      latest terminal output\n"
       "Another way: Fn+F5, or Fn+ESC to lock the F keys on many models.\n"
       "# RatStudio\n"
       "  F5            runs the mission\n"
@@ -159,7 +171,9 @@ static const HandbookPage pages[] = {
       "An ✗ beside the number marks a line with an error. The message is at the bottom."},
      false},
     {"terminal", {"Comandos do terminal", "Terminal commands"},
-     {"# Lugares\n"
+     {"# Ler a saída de ajuda\n"
+      "PgUp/PgDn, Alt+←/→ ou a roda percorrem 512 linhas. Ctrl+End volta ao fim. ↑/↓ recuperam comandos. Tab completa. limpar apaga a saída.\n"
+      "# Lugares\n"
       "  estudio       a RatStudio e suas missões\n"
       "  arena         a Arena dos ratos\n"
       "  manual        este manual\n"
@@ -178,6 +192,8 @@ static const HandbookPage pages[] = {
       "  build         compila o projeto\n"
       "# Outros\n"
       "  limpar  idioma  crt  boot  sobre",
+      "# Reading help output\n"
+      "PgUp/PgDn, Alt+←/→ or the wheel browse 512 lines. Ctrl+End returns to the latest. ↑/↓ recall commands. Tab completes. clear erases output.\n"
       "# Places\n"
       "  studio        RatStudio and its missions\n"
       "  arena         the rats' Arena\n"
@@ -499,9 +515,11 @@ static const HandbookPage pages[] = {
       "- F7 shows where each pointer leads."},
      true},
     {"heap", {"C: malloc e free", "C: malloc and free"},
-     {"O heap é memória que você pede quando precisa, e devolve quando acaba.\n"
+     {"O heap é memória que você pede e depois devolve. Neste exercício, use de 1 a 100 inteiros. Verifique o tamanho e o ponteiro antes de acessar v[0].\n"
       "  int n = ler();\n"
+      "  if (n < 1 || n > 100) { return 0; }\n"
       "  int *v = malloc(n * sizeof(int));\n"
+      "  if (v == NULL) { return 0; }\n"
       "  for (int i = 0; i < n; i++) {\n"
       "      v[i] = i * 10;\n"
       "  }\n"
@@ -516,9 +534,11 @@ static const HandbookPage pages[] = {
       "2. Depois do free, não use mais o bloco.\n"
       "3. Não faça free duas vezes.\n"
       "4. Escreva em cada posição antes de ler.",
-      "The heap is memory you ask for when you need it, and give back when done.\n"
+      "The heap is memory you request and later release. In this exercise use 1 to 100 integers. Check the size and the pointer before reading v[0].\n"
       "  int n = ler();\n"
+      "  if (n < 1 || n > 100) { return 0; }\n"
       "  int *v = malloc(n * sizeof(int));\n"
+      "  if (v == NULL) { return 0; }\n"
       "  for (int i = 0; i < n; i++) {\n"
       "      v[i] = i * 10;\n"
       "  }\n"
@@ -695,6 +715,26 @@ static const HandbookPage pages[] = {
       "- out of bounds: an index below 0, or above n - 1.\n"
       "# Warnings\n"
       "The program runs, but be suspicious: a variable never read, or read before it has a value, is almost always a mistake."},
+     false},
+    {"repair", {"Oficina: reparar uma torre", "Workshop: repair a tower"},
+     {"# Batalha · depois de aprender if e direções\n"
+      "Em uma batalha, prepare um engenheiro uma casa a oeste de uma torre aliada danificada. EAST aponta para a direita.\n"
+      "  ENGINEER -> TOWER\n"
+      "Em F2, teste este bot em um projeto separado. F5 compila. Avance um turno em modo manual e veja a decisão em F3.\n"
+      REPAIR_EXAMPLE
+      "# Preveja antes de executar\n"
+      "repair(dir) não retorna valor. Usa a ação do rato, sem descontar materiais. O primeiro pedido conta. Uma obra pronta pode estar abaixo da integridade máxima. Repita o reparo até atingir o limite. Sem dano, procure a recusa no histórico.\n"
+      "Troque EAST por WEST com a casa à esquerda vazia. Compare o alvo e o resultado. Depois troque a classe. O if deixa os outros ratos parados.\n"
+      "Uma torre destruída libera a casa. Use build(dir, TOWER) para construir outra e pagar uma nova obra. Na torre pronta, build pede uma melhoria. Consulte F4 para os custos.",
+      "# Battle · after if and directions\n"
+      "In a battle, position an engineer one tile west of a damaged friendly tower. EAST points right.\n"
+      "  ENGINEER -> TOWER\n"
+      "In F2, try this bot in a separate project. F5 builds it. Advance one turn in manual mode and inspect the decision in F3.\n"
+      REPAIR_EXAMPLE
+      "# Predict before running\n"
+      "repair(dir) returns no value. It uses the rat's action without spending materials. The first request counts. A finished tower may be below full health. Repeat the repair until it reaches the limit. With no damage, look for the refusal in the log.\n"
+      "Change EAST to WEST with an empty tile to the left. Compare the target and outcome. Then change class. The if keeps other rats idle.\n"
+      "A destroyed tower frees the tile. Use build(dir, TOWER) to pay for a new one. On a finished tower, build requests an upgrade. See F4 for costs."},
      false},
     {"arena", {"A Arena em um minuto", "The Arena in a minute"},
      {"Seu programa, bot.c, roda uma vez por turno para cada rato. Cada rato faz uma ação por turno.\n"

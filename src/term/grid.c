@@ -155,10 +155,15 @@ void grid_pixels(Grid *grid, int x, int y, const char *const *rows, int row_coun
 
 int grid_print_wrapped(Grid *g, int x, int y, int width, int max_lines, const char *text, Style style)
 {
+    return grid_print_slice(g, x, y, width, 0, max_lines, text, style);
+}
+
+int grid_print_slice(Grid *g, int x, int y, int width, int skip, int max_lines, const char *text, Style style)
+{
     int line = 0;
     int col = 0;
     const char *p = text;
-    while (*p != 0 && line < max_lines) {
+    while (*p != 0 && line < skip + max_lines) {
         if (*p == '\n') {
             line++;
             col = 0;
@@ -179,14 +184,14 @@ int grid_print_wrapped(Grid *g, int x, int y, int width, int max_lines, const ch
         if (col > 0 && col + 1 + wlen > width) {
             line++;
             col = 0;
-            if (line >= max_lines) {
+            if (line >= skip + max_lines) {
                 break;
             }
         }
         if (col > 0) {
             col++;
         }
-        grid_print(g, x + col, y + line, word, style);
+        if (line >= skip && g != NULL) grid_print(g, x + col, y + line - skip, word, style);
         col += wlen;
     }
     return line + (col > 0 ? 1 : 0);

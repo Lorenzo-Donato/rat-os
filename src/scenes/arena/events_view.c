@@ -82,7 +82,7 @@ void events_input(ArenaSession *s, App *app)
         told_input(s, app);
         return;
     }
-    back += key_hit(KEY_UP) - key_hit(KEY_DOWN) - (TAB_H - 4) * key_page();
+    back += key_hit(KEY_UP) - key_hit(KEY_DOWN) - reading_delta(TAB_H - 4);
     const int n = pick(&s->match);
     if (n > 0 && key_enter()) {
         const PastEvent *p = match_event(&s->match, picked[n - 1 - back]);

@@ -24,7 +24,7 @@ typedef struct {
     int field;          /* where it was placed */
     BoardLook look;
     int log_scroll;
-    int log_turn;       /* a new turn brings the log back to the bottom */
+    int log_turn, log_count, log_rows;
     bool wide;          /* the map takes the screen */
 } OpsView;
 
@@ -160,18 +160,6 @@ static void drive_keys(ArenaSession *s, App *app)
     }
 }
 
-static void log_keys(int shown)
-{
-    int page = key_page();
-    if (page < 0) {
-        int oldest = shown > 0 ? shown - 1 : 0;
-        ops.log_scroll = ops.log_scroll + 8 < shown ? ops.log_scroll + 8 : oldest;
-    }
-    if (page > 0) {
-        ops.log_scroll = ops.log_scroll > 8 ? ops.log_scroll - 8 : 0;
-    }
-}
-
 void ops_input(ArenaSession *s, App *app)
 {
     if (setup_is_open()) {
@@ -194,7 +182,7 @@ void ops_input(ArenaSession *s, App *app)
     } else {
         cursor_keys(&s->match.arena);
     }
-    log_keys(match_events_kept(&s->match));
+    ops.log_scroll -= reading_delta(ops.log_rows > 1 ? ops.log_rows - 1 : 1);
 }
 
 /* --- drawing ---------------------------------------------------------------- */
@@ -482,7 +470,11 @@ static void draw_events(const Match *m, Grid *g, int y0)
     grid_window(g, SIDE_X, y0, SIDE_W, h, tr(S_AR_WIN_EVENTS), BOX_SINGLE, st[ST_FRAME]);
     int rows = h - 2;
     int kept = match_events_kept(m);
-    /* newest at the bottom; PgUp scrolls back */
+    ops.log_rows = rows;
+    int limit = kept > rows ? kept - rows : 0;
+    ops.log_scroll = ops.log_scroll < 0 ? 0 : ops.log_scroll > limit ? limit : ops.log_scroll;
+    if (ops.log_scroll < limit) grid_put(g, SIDE_X + SIDE_W - 2, y0 + 1, 0x2191, st[ST_FRAME]);
+    if (ops.log_scroll > 0) grid_put(g, SIDE_X + SIDE_W - 2, y0 + rows, 0x2193, st[ST_FRAME]);
     int last = kept - 1 - ops.log_scroll;
     int first = last - rows + 1;
     if (first < 0) {
@@ -551,15 +543,19 @@ void ops_draw(ArenaSession *s, Grid *g)
 {
     const Match *m = &s->match;
     if (!ops.placed || ops.field != s->field) {
+        ops.log_scroll = 0;
         ops.placed = true;
         ops.field = s->field;
         ops.look.cur_x = m->arena.colony[SIDE_COLONY].nest_x;
         ops.look.cur_y = m->arena.colony[SIDE_COLONY].nest_y;
     }
-    if (ops.log_turn != m->arena.turn) {
-        ops.log_turn = m->arena.turn;
+    if (ops.log_turn > m->arena.turn || m->event_count < ops.log_count) {
         ops.log_scroll = 0;
+    } else if (ops.log_scroll > 0) {
+        ops.log_scroll += m->event_count - ops.log_count;
     }
+    ops.log_count = m->event_count;
+    ops.log_turn = m->arena.turn;
     ops.look.cursor = !s->by_hand;
     if (setup_is_open()) {
         setup_draw(s, g);

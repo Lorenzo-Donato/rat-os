@@ -59,6 +59,7 @@ typedef struct {
 typedef struct {
     bool on;
     int step;
+    int scroll;      /* first visible line of this speech */
     int reaction;    /* 0: the step's own text; otherwise 1 + its index */
     bool folded;     /* the box is one line, out of the way */
     bool leaving;    /* asking whether to leave */

@@ -97,7 +97,7 @@ bool bench_view_input(ArenaSession *s, bool *start)
     while (bench_step(&view.bench, 4) && GetTime() - began < 0.012) {
     }
     const int pairs = bench_pairs(&view.bench);
-    view.row += key_hit(KEY_DOWN) - key_hit(KEY_UP) + ROWS * key_page();
+    view.row += key_hit(KEY_DOWN) - key_hit(KEY_UP) + reading_delta(ROWS);
     view.row = view.row >= pairs ? pairs - 1 : view.row;
     view.row = view.row < 0 ? 0 : view.row;
     if (key_enter() && pairs > 0) {

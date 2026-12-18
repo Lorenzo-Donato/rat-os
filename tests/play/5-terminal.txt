@@ -1,5 +1,45 @@
 # The terminal as a tool: Tab, history, typos, edit, and a file changed
 # outside the editor must never run as it was before.
+key F9
+type teclas rápidas
+expect Em qualquer tela
+key PgDn
+wait 10
+expect reinicia a partida
+absent Em qualquer tela
+key Alt+Left
+wait 4
+expect Em qualquer tela
+key Esc
+key Esc
+type ajuda
+key Enter
+expect Ctrl+End
+absent [Aprender e jogar]
+key PgUp
+wait 8
+expect [Aprender e jogar]
+type sobre
+key Enter
+wait 4
+expect [Aprender e jogar]
+key Alt+Right
+expect Ctrl+End
+type abc
+key Left
+key Alt+Left
+key Ctrl+End
+type x
+expect abxc
+key Home
+key Delete
+key Delete
+key Delete
+key Delete
+type limpar
+key Enter
+key PgUp
+absent [Aprender e jogar]
 type cd ar
 key Tab
 key Enter

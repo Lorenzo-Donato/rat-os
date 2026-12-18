@@ -77,8 +77,8 @@ static const TutorialStep steps[] = {
               "I made it! One last thing, the most important. Stuck, on any screen? The Operator's Handbook has keys, C explained and a plan for when nothing works."},
      .ask = {"Aperte F9. Depois, ESC fecha", "Press F9. Then ESC closes it"}},
     {.place = AT_ANY, .done = TE_CONTINUE,
-     .text = {"Pronto, você sabe o essencial. Na tela inicial, escolha Novo jogo. Lá a mesa é um terminal: digite estudio, e a trilha começa na primeira missão.",
-              "Done, you know the essentials. On the title screen, choose New game. The desk there is a terminal: type studio, and the trail starts at the first mission."},
+     .text = {"Pronto, você sabe o essencial. Na tela inicial, escolha Novo jogo. Lá a mesa é um terminal: digite estudio, e a trilha começa na primeira missão.\nNo terminal, digite ajuda. PgUp e PgDn, Alt+←/→ ou a roda percorrem a saída. Ctrl+End volta ao fim. ↑ e ↓ recuperam comandos.\nNo manual, digite para buscar e use ↑ e ↓ para trocar de página. No depurador, PgUp e PgDn percorrem a execução.\nPara repetir o treino, digite tutorial.",
+              "Done, you know the essentials. On the title screen, choose New game. The desk there is a terminal: type studio, and the trail starts at the first mission.\nIn the terminal, type help. PgUp and PgDn, Alt+←/→ or the wheel scroll output. Ctrl+End returns to the latest. ↑ and ↓ recall commands.\nIn the handbook, type to search and use ↑ and ↓ to change pages. In the debugger, PgUp and PgDn walk through execution.\nTo practice again, type tutorial."},
      .ask = {"ENTER volta à tela inicial", "ENTER goes back to the title screen"}},
 };
 
@@ -113,6 +113,7 @@ bool tutorial_event(Tutorial *t, TutorialEvent e)
         return false;
     }
     if (e == s->done) {
+        t->scroll = 0;
         t->step++;
         t->reaction = 0;
         t->on = t->step < tutorial_count();
@@ -120,6 +121,7 @@ bool tutorial_event(Tutorial *t, TutorialEvent e)
     }
     for (int i = 0; i < s->reaction_count; i++) {
         if (e == s->reactions[i].when && t->reaction != i + 1) {
+            t->scroll = 0;
             t->reaction = i + 1;
             return true;
         }

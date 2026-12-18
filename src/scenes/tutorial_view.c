@@ -65,7 +65,13 @@ bool tutorial_input(App *app, double dt)
     } else if (t->leaving) {
         ask_input(app);
     } else if (tutorial_waits(t)) {
-        wait_input(app);
+        int delta = t->folded ? 0 : reading_delta(4);
+        if (delta) {
+            talking = 1000.0;
+            t->scroll += delta;
+        } else {
+            wait_input(app);
+        }
     } else {
         return false;
     }
@@ -130,7 +136,9 @@ void tutorial_draw(App *app)
         return;
     }
     Grid *g = &app->grid;
-    TutorialBox b = tutorial_box(&app->tutorial, app->scene == SCENE_ARENA ? AT_ARENA : AT_STUDIO);
+    Tutorial layout = app->tutorial;
+    if (layout.leaving) layout.folded = false;
+    TutorialBox b = tutorial_box(&layout, app->scene == SCENE_ARENA ? AT_ARENA : AT_STUDIO);
     Style amber = style_of(PAL_AMBER, PAL_BG, ATTR_NONE);
     Speech now = speech(app, s);
     if (app->tutorial.folded && !app->tutorial.leaving) {
@@ -150,7 +158,16 @@ void tutorial_draw(App *app)
     i18n_key_names(now.text, text, sizeof text);
     said_so_far(app, text, said, sizeof said);
     draw_rat(g, b.x + 2, b.y + 1, app, strlen(said) < strlen(text));
-    grid_print_wrapped(g, b.x + 9, b.y + 1, b.w - 11, b.h - 3, said, style_of(PAL_SIGNAL, PAL_BG, ATTR_NONE));
+    int rows = b.h - 3;
+    int last = grid_print_wrapped(NULL, 0, 0, b.w - 11, (int)sizeof said, said, amber) - rows;
+    if (last < 0) last = 0;
+    int top = layout.leaving ? 0 : layout.scroll;
+    top = top < 0 ? 0 : top > last ? last : top;
+    if (!layout.leaving) app->tutorial.scroll = top;
+    grid_print_slice(g, b.x + 9, b.y + 1, b.w - 11, top, rows, said, style_of(PAL_SIGNAL, PAL_BG, ATTR_NONE));
+    if (top > 0) grid_put(g, b.x + b.w - 2, b.y + 1, 0x2191, amber);
+    if (top < last) grid_put(g, b.x + b.w - 2, b.y + rows, 0x2193, amber);
+    if (last > 0) grid_print(g, b.x + 2, b.y + b.h - 1, "PgUp/PgDn", amber);
     i18n_key_names(now.ask, text, sizeof text);
     int x = b.x + 9;
     grid_put(g, x, b.y + b.h - 2, 0x25B8 /* ▸ */, amber);

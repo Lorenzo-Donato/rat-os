@@ -69,6 +69,14 @@ static inline int key_page(void)
     return (down ? 1 : 0) - (up ? 1 : 0);
 }
 
+/* Debuggers keep key_page semantics. Only readers consume the wheel. */
+static inline int reading_delta(int rows)
+{
+    float wheel = GetMouseWheelMove();
+    int lines = rows < 3 ? rows : 3;
+    return key_page() * rows + (wheel < 0 ? lines : wheel > 0 ? -lines : 0);
+}
+
 /* The next typed character, from the keyboard or a test script; 0 when
  * there are no more. */
 int key_char(void);
