@@ -8,6 +8,8 @@
 #ifndef AppVersion
   #define AppVersion "0.0.0"
 #endif
+; Keep the dev suffix on the package, but the PE version must be numeric.
+#define NumericVersion Copy(AppVersion, 1, Pos("-", AppVersion + "-") - 1)
 #ifndef StageDir
   #define StageDir "..\..\dist\stage"
 #endif
@@ -35,7 +37,7 @@ OutputBaseFilename=RatOS-{#AppVersion}-windows-x64-setup
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
-VersionInfoVersion={#AppVersion}
+VersionInfoVersion={#NumericVersion}
 VersionInfoProductName=RatOS
 CloseApplications=yes
 DisableProgramGroupPage=yes

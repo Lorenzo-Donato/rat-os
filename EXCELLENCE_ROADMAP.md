@@ -15,6 +15,10 @@ A RatVM já limita passos e registra memória e diagnósticos. Há testes de pro
 - Os exemplos C marcados no manual passam por compilação e execução com duas entradas de teste. O exemplo de malloc valida tamanho e ponteiro. A oficina de reparo usa o mesmo código nas duas línguas, extraído pelo teste de batalha. Verificar reparo no limite, estoque preservado e recusa na torre íntegra. Uma obra terminada pode ter menos que a vida máxima.
 - Reproduzir com cmake --build build, ctest --test-dir build --output-on-failure, python3 -B tests/test_balance.py e xvfb-run -a sh tests/play.sh ./build/ratos. Ver tests/test_player.c, tests/test_battle.c e os roteiros 1 e 5. Os testes de grade variam a altura útil. Ainda testar redimensionamento físico, repetição pelo sistema operacional, roda de alta resolução e leitores de todos os painéis.
 
+## Validação de distribuição
+
+O CI do PR #29 expôs duas regressões da base. Em um HOME novo, criar a pasta de configuração antes de ratos para habilitar saves. No instalador, usar a versão numérica do CMake em VersionInfoVersion e preservar o sufixo de desenvolvimento no nome do artefato. Manter os testes do pacote com perfil vazio e de atualização sem perda de dados.
+
 ## Dependências e aceite dos próximos incrementos
 
 1. **P1 • infraestrutura e eventos.** colony.c já separa construção, melhoria e reparo. Há destruição com liberação da casa, eventos, equipamento, armadilhas, registro e replay. Começar por check_repair, repair e resolução de ataques. Definir custo de materiais, prioridade de dano simultâneo, eficiência por integridade, reforço e destroços. Validar propriedade, visão, saldo único, morte durante a ação e replay antes de expor novas operações. Ligar os eventos reais às telas de resultado, sem estado visual na simulação.
