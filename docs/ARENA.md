@@ -296,3 +296,9 @@ Durante interferência, a busca local dos rivais consulta a memória do mapa em 
 No projeto atual dos rivais, a posição 4 da memória individual indica o primeiro turno em que o engenheiro pode voltar a reparar uma instalação. As posições 5 e 6 guardam a coluna acrescida de um e a linha do recurso. O mural 23 coordena a manutenção entre engenheiros. Projetos antigos já copiados pelo jogador conservam seu código.
 
 Para comparar um rival nas duas posições, rode `balance csv 3 64 1 1 tools/players 10 2 211 1 rival:7`. O último argumento seleciona a Engenheira, de índice 7. São 19 partidas e 20 participações, pois o confronto espelhado conta para os dois lados. Sem esse argumento, a matriz tem 100 partidas. Compare arquivos com as mesmas configurações usando `python3 -B tools/compare.py antes.csv depois.csv`.
+
+### Reserva em mapas grandes
+
+Em mapas com largura acima de 32, os rivais consultam `stored()` antes de planejar gastos. Abaixo de quatro unidades, suspendem pedidos de materiais, novos canteiros, fabricação, pesquisa e recrutamento. Uma obra já iniciada ainda pode avançar. A fazenda pode consumir a reserva ao abrir um canteiro. A reserva é uma decisão do programa e não altera os preços nem a regra de fome.
+
+Depois da fazenda e da torre, a Engenheira pode priorizar o monumento até o turno 60 inclusive, com pelo menos nove unidades no estoque. Ainda precisa reunir os materiais e pagar pela construção. Para investigar uma derrota, compare a primeira indicação de `rival_monument()` com o estoque e a distância das entregas no replay. No RatMonitor, use Ctrl+B na linha da decisão para marcar ou remover uma parada.

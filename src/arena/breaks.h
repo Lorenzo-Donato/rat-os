@@ -34,6 +34,10 @@ void breaks_shift(Breaks *b, const char *path, int line, int by);
 /* The lines marked in a file. Returns how many. */
 int breaks_in(const Breaks *b, const char *path, int out[BREAKS_MAX]);
 
+/* Search the stored trace, excluding from. Use -1 to start before it.
+ * Repeated visits to a loop body are distinct stops. */
+int breaks_trace(const VmResult *vm, const int *lines, int count, int from, bool backward);
+
 /* The first rat of the colony that ran a marked line in the last turn. */
 bool breaks_hit(const Breaks *b, const BotProgram *bot, const Arena *a, const BotReport reports[ARENA_MAX_UNITS], BreakHit *out);
 

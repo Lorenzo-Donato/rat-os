@@ -221,14 +221,17 @@ bool bot_build(BotProgram *p, const Worktree *wt)
     return compile_build(p);
 }
 
-/* Only one RatVM program lives at a time; if something else ran in
- * between (a RatStudio mission), build the same sources again. */
+/* Alternate between the two immutable builds. Locked module tables
+ * are rebuilt in shared storage, so never reactivate a filtered host. */
 static bool ensure_program(BotProgram *p)
 {
     if (!p->ok) {
         return false;
     }
     if (vm_has_function(p->program, "on_turn_started")) {
+        return true;
+    }
+    if (!p->locked && vm_activate(p->program, bot_host_without(0))) {
         return true;
     }
     return compile_build(p);

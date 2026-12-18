@@ -3,6 +3,7 @@
 #include <time.h>
 
 #include "app/keys.h"
+#include "arena/breaks.h"
 #include "core/difficulty.h"
 #include "core/files.h"
 #include "core/progress.h"
@@ -42,6 +43,9 @@ typedef struct {
     bool unchecked;    /* the text changed and was not compiled yet */
     double idle;       /* seconds since the last change */
     VmDiag mistake;    /* what the compiler says about line ed.error */
+    Breaks points;
+    int lines[BREAKS_MAX];
+    int gained;
     Farm farm;
 } Studio;
 
@@ -118,6 +122,8 @@ static void load_farm(void)
 static void open_mission(int mission)
 {
     studio.mission = mission;
+    studio.points.count = studio.ed.break_count = 0;
+    studio.ed.breaks = studio.lines;
     studio.has_report = false;
     studio.edited = false;
     studio.unsaved = false;
@@ -181,6 +187,10 @@ static void start_over(void)
     if (buffer_insert_text(&studio.ed.buf, mission_at(studio.mission)->starter)) {
         buffer_move_to(&studio.ed.buf, (TextPos){0, 0}, false);
         studio.edited = studio.unchecked = true;
+        studio.has_report = false;
+        studio.points.count = studio.ed.break_count = 0;
+        studio.step = studio.ed.error = 0;
+        studio.view = VIEW_MISSION;
         snprintf(studio.status, sizeof studio.status, "%s", tr(S_STUDIO_RESET));
     }
 }
@@ -190,7 +200,8 @@ static void reward(App *app)
     const Mission *m = mission_at(studio.mission);
     int yield = farm_yield(studio.report.steps, m->par);
     int gained = farm_record(&studio.farm, studio.mission, yield, (long long)time(NULL));
-    beeper_play(&app->beeper, BEEP_TICK);
+    studio.gained = gained;
+    beeper_play(&app->beeper, BEEP_SEAL);
     snprintf(studio.status, sizeof studio.status, "%s", 
              tr(app->tutorial.on ? S_TU_PASS : gained > 0 ? S_STUDIO_PASS : S_STUDIO_DAILY));
 }
@@ -214,6 +225,39 @@ static TutorialEvent failure_event(Mistake kind)
            : kind == MISTAKE_LOGIC  ? TE_FAIL_OUTPUT
            : kind == MISTAKE_FORMAT ? TE_FAIL_FORMAT
                                     : TE_FAIL_OTHER;
+}
+
+static void toggle_point(void)
+{
+    int line = studio.ed.buf.row + 1;
+    int before = studio.points.count;
+    if (!breaks_toggle(&studio.points, "", line)) {
+        snprintf(studio.status, sizeof studio.status, tr(S_AR_BREAKS_FULL), BREAKS_MAX);
+        return;
+    }
+    studio.ed.break_count = breaks_in(&studio.points, "", studio.lines);
+    snprintf(studio.status, sizeof studio.status, tr(studio.points.count > before ? S_STUDIO_MARK : S_STUDIO_UNMARK), line);
+}
+
+static void jump_point(int from, bool backward)
+{
+    if (!studio.has_report || studio.edited) {
+        snprintf(studio.status, sizeof studio.status, "%s", tr(S_STUDIO_RUN_AGAIN));
+        return;
+    }
+    const VmResult *vm = &studio.report.vm;
+    int at = breaks_trace(vm, studio.lines, studio.ed.break_count, from, backward);
+    if (at < 0) {
+        snprintf(studio.status, sizeof studio.status, "%s", tr(!backward && vm->trace_truncated ? S_STUDIO_SHORT : S_STUDIO_NO_HIT));
+        return;
+    }
+    studio.step = at;
+    studio.focus = false;
+    studio.view = VIEW_MEMORY;
+    int line = vm->trace[at].line;
+    buffer_move_to(&studio.ed.buf, (TextPos){line - 1, 0}, false);
+    studio.ed.suggesting = false;
+    snprintf(studio.status, sizeof studio.status, tr(S_STUDIO_HIT), line, at + 1, vm->trace_count);
 }
 
 static void run_mission(App *app)
@@ -242,6 +286,9 @@ static void run_mission(App *app)
         studio.step = stopped && last > 0 ? last : 0;
         beeper_play(&app->beeper, BEEP_FAULT);
         snprintf(studio.status, sizeof studio.status, "%s", tr(S_STUDIO_FAIL));
+    }
+    if (studio.points.count && !app->tutorial.on && studio.report.vm.trace_count) {
+        jump_point(-1, false);
     }
     save_progress();
 }
@@ -353,10 +400,14 @@ static void campaign_input(App *app)
 
 static void step_input(App *app)
 {
+    if (studio.edited) return;
     int last = memory_steps(studio.has_report ? &studio.report : NULL) - 1;
     int step = studio.step + key_page();
     if (step != studio.step && step >= 0 && step <= last) {
         studio.step = step;
+        if (studio.view == VIEW_MEMORY && !studio.edited) {
+            memory_line(&studio.report, step, studio.status, sizeof studio.status);
+        }
         tutorial_event(&app->tutorial, TE_STEP);
     }
 }
@@ -413,6 +464,8 @@ static bool command_input(App *app)
     if (key_ctrl() && IsKeyPressed(KEY_S)) {
         save_source(false);
     }
+    if (key_ctrl() && IsKeyPressed(KEY_B)) toggle_point();
+    if (key_ctrl() && IsKeyPressed(KEY_J)) jump_point(studio.step, key_shift());
     if (key_ctrl() && IsKeyPressed(KEY_R)) {
         start_over();
     }
@@ -433,8 +486,16 @@ static EditorBox editor_box(const App *app)
 
 static void editor_input(App *app, double dt)
 {
+    int before = buffer_line_count(&studio.ed.buf);
+    int row = studio.ed.buf.row;
     int did = editor_view_input(&studio.ed, app);
     if (did != 0) {
+        int top = studio.ed.buf.row < row ? studio.ed.buf.row : row;
+        breaks_shift(&studio.points, "", top + 1, buffer_line_count(&studio.ed.buf) - before);
+        studio.ed.break_count = breaks_in(&studio.points, "", studio.lines);
+        if (studio.has_report && !studio.edited) {
+            snprintf(studio.status, sizeof studio.status, "%s", tr(S_STUDIO_CHANGED));
+        }
         studio.edited = studio.unchecked = true;
         studio.ed.error = 0;
         studio.idle = 0.0;
@@ -507,6 +568,22 @@ static void draw_bars(Grid *g)
     if (studio.unsaved) {
         grid_print(g, SCREEN_COLS - 25, 0, tr(S_UNSAVED), style_of(PAL_FAULT, PAL_BG, ATTR_NONE));
     }
+    if (studio.view != VIEW_CAMPAIGN) {
+        char points[144];
+        int n = snprintf(points, sizeof points, tr(S_STUDIO_POINTS), studio.ed.break_count);
+        for (int i = 0; i < studio.ed.break_count && n >= 0 && n < (int)sizeof points; i++) {
+            n += snprintf(points + n, sizeof points - (size_t)n, " %d", studio.lines[i]);
+        }
+        grid_print_n(g, 14, 0, points, SCREEN_COLS - 40, bar_dim);
+        grid_print_n(g, 1, 1, tr(studio.view == VIEW_MEMORY ? S_STUDIO_DEBUG : S_STUDIO_CLEAR), SCREEN_COLS - 2,
+                     style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
+        if (studio.has_report && !studio.edited && studio.report.status == MISSION_PASSED) {
+            char text[192];
+            snprintf(text, sizeof text, tr(S_STUDIO_DONE), studio.report.cases, studio.report.planned, studio.report.steps,
+                     mission_at(studio.mission)->par, studio.gained);
+            grid_print_n(g, 1, SCREEN_ROWS - 2, text, SCREEN_COLS - 2, style_of(PAL_SIGNAL, PAL_BG, ATTR_NONE));
+        }
+    }
     draw_message(g, SCREEN_ROWS - 3);
     draw_help_bar(g, studio.view == VIEW_CAMPAIGN ? S_STUDIO_HELP_LIST : S_STUDIO_HELP);
 }
@@ -536,7 +613,7 @@ void studio_draw(App *app)
     } else if (studio.focus) {
         draw_editor(app, g);
         draw_message(g, SCREEN_ROWS - 2);
-        draw_help_bar(g, S_FOCUS_HELP);
+        draw_help_bar(g, S_STUDIO_FOCUS);
         return;
     } else {
         draw_editor(app, g);

@@ -1,0 +1,57 @@
+# A real mission, with two executable lines and one unvisited line.
+expect Ctrl+R
+key Ctrl+Home
+key Down
+key Down
+key Down
+key Down
+key Ctrl+B
+expect Ponto de parada na linha 5
+key Down
+key Down
+key Ctrl+B
+expect Paradas (2) 5 7
+key F5
+wait 3
+expect VISÃO DE MEMÓRIA
+expect Parada na linha 5
+expect Ctrl+J
+key Ctrl+J
+expect Parada na linha 7
+key Ctrl+Shift+J
+expect Parada na linha 5
+key Ctrl+B
+expect Ponto removido da linha 5
+key Ctrl+J
+expect Parada na linha 7
+key Ctrl+J
+expect Sem outra parada
+key Ctrl+Home
+key Enter
+expect Paradas (1) 8
+key Ctrl+J
+expect F5 atualiza
+key Ctrl+R
+expect Código inicial de volta
+expect Paradas (0)
+key Ctrl+Z
+key Ctrl+Home
+key Down
+key Down
+key Down
+key Down
+key Down
+key Ctrl+Shift+K
+type int ratos = 2 * 2;
+key Enter
+key F5
+wait 3
+expect EXERCÍCIO CONCLUÍDO
+expect 1/1 casos
+expect fazenda +
+expect POR QUE FUNCIONA
+key Ctrl+R
+absent EXERCÍCIO CONCLUÍDO
+key Ctrl+Z
+key F5
+expect EXERCÍCIO CONCLUÍDO

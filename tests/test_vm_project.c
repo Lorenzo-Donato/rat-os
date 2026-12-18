@@ -165,6 +165,16 @@ void test_vm_project(void)
     vm_call(old, "on_turn", NULL, 0, 0, &r);
     CHECK(!r.ok && !vm_has_function(old, "on_turn"));
 
+    /* Explicit activation must switch diagnostics too. A wrong host
+     * cannot revive an old build, and eviction forces a rebuild. */
+    CHECK(!vm_activate(old, NULL));
+    CHECK(vm_activate(old, &host));
+    vm_call(old, "on_turn", NULL, 0, 50, &r);
+    CHECK(!r.ok && r.diag.kind == VM_ERR_STEPS && strcmp(r.diag.file, "bot.c") == 0);
+    vm_run("int main(void) { return 1; }", &r);
+    vm_run("int main(void) { return 2; }", &r);
+    CHECK(!vm_activate(old, &host) && !vm_activate(0, NULL));
+
     /* the step trace shows the variables of the running call */
     vm_run("int f(int a) { int b = a + 1; return b; }\nint main(void) { int x = f(1); return x; }", &r);
     CHECK(r.ok && r.exit_code == 2);

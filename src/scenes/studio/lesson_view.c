@@ -97,7 +97,10 @@ void lesson_view_draw(Grid *g, const PanelData *d)
     Pen pen = {g, STUDIO_Y + 1, STUDIO_Y + STUDIO_H - 2};
     grid_window(g, PANEL_X, STUDIO_Y, PANEL_W, STUDIO_H, tr(S_WIN_LESSON), BOX_SINGLE, pen_ink(PAL_PHOSPHOR));
     bool judged = rep != NULL && (rep->status == MISSION_WRONG_OUTPUT || rep->status == MISSION_FORMAT);
-    if (rep != NULL && rep->status == MISSION_PASSED) {
+    if (d->old_report) {
+        pen_text(&pen, 3, tr(S_STUDIO_CHANGED), PAL_AMBER);
+        draw_idea(&pen, t);
+    } else if (rep != NULL && rep->status == MISSION_PASSED) {
         draw_why(&pen, d, t);
     } else if (judged) {
         draw_mistake(&pen, d, t);

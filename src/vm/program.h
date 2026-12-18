@@ -164,7 +164,8 @@ typedef struct {
     int warning_count;
 } VmProgram;
 
-extern VmProgram vm_prog;
+extern VmProgram vm_programs[2];
+#define vm_prog (vm_programs[vm_slot])
 
 int vm_lookup_func(const char *name, int unit); /* as that file sees it; index or -1 */
 void vm_copy_name(char *dst, const char *src);

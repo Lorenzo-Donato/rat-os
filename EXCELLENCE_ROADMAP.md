@@ -80,3 +80,21 @@ A Engenheira recuperou os dois confrontos com a Saqueadora na semente 211 por mo
 - Testes em `test_battle.c`, `test_rounds.c` e `test_versions.c` cobrem as decisões, o orçamento, a busca e a invalidação na sala de testes. A dica da lição de vetores, o tutorial de memória e a oficina de torre em F9 explicam o uso de índices distintos em PT e EN.
 
 **Verificação adicional em ruínas.** Com a versão escolhida, semente inédita 873, terreno 2, tamanho 64 e falhas desligadas e ligadas, foram 38 partidas por versão. A Engenheira passou de 16 para 18 vitórias em 40 participações. O custo médio geral caiu de 3162,10 para 3100,76 e os passos de 276,09 para 266,80 por rato e turno. O custo isolado da Engenheira ficou em 2730,68 ante 2727,27. As decisões por saber permaneceram em 8, a fome geral passou de 113 para 125 e as partidas no limite de 8 para 11. Repetir em mais ruínas antes de rever economia ou duração.
+
+## P2 e P3 • depuração de exercícios e abastecimento
+
+O RatStudio usa as mesmas marcas de linha da Arena. Ctrl+B alterna uma marca, F5 avalia os casos e abre a primeira parada gravada, F7 exibe memória e Ctrl+J ou Ctrl+Shift+J percorrem ocorrências. A gravação tem até 200 passos do caso exibido. Alterar o código exige outra execução. Ctrl+R restaura o código inicial e limpa as marcas. Ctrl+Z recupera o texto. A aprovação exibe casos, média de passos, meta e ganho efetivo da fazenda. A dica de sensores, o tutorial e o PlayerBook acompanham os controles em português e inglês.
+
+Comparação pareada com `1bbadff`. Usar `balance csv 3 64 0 1 tools/players 10 2 210 0` e repetir com terreno 1, semente 211 e falhas 1. O controle usa 32 no lugar de 64. Para as séries com Engenheira, acrescentar `rival:7`. O histórico inclui os dois cenários originais, 318 e 519 em planície e cavernas e 873 em ruínas. As novas sementes são 941, 1042 e 1173 respectivamente em planície, cavernas e ruínas. Nas sementes adicionais, testar com e sem falhas.
+
+| Recorte | Partidas por versão | Fome dos dois lados | Passos por rato e turno | Custo por unidade | No limite |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 32×32 | 200 | 322 → 363 | 258,51 → 241,49 | 2361,50 → 2185,03 | 71 → 70 |
+| 64×64 | 200 | 328 → 155 | 262,85 → 242,14 | 2435,07 → 2324,41 | 27 → 49 |
+| 64×64 histórico | 228 | 547 → 204 | 274,49 → 236,74 | 3038,74 → 2623,46 | 66 → 86 |
+| 64×64 novas sementes | 114 | 315 → 40 | 261,50 → 227,12 | 2504,99 → 2275,87 | 33 → 24 |
+| Engenheira × Muralha | 120 | 70 → 10 | 268,88 → 233,06 | 2092,55 → 1863,37 | 14 → 28 |
+
+Nos duelos, cruzar as oito sementes acima mais 1202 e 1231 com três terrenos, as duas opções de falhas e ambos os lados. Selecionar somente os pares 7/2 e 2/7. Há sobreposição entre as séries. A Engenheira passou de 19 para 35 vitórias e teve zero erros. A duração média passou de 175,85 para 224,73 turnos e o trabalho lógico de 321.311 para 440.490 passos por partida. A RatVM retém dois programas compilados, com arquivos e diagnósticos separados, e só reativa na Arena com a mesma API estável e sem bloqueios. Isso acrescentou cerca de 1,49 MiB de armazenamento estático no executável de medição. O tempo de CPU somado dos processos de duelo em Release (usuário mais sistema, Linux local) caiu de 154,19 para 86,00 segundos. Os 120 resultados com a nova IA foram idênticos antes e depois da otimização da VM.
+
+Acompanhar a fome em 32×32 e o tempo até a decisão. A reserva só vale acima de 32, mas os passos afetam iniciativa em todos os mapas. Na matriz geral de 64×64, a Muralha passou de 36 para 16 vitórias em 40 posições, a Engenheira de 20 para 19 e as decisões por saber de 59 para 69. Os erros registrados dos programas passaram de 1793 para 1828. A melhora no confronto direto inclui o efeito da reserva sobre a própria Muralha. Reavaliar a abertura defensiva e esses indicadores antes de alterar custos ou regras.

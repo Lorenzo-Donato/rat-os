@@ -193,6 +193,19 @@ static void test_profile_and_breaks(void)
     breaks_shift(&b, "bot.c", 10, -4); /* its line was deleted */
     CHECK(breaks_in(&b, "bot.c", lines) == 1);
     CHECK(breaks_toggle(&b, "bot.c", 8) && b.count == 0);
+    static VmResult trace;
+    trace.trace_count = 5;
+    trace.trace[0].line = trace.trace[2].line = trace.trace[4].line = 8;
+    trace.trace[0].file = 1;
+    trace.trace[1].line = 3;
+    lines[0] = 8;
+    lines[1] = 3;
+    CHECK(breaks_trace(&trace, lines, 2, -1, false) == 1);
+    CHECK(breaks_trace(&trace, lines, 2, 1, false) == 2);
+    CHECK(breaks_trace(&trace, lines, 2, 2, false) == 4);
+    CHECK(breaks_trace(&trace, lines, 2, 4, true) == 2);
+    CHECK(breaks_trace(&trace, lines, 2, 4, false) == -1);
+    CHECK(breaks_trace(&trace, lines, 2, 1, true) == -1);
     bot_free(&bot);
     wt_free(&wt);
 }

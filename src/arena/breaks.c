@@ -49,6 +49,19 @@ int breaks_in(const Breaks *b, const char *path, int out[BREAKS_MAX])
     return n;
 }
 
+int breaks_trace(const VmResult *vm, const int *lines, int count, int from, bool backward)
+{
+    int dir = backward ? -1 : 1;
+    for (int i = from + dir; i >= 0 && i < vm->trace_count; i += dir) {
+        const VmSnapshot *step = &vm->trace[i];
+        if (step->file != 0) continue;
+        for (int j = 0; j < count; j++) {
+            if (step->line == lines[j]) return i;
+        }
+    }
+    return -1;
+}
+
 static void find_step(const BotReport *r, int file, int line, BreakHit *out)
 {
     out->step = -1;

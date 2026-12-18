@@ -191,11 +191,16 @@ typedef struct {
 /* Compiles and runs one file: int main(void). */
 void vm_run(const char *source, VmResult *out);
 
-/* Compiles a project. Only one program is compiled at a time: the
- * returned id is valid until the next vm_compile or vm_run. Returns 0
+/* Compiles a project. Only one program is active at a time. The
+ * returned id is active until the next compile, run or activation. Returns 0
  * on failure, with the error in out->diag. Warnings go to out either way.
  * The host must stay alive while the program is called. */
 int vm_compile(const VmFile *files, int file_count, const VmHost *host, VmResult *out);
+
+/* Reactivate one of the last two builds with the same stable host.
+ * Only compiled code and source metadata survive, never runtime memory.
+ * On a miss the active program is unchanged. */
+bool vm_activate(int program, const VmHost *host);
 
 /* What the last program compiled is made of, file by file (an index in
  * files). For a host that asks for a technique, not for a spelling. */

@@ -148,8 +148,8 @@ typedef enum {
     X(S_MV_HEAP, "HEAP", "HEAP") \
     X(S_MV_FREED, "liberado", "freed") \
     X(S_MV_LOST, "(sem dono)", "(no owner)") \
-    X(S_MV_EMPTY, "F5 roda o programa. Depois, PgUp e PgDn andam passo a passo: cada variável aparece com o endereço, e cada ponteiro com o alvo.", \
-                  "F5 runs the program. Then PgUp and PgDn step through it: each variable shows its address, and each pointer its target.") \
+    X(S_MV_EMPTY, "Marque uma linha com Ctrl+B. F5 testa o programa e mostra a primeira parada gravada. Ctrl+J avança entre paradas. PgUp e PgDn mostram cada passo, com variáveis e endereços.", \
+                  "Mark a line with Ctrl+B. F5 tests the program and shows the first recorded breakpoint. Ctrl+J moves between stops. PgUp and PgDn show each step with variables and addresses.") \
     X(S_MV_INPUTS, "Leituras: %s", "Readings: %s") \
     X(S_FAULT_NULL, "NULL é o endereço de lugar nenhum. Antes de usar *p, teste se p não é NULL.", \
                     "NULL is the address of nowhere. Before using *p, check that p is not NULL.") \
@@ -907,8 +907,26 @@ typedef enum {
     X(S_HELP_10, "  tutorial o treino com R-07 (salva e sai do jogo)", "  tutorial the practice with R-07 (saves and leaves)") \
     X(S_HELP_11, "  sair     desliga o RatOS", "  exit     shuts RatOS down") \
     X(S_KEY_HANDBOOK, "F9 manual", "F9 help") \
-    X(S_STUDIO_HELP, "F5 rodar  F6 trilha  F7 memória  F8 próxima  F10 foco  Ctrl+E explicar  PgUp/PgDn passo", \
-                     "F5 run  F6 trail  F7 memory  F8 next  F10 focus  Ctrl+E explain  PgUp/PgDn step") \
+    X(S_STUDIO_CHANGED, "Código alterado. F5 testa a nova versão.", "Code changed. F5 tests the new version.") \
+    X(S_STUDIO_CLEAR, "Ctrl+R restaurar código   Ctrl+Z desfazer   PgUp/PgDn passo", "Ctrl+R reset code   Ctrl+Z undo   PgUp/PgDn step") \
+    X(S_STUDIO_DEBUG, "Ctrl+B marcar/desmarcar   Ctrl+J próxima   Ctrl+Shift+J anterior   PgUp/PgDn passo", \
+                      "Ctrl+B toggle breakpoint   Ctrl+J next   Ctrl+Shift+J previous   PgUp/PgDn step") \
+    X(S_STUDIO_FOCUS, "F10 sai do foco  F5 rodar  Ctrl+B parada  Ctrl+R restaurar código  Ctrl+Z desfazer  F9 manual", \
+                      "F10 exit focus  F5 run  Ctrl+B breakpoint  Ctrl+R reset code  Ctrl+Z undo  F9 handbook") \
+    X(S_STUDIO_MARK, "Ponto de parada na linha %d. F5 testa e abre a primeira parada gravada.", \
+                     "Breakpoint on line %d. F5 tests and opens the first recorded stop.") \
+    X(S_STUDIO_UNMARK, "Ponto removido da linha %d.", "Removed breakpoint on line %d.") \
+    X(S_STUDIO_HIT, "Parada na linha %d  |  passo %d/%d  |  Ctrl+J avança   Ctrl+Shift+J volta", \
+                    "Stopped at line %d  |  step %d/%d  |  Ctrl+J next   Ctrl+Shift+J previous") \
+    X(S_STUDIO_NO_HIT, "Sem outra parada na execução gravada. Ctrl+B marca a linha do cursor.", \
+                       "No other stop in the recorded run. Ctrl+B marks the cursor line.") \
+    X(S_STUDIO_SHORT, "Fim do trecho gravado. Há mais passos fora do registro.", "End of the recorded trace. More steps ran beyond it.") \
+    X(S_STUDIO_RUN_AGAIN, "F5 atualiza a execução antes de navegar pelas paradas.", "Press F5 to refresh the run before visiting breakpoints.") \
+    X(S_STUDIO_DONE, "[OK] EXERCÍCIO CONCLUÍDO   %d/%d casos   %d passos/caso   meta %d   fazenda +%d", \
+                     "[OK] EXERCISE COMPLETE   %d/%d cases   %d steps/case   target %d   farm +%d") \
+    X(S_STUDIO_POINTS, "Paradas (%d)", "Breakpoints (%d)") \
+    X(S_STUDIO_HELP, "F5 rodar  F6 trilha  F7 memória  F8 avançar  F10 foco  Ctrl+E ajuda  Ctrl+B parada  Ctrl+R reset", \
+                     "F5 run  F6 trail  F7 memory  F8 next  F10 focus  Ctrl+E explain  Ctrl+B breakpoint  Ctrl+R reset") \
     X(S_STUDIO_HELP_LIST, "↑↓ escolhem  Enter abre  ESC ou F6 fecha", "↑↓ choose  Enter opens  ESC or F6 closes") \
     X(S_STUDIO_READY, "Pronto. F5 roda a missão; F6 mostra a trilha; F9 abre o manual.", \
                       "Ready. F5 runs the mission; F6 shows the trail; F9 opens the handbook.") \
@@ -921,8 +939,8 @@ typedef enum {
     X(S_STUDIO_LINT, "Linha %d: %s", "Line %d: %s") \
     X(S_ED_BLOCK, "bloco", "block") \
     X(S_ED_SUGGEST_HELP, "Tab aceita  ↑↓ escolhem", "Tab accepts  ↑↓ choose") \
-    X(S_AR_HELP_CODE, "F7 turno  F5 compilar  F6 erro  F8 próxima  F10 foco  Ctrl+T arquivos  Ctrl+F buscar  Ctrl+Tab aba", \
-                      "F7 turn  F5 build  F6 error  F8 next  F10 focus  Ctrl+T files  Ctrl+F find  Ctrl+Tab tab") \
+    X(S_AR_HELP_CODE, "F7 turno  F5 compilar  F6 erro  F8 seguir  Ctrl+B parada  Ctrl+T arquivos  Ctrl+F busca  F10 foco", \
+                      "F7 turn  F5 build  F6 error  F8 next  Ctrl+B breakpoint  Ctrl+T files  Ctrl+F find  F10 focus") \
     X(S_TT_CONTINUE, "Continuar: %s", "Continue: %s") \
     X(S_TT_NEW, "Novo jogo", "New game") \
     X(S_TT_LOAD, "Carregar jogo", "Load game") \
@@ -1408,8 +1426,8 @@ typedef enum {
     X(S_MO_EVENTS, "Eventos", "Events") \
     X(S_MO_LOSSES, "Perdas", "Losses") \
     X(S_MO_ANALYTICS, "Analytics", "Analytics") \
-    X(S_MO_HELP_TROOPS, "1-8 ou Tab aba  ↑↓ rato  PgUp/PgDn passo  C código do passo  Enter acha no mapa  ESC sair", \
-      "1-8 or Tab tab  ↑↓ rat  PgUp/PgDn step  C code of the step  Enter find on the map  ESC leave") \
+    X(S_MO_HELP_TROOPS, "1-8/Tab aba  ↑↓ rato  PgUp/PgDn passo  C código  F2 Ctrl+B parada  Enter mapa  ESC sair", \
+      "1-8/Tab tab  ↑↓ rat  PgUp/PgDn step  C code  F2 Ctrl+B breakpoint  Enter map  ESC leave") \
     X(S_MO_HELP_LOOK, "1-8 ou Tab muda de aba  F7 turno  F1 arena  F2 código  ESC sair", \
       "1-8 or Tab changes tab  F7 turn  F1 arena  F2 code  ESC leave") \
     X(S_MO_HELP_TACTICS, "1-8 ou Tab aba  ↑↓ rato no centro  V visão do mapa  F7 turno  ESC sair", \
