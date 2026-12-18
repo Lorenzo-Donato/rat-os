@@ -460,6 +460,7 @@ static void plan_colony(BotProgram *p, Arena *a, const ArenaLog *last, TurnInput
     memset(&none, 0, sizeof none);
     memset(mind, 0, sizeof *mind);
     bot_current.index = -1;
+    bot_current.nearest.valid = false;
     bot_current.intent = &none;
     bot_current.report = mind;
     bot_current.may_act = false;
@@ -530,6 +531,7 @@ static void plan_rat(BotProgram *p, const Arena *a, int i, const ArenaLog *last,
 {
     Intent *intent = &in->intents[i];
     bot_current.index = i;
+    bot_current.nearest.valid = false;
     bot_current.intent = intent;
     bot_current.report = rep;
     bot_current.may_act = true;
@@ -615,7 +617,7 @@ void bot_turn_ended(BotProgram *p, Arena *a, Side side, int pilot, BotReport rep
         }
         Intent ignored;
         memset(&ignored, 0, sizeof ignored);
-        bot_current = (BotCtx){a, i, side, &ignored, &none, &p->ordered_in, &reports[i], false};
+        bot_current = (BotCtx){a, i, side, &ignored, &none, &p->ordered_in, &reports[i], false, {0}};
         call(p, &reports[i], CB_TURN_ENDED, NULL, 0);
     }
     bot_current.arena = NULL;

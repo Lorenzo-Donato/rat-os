@@ -50,6 +50,7 @@ static int32_t put_tile(void *ctx, const int32_t *args, int argc)
     }
     room.arena.tile[args[1]][args[0]] = (int8_t)args[2];
     arena_update_vision(&room.arena);
+    bot_current.nearest.valid = false;
     return 0;
 }
 
@@ -63,6 +64,7 @@ static int32_t put_crumbs(void *ctx, const int32_t *args, int argc)
     room.arena.tile[args[1]][args[0]] = TILE_CRUMBS;
     room.arena.amount[args[1]][args[0]] = (uint8_t)args[2];
     arena_update_vision(&room.arena);
+    bot_current.nearest.valid = false;
     return 0;
 }
 
@@ -78,6 +80,7 @@ static int32_t put_rat(void *ctx, const int32_t *args, int argc)
     rat->y = args[1];
     rat->cargo = args[2];
     arena_update_vision(&room.arena);
+    bot_current.nearest.valid = false;
     return 0;
 }
 
@@ -112,6 +115,7 @@ static int32_t play_turn(void *ctx, const int32_t *args, int argc)
     in.intents[0] = room.intent;
     arena_bug_intents(&room.arena, in.intents);
     arena_resolve_turn(&room.arena, &in, &log);
+    bot_current.nearest.valid = false;
     memset(&room.intent, 0, sizeof room.intent);
     return 0;
 }
@@ -197,7 +201,7 @@ static void set_room(void)
     memset(&room, 0, sizeof room);
     arena_load(&room.arena, &room_scenario, 1);
     static int ordered_in;
-    bot_current = (BotCtx){&room.arena, 0, SIDE_COLONY, &room.intent, &room.order, &ordered_in, &room.report, true};
+    bot_current = (BotCtx){&room.arena, 0, SIDE_COLONY, &room.intent, &room.order, &ordered_in, &room.report, true, {0}};
 }
 
 static void run_one(int program, const VmFunction *fn, VmResult *result, BotTest *t)

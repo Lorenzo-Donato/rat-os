@@ -531,8 +531,8 @@ static const Mission missions[] = {
                   "de um espaço, e uma quebra de linha no fim: \"3 2 1 \\n\".",
                   "Read n (1 to 20) and then n values. Print them all backwards, each followed by a space, "
                   "and a line break at the end: \"3 2 1 \\n\"."},
-        .hint = {"int v[20] tem índices de 0 a 19. O último dos n valores está em v[n - 1], não em v[n].",
-                 "int v[20] has indices 0 to 19. The last of the n values is at v[n - 1], not v[n]."},
+        .hint = {"int v[20] tem índices de 0 a 19. O último dos n valores está em v[n - 1], não em v[n]. Use um índice por valor, como ao guardar x e y na Arena.",
+                 "int v[20] has indices 0 to 19. The last of the n values is at v[n - 1], not v[n]. Give each value its own index, as when storing x and y in the Arena."},
         .starter = "#include <stdio.h>\n\nint main(void) {\n    int v[20];\n    int n = ler();\n\n"
                    "    for (int i = 0; i < n; i++) {\n        v[i] = ler();\n    }\n"
                    "    for (int i = n; i >= 0; i--) {\n        printf(\"%d \", v[i]);\n    }\n"

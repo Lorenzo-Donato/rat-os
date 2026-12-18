@@ -6,7 +6,8 @@
  *   balance table LEVEL SIZE TERRAIN MATCHES PLAYERS_DIR [HOW_MANY_PLAYERS]
  *
  *   balance csv LEVEL SIZE TERRAIN MATCHES PLAYERS_DIR [COUNT [PACE [FIRST [FAULTS [SAMPLE]]]]]
- * SAMPLE is an optional example name, e.g. sabia. Omit it for a round robin.
+ * SAMPLE is an example name (sabia) or rival:N for both seats of rival N.
+ * Omit it for a round robin.
  * These are battles of the free mode; runs.c measures the runs. */
 
 #include <stdio.h>
@@ -171,7 +172,7 @@ static void record_side(Side side)
            arena_count(a, side, BUILD_BARRACKS), arena_count(a, side, BUILD_MONUMENT));
 }
 
-static void tournament(Level level, int size, Terrain terrain, int matches, Pace pace, int count, int first, bool faults, int sample)
+static void tournament(Level level, int size, Terrain terrain, int matches, Pace pace, int count, int first, bool faults, int sample, int focus)
 {
     static const char *const columns[] = {"score","hp","stock","gathered","produced","delivered","steps","active",
         "peak","lost","waste","worn","crafted","traps","disarmed","sprung","damage","hungry","errors","tech",
@@ -185,6 +186,7 @@ static void tournament(Level level, int size, Terrain terrain, int matches, Pace
     for (int r = 0; r < count; r++) {
         foe_of(r, &foe);
         for (int p = sample ? -sample : 0; p < (sample ? 1 - sample : count); p++) {
+            if (focus >= 0 && p != focus && r != focus) continue;
             for (int i = 0; i < matches; i++) {
                 MatchStart start = {.setup = {.size = size, .terrain = terrain, .pace = pace, .faults = faults},
                                     .seed = (uint32_t)(first + i), .rival = r, .slips = level_rules(level)->slips};
@@ -230,12 +232,14 @@ int main(int argc, char **argv)
         if (csv) {
             Pace pace = argc > 8 ? (Pace)number(argv[8], 0, PACE_COUNT - 1) : PACE_NORMAL;
             int first = argc > 9 ? number(argv[9], 1, 1000000000) : 1;
-            int sample = 0;
-            if (argc == 12) {
+            int sample = 0, focus = -1;
+            if (argc == 12 && !strncmp(argv[11], "rival:", 6)) {
+                focus = number(argv[11] + 6, 0, count - 1);
+            } else if (argc == 12) {
                 for (int i = 0; i < CRAFTED; i++) if (!strcmp(argv[11], crafted[i])) sample = i + 1;
                 if (!sample) return 2;
             }
-            tournament(level, size, terrain, matches, pace, count, first, argc > 10 && number(argv[10], 0, 1), sample);
+            tournament(level, size, terrain, matches, pace, count, first, argc > 10 && number(argv[10], 0, 1), sample, focus);
         } else {
             table(level, size, terrain, matches);
         }

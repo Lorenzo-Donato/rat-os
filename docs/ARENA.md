@@ -286,3 +286,13 @@ O símbolo [+], [X] ou [=] identifica vitória, derrota ou empate. A primeira li
 Obras inclui conclusões de melhorias. Reparos conta ações de reparo, inclusive de unidades. Reforços registra aplicações e Obras perdidas exclui o ninho. H abre o replay. Compare o destaque com o turno anterior e procure recusas em F3, aba 6. F9 traz o exercício em **Ler o resultado**.
 
 Os engenheiros rivais verificam madeira e fôlego antes de reparar o ninho. Para manutenção adjacente, podem reparar fazenda, estalagem, torre ou monumento a até metade da vida, guardando uma madeira. Uma torre ou monumento a 100% pode receber reforço se houver inimigo avistado e mais de cinco pedras. A memória compartilhada limita essa manutenção a uma tentativa por turno.
+
+## Custo de busca e manutenção
+
+Uma chamada a `nearest_x` ou `nearest_y` determina as duas coordenadas. Ao pedir o mesmo tipo de terreno na mesma decisão, a segunda consulta reutiliza o resultado, inclusive quando o alvo está ausente. Cada chamada continua custando passos da RatVM. O resultado não passa de um rato para outro nem da colônia para a tropa. Na sala de testes, alterar o terreno, reposicionar o rato ou avançar o turno invalida a consulta.
+
+Durante interferência, a busca local dos rivais consulta a memória do mapa em distâncias de 1 a 7. Em cada distância, percorre as colunas da esquerda para a direita e verifica a casa superior antes da inferior. Nas extremidades as duas casas coincidem. Só uma consulta é necessária.
+
+No projeto atual dos rivais, a posição 4 da memória individual indica o primeiro turno em que o engenheiro pode voltar a reparar uma instalação. As posições 5 e 6 guardam a coluna acrescida de um e a linha do recurso. O mural 23 coordena a manutenção entre engenheiros. Projetos antigos já copiados pelo jogador conservam seu código.
+
+Para comparar um rival nas duas posições, rode `balance csv 3 64 1 1 tools/players 10 2 211 1 rival:7`. O último argumento seleciona a Engenheira, de índice 7. São 19 partidas e 20 participações, pois o confronto espelhado conta para os dois lados. Sem esse argumento, a matriz tem 100 partidas. Compare arquivos com as mesmas configurações usando `python3 -B tools/compare.py antes.csv depois.csv`.

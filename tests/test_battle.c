@@ -419,10 +419,55 @@ static bool ready(BotProgram *p, int who)
     return ok;
 }
 
+/* Exercise the actual rival search under interference. Same distance:
+ * left column first, upper cell before lower, then the right tip. */
+static void test_rival_search(void)
+{
+    static BotProgram bot;
+    static BotReport reports[ARENA_MAX_UNITS];
+    Worktree wt;
+    wt_init(&wt);
+    rival_project(7, &wt);
+    wt_write(&wt, "colonia.c", "#include \"rodada.h\"\n"
+             "void on_turn_started(void) {\n"
+             "    int x, y;\n"
+             "    if (seek(CRUMBS, &x, &y)) remember(0, x*100+y);\n"
+             "    else remember(0, -1);\n"
+             "}\n");
+    bot_init(&bot);
+    CHECK(bot_build(&bot, &wt));
+    wt_free(&wt);
+    open_field(false);
+    Unit *u = loner(UNIT_ENGINEER);
+    world.now = ROUND_JAMMING;
+    Colony *c = &world.colony[SIDE_COLONY];
+    memset(c->seen, TILE_FLOOR, sizeof c->seen);
+    static const int cells[] = {403, 601, 605, 803};
+    /* North and south at distance two from (6,3). */
+    for (int i = 0; i < 4; i++) c->seen[cells[i] % 100][cells[i] / 100] = TILE_CRUMBS;
+    for (int i = 0; i <= 4; i++) {
+        BotReport mind;
+        bot_plan(&bot, &world, SIDE_COLONY, EVERY_PILOT, NULL, &input, reports, &mind);
+        CHECK(!reports[0].failed && u->memory[0] == (i < 4 ? cells[i] : -1));
+        if (i < 4) c->seen[cells[i] % 100][cells[i] / 100] = TILE_FLOOR;
+    }
+    memset(&input, 0, sizeof input);
+    bot_free(&bot);
+}
+
 static void test_rival_repairs(void)
 {
     static BotProgram bot;
     static BotReport reports[ARENA_MAX_UNITS];
+    open_field(false);
+    loner(UNIT_ENGINEER);
+    CHECK(ready(&bot, 7));
+    bot_play_turn(&bot, &world, &events, reports);
+    /* No trap or work nearby. The old full patrol used 282 steps.
+     * Keep this below the next 50-step initiative band. */
+    CHECK(!reports[0].failed && reports[0].steps > 0 && reports[0].steps < 250);
+    bot_free(&bot);
+
     open_field(false);
     loner(UNIT_ENGINEER);
     for (int i = 0; i < 3; i++) {
@@ -434,10 +479,16 @@ static void test_rival_repairs(void)
     if (at < 0) return;
     CHECK(ready(&bot, 7));
     world.buildings[at].hp = 2;
+    /* A remembered resource during jamming must neither block a repair
+     * nor be replaced by its cooldown. */
+    world.units[0].memory[5] = 8;
+    world.units[0].memory[6] = 10;
     world.colony[0].goods[MAT_WOOD - 1] = 5;
     bot_play_turn(&bot, &world, &events, reports);
     CHECK(world.buildings[at].hp > 2 && told(EV_REPAIRED, -1));
     CHECK(world.colony[0].goods[MAT_WOOD - 1] == 4);
+    CHECK(world.units[0].memory[5] == 8 && world.units[0].memory[6] == 10);
+    CHECK(world.units[0].memory[4] == world.turn + 2);
     bot_free(&bot);
 }
 
@@ -757,6 +808,7 @@ static void test_league(void)
 
 void test_battle(void)
 {
+    test_rival_search();
     test_rival_repairs();
     test_conquest();
     test_first_sectors();

@@ -214,20 +214,30 @@ static bool deaf(const void *ctx)
     return (((const BotCtx *)ctx)->arena->now == ROUND_JAMMING && me(ctx)->kind != UNIT_SCOUT) || me(ctx)->jammed > 0;
 }
 
+/* nearest_x and nearest_y usually come in pairs. Cache misses too.
+ * The VM still charges each call and jamming is checked every time. */
+static int nearest_coordinate(BotCtx *c, int what, bool column)
+{
+    if (deaf(c)) return -1;
+    if (!c->nearest.valid || c->nearest.what != what) {
+        c->nearest.x = c->nearest.y = -1;
+        nearest_cell(c, what, &c->nearest.x, &c->nearest.y);
+        c->nearest.what = what;
+        c->nearest.valid = true;
+    }
+    return column ? c->nearest.x : c->nearest.y;
+}
+
 static int32_t api_nearest_x(void *ctx, const int32_t *args, int argc)
 {
     (void)argc;
-    int x = -1;
-    int y = -1;
-    return !deaf(ctx) && nearest_cell(ctx, args[0], &x, &y) ? x : -1;
+    return nearest_coordinate(ctx, args[0], true);
 }
 
 static int32_t api_nearest_y(void *ctx, const int32_t *args, int argc)
 {
     (void)argc;
-    int x = -1;
-    int y = -1;
-    return !deaf(ctx) && nearest_cell(ctx, args[0], &x, &y) ? y : -1;
+    return nearest_coordinate(ctx, args[0], false);
 }
 
 /* The nearest enemy in sight, or NULL. */
