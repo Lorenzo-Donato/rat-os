@@ -43,6 +43,7 @@ void test_bench(void);
 void test_rounds(void);
 void test_trades(void);
 void test_materials(void);
+void test_frontier(void);
 void test_gear(void);
 void test_traps(void);
 void test_replay(void);

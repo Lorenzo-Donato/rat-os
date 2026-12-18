@@ -111,6 +111,7 @@ int arena_add_unit(Arena *a, Side side, Kind kind, int x, int y)
         u->attack += tech[TECH_TEETH] && class_fights(kind) ? 1 : 0;
         u->breath = f->breath;
     }
+    if (a->field.enabled) ecology_birth(a, slot);
     return slot;
 }
 
@@ -410,7 +411,7 @@ ArenaRefusal arena_check(const Arena *a, int index, const Intent *in)
     case ACT_DROP: return check_drop(a, u, x, y);
     case ACT_ATTACK: return check_attack(a, u, in->dir, x, y);
     case ACT_DISARM:
-    case ACT_SET_TRAP: return traps_check(a, u, in, x, y);
+    case ACT_SET_TRAP: return u->side == SIDE_BUGS ? REFUSE_CLASS : traps_check(a, u, in, x, y);
     default: return works_check(a, index, in, x, y);
     }
 }
@@ -612,15 +613,21 @@ static void spawn_bugs(Arena *a, ArenaLog *log)
         (a->turn - a->bug_first_turn) % a->bug_every != 0 || arena_population(a, SIDE_BUGS) >= a->bug_max) {
         return;
     }
-    int first = (int)(arena_random(a) % (uint32_t)a->spawn_count);
+    int first = a->field.enabled ? (a->turn / a->bug_every) % a->spawn_count : (int)(arena_random(a) % (uint32_t)a->spawn_count);
     for (int k = 0; k < a->spawn_count; k++) {
         int s = (first + k) % a->spawn_count;
+        Hive *h = &a->field.hive[s];
+        if (a->field.enabled && (h->biomass < 3 || a->turn - h->last_spawn < 12)) continue;
         int x = a->spawn_x[s];
         int y = a->spawn_y[s];
         /* the map may have closed the hole since */
         if (a->tile[y][x] == TILE_FLOOR && arena_unit_at(a, x, y) < 0) {
             int slot = arena_add_unit(a, SIDE_BUGS, KIND_NONE, x, y);
             if (slot >= 0) {
+                if (a->field.enabled) {
+                    h->biomass -= 3;
+                    h->last_spawn = a->turn;
+                }
                 emit(log, EV_SPAWNED, &a->units[slot], -1, x, y, 0, 0);
             }
             return;
@@ -709,6 +716,7 @@ static void resolve_bites(Arena *a, Intent *acts, bool *gnaw, ArenaLog *log)
         bool stood = a->units[i].alive;
         arena_hurt_unit(a, i, hits[i].damage, log);
         if (stood && !a->units[i].alive && hits[i].by > 0 && a->goal_kind == GOAL_RIVAL) {
+            if (a->field.enabled && a->units[i].side == SIDE_BUGS) ecology_loot(a, i, (Side)(hits[i].by - 1), log);
             material_loot(a, (Side)(hits[i].by - 1), a->units[i].side == SIDE_BUGS ? 1 : 2, a->units[i].x, a->units[i].y, log);
         }
         if (!a->units[i].alive) {
@@ -782,6 +790,10 @@ static void spot_enemies(Arena *a, ArenaLog *log)
             }
             bool now = u->alive && a->colony[c].visible[u->y][u->x];
             if (now && !u->seen[c]) {
+                if (a->field.enabled && u->side == SIDE_BUGS) {
+                    arena_emit(log, (ArenaEvent){.kind = EV_SPECIES, .unit = -1, .other = a->field.bug[i].species,
+                               .value = a->field.bug[i].rank, .x = u->x, .y = u->y, .side = (Side)c});
+                }
                 arena_emit(log, (ArenaEvent){.kind = EV_ENEMY_SEEN, .unit = -1, .other = u->id, .x = u->x, .y = u->y, .side = (Side)c});
             }
             u->seen[c] = now;
@@ -843,6 +855,14 @@ void arena_resolve_turn(Arena *a, const TurnInput *in, ArenaLog *log)
     for (int c = 0; c < COLONIES; c++) {
         run_pick(a, (Side)c, in->pick[c]); /* unless it was taken already */
     }
+    for (int i = 0; i < a->unit_count; i++) {
+        const Unit *u = &a->units[i];
+        if (u->alive && side_is_colony(u->side)) {
+            FieldStats *f = &a->field.side[u->side];
+            f->active++;
+            f->worn += u->item != ITEM_NONE;
+        }
+    }
     a->turn++;
     Intent acts[ARENA_MAX_UNITS];
     bool gnaw[ARENA_MAX_UNITS] = {false};
@@ -898,11 +918,23 @@ void arena_resolve_turn(Arena *a, const TurnInput *in, ArenaLog *log)
         faults_spread(a, log);
     }
     traps_tick(a, log);
+    if (a->field.enabled) ecology_tick(a, log);
     spawn_bugs(a, log);
     arena_update_vision(a);
     gear_spot(a, log);
     traps_spot(a, log);
     spot_enemies(a, log);
+    for (int i = 0; i < log->count; i++) {
+        const ArenaEvent *e = &log->events[i];
+        if (!side_is_colony(e->side)) continue;
+        FieldStats *f = &a->field.side[e->side];
+        if (e->kind == EV_STRUCK || e->kind == EV_BITE || e->kind == EV_SHOT) f->damage += e->value;
+        f->placed += e->kind == EV_TRAP_SET;
+        f->disarmed += e->kind == EV_DISARMED;
+        f->caught += e->kind == EV_SPRUNG;
+        f->failures += e->kind == EV_INVALID || e->kind == EV_COLLISION || e->kind == EV_BLOCKED ||
+                       e->kind == EV_SWAP || e->kind == EV_CONTESTED;
+    }
     decide_outcome(a, log);
 }
 
@@ -957,6 +989,13 @@ uint32_t arena_hash(const Arena *a)
         int fields[] = {u->id, u->alive, u->x, u->y, u->hp, u->cargo, (int)u->side, (int)u->kind, u->stunned, u->heat,
                         (int)u->load, u->breath, (int)u->item, u->quality, u->jammed};
         h = fnv(h, fields, sizeof fields);
+    }
+    if (a->field.enabled) {
+        h = fnv(h, &a->field, sizeof a->field);
+        if (a->w == 32 && a->spawn_count > 2) {
+            h = fnv(h, a->spawn_x, sizeof a->spawn_x);
+            h = fnv(h, a->spawn_y, sizeof a->spawn_y);
+        }
     }
     return h;
 }

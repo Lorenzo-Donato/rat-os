@@ -21,6 +21,7 @@ typedef struct {
 
 /* The host lives as long as the program: bot_current is the rat being run. */
 extern BotCtx bot_current;
+enum { BOT_HOST_CAPACITY = 160 };
 extern const VmHost bot_host;
 
 /* The same without the words of some modules (MODULE_BITs). */

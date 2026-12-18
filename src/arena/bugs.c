@@ -80,16 +80,33 @@ void arena_bug_intents(const Arena *a, Intent intents[ARENA_MAX_UNITS])
         int near = nearest_nest(a, u);
         int tx = a->colony[near].nest_x;
         int ty = a->colony[near].nest_y;
+        const Insect *b = &a->field.bug[i];
         int best = BUG_SENSE + 1;
+        if (a->field.enabled && b->hive >= 0) {
+            const Hive *h = &a->field.hive[b->hive];
+            tx = a->spawn_x[b->hive];
+            ty = a->spawn_y[b->hive];
+            best += h->level + (b->species == BUG_MOTH ? 2 : 0);
+            if (h->rally_until > a->turn) {
+                tx = h->rally_x;
+                ty = h->rally_y;
+            } else {
+                int d = (a->turn / 8 + u->id) % DIR_COUNT;
+                tx += (3 + h->level) * dir_dx(d);
+                ty += (3 + h->level) * dir_dy(d);
+            }
+        }
         for (int k = 0; k < a->unit_count; k++) {
             const Unit *r = &a->units[k];
             int dist = abs(r->x - u->x) + abs(r->y - u->y);
+            if (r->alive && r->side != SIDE_BUGS && a->field.side[r->side].lure_until > a->turn) continue;
             if (r->alive && r->side != SIDE_BUGS && dist < best) {
                 best = dist;
                 tx = r->x;
                 ty = r->y;
             }
         }
+        if (b->species == BUG_SPIDER && best > 2 && a->turn % 6 >= 2) continue;
         int d = step_toward(a, u, tx, ty);
         if (d < 0) {
             d = (int)(next(&luck) % DIR_COUNT);  /* stuck: wander */

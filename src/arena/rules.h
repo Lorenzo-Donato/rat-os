@@ -37,6 +37,12 @@ typedef struct {
     int by;      /* a Side + 1, 0 for nobody */
 } Hit;
 
+/* Independent colonies of insects in free battles. */
+void ecology_birth(Arena *a, int slot);
+void ecology_tick(Arena *a, ArenaLog *log);
+void ecology_loot(Arena *a, int slot, Side side, ArenaLog *log);
+bool traps_biological(Arena *a, TrapKind kind, int x, int y);
+
 /* colony.c: what only a battle has. */
 ArenaRefusal works_check(const Arena *a, int index, const Intent *in, int x, int y);
 void works_resolve(Arena *a, const Intent *acts, ArenaLog *log);

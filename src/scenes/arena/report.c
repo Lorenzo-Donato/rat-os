@@ -54,6 +54,8 @@ static StrId advice(const Match *m)
     const ColonyStats *me = &m->arena.colony[SIDE_COLONY].stats;
     const ColonyStats *it = &m->arena.colony[SIDE_RIVAL].stats;
     int actions = me->walked + me->refused + me->blocked + 1;
+    if (m->arena.way == WAY_ECONOMY) return S_RP_TIP_ECONOMY;
+    if (m->arena.way == WAY_TERRITORY) return S_RP_TIP_TERRITORY;
     if (me->faults > 0) return S_RP_TIP_FAULTS;
     if (m->arena.run && m->arena.outcome != OUTCOME_WON && m->arena.colony[SIDE_COLONY].run.seals < 3) return S_RP_TIP_SEALS;
     if (m->arena.outcome != OUTCOME_WON && m->arena.way == WAY_MONUMENT) return S_RP_TIP_MONUMENT;
@@ -78,19 +80,26 @@ void report_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
     char line[160];
     int count = fill(m, rows);
     snprintf(line, sizeof line, "%s · %s", tr(S_RP_TITLE), way_name(m->arena.way));
+    if (m->arena.field.enabled) {
+        const FieldStats *f = &m->arena.field.side[SIDE_COLONY];
+        char totals[96];
+        snprintf(totals, sizeof totals, tr(S_RP_FIELD), f->damage, f->placed, f->disarmed);
+        snprintf(line, sizeof line, "%s · %s · %s", tr(S_RP_TITLE), way_name(m->arena.way), totals);
+    }
     grid_window(g, x, y, w, h, line, BOX_SINGLE, st[ST_WARM]);
     snprintf(line, sizeof line, "%26s %9s %9s", tr(S_RP_YOU), tr(S_RP_RIVAL), tr(S_RP_BEFORE));
     grid_print_n(g, x + 2, y + 1, line, w - 4, st[ST_DIM]);
     const int under = h - 5 - run_report_draw(s, g, x + 2, y + h - 5, w - 4, 2);
     for (int i = 0; i < count && i < under; i++) {
         const Row *r = &rows[i];
-        int lead = (r->value[0] - r->value[1]) * r->better;
+        char value[16];
+        int lead = r->value[0] < 0 || r->value[1] < 0 ? 0 : (r->value[0] - r->value[1]) * r->better;
         grid_print_n(g, x + 2, y + 2 + i, tr(r->name), 22, st[ST_TEXT]);
-        snprintf(line, sizeof line, "%8d", r->value[0]);
+        snprintf(line, sizeof line, "%8s", battle_metric(r->value[0], value));
         grid_print(g, x + 20, y + 2 + i, line, st[lead < 0 ? ST_FAULT : lead > 0 ? ST_WARM : ST_TEXT]);
-        snprintf(line, sizeof line, "%9d", r->value[1]);
+        snprintf(line, sizeof line, "%9s", battle_metric(r->value[1], value));
         grid_print(g, x + 29, y + 2 + i, line, st[ST_TEXT]);
-        snprintf(line, sizeof line, "%9d", r->value[2]);
+        snprintf(line, sizeof line, "%9s", battle_metric(r->value[2], value));
         grid_print(g, x + 39, y + 2 + i, m->previous.valid ? line : "        -", st[ST_DIM]);
     }
     Callback unheard = CB_COUNT;

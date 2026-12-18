@@ -38,6 +38,27 @@ static const struct {
     const char *word;
     const char *text[LANG_COUNT];
 } entries[] = {
+    {"species_at", {"Espécie visível, 0 sem inseto, -1 fora da visão.", "Visible species, 0 for no insect, -1 outside sight."}},
+    {"hive_at", {"Ninho visível de insetos, nível + 1. 0 sem ninho, -1 fora da visão.", "Visible hive level + 1. Zero for no hive, -1 outside sight."}},
+    {"ally_kind", {"Classe do aliado visível, ou 0. Use com hand(dir).", "Visible ally class, or 0. Use with hand(dir)."}},
+    {"ally_item", {"Peça do aliado visível ou 0.", "Visible ally equipment or 0."}},
+    {"components", {"Componentes desta espécie no ninho, de 0 a 6.", "Components of this species in the nest, from 0 to 6."}},
+    {"hybrid", {"Na oficina livre, use um componente da espécie e materiais. Ocupa o pedido de craft.", "In an idle workshop, spend one component and materials. Uses the craft order."}},
+    {"recycle", {"Desmonte a peça mais simples do estoque na oficina. Uma peça fina ensina a fabricar mais rápido.", "Dismantle the lowest grade in stock. A fine sample teaches faster production."}},
+    {"studied", {"1 se já desmontou uma peça fina desse tipo.", "1 if a fine sample of this type was dismantled."}},
+    {"research_price", {"Preço atual da pesquisa em bytes.", "Current research cost in bytes."}},
+    {"trap_wait", {"Turnos até poder armar de novo.", "Turns until another trap can be set."}},
+    {"controlled", {"Setores exclusivos da colônia no último turno.", "Sectors exclusively held last turn."}},
+    {"prosperity", {"Turnos consecutivos cumprindo a meta econômica.", "Consecutive turns meeting the economic goal."}},
+    {"occupation", {"Turnos consecutivos dominando 5 dos 9 setores.", "Consecutive turns holding 5 of 9 sectors."}},
+    {"SPIDER", {"Aranha, seda. Use components e hybrid.", "Spider, silk. Use components and hybrid."}},
+    {"TERMITE", {"Cupim, mandíbula. Use components e hybrid.", "Termite, mandible. Use components and hybrid."}},
+    {"BEETLE", {"Besouro, quitina. Use components e hybrid.", "Beetle, chitin. Use components and hybrid."}},
+    {"ANT", {"Formiga, feromônio. Use components e hybrid.", "Ant, pheromone. Use components and hybrid."}},
+    {"MOTH", {"Mariposa, antena. Use components e hybrid.", "Moth, antenna. Use components and hybrid."}},
+    {"CORRUPTOR", {"Corruptor, núcleo. Use components e hybrid.", "Corruptor, core. Use components and hybrid."}},
+    {"on_species", {"Um inseto entrou na visão da colônia.", "An insect entered colony sight."}},
+    {"on_component", {"Chegou material biológico. total é o estoque desta espécie.", "New biological material. total is stock for this species."}},
     /* the game calls these */
     {"on_turn_started", {"O jogo chama esta função uma vez por turno para cada rato. É aqui que o rato pede a sua ação. Nenhum programa roda sem ela.",
                          "The game calls this function once a turn for each rat. Here the rat asks for its action. No program runs without it."}},
@@ -341,7 +362,7 @@ static bool kind_help(const Arena *a, const char *word, char *out, size_t size)
     return true;
 }
 
-static bool item_help(const char *word, char *out, size_t size)
+static bool item_help(const Arena *a, const char *word, char *out, size_t size)
 {
     static const StrId texts[ITEM_COUNT] = {S_ITEM_NONE, S_WK_BAG, S_WK_BLADE, S_WK_ARMOR, S_WK_BOOTS, S_WK_LAMP, S_WK_FAN, S_WK_FLASK, S_WK_NOTES};
     const int i = index_of(items, ITEM_COUNT, word);
@@ -349,11 +370,11 @@ static bool item_help(const char *word, char *out, size_t size)
         return false;
     }
     if (!item_made((Item)i)) {
-        snprintf(out, size, tr(S_WH_FOUND), item_name((Item)i), tr(texts[i]));
+        snprintf(out, size, tr(a->field.enabled && i == ITEM_NOTES ? S_WH_HYBRID : S_WH_FOUND), item_name((Item)i), tr(texts[i]));
         return true;
     }
     char price[96];
-    const Price cost = item_cost((Item)i);
+    const Price cost = arena_item_cost(a, SIDE_COLONY, (Item)i);
     price_text(&cost, price, sizeof price);
     snprintf(out, size, "%s: %s. %s", item_name((Item)i), price, tr(texts[i]));
     return true;
@@ -384,7 +405,7 @@ static bool rule_help(const Arena *a, const char *word, char *out, size_t size)
     } else if (s > SPELL_NONE) {
         snprintf(out, size, tr(S_WH_SPELL), spell_name((Spell)s), spell_price(a, SIDE_COLONY, (Spell)s));
     } else if (t >= 0) {
-        snprintf(out, size, tr(S_WH_TECH), tech_name((Tech)t), tech_cost((Tech)t), tr(learned[t]));
+        snprintf(out, size, tr(S_WH_TECH), tech_name((Tech)t), arena_research_cost(a, SIDE_COLONY, (Tech)t), tr(learned[t]));
     } else {
         return false;
     }
@@ -393,7 +414,7 @@ static bool rule_help(const Arena *a, const char *word, char *out, size_t size)
 
 bool word_help(const Arena *a, const char *word, char *out, size_t size)
 {
-    const bool known = entry_help(word, out, size) || kind_help(a, word, out, size) || item_help(word, out, size) || trap_help(word, out, size) ||
+    const bool known = entry_help(word, out, size) || kind_help(a, word, out, size) || item_help(a, word, out, size) || trap_help(word, out, size) ||
                        rule_help(a, word, out, size);
     const Module m = module_of_word(word);
     const size_t n = known ? strlen(out) : 0;

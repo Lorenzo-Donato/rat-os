@@ -41,6 +41,11 @@ static void draw_materials(const ArenaSession *s, Grid *g)
         snprintf(line, sizeof line, "%+5d", away[m]);
         grid_print(g, 38, y, line, st[away[m] > 0 ? ST_TEXT : ST_DIM]);
     }
+    if (a->field.enabled) {
+        const FieldStats *f = &a->field.side[SIDE_COLONY];
+        snprintf(line, sizeof line, tr(S_MO_OCCUPATION), f->sectors, f->holding, f->prosperous);
+        grid_print_n(g, 2, TAB_Y + HOME_H - 2, line, HOME_W - 4, st[ST_WARM]);
+    }
 }
 
 static void draw_bench(const Arena *a, Grid *g, int x, int y, int w)
@@ -82,7 +87,15 @@ static void draw_items(const ArenaSession *s, Grid *g)
     snprintf(line, sizeof line, tr(S_MO_CRAFTED), a->colony[SIDE_COLONY].stats.crafted, a->colony[SIDE_COLONY].stats.fine,
              arena_mastered(a, SIDE_COLONY), MASTERY_FINE);
     grid_print_wrapped(g, 2, low + 1, HOME_W - 4, 2, line, st[ST_TEXT]);
-    grid_print_wrapped(g, 2, low + 4, HOME_W - 4, y + h - low - 5, tr(S_MO_ITEMS_HOW), st[ST_DIM]);
+    if (a->field.enabled) {
+        for (int i = 1; i < BUG_COUNT; i++) {
+            int count = a->field.side[SIDE_COLONY].components[i];
+            snprintf(line, sizeof line, "%s %d", component_name((Species)i), count);
+            grid_print_n(g, 2 + 15 * ((i-1) % 3), low + 3 + (i-1) / 3, line, 14, st[count ? ST_WARM : ST_DIM]);
+        }
+    } else {
+        grid_print_wrapped(g, 2, low + 4, HOME_W - 4, y + h - low - 5, tr(S_MO_ITEMS_HOW), st[ST_DIM]);
+    }
 }
 
 /* Who carries or wears something, the fullest first. */

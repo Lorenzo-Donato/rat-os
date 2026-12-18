@@ -79,7 +79,7 @@ Depois vieram a v2 (vetores, ponteiros e heap) e a v3 (`char`, textos, structs, 
 
 ### Batalhas de colônias
 
-**Arena ou Batalha?** A Arena é o treino: uma colônia só, contra o mapa, um campo por ideia. Ali nada se constrói e ninguém se cansa. A Batalha é o jogo inteiro: duas colônias no mesmo mapa espelhado, com obras, materiais, fôlego, oficina, rodadas e quatro jeitos de vencer. A conquista é feita de runs, e a liga, de batalhas do modo livre.
+**Arena ou Batalha?** A Arena é o treino: uma colônia só, contra o mapa, um campo por ideia. Ali nada se constrói e ninguém se cansa. A Batalha é o jogo inteiro: duas colônias no mesmo mapa espelhado, com obras, materiais, fôlego, oficina, rodadas e seis jeitos de vencer no modo livre. A conquista é feita de runs, e a liga, de batalhas do modo livre.
 
 #### A run: programar durante a partida
 
@@ -112,7 +112,7 @@ Na mesa, `batalha`; na Arena, B. As regras completas, com preços e chamadas, es
 - **Mapas** (`mapgen.c`): 12, 32 ou 64 células de lado, em campo, cavernas ou ruínas, a partir de uma seed. Uma metade é a outra girada; um mapa em que algo não pode ser alcançado é descartado.
 - **Regras** (`colony.c`): quatorze instalações, oito classes de ratos, quatro pesquisas, produção e manutenção. Tudo é pedido pelo programa: `build`, `repair`, `salvage`, `dig`, `recruit`, `research`, `craft`, `adopt`, `equip`, `hand`. A estalagem cura, abriga mais ratos e protege do frio; a tubulação entrega de longe, cobra 1 byte e para inteira se um cano quebra.
 - **Falhas** (`faults.c`): com a opção ligada, memória corrompida, vazamento e laço infinito viram problemas no mapa, para os dois lados. Nunca nos campos de lição nem na RatStudio.
-- **Rivais** (`rivals.c`): quatro projetos em C na mesma RatVM, com a mesma API, o mesmo orçamento e a mesma névoa. Um deles erra de propósito. Quem vence recebe o código.
+- **Rivais** (`rivals.c`): dez projetos em C na mesma RatVM, com a mesma API, o mesmo orçamento e a mesma névoa. Um deles erra de propósito. Quem vence recebe o código.
 - **Mapa na tela:** câmera, zoom, minimapa, tela inteira e visões de ameaças, de vida e obras, e do que o código vê.
 - **Relatório:** as duas colônias lado a lado e a partida anterior.
 - **Ofícios** (`classes.c`): cada classe faz algo que nenhuma outra faz, e um operário pode aprender um ofício (`train`) ao lado do ninho.
@@ -150,7 +150,7 @@ Nenhuma ação é de graça, e cada coisa que se ganha tira outra. Tudo isto só
 - **Oficina** (`crafts.c`): `craft` põe na bancada uma mochila, lâmina, couraça, botas ou lanterna. Sem código, a peça sai comum. Se o projeto tiver `on_craft(int *piece, int n)`, o jogo entrega as partes fora de ordem, e ordená-las deixa a peça fina. A pilha vem misturada, quase pronta, ao contrário ou com poucos tamanhos, com 20, 32 ou 48 partes, e cada 500 passos somam um turno: por isso nenhuma ordenação é a melhor sempre. O manual traz os passos medidos de oito delas.
 - **Arquivo** (`archive.c`): memória que dura entre turnos, pedida com `grab(n)` e devolvida com `release(i)`. O que fica preso sem uso entra na manutenção.
 - **Vocações** (`vocations.c`): até o turno 15, `adopt` escolhe uma de cinco, sem volta. Cada uma dá uma vantagem e cobra outra.
-- **Quatro vitórias** (`victory.c`): força (derrubar o ninho), monumento (erguer um e mantê-lo de pé por 30 turnos, à vista do rival), conhecimento (as quatro pesquisas e peças finas de três tipos) ou valor, quando o tempo acaba.
+- **Seis vitórias no modo livre** (`victory.c`): força (derrubar o ninho), monumento (erguer um e mantê-lo de pé por 30 turnos, à vista do rival), conhecimento (as quatro pesquisas e peças finas de três tipos), economia, território ou valor, quando o tempo acaba. Veja [os limiares, os componentes e a RatVM](FRONTIER.md).
 - **Explicado no jogo:** com o cursor sobre qualquer palavra da API, o painel do editor diz o que ela faz e o preço de agora (`word_help.c`; um teste cobre todas). Digitar `on_` oferece as funções que o jogo chama, já com os parâmetros. O manual tem sete páginas novas, e o F4 foi reescrito.
 
 #### Rodadas: o mapa muda o código, e o código muda o mapa
@@ -168,6 +168,10 @@ Iniciante, intermediário, avançado e purista (`core/difficulty.c`) valem para 
 
 #### Equilíbrio medido
 
+Na primeira rodada de validação, no conjunto pareado de 1.024 partidas, 970 chegaram ao limite antes da atualização e 635 depois. O p95 caiu de 300 para 237 turnos, mas a mediana continuou em 150. A média de passos por rato-turno subiu de 390,31 para 460,05. Consulte o [protocolo e as limitações](FRONTIER.md#campeonatos).
+
+#### Referência histórica anterior ao ecossistema
+
 O mesmo programa dos dois lados deve vencer metade das vezes. A primeira medição mostrou cerca de 75% para o canto de cima nos mapas 32 × 32. A causa eram empates resolvidos na ordem de varredura e rivais que exploravam como se nascessem sempre no mesmo canto. Depois de espelhar os empates, cada canto vence entre 40% e 62%, conforme a rival e o terreno, em 120 a 400 partidas por caso. `test_fair_ties` cobre as rotas.
 
 `tools/balance.c` joga sem tela e conta quem vence: o exemplo como vem, quatro programas em `tools/players/`, cada um com um plano, e os das rivais. Vitórias em 24 partidas por caso, em campo, contra Distraída, Coletora, Muralha e Enxame, nesta ordem:
@@ -180,7 +184,7 @@ O mesmo programa dos dois lados deve vencer metade das vezes. A primeira mediç�
 | escultora (monumento) | 95 100 100 100% | 83 66 83 50% | 70 50 66 70% | 95 62 79 70% | 95 79 75 54% |
 | sábia (conhecimento) | 100 87 100 95% | 83 54 75 45% | 79 45 75 58% | 95 91 91 50% | 95 83 87 41% |
 
-Cada caminho de vitória é jogável, e nenhum programa vence sempre. O exemplo só ganha no mapa pequeno. O Enxame é a rival mais dura em 32 × 32: quem só constrói perde para ele quatro em cada cinco vezes. São programas escritos por quem fez o jogo, não por jogadores.
+A tabela acima descreve somente a versão anterior. O exemplo só ganha no mapa pequeno. O Enxame é a rival mais dura em 32 × 32: quem só constrói perde para ele quatro em cada cinco vezes. São programas escritos por quem fez o jogo, não por jogadores.
 
 Estes números são do modo livre. Os da run e da conquista estão na seção da run.
 

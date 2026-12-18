@@ -56,6 +56,11 @@ static bool colony_knows(const Arena *a, const ArenaEvent *ev)
         return true;
     case EV_ENEMY_SEEN: /* the rival's scouts keep it to themselves */
     case EV_FIND:
+    case EV_SPECIES:
+    case EV_COMPONENT:
+    case EV_SALVAGED_ITEM:
+    case EV_HYBRID:
+    case EV_CONTROL:
     case EV_TRAP_SEEN:
     case EV_TRAP_SET: /* a trap is hidden from whoever did not see it */
     case EV_INVALID:
@@ -111,6 +116,17 @@ void match_remember_positions(Match *m)
 static unsigned finish_turn(Match *m)
 {
     unsigned triggers = arena_log_triggers(&m->arena, &m->log);
+    const Arena *a = &m->arena;
+    if (a->field.enabled && a->turn > 0 && a->turn <= MATCH_MAX_TURNS) {
+        for (int i = 0; i < a->spawn_count; i++) {
+            const Hive *h = &a->field.hive[i];
+            m->hives[a->turn][i] = a->colony[SIDE_COLONY].visible[a->spawn_y[i]][a->spawn_x[i]]
+                ? (struct HiveObservation){a->turn, h->level + 1, h->biomass} : m->hives[a->turn - 1][i];
+        }
+        for (int i = a->spawn_count; i < ARENA_MAX_SPAWNS; i++) {
+            m->hives[a->turn][i] = (struct HiveObservation){0};
+        }
+    }
     record_turn(m, triggers);
     return triggers;
 }

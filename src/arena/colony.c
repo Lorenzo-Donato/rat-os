@@ -139,6 +139,8 @@ static Price base_price(const Arena *a, Side side, Kind kind)
     for (int g = 0; g < GOODS; g++) {
         p.of[MAT_BYTES] -= f->goods[g];
     }
+    if (a->field.enabled && kind == BUILD_MONUMENT) p = (Price){{18, 6, 6, 3}};
+    if (a->field.enabled && kind == BUILD_LAB) p = (Price){{9, 0, 2, 1}};
     p = vocation_price(a, side, kind, p);
     const bool sale = kind != KIND_NONE && a->now == ROUND_SALE && a->on_sale == kind;
     return sale ? price_times(p, 1, 2) : p;
@@ -213,7 +215,8 @@ int arena_score(const Arena *a, Side side)
     int n = (c->stored + c->goods[0] + c->goods[1] + c->goods[2]) / IDLE_BYTES;
     for (int i = 0; i < a->building_count; i++) {
         const Building *b = &a->buildings[i];
-        n += b->side == side && b->work == 0 ? facts[b->kind].cost * b->level : 0;
+        const int worth = a->field.enabled && b->kind == BUILD_MONUMENT ? 33 : facts[b->kind].cost;
+        n += b->side == side && b->work == 0 ? worth * b->level : 0;
     }
     for (int i = 0; i < a->unit_count; i++) {
         const Unit *u = &a->units[i];
@@ -394,7 +397,7 @@ static void build(Arena *a, Unit *u, const Intent *act, int x, int y, ArenaLog *
         gear_built_over(a, x, y, u->side);
         material_spend(&a->colony[u->side], &price);
         b->level++;
-        b->work = facts[kind].cost;
+        b->work = a->field.enabled && kind == BUILD_MONUMENT ? 33 : facts[kind].cost;
         tell_works(log, EV_BUILD_STARTED, u, b, act->line);
     }
     int done = facts[u->kind].build < b->work ? facts[u->kind].build : b->work;
@@ -580,7 +583,9 @@ void works_strike(Arena *a, const Unit *u, int x, int y, int line, ArenaLog *log
         return;
     }
     /* a run is five rounds long: its nests do not fall in a few turns */
-    const int hit = a->run && b < 0 ? 1 : spell_damage(a, b >= 0 ? a->buildings[b].side : (Side)nest, spell_attack(a, u));
+    int hit = a->run && b < 0 ? 1 : spell_damage(a, b >= 0 ? a->buildings[b].side : (Side)nest, spell_attack(a, u));
+    if (a->field.enabled && hit > 0 && u->kind == UNIT_SOLDIER) hit += b < 0 ? 2 : 1;
+    if (a->field.enabled && b >= 0 && u->side == SIDE_BUGS && a->field.bug[u - a->units].species == BUG_TERMITE) hit += 2;
     arena_emit(log, (ArenaEvent){.kind = EV_STRUCK, .unit = u->id, .other = -1, .x = x, .y = y,
                                  .value = hit, .line = line, .side = u->side});
     if (b >= 0) {
@@ -764,6 +769,13 @@ static ArenaRefusal recruit(Arena *a, Side side, Kind kind, ArenaLog *log)
     return REFUSE_NONE;
 }
 
+int arena_research_cost(const Arena *a, Side side, Tech t)
+{
+    int cost = tech_cost(t);
+    if (a->field.enabled) cost = (cost * 2 + 2) / 3;
+    return cost * (follows(a, side, VOCATION_SCHOLARS) ? 3 : 4) / 4;
+}
+
 static ArenaRefusal research(Arena *a, Side side, int tech, ArenaLog *log)
 {
     Colony *c = &a->colony[side];
@@ -776,7 +788,7 @@ static ArenaRefusal research(Arena *a, Side side, int tech, ArenaLog *log)
     if (arena_count(a, side, BUILD_LAB) == 0) {
         return REFUSE_NEEDS_LAB;
     }
-    const int cost = tech_cost((Tech)tech) * (follows(a, side, VOCATION_SCHOLARS) ? 3 : 4) / 4;
+    const int cost = arena_research_cost(a, side, (Tech)tech);
     if (c->stored < cost) {
         return REFUSE_POOR;
     }

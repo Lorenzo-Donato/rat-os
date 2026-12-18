@@ -15,7 +15,7 @@ enum {
 };
 
 static struct {
-    bool open;
+    bool open, ecology;
     int maps;          /* asked for */
     int row;
     Commander other;
@@ -55,6 +55,7 @@ static void open_bench(ArenaSession *s)
         view.other = (Commander){BY_NOBODY, 0};
     }
     view.open = true;
+    view.ecology = false;
     run_again(s);
 }
 
@@ -90,6 +91,7 @@ bool bench_view_input(ArenaSession *s, bool *start)
     if (!view.open) {
         return false;
     }
+    if (IsKeyPressed(KEY_E) && !key_ctrl()) view.ecology = !view.ecology;
     choose(s);
     const double began = GetTime();
     while (bench_step(&view.bench, 4) && GetTime() - began < 0.012) {
@@ -155,12 +157,15 @@ static void draw_maps(Grid *g)
 static int draw_number(Grid *g, int y, StrId name, int now, int other, int better, const char *unit)
 {
     const Style *st = arena_styles();
-    const int lead = (now - other) * better;
+    const bool cost = name == S_BN_COST || name == S_BN_ACTIVE || name == S_BN_EQUIPPED;
+    const int lead = cost && (now < 0 || other < 0) ? 0 : (now - other) * better;
     char line[60];
     grid_print_n(g, SIDE_X + 2, y, tr(name), 24, st[ST_TEXT]);
-    snprintf(line, sizeof line, "%8d%s", now, unit);
+    if (cost && now < 0) snprintf(line, sizeof line, "%8s", "N/A");
+    else snprintf(line, sizeof line, "%8d%s", now, unit);
     grid_print(g, SIDE_X + 26, y, line, st[lead > 0 ? ST_WARM : lead < 0 ? ST_FAULT : ST_TEXT]);
-    snprintf(line, sizeof line, "%8d%s", other, unit);
+    if (cost && other < 0) snprintf(line, sizeof line, "%8s", "N/A");
+    else snprintf(line, sizeof line, "%8d%s", other, unit);
     grid_print(g, SIDE_X + 38, y, line, st[ST_TEXT]);
     return y + 1;
 }
@@ -195,6 +200,7 @@ static void draw_summary(Grid *g)
     commander_name(b->battle.foe, name, sizeof name);
     snprintf(line, sizeof line, tr(S_BN_TITLE), name, b->battle.setup.size);
     grid_window(g, SIDE_X, TOP, SIDE_W, SUM_H, line, BOX_SINGLE, st[ST_WARM]);
+    grid_print(g, SIDE_X + 2, TOP + SUM_H - 1, tr(S_BN_ECOLOGY), st[ST_WARM]);
     bench_other_name(b->other, name, sizeof name);
     grid_print(g, SIDE_X + 2, TOP + 1, "< ", st[ST_SEL]);
     const int wide = grid_print_n(g, SIDE_X + 4, TOP + 1, name, 20, st[ST_SEL]);
@@ -202,6 +208,20 @@ static void draw_summary(Grid *g)
     grid_print(g, SIDE_X + 29, TOP + 1, tr(S_BN_NOW), st[ST_DIM]);
     grid_print(g, SIDE_X + 41, TOP + 1, tr(S_BN_OTHER), st[ST_DIM]);
     int y = TOP + 2;
+    if (view.ecology) {
+        grid_print_n(g, SIDE_X + 2, y++, tr(S_BN_SIGHTINGS), SIDE_W - 4, st[ST_DIM]);
+        for (int k = 1; k < BUG_COUNT; k++) {
+            grid_print(g, SIDE_X + 2, y, species_name((Species)k), st[ST_TEXT]);
+            snprintf(line, sizeof line, "%5d/%-5d %5d/%-5d", now.sightings[k], now.components[k],
+                     other.sightings[k], other.components[k]);
+            grid_print_n(g, SIDE_X + 25, y++, line, SIDE_W - 26, st[ST_TEXT]);
+        }
+        y = draw_number(g, y, S_BN_LAID, now.traps, other.traps, 0, "");
+        y = draw_number(g, y, S_BN_DISARMED, now.disarmed, other.disarmed, 0, "");
+        y = draw_number(g, y, S_BN_HYBRIDS, now.hybrids, other.hybrids, 0, "");
+        draw_number(g, y, S_BN_RECLAIMED, now.reclaimed, other.reclaimed, 0, "");
+        return;
+    }
     y = draw_number(g, y, S_BN_WINS, now.wins, other.wins, 1, "");
     y = draw_number(g, y, S_BN_MEAN, now.mean, other.mean, 1, "");
     y = draw_number(g, y, S_BN_MIDDLE, now.middle, other.middle, 1, "");
@@ -211,7 +231,10 @@ static void draw_summary(Grid *g)
     y = draw_number(g, y, S_BN_COST, now.cost, other.cost, -1, "");
     y = draw_number(g, y, S_BN_FALLEN, now.fallen, other.fallen, -1, "");
     y = draw_number(g, y, S_BN_FAULTS, now.faults, other.faults, -1, "");
-    (void)y;
+    y = draw_number(g, y, S_BN_ACTIVE, now.active ? (int)(now.steps / now.active) : COST_NA,
+                    other.active ? (int)(other.steps / other.active) : COST_NA, -1, "");
+    draw_number(g, y, S_BN_EQUIPPED, now.active ? (int)(100 * now.worn / now.active) : COST_NA,
+                other.active ? (int)(100 * other.worn / other.active) : COST_NA, 0, "%");
 }
 
 /* Who was ahead of the rival, turn by turn, on the chosen map. */

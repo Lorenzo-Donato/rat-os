@@ -25,6 +25,14 @@ until MAPAS · 8 de 8
 # the project is still the one that the game gave
 until Dão o mesmo placar nos 8 mapas
 expect Neste mapa o placar é igual do começo ao fim.
+key E
+wait 2
+expect Avistamentos / componentes obtidos
+expect Mariposa
+expect Peças recicladas
+key E
+wait 2
+expect passos/rato-turno
 # ESC closes the bench, and only it
 key Esc
 wait 2

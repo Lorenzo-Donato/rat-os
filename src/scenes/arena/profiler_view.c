@@ -118,7 +118,7 @@ static void draw_curve(const ArenaSession *s, Grid *g)
     int most = 0;
     char line[160];
     for (int t = 1; t <= l->last; t++) {
-        values[t - 1] = l->at[t].rats > 0 ? (l->at[t].steps - l->at[t - 1].steps) / l->at[t].rats : 0;
+        values[t - 1] = l->at[t - 1].rats > 0 ? (l->at[t].steps - l->at[t - 1].steps) / l->at[t - 1].rats : 0;
         most = values[t - 1] > most ? values[t - 1] : most;
     }
     grid_window(g, CURVE_X, LOW_Y, CURVE_W, LOW_H, tr(S_MO_WIN_STEPS), BOX_SINGLE, st[ST_FRAME]);

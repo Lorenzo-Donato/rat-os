@@ -20,6 +20,9 @@ typedef struct {
     int turns;
     int cost;               /* see battle_cost */
     int wasted;             /* of a hundred turns of a rat, refused or blocked */
+    int sightings[BUG_COUNT], components[BUG_COUNT];
+    int traps, disarmed, hybrids, reclaimed;
+    long long active, steps, worn;
     int fallen, faults;
     int16_t lead[MATCH_MAX_TURNS + 1]; /* points ahead after each turn */
 } BenchGame;
@@ -27,7 +30,10 @@ typedef struct {
 typedef struct {
     int games, wins;
     int mean, middle, worst, best;  /* points ahead at the end */
-    int cost, wasted;               /* on average */
+    int samples, cost, wasted;               /* on average */
+    int sightings[BUG_COUNT], components[BUG_COUNT];
+    int traps, disarmed, hybrids, reclaimed;
+    long long active, steps, worn;
     int fallen, faults;             /* in all */
 } BenchSum;
 

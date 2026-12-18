@@ -31,6 +31,8 @@
  *   void on_hungry(int missing)         before on_colony_turn
  *   void on_enemy_spell(int spell)
  *   void on_item_found(int x, int y, int item)
+ *   void on_species(int x, int y, int species)
+ *   void on_component(int species, int total)
  *   int on_item(int item, int grade)    battles: what an item is worth to
  *                                       this rat; asked about the one it
  *                                       stands on and the one it wears
@@ -75,6 +77,7 @@ typedef enum {
     CB_ITEM,
     CB_ITEM_FOUND,
     CB_TRAP_FOUND,
+    CB_SPECIES, CB_COMPONENT,
     CB_MODULES,              /* one for each, in their order */
     CB_COUNT = CB_MODULES + MOD_COUNT - 1
 } Callback;

@@ -1,3 +1,4 @@
+#include "core/battles.h"
 #include "scenes/arena/league_view.h"
 
 #include <stdio.h>
@@ -60,7 +61,8 @@ static void draw_row(const LeagueRow *r, bool now, Grid *g, int x, int y, int w)
     Style look = st[ST_DIM];
     grid_print_n(g, x, y, r->name, NAME_COLS - 1, st[now ? ST_SEL : ST_TEXT]);
     if (r->played) {
-        snprintf(line, sizeof line, "%6d%6d%6d%7d", r->mine, r->theirs, r->turns, r->cost);
+        char metric[16];
+        snprintf(line, sizeof line, "%6d%6d%6d%7s", r->mine, r->theirs, r->turns, battle_metric(r->cost, metric));
         look = st[r->outcome == OUTCOME_WON ? ST_WARM : r->outcome == OUTCOME_DRAW ? ST_TEXT : ST_FAULT];
     } else {
         snprintf(line, sizeof line, "  %s", tr(r->broken ? S_LG_BROKEN : now ? S_LG_PLAYING : S_LG_WAITING));

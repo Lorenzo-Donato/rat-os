@@ -306,6 +306,7 @@ void arena_generate(Arena *a, const BattleSetup *setup, uint32_t seed)
     a->target_x = a->target_y = -1;
     a->goal_kind = GOAL_RIVAL;
     a->faults = setup->faults;
+    a->field.enabled = !setup->legacy && !setup->run;
     Scale s = scale_of(a->w);
     a->max_turns = s.turns;
     a->bug_first_turn = s.caves > 0 ? 60 : 0;
@@ -341,6 +342,7 @@ void arena_generate(Arena *a, const BattleSetup *setup, uint32_t seed)
             a->colony[c].tech[t] = (setup->start[c].techs >> t & 1u) != 0;
         }
     }
+    for (int i = 0; a->field.enabled && i < a->spawn_count; i++) a->field.hive[i].biomass = 8;
     place_rats(a);
     rounds_begin(a, setup->run ? PACE_STILL : setup->pace);
     if (setup->run) {

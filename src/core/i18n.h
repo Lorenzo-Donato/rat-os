@@ -391,6 +391,7 @@ typedef enum {
       "Cools the head of a rat that thinks a lot: 8 to 30 less heat each turn. Takes one place of the load.") \
     X(S_WK_FLASK, "Mais fôlego: 15 a 50. Ocupa um lugar da carga.", "More breath: 15 to 50. Takes one place of the load.") \
     X(S_WK_NOTES, "Mais lugares para remember(): 4 a 16. Ocupa um lugar da carga.", "More places for remember(): 4 to 16. Takes one place of the load.") \
+    X(S_WH_HYBRID, "%s por achado ou hybrid(CORRUPTOR) com FAST_CLOCK. %s", "%s from finds or hybrid(CORRUPTOR) with FAST_CLOCK. %s") \
     X(S_WH_FOUND, "%s: não se faz, só se acha. %s", "%s: never made, only found. %s") \
     X(S_WK_LAMP, "Enxerga mais longe: 2 na comum, 3 a 5 na fina.", "Sees farther: 2 if plain, 3 to 5 if fine.") \
     X(S_WK_MAP, "libera route()", "opens route()") \
@@ -403,6 +404,8 @@ typedef enum {
     X(S_WAY_WORTH, "pelo valor", "by worth") \
     X(S_WAY_FORCE, "pela força", "by force") \
     X(S_WAY_MONUMENT, "pelo monumento", "by the monument") \
+    X(S_WAY_ECONOMY, "pela economia", "by economy") \
+    X(S_WAY_TERRITORY, "pelo território", "by territory") \
     X(S_WAY_KNOWLEDGE, "pelo saber", "by knowledge") \
     X(S_REF_MIXED, "ele já carrega outro material: entregue antes", "it already carries another material: deliver first") \
     X(S_REF_TIRED, "sem fôlego: ele precisa de um turno parado", "out of breath: it needs a turn standing still") \
@@ -737,6 +740,26 @@ typedef enum {
     X(S_SP_SHIELD, "Escudo", "Shield") \
     X(S_SP_SWEEP, "Faxina", "Sweep") \
     X(S_SP_FORK, "Fork", "Fork") \
+    X(S_EV_SPECIES, "%s em (%d,%d), grau %d.", "%s at (%d,%d), rank %d.") \
+    X(S_EV_SETTLED, "Nova colmeia em (%d,%d).", "New hive at (%d,%d).") \
+    X(S_EV_MUTATION, "Evolução em (%d,%d), nível %d.", "Evolution at (%d,%d), level %d.") \
+    X(S_EV_COMPONENT, "Coleta de %s em (%d,%d). Estoque %d.", "%s recovered at (%d,%d). Stock %d.") \
+    X(S_EV_HYBRID, "Oficina usou %s em uma receita híbrida.", "Workshop used %s in a hybrid recipe.") \
+    X(S_EV_RECYCLED, "Desmonte de %s, qualidade %d.", "Recycled %s, grade %d.") \
+    X(S_EV_CONTROL, "Começou a contagem para vencer %s.", "Countdown to victory %s started.") \
+    X(S_MO_OCCUPATION, "Setores %d/9  Domínio %d/8  Economia %d/10", "Sectors %d/9  Control %d/8  Economy %d/10") \
+    X(S_MO_HIVE, "Colmeia %d (%d,%d) Biomassa %d T%d", "Hive %d (%d,%d) Biomass %d T%d") \
+    X(S_RP_TIP_ECONOMY, "Duas fazendas e reserva de 24 bytes por 10 turnos. Ataque a produção para interromper a sequência.", "Two farms and 24 bytes in reserve for 10 turns. Attack production to break the streak.") \
+    X(S_RP_TIP_TERRITORY, "Cinco setores livres de rivais por 8 turnos. Entre em um setor inimigo para contestá-lo.", "Five uncontested sectors for 8 turns. Enter an enemy sector to contest it.") \
+    X(S_RP_FIELD, "Dano %d  Armadas %d  Desarmes %d", "Damage %d  Set %d  Disarmed %d") \
+    X(S_BN_ACTIVE, "passos/rato-turno", "steps/rat-turn") \
+    X(S_BN_ECOLOGY, " E ecologia / placar ", " E ecology / scores ") \
+    X(S_BN_SIGHTINGS, "Avistamentos / componentes obtidos", "Sightings / components recovered") \
+    X(S_BN_LAID, "Armadilhas montadas", "Traps set") \
+    X(S_BN_DISARMED, "Desarmes", "Traps disarmed") \
+    X(S_BN_HYBRIDS, "Receitas híbridas", "Hybrid recipes") \
+    X(S_BN_RECLAIMED, "Peças recicladas", "Items recycled") \
+    X(S_BN_EQUIPPED, "ratos equipados", "equipped rats") \
     X(S_EV_DUG, "%s abriu a parede em (%d,%d).", "%s dug through the wall at (%d,%d).") \
     X(S_EV_HEALED, "%s foi cuidado: +%d de vida.", "%s was looked after: +%d health.") \
     X(S_EV_ROUND, "A rodada virou: %s.", "The round turned: %s.") \
@@ -1030,7 +1053,7 @@ typedef enum {
     X(S_BN_WORST, "no pior mapa", "on the worst map") \
     X(S_BN_BEST, "no melhor mapa", "on the best map") \
     X(S_BN_WASTED, "turnos perdidos", "lost turns") \
-    X(S_BN_COST, "passos por byte", "steps per byte") \
+    X(S_BN_COST, "passos/unidade", "steps/unit") \
     X(S_BN_FALLEN, "ratos perdidos", "rats lost") \
     X(S_BN_FAULTS, "falhas do programa", "program faults") \
     X(S_BN_CURVES, "VANTAGEM, TURNO A TURNO · seed %u", "LEAD, TURN BY TURN · seed %u") \
@@ -1082,7 +1105,7 @@ typedef enum {
                         "An endless loop hangs the rat. An out-of-bounds write corrupts a cell. Using freed memory breaks buildings. A leak takes steps from everyone. Engineers mend with repair().") \
     X(S_BT_NOTE_SEED, "A mesma seed faz o mesmo mapa. Troque para ver se o seu programa vale em qualquer lugar.", \
                       "The same seed makes the same map. Change it to see whether your program holds anywhere.") \
-    X(S_BT_RECORD, "Vitórias: %d. Maior vantagem: %d. Menor custo: %d passos por byte.", "Wins: %d. Best lead: %d. Lowest cost: %d steps per byte.") \
+    X(S_BT_RECORD, "Vitórias: %d. Maior vantagem: %d. Menor custo: %s passos/unid.", "Wins: %d. Best lead: %d. Lowest cost: %s steps/unit.") \
     X(S_BT_NO_RECORD, "Você ainda não venceu esta colônia neste tamanho.", "You have not beaten this colony at this size yet.") \
     X(S_BT_HELP, "↑ ↓ escolhem  ← → mudam  Enter começa  C bancada  L liga  V contra as suas versões  ESC volta", "↑ ↓ choose  ← → change  Enter starts  C bench  L league  V against your versions  ESC goes back") \
     X(S_BT_STARTED, "R-07: %s está do outro lado. F2 abre o programa; Espaço anda um turno.", "R-07: %s is across the map. F2 opens the program; Space plays a turn.") \
@@ -1133,13 +1156,13 @@ typedef enum {
     X(S_WHY_LOSSES, "Você perdeu %d rato(s) e ela %d: recue, abrigue ou lute em grupo.", "You lost %d rat(s) and they lost %d: retreat, shelter or fight together.") \
     X(S_WHY_PRODUCED, "As suas fazendas deram %d byte(s) e as dela %d: faltou obra, ou a estação não deixou.", \
                       "Your farms gave %d byte(s) and theirs %d: works were missing, or the season did not allow them.") \
-    X(S_WHY_GATHERED, "Você colheu %d migalha(s) e ela %d: caminho longo, ou ratos sem o que fazer.", \
-                      "You gathered %d crumb(s) and they gathered %d: long ways, or rats with nothing to do.") \
+    X(S_WHY_GATHERED, "Você coletou %d unidade(s) e ela %d: caminho longo, ou ratos sem o que fazer.", \
+                      "You gathered %d unit(s) and they gathered %d: long ways, or rats with nothing to do.") \
     X(S_WHY_WASTED, "%d ação(ões) perdida(s), as dela %d: recusas, trombadas e cabeça quente.", "%d action(s) wasted, theirs %d: refusals, bumps and hot heads.") \
     X(S_WHY_FAULTS_OK, "O programa dela quebrou mais: %d a %d.", "Their program broke more: %d to %d.") \
     X(S_WHY_LOSSES_OK, "Você perdeu %d rato(s) e ela %d.", "You lost %d rat(s) and they lost %d.") \
     X(S_WHY_PRODUCED_OK, "As suas fazendas deram %d byte(s) e as dela %d.", "Your farms gave %d byte(s) and theirs %d.") \
-    X(S_WHY_GATHERED_OK, "Você colheu %d migalha(s) e ela %d.", "You gathered %d crumb(s) and they gathered %d.") \
+    X(S_WHY_GATHERED_OK, "Você coletou %d unidade(s) e ela %d.", "You gathered %d unit(s) and they gathered %d.") \
     X(S_WHY_WASTED_OK, "Você perdeu %d ação(ões) e ela %d.", "You wasted %d action(s) and they wasted %d.") \
     X(S_RW_TAKEN, "De volta ao turno %d, com o código de agora. Ainda vale: restam %d retomada(s).", \
                   "Back at turn %d, with the code as it is now. It still counts: %d retake(s) left.") \
@@ -1154,7 +1177,7 @@ typedef enum {
     X(S_RP_RIVAL, "rival", "rival") \
     X(S_RP_BEFORE, "antes", "before") \
     X(S_RP_SCORE, "Valor da colônia", "Worth") \
-    X(S_RP_GATHERED, "Bytes colhidos", "Bytes gathered") \
+    X(S_RP_GATHERED, "Unidades coletadas", "Units gathered") \
     X(S_RP_PRODUCED, "Bytes produzidos", "Bytes produced") \
     X(S_RP_SPENT, "Bytes gastos", "Bytes spent") \
     X(S_RP_BEATEN, "Inimigos caídos", "Enemies beaten") \
@@ -1175,7 +1198,7 @@ typedef enum {
     X(S_RP_TIP_HEAT, "Ratos parados de cabeça quente: guarde em shared o que uma varredura achou, em vez de varrer todo turno.", \
       "Rats stopped with hot heads: keep in shared what a scan found, instead of scanning every turn.") \
     X(S_RP_FAULTS, "Falhas", "Faults") \
-    X(S_RP_COST, "Passos VM/byte", "VM steps/byte") \
+    X(S_RP_COST, "Passos VM/unid.", "VM steps/unit") \
     X(S_RP_TIP_FAULTS, "Comece pelas falhas: o F3 mostra a linha de cada uma.", "Start with the faults: F3 shows the line of each one.") \
     X(S_RP_TIP_REFUSED, "Muitas ações recusadas: teste a célula antes de agir.", "Many refused actions: test the cell before acting.") \
     X(S_RP_TIP_BLOCKED, "Os ratos se atrapalham: dê a cada um um alvo, com share() e my_id().", "The rats get in each other's way: give each a target, with share() and my_id().") \
@@ -1183,7 +1206,7 @@ typedef enum {
                      "Bytes were left in the nest, and idle they are worth half: spend them on rats, farms and research.") \
     X(S_RP_TIP_FARMS, "A rival produziu bem mais: experimente fazendas mais cedo.", "The rival produced far more: try farms earlier.") \
     X(S_RP_TIP_LOSSES, "Ratos demais caíram: torres, ou recuar quando a vida baixa.", "Too many rats fell: towers, or falling back when health is low.") \
-    X(S_RP_TIP_COST, "Para ir além: menos passos da VM por byte. Guarde alvos em vez de procurar de novo.", "To go further: fewer VM steps per byte. Remember targets instead of searching again.") \
+    X(S_RP_TIP_COST, "Guarde alvos para reduzir os passos da VM por unidade coletada ou produzida.", "Remember targets to reduce VM steps per unit gathered or produced.") \
     X(S_AR_VIEW_THREAT, "ameaças à vista", "threats in sight") \
     X(S_AR_VIEW_HEALTH, "vida e obras", "health and works") \
     X(S_AR_WIN_MINIMAP, "MAPA INTEIRO", "WHOLE MAP") \

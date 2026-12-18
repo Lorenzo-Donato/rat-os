@@ -1,3 +1,4 @@
+#include "core/battles.h"
 #include "scenes/arena/setup.h"
 
 #include <stdio.h>
@@ -264,7 +265,8 @@ static void draw_notes(const Battles *b, Grid *g, int x, int y, int w)
         const BattleRecord *r = &b->best[b->foe.index][battle_size_index(b->setup.size)];
         char line[160];
         if (r->wins > 0) {
-            snprintf(line, sizeof line, tr(S_BT_RECORD), r->wins, r->best_lead, r->best_cost);
+            char metric[16];
+            snprintf(line, sizeof line, tr(S_BT_RECORD), r->wins, r->best_lead, battle_metric(r->best_cost, metric));
         } else {
             snprintf(line, sizeof line, "%s", tr(S_BT_NO_RECORD));
         }

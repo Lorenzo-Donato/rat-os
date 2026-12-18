@@ -37,6 +37,7 @@ static void parse_line(const char *line)
     int z;
     unsigned seed;
     BattleRecord b;
+    const bool legacy = strncmp(line, "best ", 5) == 0;
     if (sscanf(line, "next %d %d %d %d %d %u", &size, &terrain, &faults, &foe, &index, &seed) == 6) {
         bool known = terrain >= 0 && terrain < TERRAIN_COUNT && sound(foe, index) && foe != BY_NOBODY;
         if (known && (size == 12 || size == 32 || size == 64)) {
@@ -49,8 +50,9 @@ static void parse_line(const char *line)
             state.ally = (Commander){(Author)foe, index};
         }
         state.conquest = faults != 0;
-    } else if (sscanf(line, "best %d %d %d %d %d", &r, &z, &b.wins, &b.best_lead, &b.best_cost) == 5 &&
+    } else if (sscanf(line, legacy ? "best %d %d %d %d %d" : "best2 %d %d %d %d %d", &r, &z, &b.wins, &b.best_lead, &b.best_cost) == 5 &&
                r >= 0 && r < BATTLE_RIVALS && z >= 0 && z < BATTLE_SIZES) {
+        if (legacy && b.best_cost == 0) b.best_cost = COST_NA;
         state.best[r][z] = b;
     } else if (sscanf(line, "runs %d %d %d", &r, &z, &b.wins) == 3) {
         if (r >= 0 && z >= 0 && z <= r && b.wins >= 0 && b.wins <= RUN_ROUNDS) {
@@ -111,7 +113,7 @@ void battles_save(void)
         for (int z = 0; z < BATTLE_SIZES; z++) {
             const BattleRecord *b = &state.best[r][z];
             if (b->wins > 0) {
-                n += snprintf(text + n, sizeof text - (size_t)n, "best %d %d %d %d %d\n", r, z, b->wins, b->best_lead, b->best_cost);
+                n += snprintf(text + n, sizeof text - (size_t)n, "best2 %d %d %d %d %d\n", r, z, b->wins, b->best_lead, b->best_cost);
             }
         }
     }
@@ -265,10 +267,17 @@ bool battle_invite(Battles *b, const Worktree *project, const char *name)
 
 /* --- results ------------------------------------------------------------------- */
 
+const char *battle_metric(int value, char out[16])
+{
+    if (value == COST_NA) return "N/A";
+    snprintf(out, 16, "%d", value);
+    return out;
+}
+
 int battle_cost(const ColonyStats *s)
 {
-    int earned = s->gathered + s->produced;
-    return earned > 0 ? s->steps / earned : 0;
+    long long earned = (long long)s->gathered + s->produced;
+    return earned > 0 ? (int)(s->steps / earned) : COST_NA;
 }
 
 void battle_crown(const Worktree *project)
@@ -303,9 +312,10 @@ bool battle_record_win(Battles *b, const Arena *a)
     BattleRecord *r = &b->best[b->foe.index][battle_size_index(a->w)];
     int lead = arena_score(a, SIDE_COLONY) - arena_score(a, SIDE_RIVAL);
     int cost = battle_cost(&a->colony[SIDE_COLONY].stats);
-    bool better = r->wins == 0 || lead > r->best_lead || cost < r->best_cost;
+    bool cheaper = cost >= 0 && (r->best_cost < 0 || cost < r->best_cost);
+    bool better = r->wins == 0 || lead > r->best_lead || cheaper;
     r->best_lead = r->wins == 0 || lead > r->best_lead ? lead : r->best_lead;
-    r->best_cost = r->wins == 0 || cost < r->best_cost ? cost : r->best_cost;
+    r->best_cost = r->wins == 0 || cheaper ? cost : r->best_cost;
     r->wins++;
     battles_save();
     return better;

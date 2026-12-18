@@ -44,6 +44,13 @@ Price item_cost(Item item)
     return items[real(item) ? item : ITEM_NONE].cost;
 }
 
+Price arena_item_cost(const Arena *a, Side side, Item item)
+{
+    Price p = item_cost(item);
+    if (real(item) && (a->field.side[side].studied & (1 << item)) && p.of[MAT_SCRAP] >= 2) p.of[MAT_SCRAP]--;
+    return p;
+}
+
 int item_effect(Item item, int quality)
 {
     return real(item) && quality >= 0 && quality < QUALITIES ? items[item].effect[quality] : 0;
@@ -133,12 +140,13 @@ static ArenaRefusal begin(Arena *a, Side side, Item item, ArenaLog *log)
     if (c->job.item != ITEM_NONE) {
         return REFUSE_BUSY;
     }
-    const Price cost = item_cost(item);
+    Price cost = arena_item_cost(a, side, item);
+    const bool learned = (a->field.side[side].studied & (1 << item)) != 0;
     if (!arena_affords(a, side, &cost)) {
         return REFUSE_POOR;
     }
     material_spend(c, &cost);
-    const int work = follows(a, side, VOCATION_TINKERS) ? BASE_WORK / 2 : BASE_WORK;
+    const int work = (follows(a, side, VOCATION_TINKERS) ? BASE_WORK / 2 : BASE_WORK) - (learned ? 2 : 0);
     c->job = (Job){.item = item, .work = work, .level = level, .fresh = true, .seed = arena_random(a)};
     tell(log, c, side, EV_CRAFT_STARTED, item, 0);
     return REFUSE_NONE;
@@ -170,12 +178,61 @@ static void go_on(Arena *a, Side side, const ColonyOrder *o, ArenaLog *log)
     j->item = ITEM_NONE;
 }
 
+/* A special order uses the same workshop slot as craft(). Reclaim the
+ * lowest grade first. Only a fine sample teaches how to reproduce it. */
+static ArenaRefusal special(Arena *a, Side side, const ColonyOrder *o, ArenaLog *log)
+{
+    Colony *c = &a->colony[side];
+    FieldStats *f = &a->field.side[side];
+    if (!a->field.enabled) return REFUSE_LOCKED;
+    if (!arena_count(a, side, BUILD_WORKSHOP)) return REFUSE_NEEDS_WORKSHOP;
+    if (c->job.item != ITEM_NONE) return REFUSE_BUSY;
+    ArenaEvent e = {.side = side, .unit = -1, .x = c->nest_x, .y = c->nest_y, .line = o->line};
+    if (o->craft > RECYCLE_ORDER && o->craft < RECYCLE_ORDER + ITEM_COUNT) {
+        int item = o->craft - RECYCLE_ORDER;
+        int q = 0;
+        while (q < QUALITIES && c->items[item][q] == 0) q++;
+        if (q == QUALITIES) return REFUSE_NO_ITEM;
+        c->items[item][q]--;
+        if (q > 0) f->studied |= 1 << item;
+        if (item == ITEM_BAG) c->goods[MAT_WOOD - 1]++;
+        else c->goods[MAT_SCRAP - 1]++;
+        f->reclaims++;
+        e.kind = EV_SALVAGED_ITEM;
+        e.other = item;
+        e.value = q;
+    } else {
+        int species = o->craft - HYBRID_ORDER;
+        if (species <= 0 || species >= BUG_COUNT) return REFUSE_BAD_KIND;
+        static const Item output[BUG_COUNT] = {ITEM_NONE, ITEM_NONE, ITEM_BLADE, ITEM_ARMOR, ITEM_NONE, ITEM_LAMP, ITEM_NOTES};
+        static const Price costs[BUG_COUNT] = {
+            {{0}}, {{2,2,0,0}}, {{3,1,0,1}}, {{3,0,0,2}}, {{2,0,0,1}}, {{4,0,0,2}}, {{5,0,0,2}}
+        };
+        if (f->components[species] < 1 || !arena_affords(a, side, &costs[species])) return REFUSE_POOR;
+        if (species == BUG_CORRUPTOR && !c->tech[TECH_CLOCK]) return REFUSE_NEEDS_LAB;
+        if ((species == BUG_ANT && f->lure_until > a->turn) || (species == BUG_SPIDER && f->reinforced)) return REFUSE_BUSY;
+        material_spend(c, &costs[species]);
+        f->components[species]--;
+        if (species == BUG_SPIDER) f->reinforced = 1;
+        else if (species == BUG_ANT) f->lure_until = a->turn + 12;
+        else c->items[output[species]][2]++;
+        f->hybrids++;
+        e.kind = EV_HYBRID;
+        e.other = species;
+    }
+    arena_emit(log, e);
+    return REFUSE_NONE;
+}
+
 void crafts_orders(Arena *a, const ColonyOrder orders[COLONIES], ArenaLog *log)
 {
     for (int c = 0; c < COLONIES; c++) {
         const ColonyOrder *o = &orders[c];
         go_on(a, (Side)c, o, log);
-        if (o->craft != 0) {
+        if (o->craft >= HYBRID_ORDER) {
+            ArenaRefusal why = special(a, (Side)c, o, log);
+            works_refusal(a, (Side)c, BUILD_WORKSHOP, why, o->line, log);
+        } else if (o->craft != 0) {
             works_refusal(a, (Side)c, ORDER_ITEM + o->craft, begin(a, (Side)c, (Item)o->craft, log), o->line, log);
         }
     }

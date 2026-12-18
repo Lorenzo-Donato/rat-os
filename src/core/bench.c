@@ -128,7 +128,15 @@ static void write_result(BenchGame *g, const Arena *a, long long rat_turns)
     g->theirs = arena_score(a, SIDE_RIVAL);
     g->turns = a->turn;
     g->cost = battle_cost(s);
-    g->wasted = rat_turns > 0 ? (int)(100LL * (s->refused + s->blocked) / rat_turns) : 0;
+    const FieldStats *f = &a->field.side[SIDE_COLONY];
+    g->traps = f->placed;
+    g->disarmed = f->disarmed;
+    g->hybrids = f->hybrids;
+    g->reclaimed = f->reclaims;
+    g->active = rat_turns;
+    g->steps = s->steps;
+    g->worn = a->field.side[SIDE_COLONY].worn;
+    g->wasted = rat_turns > 0 ? (int)(100LL * a->field.side[SIDE_COLONY].failures / rat_turns) : 0;
     g->fallen = s->lost;
     g->faults = s->faults;
     for (int t = a->turn + 1; t <= MATCH_MAX_TURNS; t++) { /* over: it stays as it ended */
@@ -143,6 +151,12 @@ bool bench_step(Bench *b, int turns)
         BenchGame *g = &b->at[b->now / BENCH_SIDES][b->now % BENCH_SIDES];
         b->rat_turns += arena_colony_alive(a);
         match_play_turn(b->match, &(Programs){&b->bot[b->now % BENCH_SIDES], b->battle.ally.by != BY_NOBODY ? &b->ally : NULL, &b->foe});
+        for (int j = 0; j < b->match->log.count; j++) {
+            const ArenaEvent *ev = &b->match->log.events[j];
+            if (ev->side != SIDE_COLONY || ev->other <= 0 || ev->other >= BUG_COUNT) continue;
+            if (ev->kind == EV_SPECIES) g->sightings[ev->other]++;
+            if (ev->kind == EV_COMPONENT) g->components[ev->other]++;
+        }
         if (a->turn <= MATCH_MAX_TURNS) {
             g->lead[a->turn] = (int16_t)lead_of(a);
         }
@@ -171,7 +185,7 @@ static int by_size(const void *a, const void *b)
 
 BenchSum bench_sum(const Bench *b, BenchSide side)
 {
-    BenchSum s = {.games = bench_pairs(b)};
+    BenchSum s = {.games = bench_pairs(b), .cost = COST_NA};
     int leads[BENCH_MOST];
     long long total = 0;
     long long cost = 0;
@@ -182,9 +196,23 @@ BenchSum bench_sum(const Bench *b, BenchSide side)
         const BenchGame *g = &b->at[i][side];
         leads[i] = ahead(g);
         total += leads[i];
-        cost += g->cost;
+        if (g->cost >= 0) {
+            cost += g->cost;
+            s.samples++;
+        }
         s.wasted += g->wasted;
         s.wins += g->outcome == OUTCOME_WON;
+        for (int k = 1; k < BUG_COUNT; k++) {
+            s.sightings[k] += g->sightings[k];
+            s.components[k] += g->components[k];
+        }
+        s.traps += g->traps;
+        s.disarmed += g->disarmed;
+        s.hybrids += g->hybrids;
+        s.reclaimed += g->reclaimed;
+        s.active += g->active;
+        s.steps += g->steps;
+        s.worn += g->worn;
         s.fallen += g->fallen;
         s.faults += g->faults;
     }
@@ -193,7 +221,7 @@ BenchSum bench_sum(const Bench *b, BenchSide side)
     s.middle = (leads[(s.games - 1) / 2] + leads[s.games / 2]) / 2;
     s.worst = leads[0];
     s.best = leads[s.games - 1];
-    s.cost = (int)(cost / s.games);
+    if (s.samples > 0) s.cost = (int)(cost / s.samples);
     s.wasted /= s.games;
     return s;
 }
