@@ -115,6 +115,11 @@ static const char *plain_refusal(ArenaRefusal why)
     case REFUSE_BARE: return tr(S_REF_BARE);
     case REFUSE_NOBODY_THERE: return tr(S_REF_NOBODY_THERE);
     case REFUSE_NO_TRAP: return tr(S_REF_NO_TRAP);
+    case REFUSE_INTERRUPTED: return tr(S_REF_INTERRUPTED);
+    case REFUSE_WOOD: return tr(S_REF_WOOD);
+    case REFUSE_STONE: return tr(S_REF_STONE);
+    case REFUSE_NEEDS_FULL: return tr(S_REF_NEEDS_FULL);
+    case REFUSE_REINFORCED: return tr(S_REF_REINFORCED);
     case REFUSE_TRAPS_MAX: return tr(S_REF_TRAPS_MAX);
     default: return "?";
     }
@@ -266,6 +271,7 @@ static bool colony_event_text(const ArenaEvent *ev, const char *who, char *out, 
     switch (ev->kind) {
     case EV_BUILD_STARTED: snprintf(out, size, tr(S_EV_BUILD_STARTED), who, kind, ev->value, ev->x, ev->y); break;
     case EV_BUILT: snprintf(out, size, tr(S_EV_BUILT), who, kind, ev->value, ev->x, ev->y); break;
+    case EV_REINFORCED: snprintf(out, size, tr(S_EV_REINFORCED), who, ev->x, ev->y, ev->value); break;
     case EV_REPAIRED: snprintf(out, size, tr(S_EV_REPAIRED), who, ev->value, ev->x, ev->y); break;
     case EV_STRUCK: snprintf(out, size, tr(S_EV_STRUCK), who, ev->x, ev->y, ev->value); break;
     case EV_RUINED: snprintf(out, size, tr(S_EV_RUINED), kind, ev->x, ev->y); break;

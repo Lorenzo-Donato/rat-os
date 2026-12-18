@@ -426,6 +426,16 @@ typedef enum {
     X(S_REF_BARE, "ele não veste nada que possa entregar", "it wears nothing to hand over") \
     X(S_REF_NOBODY_THERE, "ali não há ninho, oficina nem um dos nossos", "there is no nest, workshop nor one of ours there") \
     X(S_REF_NO_TRAP, "a colônia não sabe de armadilha ali", "the colony knows of no trap there") \
+    X(S_REF_INTERRUPTED, "ação interrompida por dano ou mudança de alvo", "damage or a changed target interrupted the action") \
+    X(S_REF_WOOD, "falta 1 madeira para reparar", "repair needs 1 wood") \
+    X(S_REF_STONE, "falta 1 pedra para reforçar", "reinforcement needs 1 stone") \
+    X(S_REF_NEEDS_FULL, "termine a obra e repare até 100%", "finish construction and repair to 100%") \
+    X(S_REF_REINFORCED, "reforço ainda ativo", "reinforcement still active") \
+    X(S_EV_REINFORCED, "%s reforçou (%d,%d) em %d PV.", "%s reinforced (%d,%d) by %d HP.") \
+    X(S_INTACT, "íntegra", "intact") \
+    X(S_DAMAGED, "danificada", "damaged") \
+    X(S_CRITICAL, "crítica", "critical") \
+    X(S_BRACED, "reforçada", "braced") \
     X(S_REF_TRAPS_MAX, "a colônia já tem todas as armadilhas que pode", "the colony has as many traps set as it may") \
     X(S_EV_TRAP_SEEN, "Armadilha em (%d,%d): %s.", "Trap at (%d,%d): %s.") \
     X(S_EV_SPRUNG, "%s caiu numa armadilha: %s.", "%s set off a trap: %s.") \
@@ -1216,7 +1226,7 @@ typedef enum {
     X(S_AR_VIEW_THREAT, "ameaças à vista", "threats in sight") \
     X(S_AR_VIEW_HEALTH, "vida e obras", "health and works") \
     X(S_AR_WIN_MINIMAP, "MAPA INTEIRO", "WHOLE MAP") \
-    X(S_AR_TILE_BUILDING, "%s · nível %d · vida %d", "%s · level %d · health %d") \
+    X(S_AR_TILE_BUILDING, "%s N%d %dPV %d%% %s", "%s L%d %dHP %d%% %s") \
     X(S_AR_TILE_SITE, "%s em obras · falta %d", "%s being built · %d left") \
     X(S_AR_TILE_BUILDING_FAR, "uma instalação", "a building") \
     X(S_AR_TILE_CORRUPT, "célula corrompida · falta limpar %d", "corrupted cell · %d to clean") \
@@ -1288,6 +1298,11 @@ typedef enum {
     X(S_WC_BARE, "Entregar sem vestir nada", "Handing over nothing") \
     X(S_WC_NOBODY_THERE, "Ninguém ali para receber", "Nobody there to take it") \
     X(S_WC_NO_TRAP, "Desarmar sem armadilha", "Disarming no known trap") \
+    X(S_WC_INTERRUPTED, "Ação interrompida", "Action interrupted") \
+    X(S_WC_WOOD, "Falta madeira", "Missing wood") \
+    X(S_WC_STONE, "Falta pedra", "Missing stone") \
+    X(S_WC_NEEDS_FULL, "Obra incompleta ou ferida", "Unfinished or damaged") \
+    X(S_WC_REINFORCED, "Já reforçada", "Already reinforced") \
     X(S_WC_TRAPS_MAX, "Armadilhas demais", "Too many traps") \
     X(S_WC_CARGO_FULL, "Carga já cheia", "Load already full") \
     X(S_WC_CARGO_EMPTY, "Nada para entregar", "Nothing to deliver") \

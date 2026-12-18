@@ -93,13 +93,30 @@ int arena_count(const Arena *a, Side side, Kind kind)
     return n;
 }
 
+int arena_integrity(const Arena *a, const Building *b)
+{
+    if (b->kind == KIND_NONE || b->hp <= 0 || b->level <= 0) return 0;
+    int full = works_full_hp(a, b);
+    int percent = 100 * b->hp / full;
+    if (b->hp > full && percent == 100) return 101;
+    return percent > 0 ? percent : 1;
+}
+
+/* Damage reduces capacity, never granting extra output for a shield. */
+static int capacity(const Arena *a, const Building *b, int nominal)
+{
+    if (a->field.enabled < 3 || nominal == 0) return nominal;
+    int full = works_full_hp(a, b);
+    return b->hp >= full ? nominal : (nominal * b->hp + full - 1) / full;
+}
+
 int arena_population_max(const Arena *a, Side side)
 {
     int n = FREE_POPULATION;
     for (int i = 0; i < a->building_count; i++) {
         const Building *b = &a->buildings[i];
         int feeds = b->kind == BUILD_FARM ? FARM_POPULATION : b->kind == BUILD_INN ? INN_POPULATION : 0;
-        n += b->side == side && b->work == 0 ? feeds * b->level : 0;
+        n += b->side == side && b->work == 0 ? capacity(a, b, feeds * b->level) : 0;
     }
     return n < ARENA_MAX_POPULATION ? n : ARENA_MAX_POPULATION;
 }
@@ -280,6 +297,22 @@ static ArenaRefusal check_build(const Arena *a, const Unit *u, Kind kind, int x,
     return arena_affords(a, u->side, &price) ? REFUSE_NONE : REFUSE_POOR;
 }
 
+static const Price patch = {{[MAT_WOOD] = 1}};
+static const Price brace = {{[MAT_STONE] = 1}};
+
+static ArenaRefusal check_reinforce(const Arena *a, const Unit *u, int x, int y)
+{
+    if (a->field.enabled < 3) return REFUSE_NO_WORKS;
+    if (u->kind != UNIT_ENGINEER) return REFUSE_CLASS;
+    int i = arena_building_at(a, x, y);
+    if (i < 0 || a->buildings[i].side != u->side) return REFUSE_NOT_YOURS;
+    const Building *b = &a->buildings[i];
+    int full = works_full_hp(a, b);
+    if (b->work || b->hp < full) return REFUSE_NEEDS_FULL;
+    if (b->hp > full) return REFUSE_REINFORCED;
+    return arena_affords(a, u->side, &brace) ? REFUSE_NONE : REFUSE_STONE;
+}
+
 static ArenaRefusal check_repair(const Arena *a, const Unit *u, int x, int y)
 {
     int nest = arena_nest_at(a, x, y);
@@ -298,12 +331,18 @@ static ArenaRefusal check_repair(const Arena *a, const Unit *u, int x, int y)
     if (a->tile[y][x] == TILE_CORRUPT) {
         return REFUSE_NONE;
     }
+    if (a->field.enabled >= 3 && ((b >= 0 && a->buildings[b].side != u->side)
+        || (nest < COLONIES && nest != (int)u->side))) return REFUSE_NOT_YOURS;
     if (b >= 0 && a->buildings[b].side == u->side) {
         const Building *t = &a->buildings[b];
-        return t->hp < works_full_hp(a, t) ? REFUSE_NONE : REFUSE_NOTHING_BROKEN;
+        if (t->hp >= works_full_hp(a, t)) return REFUSE_NOTHING_BROKEN;
+        if (a->field.enabled >= 3 && !arena_affords(a, u->side, &patch)) return REFUSE_WOOD;
+        return REFUSE_NONE;
     }
     if (nest == (int)u->side) {
         const Colony *c = &a->colony[nest];
+        if (a->field.enabled >= 3 && c->nest_hp <= 0) return REFUSE_NO_TARGET;
+        if (a->field.enabled >= 3 && c->nest_hp < NEST_HP && !arena_affords(a, u->side, &patch)) return REFUSE_WOOD;
         return c->nest_hp < NEST_HP || c->debt > 0 ? REFUSE_NONE : REFUSE_NOTHING_BROKEN;
     }
     return REFUSE_NOTHING_BROKEN;
@@ -335,6 +374,7 @@ ArenaRefusal works_check(const Arena *a, int index, const Intent *in, int x, int
         return facts[u->kind].dig == 0 ? REFUSE_CLASS : a->tile[y][x] != TILE_WALL || edge ? REFUSE_NO_WALL : REFUSE_NONE;
     }
     switch (in->kind) {
+    case ACT_REINFORCE: return check_reinforce(a, u, x, y);
     case ACT_TRAIN: return class_check_train(a, u, (Kind)in->what, x, y);
     case ACT_BUILD: return check_build(a, u, (Kind)in->what, x, y);
     case ACT_SALVAGE: return check_salvage(a, u, x, y);
@@ -444,6 +484,9 @@ static void repair(Arena *a, Unit *u, const Intent *act, int x, int y, ArenaLog 
         c->debt = c->debt > DEBT_PAID ? c->debt - DEBT_PAID : 0;
         done = mended(&c->nest_hp, NEST_HP, amount);
     }
+    if (a->field.enabled >= 3 && o < 0 && done > 0 && (b >= 0 || arena_nest_at(a, x, y) == (int)u->side)) {
+        material_spend(&a->colony[u->side], &patch);
+    }
     arena_emit(log, (ArenaEvent){.kind = EV_REPAIRED, .unit = u->id, .other = -1, .x = x, .y = y,
                                  .value = done, .line = act->line, .side = u->side});
 }
@@ -537,7 +580,43 @@ static void hand(Arena *a, Unit *u, int x, int y, int line, ArenaLog *log)
     gear_hand(a, u, x, y, line, log);
 }
 
-void works_resolve(Arena *a, const Intent *acts, ArenaLog *log)
+static bool construction(ActionKind kind)
+{
+    return kind == ACT_REPAIR || kind == ACT_REINFORCE || kind == ACT_BUILD || kind == ACT_SALVAGE;
+}
+
+/* Snapshot before combat. Never infer damage from the bounded display log. */
+void works_prepare(const Arena *a, const Intent *acts, WorkTarget *targets)
+{
+    for (int i = 0; i < a->unit_count; i++) {
+        if (!construction(acts[i].kind)) continue;
+        const Unit *u = &a->units[i];
+        int x = u->x + dir_dx(acts[i].dir), y = u->y + dir_dy(acts[i].dir);
+        int b = arena_building_at(a, x, y);
+        int nest = arena_nest_at(a, x, y);
+        const Building *work = b >= 0 ? &a->buildings[b] : NULL;
+        targets[i] = (WorkTarget){
+            .actor_hp = u->hp, .building = b, .patient = arena_unit_at(a, x, y),
+            .target_hp = work ? work->hp : nest < COLONIES ? a->colony[nest].nest_hp : 0,
+            .level = work ? work->level : 0, .work = work ? work->work : 0
+        };
+    }
+}
+
+static bool interrupted(const Arena *a, const Unit *u, ActionKind kind, const WorkTarget *t, int x, int y)
+{
+    int at = arena_building_at(a, x, y);
+    if (t->building >= 0 && (at != t->building || a->buildings[at].hp < t->target_hp)) return true;
+    /* A second builder may finish the order, never buy the next upgrade. */
+    if (kind == ACT_BUILD && at >= 0 && !a->buildings[at].work
+        && (t->work || a->buildings[at].level != t->level)) return true;
+    if (kind != ACT_REPAIR && kind != ACT_REINFORCE) return false;
+    if (u->hp < t->actor_hp || at != t->building || arena_unit_at(a, x, y) != t->patient) return true;
+    int nest = arena_nest_at(a, x, y);
+    return nest < COLONIES && a->colony[nest].nest_hp < t->target_hp;
+}
+
+void works_resolve(Arena *a, const Intent *acts, const WorkTarget *targets, ArenaLog *log)
 {
     int order[ARENA_MAX_UNITS];
     for (int i = 0; i < a->unit_count; i++) {
@@ -549,6 +628,26 @@ void works_resolve(Arena *a, const Intent *acts, ArenaLog *log)
         Unit *u = &a->units[i];
         int x = u->x + dir_dx(acts[i].dir);
         int y = u->y + dir_dy(acts[i].dir);
+        ActionKind kind = acts[i].kind;
+        if (u->alive && a->field.enabled >= 3 && construction(kind)) {
+            ArenaRefusal why = REFUSE_NONE;
+            if (interrupted(a, u, kind, &targets[i], x, y)) why = REFUSE_INTERRUPTED;
+            else if (kind == ACT_REPAIR) why = check_repair(a, u, x, y);
+            else if (kind == ACT_REINFORCE) why = check_reinforce(a, u, x, y);
+            if (why != REFUSE_NONE) {
+                refuse(a, u, x, y, why, acts[i].line, log);
+                continue;
+            }
+            if (kind == ACT_REINFORCE) {
+                Building *b = &a->buildings[targets[i].building];
+                int extra = (works_full_hp(a, b) + 3) / 4;
+                material_spend(&a->colony[u->side], &brace);
+                b->hp += extra;
+                arena_emit(log, (ArenaEvent){.kind = EV_REINFORCED, .unit = u->id, .other = b->kind,
+                           .x = x, .y = y, .value = extra, .line = acts[i].line, .side = u->side});
+                continue;
+            }
+        }
         if (u->alive && acts[i].kind == ACT_BUILD) {
             build(a, u, &acts[i], x, y, log);
         } else if (u->alive && acts[i].kind == ACT_REPAIR) {
@@ -624,7 +723,7 @@ void works_shoot(Arena *a, Hit hits[ARENA_MAX_UNITS], ArenaLog *log)
             }
         }
         if (best >= 0) {
-            int hit = class_shelter(a, best, spell_damage(a, a->units[best].side, facts[BUILD_TOWER].attack + (b->level == BUILD_LEVELS)));
+            int hit = class_shelter(a, best, spell_damage(a, a->units[best].side, capacity(a, b, facts[BUILD_TOWER].attack + (b->level == BUILD_LEVELS))));
             hits[best] = (Hit){hits[best].damage + hit, (int)b->side + 1};
             arena_emit(log, (ArenaEvent){.kind = EV_SHOT, .unit = -1, .other = a->units[best].id, .x = a->units[best].x,
                                          .y = a->units[best].y, .value = hit, .side = b->side});
@@ -644,6 +743,12 @@ static void produce(Arena *a)
         const Building *b = &a->buildings[i];
         const int period = every[b->level] + follows(a, b->side, VOCATION_TINKERS);
         if (b->kind == BUILD_FARM && b->work == 0 && a->turn % period == 0) {
+            if (a->field.enabled >= 3) {
+                int full = works_full_hp(a, b);
+                int cycle = a->turn / period;
+                /* Fractional harvests without a new counter in saved games. */
+                if (b->hp < full && cycle * b->hp / full == (cycle - 1) * b->hp / full) continue;
+            }
             a->colony[b->side].stored++;
             a->colony[b->side].stats.produced++;
         }

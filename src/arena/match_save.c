@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define HEAD "match 3 %zu %zu %zu %d %08x %d %d\n"
+#define HEAD "match 4 %zu %zu %zu %d %08x %d %d\n"
 
 typedef struct {
     char *out;
@@ -100,7 +100,7 @@ static bool same_version(const char *text, int *turns, unsigned *hash, Match *m,
     if (sscanf(text, "match %d %zu %zu %zu %d %08x %d %d", &version, &start, &input, bytes, turns, hash,
                &m->rival_back, &m->steps) != 8) return false;
     const bool layout = (version == 1 && *bytes == offsetof(Arena, field)) || (version == 2 && *bytes == offsetof(Arena, evolution)) ||
-                        (version == 3 && *bytes == sizeof(Arena));
+                        ((version == 3 || version == 4) && *bytes == sizeof(Arena));
     return layout && start == sizeof(MatchStart) && input == sizeof(TurnInput) && *turns >= 0 && *turns <= MATCH_MAX_TURNS;
 }
 
@@ -129,6 +129,8 @@ bool match_load(Match *m, const char *text, MatchTurnFn each, void *ctx)
         start.setup.lesson = 0;
         if (bytes == offsetof(Arena, field)) start.setup.legacy = true;
     }
+    /* The saved rules determine replay, including a v3 game saved again. */
+    if (kept.field.enabled == 2) start.setup.classic = 2;
     match_restart(m, &start, 0);
     for (int i = 0; i <= turns && i < MATCH_MAX_TURNS; i++) {
         at = get_blob(at, &m->inputs[i], sizeof m->inputs[i]);

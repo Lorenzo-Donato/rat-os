@@ -144,7 +144,7 @@ static const VmHostFunc extra[] = {
 
 static const VmConst extra_consts[] = {
     {"NOTHING", ACT_NONE}, {"MOVE", ACT_MOVE}, {"GATHER", ACT_GATHER}, {"DROP", ACT_DROP},
-    {"ATTACK", ACT_ATTACK}, {"BUILD", ACT_BUILD}, {"REPAIR", ACT_REPAIR},
+    {"ATTACK", ACT_ATTACK}, {"BUILD", ACT_BUILD}, {"REPAIR", ACT_REPAIR}, {"REINFORCE", ACT_REINFORCE},
 };
 
 /* The game's API and the tests' own, in one table. */

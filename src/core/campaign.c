@@ -123,7 +123,7 @@ static const VmFile limita_files[] = {
 
 static void limita_make(int i, uint32_t *rng, MissionInput *in)
 {
-    static const Fixed cases[] = {{3, {7, 0, 10}}, {3, {15, 0, 10}}, {3, {-3, 0, 10}}, {3, {5, 5, 5}}};
+    static const Fixed cases[] = {{3, {7, 0, 10}}, {3, {15, 0, 10}}, {3, {-3, 0, 10}}, {3, {5, 5, 5}}, {3, {18, 0, 16}}};
     if (!FIXED(cases, i, in)) {
         case_add(in, case_pick(rng, -50, 50));
         case_add(in, case_pick(rng, -30, 0));
@@ -463,9 +463,9 @@ static const Mission missions[] = {
         .id = "limita", .act = 3, .concept = CONCEPT_FUNCTIONS,
         .title = {"Válvula de segurança", "Safety valve"},
         .brief = {"Escreva só a função: int limita(int valor, int min, int max). Ela devolve o valor, "
-                  "preso entre min e max. O main que a chama já existe, em teste.c.",
+                  "preso entre min e max. Uma torre com 15 de vida recebe 3 de reparo e para em 16. O main que a chama já existe, em teste.c.",
                   "Write only the function: int limita(int valor, int min, int max). It returns the value, "
-                  "held between min and max. The main that calls it already exists, in teste.c."},
+                  "held between min and max. A tower with 15 health gains 3 from repair and stops at 16. The main that calls it already exists, in teste.c."},
         .hint = {"return encerra a função na hora: if (valor < min) { return min; }",
                  "return ends the function at once: if (valor < min) { return min; }"},
         .starter = "int limita(int valor, int min, int max) {\n"

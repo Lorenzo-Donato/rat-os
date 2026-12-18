@@ -230,7 +230,7 @@ static void playback(void)
     for (int i = 0; i < 100; i++) match_replay_turn(&m);
     uint32_t hash = arena_hash(&m.arena);
     match_state_at(&m, m.arena.turn, &again);
-    CHECK(again.field.enabled && arena_hash(&again) == hash && again.field.side[0].active > 0);
+    CHECK(again.field.enabled == 3 && arena_hash(&again) == hash && again.field.side[0].active > 0);
     size_t n = match_save(&m, NULL, 0);
     char *data = malloc(n + 1);
     CHECK(data != NULL);
@@ -243,6 +243,24 @@ static void playback(void)
     match_restart(&m, &start, 1);
     for (int i = 0; i < 100; i++) match_replay_turn(&m);
     CHECK(arena_hash(&m.arena) == hash);
+    /* v3 kept the rule set in the world, with classic still zero in MatchStart. */
+    MatchStart old = start;
+    old.setup.classic = 2;
+    match_restart(&m, &old, 1);
+    for (int i = 0; i < 100; i++) match_replay_turn(&m);
+    uint32_t previous = arena_hash(&m.arena);
+    m.start.setup.classic = 0;
+    n = match_save(&m, NULL, 0);
+    data = malloc(n + 1);
+    CHECK(data != NULL);
+    if (!data) return;
+    CHECK(match_save(&m, data, n + 1) == n && data[6] == '4');
+    data[6] = '3';
+    CHECK(match_load(&m, data, NULL, NULL));
+    CHECK(m.start.setup.classic == 2 && arena_hash(&m.arena) == previous);
+    match_state_at(&m, 100, &again);
+    CHECK(arena_hash(&again) == previous);
+    free(data);
     match_restart(&m, &(MatchStart){.setup = {.size = 64}, .seed = 19}, 1);
     while (m.arena.outcome == OUTCOME_RUNNING && m.arena.turn < MATCH_MAX_TURNS) match_replay_turn(&m);
     CHECK(m.arena.turn == MATCH_MAX_TURNS);

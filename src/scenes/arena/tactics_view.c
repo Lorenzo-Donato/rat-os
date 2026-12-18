@@ -119,14 +119,14 @@ static void draw_works(const ArenaSession *s, Grid *g, int y, int h)
         if (b->kind == KIND_NONE || b->side != SIDE_COLONY) {
             continue;
         }
-        const int whole = kind_facts(b->kind)->hp * b->level;
+        const int integrity = arena_integrity(a, b);
         grid_print_n(g, INFO_X + 2, row, kind_name(b->kind), 11, st[ST_WARM]);
         if (b->work > 0) {
             snprintf(line, sizeof line, tr(S_MO_WORK_LEFT), b->level, b->x, b->y, b->work);
         } else {
             snprintf(line, sizeof line, "%4d  (%2d,%2d)  %2d     %5d", b->level, b->x, b->y, b->hp, far_from(c, b->x, b->y));
         }
-        grid_print_n(g, INFO_X + 14, row++, line, INFO_W - 16, st[b->work == 0 && b->hp * 2 < whole ? ST_FAULT : ST_TEXT]);
+        grid_print_n(g, INFO_X + 14, row++, line, INFO_W - 16, st[b->work == 0 && integrity <= 25 ? ST_FAULT : ST_TEXT]);
     }
     grid_print_n(g, INFO_X + 2, y + 1, tr(row == y + 2 ? S_MO_NO_WORKS : S_MO_WORKS_HEAD), INFO_W - 4, st[ST_DIM]);
 }

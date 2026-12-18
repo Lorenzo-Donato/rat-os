@@ -156,7 +156,16 @@ static void test_map_changes(void)
 static void test_round_rules(void)
 {
     open_field();
-    put(BUILD_FARM, 6, 6);
+    Building *damaged_farm = put(BUILD_FARM, 6, 6);
+    damaged_farm->hp = kind_facts(BUILD_FARM)->hp;
+    int capacity = arena_population_max(&world, SIDE_COLONY);
+    damaged_farm->hp /= 2;
+    CHECK(arena_population_max(&world, SIDE_COLONY) < capacity);
+    int harvested = world.colony[0].stats.produced;
+    for (int i = 0; i < 12; i++) turn();
+    CHECK(world.colony[0].stats.produced == harvested + 1);
+    open_field();
+    put(BUILD_FARM, 6, 6)->hp = kind_facts(BUILD_FARM)->hp;
     world.now = ROUND_DROUGHT;
     int before = world.colony[SIDE_COLONY].stored;
     for (int i = 0; i < 12; i++) {

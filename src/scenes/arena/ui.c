@@ -33,6 +33,7 @@ static const char *action_name(ActionKind k)
     case ACT_DROP: return "drop";
     case ACT_ATTACK: return "attack";
     case ACT_BUILD: return "build";
+    case ACT_REINFORCE: return "reinforce";
     case ACT_REPAIR: return "repair";
     case ACT_DIG: return "dig";
     case ACT_TRAIN: return "train";
@@ -58,6 +59,7 @@ PaletteIndex arena_op_color(ActionKind kind)
     case ACT_HAND:
     case ACT_DISARM:
     case ACT_SET_TRAP:
+    case ACT_REINFORCE:
     case ACT_REPAIR: return PAL_AMBER;
     case ACT_ATTACK: return PAL_FAULT;
     default: return PAL_PHOSPHOR;
