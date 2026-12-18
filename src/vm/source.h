@@ -26,7 +26,10 @@ typedef struct {
     VmErrorKind phase; /* what a failure now means */
 } VmSource;
 
-extern VmSource vm_src;
+/* Keep diagnostics and file indices paired with their compiled code. */
+extern int vm_slot;
+extern VmSource vm_sources[2];
+#define vm_src (vm_sources[vm_slot])
 
 int vm_find_file(const char *name); /* index or -1 */
 

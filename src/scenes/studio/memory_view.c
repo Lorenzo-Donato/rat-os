@@ -221,8 +221,8 @@ void memory_view_draw(Grid *g, const PanelData *d)
     grid_window(g, PANEL_X, STUDIO_Y, PANEL_W, STUDIO_H, tr(S_WIN_MEMVIEW), BOX_SINGLE, ink(PAL_PHOSPHOR));
     const VmSnapshot *s = memory_snapshot(d->report, d->step);
     int y = STUDIO_Y + 1;
-    if (s == NULL) {
-        grid_print_wrapped(g, X, y, W, 8, tr(S_MV_EMPTY), ink(PAL_DIM));
+    if (s == NULL || d->old_report) {
+        grid_print_wrapped(g, X, y, W, 8, tr(d->old_report ? S_STUDIO_RUN_AGAIN : S_MV_EMPTY), ink(PAL_DIM));
         return;
     }
     char line[320];

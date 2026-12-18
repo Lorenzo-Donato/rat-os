@@ -455,6 +455,34 @@ static void test_rival_search(void)
     bot_free(&bot);
 }
 
+static void test_rival_supply(void)
+{
+    static BotProgram bot;
+    static BotReport reports[ARENA_MAX_UNITS];
+    BotReport mind;
+    CHECK(ready(&bot, 7));
+    arena_generate(&world, &(BattleSetup){.size = 64}, 5);
+    Colony *c = &world.colony[SIDE_COLONY];
+    c->stored = 3;
+    c->shared[6] = MAT_WOOD;
+    memset(&input, 0, sizeof input);
+    bot_plan(&bot, &world, SIDE_COLONY, EVERY_PILOT, NULL, &input, reports, &mind);
+    CHECK(!mind.failed && !c->shared[6] && !input.orders[0].recruit && !input.orders[0].research);
+
+    /* After farm and tower, only an early surplus changes the plan. */
+    c->shared[3] = 2;
+    world.now = ROUND_CALM;
+    for (int i = 0; i < 3; i++) {
+        world.turn = i == 2 ? 60 : 59;
+        c->stored = i == 0 ? 8 : 9;
+        memset(&input, 0, sizeof input);
+        bot_plan(&bot, &world, SIDE_COLONY, EVERY_PILOT, NULL, &input, reports, &mind);
+        CHECK(!mind.failed && c->shared[7] == (i == 1));
+    }
+    bot_free(&bot);
+    memset(&input, 0, sizeof input);
+}
+
 static void test_rival_repairs(void)
 {
     static BotProgram bot;
@@ -809,6 +837,7 @@ static void test_league(void)
 void test_battle(void)
 {
     test_rival_search();
+    test_rival_supply();
     test_rival_repairs();
     test_conquest();
     test_first_sectors();

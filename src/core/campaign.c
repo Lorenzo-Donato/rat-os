@@ -404,8 +404,8 @@ static const Mission missions[] = {
                   "Pode não haver nenhum.",
                   "The first reading says how many sensors there are. Read them all and print the sum: \"Soma: 10\". "
                   "There may be none."},
-        .hint = {"for (int i = 0; i < n; i++) repete n vezes, e nenhuma quando n é 0. A soma começa em 0.",
-                 "for (int i = 0; i < n; i++) repeats n times, and none when n is 0. The sum starts at 0."},
+        .hint = {"for (int i = 0; i < n; i++) repete n vezes, e nenhuma quando n é 0. A soma começa em 0. Marque a soma com Ctrl+B, rode F5 e avance com Ctrl+J.",
+                 "for (int i = 0; i < n; i++) repeats n times, and none when n is 0. The sum starts at 0. Mark the addition with Ctrl+B, run F5 and advance with Ctrl+J."},
         .starter = "#include <stdio.h>\n"
                    "\n"
                    "int main(void) {\n"

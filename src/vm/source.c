@@ -5,7 +5,7 @@
 
 #include "vm/messages.h"
 
-VmSource vm_src;
+VmSource vm_sources[2];
 
 int vm_find_file(const char *name)
 {

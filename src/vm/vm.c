@@ -8,7 +8,8 @@
 #include "vm/messages.h"
 #include "vm/parser.h"
 
-VmProgram vm_prog;
+VmProgram vm_programs[2];
+int vm_slot;
 
 int vm_lookup_func(const char *name, int unit)
 {
@@ -31,7 +32,8 @@ void vm_copy_name(char *dst, const char *src_name)
     dst[len] = 0;
 }
 
-static int program_id;     /* the compiled program, 0 when none */
+static int ids[2];
+#define program_id (ids[vm_slot])
 static int next_program_id = 1;
 
 static void copy_warnings(VmResult *out)
@@ -49,6 +51,7 @@ static bool ends_with(const char *s, const char *suffix)
 
 static int compile(const VmFile *files, int count, const VmHost *with_host, bool single, VmResult *out)
 {
+    vm_slot = 1 - vm_slot;
     memset(out, 0, sizeof *out);
     memset(&vm_src.diag, 0, sizeof vm_src.diag);
     vm_src.phase = VM_ERR_COMPILE;
@@ -93,6 +96,15 @@ static int compile(const VmFile *files, int count, const VmHost *with_host, bool
 int vm_compile(const VmFile *files, int count, const VmHost *with_host, VmResult *out)
 {
     return compile(files, count, with_host, false, out);
+}
+
+bool vm_activate(int program, const VmHost *host)
+{
+    if (!program) return false;
+    int slot = program == program_id ? vm_slot : 1 - vm_slot;
+    if (ids[slot] != program || vm_programs[slot].host != host) return false;
+    vm_slot = slot;
+    return true;
 }
 
 bool vm_has_function(int program, const char *name)

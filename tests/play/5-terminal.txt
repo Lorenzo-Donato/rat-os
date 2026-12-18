@@ -5,8 +5,14 @@ type teclas rápidas
 expect Em qualquer tela
 key PgDn
 wait 10
+expect Depurador de exercícios
+expect Ctrl+Shift+J
+absent Em qualquer tela
+key PgDn
+wait 4
 expect reinicia a partida
 absent Em qualquer tela
+key Alt+Left
 key Alt+Left
 wait 4
 expect Em qualquer tela
