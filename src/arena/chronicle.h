@@ -1,6 +1,7 @@
 #ifndef RATOS_CHRONICLE_H
 #define RATOS_CHRONICLE_H
 
+#include "arena/feedback.h"
 #include "arena/match.h"
 
 /* The story of a battle in numbers: how both colonies stood after every
@@ -25,6 +26,7 @@ typedef struct {
     Standing side[COLONIES];
     RoundKind round;
     unsigned marks;
+    BattleFeedback feedback;
 } TurnNote;
 
 typedef struct {

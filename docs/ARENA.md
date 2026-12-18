@@ -278,3 +278,11 @@ Procure **torre** em F9 para ver o programa completo. Em F1, confira a vida da o
 A obra está crítica de 1 a 25%, danificada de 26 a 99%, íntegra a 100% e reforçada acima disso. A reserva absorve dano sem elevar a produção. Torres atacam com força reduzida, farms perdem colheitas e farms e estalagens podem abrigar menos unidades. Um ataque que fere a obra ou o reparador interrompe o reparo. O fôlego da tentativa é gasto, mas a madeira fica no estoque.
 
 Runs e partidas de versões anteriores mantêm as regras originais. A mudança de formato afeta partidas novas e não cria uma nova etapa obrigatória da campanha.
+
+## Ler o resultado da batalha
+
+O símbolo [+], [X] ou [=] identifica vitória, derrota ou empate. A primeira linha traz o valor das duas colônias, a regra e o turno. O valor pode ser menor para quem venceu por outro objetivo. Em caso de objetivos simultâneos, o valor desempata. O histórico marca empates novos com =.
+
+Obras inclui conclusões de melhorias. Reparos conta ações de reparo, inclusive de unidades. Reforços registra aplicações e Obras perdidas exclui o ninho. H abre o replay. Compare o destaque com o turno anterior e procure recusas em F3, aba 6. F9 traz o exercício em **Ler o resultado**.
+
+Os engenheiros rivais verificam madeira e fôlego antes de reparar o ninho. Para manutenção adjacente, podem reparar fazenda, estalagem, torre ou monumento a até metade da vida, guardando uma madeira. Uma torre ou monumento a 100% pode receber reforço se houver inimigo avistado e mais de cinco pedras. A memória compartilhada limita essa manutenção a uma tentativa por turno.

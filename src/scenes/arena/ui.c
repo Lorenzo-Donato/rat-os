@@ -2,6 +2,7 @@
 
 #include <stdio.h>
 
+#include "arena/feedback.h"
 #include "arena/word_help.h"
 #include "core/i18n.h"
 
@@ -116,36 +117,8 @@ void arena_draw_build(const ArenaSession *s, Grid *g, int x, int y, int w, int h
 Style arena_event_style(EventKind kind)
 {
     const Style *st = arena_styles();
-    switch (kind) {
-    case EV_INVALID:
-    case EV_SCRIPT_ERROR:
-    case EV_DIED:
-    case EV_RUINED:
-    case EV_OVERHEATED:
-    case EV_BITE:
-    case EV_SLIP:
-    case EV_TILE:
-    case EV_SPRUNG:
-        return st[ST_FAULT];
-    case EV_DELIVERED:
-    case EV_OUTCOME:
-    case EV_ROUND:
-    case EV_CAST:
-    case EV_BUILT:
-    case EV_TRAINED:
-    case EV_CRAFTED:
-    case EV_ADOPTED:
-    case EV_FIND:
-    case EV_TOOK:
-    case EV_TRAP_SEEN:
-    case EV_DISARMED:
-    case EV_MONUMENT:
-    case EV_MARK:
-    case EV_SOLVED:
-        return st[ST_WARM];
-    case EV_MOVED:
-        return st[ST_DIM];
-    default:
-        return st[ST_TEXT];
-    }
+    static const int styles[] = {
+        [TONE_TEXT] = ST_TEXT, [TONE_DIM] = ST_DIM, [TONE_WARM] = ST_WARM, [TONE_FAULT] = ST_FAULT
+    };
+    return st[styles[feedback_rule(kind).tone]];
 }

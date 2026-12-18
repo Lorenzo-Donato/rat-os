@@ -25,6 +25,7 @@ typedef struct {
     BoardLook look;
     int log_scroll;
     int log_turn, log_count, log_rows;
+    bool finished;
     bool wide;          /* the map takes the screen */
 } OpsView;
 
@@ -515,11 +516,11 @@ static void draw_panels(ArenaSession *s, Grid *g)
     board_draw(s, g, &ops.look);
     draw_cell_info(s, g, BOARD_X, BOARD_Y + BOARD_H, BOARD_W);
     draw_control(s, g);
-    int y = BOARD_Y + draw_colony(s, g);
     if (session_battle(s) && !s->replaying && s->match.arena.outcome != OUTCOME_RUNNING) {
-        report_draw(s, g, SIDE_X, y, SIDE_W, SCREEN_ROWS - 2 - y);
+        report_draw(s, g, SIDE_X, BOARD_Y, SIDE_W, SCREEN_ROWS - 2 - BOARD_Y);
         return;
     }
+    int y = BOARD_Y + draw_colony(s, g);
     if (session_battle(s) && s->replaying) {
         replay_draw(s, g, SIDE_X, y, SIDE_W, STATE_H);
         y += STATE_H;
@@ -545,6 +546,9 @@ static void draw_panels(ArenaSession *s, Grid *g)
 void ops_draw(ArenaSession *s, Grid *g)
 {
     const Match *m = &s->match;
+    bool finished = session_battle(s) && !s->replaying && m->arena.outcome != OUTCOME_RUNNING;
+    if (finished && !ops.finished) ops.wide = false; /* show the result once, then allow zoom again */
+    ops.finished = finished;
     if (!ops.placed || ops.field != s->field) {
         ops.log_scroll = 0;
         ops.placed = true;

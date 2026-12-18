@@ -1,5 +1,6 @@
 #include "arena/match.h"
 
+#include "arena/feedback.h"
 #include "arena/rules.h"
 #include "arena/run_code.h"
 
@@ -28,54 +29,6 @@ void match_restart(Match *m, const MatchStart *start, int build)
     begin(&from, &m->arena);
 }
 
-/* The operator reads what the colony could know: a bug's doings show
- * only where a rat sees them. Bites on rats and bytes eaten from the
- * nest are always felt. */
-static bool colony_knows(const Arena *a, const ArenaEvent *ev)
-{
-    if (ev->side == SIDE_COLONY) {
-        return true;
-    }
-    const Unit *hit = arena_unit_by_id(a, ev->other);
-    switch (ev->kind) {
-    case EV_BITE:
-    case EV_SHOT:
-        return (hit != NULL && hit->side == SIDE_COLONY) || a->goal_kind != GOAL_RIVAL;
-    case EV_DIED:
-    case EV_EATEN:
-    case EV_DEPLETED:
-        if (a->goal_kind != GOAL_RIVAL) {
-            return true;
-        }
-        break;
-    case EV_OUTCOME:
-    case EV_ROUND:
-    case EV_CAST: /* a spell is seen by everyone: that is how it can be answered */
-    case EV_STUMBLED:
-    case EV_SOLVED:
-        return true;
-    case EV_ENEMY_SEEN: /* the rival's scouts keep it to themselves */
-    case EV_FIND:
-    case EV_SPECIES:
-    case EV_COMPONENT:
-    case EV_SALVAGED_ITEM:
-    case EV_HYBRID:
-    case EV_CONTROL:
-    case EV_TRAP_SEEN:
-    case EV_TRAP_SET: /* a trap is hidden from whoever did not see it */
-    case EV_INVALID:
-    case EV_ORDER_REFUSED:
-    case EV_SCRIPT_ERROR:
-    case EV_FAULT:
-    case EV_HUNGRY:
-    case EV_RESEARCHED:
-        return false;
-    default:
-        break;
-    }
-    return arena_in_bounds(a, ev->x, ev->y) && a->colony[SIDE_COLONY].visible[ev->y][ev->x];
-}
-
 int match_steps(const Match *m, int unit)
 {
     const int turn = m->arena.turn;
@@ -85,7 +38,7 @@ int match_steps(const Match *m, int unit)
 static void record_turn(Match *m, unsigned triggers)
 {
     for (int i = 0; i < m->log.count; i++) {
-        if (!colony_knows(&m->arena, &m->log.events[i])) {
+        if (!feedback_visible(&m->arena, &m->log.events[i])) {
             continue;
         }
         PastEvent *p = &m->events[m->event_count++ % MATCH_EVENTS];

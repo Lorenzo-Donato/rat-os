@@ -449,9 +449,9 @@ static const Mission missions[] = {
         .id = "maior", .act = 2, .concept = CONCEPT_LOOPS,
         .title = {"O pico da noite", "The night's peak"},
         .brief = {"Primeiro a quantidade (pelo menos 1), depois as leituras. Mostre a maior: \"Maior: 9\". "
-                  "No inverno, todas podem ser negativas.",
+                  "No inverno, todas podem ser negativas. Na Arena, o destaque também usa um máximo, o da prioridade.",
                   "First the count (at least 1), then the readings. Print the largest: \"Maior: 9\". "
-                  "In winter they may all be negative."},
+                  "In winter they may all be negative. The Arena highlight also tracks a maximum, the highest priority."},
         .hint = {"Se maior começa em 0, nenhuma leitura negativa ganha dele. Comece pela primeira leitura.",
                  "If maior starts at 0, no negative reading beats it. Start with the first reading."},
         .starter = "#include <stdio.h>\n\nint main(void) {\n    int n = ler();\n    int maior = 0;\n\n"

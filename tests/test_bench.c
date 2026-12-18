@@ -95,13 +95,14 @@ static void test_story(void)
     matches_forget();
     CHECK(matches()->count == 0);
     for (int i = 0; i < MATCHES_KEPT + 3; i++) {
-        MatchNote m = {.when = 1000 + i, .mode = MATCH_SOLO, .foe = "Visita: zé da silva", .size = 12, .seed = 9, .won = i % 2 == 0,
+        MatchNote m = {.when = 1000 + i, .mode = MATCH_SOLO, .foe = "Visita: zé da silva", .size = 12, .seed = 9, .won = i % 2 == 0, .draw = i == 3,
                        .mine = i, .theirs = 5, .turns = 150, .wasted = 30, .cost = 400, .version = i};
         matches_add(&m);
     }
     matches_forget();
     const Matches *m = matches();
     CHECK(m->count == MATCHES_KEPT && m->at[0].when == 1003 && m->at[MATCHES_KEPT - 1].version == MATCHES_KEPT + 2);
+    CHECK(m->at[0].draw && !m->at[0].won && !m->at[1].draw && !m->at[2].draw);
     CHECK(strcmp(m->at[0].foe, "Visita: zé da silva") == 0 && m->at[0].mode == MATCH_SOLO && m->at[1].won && m->at[0].wasted == 30);
     MatchNote game = {.mode = MATCH_FREE, .rival_id = 2, .size = 32, .reward = 0, .lineage = 3, .foe = "Coletora"};
     CHECK(matches_lesson(matches(), 2, 32) == 0);

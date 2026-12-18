@@ -419,6 +419,28 @@ static bool ready(BotProgram *p, int who)
     return ok;
 }
 
+static void test_rival_repairs(void)
+{
+    static BotProgram bot;
+    static BotReport reports[ARENA_MAX_UNITS];
+    open_field(false);
+    loner(UNIT_ENGINEER);
+    for (int i = 0; i < 3; i++) {
+        order(ACT_BUILD, BUILD_TOWER);
+        turn();
+    }
+    int at = arena_building_at(&world, 7, 3);
+    CHECK(at >= 0);
+    if (at < 0) return;
+    CHECK(ready(&bot, 7));
+    world.buildings[at].hp = 2;
+    world.colony[0].goods[MAT_WOOD - 1] = 5;
+    bot_play_turn(&bot, &world, &events, reports);
+    CHECK(world.buildings[at].hp > 2 && told(EV_REPAIRED, -1));
+    CHECK(world.colony[0].goods[MAT_WOOD - 1] == 4);
+    bot_free(&bot);
+}
+
 /* who plays home, who plays rival; -1 is the player's starter. */
 static Outcome battle(int home, int rival, int size, uint32_t seed, bool faults)
 {
@@ -735,6 +757,7 @@ static void test_league(void)
 
 void test_battle(void)
 {
+    test_rival_repairs();
     test_conquest();
     test_first_sectors();
     test_fair_ties();

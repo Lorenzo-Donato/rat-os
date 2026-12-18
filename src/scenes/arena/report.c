@@ -54,13 +54,16 @@ static StrId advice(const Match *m)
     const ColonyStats *me = &m->arena.colony[SIDE_COLONY].stats;
     const ColonyStats *it = &m->arena.colony[SIDE_RIVAL].stats;
     int actions = me->walked + me->refused + me->blocked + 1;
+    if (m->arena.outcome == OUTCOME_DRAW) return S_RP_TIP_DRAW;
     if (m->arena.way == WAY_ECONOMY) return S_RP_TIP_ECONOMY;
     if (m->arena.way == WAY_TERRITORY) return S_RP_TIP_TERRITORY;
     if (me->faults > 0) return S_RP_TIP_FAULTS;
     if (m->arena.run && m->arena.outcome != OUTCOME_WON && m->arena.colony[SIDE_COLONY].run.seals < 3) return S_RP_TIP_SEALS;
     if (m->arena.outcome != OUTCOME_WON && m->arena.way == WAY_MONUMENT) return S_RP_TIP_MONUMENT;
     if (m->arena.outcome != OUTCOME_WON && m->arena.way == WAY_KNOWLEDGE) return S_RP_TIP_KNOWLEDGE;
-    if (m->arena.outcome != OUTCOME_WON && m->arena.way == WAY_FORCE) return S_RP_TIP_FORCE;
+    if (m->arena.outcome != OUTCOME_WON && m->arena.way == WAY_FORCE) {
+        return m->arena.colony[SIDE_COLONY].nest_hp <= 0 ? S_RP_TIP_FORCE : S_RP_TIP_UNIT;
+    }
     if (me->overheated > 2) return S_RP_TIP_HEAT;
     if (m->arena.colony[SIDE_COLONY].stored >= 24) return S_RP_TIP_IDLE; /* a farm and more */
     if (me->refused * 8 > actions) return S_RP_TIP_REFUSED;
@@ -72,19 +75,44 @@ static StrId advice(const Match *m)
     return S_RP_TIP_COST;
 }
 
+static void result_draw(const ArenaSession *s, Grid *g, int x, int y, int w)
+{
+    const Style *st = arena_styles();
+    const Arena *a = &s->match.arena;
+    const BattleFeedback *f = &s->story.at[s->story.last].feedback;
+    bool won = a->outcome == OUTCOME_WON, draw = a->outcome == OUTCOME_DRAW;
+    Style accent = st[won ? ST_WARM : draw ? ST_TEXT : ST_FAULT];
+    char line[256];
+    grid_window(g, x, y, w, 6, won ? "[+]" : draw ? "[=]" : "[X]", BOX_SINGLE, accent);
+    feedback_result(a, line, sizeof line);
+    grid_print_n(g, x + 2, y + 1, line, w - 4, accent);
+    snprintf(line, sizeof line, tr(S_RP_WORKS), f->built, f->repaired, f->reinforced, f->ruined);
+    grid_print_n(g, x + 2, y + 2, line, w - 4, st[ST_TEXT]);
+    if (f->turn) {
+        snprintf(line, sizeof line, tr(S_RP_MOMENT), f->turn);
+        grid_print_n(g, x + 2, y + 3, line, 18, st[ST_DIM]);
+        arena_event_text(a, &f->highlight, line, sizeof line);
+        grid_print_wrapped(g, x + 20, y + 3, w - 22, 2, line, arena_event_style(f->highlight.kind));
+    }
+    grid_print_n(g, x + w - 36, y, tr(S_RP_REVIEW), 34, st[ST_DIM]);
+}
+
 void report_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
 {
     const Style *st = arena_styles();
     const Match *m = &s->match;
     Row rows[16];
     char line[160];
+    result_draw(s, g, x, y, w);
+    y += 6;
+    h -= 6;
     int count = fill(m, rows);
-    snprintf(line, sizeof line, "%s · %s", tr(S_RP_TITLE), way_name(m->arena.way));
+    snprintf(line, sizeof line, "%s", tr(S_RP_TITLE));
     if (m->arena.field.enabled) {
         const FieldStats *f = &m->arena.field.side[SIDE_COLONY];
         char totals[96];
         snprintf(totals, sizeof totals, tr(S_RP_FIELD), f->damage, f->placed, f->disarmed);
-        snprintf(line, sizeof line, "%s · %s · %s", tr(S_RP_TITLE), way_name(m->arena.way), totals);
+        snprintf(line, sizeof line, "%s · %s", tr(S_RP_TITLE), totals);
     }
     grid_window(g, x, y, w, h, line, BOX_SINGLE, st[ST_WARM]);
     snprintf(line, sizeof line, "%26s %9s %9s", tr(S_RP_YOU), tr(S_RP_RIVAL), tr(S_RP_BEFORE));

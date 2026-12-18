@@ -17,7 +17,7 @@ typedef struct {
     char foe[40];
     int size;
     uint32_t seed;
-    bool won;
+    bool won, draw;
     int mine, theirs;     /* points */
     int turns;
     int wasted;           /* of a hundred turns of a rat, refused or blocked */

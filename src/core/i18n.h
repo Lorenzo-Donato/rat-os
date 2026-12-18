@@ -1188,6 +1188,13 @@ typedef enum {
     X(S_BT_NO_REPLAY, "Ainda não há turnos para rever.", "There are no turns to look back at yet.") \
     X(S_BT_HELP_OPS, "Espaço turno  M modo  +/- ritmo  Z zoom  F10 mapa  V visão  Tab rato  H replay  B batalha", \
                      "Space turn  M mode  +/- pace  Z zoom  F10 map  V view  Tab rat  H replay  B battle") \
+    X(S_RP_WIN, "VITÓRIA", "VICTORY") \
+    X(S_RP_LOSS, "DERROTA", "DEFEAT") \
+    X(S_RP_DRAW, "EMPATE", "DRAW") \
+    X(S_RP_RESULT, "%s   %d x %d   |   %s   |   turno %d", "%s   %d vs %d   |   %s   |   turn %d") \
+    X(S_RP_WORKS, "Obras %d   Reparos %d   Reforços %d   Obras perdidas %d", "Built %d   Repairs %d   Reinforced %d   Buildings lost %d") \
+    X(S_RP_MOMENT, "Destaque T%d", "Highlight T%d") \
+    X(S_RP_REVIEW, "H replay   F2 código   F9 manual", "H replay   F2 code   F9 handbook") \
     X(S_RP_TITLE, "RELATÓRIO DA BATALHA", "BATTLE REPORT") \
     X(S_RP_YOU, "você", "you") \
     X(S_RP_RIVAL, "rival", "rival") \
@@ -1206,6 +1213,10 @@ typedef enum {
                          "The rival won by its monument. When rival_monument() answers a number, send soldiers to monument_x(), monument_y().") \
     X(S_RP_TIP_KNOWLEDGE, "A rival venceu pelo saber: pesquisou tudo e fez três tipos de peça fina. Derrubar o laboratório ou a oficina a atrasa.", \
                           "The rival won by knowledge: it researched everything and made three sorts of fine piece. Breaking its lab or workshop slows it down.") \
+    X(S_RP_TIP_DRAW, "Valor igual. No replay, compare os últimos turnos e tente converter uma ordem recusada em uma entrega.", \
+                     "Equal worth. Compare the last turns in replay and try turning a refused order into a delivery.") \
+    X(S_RP_TIP_UNIT, "A colônia ficou sem ratos. Reveja a última perda e deixe uma reserva para recrutar antes do combate.", \
+                     "The colony ran out of rats. Review the last loss and keep a reserve to recruit before combat.") \
     X(S_RP_TIP_FORCE, "O ninho caiu. Uma torre perto dele, um soldado em casa e repair() compram o tempo que faltou.", \
                       "The nest fell. A tower near it, a soldier at home and repair() buy the time that was missing.") \
     X(S_RP_TIP_HAULED, "A rival juntou mais material. cost(obra, WOOD) diz o que falta, e nearest_x(GROVE), onde há.", \

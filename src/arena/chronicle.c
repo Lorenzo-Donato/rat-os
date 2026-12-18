@@ -13,12 +13,13 @@ static void stand(Standing *s, const Arena *a, Side side)
                     .wasted = st->refused + st->blocked + st->overheated, .faults = st->faults};
 }
 
-static unsigned marks_of(const Match *m)
+static unsigned marks_of(const Match *m, BattleFeedback *feedback)
 {
     const Arena *a = &m->arena;
     unsigned marks = 0;
     for (int i = 0; i < m->log.count; i++) {
         const ArenaEvent *ev = &m->log.events[i];
+        feedback_record(feedback, a, ev);
         bool mine = ev->side == SIDE_COLONY;
         bool seen = arena_in_bounds(a, ev->x, ev->y) && a->colony[SIDE_COLONY].visible[ev->y][ev->x];
         switch (ev->kind) {
@@ -51,7 +52,8 @@ void chronicle_note(Chronicle *c, const Match *m)
     }
     TurnNote *n = &c->at[turn];
     n->round = m->arena.now;
-    n->marks = marks_of(m);
+    n->feedback = c->at[turn - 1].feedback;
+    n->marks = marks_of(m, &n->feedback);
     for (int side = 0; side < COLONIES; side++) {
         stand(&n->side[side], &m->arena, (Side)side);
     }

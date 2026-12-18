@@ -21,7 +21,7 @@ O CI do PR #29 expôs duas regressões da base. Em um HOME novo, criar a pasta d
 
 ## Dependências e aceite dos próximos incrementos
 
-1. **P1 • infraestrutura entregue nas novas batalhas livres.** Resta integrar totais de obras e causas decisivas às telas de resultado e avaliar a resposta tática dos rivais. A apresentação deve consumir eventos registrados sem mudar a simulação.
+1. **P1 • infraestrutura entregue nas novas batalhas livres.** O relatório já mostra a regra decisiva e os totais da colônia. A primeira resposta tática dos engenheiros foi medida abaixo. Continuar a avaliação de equilíbrio em P3.
 2. **P2 • ensino.** Após estabilizar cada regra, entregar o exercício correspondente em PT e EN com casos válidos, recusas, estratégia alternativa e dica. Cobrir destruição, reconstrução, defesa, reforço, armadilhas, equipamentos e logística. Integrar a consulta por assunto ao registro da API e verificar links por identificador. Revisar as 44 etapas individualmente e testar a investigação de falhas no RatStudio, RatMonitor, replay e bancada. A oficina atual é uma prática no manual, sem nova etapa obrigatória.
 3. **P3 • estratégia.** Já existem rivais, genética, aprendizagem, farms, dificuldade, bancada, séries com seed e replays. Repetir as matrizes pareadas do #27, separar mapas, perfis, fome e condições de vitória e reservar seeds independentes. Medir impacto de reparos na economia e na vantagem persistente.
 4. **P4 • experiência e distribuição.** Há CRT, áudio, controles de acessibilidade e fluxos de CI, pacotes e releases do #28. Inspecionar artefatos e instalação em sistemas limpos, preservação de saves e controle independente dos efeitos. Preparar testes consentidos por nível de experiência, com tempo até a primeira missão, erros, uso da ajuda e transferência de aprendizagem. Nenhum resultado de jogador foi coletado neste ciclo.
@@ -38,3 +38,24 @@ O ataque a obras e ninhos, a remoção da ocupação, a sucata para a colônia a
 - O formato de partida v4 identifica as novas regras sem alterar o tamanho das estruturas gravadas. Runs e partidas antigas conservam sua economia, inclusive ao retomar e reproduzir decisões antigas. Fixtures externas v1, v2 e v3 retomaram o turno 100 com hashes 89416431, 83cddc85 e e2afaf8e. O teste de fronteira também reconstrói o estado da v3.
 - Em PT e EN, a missão Válvula de segurança aplica limites ao reparo. R-07 leva o jogador à busca por torre. O exemplo de F9 roda na RatVM contra uma torre real nos testes e cobre visão, reparo, reforço, ataque e reconstrução. F4 e a ajuda do editor descrevem as operações.
 - Evidências em tests/test_battle.c, tests/test_rounds.c, tests/test_frontier.c e tests/play/1-primeiro-dia.txt. Repetir CTest e a suíte gráfica no CI. Ainda medir o impacto estratégico em séries pareadas antes de extrapolar para runs. Não houve playtest com pessoas.
+
+## P1 • eventos, encerramento e resposta dos rivais
+
+- A classificação de eventos em `arena/feedback.c` serve ao RatMonitor, às mensagens, à câmera e ao relatório. A cronologia acumula ações e conserva o destaque visível de maior prioridade. A regra que decidiu a partida vem de `victory_judge`. Um destaque sozinho não prova a causa de uma derrota.
+- Vitória, empate e derrota têm sinais, mensagens e sons próprios. O histórico aceita 0 e 1 antigos e grava 2 para empates novos. Não é possível recuperar empates antigos apenas pelo placar. A lição O pico da noite, o tutorial e F9 ligam a busca de máximo ao replay em PT e EN.
+- A Engenheira reparou uma torre no cenário controlado de `test_battle.c`. Testes de replay cobrem neblina, recontagem, corte, desempate de eventos e os três resultados nos dois idiomas. O roteiro gráfico 10 verifica o relatório e o retorno do replay.
+
+### Comparação com f63bd30
+
+Usar `balance csv 3 TAM TERRENO 1 tools/players 10 2 SEED FALHAS` e `tools/compare.py`. Em cada tamanho foram 100 pares ordenados por configuração, incluindo espelhos. Combinações de terreno, semente e falhas foram (0, 210, 0) e (1, 211, 1). Foram 400 partidas por versão, sem alterar o orçamento da VM.
+
+| Indicador antes → depois | 32×32 | 64×64 |
+| --- | --- | --- |
+| Passos por rato e turno | 265,64 → 266,12 | 279,32 → 281,33 |
+| Passos por unidade coletada ou produzida, média | 2417,52 → 2421,81 | 2602,51 → 2618,96 |
+| Fome | 329 → 330 | 327 → 323 |
+| Decisões por saber | 50 → 50 | 59 → 59 |
+| Vitórias da Engenheira | 52,5% → 52,5% | 50% → 45% |
+| Erros da Distraída | 1101 → 1103 | 1807 → 2136 |
+
+Os demais nove perfis tiveram zero erros. A Distraída executa falhas deliberadas em `slip()`. O custo subiu nos dois tamanhos e a Engenheira perdeu duas vitórias em 40 participações no maior. Em P3, avaliar a reserva de materiais e a manutenção com sementes independentes e separar terreno de falhas. A amostra não estabelece superioridade estratégica nem substitui testes com jogadores.
