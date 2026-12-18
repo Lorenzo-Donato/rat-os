@@ -83,6 +83,17 @@ ArenaRefusal gear_check_hand(const Arena *a, const Unit *u, int x, int y);
 void gear_hand(Arena *a, Unit *u, int x, int y, int line, ArenaLog *log);
 static inline int worn(const Unit *u, Item item) { return u->item == item ? item_effect(item, u->quality) : 0; }
 
+/* traps.c */
+void traps_begin(Arena *a);
+void traps_round(Arena *a);
+bool traps_place(Arena *a, int x, int y);                    /* a scenario's '^' */
+void traps_spring(Arena *a, const int from_x[ARENA_MAX_UNITS], const int from_y[ARENA_MAX_UNITS], ArenaLog *log);
+ArenaRefusal traps_check(const Arena *a, const Unit *u, const Intent *in, int x, int y);
+void traps_act(Arena *a, const Intent *acts, ArenaLog *log);
+void traps_tick(Arena *a, ArenaLog *log);
+void traps_spot(Arena *a, ArenaLog *log);                    /* after the vision; log may be NULL */
+int trap_sense(const Unit *u);                               /* how near it finds one */
+
 /* vocations.c */
 void vocations_orders(Arena *a, const ColonyOrder orders[COLONIES], ArenaLog *log);
 static inline bool follows(const Arena *a, Side side, Vocation v) { return side_is_colony(side) && a->colony[side].vocation == v; }

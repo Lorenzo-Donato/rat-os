@@ -11,7 +11,7 @@ static const char *const callback_names[CB_COUNT] = {
     "on_enemy_detected", "on_resource_depleted", "on_unit_damaged", "on_route_blocked",
     "on_inventory_full", "on_turn_started", "on_turn_ended", "on_colony_turn", "on_round_started", "on_craft",
     "on_task", "on_rat_lost", "on_work_lost", "on_nest_hit", "on_hungry", "on_enemy_spell",
-    "on_item", "on_item_found", "on_spells", "on_monument", "on_walls", "on_barracks", "on_workshop", "on_inns", "on_library", "on_school",
+    "on_item", "on_item_found", "on_trap_found", "on_spells", "on_monument", "on_walls", "on_barracks", "on_workshop", "on_inns", "on_library", "on_school",
     "on_tunnels", "on_atlas",
 };
 
@@ -439,6 +439,8 @@ static void deliver_news(BotProgram *p, const Arena *a, Side side, const ArenaLo
             told += call(p, mind, CB_ENEMY_SPELL, args, 1);
         } else if (ev->kind == EV_FIND && ev->side == side) {
             told += call(p, mind, CB_ITEM_FOUND, (int32_t[]){ev->x, ev->y, ev->other}, 3);
+        } else if (ev->kind == EV_TRAP_SEEN && ev->side == side) {
+            told += call(p, mind, CB_TRAP_FOUND, (int32_t[]){ev->x, ev->y, ev->other}, 3);
         } else if (ev->kind == EV_STRUCK && !struck && arena_nest_at(a, ev->x, ev->y) == (int)side) {
             struck = true; /* however many hit it */
             args[0] = a->colony[side].nest_hp;

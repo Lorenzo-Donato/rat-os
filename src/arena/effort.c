@@ -40,7 +40,9 @@ static int effort_of(const Unit *u, const Intent *in)
     case ACT_GATHER:
     case ACT_BUILD:
     case ACT_REPAIR:
-    case ACT_SALVAGE: return 1;
+    case ACT_SALVAGE:
+    case ACT_DISARM:
+    case ACT_SET_TRAP: return 1;
     default: return 0;
     }
 }

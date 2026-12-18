@@ -52,7 +52,9 @@ static About about_of(EventKind k)
     case EV_MARK:
     case EV_SLIP:
     case EV_SOLVED:
-    case EV_TILE: return ABOUT_ROUND;
+    case EV_TILE:
+    case EV_SPRUNG:
+    case EV_TRAP_SEEN: return ABOUT_ROUND;
     default: return ABOUT_WORK;
     }
 }

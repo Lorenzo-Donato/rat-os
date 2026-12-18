@@ -51,6 +51,7 @@
 #define ARENA_MEMORY 8        /* ints each rat keeps between turns... */
 #define ARENA_MEMORY_MAX 24   /* ...and with the best notebook: see gear.c */
 #define ARENA_MAX_FINDS 48    /* items lying about */
+#define ARENA_MAX_TRAPS 64    /* hidden or known, set by the map or by a colony */
 #define ARENA_MAX_EVENTS 256
 #define ARENA_MAX_SPAWNS 4
 #define ARENA_VISION 3        /* Manhattan distance a rat can see */
@@ -65,7 +66,7 @@ typedef enum { SIDE_COLONY, SIDE_RIVAL, SIDE_BUGS } Side; /* the first two index
 #define COLONIES 2
 typedef enum { ACT_NONE, ACT_MOVE, ACT_GATHER, ACT_DROP, ACT_ATTACK, ACT_BUILD, ACT_REPAIR, ACT_DIG,
                ACT_TRAIN, ACT_SALVAGE, ACT_EQUIP, ACT_HAND, ACT_PRESS /* the mark it stands on */,
-               ACT_STAY } ActionKind;
+               ACT_STAY, ACT_DISARM, ACT_SET_TRAP } ActionKind;
 typedef enum { OUTCOME_RUNNING, OUTCOME_WON, OUTCOME_LOST_TIME, OUTCOME_LOST_COLONY,
                OUTCOME_LOST_RIVAL, OUTCOME_DRAW } Outcome;
 
@@ -145,7 +146,7 @@ typedef struct {
     ActionKind kind;
     int dir;
     int line;   /* source line that asked for it, 0 if none */
-    int what;   /* ACT_BUILD, ACT_TRAIN: a Kind; ACT_EQUIP: an Item */
+    int what;   /* ACT_BUILD, ACT_TRAIN: a Kind; ACT_EQUIP: an Item; ACT_SET_TRAP: a TrapKind */
 } Intent;
 
 typedef struct {
@@ -167,6 +168,7 @@ typedef struct {
     int stunned;      /* turns it still loses after a fault */
     int thought;      /* steps of its program this turn; 0 outside battles */
     int heat;         /* of thinking hard, up to HEAT_MAX */
+    int jammed;       /* turns its senses are still off, after a NOISE trap */
     /* totals, for the diagnostics */
     int gathered, delivered, invalid, blocked, damage_taken;
 } Unit;
@@ -229,6 +231,10 @@ typedef enum {
     EV_TOOK,             /* the same, off the ground */
     EV_HANDED,           /* to the nest or an ally */
     EV_FELL,             /* from whoever died */
+    EV_TRAP_SEEN,        /* a colony learned of a trap. other: the TrapKind */
+    EV_SPRUNG,           /* on unit. other: the TrapKind; value: what it took, if anything */
+    EV_DISARMED,         /* other: the TrapKind; value: 1 if it went off on the one disarming it */
+    EV_TRAP_SET,         /* other: the TrapKind */
 } EventKind;
 
 /* What a fault of the program does to the colony. */
@@ -276,6 +282,8 @@ typedef enum {
     REFUSE_NO_MARK,       /* no mark to press there */
     REFUSE_BARE,          /* it wears nothing to hand over */
     REFUSE_NOBODY_THERE,  /* nor nest nor ally to hand it to */
+    REFUSE_NO_TRAP,       /* none that its colony knows of there */
+    REFUSE_TRAPS_MAX,     /* the colony has as many set as it may */
     REFUSE_COUNT
 } ArenaRefusal;
 
@@ -340,6 +348,21 @@ typedef struct {
     bool known[COLONIES];
 } Find;
 
+/* Hidden where it lies. The map's come in mirrored pairs; a colony's
+ * never catch its own rats. See traps.c. */
+typedef enum { TRAP_NONE, TRAP_SPIKE, TRAP_GLUE, TRAP_THIEF, TRAP_STEAM, TRAP_NOISE, TRAP_ROT, TRAP_COUNT } TrapKind;
+
+typedef struct {
+    TrapKind kind;
+    int x, y;
+    int owner;       /* a Side + 1; 0 for the map's */
+    int uses;        /* left; at 0 it is gone */
+    int fade;        /* ROT: turns until the cells it spoiled come back */
+    unsigned rotted; /* ROT: one bit for each direction it spoiled */
+    bool gone;
+    bool known[COLONIES]; /* believed to be there */
+} Trap;
+
 typedef struct {
     bool playing;
     int nest_x, nest_y;
@@ -389,6 +412,9 @@ typedef struct {
     Find finds[ARENA_MAX_FINDS];
     int find_count;
     uint32_t find_luck;
+    Trap traps[ARENA_MAX_TRAPS];
+    int trap_count;
+    uint32_t trap_luck;
     int defeated;      /* bugs */
     int eaten;
     bool forecast[COLONIES];
@@ -411,7 +437,8 @@ typedef struct {
  *   '#' wall   '.' floor   '*' deposit (amount bytes)   'N' nest
  *   'r' a worker rat on floor   'b' where bugs come out (floor)
  *   'X' the cell to reach (floor)   'B' a bug there from the start
- *   'M' a bag, 'L' a lamp and 'V' a fan lying on floor */
+ *   'M' a bag, 'L' a lamp and 'V' a fan lying on floor
+ *   '^' a glue trap on floor, known to the player from the start */
 typedef struct {
     const char *id;
     const char *const *rows;
@@ -586,6 +613,18 @@ int arena_memory(const Unit *u);                           /* ints it keeps betw
 int arena_find_at(const Arena *a, int x, int y);           /* what really lies there: index or -1 */
 /* What a colony believes to be on the ground, nearest to its nest first. */
 int arena_known_finds(const Arena *a, Side side, int out[ARENA_MAX_FINDS]);
+
+/* --- traps --- */
+const char *trap_name(TrapKind kind);
+int trap_cost(TrapKind kind);                              /* in scrap */
+int arena_trap_at(const Arena *a, int x, int y);           /* an armed one, really there: index or -1 */
+/* What a colony believes is set, nearest to its nest first. */
+int arena_known_traps(const Arena *a, Side side, int out[ARENA_MAX_TRAPS]);
+/* As a colony sees a cell: the kind it believes is set there, negative
+ * if it is its own, 0 if none. */
+int arena_trap_seen(const Arena *a, Side side, int x, int y);
+int arena_traps_set(const Arena *a, Side side);            /* armed, of its own */
+int arena_traps_max(const Arena *a);                       /* of its own at once */
 /* The pieces of the job at hand, as they came. Returns how many. */
 #define CRAFT_PIECES_MAX 48
 typedef enum { PILE_MIXED, PILE_NEARLY, PILE_REVERSED, PILE_FEW, PILE_COUNT } Pile;

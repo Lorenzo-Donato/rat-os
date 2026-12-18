@@ -338,6 +338,20 @@ typedef enum {
     X(S_ITEM_FAN, "ventoinha", "fan") \
     X(S_ITEM_FLASK, "cantil", "flask") \
     X(S_ITEM_NOTES, "caderno", "notebook") \
+    X(S_TRAP_NONE, "nenhuma", "none") \
+    X(S_TRAP_SPIKE, "espinho", "spike") \
+    X(S_TRAP_GLUE, "cola", "glue") \
+    X(S_TRAP_THIEF, "ladra", "thief") \
+    X(S_TRAP_STEAM, "vapor", "steam") \
+    X(S_TRAP_NOISE, "ruído", "noise") \
+    X(S_TRAP_ROT, "podridão", "rot") \
+    X(S_WH_TRAP, "Armadilha %s: %d de sucata. %s", "Trap %s: %d scrap. %s") \
+    X(S_WT_SPIKE, "Fere quem pisa: 2 de vida.", "Hurts whoever steps on it: 2 health.") \
+    X(S_WT_GLUE, "Prende quem pisa por 4 turnos.", "Holds whoever steps on it for 4 turns.") \
+    X(S_WT_THIEF, "Leva a carga de quem pisa, para o ninho de quem a armou.", "Takes the load of whoever steps on it, to the nest of whoever set it.") \
+    X(S_WT_STEAM, "Esquenta a cabeça: +60 de calor. Quem pensa muito perde o turno seguinte.", "Heats the head: +60 heat. Whoever thinks hard loses the next turn.") \
+    X(S_WT_NOISE, "Por 10 turnos, o rato vê só ao lado, e nearest_x e route não respondem.", "For 10 turns the rat sees only beside it, and nearest_x and route do not answer.") \
+    X(S_WT_ROT, "Corrompe as células em volta, menos a de onde o rato veio. Elas voltam em 12 turnos, ou antes com repair.", "Spoils the cells around it, but the one the rat came from. They come back in 12 turns, or sooner with repair.") \
     X(S_PILE_MIXED, "misturada", "mixed") \
     X(S_PILE_NEARLY, "quase em ordem", "nearly in order") \
     X(S_PILE_REVERSED, "ao contrário", "reversed") \
@@ -402,6 +416,14 @@ typedef enum {
     X(S_REF_NO_MARK, "não há marca para apertar ali", "there is no mark to press there") \
     X(S_REF_BARE, "ele não veste nada que possa entregar", "it wears nothing to hand over") \
     X(S_REF_NOBODY_THERE, "ali não há ninho, oficina nem um dos nossos", "there is no nest, workshop nor one of ours there") \
+    X(S_REF_NO_TRAP, "a colônia não sabe de armadilha ali", "the colony knows of no trap there") \
+    X(S_REF_TRAPS_MAX, "a colônia já tem todas as armadilhas que pode", "the colony has as many traps set as it may") \
+    X(S_EV_TRAP_SEEN, "Armadilha em (%d,%d): %s.", "Trap at (%d,%d): %s.") \
+    X(S_EV_SPRUNG, "%s caiu numa armadilha: %s.", "%s set off a trap: %s.") \
+    X(S_EV_SPRUNG_TOOK, "%s caiu numa armadilha: %s levou %d.", "%s set off a trap: %s took %d.") \
+    X(S_EV_DISARMED, "%s desarmou: %s.", "%s disarmed: %s.") \
+    X(S_EV_DISARM_SLIP, "%s desarmou do pior jeito: %s disparou nele.", "%s disarmed it the hard way: %s went off on it.") \
+    X(S_EV_TRAP_SET, "%s armou: %s.", "%s set a trap: %s.") \
     X(S_EV_FIND, "Achado em (%d,%d): %s.", "Found at (%d,%d): %s.") \
     X(S_EV_TOOK, "%s pegou do chão: %s.", "%s picked up: %s.") \
     X(S_EV_HANDED, "%s entregou: %s.", "%s handed over: %s.") \
@@ -1236,6 +1258,8 @@ typedef enum {
     X(S_WC_NO_MARK, "Nenhuma marca ali", "No mark there") \
     X(S_WC_BARE, "Entregar sem vestir nada", "Handing over nothing") \
     X(S_WC_NOBODY_THERE, "Ninguém ali para receber", "Nobody there to take it") \
+    X(S_WC_NO_TRAP, "Desarmar sem armadilha", "Disarming no known trap") \
+    X(S_WC_TRAPS_MAX, "Armadilhas demais", "Too many traps") \
     X(S_WC_CARGO_FULL, "Carga já cheia", "Load already full") \
     X(S_WC_CARGO_EMPTY, "Nada para entregar", "Nothing to deliver") \
     X(S_WC_MIXED, "Outro material na carga", "Another material on board") \
@@ -1270,8 +1294,8 @@ typedef enum {
       "What was missing, and could it be known before asking? A request refused every turn is often a missing condition.") \
     X(S_WQ_TRADE, "Quem recebeu essa tarefa? Nem toda classe faz tudo: em que ponto o código separa os ofícios?", \
       "Who was given this job? Not every class does everything: where does the code tell the trades apart?") \
-    X(S_WQ_STUNNED, "Este turno foi perdido pelo anterior, em que o programa falhou ou pensou demais. Olhe o turno de antes.", \
-      "This turn was lost because of the one before, in which the program failed or thought too much. Look at that one.") \
+    X(S_WQ_STUNNED, "Este turno foi perdido por um anterior: o programa falhou, pensou demais ou pisou em cola. Olhe os turnos de antes.", \
+      "This turn was lost because of an earlier one: the program failed, thought too much or stepped on glue. Look at those.") \
     X(S_WQ_SPELL, "Um feitiço da própria colônia proíbe isso enquanto dura. O código sabe qual está valendo?", \
       "A spell of the colony itself forbids this while it lasts. Does the code know which one is on?") \
     X(S_WQ_RESTING, "Por que havia um rato parado bem ali? Descansar faz falta, mas o lugar também se escolhe.", \

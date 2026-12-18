@@ -39,6 +39,8 @@ static const char *action_name(ActionKind k)
     case ACT_SALVAGE: return "salvage";
     case ACT_EQUIP: return "equip";
     case ACT_HAND: return "hand";
+    case ACT_DISARM: return "disarm";
+    case ACT_SET_TRAP: return "set_trap";
     default: return "-";
     }
 }
@@ -54,6 +56,8 @@ PaletteIndex arena_op_color(ActionKind kind)
     case ACT_SALVAGE:
     case ACT_EQUIP:
     case ACT_HAND:
+    case ACT_DISARM:
+    case ACT_SET_TRAP:
     case ACT_REPAIR: return PAL_AMBER;
     case ACT_ATTACK: return PAL_FAULT;
     default: return PAL_PHOSPHOR;
@@ -74,9 +78,11 @@ void arena_intent_text(const Intent *in, char *out, size_t size)
 {
     if (in->kind == ACT_NONE) {
         snprintf(out, size, "-");
-    } else if (in->kind == ACT_BUILD || in->kind == ACT_TRAIN || in->kind == ACT_EQUIP) {
+    } else if (in->kind == ACT_BUILD || in->kind == ACT_TRAIN || in->kind == ACT_EQUIP || in->kind == ACT_SET_TRAP) {
         snprintf(out, size, "%s(%s, %s)", action_name(in->kind), dir_name(in->dir),
-                 in->kind == ACT_EQUIP ? item_word((Item)in->what) : kind_word((Kind)in->what));
+                 in->kind == ACT_EQUIP      ? item_word((Item)in->what)
+                 : in->kind == ACT_SET_TRAP ? trap_word((TrapKind)in->what)
+                                            : kind_word((Kind)in->what));
     } else {
         snprintf(out, size, "%s(%s)", action_name(in->kind), dir_name(in->dir));
     }
@@ -117,6 +123,7 @@ Style arena_event_style(EventKind kind)
     case EV_BITE:
     case EV_SLIP:
     case EV_TILE:
+    case EV_SPRUNG:
         return st[ST_FAULT];
     case EV_DELIVERED:
     case EV_OUTCOME:
@@ -128,6 +135,8 @@ Style arena_event_style(EventKind kind)
     case EV_ADOPTED:
     case EV_FIND:
     case EV_TOOK:
+    case EV_TRAP_SEEN:
+    case EV_DISARMED:
     case EV_MONUMENT:
     case EV_MARK:
     case EV_SOLVED:

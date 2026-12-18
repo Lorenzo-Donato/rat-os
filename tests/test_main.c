@@ -430,6 +430,7 @@ int main(void)
     test_trades();
     test_materials();
     test_gear();
+    test_traps();
     test_replay();
     test_versions();
     test_vm();

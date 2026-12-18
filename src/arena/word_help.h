@@ -8,6 +8,7 @@
 
 const char *kind_word(Kind k);    /* "FARM"; "?" if there is none */
 const char *item_word(Item item);
+const char *trap_word(TrapKind kind);
 
 /* One or two sentences about a function, an on_ event or a constant of the
  * game, with the prices of this moment. False if it is not one of them. */
