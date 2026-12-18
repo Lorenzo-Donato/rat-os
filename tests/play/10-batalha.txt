@@ -40,6 +40,8 @@ type ++++++
 key Space
 wait 900
 expect RELATÓRIO DA BATALHA
+expect Obras perdidas
+expect H replay
 expect Passos VM/unid.
 key H
 wait 2

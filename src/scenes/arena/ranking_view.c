@@ -158,7 +158,7 @@ static void draw_matches(Grid *g)
         char score[24];
         grid_print_n(g, 2, y, tr(modes[n->mode]), 8, row);
         grid_print_n(g, 11, y, n->foe, 11, row);
-        snprintf(score, sizeof score, "%d-%d", n->mine, n->theirs);
+        snprintf(score, sizeof score, "%s%d-%d", n->draw ? "=" : "", n->mine, n->theirs);
         char metric[16];
         snprintf(line, sizeof line, "%3d %7s %5d %4d%% %5s", n->size, score, n->turns, n->wasted, battle_metric(n->cost, metric));
         grid_print_n(g, 22, y, line, 28, row);

@@ -723,6 +723,24 @@ static const HandbookPage pages[] = {
       "# Warnings\n"
       "The program runs, but be suspicious: a variable never read, or read before it has a value, is almost always a mistake."},
      false},
+    {"resultado", {"Ler o resultado", "Reading the result"},
+     {"# Batalha · depois de O pico da noite\n"
+      "Leia o símbolo, a regra e o turno. O placar mostra seu valor à esquerda e o rival à direita. Uma vitória por força, por exemplo, pode valer mesmo com placar menor.\n"
+      "  [+] vitória    [X] derrota    [=] empate\n"
+      "Obras conta conclusões, Reparos inclui curas, Reforços conta aplicações e Obras perdidas exclui o ninho. Os totais são da sua colônia. Uma ordem interrompida não é um reparo.\n"
+      "# Investigue uma decisão\n"
+      "O destaque guarda o evento visível de maior prioridade. Uma queda de obra pesa mais que um reparo. Em empate de prioridade vale o mais recente. O destaque pode ter ocorrido muito antes do fim.\n"
+      "No relatório, H abre o replay. Volte ao turno indicado e compare com o anterior. Em F3, aba 6, filtre os eventos. F2 abre o código. Mude uma condição e repita com a mesma semente.\n"
+      "Experimento na oficina de torre: compare uma tentativa sem madeira com uma após a entrega. Confira a vida antes e depois. Rivais com engenheiros podem guardar madeira para o ninho e reforçar defesas sob ameaça.",
+      "# Battle · after The night's peak\n"
+      "Read the symbol, rule and turn. The score shows your worth on the left and the rival's on the right. Force, for example, can win even with a lower score.\n"
+      "  [+] victory    [X] defeat    [=] draw\n"
+      "Built counts completions, Repairs includes healing, Reinforced counts applications and Buildings lost excludes the nest. Totals cover your colony. An interrupted order is not a repair.\n"
+      "# Investigate a decision\n"
+      "The highlight keeps the highest priority visible event. A building falling ranks above a repair. The latest event wins ties. The highlight may come long before the end.\n"
+      "From the report, H opens replay. Go back to the indicated turn and compare the previous one. In F3, tab 6, filter events. F2 opens the code. Change one condition and repeat with the same seed.\n"
+      "Tower workshop experiment: compare a try without wood to one after delivery. Check health before and after. Rivals with engineers can save wood for the nest and reinforce defenses under threat."},
+     false},
     {"repair", {"Oficina: reparar uma torre", "Workshop: repair a tower"},
      {"# Batalha · depois de aprender if e direções\n"
       "Em uma nova batalha livre, prepare um engenheiro uma casa a oeste de uma torre aliada danificada. EAST aponta para a direita.\n"

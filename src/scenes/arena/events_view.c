@@ -2,6 +2,7 @@
 
 #include <stdio.h>
 
+#include "arena/feedback.h"
 #include "app/keys.h"
 #include "core/i18n.h"
 #include "scenes/arena/told_view.h"
@@ -9,61 +10,16 @@
 
 /* Tab 6: what happened, by subject, with the way back to the turn. */
 
-typedef enum { ABOUT_ALL, ABOUT_TROUBLE, ABOUT_FIGHT, ABOUT_HAUL, ABOUT_WORK, ABOUT_ROUND, ABOUT_TOLD, ABOUTS } About;
-
 static About about;
 static int back;  /* how many of those shown are newer than the chosen one */
 
 static int picked[MATCH_EVENTS];
 
-static About about_of(EventKind k)
-{
-    switch (k) {
-    case EV_INVALID:
-    case EV_BLOCKED:
-    case EV_COLLISION:
-    case EV_SWAP:
-    case EV_CONTESTED:
-    case EV_SCRIPT_ERROR:
-    case EV_ORDER_REFUSED:
-    case EV_FAULT:
-    case EV_HUNGRY:
-    case EV_OVERHEATED: return ABOUT_TROUBLE;
-    case EV_BITE:
-    case EV_DIED:
-    case EV_EATEN:
-    case EV_SPAWNED:
-    case EV_ENEMY_SEEN:
-    case EV_STRUCK:
-    case EV_SHOT:
-    case EV_RUINED:
-    case EV_LOOT: return ABOUT_FIGHT;
-    case EV_GATHERED:
-    case EV_DELIVERED:
-    case EV_DEPLETED:
-    case EV_INVENTORY_FULL:
-    case EV_GAVE:
-    case EV_QUARRIED: return ABOUT_HAUL;
-    case EV_MOVED: return ABOUT_ALL; /* only there */
-    case EV_OUTCOME:
-    case EV_ROUND:
-    case EV_CAST:
-    case EV_STUMBLED:
-    case EV_MARK:
-    case EV_SLIP:
-    case EV_SOLVED:
-    case EV_TILE:
-    case EV_SPRUNG:
-    case EV_TRAP_SEEN: return ABOUT_ROUND;
-    default: return ABOUT_WORK;
-    }
-}
-
 static int pick(const Match *m)
 {
     int n = 0;
     for (int i = 0; i < match_events_kept(m); i++) {
-        if (about == ABOUT_ALL || about == ABOUT_TOLD || about_of(match_event(m, i)->ev.kind) == about) {
+        if (about == ABOUT_ALL || about == ABOUT_TOLD || feedback_rule(match_event(m, i)->ev.kind).about == about) {
             picked[n++] = i;
         }
     }

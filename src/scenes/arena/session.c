@@ -390,15 +390,21 @@ ActionKind session_natural_action(const Arena *a, int x, int y)
     }
 }
 
-/* The first thing the last turn says about a rat, or NULL. */
+/* First visible event of highest priority for this rat, or NULL. */
 static const ArenaEvent *event_of(const Match *m, int unit_id)
 {
+    const ArenaEvent *best = NULL;
+    int priority = -1;
     for (int i = 0; i < m->log.count; i++) {
-        if (m->log.events[i].unit == unit_id) {
-            return &m->log.events[i];
+        const ArenaEvent *ev = &m->log.events[i];
+        if (ev->unit != unit_id || !feedback_visible(&m->arena, ev)) continue;
+        int weight = feedback_priority(&m->arena, ev);
+        if (weight > priority) {
+            best = ev;
+            priority = weight;
         }
     }
-    return NULL;
+    return best;
 }
 
 /* "Turn 3: move(EAST), at bot.c:4. rat 1 moved to (4,1)." */
@@ -509,7 +515,7 @@ static void note_match(const ArenaSession *s, int version)
 {
     const Arena *a = &s->match.arena;
     const ColonyStats *us = &a->colony[SIDE_COLONY].stats;
-    MatchNote m = {.when = (long long)time(NULL), .size = a->w, .seed = s->match.start.seed, .won = a->outcome == OUTCOME_WON,
+    MatchNote m = {.when = (long long)time(NULL), .size = a->w, .seed = s->match.start.seed, .won = a->outcome == OUTCOME_WON, .draw = a->outcome == OUTCOME_DRAW,
                    .mine = arena_score(a, SIDE_COLONY), .theirs = arena_score(a, SIDE_RIVAL), .turns = a->turn,
                    .wasted = waste_percent(waste_sum(&s->waste, 1, a->turn)), .cost = battle_cost(us), .version = version};
     m.mode = desk_run(s) ? (s->battle.conquest ? MATCH_CONQUEST : MATCH_RUN) : session_solo(s) ? MATCH_SOLO : MATCH_FREE;
@@ -531,14 +537,15 @@ static void finish_battle(ArenaSession *s, App *app)
     int theirs = arena_score(a, SIDE_RIVAL);
     bool won = a->outcome == OUTCOME_WON;
     s->play.running = false;
-    beeper_play(&app->beeper, won ? BEEP_TICK : BEEP_FAULT);
+    beeper_play(&app->beeper, won ? BEEP_SEAL : a->outcome == OUTCOME_DRAW ? BEEP_CARD : BEEP_FAULT);
     if (s->practice) {
-        session_say(s, tr(won ? S_RW_PRACTICE_WON : S_RW_PRACTICE_LOST), mine, theirs);
+        session_say(s, tr(a->outcome == OUTCOME_DRAW ? S_EV_DRAW : won ? S_RW_PRACTICE_WON : S_RW_PRACTICE_LOST), mine, theirs);
         return;
     }
     if (desk_run(s)) {
         note_match(s, 0);
         finish_run(s, mine, theirs);
+        if (a->outcome == OUTCOME_DRAW) session_say(s, tr(S_EV_DRAW), mine, theirs);
         return;
     }
     if (session_solo(s)) {
@@ -551,6 +558,10 @@ static void finish_battle(ArenaSession *s, App *app)
         s->unsaved = !project_save(s->project);
     }
     note_match(s, s->battle.foe.by != BY_VERSION ? keep_version(s, mine, theirs) : 0);
+    if (a->outcome == OUTCOME_DRAW) {
+        session_say(s, tr(S_EV_DRAW), mine, theirs);
+        return;
+    }
     if (s->battle.foe.by == BY_VERSION) {
         const int old = s->battle.foe.index;
         session_say(s, tr(won ? S_BT_BEAT_VERSION : S_BT_LOST_VERSION), mine, theirs, old, old, old);

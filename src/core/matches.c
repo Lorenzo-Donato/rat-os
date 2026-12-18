@@ -45,6 +45,7 @@ static void parse_line(const char *line)
         if (legacy && m.cost == 0) m.cost = -1;
         m.mode = (MatchMode)mode;
         m.won = won == 1;
+        m.draw = won == 2; /* Legacy files only distinguished wins from non-wins. */
         snprintf(m.foe, sizeof m.foe, "%.39s", line + name);
         put(&m);
     }
@@ -105,7 +106,7 @@ void matches_add(const MatchNote *m)
     text[0] = 0;
     for (int i = 0; i < state.count && n + 200 < sizeof text; i++) {
         const MatchNote *k = &state.at[i];
-        n += (size_t)snprintf(text + n, sizeof text - n, "v3 %d %d %d %d " LINE "%s\n", k->rival_id, k->opening, k->reward, k->lineage, k->when, (int)k->mode, k->size, (unsigned)k->seed, k->won, k->mine, k->theirs,
+        n += (size_t)snprintf(text + n, sizeof text - n, "v3 %d %d %d %d " LINE "%s\n", k->rival_id, k->opening, k->reward, k->lineage, k->when, (int)k->mode, k->size, (unsigned)k->seed, k->draw ? 2 : k->won, k->mine, k->theirs,
                               k->turns, k->wasted, k->cost, k->version, k->foe);
     }
     file_write_record(path, text);

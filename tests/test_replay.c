@@ -6,7 +6,9 @@
 #include "arena/chronicle.h"
 #include "arena/rewind.h"
 #include "arena/rivals.h"
+#include "arena/rules.h"
 #include "arena/scenarios.h"
+#include "core/i18n.h"
 #include "core/battles.h"
 #include "core/history.h"
 #include "core/project.h"
@@ -255,8 +257,52 @@ static void test_old_selves(void)
     project_forget();
 }
 
+static void test_feedback(void)
+{
+    open_match(32);
+    const Lang before = i18n_lang();
+    static const Outcome outcomes[] = {OUTCOME_WON, OUTCOME_LOST_RIVAL, OUTCOME_DRAW};
+    static const StrId labels[] = {S_RP_WIN, S_RP_LOSS, S_RP_DRAW};
+    for (int lang = LANG_PT; lang <= LANG_EN; lang++) {
+        i18n_set_lang((Lang)lang);
+        for (int i = 0; i < 3; i++) {
+            char line[160];
+            match.arena.outcome = outcomes[i];
+            feedback_result(&match.arena, line, sizeof line);
+            CHECK(strstr(line, tr(labels[i])) == line && strstr(line, way_name(match.arena.way)));
+        }
+    }
+    i18n_set_lang(before);
+    match.arena.outcome = OUTCOME_RUNNING;
+    match.arena.turn = 1;
+    match.log.count = 0;
+    match.arena.colony[0].visible[2][2] = false;
+    arena_emit(&match.log, (ArenaEvent){.kind = EV_RUINED, .side = SIDE_RIVAL, .x = 2, .y = 2});
+    arena_emit(&match.log, (ArenaEvent){.kind = EV_BUILT, .side = SIDE_COLONY});
+    arena_emit(&match.log, (ArenaEvent){.kind = EV_REPAIRED, .side = SIDE_COLONY});
+    chronicle_note(&story, &match);
+    chronicle_note(&story, &match);
+    BattleFeedback f = story.at[1].feedback;
+    CHECK(f.built == 1 && f.repaired == 1 && f.highlight.kind == EV_BUILT);
+    CHECK(feedback_rule(EV_RUINED).about == ABOUT_FIGHT && feedback_rule(EV_REPAIRED).tone == TONE_WARM);
+    match.arena.turn++;
+    match.log.count = 0;
+    arena_emit(&match.log, (ArenaEvent){.kind = EV_RUINED, .side = SIDE_COLONY, .other = BUILD_TOWER});
+    arena_emit(&match.log, (ArenaEvent){.kind = EV_RUINED, .side = SIDE_COLONY, .other = KIND_NONE});
+    chronicle_note(&story, &match);
+    f = story.at[2].feedback;
+    CHECK(f.turn == 2 && f.ruined == 1 && f.highlight.other == KIND_NONE && f.built == 1);
+    chronicle_cut(&story, 1);
+    match.log.count = 0;
+    arena_emit(&match.log, (ArenaEvent){.kind = EV_REINFORCED, .side = SIDE_COLONY});
+    chronicle_note(&story, &match);
+    f = story.at[2].feedback;
+    CHECK(f.turn == 1 && !f.ruined && f.reinforced == 1 && f.repaired == 1);
+}
+
 void test_replay(void)
 {
+    test_feedback();
     test_rewind();
     test_take_up();
     test_by_hand();

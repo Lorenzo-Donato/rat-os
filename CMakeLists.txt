@@ -136,6 +136,7 @@ add_library(ratos_core STATIC
   src/arena/profile.c
   src/arena/breaks.c
   src/arena/match.c
+    src/arena/feedback.c
   src/arena/rewind.c
   src/arena/chronicle.c
   src/arena/waste.c
