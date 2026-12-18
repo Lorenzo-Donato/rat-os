@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=RatOS
+Comment=Learn C inside an old computer inhabited by rats
+Comment[pt_BR]=Aprenda C dentro de um computador antigo habitado por ratos
+Exec=ratos
+Icon=ratos
+Terminal=false
+Categories=Education;Game;

@@ -6,6 +6,11 @@ on:
   pull_request:
 
 jobs:
+  # Build, package and smoke-test the distributables on every change, so a
+  # release tag never meets a packaging problem for the first time.
+  package:
+    uses: ./.github/workflows/package.yml
+
   linux:
     runs-on: ubuntu-24.04
     steps:

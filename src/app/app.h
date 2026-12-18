@@ -8,7 +8,10 @@
 #include "fx/beep.h"
 #include "term/grid.h"
 
+/* CMake passes the project version; this is only for builds outside CMake. */
+#ifndef RATOS_VERSION
 #define RATOS_VERSION "0.1.0"
+#endif
 
 /* The logical screen: 100 x 30 cells of 8 x 16 pixels = 800 x 480. */
 #define SCREEN_COLS 100

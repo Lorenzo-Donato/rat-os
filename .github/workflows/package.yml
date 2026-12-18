@@ -1,0 +1,139 @@
+name: Package
+
+# Builds, tests and packages RatOS for Windows x64 and Linux x64.
+# Called by CI (every push and pull request) and by Release (tags v*).
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "Release tag (vX.Y.Z); empty for ordinary builds"
+        type: string
+        default: ""
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    # The oldest runner image we support: binaries built here run on newer glibc.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version
+        id: v
+        run: python3 scripts/ci_version.py "${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl1-mesa-dev xvfb
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build -j
+      - name: Unit and differential tests
+        run: ctest --test-dir build --output-on-failure
+      - name: Play the game (title, tutorial, saves, editor)
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" ./tests/play.sh ./build/ratos
+      - name: Stage and archive (portable tar.gz)
+        run: |
+          python3 scripts/package.py stage --platform linux --build-dir build --out dist/stage --version "${{ steps.v.outputs.name }}"
+          python3 scripts/package.py archive --platform linux --stage dist/stage --version "${{ steps.v.outputs.name }}" --out dist/out
+      - name: AppImage
+        run: sh packaging/linux/make-appimage.sh dist/stage "${{ steps.v.outputs.name }}" dist/out
+      - name: Smoke test the portable archive
+        run: |
+          mkdir smoke && tar -xzf dist/out/RatOS-*-linux-x64-portable.tar.gz -C smoke
+          xvfb-run -a -s "-screen 0 1920x1080x24" python3 scripts/smoke_test.py --dir smoke/RatOS --gui --version "${{ steps.v.outputs.cmake }}"
+      - name: Smoke test the AppImage
+        run: |
+          xvfb-run -a -s "-screen 0 1920x1080x24" python3 scripts/smoke_test.py --dir dist/stage/RatOS --gui \
+            --appimage "$PWD/dist/out/RatOS-${{ steps.v.outputs.name }}-linux-x86_64.AppImage" --version "${{ steps.v.outputs.cmake }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-linux
+          path: dist/out/*
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version
+        id: v
+        shell: bash
+        run: python scripts/ci_version.py "${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+      - name: Configure
+        run: cmake -S . -B build
+      - name: Build
+        run: cmake --build build --config Release -j
+      - name: Unit tests
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Stage and archive (portable zip)
+        shell: bash
+        run: |
+          python scripts/package.py stage --platform windows --build-dir build --out dist/stage --version "${{ steps.v.outputs.name }}"
+          python scripts/package.py archive --platform windows --stage dist/stage --version "${{ steps.v.outputs.name }}" --out dist/out
+      - name: Installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          & $iscc "/DAppVersion=${{ steps.v.outputs.name }}" "/DStageDir=$PWD\dist\stage" "/DOutDir=$PWD\dist\out" packaging\windows\ratos.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Smoke test the portable zip
+        shell: pwsh
+        run: |
+          Expand-Archive dist/out/RatOS-*-windows-x64-portable.zip -DestinationPath smoke
+          python scripts/smoke_test.py --dir smoke/RatOS
+      - name: Smoke test the game window from the zip (best effort)
+        # GitHub's Windows runners have no GPU, and raylib needs OpenGL 3.3.
+        # Linux (xvfb + Mesa) covers the same code path as a hard gate.
+        continue-on-error: true
+        shell: pwsh
+        run: python scripts/smoke_test.py --dir smoke/RatOS --gui
+      - name: Install, smoke test, uninstall; saves must survive
+        shell: pwsh
+        run: |
+          $save = Join-Path $env:APPDATA "RatOS\saves\1"
+          New-Item -ItemType Directory -Force $save | Out-Null
+          Set-Content (Join-Path $env:APPDATA "RatOS\keep.txt") "my save"
+          $dir = Join-Path $env:RUNNER_TEMP "RatOS-installed"
+          $setup = (Get-ChildItem dist/out/RatOS-*-setup.exe).FullName
+          Start-Process $setup -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/CURRENTUSER","/DIR=$dir" -Wait
+          if (-not (Test-Path "$dir\ratos.exe")) { throw "installer did not install ratos.exe" }
+          $menu = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\RatOS\RatOS.lnk"
+          if (-not (Test-Path $menu)) { throw "start menu shortcut missing: $menu" }
+          python scripts/smoke_test.py --dir $dir
+          if ($LASTEXITCODE -ne 0) { throw "smoke test of the installed game failed" }
+          Start-Process "$dir\unins000.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+          if (Test-Path "$dir\ratos.exe") { throw "uninstall left ratos.exe behind" }
+          if (-not (Test-Path (Join-Path $env:APPDATA "RatOS\keep.txt"))) { throw "uninstall deleted the user's data" }
+          if (Test-Path $menu) { throw "uninstall left the shortcut" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-windows
+          path: dist/out/*
+          if-no-files-found: error
+
+  checksums:
+    needs: [linux, windows]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist
+      - name: SHA-256
+        run: python3 scripts/package.py checksums dist
+      - name: Verify
+        run: cd dist && sha256sum -c SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          path: dist/*
+          if-no-files-found: error
