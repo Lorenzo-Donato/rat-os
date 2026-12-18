@@ -11,6 +11,7 @@ static const char *const kinds[KIND_END] = {
     "MONUMENT", "WORKER", "SCOUT", "SOLDIER", "ENGINEER", "CARRIER", "MEDIC", "SLINGER", "MINER",
 };
 static const char *const items[ITEM_COUNT] = {"?", "BAG", "BLADE", "ARMOR", "BOOTS", "LAMP", "FAN", "FLASK", "NOTES"};
+static const char *const traps[TRAP_COUNT] = {"?", "SPIKE", "GLUE", "THIEF", "STEAM", "NOISE", "ROT"};
 static const char *const vocations[VOCATION_COUNT] = {"?", "FORESTERS", "MASONS", "TINKERS", "SCHOLARS", "RAIDERS"};
 static const char *const rounds[ROUND_KINDS] = {"CALM", "CAVE_IN", "OPENING", "FEAST", "DROUGHT", "BLACKOUT", "JAMMING", "COLD", "SWARM", "SALE"};
 static const char *const spells[SPELL_COUNT] = {"?", "FLOW", "RUSH", "SHIELD", "SWEEP", "FORK"};
@@ -24,6 +25,11 @@ const char *kind_word(Kind k)
 const char *item_word(Item item)
 {
     return items[item > ITEM_NONE && item < ITEM_COUNT ? item : ITEM_NONE];
+}
+
+const char *trap_word(TrapKind kind)
+{
+    return traps[kind > TRAP_NONE && kind < TRAP_COUNT ? kind : TRAP_NONE];
 }
 
 /* --- functions, events and the plain constants ------------------------------------- */
@@ -59,6 +65,8 @@ static const struct {
                  "Battles only. The rat stands on an object, and the game asks for its note and for that of what the rat wears. The higher stays. A note of 0 or less is never taken."}},
     {"on_item_found", {"Só na batalha. O jogo chama antes de on_colony_turn quando alguém vê um objeto novo em (x, y). item diz qual: BAG, LAMP, FLASK...",
                        "Battles only. The game calls it before on_colony_turn when somebody sees a new object at (x, y). item tells which: BAG, LAMP, FLASK..."}},
+    {"on_trap_found", {"Só na batalha. O jogo chama antes de on_colony_turn quando a colônia descobre uma armadilha em (x, y): chegando perto ou caindo nela. trap diz qual: SPIKE, GLUE...",
+                       "Battles only. The game calls it before on_colony_turn when the colony learns of a trap at (x, y): by coming near or by setting it off. trap tells which: SPIKE, GLUE..."}},
     {"on_rat_lost", {"Só na batalha. O jogo chama antes de on_colony_turn quando um rato da colônia caiu em (x, y) no turno passado.",
                      "Battles only. The game calls it before on_colony_turn when a rat of the colony fell at (x, y) in the last turn."}},
     {"on_work_lost", {"Só na batalha. O jogo chama antes de on_colony_turn quando uma obra da colônia foi derrubada: kind diz qual (FARM, TOWER...), e (x, y) onde ficava.",
@@ -204,6 +212,21 @@ static const struct {
     {"grade", {"O melhor grau dessa peça no ninho, de 0 a 3, ou -1 se não há nenhuma.", "The best grade of that item in the nest, from 0 to 3, or -1 if there is none."}},
     {"gives", {"Quanto uma peça dá nesse grau: gives(BLADE, 2) é o dano a mais. Cada peça mede uma coisa, e os números de duas peças não se comparam.",
                "How much an item gives at that grade: gives(BLADE, 2) is the extra damage. Each item measures one thing, and the numbers of two items do not compare."}},
+    {"traps", {"Quantas armadilhas a colônia conhece. Com i de 0 a traps() - 1, trap_x(i), trap_y(i) e trap_kind(i) falam de cada uma, da mais perto do ninho à mais longe.",
+               "How many traps the colony knows of. With i from 0 to traps() - 1, trap_x(i), trap_y(i) and trap_kind(i) tell of each, from the nearest to the nest on."}},
+    {"trap_x", {"A coluna da armadilha i.", "The column of trap i."}},
+    {"trap_y", {"A linha da armadilha i.", "The row of trap i."}},
+    {"trap_kind", {"Qual é a armadilha i: SPIKE, GLUE, THIEF, STEAM, NOISE ou ROT. Negativo se é da colônia, e essas não pegam os nossos.",
+                   "Which trap i is: SPIKE, GLUE, THIEF, STEAM, NOISE or ROT. Negative if it is the colony's, and those do not catch ours."}},
+    {"trap_at", {"A armadilha que a colônia sabe que há em (x, y), negativa se é nossa, ou 0. Escondida, responde 0: só se descobre chegando perto. route() não desvia delas.",
+                 "The trap the colony knows is at (x, y), negative if ours, or 0. A hidden one answers 0: one is found only by coming near. route() does not go around them."}},
+    {"trap_cost", {"Quanta sucata custa armar uma desse tipo.", "How much scrap setting one of that kind costs."}},
+    {"jammed", {"Turnos que faltam para os sentidos deste rato voltarem, depois de uma armadilha de ruído. Até lá ele vê só ao lado, e nearest_x e route respondem -1.",
+                "Turns until this rat's senses come back, after a noise trap. Until then it sees only beside it, and nearest_x and route answer -1."}},
+    {"disarm", {"Desarma uma armadilha conhecida ao lado e rende 1 de sucata. Engenheiro e minerador nunca erram; os outros, uma vez em três, disparam a armadilha em si mesmos.",
+                "Disarms a known trap beside it and gives 1 scrap. Engineers and miners never fail; the others, one time in three, set it off on themselves."}},
+    {"set_trap", {"Só na batalha: arma uma armadilha no chão vazio ao lado, paga com sucata do ninho. Ela não pega os nossos, e o rival só a vê chegando perto.",
+                  "Battles only: sets a trap on the empty floor beside it, paid with scrap from the nest. It does not catch ours, and the rival sees it only by coming near."}},
     {"memory_slots", {"Quantos inteiros este rato guarda agora: 8, e mais com um caderno.", "How many integers this rat keeps now: 8, and more with a notebook."}},
     {"hand", {"Entrega o que veste ao ninho, à oficina ou a um dos nossos ao lado. O colega devolve o que vestia. Gasta o turno.",
               "Hands over what it wears to the nest, the workshop or one of ours beside it. The other gives back what it wore. Takes the turn."}},
@@ -336,6 +359,17 @@ static bool item_help(const char *word, char *out, size_t size)
     return true;
 }
 
+static bool trap_help(const char *word, char *out, size_t size)
+{
+    static const StrId texts[TRAP_COUNT] = {S_TRAP_NONE, S_WT_SPIKE, S_WT_GLUE, S_WT_THIEF, S_WT_STEAM, S_WT_NOISE, S_WT_ROT};
+    const int i = index_of(traps, TRAP_COUNT, word);
+    if (i <= TRAP_NONE) {
+        return false;
+    }
+    snprintf(out, size, tr(S_WH_TRAP), trap_name((TrapKind)i), trap_cost((TrapKind)i), tr(texts[i]));
+    return true;
+}
+
 static bool rule_help(const Arena *a, const char *word, char *out, size_t size)
 {
     static const StrId learned[TECH_COUNT] = {S_WK_MAP, S_WK_CHEEKS, S_WK_TEETH, S_WK_CLOCK};
@@ -359,7 +393,8 @@ static bool rule_help(const Arena *a, const char *word, char *out, size_t size)
 
 bool word_help(const Arena *a, const char *word, char *out, size_t size)
 {
-    const bool known = entry_help(word, out, size) || kind_help(a, word, out, size) || item_help(word, out, size) || rule_help(a, word, out, size);
+    const bool known = entry_help(word, out, size) || kind_help(a, word, out, size) || item_help(word, out, size) || trap_help(word, out, size) ||
+                       rule_help(a, word, out, size);
     const Module m = module_of_word(word);
     const size_t n = known ? strlen(out) : 0;
     if (known && !module_owned(a, SIDE_COLONY, m) && n < size) {

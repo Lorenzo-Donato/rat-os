@@ -292,6 +292,8 @@ static const VmMessage table[] = {
      "%s comes with the module %s, which the colony has not taken in this run"},
     {"%s(%d): finds() diz quantos objetos a colônia conhece, e o primeiro é o 0",
      "%s(%d): finds() tells how many objects the colony knows of, and the first is 0"},
+    {"%s(%d): traps() diz quantas armadilhas a colônia conhece, e a primeira é a 0",
+     "%s(%d): traps() tells how many traps the colony knows of, and the first is 0"},
     {"%s(%d): marks() diz quantas marcas há, e a primeira é a 0", "%s(%d): marks() tells how many marks there are, and the first is 0"},
     {"o projeto é grande demais para compilar", "the project is too large to compile"},
     {"falta 'void on_turn_started(void)': é a função que o jogo chama para cada rato a cada turno",

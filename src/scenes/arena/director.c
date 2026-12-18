@@ -27,6 +27,7 @@ static int weight_of(const Arena *a, const ArenaEvent *ev)
     case EV_RECRUITED:
     case EV_OVERHEATED: return ours ? 4 : 0;
     case EV_TOOK: return ours ? 3 : 0;
+    case EV_SPRUNG: return ours ? 5 : 0;
     case EV_ENEMY_SEEN: return ours ? 2 : 0;
     default: return 0;
     }

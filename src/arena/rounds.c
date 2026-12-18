@@ -229,4 +229,5 @@ void rounds_advance(Arena *a, ArenaLog *log)
         run_round(a);
     }
     gear_round(a);
+    traps_round(a);
 }

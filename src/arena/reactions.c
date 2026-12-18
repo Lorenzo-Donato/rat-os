@@ -7,6 +7,7 @@ enum { COLONY_NOTICES = 6 }; /* the first ones are news the whole colony should 
 static const Callback notices[] = {
     CB_ROUND_STARTED, CB_RAT_LOST, CB_WORK_LOST, CB_NEST_HIT, CB_HUNGRY, CB_ENEMY_SPELL,
     CB_ENEMY_DETECTED, CB_UNIT_DAMAGED, CB_ROUTE_BLOCKED, CB_INVENTORY_FULL, CB_RESOURCE_DEPLETED, CB_ITEM_FOUND,
+    CB_TRAP_FOUND,
 };
 
 int notice_count(void)
@@ -30,6 +31,7 @@ Callback notice_of(const Arena *a, const ArenaEvent *ev, Side side)
     case EV_HUNGRY: return ours ? CB_HUNGRY : CB_COUNT;
     case EV_CAST: return ours ? CB_COUNT : CB_ENEMY_SPELL;
     case EV_FIND: return ours ? CB_ITEM_FOUND : CB_COUNT;
+    case EV_TRAP_SEEN: return ours ? CB_TRAP_FOUND : CB_COUNT;
     case EV_ENEMY_SEEN: return ours ? CB_ENEMY_DETECTED : CB_COUNT;
     case EV_BITE:
     case EV_SHOT: return hit != NULL && hit->side == side ? CB_UNIT_DAMAGED : CB_COUNT;

@@ -347,6 +347,8 @@ void arena_generate(Arena *a, const BattleSetup *setup, uint32_t seed)
         run_begin(a, setup->luck);
     }
     gear_begin(a); /* after the marks of the first task */
+    traps_begin(a);
     arena_update_vision(a);
     gear_spot(a, NULL);
+    traps_spot(a, NULL);
 }

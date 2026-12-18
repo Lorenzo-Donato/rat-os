@@ -199,10 +199,10 @@ static bool nearest_cell(const BotCtx *c, int what, int *fx, int *fy)
 }
 
 /* This round nothing answers "where is it", except to a scout: see
- * ROUND_JAMMING. */
-static bool jammed(const void *ctx)
+ * ROUND_JAMMING. Nor, to a rat that a NOISE trap caught, for a while. */
+static bool deaf(const void *ctx)
 {
-    return ((const BotCtx *)ctx)->arena->now == ROUND_JAMMING && me(ctx)->kind != UNIT_SCOUT;
+    return (((const BotCtx *)ctx)->arena->now == ROUND_JAMMING && me(ctx)->kind != UNIT_SCOUT) || me(ctx)->jammed > 0;
 }
 
 static int32_t api_nearest_x(void *ctx, const int32_t *args, int argc)
@@ -210,7 +210,7 @@ static int32_t api_nearest_x(void *ctx, const int32_t *args, int argc)
     (void)argc;
     int x = -1;
     int y = -1;
-    return !jammed(ctx) && nearest_cell(ctx, args[0], &x, &y) ? x : -1;
+    return !deaf(ctx) && nearest_cell(ctx, args[0], &x, &y) ? x : -1;
 }
 
 static int32_t api_nearest_y(void *ctx, const int32_t *args, int argc)
@@ -218,7 +218,7 @@ static int32_t api_nearest_y(void *ctx, const int32_t *args, int argc)
     (void)argc;
     int x = -1;
     int y = -1;
-    return !jammed(ctx) && nearest_cell(ctx, args[0], &x, &y) ? y : -1;
+    return !deaf(ctx) && nearest_cell(ctx, args[0], &x, &y) ? y : -1;
 }
 
 /* The nearest enemy in sight, or NULL. */
@@ -413,6 +413,67 @@ static int32_t api_find_grade(void *ctx, const int32_t *args, int argc)
     return find_of(ctx, args[0], "find_grade")->quality;
 }
 
+/* --- what lies hidden --- */
+
+static int32_t api_traps(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    const BotCtx *c = ctx;
+    int known[ARENA_MAX_TRAPS];
+    return arena_known_traps(c->arena, c->side, known);
+}
+
+static const Trap *trap_of(const BotCtx *c, int32_t i, const char *fn)
+{
+    int known[ARENA_MAX_TRAPS];
+    const int n = arena_known_traps(c->arena, c->side, known);
+    const bool there = i >= 0 && i < n;
+    if (!there) {
+        vm_host_fail("%s(%d): traps() diz quantas armadilhas a colônia conhece, e a primeira é a 0", fn, i);
+    }
+    return &c->arena->traps[there ? known[i] : 0];
+}
+
+static int32_t api_trap_x(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    return trap_of(ctx, args[0], "trap_x")->x;
+}
+
+static int32_t api_trap_y(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    return trap_of(ctx, args[0], "trap_y")->y;
+}
+
+/* Negative if it is the colony's own. */
+static int32_t api_trap_kind(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    const BotCtx *c = ctx;
+    const Trap *t = trap_of(c, args[0], "trap_kind");
+    return arena_trap_seen(c->arena, c->side, t->x, t->y);
+}
+
+static int32_t api_trap_at(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    const BotCtx *c = ctx;
+    return arena_trap_seen(c->arena, c->side, args[0], args[1]);
+}
+
+static int32_t api_trap_cost(void *ctx, const int32_t *args, int argc)
+{
+    (void)ctx; (void)argc;
+    return trap_cost((TrapKind)args[0]);
+}
+
+static int32_t api_jammed(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    return me(ctx)->jammed;
+}
+
 /* The direction in which an attack would land now, or -1. */
 static int32_t api_aim(void *ctx, const int32_t *args, int argc)
 {
@@ -560,7 +621,7 @@ static int32_t api_route(void *ctx, const int32_t *args, int argc)
     (void)argc;
     const BotCtx *c = ctx;
     const Unit *u = me(c);
-    return ours(c)->tech[TECH_MAP] && !jammed(c) ? arena_route(c->arena, c->side, u->x, u->y, args[0], args[1]) : -1;
+    return ours(c)->tech[TECH_MAP] && !deaf(c) ? arena_route(c->arena, c->side, u->x, u->y, args[0], args[1]) : -1;
 }
 
 /* Past the part that is everyone's, only what grab() gave. */
@@ -791,6 +852,18 @@ static int32_t api_hand(void *ctx, const int32_t *args, int argc)
 {
     (void)argc;
     return act(ctx, ACT_HAND, args[0]);
+}
+
+static int32_t api_disarm(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    return act(ctx, ACT_DISARM, args[0]);
+}
+
+static int32_t api_set_trap(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    return act_on(ctx, ACT_SET_TRAP, args[0], args[1]);
 }
 
 static int32_t api_move(void *ctx, const int32_t *args, int argc)
@@ -1059,9 +1132,18 @@ static const VmHostFunc api[] = {
     {"gives", 2, false, api_gives},
     {"memory_slots", 0, false, api_memory_slots},
     {"hand", 1, true, api_hand},
+    {"traps", 0, false, api_traps},
+    {"trap_x", 1, false, api_trap_x},
+    {"trap_y", 1, false, api_trap_y},
+    {"trap_kind", 1, false, api_trap_kind},
+    {"trap_at", 2, false, api_trap_at},
+    {"trap_cost", 1, false, api_trap_cost},
+    {"jammed", 0, false, api_jammed},
+    {"disarm", 1, true, api_disarm},
+    {"set_trap", 2, true, api_set_trap},
 };
 
-#define API_LATER 42 /* how many those are */
+#define API_LATER 51 /* how many those are */
 
 static const VmConst consts[] = {
     {"NORTH", DIR_NORTH}, {"EAST", DIR_EAST}, {"SOUTH", DIR_SOUTH}, {"WEST", DIR_WEST},
@@ -1088,6 +1170,8 @@ static const VmConst consts[] = {
     {"FAN", ITEM_FAN}, {"FLASK", ITEM_FLASK}, {"NOTES", ITEM_NOTES},
     {"FORESTERS", VOCATION_FORESTERS}, {"MASONS", VOCATION_MASONS}, {"TINKERS", VOCATION_TINKERS},
     {"SCHOLARS", VOCATION_SCHOLARS}, {"RAIDERS", VOCATION_RAIDERS},
+    {"SPIKE", TRAP_SPIKE}, {"GLUE", TRAP_GLUE}, {"THIEF", TRAP_THIEF}, {"STEAM", TRAP_STEAM}, {"NOISE", TRAP_NOISE},
+    {"ROT", TRAP_ROT},
 };
 
 #define API_COUNT ((int)(sizeof api / sizeof api[0]))
@@ -1139,6 +1223,10 @@ const KnownWord *bot_words(int *count)
         {"find_item", "find_item(i)", HL_API}, {"find_grade", "find_grade(i)", HL_API},
         {"my_grade", "my_grade()", HL_API}, {"grade", "grade(item)", HL_API}, {"gives", "gives(item, grade)", HL_API},
         {"memory_slots", "memory_slots()", HL_API}, {"hand", "hand(dir)", HL_CARGO},
+        {"traps", "traps()", HL_API}, {"trap_x", "trap_x(i)", HL_API}, {"trap_y", "trap_y(i)", HL_API},
+        {"trap_kind", "trap_kind(i)", HL_API}, {"trap_at", "trap_at(x, y)", HL_API},
+        {"trap_cost", "trap_cost(trap)", HL_API}, {"jammed", "jammed()", HL_API},
+        {"disarm", "disarm(dir)", HL_CARGO}, {"set_trap", "set_trap(dir, trap)", HL_CARGO},
         {"NORTH", NULL, HL_API}, {"EAST", NULL, HL_API},
         {"SOUTH", NULL, HL_API}, {"WEST", NULL, HL_API}, {"UNKNOWN", NULL, HL_API}, {"FLOOR", NULL, HL_API},
         {"WALL", NULL, HL_API}, {"CRUMBS", NULL, HL_API}, {"NEST", NULL, HL_API}, {"NOBODY", NULL, HL_API},
@@ -1160,6 +1248,8 @@ const KnownWord *bot_words(int *count)
         {"ARMOR", NULL, HL_API}, {"BOOTS", NULL, HL_API}, {"LAMP", NULL, HL_API}, {"FAN", NULL, HL_API},
         {"FLASK", NULL, HL_API}, {"NOTES", NULL, HL_API}, {"FORESTERS", NULL, HL_API},
         {"MASONS", NULL, HL_API}, {"TINKERS", NULL, HL_API}, {"SCHOLARS", NULL, HL_API}, {"RAIDERS", NULL, HL_API},
+        {"SPIKE", NULL, HL_API}, {"GLUE", NULL, HL_API}, {"THIEF", NULL, HL_API}, {"STEAM", NULL, HL_API},
+        {"NOISE", NULL, HL_API}, {"ROT", NULL, HL_API},
         {"on_enemy_detected", "void on_enemy_detected(int x, int y) {\n    $\n}", HL_API},
         {"on_resource_depleted", "void on_resource_depleted(int x, int y) {\n    $\n}", HL_API},
         {"on_unit_damaged", "void on_unit_damaged(int amount) {\n    $\n}", HL_API},
@@ -1178,6 +1268,7 @@ const KnownWord *bot_words(int *count)
         {"on_enemy_spell", "void on_enemy_spell(int spell) {\n    $\n}", HL_API},
         {"on_item", "int on_item(int item, int grade) {\n    $return 0;\n}", HL_API},
         {"on_item_found", "void on_item_found(int x, int y, int item) {\n    $\n}", HL_API},
+        {"on_trap_found", "void on_trap_found(int x, int y, int trap) {\n    $\n}", HL_API},
         {"on_spells", "void on_spells(void) {\n    $\n}", HL_API},
         {"on_monument", "void on_monument(void) {\n    $\n}", HL_API},
         {"on_walls", "void on_walls(void) {\n    $\n}", HL_API},

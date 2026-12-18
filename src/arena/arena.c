@@ -152,7 +152,7 @@ void arena_update_vision(Arena *a)
     for (int i = 0; i < a->unit_count; i++) {
         const Unit *u = &a->units[i];
         if (u->alive && side_is_colony(u->side)) {
-            look_around(a, u->side, u->x, u->y, kind_facts(u->kind)->vision + worn(u, ITEM_LAMP));
+            look_around(a, u->side, u->x, u->y, u->jammed > 0 ? 1 : kind_facts(u->kind)->vision + worn(u, ITEM_LAMP));
         }
     }
     for (int i = 0; i < a->building_count; i++) {
@@ -201,6 +201,7 @@ static bool place_tile(Arena *a, const ArenaScenario *sc, int x, int y)
     case 'M': return gear_place(a, ITEM_BAG, 1, x, y);
     case 'L': return gear_place(a, ITEM_LAMP, 1, x, y);
     case 'V': return gear_place(a, ITEM_FAN, 1, x, y);
+    case '^': return traps_place(a, x, y);
     case 'r':
     case 'B':
     case '.':
@@ -270,6 +271,7 @@ bool arena_load(Arena *a, const ArenaScenario *sc, uint32_t seed)
     a->outcome = OUTCOME_RUNNING;
     arena_update_vision(a);
     gear_spot(a, NULL);
+    traps_spot(a, NULL);
     return true;
 }
 
@@ -407,6 +409,8 @@ ArenaRefusal arena_check(const Arena *a, int index, const Intent *in)
     case ACT_GATHER: return check_gather(a, u, t);
     case ACT_DROP: return check_drop(a, u, x, y);
     case ACT_ATTACK: return check_attack(a, u, in->dir, x, y);
+    case ACT_DISARM:
+    case ACT_SET_TRAP: return traps_check(a, u, in, x, y);
     default: return works_check(a, index, in, x, y);
     }
 }
@@ -858,7 +862,15 @@ void arena_resolve_turn(Arena *a, const TurnInput *in, ArenaLog *log)
         faults_apply(a, in, log);
     }
     resolve_bites(a, acts, gnaw, log);
+    int from_x[ARENA_MAX_UNITS];
+    int from_y[ARENA_MAX_UNITS];
+    for (int i = 0; i < a->unit_count; i++) {
+        from_x[i] = a->units[i].x;
+        from_y[i] = a->units[i].y;
+    }
     resolve_moves(a, acts, log);
+    traps_spring(a, from_x, from_y, log);
+    traps_act(a, acts, log);
     resolve_gathering(a, acts, log);
     resolve_nest(a, acts, gnaw, log);
     if (battle) {
@@ -885,9 +897,11 @@ void arena_resolve_turn(Arena *a, const TurnInput *in, ArenaLog *log)
     if (a->faults) {
         faults_spread(a, log);
     }
+    traps_tick(a, log);
     spawn_bugs(a, log);
     arena_update_vision(a);
     gear_spot(a, log);
+    traps_spot(a, log);
     spot_enemies(a, log);
     decide_outcome(a, log);
 }
@@ -932,10 +946,16 @@ uint32_t arena_hash(const Arena *a)
         int fields[] = {(int)f->item, f->quality, f->x, f->y, f->gone, f->known[SIDE_COLONY], f->known[SIDE_RIVAL]};
         h = fnv(h, fields, sizeof fields);
     }
+    h = fnv(h, &a->trap_luck, sizeof a->trap_luck);
+    for (int i = 0; i < a->trap_count; i++) {
+        const Trap *t = &a->traps[i];
+        int fields[] = {(int)t->kind, t->x, t->y, t->owner, t->uses, t->fade, (int)t->rotted, t->gone, t->known[SIDE_COLONY], t->known[SIDE_RIVAL]};
+        h = fnv(h, fields, sizeof fields);
+    }
     for (int i = 0; i < a->unit_count; i++) {
         const Unit *u = &a->units[i];
         int fields[] = {u->id, u->alive, u->x, u->y, u->hp, u->cargo, (int)u->side, (int)u->kind, u->stunned, u->heat,
-                        (int)u->load, u->breath, (int)u->item, u->quality};
+                        (int)u->load, u->breath, (int)u->item, u->quality, u->jammed};
         h = fnv(h, fields, sizeof fields);
     }
     return h;

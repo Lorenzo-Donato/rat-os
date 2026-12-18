@@ -56,6 +56,8 @@ static bool colony_knows(const Arena *a, const ArenaEvent *ev)
         return true;
     case EV_ENEMY_SEEN: /* the rival's scouts keep it to themselves */
     case EV_FIND:
+    case EV_TRAP_SEEN:
+    case EV_TRAP_SET: /* a trap is hidden from whoever did not see it */
     case EV_INVALID:
     case EV_ORDER_REFUSED:
     case EV_SCRIPT_ERROR:

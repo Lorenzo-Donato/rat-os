@@ -114,6 +114,8 @@ static const char *plain_refusal(ArenaRefusal why)
     case REFUSE_NO_MARK: return tr(S_REF_NO_MARK);
     case REFUSE_BARE: return tr(S_REF_BARE);
     case REFUSE_NOBODY_THERE: return tr(S_REF_NOBODY_THERE);
+    case REFUSE_NO_TRAP: return tr(S_REF_NO_TRAP);
+    case REFUSE_TRAPS_MAX: return tr(S_REF_TRAPS_MAX);
     default: return "?";
     }
 }
@@ -176,6 +178,26 @@ static bool find_event_text(const ArenaEvent *ev, const char *who, char *out, si
     return true;
 }
 
+/* What lies hidden. */
+static bool trap_event_text(const ArenaEvent *ev, const char *who, char *out, size_t size)
+{
+    const char *trap = trap_name((TrapKind)ev->other);
+    switch (ev->kind) {
+    case EV_TRAP_SEEN: snprintf(out, size, tr(S_EV_TRAP_SEEN), ev->x, ev->y, trap); break;
+    case EV_SPRUNG:
+        if (ev->other == TRAP_THIEF && ev->value > 0) {
+            snprintf(out, size, tr(S_EV_SPRUNG_TOOK), who, trap, ev->value);
+        } else {
+            snprintf(out, size, tr(S_EV_SPRUNG), who, trap);
+        }
+        break;
+    case EV_DISARMED: snprintf(out, size, tr(ev->value ? S_EV_DISARM_SLIP : S_EV_DISARMED), who, trap); break;
+    case EV_TRAP_SET: snprintf(out, size, tr(S_EV_TRAP_SET), who, trap); break;
+    default: return false;
+    }
+    return true;
+}
+
 /* Materials and what is made of them. */
 static bool craft_event_text(const ArenaEvent *ev, const char *who, char *out, size_t size)
 {
@@ -222,7 +244,8 @@ static bool round_event_text(const ArenaEvent *ev, const char *who, char *out, s
     case EV_OVERHEATED: snprintf(out, size, tr(S_EV_OVERHEATED), who); break;
     case EV_TRAINED: snprintf(out, size, tr(S_EV_TRAINED), who, kind_name((Kind)ev->other)); break;
     case EV_STUMBLED: snprintf(out, size, tr(S_EV_STUMBLED), ev->value); break;
-    default: return task_event_text(ev, who, out, size) || craft_event_text(ev, who, out, size) || find_event_text(ev, who, out, size);
+    default: return task_event_text(ev, who, out, size) || craft_event_text(ev, who, out, size) || find_event_text(ev, who, out, size) ||
+                   trap_event_text(ev, who, out, size);
     }
     return true;
 }

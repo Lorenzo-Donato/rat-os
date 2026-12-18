@@ -74,6 +74,7 @@ typedef enum {
     CB_ENEMY_SPELL,
     CB_ITEM,
     CB_ITEM_FOUND,
+    CB_TRAP_FOUND,
     CB_MODULES,              /* one for each, in their order */
     CB_COUNT = CB_MODULES + MOD_COUNT - 1
 } Callback;
