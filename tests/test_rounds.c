@@ -373,7 +373,7 @@ static void test_thrift(void)
 
 /* --- what the program sees -------------------------------------------------------------------- */
 
-static int32_t ask(const char *body)
+static int32_t ask_side(Side side, const char *body)
 {
     static BotProgram bot;
     char code[700];
@@ -385,11 +385,31 @@ static int32_t ask(const char *body)
     static TurnInput in;
     static BotReport reports[ARENA_MAX_UNITS];
     BotReport mind;
-    bot_plan(&bot, &world, SIDE_COLONY, EVERY_PILOT, NULL, &in, reports, &mind);
+    bot_plan(&bot, &world, side, EVERY_PILOT, NULL, &in, reports, &mind);
     CHECK(!mind.failed);
     bot_free(&bot);
     wt_free(&wt);
-    return world.colony[SIDE_COLONY].shared[0];
+    return world.colony[side].shared[0];
+}
+
+static int32_t ask(const char *body)
+{
+    return ask_side(SIDE_COLONY, body);
+}
+
+static void test_nearest_ties(void)
+{
+    arena_generate(&world, &(BattleSetup){.size = 12}, 9);
+    for (int i = 0; i < COLONIES; i++) {
+        Colony *c = &world.colony[i];
+        c->nest_x = c->nest_y = 5;
+        memset(c->seen, TILE_FLOOR, sizeof c->seen);
+        c->seen[5][5] = c->seen[4][5] = c->seen[6][5] = TILE_CRUMBS;
+    }
+    CHECK(ask("nearest_y(CRUMBS)") == 4);
+    CHECK(ask_side(SIDE_RIVAL, "nearest_y(CRUMBS)") == 6);
+    world.colony[0].seen[0][5] = world.colony[0].seen[5][0] = TILE_WALL;
+    CHECK(ask("nearest_x(WALL)") == -1);
 }
 
 static void test_api(void)
@@ -538,6 +558,7 @@ void test_rounds(void)
     test_spell_bargains();
     test_thrift();
     test_api();
+    test_nearest_ties();
     test_pages_build();
     test_words();
     test_levels();
