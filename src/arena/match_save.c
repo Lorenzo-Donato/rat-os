@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define HEAD "match 1 %zu %zu %zu %d %08x %d %d\n"
+#define HEAD "match 2 %zu %zu %zu %d %08x %d %d\n"
 
 typedef struct {
     char *out;
@@ -92,13 +92,15 @@ size_t match_save(const Match *m, char *out, size_t size)
     return t.used;
 }
 
-static bool same_version(const char *text, int *turns, unsigned *hash, Match *m)
+static bool same_version(const char *text, int *turns, unsigned *hash, Match *m, size_t *bytes)
 {
     size_t start = 0;
     size_t input = 0;
-    size_t arena = 0;
-    return sscanf(text, HEAD, &start, &input, &arena, turns, hash, &m->rival_back, &m->steps) == 7 && start == sizeof(MatchStart) &&
-           input == sizeof(TurnInput) && arena == sizeof(Arena) && *turns >= 0 && *turns < MATCH_MAX_TURNS;
+    int version = 0;
+    if (sscanf(text, "match %d %zu %zu %zu %d %08x %d %d", &version, &start, &input, bytes, turns, hash,
+               &m->rival_back, &m->steps) != 8) return false;
+    const bool layout = (version == 1 && *bytes == offsetof(Arena, field)) || (version == 2 && *bytes == sizeof(Arena));
+    return layout && start == sizeof(MatchStart) && input == sizeof(TurnInput) && *turns >= 0 && *turns <= MATCH_MAX_TURNS;
 }
 
 bool match_load(Match *m, const char *text, MatchTurnFn each, void *ctx)
@@ -108,19 +110,22 @@ bool match_load(Match *m, const char *text, MatchTurnFn each, void *ctx)
     int turns = 0;
     unsigned hash = 0;
     match_restart(m, &m->start, 0);
-    if (!same_version(text, &turns, &hash, m)) {
+    size_t bytes = 0;
+    memset(&kept, 0, sizeof kept);
+    if (!same_version(text, &turns, &hash, m, &bytes)) {
         return false;
     }
     const int back = m->rival_back;
     const int steps = m->steps;
     const char *at = strchr(text, '\n');
     at = at != NULL ? get_blob(at + 1, &start, sizeof start) : NULL;
-    at = at != NULL ? get_blob(at, &kept, sizeof kept) : NULL;
+    at = at != NULL ? get_blob(at, &kept, bytes) : NULL;
     if (at == NULL || start.scenario != NULL || start.setup.size <= 0 || start.setup.size > ARENA_MAX_W) {
         return false;
     }
+    if (bytes != sizeof kept) start.setup.legacy = true;
     match_restart(m, &start, 0);
-    for (int i = 0; i <= turns; i++) {
+    for (int i = 0; i <= turns && i < MATCH_MAX_TURNS; i++) {
         at = get_blob(at, &m->inputs[i], sizeof m->inputs[i]);
         if (at == NULL) {
             return false;
@@ -133,7 +138,7 @@ bool match_load(Match *m, const char *text, MatchTurnFn each, void *ctx)
             each(ctx, m);
         }
     }
-    for (int c = 0; c < COLONIES; c++) {
+    for (int c = 0; turns < MATCH_MAX_TURNS && c < COLONIES; c++) {
         run_pick(&m->arena, (Side)c, m->inputs[turns].pick[c]);
     }
     const bool same = arena_hash(&m->arena) == hash && arena_hash(&kept) == hash;

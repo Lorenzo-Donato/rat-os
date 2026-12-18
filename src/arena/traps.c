@@ -145,7 +145,8 @@ static bool lay(Arena *a, TrapKind kind, int x, int y, int owner)
         return false;
     }
     *t = (Trap){.kind = kind, .x = x, .y = y, .owner = owner, .uses = USES};
-    if (owner > 0) {
+    a->field.expires[t - a->traps] = 0;
+    if (owner > 0 && owner <= COLONIES) {
         t->known[owner - 1] = true;
     }
     return true;
@@ -178,6 +179,20 @@ static bool free_cell(const Arena *a, int x, int y)
 {
     return a->tile[y][x] == TILE_FLOOR && arena_unit_at(a, x, y) < 0 && arena_find_at(a, x, y) < 0 && arena_trap_at(a, x, y) < 0 &&
            !task_marked(a, x, y);
+}
+
+bool traps_biological(Arena *a, TrapKind kind, int x, int y)
+{
+    if (!arena_in_bounds(a, x, y) || !free_cell(a, x, y) || arena_traps_set(a, SIDE_BUGS) >= arena_traps_max(a)) return false;
+    for (int i = 0; i < a->trap_count; i++) {
+        const Trap *t = &a->traps[i];
+        if (!t->gone && abs(t->x - x) + abs(t->y - y) <= 1) return false;
+    }
+    if (!lay(a, kind, x, y, SIDE_BUGS + 1)) return false;
+    const int at = arena_trap_at(a, x, y);
+    a->traps[at].uses = 1;
+    a->field.expires[at] = a->turn + 18;
+    return true;
 }
 
 /* Far from both nests and, for the first tries, in a corridor: where a
@@ -268,6 +283,20 @@ static int strike(Arena *a, Trap *t, int index, int fx, int fy, ArenaLog *log)
 {
     Unit *u = &a->units[index];
     const bool bug = u->side == SIDE_BUGS;
+    if (bug && a->field.enabled) {
+        const int species = a->field.bug[index].species;
+        if ((species == BUG_SPIDER && t->kind == TRAP_GLUE) ||
+            (species == BUG_BEETLE && t->kind == TRAP_SPIKE) ||
+            (species == BUG_CORRUPTOR && t->kind == TRAP_ROT)) return 0;
+        if (t->kind == TRAP_STEAM && (species == BUG_SPIDER || species == BUG_ANT)) {
+            arena_hurt_unit(a, index, 2, log);
+            return 2;
+        }
+        if (t->kind == TRAP_NOISE && species != BUG_MOTH) {
+            u->stunned = 2;
+            return 2;
+        }
+    }
     switch (t->kind) {
     case TRAP_SPIKE: arena_hurt_unit(a, index, SPIKE_DAMAGE, log); return SPIKE_DAMAGE;
     case TRAP_GLUE: u->stunned = u->stunned > GLUE_TURNS ? u->stunned : GLUE_TURNS; return GLUE_TURNS;
@@ -282,7 +311,7 @@ static int strike(Arena *a, Trap *t, int index, int fx, int fy, ArenaLog *log)
     case TRAP_ROT: rot(a, t, fx, fy); return ROT_TURNS;
     case TRAP_THIEF: {
         const int taken = u->cargo;
-        if (taken > 0 && t->owner > 0) {
+        if (taken > 0 && t->owner > 0 && t->owner <= COLONIES) {
             *material_pile(&a->colony[t->owner - 1], u->load) += taken;
         }
         u->cargo = 0;
@@ -343,6 +372,14 @@ ArenaRefusal traps_check(const Arena *a, const Unit *u, const Intent *in, int x,
     if (!free_cell(a, x, y)) {
         return REFUSE_OCCUPIED;
     }
+    if (a->field.enabled) {
+        const int last = a->field.side[u->side].last_trap;
+        if (last > 0 && a->turn - last < 4) return REFUSE_BUSY;
+        for (int i = 0; i < a->trap_count; i++) {
+            const Trap *t = &a->traps[i];
+            if (ours(t, u->side) && !t->gone && abs(t->x - x) + abs(t->y - y) <= 1) return REFUSE_OCCUPIED;
+        }
+    }
     if (arena_traps_set(a, u->side) >= arena_traps_max(a)) {
         return REFUSE_TRAPS_MAX;
     }
@@ -368,11 +405,22 @@ static void disarm(Arena *a, int index, const Intent *act, int x, int y, ArenaLo
     tell(log, EV_DISARMED, u, t, slipped, act->line);
 }
 
-static void set(Arena *a, const Unit *u, const Intent *act, int x, int y, ArenaLog *log)
+static void refuse(Arena *a, Unit *u, int x, int y, ArenaRefusal why, int line, ArenaLog *log);
+
+static void set(Arena *a, Unit *u, const Intent *act, int x, int y, ArenaLog *log)
 {
     const TrapKind kind = (TrapKind)act->what;
+    if (!lay(a, kind, x, y, (int)u->side + 1)) {
+        refuse(a, u, x, y, REFUSE_TRAPS_MAX, act->line, log);
+        return;
+    }
+    FieldStats *f = &a->field.side[u->side];
+    f->last_trap = a->turn;
+    if (kind == TRAP_GLUE && f->reinforced > 0) {
+        a->traps[arena_trap_at(a, x, y)].uses++;
+        f->reinforced--;
+    }
     material_spend(&a->colony[u->side], &(Price){{0, 0, 0, trap_cost(kind)}});
-    lay(a, kind, x, y, (int)u->side + 1);
     tell(log, EV_TRAP_SET, u, &a->traps[arena_trap_at(a, x, y)], 0, act->line);
 }
 
@@ -414,6 +462,7 @@ void traps_tick(Arena *a, ArenaLog *log)
     }
     for (int i = 0; i < a->trap_count; i++) {
         Trap *t = &a->traps[i];
+        if (a->field.expires[i] > 0 && a->turn >= a->field.expires[i]) t->gone = true;
         if (t->fade == 0 || --t->fade > 0) {
             continue;
         }

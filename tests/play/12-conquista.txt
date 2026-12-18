@@ -18,7 +18,9 @@ expect LIGA
 expect custo
 expect Distraída
 expect Enxame
-expect vitória(s) em 4
+expect Aranha
+expect Oráculo
+expect vitória(s) em 10
 absent na fila
 key L
 wait 2

@@ -1,3 +1,4 @@
+#include "core/battles.h"
 #include "scenes/arena/monitor_tabs.h"
 
 #include <stdio.h>
@@ -158,7 +159,8 @@ static void draw_matches(Grid *g)
         grid_print_n(g, 2, y, tr(modes[n->mode]), 8, row);
         grid_print_n(g, 11, y, n->foe, 11, row);
         snprintf(score, sizeof score, "%d-%d", n->mine, n->theirs);
-        snprintf(line, sizeof line, "%3d %7s %5d %4d%% %5d", n->size, score, n->turns, n->wasted, n->cost);
+        char metric[16];
+        snprintf(line, sizeof line, "%3d %7s %5d %4d%% %5s", n->size, score, n->turns, n->wasted, battle_metric(n->cost, metric));
         grid_print_n(g, 22, y, line, 28, row);
         if (n->version > 0) {
             snprintf(line, sizeof line, "%4d", n->version);

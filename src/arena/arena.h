@@ -111,7 +111,7 @@ typedef enum { VOCATION_NONE, VOCATION_FORESTERS, VOCATION_MASONS, VOCATION_TINK
                VOCATION_RAIDERS, VOCATION_COUNT } Vocation;
 
 /* How a battle was decided. */
-typedef enum { WAY_WORTH, WAY_FORCE, WAY_MONUMENT, WAY_KNOWLEDGE, WAY_COUNT } Way;
+typedef enum { WAY_WORTH, WAY_FORCE, WAY_MONUMENT, WAY_KNOWLEDGE, WAY_ECONOMY, WAY_TERRITORY, WAY_COUNT } Way;
 
 typedef enum { TECH_MAP, TECH_CHEEKS, TECH_TEETH, TECH_CLOCK, TECH_COUNT } Tech;
 
@@ -234,6 +234,7 @@ typedef enum {
     EV_TRAP_SEEN,        /* a colony learned of a trap. other: the TrapKind */
     EV_SPRUNG,           /* on unit. other: the TrapKind; value: what it took, if anything */
     EV_DISARMED,         /* other: the TrapKind; value: 1 if it went off on the one disarming it */
+    EV_SPECIES, EV_MUTATION, EV_COMPONENT, EV_HYBRID, EV_SALVAGED_ITEM, EV_CONTROL, EV_SETTLED,
     EV_TRAP_SET,         /* other: the TrapKind */
 } EventKind;
 
@@ -390,6 +391,31 @@ typedef struct {
     ColonyStats stats;
 } Colony;
 
+/* Appended to the v1 world. No pointers, no shared random stream. */
+typedef enum { BUG_NONE, BUG_SPIDER, BUG_TERMITE, BUG_BEETLE, BUG_ANT, BUG_MOTH, BUG_CORRUPTOR, BUG_COUNT } Species;
+typedef struct {
+    int biomass, level, pressure, rally_x, rally_y, rally_until, last_spawn;
+} Hive;
+typedef struct {
+    int species, hive, rank, born, last_trap;
+} Insect;
+typedef struct {
+    int components[BUG_COUNT], studied, reinforced, lure_until;
+    int last_trap, sectors, holding, prosperous;
+    int active, worn, damage, placed, disarmed, caught, reclaims, hybrids, failures;
+} FieldStats;
+typedef struct {
+    int enabled, mutations;
+    Hive hive[ARENA_MAX_SPAWNS];
+    Insect bug[ARENA_MAX_UNITS];
+    int expires[ARENA_MAX_TRAPS];
+    FieldStats side[COLONIES];
+} Frontier;
+
+enum { HYBRID_ORDER = 100, RECYCLE_ORDER = 200 };
+const char *species_name(Species species);
+const char *component_name(Species species);
+
 typedef struct {
     int w, h;
     int8_t tile[ARENA_MAX_H][ARENA_MAX_W];
@@ -431,6 +457,7 @@ typedef struct {
     Task task;         /* of this round */
     Outcome outcome;
     Way way;           /* how it was decided; battles */
+    Frontier field;
 } Arena;
 
 /* A scenario: a map drawn in characters plus the rules of the match.
@@ -530,6 +557,7 @@ typedef struct {
     int size;             /* 12, 32 or 64 */
     Terrain terrain;
     bool faults;
+    bool legacy; /* v1 saves, occupying existing padding */
     Pace pace;
     HeadStart start[COLONIES]; /* all zero: the same for both */
     bool run;             /* pace and faults do not matter then */
@@ -557,6 +585,7 @@ static inline bool kind_is_unit(Kind k) { return k >= UNIT_WORKER && k < KIND_EN
 #define BUILD_LEVELS 3
 #define NEST_HP 40
 int tech_cost(Tech t);
+int arena_research_cost(const Arena *a, Side side, Tech t);
 const char *kind_name(Kind kind);    /* in the player's language; KIND_NONE is the nest */
 char kind_letter(Kind kind);         /* on the map: rats are small letters, works are capitals */
 const char *class_trait(Kind kind);  /* what only that class of rat does, in a few words */
@@ -602,6 +631,7 @@ int arena_breath_max(const Unit *u);
 bool arena_aim(const Arena *a, const Unit *u, int dir, int *x, int *y);
 
 Price item_cost(Item item);
+Price arena_item_cost(const Arena *a, Side side, Item item);
 int item_effect(Item item, int quality);                   /* how much it gives */
 const char *item_name(Item item);
 void item_label(Item item, int quality, char *out, size_t size); /* "lamp *2", with how fine it is */

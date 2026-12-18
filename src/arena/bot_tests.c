@@ -8,7 +8,6 @@
 #include "vm/messages.h"
 
 #define FOLDER "tests/"
-#define MAX_FUNCS 120
 
 static const char *const room_rows[] = {
     "############", "#N.........#", "#..........#", "#..........#", "#..........#", "#....r.....#",
@@ -151,8 +150,8 @@ static const VmConst extra_consts[] = {
 /* The game's API and the tests' own, in one table. */
 static const VmHost *test_host(void)
 {
-    static VmHostFunc funcs[MAX_FUNCS];
-    static VmConst consts[MAX_FUNCS];
+    static VmHostFunc funcs[BOT_HOST_CAPACITY + sizeof extra / sizeof extra[0]];
+    static VmConst consts[BOT_HOST_CAPACITY + sizeof extra_consts / sizeof extra_consts[0]];
     static VmHost host;
     const int more = (int)(sizeof extra / sizeof extra[0]);
     const int more_consts = (int)(sizeof extra_consts / sizeof extra_consts[0]);

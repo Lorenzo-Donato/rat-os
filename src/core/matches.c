@@ -31,8 +31,11 @@ static void parse_line(const char *line)
     int won = 0;
     int name = 0;
     memset(&m, 0, sizeof m);
+    const bool legacy = strncmp(line, "v2 ", 3) != 0;
+    if (!legacy) line += 3;
     if (sscanf(line, LINE "%n", &m.when, &mode, &m.size, &m.seed, &won, &m.mine, &m.theirs, &m.turns, &m.wasted, &m.cost, &m.version, &name) == 11 &&
         name > 0 && mode >= 0 && mode < MATCH_MODES && m.turns >= 0 && m.wasted >= 0 && m.wasted <= 100) {
+        if (legacy && m.cost == 0) m.cost = -1;
         m.mode = (MatchMode)mode;
         m.won = won == 1;
         snprintf(m.foe, sizeof m.foe, "%.39s", line + name);
@@ -69,7 +72,7 @@ void matches_add(const MatchNote *m)
     text[0] = 0;
     for (int i = 0; i < state.count && n + 200 < sizeof text; i++) {
         const MatchNote *k = &state.at[i];
-        n += (size_t)snprintf(text + n, sizeof text - n, LINE "%s\n", k->when, (int)k->mode, k->size, (unsigned)k->seed, k->won, k->mine, k->theirs,
+        n += (size_t)snprintf(text + n, sizeof text - n, "v2 " LINE "%s\n", k->when, (int)k->mode, k->size, (unsigned)k->seed, k->won, k->mine, k->theirs,
                               k->turns, k->wasted, k->cost, k->version, k->foe);
     }
     file_write_record(path, text);

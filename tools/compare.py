@@ -1,0 +1,93 @@
+"""Compare output of balance csv. Each input is a CSV file or directory."""
+import argparse
+import csv
+from collections import Counter
+from math import ceil
+from pathlib import Path
+from statistics import mean, median
+
+KEY = "level size terrain pace faults seed home away".split()
+WAYS = "worth force monument knowledge economy territory".split()
+
+
+def load(path):
+    rows = {}
+    for source in sorted(path.glob("*.csv")) if path.is_dir() else [path]:
+        with source.open(newline="", encoding="utf8") as stream:
+            for line, raw in enumerate(csv.DictReader(stream), 2):
+                try:
+                    r = {k: int(v) for k, v in raw.items()}
+                    key = tuple(r[k] for k in KEY)
+                    valid = (0 < r["turns"] <= r["limit"] and 0 <= r["way"] < len(WAYS)
+                             and r["result"] in (-1, 0, 1))
+                except (KeyError, TypeError, ValueError) as error:
+                    raise ValueError(f"{source}:{line} invalid row") from error
+                if key in rows or not valid:
+                    raise ValueError(f"{source}:{line} duplicate or invalid match {key}")
+                rows[key] = r
+    if not rows:
+        raise ValueError(f"{path} has no games")
+    return rows
+
+
+def ratio(a, b):
+    return round(a / b, 2) if b else "N/A"
+
+
+def metrics(rows):
+    games = list(rows)
+    n = len(games)
+    turns = sorted(r["turns"] for r in games)
+    ways = Counter(r["way"] for r in games)
+    sides = [(r, side + "_") for r in games for side in "ab"]
+
+    def total(k):
+        return sum(r[p + k] for r, p in sides)
+
+    costs = [r[p+"steps"] / units for r, p in sides
+             if (units := r[p+"gathered"] + r[p+"produced"]) > 0]
+    out = dict(games=n, mean=round(mean(turns), 2), median=median(turns),
+               **{f"p{q}": turns[ceil(n*q/100)-1] for q in (10, 90, 95)},
+               limit=sum(r["turns"] == r["limit"] for r in games),
+               home=sum(r["result"] == 1 for r in games),
+               away=sum(r["result"] == -1 for r in games),
+               draws=sum(not r["result"] for r in games),
+               **{way: ways[i] for i, way in enumerate(WAYS)},
+               births=sum(r["births"] for r in games), mutations=sum(r["mutations"] for r in games),
+               steps_per_rat_turn=ratio(total("steps"), total("active")),
+               equipped_pct=ratio(100*total("worn"), total("active")),
+               units_per_100=ratio(100*(total("gathered")+total("produced")), total("active")),
+               mean_cost=ratio(sum(costs), len(costs)), unavailable=len(sides)-len(costs),
+               max_population=max(r[p+"peak"] for r, p in sides),
+               idle_both=sum(not any(r[s+"gathered"] or r[s+"produced"] for s in ("a_", "b_")) for r in games))
+    for k in "lost waste errors damage crafted traps disarmed sprung hungry delivered tech mastered".split():
+        out[k] = total(k)
+    for bot in sorted({r["home"] for r in games} | {r["away"] for r in games}):
+        results = [r["result"] * (1 if side == "home" else -1)
+                   for r in games for side in ("home", "away") if r[side] == bot]
+        out[f"bot_{bot}_win_pct"] = ratio(100*results.count(1), len(results))
+    return out
+
+
+def compare(before, after):
+    if before.keys() != after.keys() or any(before[k]["limit"] != after[k]["limit"] for k in before):
+        raise ValueError("settings, seed, pairing or turn limit differ")
+    a, b = metrics(before.values()), metrics(after.values())
+    watch = {"limit", "unavailable", "idle_both", "steps_per_rat_turn", "waste", "hungry", "errors", "mean_cost"}
+    print("metric,before,after,change,review")
+    for k, old in a.items():
+        new = b[k]
+        delta = "N/A" if "N/A" in (old, new) else round(new-old, 2)
+        flag = k in watch and delta != "N/A" and delta > 0
+        print(f"{k},{old},{new},{delta},{'check' if flag else ''}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("before", type=Path)
+    parser.add_argument("after", type=Path)
+    args = parser.parse_args()
+    try:
+        compare(load(args.before), load(args.after))
+    except (ValueError, OSError, KeyError) as exc:
+        parser.error(str(exc))

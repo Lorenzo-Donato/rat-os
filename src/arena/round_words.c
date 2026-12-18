@@ -5,7 +5,7 @@
 
 #include "arena/word_help.h"
 
-#define MAX_WORDS 220
+#define MAX_WORDS 288
 
 typedef struct {
     int when;           /* a RoundKind or a Spell */

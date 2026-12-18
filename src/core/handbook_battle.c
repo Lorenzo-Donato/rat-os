@@ -594,7 +594,7 @@ const HandbookPage handbook_battle_pages[HANDBOOK_BATTLE_PAGES] = {
       "  }\n"
       "Uma ordem guardada pode esperar, ser refeita se o rato cair, ou ser desfeita.\n"
       "# Template Method: o esqueleto fica, as partes mudam\n"
-      "Os quatro rivais têm o mesmo colonia.c, que chama build_plan, recruit_plan e spell_plan. Cada um só escreve o seu plan.c. Se você joga com mais de uma colônia, é um bom jeito de não copiar tudo.",
+      "Os dez rivais têm o mesmo colonia.c, que chama build_plan, recruit_plan e spell_plan. Cada um só escreve o seu plan.c. Se você joga com mais de uma colônia, é um bom jeito de não copiar tudo.",
       "Read this after winning a battle or two: these solve the problems of a large colony.\n"
       "# Observer: being told, instead of asking\n"
       "The problem: every turn each rat asks whether something changed. The way out: whoever knows of the change tells whoever cares. You use it already: on_enemy_detected, on_resource_depleted and on_round_started are called by the game only when it happens. The board passes the word on:\n"
@@ -624,7 +624,7 @@ const HandbookPage handbook_battle_pages[HANDBOOK_BATTLE_PAGES] = {
       "  }\n"
       "An order that is kept can wait, be given again if the rat falls, or be taken back.\n"
       "# Template Method: the skeleton stays, the parts change\n"
-      "The four rivals share colonia.c, which calls build_plan, recruit_plan and spell_plan. Each writes only its own plan.c. If you play more than one colony, it is a good way not to copy everything."},
+      "The ten rivals share colonia.c, which calls build_plan, recruit_plan and spell_plan. Each writes only its own plan.c. If you play more than one colony, it is a good way not to copy everything."},
      false},
     {"dificuldade", {"Dificuldade", "Difficulty"},
      {"Escolha ao criar o jogo. Para mudar depois: Configurações, na tela inicial, ou a primeira tela da batalha. Nada se perde ao trocar.\n"

@@ -7,7 +7,7 @@
 /* The colony battles of the open save: how the next one is set up, whom
  * against and with whom, and the best result in each. */
 
-#define BATTLE_RIVALS 8        /* room for more than there are */
+#define BATTLE_RIVALS 10        /* one record per listed rival */
 #define BATTLE_SIZES 3         /* 12, 32, 64 */
 
 /* Whose program: one of the game's colonies (see rivals.h), the player's
@@ -24,7 +24,7 @@ typedef struct {
 typedef struct {
     int wins;
     int best_lead;             /* points ahead, in the best win */
-    int best_cost;             /* RatVM steps per byte earned, the lowest in a win */
+    int best_cost;             /* Lowest valid steps per unit in a win */
 } BattleRecord;
 
 typedef struct {
@@ -65,7 +65,9 @@ bool commander_build(Commander c, BotProgram *out);
 /* Keeps a copy of a project that came from outside as the next foe. */
 bool battle_invite(Battles *b, const Worktree *project, const char *name);
 
-/* RatVM steps for each byte gathered or produced; 0 without any. */
+/* RatVM steps per unit gathered or produced. COST_NA if neither occurred. */
+#define COST_NA (-1)
+const char *battle_metric(int value, char out[16]);
 int battle_cost(const ColonyStats *s);
 
 /* Keeps the project as the new champion. */

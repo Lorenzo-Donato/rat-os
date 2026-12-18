@@ -501,7 +501,7 @@ static int32_t api_craft(void *ctx, const int32_t *args, int argc)
     (void)argc;
     ColonyOrder *o = ((BotCtx *)ctx)->order;
     if (o->craft == 0) {
-        o->craft = args[0];
+        o->craft = args[0] > 0 && args[0] < ITEM_COUNT ? args[0] : ITEM_COUNT;
         note_order(ctx);
     }
     return 0;
@@ -1030,6 +1030,141 @@ static int32_t api_stay(void *ctx, const int32_t *args, int argc)
     return act(ctx, ACT_STAY, 0);
 }
 
+static bool in_sight(const BotCtx *c, const int32_t *args)
+{
+    return arena_in_bounds(c->arena, args[0], args[1]) && ours(c)->visible[args[1]][args[0]];
+}
+
+static const Unit *observed(const BotCtx *c, const int32_t *args)
+{
+    if (!in_sight(c, args)) return NULL;
+    int i = arena_unit_at(c->arena, args[0], args[1]);
+    return i < 0 ? NULL : &c->arena->units[i];
+}
+
+static int32_t workshop_order(BotCtx *c, int id, int base, int limit)
+{
+    int32_t order = id > 0 && id < limit ? base + id : HYBRID_ORDER;
+    if (!c->order->craft) {
+        c->order->craft = order;
+        note_order(c);
+    }
+    return 0;
+}
+
+static int32_t api_species_at(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    BotCtx *c = ctx;
+    const Arena *a = c->arena;
+    const Unit *u = observed(c, args);
+    if (!in_sight(c, args)) return -1;
+    return u && u->side == SIDE_BUGS ? a->field.bug[u - a->units].species : 0;
+}
+
+static int32_t api_hive_at(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    BotCtx *c = ctx;
+    const Arena *a = c->arena;
+    if (!in_sight(c, args)) return -1;
+    for (int i = 0; a->field.enabled && i < a->spawn_count; i++) {
+        if (a->spawn_x[i] == args[0] && a->spawn_y[i] == args[1]) return a->field.hive[i].level + 1;
+    }
+    return 0;
+}
+
+static int32_t api_ally_kind(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    BotCtx *c = ctx;
+    const Unit *u = observed(c, args);
+    return u && u->side == c->side ? (int)u->kind : 0;
+}
+
+static int32_t api_ally_item(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    BotCtx *c = ctx;
+    const Unit *u = observed(c, args);
+    return u && u->side == c->side ? (int)u->item : 0;
+}
+
+static int32_t api_components(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    BotCtx *c = ctx;
+    const Arena *a = c->arena;
+    return args[0] > 0 && args[0] < BUG_COUNT ? a->field.side[c->side].components[args[0]] : 0;
+}
+
+static int32_t api_hybrid(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    BotCtx *c = ctx;
+    return workshop_order(c, args[0], HYBRID_ORDER, BUG_COUNT);
+}
+
+static int32_t api_recycle(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    BotCtx *c = ctx;
+    return workshop_order(c, args[0], RECYCLE_ORDER, ITEM_COUNT);
+}
+
+static int32_t api_studied(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    BotCtx *c = ctx;
+    const Arena *a = c->arena;
+    return args[0] > 0 && args[0] < ITEM_COUNT && (a->field.side[c->side].studied & (1 << args[0])) != 0;
+}
+
+static int32_t api_research_price(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    BotCtx *c = ctx;
+    const Arena *a = c->arena;
+    return arena_research_cost(a, c->side, (Tech)args[0]);
+}
+
+static int32_t api_trap_wait(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    (void)args;
+    BotCtx *c = ctx;
+    const Arena *a = c->arena;
+    int last = a->field.side[c->side].last_trap;
+    return a->field.enabled && last && last + 3 > a->turn ? last + 3 - a->turn : 0;
+}
+
+static int32_t api_controlled(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    (void)args;
+    BotCtx *c = ctx;
+    const Arena *a = c->arena;
+    return a->field.side[c->side].sectors;
+}
+
+static int32_t api_prosperity(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    (void)args;
+    BotCtx *c = ctx;
+    const Arena *a = c->arena;
+    return a->field.side[c->side].prosperous;
+}
+
+static int32_t api_occupation(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    (void)args;
+    BotCtx *c = ctx;
+    const Arena *a = c->arena;
+    return a->field.side[c->side].holding;
+}
+
 static const VmHostFunc api[] = {
     {"my_id", 0, false, api_my_id},
     {"my_x", 0, false, api_my_x},
@@ -1141,11 +1276,30 @@ static const VmHostFunc api[] = {
     {"jammed", 0, false, api_jammed},
     {"disarm", 1, true, api_disarm},
     {"set_trap", 2, true, api_set_trap},
+    {"species_at", 2, false, api_species_at},
+    {"hive_at", 2, false, api_hive_at},
+    {"ally_kind", 2, false, api_ally_kind},
+    {"ally_item", 2, false, api_ally_item},
+    {"components", 1, false, api_components},
+    {"hybrid", 1, true, api_hybrid},
+    {"recycle", 1, true, api_recycle},
+    {"studied", 1, false, api_studied},
+    {"research_price", 1, false, api_research_price},
+    {"trap_wait", 0, false, api_trap_wait},
+    {"controlled", 0, false, api_controlled},
+    {"prosperity", 0, false, api_prosperity},
+    {"occupation", 0, false, api_occupation},
 };
 
-#define API_LATER 51 /* how many those are */
+#define API_LATER 64 /* how many those are */
 
 static const VmConst consts[] = {
+    {"SPIDER", BUG_SPIDER},
+    {"TERMITE", BUG_TERMITE},
+    {"BEETLE", BUG_BEETLE},
+    {"ANT", BUG_ANT},
+    {"MOTH", BUG_MOTH},
+    {"CORRUPTOR", BUG_CORRUPTOR},
     {"NORTH", DIR_NORTH}, {"EAST", DIR_EAST}, {"SOUTH", DIR_SOUTH}, {"WEST", DIR_WEST},
     {"UNKNOWN", TILE_UNKNOWN}, {"FLOOR", TILE_FLOOR}, {"WALL", TILE_WALL},
     {"CRUMBS", TILE_CRUMBS}, {"NEST", TILE_NEST},
@@ -1227,6 +1381,25 @@ const KnownWord *bot_words(int *count)
         {"trap_kind", "trap_kind(i)", HL_API}, {"trap_at", "trap_at(x, y)", HL_API},
         {"trap_cost", "trap_cost(trap)", HL_API}, {"jammed", "jammed()", HL_API},
         {"disarm", "disarm(dir)", HL_CARGO}, {"set_trap", "set_trap(dir, trap)", HL_CARGO},
+        {"species_at", "species_at(x, y)", HL_API},
+        {"hive_at", "hive_at(x, y)", HL_API},
+        {"ally_kind", "ally_kind(x, y)", HL_API},
+        {"ally_item", "ally_item(x, y)", HL_API},
+        {"components", "components(species)", HL_API},
+        {"hybrid", "hybrid(species)", HL_CARGO},
+        {"recycle", "recycle(item)", HL_CARGO},
+        {"studied", "studied(item)", HL_API},
+        {"research_price", "research_price(tech)", HL_API},
+        {"trap_wait", "trap_wait()", HL_API},
+        {"controlled", "controlled()", HL_API},
+        {"prosperity", "prosperity()", HL_API},
+        {"occupation", "occupation()", HL_API},
+        {"SPIDER", NULL, HL_API},
+        {"TERMITE", NULL, HL_API},
+        {"BEETLE", NULL, HL_API},
+        {"ANT", NULL, HL_API},
+        {"MOTH", NULL, HL_API},
+        {"CORRUPTOR", NULL, HL_API},
         {"NORTH", NULL, HL_API}, {"EAST", NULL, HL_API},
         {"SOUTH", NULL, HL_API}, {"WEST", NULL, HL_API}, {"UNKNOWN", NULL, HL_API}, {"FLOOR", NULL, HL_API},
         {"WALL", NULL, HL_API}, {"CRUMBS", NULL, HL_API}, {"NEST", NULL, HL_API}, {"NOBODY", NULL, HL_API},
@@ -1269,6 +1442,8 @@ const KnownWord *bot_words(int *count)
         {"on_item", "int on_item(int item, int grade) {\n    $return 0;\n}", HL_API},
         {"on_item_found", "void on_item_found(int x, int y, int item) {\n    $\n}", HL_API},
         {"on_trap_found", "void on_trap_found(int x, int y, int trap) {\n    $\n}", HL_API},
+        {"on_species", "void on_species(int x, int y, int species) {\n    $\n}", HL_API},
+        {"on_component", "void on_component(int species, int total) {\n    $\n}", HL_API},
         {"on_spells", "void on_spells(void) {\n    $\n}", HL_API},
         {"on_monument", "void on_monument(void) {\n    $\n}", HL_API},
         {"on_walls", "void on_walls(void) {\n    $\n}", HL_API},
@@ -1304,6 +1479,7 @@ bool bot_words_complete(void)
 }
 
 BotCtx bot_current;
+_Static_assert(API_COUNT <= BOT_HOST_CAPACITY && CONST_COUNT <= BOT_HOST_CAPACITY, "Raise test host capacity");
 const VmHost bot_host = {api, API_COUNT, consts, CONST_COUNT, &bot_current, API_COUNT - API_LATER};
 
 /* --- what a run keeps locked --------------------------------------------------------- */

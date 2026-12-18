@@ -237,6 +237,13 @@ static bool round_event_text(const ArenaEvent *ev, const char *who, char *out, s
 {
     const char *side = tr(ev->side == SIDE_RIVAL ? S_UNIT_FOES : S_UNIT_COLONY);
     switch (ev->kind) {
+    case EV_SPECIES: snprintf(out, size, tr(S_EV_SPECIES), species_name((Species)ev->other), ev->x, ev->y, ev->value); break;
+    case EV_SETTLED: snprintf(out, size, tr(S_EV_SETTLED), ev->x, ev->y); break;
+    case EV_MUTATION: snprintf(out, size, tr(S_EV_MUTATION), ev->x, ev->y, ev->value); break;
+    case EV_COMPONENT: snprintf(out, size, tr(S_EV_COMPONENT), component_name((Species)ev->other), ev->x, ev->y, ev->value); break;
+    case EV_HYBRID: snprintf(out, size, tr(S_EV_HYBRID), component_name((Species)ev->other)); break;
+    case EV_SALVAGED_ITEM: snprintf(out, size, tr(S_EV_RECYCLED), item_name((Item)ev->other), ev->value); break;
+    case EV_CONTROL: snprintf(out, size, tr(S_EV_CONTROL), way_name((Way)ev->value)); break;
     case EV_DUG: snprintf(out, size, tr(S_EV_DUG), who, ev->x, ev->y); break;
     case EV_HEALED: snprintf(out, size, tr(S_EV_HEALED), who, ev->value); break;
     case EV_ROUND: snprintf(out, size, tr(S_EV_ROUND), round_name((RoundKind)ev->value)); break;

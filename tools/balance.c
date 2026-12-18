@@ -5,6 +5,8 @@
  *
  *   balance table LEVEL SIZE TERRAIN MATCHES PLAYERS_DIR [HOW_MANY_PLAYERS]
  *
+ *   balance csv LEVEL SIZE TERRAIN MATCHES PLAYERS_DIR [COUNT [PACE [FIRST [FAULTS [SAMPLE]]]]]
+ * SAMPLE is an optional example name, e.g. sabia. Omit it for a round robin.
  * These are battles of the free mode; runs.c measures the runs. */
 
 #include <stdio.h>
@@ -15,7 +17,7 @@
 #include "arena/rivals.h"
 #include "core/difficulty.h"
 
-enum { CRAFTED = 4, PLAYERS = 1 + CRAFTED + 4 };
+enum { CRAFTED = 4, PLAYERS = 1 + CRAFTED + 10 };
 
 static const char *const crafted[CRAFTED] = {"aprendiz", "construtora", "escultora", "sabia"};
 
@@ -54,21 +56,58 @@ static void build_players(const char *dir, int count)
             snprintf(names[i], sizeof names[i], "%s", rival_at(i - CRAFTED - 1)->name[0]);
         }
         built[i] = found && bot_build(&players[i], &wt);
-        if (found && !built[i]) {
+        if (!built[i]) {
             char line[400];
             vm_format_diag(&players[i].result.diag, names[i], line, sizeof line);
-            fprintf(stderr, "%s\n", line);
+            fprintf(stderr, "%s: %s\n", names[i], line);
+            exit(1);
         }
         wt_free(&wt);
     }
 }
 
+typedef struct {
+    int active, peak, worn, traps, disarmed, sprung, hits, hungry, errors, births, mutations;
+} Counts;
+
+static Counts totals[COLONIES];
+
 static Outcome play(BotProgram *player, BotProgram *foe, const MatchStart *start)
 {
     const Programs programs = {.colony = player, .rival = foe};
+    memset(player->last, 0, sizeof player->last);
+    memset(foe->last, 0, sizeof foe->last);
+    memset(totals, 0, sizeof totals);
     match_restart(&match, start, 0);
+    const Arena *a = &match.arena;
     while (match.arena.outcome == OUTCOME_RUNNING) {
+        for (int c = 0; c < COLONIES; c++) {
+            int n = arena_population(a, (Side)c);
+            totals[c].active += n;
+            if (n > totals[c].peak) totals[c].peak = n;
+        }
+        for (int i = 0; i < a->unit_count; i++) {
+            const Unit *u = &a->units[i];
+            if (u->alive && u->side < SIDE_BUGS && u->item != ITEM_NONE) totals[u->side].worn++;
+        }
         match_play_turn(&match, &programs);
+        for (int i = 0; i < match.log.count; i++) {
+            const ArenaEvent *e = &match.log.events[i];
+            if (e->side == SIDE_BUGS) {
+                totals[0].births += e->kind == EV_SPAWNED;
+#ifndef RATOS_BASELINE
+                totals[0].mutations += e->kind == EV_MUTATION;
+#endif
+                continue;
+            }
+            Counts *t = &totals[e->side];
+            t->traps += e->kind == EV_TRAP_SET;
+            t->disarmed += e->kind == EV_DISARMED;
+            t->sprung += e->kind == EV_SPRUNG;
+            t->hungry += e->kind == EV_HUNGRY;
+            t->errors += e->kind == EV_SCRIPT_ERROR;
+            if (e->kind == EV_STRUCK || e->kind == EV_BITE || e->kind == EV_SHOT) t->hits += e->value;
+        }
     }
     return match.arena.outcome;
 }
@@ -79,7 +118,7 @@ static void foe_of(int rival, BotProgram *foe)
     wt_init(&wt);
     rival_project(rival, &wt);
     bot_init(foe);
-    bot_build(foe, &wt);
+    if (!bot_build(foe, &wt)) exit(1);
     wt_free(&wt);
 }
 
@@ -93,8 +132,8 @@ static void table(Level level, int size, Terrain terrain, int matches)
         for (int r = 0; r < rival_count(); r++) {
             static BotProgram foe;
             int won = 0;
-            long steps = 0;
-            long rats = 0;
+            long long steps = 0;
+            long long rats = 0;
             foe_of(r, &foe);
             for (int s = 1; s <= matches; s++) {
                 MatchStart start = {.setup = {.size = size, .terrain = terrain, .pace = PACE_NORMAL}, .seed = (uint32_t)s,
@@ -102,9 +141,11 @@ static void table(Level level, int size, Terrain terrain, int matches)
                 level_setup(level, &start.setup);
                 won += play(&players[i], &foe, &start) == OUTCOME_WON;
                 steps += match.arena.colony[SIDE_COLONY].stats.steps;
-                rats += match.arena.turn * arena_population(&match.arena, SIDE_COLONY);
+                rats += totals[0].active;
             }
-            printf("  %3d%% (%4ld)", 100 * won / matches, rats > 0 ? steps / rats : 0);
+            printf("  %3d%% ", 100 * won / matches);
+            if (rats > 0) printf("(%4lld)", steps / rats);
+            else printf("( N/A)");
             fflush(stdout);
             bot_free(&foe);
         }
@@ -112,13 +153,95 @@ static void table(Level level, int size, Terrain terrain, int matches)
     }
 }
 
+
+static void record_side(Side side)
+{
+    const Arena *a = &match.arena;
+    const Colony *c = &a->colony[side];
+    const ColonyStats *s = &c->stats;
+    const Counts *t = &totals[side];
+    int tech = 0;
+    int delivered = 0;
+    for (int i = 0; i < TECH_COUNT; i++) tech += c->tech[i];
+    for (int i = 0; i < MAT_COUNT; i++) delivered += s->hauled[i];
+    printf(",%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d",
+           arena_score(a, side), c->nest_hp, c->stored, s->gathered, s->produced, delivered, s->steps, t->active,
+           t->peak, s->lost, s->blocked + s->refused, t->worn, s->crafted, t->traps, t->disarmed, t->sprung,
+           t->hits, t->hungry, t->errors, tech, arena_mastered(a, side), arena_count(a, side, BUILD_FARM),
+           arena_count(a, side, BUILD_BARRACKS), arena_count(a, side, BUILD_MONUMENT));
+}
+
+static void tournament(Level level, int size, Terrain terrain, int matches, Pace pace, int count, int first, bool faults, int sample)
+{
+    static const char *const columns[] = {"score","hp","stock","gathered","produced","delivered","steps","active",
+        "peak","lost","waste","worn","crafted","traps","disarmed","sprung","damage","hungry","errors","tech",
+        "mastered","farms","barracks","monument"};
+    printf("level,size,terrain,pace,faults,seed,home,away,turns,limit,result,way,births,mutations");
+    for (int c = 0; c < COLONIES; c++) {
+        for (size_t j = 0; j < sizeof columns / sizeof columns[0]; j++) printf(",%c_%s", 'a' + c, columns[j]);
+    }
+    puts("");
+    static BotProgram foe;
+    for (int r = 0; r < count; r++) {
+        foe_of(r, &foe);
+        for (int p = sample ? -sample : 0; p < (sample ? 1 - sample : count); p++) {
+            for (int i = 0; i < matches; i++) {
+                MatchStart start = {.setup = {.size = size, .terrain = terrain, .pace = pace, .faults = faults},
+                                    .seed = (uint32_t)(first + i), .rival = r, .slips = level_rules(level)->slips};
+                level_setup(level, &start.setup);
+                Outcome result = play(&players[sample ? sample : CRAFTED + 1 + p], &foe, &start);
+                const Arena *a = &match.arena;
+                printf("%d,%d,%d,%d,%d,%u,%d,%d,%d,%d,%d,%d,%d,%d", (int)level, size, (int)terrain,
+                       (int)pace, faults, start.seed, p, r, a->turn, a->max_turns,
+                       result == OUTCOME_WON ? 1 : result == OUTCOME_DRAW ? 0 : -1, (int)a->way,
+                       totals[0].births, totals[0].mutations);
+                record_side(SIDE_COLONY);
+                record_side(SIDE_RIVAL);
+                puts("");
+            }
+        }
+        bot_free(&foe);
+    }
+}
+
+static int number(const char *s, int low, int high)
+{
+    char *end;
+    long n = strtol(s, &end, 10);
+    if (end == s || *end || n < low || n > high) {
+        fprintf(stderr, "Invalid argument: %s\n", s);
+        exit(2);
+    }
+    return (int)n;
+}
+
 int main(int argc, char **argv)
 {
-    if (argc >= 7 && strcmp(argv[1], "table") == 0) {
-        build_players(argv[6], argc > 7 ? atoi(argv[7]) : PLAYERS);
-        table((Level)atoi(argv[2]), atoi(argv[3]), (Terrain)atoi(argv[4]), atoi(argv[5]));
-        return 0;
+    const bool csv = argc >= 7 && argc <= 12 && !strcmp(argv[1], "csv");
+    if (csv || (argc >= 7 && argc <= 8 && !strcmp(argv[1], "table"))) {
+        Level level = (Level)number(argv[2], 0, LEVEL_COUNT - 1);
+        int size = number(argv[3], 12, 64);
+        if (size != 12 && size != 32 && size != 64) return 2;
+        Terrain terrain = (Terrain)number(argv[4], 0, TERRAIN_COUNT - 1);
+        int matches = number(argv[5], 1, 100000);
+        int limit = csv ? rival_count() : 1 + CRAFTED + rival_count();
+        int count = argc > 7 ? number(argv[7], 1, limit) : limit;
+        build_players(argv[6], csv ? count + CRAFTED + 1 : count);
+        if (csv) {
+            Pace pace = argc > 8 ? (Pace)number(argv[8], 0, PACE_COUNT - 1) : PACE_NORMAL;
+            int first = argc > 9 ? number(argv[9], 1, 1000000000) : 1;
+            int sample = 0;
+            if (argc == 12) {
+                for (int i = 0; i < CRAFTED; i++) if (!strcmp(argv[11], crafted[i])) sample = i + 1;
+                if (!sample) return 2;
+            }
+            tournament(level, size, terrain, matches, pace, count, first, argc > 10 && number(argv[10], 0, 1), sample);
+        } else {
+            table(level, size, terrain, matches);
+        }
+        for (int i = 0; i < PLAYERS; i++) if (built[i]) bot_free(&players[i]);
+        return ferror(stdout) ? 1 : 0;
     }
-    fprintf(stderr, "balance table LEVEL SIZE TERRAIN MATCHES PLAYERS_DIR [HOW_MANY_PLAYERS]\n");
+    fprintf(stderr, "balance table|csv LEVEL SIZE TERRAIN MATCHES PLAYERS_DIR [COUNT [PACE [FIRST_SEED [FAULTS [SAMPLE]]]]]\n");
     return 2;
 }

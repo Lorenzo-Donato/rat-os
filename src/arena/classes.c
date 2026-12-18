@@ -20,7 +20,7 @@ enum {
 int class_shelter(const Arena *a, int index, int damage)
 {
     const Unit *u = &a->units[index];
-    const int plate = worn(u, ITEM_ARMOR);
+    const int plate = worn(u, ITEM_ARMOR) + (u->side == SIDE_BUGS && a->field.bug[index].species == BUG_BEETLE);
     damage = damage > plate ? damage - plate : damage > 0;
     for (int d = 0; d < DIR_COUNT && damage > SHELTER && side_is_colony(u->side) && u->kind != UNIT_SOLDIER; d++) {
         int o = arena_unit_at(a, u->x + dir_dx(d), u->y + dir_dy(d));

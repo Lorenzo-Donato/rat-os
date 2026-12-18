@@ -107,20 +107,26 @@ A rival tem as mesmas palavras, a mesma tarefa, e também escreve a cada rodada;
 
 **A partida autônoma** é para escrever uma vez e assistir: no primeiro turno o programa é lacrado, e reage sozinho ao que o jogo avisa (`on_rat_lost`, `on_work_lost`, `on_nest_hit`, `on_hungry`, `on_enemy_spell`, `on_item_found`, `on_round_started`...). A tela acompanha o que acontece, e no fim F3 mostra os avisos que nenhuma função ouviu.
 
-- **Peças no chão:** nos cantos do mapa, com quem morre e a cada rodada. São oito, de mochila a caderno, e três só se acham. Cada rato veste uma e pega sozinho a de nota maior; a nota é a sua função `on_item(item, grade)`. Há névoa também para elas, e nem todo desvio paga.
+- **Peças no chão:** nos cantos do mapa, com quem morre e a cada rodada. São oito, de mochila a caderno, e duas só se acham no modo livre. O caderno também pode vir de um núcleo instável. Cada rato veste uma e pega sozinho a de nota maior; a nota é a sua função `on_item(item, grade)`. Há névoa também para elas, e nem todo desvio paga.
 - **Quatro materiais:** bytes, madeira, pedra e sucata, cada um de um lugar, e toda ação custa alguma coisa: material, fôlego, tempo ou passos.
-- **Quatro jeitos de vencer**, no modo livre: força, monumento, conhecimento ou valor. Na run, força ou valor, com os selos. Cinco vocações, oito classes e quatorze obras dão caminhos diferentes a cada um.
+- **Seis jeitos de vencer** no modo livre incluem força, monumento, conhecimento, economia, território e valor no limite. Na run, força ou valor, com os selos. Cinco vocações, oito classes e quatorze obras dão caminhos diferentes a cada um.
 - **Oficina:** peças que os ratos vestem. Se o seu `on_craft` ordenar as partes, a peça sai melhor, e a ordenação certa depende de como elas chegam.
 - **Rodadas:** de tempos em tempos o mapa muda para os dois lados (desabamento, seca, apagão, frio...). O jogo para, o editor marca em vermelho o que deixou de servir, e F6 leva à linha. O plano da rodada anterior raramente é o melhor da próxima.
 - **Feitiços:** ratos parados em certo desenho deixam a colônia lançar um efeito, com um preço e um lado ruim que a rival pode aproveitar.
 - **Pensar pouco compensa:** quanto menos passos por rato, mais carga para feitiços. Estruturas de dados não são cobradas: são um jeito de continuar jogando quando a rodada tira alguma coisa, e o painel sugere uma ideia para cada evento.
 - **Dificuldade:** iniciante, intermediário, avançado e purista, ao criar o jogo ou em Configurações. Muda o quanto a rival erra e o quanto R-07 ajuda na RatStudio.
-- Mapas de 12, 32 ou 64 células, gerados por seed; quatro rivais, o seu próprio campeão ou o código de outra pessoa.
+- Mapas de 12, 32 ou 64 células, gerados por seed; dez rivais, o seu próprio campeão ou o código de outra pessoa.
 - **Pensar pouco compensa em dobro:** quem gasta menos passos age primeiro, e quem exagera esquenta e perde um turno. **Ofícios:** cada classe de rato faz algo que só ela faz.
 - **Replay (H):** volta a qualquer turno com o código que rodou ali, mostra onde a partida virou e por quê, e R retoma a rodada com o código de agora. **Versões (V):** o código de hoje contra os de antes.
 - **Aliado:** dois programas na mesma colônia. Na run, o aliado é do jogo: cuida da economia e dos módulos, e a tarefa continua sendo sua. **Liga (L):** o seu programa contra todos.
 - `Z` muda o zoom, `F10` abre o mapa inteiro, `V` troca a visão.
 - Ferramentas: testes em `tests/` (Ctrl+R), paradas em linhas (Ctrl+B), RatMonitor (F3: tropas, inventário, economia, tático, custo por função, eventos, ações perdidas com motivo e linha, ranking dos ratos), e na mesa `commit`, `log`, `diff`, `restore`, `test`, `export`, `import` e `desafiar`.
+
+## Ecossistema no modo livre
+
+O F3 mostra os componentes e o progresso de vitória no inventário e as espécies e colmeias visíveis no painel tático. No F4, procure por `on_species`, `components`, `hybrid` e `recycle`. O exemplo [Sábia](tools/players/sabia.c) coordena fabricação e pesquisa. A [referência das regras e da API](docs/FRONTIER.md) inclui os custos e um roteiro de experimentação.
+
+Para medir o mesmo confronto em duas versões, compile o alvo `balance`, consulte [o protocolo de simulação](docs/FRONTIER.md#campeonatos) e use `python3 tools/compare.py antes.csv depois.csv`. Custo sem coleta nem produção aparece como `N/A`. Consulte os [resultados e as limitações da validação](docs/VALIDACAO-ARENA.md).
 
 ## Compilar e rodar
 

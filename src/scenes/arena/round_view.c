@@ -57,7 +57,7 @@ static int steps_per_rat(const Match *m)
             rats++;
         }
     }
-    return rats > 0 ? (steps + m->minds[SIDE_COLONY].steps) / rats : 0;
+    return rats > 0 ? (steps + m->minds[SIDE_COLONY].steps + m->minds[SIDE_COLONY].craft_steps) / rats : 0;
 }
 
 /* An idea of code for the round, and what thinking costs. */

@@ -6,10 +6,10 @@
 // mural: 0 a obra, 1 e 2 onde, 3 quando começou, 4 o
 // material que falta.
 int wanted(void) {
-    int list[6] = {FARM, FARM, LAB, WORKSHOP, FARM, FARM};
+    int list[3] = {FARM, LAB, WORKSHOP};
     int have[16];
     for (int i = 0; i < 16; i++) { have[i] = count(i); }
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < 3; i++) {
         if (have[list[i]] == 0) { return list[i]; }
         have[list[i]]--;
     }
@@ -101,23 +101,31 @@ void on_colony_turn(void) {
     }
     int next = wanted();
     share(4, next != 0 ? missing(next) : 0);
-    if (count(WORKSHOP) > 0 && crafting() == 0) {
-        // Uma de cada: 5 guarda as que já saíram.
-        int next = BAG + shared(5) % 3;
-        if (next == BLADE) { next = LAMP; }
-        if (next == ARMOR) { next = BOOTS; }
-        if (stock(WOOD) > 3 && stock(STONE) > 0 && stock(SCRAP) > 1) {
-            craft(next);
-            share(5, shared(5) + 1);
+    // A oficina compete com o laboratório. Reserve a próxima receita
+    // e não exija sucata para fazer uma mochila.
+    if (count(WORKSHOP) && !crafting()) {
+        if (!items(BAG)) {
+            if (stock(WOOD) < 3) { share(4, WOOD); }
+            else { craft(BAG); }
+        } else if (!items(BOOTS)) {
+            if (stock(WOOD) < 2) { share(4, WOOD); }
+            else if (!stock(SCRAP)) { share(4, SCRAP); }
+            else { craft(BOOTS); }
+        } else if (!items(LAMP)) {
+            if (stock(SCRAP) < 2) { share(4, SCRAP); }
+            else if (!stock(STONE)) { share(4, STONE); }
+            else { craft(LAMP); }
+        } else if (components(BEETLE) && stock(SCRAP) >= 2 && stored() > 12) {
+            hybrid(BEETLE);
         }
     }
     for (int t = CARTOGRAPHY; t <= FAST_CLOCK && count(LAB) > 0; t++) {
-        if (!knows(t) && stored() >= 20) { research(t); }
+        if (!knows(t) && stored() >= research_price(t) + 1) { research(t); }
     }
     if (shared(0) == 0 && next != 0 && affordable(next)) {
         place(next);
-    } else if (population() < population_max() && population() < 12
-               && stored() > price(WORKER) + (population() > 6 ? 20 : 4)) {
+    } else if (population() < population_max() && population() < 5
+               && stored() > price(WORKER) + (population() > 3 ? 12 : 4)) {
         recruit(WORKER);
     }
 }
@@ -160,6 +168,14 @@ void collect(int material) {
 void on_turn_started(void) {
     int foe = aim();
     int want = my_id() % 3 != 0 ? shared(4) : BYTES;
+    if (foe < 0 && stock(SCRAP) < 4 && my_hp() > 2) {
+        for (int k = 0; k < 4; k++) {
+            if (trap_at(my_x()+dx(k), my_y()+dy(k)) > 0) {
+                disarm(k);
+                return;
+            }
+        }
+    }
     if (foe >= 0) {
         attack(foe);
     } else if (my_cargo() == cargo_max() ||

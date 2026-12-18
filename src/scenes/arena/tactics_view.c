@@ -80,11 +80,19 @@ static int draw_enemies(const ArenaSession *s, Grid *g, int y, int h)
             }
             seen++;
             if (row < y + h - 1) {
-                grid_print_n(g, INFO_X + 2, row, u->side == SIDE_BUGS ? tr(S_MO_BUG) : kind_name(u->kind), 11, st[ST_FAULT]);
+                grid_print_n(g, INFO_X + 2, row, u->side != SIDE_BUGS ? kind_name(u->kind) :
+                             a->field.enabled ? species_name((Species)a->field.bug[i].species) : tr(S_MO_BUG), 11, st[ST_FAULT]);
                 snprintf(line, sizeof line, "%4d  (%2d,%2d)  %2d/%-2d  %5d", u->id, u->x, u->y, u->hp, u->max_hp, dist);
                 grid_print_n(g, INFO_X + 14, row++, line, INFO_W - 16, st[dist <= 4 ? ST_FAULT : ST_TEXT]);
             }
         }
+    }
+    for (int i = 0; a->field.enabled && i < a->spawn_count && row < y + h - 1; i++) {
+        if (!in_sight(s, a->spawn_x[i], a->spawn_y[i])) continue;
+        const Hive *hive = &a->field.hive[i];
+        snprintf(line, sizeof line, tr(S_MO_HIVE), hive->level + 1, a->spawn_x[i], a->spawn_y[i], hive->biomass);
+        grid_print_n(g, INFO_X + 2, row++, line, INFO_W - 4, st[ST_WARM]);
+        seen++;
     }
     if (seen == 0) {
         grid_print_wrapped(g, INFO_X + 2, y + 1, INFO_W - 4, 2, tr(S_MO_NO_ENEMY), st[ST_DIM]);

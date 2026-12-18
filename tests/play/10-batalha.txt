@@ -40,7 +40,7 @@ type ++++++
 key Space
 wait 900
 expect RELATÓRIO DA BATALHA
-expect Passos VM/byte
+expect Passos VM/unid.
 key H
 wait 2
 expect REPLAY

@@ -93,6 +93,7 @@ add_library(ratos_core STATIC
   src/arena/arena.c
   src/arena/arena_text.c
   src/arena/bugs.c
+  src/arena/ecology.c
   src/arena/colony.c
   src/arena/thinking.c
   src/arena/classes.c
@@ -253,6 +254,7 @@ if(RATOS_BUILD_TESTS)
     tests/test_rounds.c
     tests/test_trades.c
     tests/test_materials.c
+    tests/test_frontier.c
     tests/test_gear.c
     tests/test_traps.c
     tests/stage.c
