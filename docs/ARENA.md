@@ -110,7 +110,7 @@ Na conquista (`build/runs sectors`, 4 runs por setor), escrever uma vez não tom
 Na mesa, `batalha`; na Arena, B. As regras completas, com preços e chamadas, estão no F4.
 
 - **Mapas** (`mapgen.c`): 12, 32 ou 64 células de lado, em campo, cavernas ou ruínas, a partir de uma seed. Uma metade é a outra girada; um mapa em que algo não pode ser alcançado é descartado.
-- **Regras** (`colony.c`): quatorze instalações, oito classes de ratos, quatro pesquisas, produção e manutenção. Tudo é pedido pelo programa: `build`, `repair`, `salvage`, `dig`, `recruit`, `research`, `craft`, `adopt`, `equip`, `hand`. A estalagem cura, abriga mais ratos e protege do frio; a tubulação entrega de longe, cobra 1 byte e para inteira se um cano quebra.
+- **Regras** (`colony.c`): quatorze instalações, oito classes de ratos, quatro pesquisas, produção e manutenção. Tudo é pedido pelo programa: `build`, `repair`, `reinforce`, `salvage`, `dig`, `recruit`, `research`, `craft`, `adopt`, `equip`, `hand`. A estalagem cura, abriga mais ratos e protege do frio; a tubulação entrega de longe, cobra 1 byte e para inteira se um cano quebra.
 - **Falhas** (`faults.c`): com a opção ligada, memória corrompida, vazamento e laço infinito viram problemas no mapa, para os dois lados. Nunca nos campos de lição nem na RatStudio.
 - **Rivais** (`rivals.c`): dez projetos em C na mesma RatVM, com a mesma API, o mesmo orçamento e a mesma névoa. Um deles erra de propósito. Quem vence recebe o código.
 - **Mapa na tela:** câmera, zoom, minimapa, tela inteira e visões de ameaças, de vida e obras, e do que o código vê.
@@ -262,3 +262,19 @@ Este repositório só tem o RatOS. Nada aqui toca *The Rats in the (seg)Fault*. 
 2. Salvar o replay em arquivo, para mandar junto com o projeto.
 3. Struct por valor e macros com parâmetros na RatVM.
 4. Protótipo de equivalência com *The Rats in the (seg)Fault*.
+
+## Defesa de instalações nas novas batalhas livres
+
+Procure **torre** em F9 para ver o programa completo. Em F1, confira a vida da obra visível. Em F3, compare o pedido com o evento registrado. O primeiro pedido de ação do rato conta.
+
+| Operação | Efeito |
+|---|---|
+| `int integrity(int x, int y)` | Porcentagem de vida de uma obra visível. Retorna 0 se ausente ou oculta. Consulte `building_at` para distinguir os lados e `work_left` para o trabalho restante da sua obra. |
+| `void attack(int dir)` | Ataca na direção indicada conforme a classe, por 2 de fôlego. Uma instalação destruída libera a casa e rende sucata à colônia atacante. A perda do ninho decide a batalha. |
+| `void repair(int dir)` | Operário, engenheiro ou médico adjacente restaura até o máximo por 1 madeira e 1 de fôlego. Cura de unidades, limpeza de corrupção e simples redução de dívida não gastam madeira. |
+| `void reinforce(int dir)` | Engenheiro adjacente gasta 1 pedra e 1 de fôlego para dar a uma obra aliada pronta e íntegra um quarto da vida máxima adicional, arredondado para cima. Não acumula. |
+| `void build(int dir, int kind)` | Na casa livre, paga uma nova construção. Na obra em andamento, continua o trabalho. Na pronta, pede melhoria se disponível. Cada ação custa 1 de fôlego. |
+
+A obra está crítica de 1 a 25%, danificada de 26 a 99%, íntegra a 100% e reforçada acima disso. A reserva absorve dano sem elevar a produção. Torres atacam com força reduzida, farms perdem colheitas e farms e estalagens podem abrigar menos unidades. Um ataque que fere a obra ou o reparador interrompe o reparo. O fôlego da tentativa é gasto, mas a madeira fica no estoque.
+
+Runs e partidas de versões anteriores mantêm as regras originais. A mudança de formato afeta partidas novas e não cria uma nova etapa obrigatória da campanha.

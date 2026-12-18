@@ -8,9 +8,16 @@
 /* This exact example also runs against a damaged tower in test_battle. */
 #define REPAIR_EXAMPLE \
     "  void on_turn_started(void) {\n" \
-    "      if (my_kind() == ENGINEER) {\n" \
-    "          repair(EAST);\n" \
-    "      }\n" \
+    "      if (my_kind() != ENGINEER) return;\n" \
+    "      int x = my_x() + 1, y = my_y();\n" \
+    "      int k = building_at(x, y);\n" \
+    "      if (k == -TOWER) attack(EAST);\n" \
+    "      else if (k == TOWER && !work_left(x, y)) {\n" \
+    "          int p = integrity(x, y);\n" \
+    "          if (p < 100) repair(EAST);\n" \
+    "          else if (p == 100) reinforce(EAST);\n" \
+    "      } else if (k == TOWER || look(x, y) == FLOOR)\n" \
+    "          build(EAST, TOWER);\n" \
     "  }\n"
 
 static const HandbookPage pages[] = {
@@ -718,22 +725,22 @@ static const HandbookPage pages[] = {
      false},
     {"repair", {"Oficina: reparar uma torre", "Workshop: repair a tower"},
      {"# Batalha · depois de aprender if e direções\n"
-      "Em uma batalha, prepare um engenheiro uma casa a oeste de uma torre aliada danificada. EAST aponta para a direita.\n"
+      "Em uma nova batalha livre, prepare um engenheiro uma casa a oeste de uma torre aliada danificada. EAST aponta para a direita.\n"
       "  ENGINEER -> TOWER\n"
       "Em F2, teste este bot em um projeto separado. F5 compila. Avance um turno em modo manual e veja a decisão em F3.\n"
       REPAIR_EXAMPLE
       "# Preveja antes de executar\n"
-      "repair(dir) não retorna valor. Usa a ação do rato, sem descontar materiais. O primeiro pedido conta. Uma obra pronta pode estar abaixo da integridade máxima. Repita o reparo até atingir o limite. Sem dano, procure a recusa no histórico.\n"
-      "Troque EAST por WEST com a casa à esquerda vazia. Compare o alvo e o resultado. Depois troque a classe. O if deixa os outros ratos parados.\n"
+      "1. Observe building_at(x,y). O sinal negativo identifica a torre inimiga. attack(dir) pode destruí-la. A colônia atacante recebe sucata uma vez.\n2. integrity(x,y) devolve a vida em porcentagem inteira. 0 indica ausência ou falta de visão. De 1 a 25 a obra está crítica, de 26 a 99 está danificada. Uma torre ferida causa menos dano. Farms produzem menos e farms e estalagens abrigam menos.\n3. repair(dir) recupera até o limite. Cada reparo efetivo de obra ou ninho usa 1 madeira. Dano no alvo ou no reparador interrompe a ação sem cobrar madeira. Proteja os dois.\n4. A 100%, reinforce(dir) usa 1 pedra. Só um engenheiro reforça uma obra aliada pronta. O bônus é 1/4 da vida máxima, arredondado para cima. Acima de 100% ele não acumula.\n"
+      "A primeira ação conta. As ações são void. Reparo, reforço e construção gastam 1 de fôlego, ataque gasta 2. As consultas usam passos da VM. Compare em F3 o que acontece com e sem madeira.\n"
       "Uma torre destruída libera a casa. Use build(dir, TOWER) para construir outra e pagar uma nova obra. Na torre pronta, build pede uma melhoria. Consulte F4 para os custos.",
       "# Battle · after if and directions\n"
-      "In a battle, position an engineer one tile west of a damaged friendly tower. EAST points right.\n"
+      "In a new free battle, position an engineer one tile west of a damaged friendly tower. EAST points right.\n"
       "  ENGINEER -> TOWER\n"
       "In F2, try this bot in a separate project. F5 builds it. Advance one turn in manual mode and inspect the decision in F3.\n"
       REPAIR_EXAMPLE
       "# Predict before running\n"
-      "repair(dir) returns no value. It uses the rat's action without spending materials. The first request counts. A finished tower may be below full health. Repeat the repair until it reaches the limit. With no damage, look for the refusal in the log.\n"
-      "Change EAST to WEST with an empty tile to the left. Compare the target and outcome. Then change class. The if keeps other rats idle.\n"
+      "1. Read building_at(x,y). A negative sign identifies the enemy tower. attack(dir) can destroy it. The attacking colony receives scrap once.\n2. integrity(x,y) returns integer health percent. 0 means absent or unseen. At 1 through 25 the structure is critical, at 26 through 99 damaged. Damaged towers deal less damage. Farms produce less and farms and inns house fewer rats.\n3. repair(dir) restores health up to the cap. Each effective structure or nest repair costs 1 wood. Damage to the target or repairer interrupts work without charging wood. Protect both.\n4. At 100%, reinforce(dir) costs 1 stone. Only engineers brace a finished friendly structure. The bonus is 1/4 of maximum health rounded up. Above 100% it cannot stack.\n"
+      "The first action counts. Actions return void. Repair, reinforcement and building cost 1 breath, attacking costs 2. Queries use VM steps. Compare turns with and without wood in F3.\n"
       "A destroyed tower frees the tile. Use build(dir, TOWER) to pay for a new one. On a finished tower, build requests an upgrade. See F4 for costs."},
      false},
     {"arena", {"A Arena em um minuto", "The Arena in a minute"},

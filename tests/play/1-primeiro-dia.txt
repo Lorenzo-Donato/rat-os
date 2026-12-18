@@ -117,8 +117,16 @@ key F7
 expect Campo vencido em 5 turnos!
 absent F8 segue a trilha
 expect Aperte F9
+expect Busque torre
 key F9
 expect MANUAL DO OPERADOR
+type torre
+expect Oficina: reparar uma torre
+expect integrity(x, y)
+key PgDn
+wait 4
+expect 1 pedra
+key Esc
 key Esc
 expect ENTER volta à tela inicial
 expect PgUp/PgDn

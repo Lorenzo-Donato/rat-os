@@ -306,7 +306,7 @@ void arena_generate(Arena *a, const BattleSetup *setup, uint32_t seed)
     a->target_x = a->target_y = -1;
     a->goal_kind = GOAL_RIVAL;
     a->faults = setup->faults;
-    a->field.enabled = setup->legacy || setup->run ? 0 : setup->classic ? 1 : 2;
+    a->field.enabled = setup->legacy || setup->run ? 0 : setup->classic ? setup->classic : 3;
     Scale s = scale_of(a->w);
     a->max_turns = s.turns;
     a->bug_first_turn = s.caves > 0 ? 60 : 0;

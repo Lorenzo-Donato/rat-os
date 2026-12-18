@@ -202,7 +202,10 @@ static void building_text(const Arena *a, int x, int y, char *out, size_t size)
     } else if (a->buildings[b].work > 0) {
         snprintf(out, size, tr(S_AR_TILE_SITE), kind_name(a->buildings[b].kind), a->buildings[b].work);
     } else {
-        snprintf(out, size, tr(S_AR_TILE_BUILDING), kind_name(a->buildings[b].kind), a->buildings[b].level, a->buildings[b].hp);
+        const Building *work = &a->buildings[b];
+        int hp = arena_integrity(a, work);
+        StrId state = hp > 100 ? S_BRACED : hp == 100 ? S_INTACT : hp <= 25 ? S_CRITICAL : S_DAMAGED;
+        snprintf(out, size, tr(S_AR_TILE_BUILDING), kind_name(work->kind), work->level, work->hp, hp, tr(state));
     }
 }
 

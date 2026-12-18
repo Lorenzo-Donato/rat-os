@@ -274,7 +274,15 @@ static int32_t api_building_at(void *ctx, const int32_t *args, int argc)
     return c->arena->buildings[b].side == c->side ? kind : -kind;
 }
 
-/* Work left on the colony's own building at a cell; 0 when ready. */
+/* Same visibility rules as building_at. */
+static int32_t api_integrity(void *ctx, const int32_t *args, int argc)
+{
+    const BotCtx *c = ctx;
+    if (!api_building_at(ctx, args, argc)) return 0;
+    int b = arena_building_at(c->arena, args[0], args[1]);
+    return arena_integrity(c->arena, &c->arena->buildings[b]);
+}
+
 static int32_t api_work_left(void *ctx, const int32_t *args, int argc)
 {
     (void)argc;
@@ -833,6 +841,12 @@ static int32_t api_build(void *ctx, const int32_t *args, int argc)
     return act_on(ctx, ACT_BUILD, args[0], args[1]);
 }
 
+static int32_t api_reinforce(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    return act(ctx, ACT_REINFORCE, args[0]);
+}
+
 static int32_t api_repair(void *ctx, const int32_t *args, int argc)
 {
     (void)argc;
@@ -1319,9 +1333,11 @@ static const VmHostFunc api[] = {
     {"occupation", 0, false, api_occupation},
     {"opening", 0, false, api_opening},
     {"genes_at", 2, false, api_genes_at},
+    {"integrity", 2, false, api_integrity},
+    {"reinforce", 1, true, api_reinforce},
 };
 
-#define API_LATER 66 /* how many those are */
+#define API_LATER 68 /* how many those are */
 
 static const VmConst consts[] = {
     {"SPIDER", BUG_SPIDER},
@@ -1426,6 +1442,7 @@ const KnownWord *bot_words(int *count)
         {"occupation", "occupation()", HL_API},
         {"opening", "opening()", HL_API},
         {"genes_at", "genes_at(x, y)", HL_API},
+        {"integrity", "integrity(x, y)", HL_API}, {"reinforce", "reinforce(dir)", HL_CARGO},
         {"SPIDER", NULL, HL_API},
         {"TERMITE", NULL, HL_API},
         {"BEETLE", NULL, HL_API},

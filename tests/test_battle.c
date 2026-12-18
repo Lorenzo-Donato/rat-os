@@ -131,15 +131,151 @@ static void test_repair_lesson(void)
             Building *tower = &world.buildings[at];
             int full = works_full_hp(&world, tower);
             int stored = world.colony[SIDE_COLONY].stored;
+            int wood = world.colony[0].goods[MAT_WOOD - 1];
+            int stone = world.colony[0].goods[MAT_STONE - 1];
             tower->hp = full - 1;
+            world.colony[0].visible[3][7] = false;
+            bot_play_turn(&bot, &world, &events, reports);
+            CHECK(tower->hp == full - 1 && !told(EV_REPAIRED, -1));
             bot_play_turn(&bot, &world, &events, reports);
             CHECK(tower->hp == full && told(EV_REPAIRED, 1));
             CHECK(world.colony[SIDE_COLONY].stored == stored);
             bot_play_turn(&bot, &world, &events, reports);
-            CHECK(tower->hp == full && told(EV_INVALID, REFUSE_NOTHING_BROKEN));
+            CHECK(world.colony[0].goods[MAT_WOOD - 1] == wood - 1);
+            CHECK(tower->hp == full + (full + 3) / 4 && told(EV_REINFORCED, (full + 3) / 4));
+            CHECK(arena_integrity(&world, tower) == 125);
+            bot_play_turn(&bot, &world, &events, reports);
+            CHECK(!told(EV_REINFORCED, -1) && world.colony[0].goods[MAT_STONE - 1] == stone - 1);
+            tower->side = SIDE_RIVAL;
+            tower->hp = 1;
+            bot_play_turn(&bot, &world, &events, reports);
+            CHECK(told(EV_RUINED, -1) && told(EV_LOOT, -1) && world.tile[3][7] == TILE_FLOOR);
+            world.colony[0].stored = 50;
+            world.colony[0].goods[MAT_STONE - 1] = 10;
+            bot_play_turn(&bot, &world, &events, reports);
+            CHECK(told(EV_BUILD_STARTED, 1) && tower->level == 1 && tower->work > 0);
+            bot_play_turn(&bot, &world, &events, reports);
+            bot_play_turn(&bot, &world, &events, reports);
+            CHECK(told(EV_BUILT, 1) && tower->work == 0);
         }
         bot_free(&bot);
     }
+}
+
+static void test_last_material(void)
+{
+    open_field(false);
+    loner(UNIT_ENGINEER);
+    Colony *home = &world.colony[0];
+    int other = arena_add_unit(&world, SIDE_COLONY, UNIT_ENGINEER, 7, 4);
+    CHECK(other >= 0);
+    if (other < 0) return;
+    for (int i = 0; i < 2; i++) {
+        order(ACT_BUILD, BUILD_TOWER);
+        turn();
+    }
+    /* Two workers finishing one order must not buy a second level. */
+    home->stored = 80;
+    home->goods[MAT_STONE - 1] = 30;
+    order(ACT_BUILD, BUILD_TOWER);
+    input.intents[other] = (Intent){ACT_BUILD, DIR_NORTH, 1, BUILD_TOWER};
+    turn();
+    int at = arena_building_at(&world, 7, 3);
+    CHECK(at >= 0);
+    if (at < 0) return;
+    Building *tower = &world.buildings[at];
+    CHECK(tower->level == 1 && !tower->work && home->stored == 80);
+    tower->hp = 5;
+    home->goods[MAT_WOOD - 1] = 1;
+    order(ACT_REPAIR, 0);
+    input.intents[other] = (Intent){ACT_REPAIR, DIR_NORTH, 1, 0};
+    turn();
+    CHECK(tower->hp == 8 && home->goods[MAT_WOOD - 1] == 0);
+    CHECK(told(EV_INVALID, REFUSE_WOOD));
+    tower->hp = works_full_hp(&world, tower);
+    home->goods[MAT_STONE - 1] = 1;
+    order(ACT_REINFORCE, 0);
+    input.intents[other] = (Intent){ACT_REINFORCE, DIR_NORTH, 1, 0};
+    turn();
+    CHECK(arena_integrity(&world, tower) == 125 && home->goods[MAT_STONE - 1] == 0);
+    CHECK(told(EV_INVALID, REFUSE_REINFORCED));
+}
+
+static void test_nest_fall(void)
+{
+    open_field(false);
+    Colony *home = &world.colony[0];
+    /* Clear the adjacent tiles and face the nest from opposite directions. */
+    for (int i = 2; i < world.unit_count; i++) world.units[i].alive = false;
+    Unit *engineer = loner(UNIT_ENGINEER);
+    engineer->x = home->nest_x + 1;
+    engineer->y = home->nest_y;
+    Unit *foe = &world.units[1];
+    foe->x = home->nest_x;
+    foe->y = home->nest_y + 1;
+    foe->attack = 1;
+    home->nest_hp = 1;
+    home->goods[MAT_WOOD - 1] = 1;
+    input.intents[0] = (Intent){ACT_REPAIR, DIR_WEST, 1, 0};
+    input.intents[1] = (Intent){ACT_ATTACK, DIR_NORTH, 1, 0};
+    turn();
+    CHECK(home->nest_hp <= 0 && world.way == WAY_FORCE && world.outcome == OUTCOME_LOST_RIVAL);
+    CHECK(told(EV_RUINED, -1) && told(EV_INVALID, REFUSE_INTERRUPTED));
+    CHECK(!told(EV_REPAIRED, -1) && home->goods[MAT_WOOD - 1] == 1);
+}
+
+static void test_structural_conflicts(void)
+{
+    open_field(false);
+    Unit *engineer = loner(UNIT_ENGINEER);
+    Colony *home = &world.colony[0];
+    for (int i = 0; i < 3; i++) {
+        order(ACT_BUILD, BUILD_TOWER);
+        turn();
+    }
+    int at = arena_building_at(&world, 7, 3);
+    CHECK(at >= 0);
+    if (at < 0) return;
+    Building *b = &world.buildings[at];
+    Intent fix = {ACT_REPAIR, DIR_EAST, 1, 0};
+    Intent brace = {ACT_REINFORCE, DIR_EAST, 1, 0};
+    b->hp = 4;
+    CHECK(arena_integrity(&world, b) == 25);
+    CHECK(arena_check(&world, 0, &brace) == REFUSE_NEEDS_FULL);
+    home->goods[MAT_WOOD - 1] = 0;
+    CHECK(arena_check(&world, 0, &fix) == REFUSE_WOOD);
+    home->goods[MAT_WOOD - 1] = 1;
+    b->hp = works_full_hp(&world, b);
+    CHECK(arena_check(&world, 0, &fix) == REFUSE_NOTHING_BROKEN);
+    home->goods[MAT_STONE - 1] = 0;
+    CHECK(arena_check(&world, 0, &brace) == REFUSE_STONE);
+    home->goods[MAT_STONE - 1] = 1;
+    engineer->kind = UNIT_WORKER;
+    CHECK(arena_check(&world, 0, &brace) == REFUSE_CLASS);
+    engineer->kind = UNIT_ENGINEER;
+    b->side = SIDE_RIVAL;
+    CHECK(arena_check(&world, 0, &brace) == REFUSE_NOT_YOURS);
+    CHECK(arena_check(&world, 0, &fix) == REFUSE_NOT_YOURS);
+    b->side = SIDE_COLONY;
+    Unit *foe = &world.units[1];
+    foe->x = 8;
+    foe->y = 3;
+    foe->hp = foe->max_hp = 30;
+    foe->attack = 1;
+    b->hp = 4;
+    input.intents[0] = fix;
+    input.intents[1] = (Intent){ACT_ATTACK, DIR_WEST, 1, 0};
+    turn();
+    CHECK(told(EV_INVALID, REFUSE_INTERRUPTED) && !told(EV_REPAIRED, -1));
+    CHECK(b->hp < 4 && home->goods[MAT_WOOD - 1] == 1 && told(EV_SHOT, 1));
+    foe->attack = 99;
+    input.intents[0] = fix;
+    input.intents[1] = (Intent){ACT_ATTACK, DIR_WEST, 1, 0};
+    turn();
+    CHECK(told(EV_RUINED, -1) && told(EV_INVALID, REFUSE_INTERRUPTED));
+    CHECK(!told(EV_REPAIRED, -1) && home->goods[MAT_WOOD - 1] == 1);
+    CHECK(arena_integrity(&world, b) == 0 && arena_check(&world, 0, &fix) != REFUSE_NONE);
+    CHECK(arena_check(&world, 0, &(Intent){ACT_MOVE, DIR_EAST, 1, 0}) == REFUSE_NONE);
 }
 
 static void test_works(void)
@@ -609,6 +745,9 @@ void test_battle(void)
     test_maps();
     test_works();
     test_repair_lesson();
+    test_structural_conflicts();
+    test_last_material();
+    test_nest_fall();
     test_economy();
     test_faults();
     test_battles();

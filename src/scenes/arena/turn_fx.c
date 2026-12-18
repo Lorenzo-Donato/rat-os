@@ -358,6 +358,7 @@ static void draw_event(const Fx *fx, const ArenaEvent *ev)
     case EV_CAST: draw_spell(fx, ev); break;
     case EV_FED:
     case EV_HEALED:
+    case EV_REINFORCED:
     case EV_REPAIRED: draw_mended(fx, ev, c); break;
     case EV_BUILD_STARTED:
     case EV_CLEANED: c->style = style_of(PAL_AMBER, PAL_CIRCUIT, ATTR_NONE); break;

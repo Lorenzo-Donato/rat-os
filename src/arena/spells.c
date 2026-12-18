@@ -117,7 +117,8 @@ static void sweep(Arena *a, Side side, ArenaLog *log)
     for (int i = 0; i < a->building_count; i++) {
         Building *b = &a->buildings[i];
         if (b->kind != KIND_NONE && b->side == side && b->work == 0) {
-            b->hp = works_full_hp(a, b);
+            int full = works_full_hp(a, b);
+            if (b->hp < full || a->field.enabled < 3) b->hp = full;
         }
     }
     for (int i = 0; i < a->unit_count; i++) {

@@ -39,6 +39,7 @@ static int effort_of(const Unit *u, const Intent *in)
     case ACT_ATTACK: return 2;
     case ACT_GATHER:
     case ACT_BUILD:
+    case ACT_REINFORCE:
     case ACT_REPAIR:
     case ACT_SALVAGE:
     case ACT_DISARM:

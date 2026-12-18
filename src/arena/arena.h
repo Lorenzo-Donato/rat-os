@@ -66,7 +66,7 @@ typedef enum { SIDE_COLONY, SIDE_RIVAL, SIDE_BUGS } Side; /* the first two index
 #define COLONIES 2
 typedef enum { ACT_NONE, ACT_MOVE, ACT_GATHER, ACT_DROP, ACT_ATTACK, ACT_BUILD, ACT_REPAIR, ACT_DIG,
                ACT_TRAIN, ACT_SALVAGE, ACT_EQUIP, ACT_HAND, ACT_PRESS /* the mark it stands on */,
-               ACT_STAY, ACT_DISARM, ACT_SET_TRAP } ActionKind;
+               ACT_STAY, ACT_DISARM, ACT_SET_TRAP, ACT_REINFORCE } ActionKind;
 typedef enum { OUTCOME_RUNNING, OUTCOME_WON, OUTCOME_LOST_TIME, OUTCOME_LOST_COLONY,
                OUTCOME_LOST_RIVAL, OUTCOME_DRAW } Outcome;
 
@@ -236,6 +236,7 @@ typedef enum {
     EV_DISARMED,         /* other: the TrapKind; value: 1 if it went off on the one disarming it */
     EV_SPECIES, EV_MUTATION, EV_COMPONENT, EV_HYBRID, EV_SALVAGED_ITEM, EV_CONTROL, EV_SETTLED,
     EV_TRAP_SET,         /* other: the TrapKind */
+    EV_REINFORCED,
 } EventKind;
 
 /* What a fault of the program does to the colony. */
@@ -285,6 +286,7 @@ typedef enum {
     REFUSE_NOBODY_THERE,  /* nor nest nor ally to hand it to */
     REFUSE_NO_TRAP,       /* none that its colony knows of there */
     REFUSE_TRAPS_MAX,     /* the colony has as many set as it may */
+    REFUSE_INTERRUPTED, REFUSE_WOOD, REFUSE_STONE, REFUSE_NEEDS_FULL, REFUSE_REINFORCED,
     REFUSE_COUNT
 } ArenaRefusal;
 
@@ -405,7 +407,7 @@ typedef struct {
     int active, worn, damage, placed, disarmed, caught, reclaims, hybrids, failures;
 } FieldStats;
 typedef struct {
-    int enabled, mutations; /* 0 outside Arena, 1 v2 replay, 2 with genetics */
+    int enabled, mutations; /* 0 outside Arena, 1 v2 replay, 2 v3 genetics, 3 structural rules */
     Hive hive[ARENA_MAX_SPAWNS];
     Insect bug[ARENA_MAX_UNITS];
     int expires[ARENA_MAX_TRAPS];
@@ -571,7 +573,7 @@ typedef struct {
     Terrain terrain;
     bool faults;
     bool legacy; /* v1 saves, occupying existing padding */
-    uint8_t classic, lesson; /* v2 rules and frozen adaptation in former padding */
+    uint8_t classic, lesson; /* classic 1/2 for v2/v3 replays and frozen adaptation in former padding */
     Pace pace;
     HeadStart start[COLONIES]; /* all zero: the same for both */
     bool run;             /* pace and faults do not matter then */
@@ -609,6 +611,8 @@ static inline bool arena_rival_half(const Arena *a, int x, int y) { return x + y
 int arena_building_at(const Arena *a, int x, int y);       /* index or -1 */
 int arena_count(const Arena *a, Side side, Kind kind);     /* alive or finished */
 int arena_population(const Arena *a, Side side);
+/* Percent of nominal health. Above 100 is temporary reinforcement. */
+int arena_integrity(const Arena *a, const Building *b);
 int arena_population_max(const Arena *a, Side side);
 int arena_upkeep(const Arena *a, Side side);               /* bytes each time it is due */
 /* What one more costs the side now: each building of a kind makes the next

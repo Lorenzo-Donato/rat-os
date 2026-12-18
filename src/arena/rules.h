@@ -46,7 +46,11 @@ bool traps_biological(Arena *a, TrapKind kind, int x, int y);
 
 /* colony.c: what only a battle has. */
 ArenaRefusal works_check(const Arena *a, int index, const Intent *in, int x, int y);
-void works_resolve(Arena *a, const Intent *acts, ArenaLog *log);
+typedef struct {
+    int actor_hp, target_hp, building, patient, level, work;
+} WorkTarget;
+void works_prepare(const Arena *a, const Intent *acts, WorkTarget *targets);
+void works_resolve(Arena *a, const Intent *acts, const WorkTarget *targets, ArenaLog *log);
 void works_shoot(Arena *a, Hit hits[ARENA_MAX_UNITS], ArenaLog *log);
 int works_full_hp(const Arena *a, const Building *b);
 void works_strike(Arena *a, const Unit *u, int x, int y, int line, ArenaLog *log);

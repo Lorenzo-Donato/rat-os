@@ -875,6 +875,8 @@ void arena_resolve_turn(Arena *a, const TurnInput *in, ArenaLog *log)
 
     thinking_begin(a, in);
     refuse_impossible(a, acts, log);
+    WorkTarget targets[ARENA_MAX_UNITS];
+    if (battle && a->field.enabled >= 3) works_prepare(a, acts, targets);
     if (battle) {
         effort_spend(a, acts);
     }
@@ -900,7 +902,7 @@ void arena_resolve_turn(Arena *a, const TurnInput *in, ArenaLog *log)
             arena_emit(log, (ArenaEvent){.kind = EV_STUMBLED, .unit = -1, .other = -1, .x = -1, .y = -1, .value = in->stumbled, .side = SIDE_RIVAL});
         }
         run_screen(a, orders, log);
-        works_resolve(a, acts, log);
+        works_resolve(a, acts, targets, log);
         for (int c = 0; c < COLONIES; c++) {
             a->colony[c].held = orders[c].held;
         }
