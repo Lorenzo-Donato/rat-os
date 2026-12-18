@@ -5,6 +5,7 @@
 
 /* What the files that make up the rules share. Only they include it. */
 
+bool ecology_evolve(Arena *a, int site, Gene gene, ArenaLog *log);
 uint32_t arena_random(Arena *a);
 int arena_add_unit(Arena *a, Side side, Kind kind, int x, int y); /* slot or -1 */
 void arena_update_vision(Arena *a);

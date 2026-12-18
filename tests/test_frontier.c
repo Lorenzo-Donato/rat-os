@@ -130,7 +130,7 @@ static void biology(void)
     wt_write(&wt, "bot.c",
         "void on_species(int x,int y,int k){ share(3,k); }\n"
         "void on_component(int k,int n){ share(2,n); }\n"
-        "void on_colony_turn(void){ share(0,species_at(3,3)); share(1,hive_at(3,3)); }\n"
+        "void on_colony_turn(void){ share(0,species_at(3,3)); share(1,hive_at(3,3)); share(4,genes_at(3,3)); share(5,opening()); }\n"
         "void on_turn_started(void){}\n");
     CHECK(bot_build(&p, &wt));
     static BotReport reports[ARENA_MAX_UNITS];
@@ -139,13 +139,51 @@ static void biology(void)
     c->visible[3][3] = false;
     arena_emit(&events, (ArenaEvent){.kind = EV_SPECIES, .side = SIDE_RIVAL, .other = BUG_SPIDER});
     bot_plan(&p, &world, SIDE_COLONY, EVERY_PILOT, &events, &input, reports, &mind);
-    CHECK(!mind.failed && c->shared[0] == -1 && c->shared[1] == -1 && c->shared[2] == 1 && !c->shared[3]);
+    CHECK(!mind.failed && c->shared[4] == -1 && c->shared[0] == -1 && c->shared[1] == -1 && c->shared[2] == 1 && !c->shared[3]);
     c->visible[3][3] = true;
     arena_emit(&events, (ArenaEvent){.kind = EV_SPECIES, .side = SIDE_COLONY, .other = BUG_SPIDER});
     bot_plan(&p, &world, SIDE_COLONY, EVERY_PILOT, &events, &input, reports, &mind);
     CHECK(!mind.failed && c->shared[0] == BUG_SPIDER && c->shared[1] == 2 && c->shared[3] == BUG_SPIDER);
+    CHECK(c->shared[4] == (int)world.evolution.genes[0] && c->shared[4] > 0 && c->shared[5] == 0);
+    world.evolution.lesson = 14;
+    bot_plan(&p, &world, SIDE_RIVAL, EVERY_PILOT, &events, &input, reports, &mind);
+    CHECK(!mind.failed && world.colony[1].shared[5] == 2);
     bot_free(&p);
     wt_free(&wt);
+}
+
+static void genetics(void)
+{
+    for (int root = 0; root < GENE_COUNT; root += 3) {
+        for (int leaf = 1; leaf <= 2; leaf++) {
+            stage_open(UNIT_WORKER);
+            world.spawn_count = 1;
+            Hive *h = &world.field.hive[0];
+            h->biomass = 4;
+            CHECK(!ecology_evolve(&world, 0, (Gene)root, &events));
+            h->biomass = 16;
+            CHECK(!ecology_evolve(&world, 0, (Gene)(root + leaf), &events));
+            CHECK(ecology_evolve(&world, 0, (Gene)root, &events));
+            CHECK(!ecology_evolve(&world, 0, (Gene)root, &events));
+            CHECK(ecology_evolve(&world, 0, (Gene)(root + leaf), &events));
+            CHECK(!ecology_evolve(&world, 0, (Gene)(root + 3 - leaf), &events));
+            CHECK(h->biomass == 9 && h->level == 2);
+            CHECK(ecology_evolve(&world, 0, (Gene)((root + 3) % GENE_COUNT), &events));
+            CHECK(!ecology_evolve(&world, 0, (Gene)((root + 6) % GENE_COUNT), &events));
+        }
+    }
+    stage_open(UNIT_WORKER);
+    world.spawn_count = 1;
+    world.spawn_x[0] = world.spawn_y[0] = 3;
+    world.field.hive[0].biomass = 8;
+    world.evolution.lesson = 12;
+    world.turn = 30;
+    ecology_tick(&world, &events);
+    CHECK(world.evolution.genes[0] == GENE(G_SENSE));
+    int slot = arena_add_unit(&world, SIDE_BUGS, KIND_NONE, 3, 3);
+    CHECK(slot >= 0 && ecology_survivor(&world) == 3);
+    if (slot >= 0) world.units[slot].alive = false;
+    CHECK(ecology_survivor(&world) == 0);
 }
 
 static void settlement(void)
@@ -158,12 +196,14 @@ static void settlement(void)
     int slot = arena_add_unit(&world, SIDE_BUGS, KIND_NONE, 6, 6);
     CHECK(slot >= 0);
     if (slot < 0) return;
-    world.field.hive[0] = (Hive){.level = 1, .biomass = 8};
+    world.field.hive[0] = (Hive){.level = 2, .biomass = 8};
+    world.evolution.genes[0] = GENE(G_SHELL) | GENE(G_PLATE);
     world.turn = 30;
     events.count = 0;
     ecology_tick(&world, &events);
     CHECK(stage_told(EV_SETTLED) && world.spawn_count == 2);
     CHECK(world.field.hive[0].biomass == 0 && world.field.hive[1].biomass == 4);
+    CHECK(world.evolution.genes[1] == GENE(G_SHELL) && world.field.hive[1].level == 1);
     CHECK(world.field.bug[slot].hive == 1 && world.spawn_x[1] == 6 && world.spawn_y[1] == 6);
     ecology_tick(&world, &events);
     CHECK(world.spawn_count == 2);
@@ -173,7 +213,7 @@ static void playback(void)
 {
     static Match m;
     static Arena again;
-    const MatchStart start = {.setup = {.size = 32, .pace = PACE_NORMAL}, .seed = 13};
+    const MatchStart start = {.setup = {.size = 32, .pace = PACE_NORMAL, .lesson = 14}, .seed = 13};
     match_restart(&m, &start, 1);
     Arena *a = &m.arena;
     const Colony *home = &a->colony[0];
@@ -196,7 +236,7 @@ static void playback(void)
     CHECK(data != NULL);
     if (!data) return;
     CHECK(match_save(&m, data, n + 1) == n && match_load(&m, data, NULL, NULL));
-    CHECK(arena_hash(&m.arena) == hash);
+    CHECK(arena_hash(&m.arena) == hash && m.arena.evolution.lesson == 14 && m.start.setup.lesson == 14);
     data[6] = '9';
     CHECK(!match_load(&m, data, NULL, NULL));
     free(data);
@@ -221,6 +261,7 @@ void test_frontier(void)
     goals();
     workshop();
     biology();
+    genetics();
     settlement();
     playback();
 }

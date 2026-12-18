@@ -121,7 +121,7 @@ static unsigned finish_turn(Match *m)
         for (int i = 0; i < a->spawn_count; i++) {
             const Hive *h = &a->field.hive[i];
             m->hives[a->turn][i] = a->colony[SIDE_COLONY].visible[a->spawn_y[i]][a->spawn_x[i]]
-                ? (struct HiveObservation){a->turn, h->level + 1, h->biomass} : m->hives[a->turn - 1][i];
+                ? (struct HiveObservation){a->turn, h->level + 1, h->biomass, a->evolution.genes[i]} : m->hives[a->turn - 1][i];
         }
         for (int i = a->spawn_count; i < ARENA_MAX_SPAWNS; i++) {
             m->hives[a->turn][i] = (struct HiveObservation){0};

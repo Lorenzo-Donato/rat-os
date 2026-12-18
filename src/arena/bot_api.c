@@ -1062,6 +1062,25 @@ static int32_t api_species_at(void *ctx, const int32_t *args, int argc)
     return u && u->side == SIDE_BUGS ? a->field.bug[u - a->units].species : 0;
 }
 
+static int32_t api_opening(void *ctx, const int32_t *args, int argc)
+{
+    (void)args; (void)argc;
+    const BotCtx *c = ctx;
+    return c->side == SIDE_RIVAL ? c->arena->evolution.lesson % 4 : 0;
+}
+
+static int32_t api_genes_at(void *ctx, const int32_t *args, int argc)
+{
+    (void)argc;
+    BotCtx *c = ctx;
+    const Arena *a = c->arena;
+    if (!in_sight(c, args)) return -1;
+    for (int i = 0; i < a->spawn_count; i++) {
+        if (a->spawn_x[i] == args[0] && a->spawn_y[i] == args[1]) return (int32_t)a->evolution.genes[i];
+    }
+    return 0;
+}
+
 static int32_t api_hive_at(void *ctx, const int32_t *args, int argc)
 {
     (void)argc;
@@ -1289,9 +1308,11 @@ static const VmHostFunc api[] = {
     {"controlled", 0, false, api_controlled},
     {"prosperity", 0, false, api_prosperity},
     {"occupation", 0, false, api_occupation},
+    {"opening", 0, false, api_opening},
+    {"genes_at", 2, false, api_genes_at},
 };
 
-#define API_LATER 64 /* how many those are */
+#define API_LATER 66 /* how many those are */
 
 static const VmConst consts[] = {
     {"SPIDER", BUG_SPIDER},
@@ -1382,6 +1403,8 @@ const KnownWord *bot_words(int *count)
         {"trap_cost", "trap_cost(trap)", HL_API}, {"jammed", "jammed()", HL_API},
         {"disarm", "disarm(dir)", HL_CARGO}, {"set_trap", "set_trap(dir, trap)", HL_CARGO},
         {"species_at", "species_at(x, y)", HL_API},
+        {"opening", "opening()", HL_API},
+        {"genes_at", "genes_at(x, y)", HL_API},
         {"hive_at", "hive_at(x, y)", HL_API},
         {"ally_kind", "ally_kind(x, y)", HL_API},
         {"ally_item", "ally_item(x, y)", HL_API},

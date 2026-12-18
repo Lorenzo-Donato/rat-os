@@ -405,13 +405,19 @@ typedef struct {
     int active, worn, damage, placed, disarmed, caught, reclaims, hybrids, failures;
 } FieldStats;
 typedef struct {
-    int enabled, mutations;
+    int enabled, mutations; /* 0 outside Arena, 1 v2 replay, 2 with genetics */
     Hive hive[ARENA_MAX_SPAWNS];
     Insect bug[ARENA_MAX_UNITS];
     int expires[ARENA_MAX_TRAPS];
     FieldStats side[COLONIES];
 } Frontier;
 
+typedef enum {
+    G_FANG, G_VENOM, G_SIEGE, G_SHELL, G_PLATE, G_MOLT,
+    G_SENSE, G_ECHO, G_SIGNAL, G_RANGE, G_TRAIL, G_WEB,
+    G_BROOD, G_TWINS, G_BUD, GENE_COUNT
+} Gene;
+#define GENE(g) (1u << (g))
 enum { HYBRID_ORDER = 100, RECYCLE_ORDER = 200 };
 const char *species_name(Species species);
 const char *component_name(Species species);
@@ -458,7 +464,14 @@ typedef struct {
     Outcome outcome;
     Way way;           /* how it was decided; battles */
     Frontier field;
+    /* Appended in v3. Two traits per lineage: a root and one of two leaves. */
+    struct Evolution {
+        unsigned genes[ARENA_MAX_SPAWNS];
+        int lesson;
+    } evolution;
 } Arena;
+
+int ecology_survivor(const Arena *a);
 
 /* A scenario: a map drawn in characters plus the rules of the match.
  *   '#' wall   '.' floor   '*' deposit (amount bytes)   'N' nest
@@ -558,6 +571,7 @@ typedef struct {
     Terrain terrain;
     bool faults;
     bool legacy; /* v1 saves, occupying existing padding */
+    uint8_t classic, lesson; /* v2 rules and frozen adaptation in former padding */
     Pace pace;
     HeadStart start[COLONIES]; /* all zero: the same for both */
     bool run;             /* pace and faults do not matter then */

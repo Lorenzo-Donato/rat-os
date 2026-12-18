@@ -6,16 +6,16 @@ As regras a seguir valem para novas batalhas livres, incluindo liga, Bancada e m
 
 A cada turno, `victory_judge` verifica, em ordem, eliminação da colônia ou do ninho, monumento mantido por 30 turnos, conhecimento, território, economia e, no limite, valor. Duas conquistas do mesmo tipo no mesmo turno usam o valor como desempate. O empate em valor é possível. Uma condição completada no último turno ainda conta pela sua causa.
 
-- **Conhecimento** exige as quatro pesquisas e três tipos de item fabricados com ordenação correta em `on_craft`. Achados, desmontes e receitas híbridas não concedem esse mérito. Consulte `research_price(tech)`. O laboratório custa 9 bytes, 2 pedras e 1 sucata. Os preços base de pesquisa são 10, 14, 14 e 17 bytes antes da vocação. O valor em pontos das pesquisas continua independente do desconto.
+- **Conhecimento** exige as quatro pesquisas e três tipos de item fabricados com ordenação correta em `on_craft`. Achados, desmontes e receitas híbridas não concedem esse mérito. Consulte `research_price(tech)`. O laboratório custa 7 bytes, 1 pedra e 1 sucata. A oficina custa 6 bytes, 2 madeiras, 1 pedra e 1 sucata. Os preços base de pesquisa são 8, 10, 10 e 13 bytes antes da vocação. O valor em pontos das pesquisas continua independente do desconto.
 - **Território** exige 5 dos 9 setores por 8 turnos consecutivos. As faixas das bordas medem `largura / 3` e `altura / 3`, com o resto no centro. Ratos vivos e obras prontas, exceto cercas e canos, ocupam setores. Se os dois lados ocupam um setor, nenhum pontua nele. Uma incursão pode zerar a sequência.
-- **Economia** exige 2 fazendas prontas, reserva de 24 bytes e produção acumulada mais entregas de bytes de pelo menos `limite / 3`. Mantenha as três condições por 10 turnos. Gastar para se defender pode interromper a sequência.
+- **Economia** exige 2 fazendas prontas, reserva de 24 bytes e produção acumulada mais entregas de bytes de pelo menos `limite / 3`. Mantenha as três condições por 10 turnos. Gastar para se defender pode interromper a sequência. Cada fazenda existente acrescenta 50% do preço base à nova fazenda, contra 25% nas demais obras sujeitas a acréscimo.
 - **Monumento** custa 18 bytes, 6 madeiras, 6 pedras e 3 sucatas antes de descontos. Requer 33 de trabalho e vale 33 pontos. Soldados recebem +2 no ataque ao ninho e +1 contra obras quando o golpe causa dano. A vida do monumento permanece em 36.
 
 ## Colmeias e armadilhas
 
 Os mapas de 32 e 64 têm locais de reprodução em pares. O mapa rápido de 12 não tem colmeias fixas. Ainda pode receber insetos em rodadas de praga. Cada colmeia começa com 8 de biomassa. Com insetos vivos, a cada 12 turnos pode consumir 1 byte de um depósito no raio de 5, 7 ou 9 células para obter 2 de biomassa, com teto 16. Preserva o último byte. Reprodução custa 3, respeita o limite populacional do mapa e o intervalo local mínimo de 12 turnos.
 
-Extração próxima e mortes elevam a pressão. Ela cai em 1 a cada 20 turnos. A cada 30 turnos, com pressão mínima 2 e reserva de pelo menos 5, o ninho pode investir 4 para subir de nível, até duas vezes. Isso amplia o raio de coleta e fortalece novos insetos. Um sobrevivente ferido com 14 turnos pode gastar 2 de uma reserva de pelo menos 3 e ganhar +1 de ataque uma vez. A escolha de espécie depende da seed, do turno, do par de colmeias e da pressão local. Em uma invasão recente, a pressão favorece cupins. Sem esse sinal, ela favorece formigas ou aranhas. Com pouca pressão, uma colmeia evoluída pode investir 8 em um novo ninho no local de um inseto vivo, a pelo menos 4 células dos outros ninhos de insetos e 6 das bases. O novo ninho começa com 4 de biomassa. O teto é de quatro ninhos por mapa, já preenchido no 64 × 64. O ecossistema não consulta a força ou o código de nenhum jogador.
+Extração próxima e mortes elevam a pressão. Ela cai em 1 a cada 20 turnos. A cada 30 turnos, a colmeia pode investir em um gene se tiver pressão de pelo menos 2 ou biomassa de pelo menos 7. Os dois primeiros níveis ampliam a coleta e fortalecem novos insetos. Um sobrevivente ferido com 14 turnos pode gastar 2 de uma reserva de pelo menos 3 e ganhar +1 de ataque uma vez. A escolha de espécie depende da seed, do turno, do par de colmeias e da pressão local. Em uma invasão recente, a pressão favorece cupins. Sem esse sinal, ela favorece formigas ou aranhas. Com pouca pressão, uma colmeia evoluída pode investir 8 em um novo ninho no local de um inseto vivo, a pelo menos 4 células dos outros ninhos de insetos e 6 das bases. O novo ninho começa com 4 de biomassa. O teto é de quatro ninhos por mapa, já preenchido no 64 × 64. O ecossistema não consulta a força ou o código de nenhum jogador.
 
 | Espécie | Comportamento | Componente | Receita na oficina |
 |---|---|---|---|
@@ -32,10 +32,36 @@ Cada armadilha biológica custa 2 de biomassa, tem uma ativação e expira após
 
 A colônia paga `trap_cost(kind)` em sucata e espera quatro turnos entre colocações. Não pode colocar outra armadilha sua em uma célula ortogonalmente adjacente. O limite simultâneo por facção é 3, 6 ou 10 conforme o tamanho. Armadilhas comuns têm dois usos. Exploradores e lanternas ajudam a detectar. Engenheiros e pedreiros desarmam sem risco. Outros ratos têm uma chance em três de ativar uma armadilha alheia na tentativa. Desarmar rende uma sucata. A corrupção de `ROT` expira em 12 turnos e admite limpeza antecipada.
 
+## Árvore genética
+
+Cada colmeia pode abrir dois ramos. A raiz custa 4 de biomassa e libera uma entre duas especializações exclusivas de custo 3. Sempre sobra pelo menos 1 após a compra. Uma fundação tem prioridade sobre a mutação daquele turno. Colmeias filhas herdam apenas as raízes. A pressão, os sinais locais e a seed do par orientam a seleção. A adaptação individual por ferimento continua independente.
+
+Os números indicam posições de bits, começando em zero. O monitor mostra a máscara hexadecimal após G, ao lado da biomassa B e do último turno visto T.
+
+| Ramo | Raiz | Primeira especialização | Alternativa |
+|---|---|---|---|
+| Ataque | 0 · +1 ataque ao nascer | 1 · feridos promovidos ganham +2 em vez de +1 | 2 · novos insetos são cupins demolidores |
+| Defesa | 3 · +2 vida ao nascer | 4 · +1 blindagem | 5 · recuperação total na promoção |
+| Percepção | 6 · +1 alcance | 7 · +2 adicionais | 8 · sinal de formiga dura 10 turnos em vez de 5 |
+| Território | 9 · +3 raio de coleta | 10 · +3 raio de patrulha | 11 · intervalo de armadilha cai de 8 para 5 |
+| Reprodução | 12 · nascimento custa 2 | 13 · nascimento custa 1 | 14 · fundação custa 6 em vez de 8 |
+
+## Aberturas
+
+A Coletora mede a distância de Manhattan entre o ninho e o depósito de bytes conhecido mais próximo depois da primeira fazenda. Até quatro passos, prioriza a segunda fazenda. Sem alvo conhecido ou em trajetos maiores, constrói um depósito antes. Guarda a decisão no mural até concluir o plano e preserva a reserva limitando o recrutamento com quatro ratos. A Cartógrafa e o Oráculo reservam dois de cada três IDs para materiais, seguram o recrutamento durante a instalação da oficina e alternam mochila, botas e lanterna.
+
+## Aprendizagem entre batalhas
+
+Em partidas livres e autônomas contra um perfil interno, o jogo consulta até 12 resultados do mesmo perfil e tamanho entre as 40 entradas do save. Para cada abertura, soma 2 por vitória do rival, 1 por empate e 0 por derrota, incluindo um empate inicial virtual. A maior média vence, com preferência pela primeira em caso de empate. A abertura padrão segue o plano original. As outras priorizam torre ou segunda fazenda após a primeira fazenda, antes do turno 70, com os mesmos custos e limites. Uma derrota pode levar à exploração de outra abertura.
+
+Cada inseto sobrevivente vota nas raízes da sua colmeia. Somente uma liderança isolada é registrada. Nos quatro resultados mais recentes o voto histórico vale o dobro. A família predominante orienta a primeira escolha sob baixa pressão, sem invasão. A escolha é congelada na configuração inicial. O replay não relê o histórico. Treinos, controle manual, runs, Bancada, liga e torneios automatizados não treinam o modelo. Os torneios partem da abertura padrão.
+
 ## RatVM e RatMonitor
 
 | Chamada | Resultado |
 |---|---|
+| `opening()` | Abertura do rival interno (0 padrão, 1 defesa, 2 expansão). Para o jogador retorna 0 |
+| `genes_at(x,y)` | Máscara de 15 bits, zero sem genes e -1 fora da visão. Teste a visibilidade antes de consultar bits |
 | `species_at(x,y)` / `hive_at(x,y)` | Espécie ou nível da colmeia mais um. Zero se ausente, -1 sem visão ou fora do mapa |
 | `ally_kind(x,y)` / `ally_item(x,y)` | Classe ou equipamento de um aliado visível. Zero se indisponível |
 | `components(species)` | Estoque da espécie na própria colônia |
@@ -76,4 +102,4 @@ O custo é passos divididos por coleta mais produção. Para comparar com versõ
 
 ## Compatibilidade
 
-O estado novo fica no fim de `Arena`. `match 2` mantém o tamanho de `TurnInput`. Um `match 1` com o layout esperado usa as regras anteriores ao reproduzir as ordens e validar o hash. A gravação binária continua dependente da ABI. Os zeros ambíguos de custo nos históricos antigos são lidos como indisponíveis. As funções da RatVM foram acrescentadas à parte extensível da API. Projetos salvos continuam independentes dos programas internos das rivais.
+O estado novo fica no fim de `Arena`. `match 3` mantém o tamanho de `TurnInput` e de `MatchStart`. Um arquivo `match 1` ou `match 2` com o layout esperado usa as regras anteriores ao reproduzir as ordens e validar o hash. A gravação binária continua dependente da ABI. Os zeros ambíguos de custo nos históricos antigos são lidos como indisponíveis. As funções da RatVM foram acrescentadas à parte extensível da API. Projetos salvos continuam independentes dos programas internos das rivais.

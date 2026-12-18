@@ -22,6 +22,9 @@ typedef struct {
     int turns;
     int wasted;           /* of a hundred turns of a rat, refused or blocked */
     int cost;             /* see battle_cost */
+    int rival_id;         /* built-in rival + 1, zero for unranked/old entries */
+    int opening, reward;  /* rival payoff: loss 0, draw 1, win 2 */
+    int lineage;          /* strongest surviving hive root + 1 */
     int version;          /* the one kept of the code that played; 0: none */
 } MatchNote;
 
@@ -31,6 +34,7 @@ typedef struct {
 } Matches;
 
 const Matches *matches(void);
+uint8_t matches_lesson(const Matches *history, int rival_id, int size);
 void matches_add(const MatchNote *m);  /* and saves */
 void matches_forget(void);             /* another save is about to be opened */
 

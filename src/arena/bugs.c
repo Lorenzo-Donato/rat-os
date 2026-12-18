@@ -86,14 +86,16 @@ void arena_bug_intents(const Arena *a, Intent intents[ARENA_MAX_UNITS])
             const Hive *h = &a->field.hive[b->hive];
             tx = a->spawn_x[b->hive];
             ty = a->spawn_y[b->hive];
+            unsigned genes = a->evolution.genes[b->hive];
+            best += (genes & GENE(G_SENSE) ? 1 : 0) + (genes & GENE(G_ECHO) ? 2 : 0);
             best += h->level + (b->species == BUG_MOTH ? 2 : 0);
             if (h->rally_until > a->turn) {
                 tx = h->rally_x;
                 ty = h->rally_y;
             } else {
                 int d = (a->turn / 8 + u->id) % DIR_COUNT;
-                tx += (3 + h->level) * dir_dx(d);
-                ty += (3 + h->level) * dir_dy(d);
+                tx += (3 + h->level + (genes & GENE(G_TRAIL) ? 3 : 0)) * dir_dx(d);
+                ty += (3 + h->level + (genes & GENE(G_TRAIL) ? 3 : 0)) * dir_dy(d);
             }
         }
         for (int k = 0; k < a->unit_count; k++) {

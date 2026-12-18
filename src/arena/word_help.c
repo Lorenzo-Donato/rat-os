@@ -39,6 +39,8 @@ static const struct {
     const char *text[LANG_COUNT];
 } entries[] = {
     {"species_at", {"Espécie visível, 0 sem inseto, -1 fora da visão.", "Visible species, 0 for no insect, -1 outside sight."}},
+    {"opening", {"Plano aprendido do rival interno. 0 padrão, 1 defesa, 2 expansão. Para o jogador, 0.", "Built-in opening. 0 normal, 1 defense, 2 growth. Zero for the player."}},
+    {"genes_at", {"Máscara de genes da colmeia. 0 sem genes, -1 fora da visão.", "Hive gene mask. Zero without traits, -1 outside sight."}},
     {"hive_at", {"Ninho visível de insetos, nível + 1. 0 sem ninho, -1 fora da visão.", "Visible hive level + 1. Zero for no hive, -1 outside sight."}},
     {"ally_kind", {"Classe do aliado visível, ou 0. Use com hand(dir).", "Visible ally class, or 0. Use with hand(dir)."}},
     {"ally_item", {"Peça do aliado visível ou 0.", "Visible ally equipment or 0."}},

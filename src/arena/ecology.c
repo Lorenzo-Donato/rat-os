@@ -52,7 +52,10 @@ void ecology_birth(Arena *a, int slot)
             /* A raid calls for sentries, repeated extraction for demolition. */
             b->species = h->rally_until > a->turn ? BUG_TERMITE : h->level ? BUG_SPIDER : BUG_ANT;
         }
-        u->max_hp += h->level;
+        unsigned genes = a->evolution.genes[b->hive];
+        u->max_hp += (h->level > 2 ? 2 : h->level) + (genes & GENE(G_SHELL) ? 2 : 0);
+        if (genes & GENE(G_FANG)) u->attack++;
+        if (genes & GENE(G_SIEGE)) b->species = BUG_TERMITE;
     }
     u->max_hp += b->species == BUG_BEETLE ? 2 : 0;
     u->hp = u->max_hp;
@@ -98,7 +101,8 @@ static void forage(Arena *a, int i, int radius)
 static bool settle(Arena *a, int i, ArenaLog *log)
 {
     Hive *h = &a->field.hive[i];
-    if (a->spawn_count >= ARENA_MAX_SPAWNS || h->biomass < 8 || !h->level ||
+    int cost = a->evolution.genes[i] & GENE(G_BUD) ? 6 : 8;
+    if (a->spawn_count >= ARENA_MAX_SPAWNS || h->biomass < cost || !h->level ||
         h->pressure > 2 || a->turn - h->last_spawn < 12) return false;
     for (int k = 0; k < a->unit_count; k++) {
         const Unit *u = &a->units[k];
@@ -117,12 +121,88 @@ static bool settle(Arena *a, int i, ArenaLog *log)
         a->spawn_y[site] = u->y;
         a->field.hive[site] = (Hive){.biomass = 4, .last_spawn = a->turn};
         a->field.bug[k].hive = site;
-        h->biomass -= 8;
+        /* Only foundational traits cross the bottleneck. */
+        for (int root = 0; root < GENE_COUNT; root += 3) {
+            if (a->evolution.genes[i] & GENE(root)) {
+                a->evolution.genes[site] |= GENE(root);
+                a->field.hive[site].level++;
+            }
+        }
+        h->biomass -= cost;
         h->last_spawn = a->turn;
         arena_emit(log, unit_event(u, EV_SETTLED, 4, 0));
         return true;
     }
     return false;
+}
+
+/* Five roots, each followed by one exclusive specialization. A hive
+ * can sustain two branches. The mask is also the public RatVM encoding. */
+bool ecology_evolve(Arena *a, int site, Gene gene, ArenaLog *log)
+{
+    if (a->field.enabled < 2 || site < 0 || site >= a->spawn_count || (unsigned)gene >= GENE_COUNT) return false;
+    Hive *h = &a->field.hive[site];
+    unsigned *traits = &a->evolution.genes[site];
+    int root = (int)gene / 3 * 3;
+    int cost = (int)gene == root ? 4 : 3;
+    if (h->biomass <= cost || (*traits & GENE(gene))) return false;
+    if ((int)gene == root) {
+        int branches = 0;
+        for (int g = 0; g < GENE_COUNT; g += 3) branches += (*traits & GENE(g)) != 0;
+        if (branches >= 2) return false;
+    } else if (!(*traits & GENE(root)) || (*traits & (6u << root))) return false;
+    *traits |= GENE(gene);
+    h->level++;
+    h->biomass -= cost;
+    a->field.mutations++;
+    arena_emit(log, (ArenaEvent){.kind = EV_MUTATION, .side = SIDE_BUGS, .unit = -1, .other = -1,
+               .x = a->spawn_x[site], .y = a->spawn_y[site], .value = h->level});
+    return true;
+}
+
+int ecology_survivor(const Arena *a)
+{
+    int votes[5] = {0};
+    for (int i = 0; i < a->unit_count; i++) {
+        const Unit *u = &a->units[i];
+        int site = a->field.bug[i].hive;
+        if (!u->alive || u->side != SIDE_BUGS || site < 0) continue;
+        for (int k = 0; k < 5; k++) {
+            if (a->evolution.genes[site] & GENE(k * 3)) votes[k]++;
+        }
+    }
+    int best = 0, family = 0;
+    for (int k = 0; k < 5; k++) {
+        if (votes[k] > best) {
+            family = k + 1;
+            best = votes[k];
+        } else if (votes[k] == best) family = 0;
+    }
+    return family;
+}
+
+static void adapt(Arena *a, int i, ArenaLog *log)
+{
+    const Hive *h = &a->field.hive[i];
+    if (h->level >= 4 || (h->pressure < 2 && h->biomass < 7)) return;
+    bool raid = h->rally_until > a->turn;
+    /* In quiet territory vary the founding lineage by mirrored pair.
+     * A remembered lineage can bias this decision, never waive its cost. */
+    unsigned salt = a->seed + (unsigned)(i / 2) + (unsigned)(a->turn / 30);
+    int priority = raid ? G_FANG : h->pressure >= 4 ? G_SHELL : h->pressure >= 2 ? G_SENSE :
+                   h->biomass >= 10 ? G_BROOD : (int)(salt % 5u) * 3;
+    int family = a->evolution.lesson / 4;
+    if (!h->level && !raid && h->pressure < 4 && family > 0 && family <= 5) priority = (family - 1) * 3;
+    for (int k = 0; k < 5; k++) {
+        int root = (priority + 3 * k) % GENE_COUNT;
+        int choice = root;
+        if (a->evolution.genes[i] & GENE(root)) {
+            bool second = root == G_BROOD ? a->spawn_count < ARENA_MAX_SPAWNS :
+                          root == G_FANG ? raid : (salt & 1u) != 0;
+            choice += second ? 2 : 1;
+        }
+        if (ecology_evolve(a, i, (Gene)choice, log)) break;
+    }
 }
 
 static void develop(Arena *a, int i, ArenaLog *log)
@@ -134,7 +214,7 @@ static void develop(Arena *a, int i, ArenaLog *log)
         /* Dormant nests cannot deplete a map. */
         for (int j = 0; j < a->unit_count; j++) {
             if (a->units[j].alive && a->units[j].side == SIDE_BUGS && a->field.bug[j].hive == i) {
-                forage(a, i, 5 + 2 * h->level);
+                forage(a, i, 5 + 2 * (h->level > 2 ? 2 : h->level) + (a->evolution.genes[i] & GENE(G_RANGE) ? 3 : 0));
                 break;
             }
         }
@@ -150,6 +230,10 @@ static void develop(Arena *a, int i, ArenaLog *log)
     }
     if (a->turn % 20 == 0 && h->pressure > 0) h->pressure--;
     if (a->turn % 30 == 0 && settle(a, i, log)) return;
+    if (a->field.enabled >= 2) {
+        if (a->turn % 30 == 0) adapt(a, i, log);
+        return;
+    }
     if (a->turn % 30 == 0 && h->pressure >= 2 && h->level < 2 && h->biomass >= 5) {
         h->level++;
         h->biomass -= 4;
@@ -185,10 +269,12 @@ void ecology_tick(Arena *a, ArenaLog *log)
         Insect *b = &a->field.bug[i];
         if (!u->alive || u->side != SIDE_BUGS || b->hive < 0 || u->stunned > 0) continue;
         Hive *h = &a->field.hive[b->hive];
+        unsigned genes = a->evolution.genes[b->hive];
         if (b->rank == 0 && a->turn - b->born >= 14 && u->damage_taken > 0 && h->biomass >= 3) {
             h->biomass -= 2;
             b->rank++;
-            u->attack++;
+            u->attack += genes & GENE(G_VENOM) ? 2 : 1;
+            if (genes & GENE(G_MOLT)) u->hp = u->max_hp;
             a->field.mutations++;
             arena_emit(log, unit_event(u, EV_MUTATION, b->rank, 0));
         }
@@ -198,12 +284,12 @@ void ecology_tick(Arena *a, ArenaLog *log)
                 if (r->alive && r->side != SIDE_BUGS && abs(r->x-u->x) + abs(r->y-u->y) <= 4) {
                     h->rally_x = r->x;
                     h->rally_y = r->y;
-                    h->rally_until = a->turn + 5;
+                    h->rally_until = a->turn + (genes & GENE(G_SIGNAL) ? 10 : 5);
                     break;
                 }
             }
         }
-        if (a->turn - b->last_trap < 8 || h->biomass < (h->pressure ? 3 : 6)) continue;
+        if (a->turn - b->last_trap < (genes & GENE(G_WEB) ? 5 : 8) || h->biomass < (h->pressure ? 3 : 6)) continue;
         if (b->species == BUG_BEETLE && excavate(a, u, log)) {
             h->biomass -= 2;
             b->last_trap = a->turn;
