@@ -124,7 +124,7 @@ A rival tem as mesmas palavras, a mesma tarefa, e também escreve a cada rodada;
 
 ## Ecossistema no modo livre
 
-O F3 mostra os componentes e o progresso de vitória no inventário e as espécies e colmeias visíveis no painel tático. No F4, procure por `on_species`, `components`, `hybrid` e `recycle`. O exemplo [Sábia](tools/players/sabia.c) coordena fabricação e pesquisa. A [referência das regras e da API](docs/FRONTIER.md) inclui os custos e um roteiro de experimentação.
+O F3 mostra os componentes e o progresso de vitória no inventário e as espécies e colmeias visíveis no painel tático. As colmeias podem desenvolver dois dos cinco ramos genéticos. Em batalhas livres, cada rival aprende com o histórico do save. A Bancada conserva aberturas fixas para comparação. No F4, procure por `genes_at`, `opening`, `on_species`, `components`, `hybrid` e `recycle`. O exemplo [Sábia](tools/players/sabia.c) coordena fabricação e pesquisa. A [referência das regras e da API](docs/FRONTIER.md) inclui os custos e um roteiro de experimentação.
 
 Para medir o mesmo confronto em duas versões, compile o alvo `balance`, consulte [o protocolo de simulação](docs/FRONTIER.md#campeonatos) e use `python3 tools/compare.py antes.csv depois.csv`. Custo sem coleta nem produção aparece como `N/A`. Consulte os [resultados e as limitações da validação](docs/VALIDACAO-ARENA.md).
 

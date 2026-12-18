@@ -91,10 +91,10 @@ static int draw_enemies(const ArenaSession *s, Grid *g, int y, int h)
         const bool live = in_sight(s, a->spawn_x[i], a->spawn_y[i]);
         if (!live && a->turn > MATCH_MAX_TURNS) continue;
         const struct HiveObservation last = live ?
-            (struct HiveObservation){a->turn, a->field.hive[i].level + 1, a->field.hive[i].biomass} :
+            (struct HiveObservation){a->turn, a->field.hive[i].level + 1, a->field.hive[i].biomass, a->evolution.genes[i]} :
             s->match.hives[a->turn][i];
         if (!last.level) continue;
-        snprintf(line, sizeof line, tr(S_MO_HIVE), last.level, a->spawn_x[i], a->spawn_y[i], last.biomass, last.turn);
+        snprintf(line, sizeof line, tr(S_MO_HIVE), last.level, a->spawn_x[i], a->spawn_y[i], last.biomass, last.turn, last.genes);
         grid_print_n(g, INFO_X + 2, row++, line, INFO_W - 4, st[live ? ST_WARM : ST_DIM]);
         seen++;
     }

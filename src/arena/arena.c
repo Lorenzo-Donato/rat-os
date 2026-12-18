@@ -617,7 +617,9 @@ static void spawn_bugs(Arena *a, ArenaLog *log)
     for (int k = 0; k < a->spawn_count; k++) {
         int s = (first + k) % a->spawn_count;
         Hive *h = &a->field.hive[s];
-        if (a->field.enabled && (h->biomass < 3 || a->turn - h->last_spawn < 12)) continue;
+        unsigned genes = a->evolution.genes[s];
+        int cost = genes & GENE(G_TWINS) ? 1 : genes & GENE(G_BROOD) ? 2 : 3;
+        if (a->field.enabled && (h->biomass < cost || a->turn - h->last_spawn < 12)) continue;
         int x = a->spawn_x[s];
         int y = a->spawn_y[s];
         /* the map may have closed the hole since */
@@ -625,7 +627,7 @@ static void spawn_bugs(Arena *a, ArenaLog *log)
             int slot = arena_add_unit(a, SIDE_BUGS, KIND_NONE, x, y);
             if (slot >= 0) {
                 if (a->field.enabled) {
-                    h->biomass -= 3;
+                    h->biomass -= cost;
                     h->last_spawn = a->turn;
                 }
                 emit(log, EV_SPAWNED, &a->units[slot], -1, x, y, 0, 0);
@@ -992,6 +994,7 @@ uint32_t arena_hash(const Arena *a)
     }
     if (a->field.enabled) {
         h = fnv(h, &a->field, sizeof a->field);
+        if (a->field.enabled >= 2) h = fnv(h, &a->evolution, sizeof a->evolution);
         if (a->w == 32 && a->spawn_count > 2) {
             h = fnv(h, a->spawn_x, sizeof a->spawn_x);
             h = fnv(h, a->spawn_y, sizeof a->spawn_y);

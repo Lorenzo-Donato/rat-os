@@ -140,7 +140,9 @@ static Price base_price(const Arena *a, Side side, Kind kind)
         p.of[MAT_BYTES] -= f->goods[g];
     }
     if (a->field.enabled && kind == BUILD_MONUMENT) p = (Price){{18, 6, 6, 3}};
-    if (a->field.enabled && kind == BUILD_LAB) p = (Price){{9, 0, 2, 1}};
+    if (a->field.enabled == 1 && kind == BUILD_LAB) p = (Price){{9, 0, 2, 1}};
+    if (a->field.enabled >= 2 && kind == BUILD_WORKSHOP) p = (Price){{6, 2, 1, 1}};
+    if (a->field.enabled >= 2 && kind == BUILD_LAB) p = (Price){{7, 0, 1, 1}};
     p = vocation_price(a, side, kind, p);
     const bool sale = kind != KIND_NONE && a->now == ROUND_SALE && a->on_sale == kind;
     return sale ? price_times(p, 1, 2) : p;
@@ -154,6 +156,7 @@ Price arena_cost(const Arena *a, Side side, Kind kind)
     }
     const bool plain = kind == BUILD_FENCE || kind == BUILD_PIPE || same == 0;
     const Price p = base_price(a, side, kind);
+    if (a->field.enabled >= 2 && kind == BUILD_FARM && same) return price_times(p, 2 + same, 2);
     return plain ? p : price_times(p, CROWD + same, CROWD);
 }
 
@@ -772,7 +775,8 @@ static ArenaRefusal recruit(Arena *a, Side side, Kind kind, ArenaLog *log)
 int arena_research_cost(const Arena *a, Side side, Tech t)
 {
     int cost = tech_cost(t);
-    if (a->field.enabled) cost = (cost * 2 + 2) / 3;
+    if (a->field.enabled >= 2) cost = (cost + 1) / 2;
+    else if (a->field.enabled) cost = (cost * 2 + 2) / 3;
     return cost * (follows(a, side, VOCATION_SCHOLARS) ? 3 : 4) / 4;
 }
 

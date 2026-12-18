@@ -103,10 +103,28 @@ static void test_story(void)
     const Matches *m = matches();
     CHECK(m->count == MATCHES_KEPT && m->at[0].when == 1003 && m->at[MATCHES_KEPT - 1].version == MATCHES_KEPT + 2);
     CHECK(strcmp(m->at[0].foe, "Visita: zé da silva") == 0 && m->at[0].mode == MATCH_SOLO && m->at[1].won && m->at[0].wasted == 30);
+    MatchNote game = {.mode = MATCH_FREE, .rival_id = 2, .size = 32, .reward = 0, .lineage = 3, .foe = "Coletora"};
+    CHECK(matches_lesson(matches(), 2, 32) == 0);
+    matches_add(&game);
+    matches_forget();
+    CHECK(matches_lesson(matches(), 2, 32) == 13);
+    CHECK(matches_lesson(matches(), 1, 32) == 0 && matches_lesson(matches(), 2, 12) == 0);
+    game.opening = 1;
+    matches_add(&game);
+    CHECK(matches_lesson(matches(), 2, 32) == 14);
+    game.opening = 2;
+    game.reward = 2;
+    matches_add(&game);
+    matches_forget();
+    CHECK(matches_lesson(matches(), 2, 32) == 14);
+    CHECK(matches()->at[MATCHES_KEPT-1].reward == 2);
     /* a line that makes no sense does not take the others with it */
     CHECK(save_file_path("partidas.dat", path, sizeof path) && file_write_record(path, "abc\n1 9 12 1 1 1 1 1 1 1 1 x\n7 0 12 1 1 50 40 200 20 300 2 Enxame\n"));
     matches_forget();
     CHECK(matches()->count == 1 && strcmp(matches()->at[0].foe, "Enxame") == 0);
+    CHECK(file_write_record(path, "v2 7 2 12 1 1 50 40 200 20 300 2 Enxame\nv3 1 9 9 9 7 2 12 1 1 50 40 200 20 300 2 bad\n"));
+    matches_forget();
+    CHECK(matches()->count == 1 && matches()->at[0].rival_id == 0);
     /* a deleted save takes its story with it */
     CHECK(saves_delete(0) && !file_exists(path) && saves_create(0, "Bia", 2));
     matches_forget();

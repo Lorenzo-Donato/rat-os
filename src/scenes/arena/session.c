@@ -295,6 +295,9 @@ void session_restart(ArenaSession *s, uint32_t seed)
     MatchStart start = {.scenario = field_at(s->field)->scenario, .seed = seed};
     if (session_battle(s)) {
         start = battle_start(&s->battle, seed);
+        if (!start.setup.run && s->battle.foe.by == BY_RIVAL) {
+            start.setup.lesson = matches_lesson(matches(), start.rival + 1, start.setup.size);
+        }
     }
     session_replay(s, false);
     match_restart(&s->match, &start, s->build_number);
@@ -511,6 +514,12 @@ static void note_match(const ArenaSession *s, int version)
                    .wasted = waste_percent(waste_sum(&s->waste, 1, a->turn)), .cost = battle_cost(us), .version = version};
     m.mode = desk_run(s) ? (s->battle.conquest ? MATCH_CONQUEST : MATCH_RUN) : session_solo(s) ? MATCH_SOLO : MATCH_FREE;
     snprintf(m.foe, sizeof m.foe, "%.39s", s->foe_name);
+    if (!a->run && !s->match.by_hand && !s->by_hand && s->battle.foe.by == BY_RIVAL) {
+        m.rival_id = s->match.start.rival + 1;
+        m.opening = a->evolution.lesson % 4;
+        m.reward = m.won ? 0 : a->outcome == OUTCOME_DRAW ? 1 : 2;
+        m.lineage = ecology_survivor(a);
+    }
     matches_add(&m);
 }
 
