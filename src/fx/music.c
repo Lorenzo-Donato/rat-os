@@ -7,6 +7,7 @@
 #define MUSIC_RATE 22050
 #define MUSIC_SEED 0xD9B
 #define MUSIC_VOLUME 0.55f /* under the beeps, which must stay audible */
+#define MUSIC_FADE 1.2f    /* seconds to go from one song to another */
 
 static void put32(unsigned char *p, uint32_t v)
 {
@@ -58,6 +59,8 @@ void soundtrack_init(Soundtrack *s)
 {
     s->ready = false;
     s->playing = -1;
+    s->fading = -1;
+    s->fade = 1.0f;
     for (int i = 0; i < DNB_COUNT; i++) {
         s->wav[i] = NULL;
         memset(&s->loops[i], 0, sizeof s->loops[i]);
@@ -86,8 +89,12 @@ void soundtrack_free(Soundtrack *s)
 {
     if (s->playing >= 0) {
         StopMusicStream(s->loops[s->playing]);
-        s->playing = -1;
     }
+    if (s->fading >= 0) {
+        StopMusicStream(s->loops[s->fading]);
+    }
+    s->playing = -1;
+    s->fading = -1;
     for (int i = 0; i < DNB_COUNT; i++) {
         if (s->loops[i].ctxData != NULL) {
             UnloadMusicStream(s->loops[i]); /* after this, the bytes are not read anymore */
@@ -99,25 +106,47 @@ void soundtrack_free(Soundtrack *s)
     s->ready = false;
 }
 
-void soundtrack_update(Soundtrack *s, int song, float volume)
+void soundtrack_update(Soundtrack *s, int song, float volume, float dt)
 {
     if (!s->ready) {
         return;
     }
     if (song < 0 || song >= DNB_COUNT || s->loops[song].ctxData == NULL) {
-        if (s->playing >= 0) {
-            StopMusicStream(s->loops[s->playing]);
-            s->playing = -1;
-        }
-        return;
+        song = -1;
     }
-    if (s->playing != song) {
-        if (s->playing >= 0) {
-            StopMusicStream(s->loops[s->playing]);
+    if (song != s->playing) {
+        if (song >= 0 && song == s->fading) {
+            /* turned back before the fade ended: keep both, swap their roles */
+            int old = s->playing;
+            s->playing = s->fading;
+            s->fading = old;
+            s->fade = 1.0f - s->fade;
+        } else {
+            if (s->fading >= 0) {
+                StopMusicStream(s->loops[s->fading]); /* a third change: the oldest gives way */
+            }
+            s->fading = s->playing;
+            s->fade = 0.0f;
+            s->playing = song;
+            if (song >= 0) {
+                PlayMusicStream(s->loops[song]);
+            }
         }
-        s->playing = song;
-        PlayMusicStream(s->loops[song]);
     }
-    SetMusicVolume(s->loops[song], volume * MUSIC_VOLUME);
-    UpdateMusicStream(s->loops[song]);
+    s->fade += dt / MUSIC_FADE;
+    if (s->fade > 1.0f) {
+        s->fade = 1.0f;
+    }
+    if (s->playing >= 0) {
+        SetMusicVolume(s->loops[s->playing], volume * MUSIC_VOLUME * s->fade);
+        UpdateMusicStream(s->loops[s->playing]);
+    }
+    if (s->fading >= 0) {
+        SetMusicVolume(s->loops[s->fading], volume * MUSIC_VOLUME * (1.0f - s->fade));
+        UpdateMusicStream(s->loops[s->fading]);
+        if (s->fade >= 1.0f) {
+            StopMusicStream(s->loops[s->fading]);
+            s->fading = -1;
+        }
+    }
 }
