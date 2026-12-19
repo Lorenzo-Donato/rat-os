@@ -97,7 +97,7 @@ static const HandbookPage pages[] = {
       "  Tab           segue outro rato\n"
       "  C             a trilha inteira\n"
       "  M             troca entre manual, semi e automático\n"
-      "  + -           velocidade\n"
+      "  + -           velocidade, até o turbo\n"
       "  D             dica no F1\n  R             restaura o projeto da missão\n  Shift+R       repete com seu código",
       "# On any screen\n"
       "  F9            this handbook\n"
@@ -140,7 +140,7 @@ static const HandbookPage pages[] = {
       "  Tab           follows another rat\n"
       "  C             the whole trail\n"
       "  M             switches manual, semi and automatic\n"
-      "  + -           speed\n"
+      "  + -           speed, up to turbo\n"
       "  D             hint in F1\n  R             restores the mission project\n  Shift+R       retries with your code"},
      false},
     {"editor", {"O editor de código", "The code editor"},
