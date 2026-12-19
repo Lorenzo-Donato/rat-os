@@ -1609,6 +1609,8 @@ typedef enum {
     X(S_AR_D_NO_INTENT, "Intenção: nenhuma: o rato ficou parado", "Intent: none: the rat stood still") \
     X(S_AR_D_OUTPUT, "printf:", "printf:") \
     X(S_AR_D_MEMORY, "Memória (recall 0-7):", "Memory (recall 0-7):") \
+    X(S_AR_D_BOARD, "Mural (compartilhado): %d em uso", "Board (shared): %d in use") \
+    X(S_AR_D_BOARD_MORE, "+%d", "+%d") \
     X(S_AR_D_TOTALS, "Pegou %d · entregou %d · recusas %d · bloqueios %d · dano %d", \
                      "Took %d · delivered %d · refused %d · blocked %d · damage %d") \
     X(S_AR_D_TABLE, "            build  turno  bytes   passos  recusas", \

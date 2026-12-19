@@ -20,6 +20,13 @@ static struct {
     char watch[16]; /* the variable being watched, or empty */
 } walk;
 
+/* The colony's board as it was shown last turn, to mark what changed. */
+static struct {
+    int turn;
+    int32_t before[ARENA_SHARED];
+    bool changed[ARENA_SHARED];
+} board = {.turn = -1};
+
 enum {
     LIST_W = 38, LIST_H = 14, STEP_H = 4, HALF = 50,
     DETAIL_X = LIST_W + 2, DETAIL_TEXT_W = SCREEN_COLS - LIST_W - 4,
@@ -210,6 +217,56 @@ static void put_wrapped(DetailPen *pen, const char *line, Style st)
     pen->y += grid_print_wrapped(pen->g, DETAIL_X, pen->y, DETAIL_TEXT_W, 2, line, st);
 }
 
+/* Compares the board with the one shown last turn. A replay goes back and
+ * forth, so there nothing is marked as changed. */
+static void note_board(const Arena *a, bool replaying)
+{
+    const int32_t *shared = a->colony[SIDE_COLONY].shared;
+    if (replaying) {
+        board.turn = -1;
+        return;
+    }
+    if (board.turn == a->turn) {
+        return;
+    }
+    for (int i = 0; i < ARENA_SHARED; i++) {
+        board.changed[i] = board.turn >= 0 && board.before[i] != shared[i];
+        board.before[i] = shared[i];
+    }
+    board.turn = a->turn;
+}
+
+/* The shared board: what the colony wrote for everyone, in amber when it
+ * changed this turn. */
+static void draw_board(const Arena *a, DetailPen *pen)
+{
+    const Style *st = arena_styles();
+    const int32_t *shared = a->colony[SIDE_COLONY].shared;
+    int used = 0;
+    for (int i = 0; i < ARENA_SHARED; i++) {
+        used += shared[i] != 0;
+    }
+    char line[64];
+    snprintf(line, sizeof line, tr(S_AR_D_BOARD), used);
+    put(pen, line, st[ST_DIM]);
+    int x = DETAIL_X;
+    int y = pen->y++;
+    int drawn = 0;
+    for (int i = 0; i < ARENA_SHARED && drawn < 8 && x < DETAIL_X + DETAIL_TEXT_W - 8; i++) {
+        if (shared[i] == 0 && !board.changed[i]) {
+            continue;
+        }
+        char item[24];
+        snprintf(item, sizeof item, "%d=%d ", i, shared[i]);
+        x += grid_print(pen->g, x, y, item, board.changed[i] ? st[ST_WARM] : st[ST_TEXT]);
+        drawn += shared[i] != 0;
+    }
+    if (used > drawn) {
+        snprintf(line, sizeof line, tr(S_AR_D_BOARD_MORE), used - drawn);
+        grid_print(pen->g, x, y, line, st[ST_DIM]);
+    }
+}
+
 /* What the program did: calls, steps, the action, what went wrong. */
 static void draw_decision(const BotProgram *bot, const BotReport *r, int budget, DetailPen *pen)
 {
@@ -326,6 +383,7 @@ static void draw_detail(const ArenaSession *s, Grid *g)
     }
     pen.y++;
     draw_unit_state(u, ledger_rat(&s->ledger, u->id), &pen);
+    draw_board(&m->arena, &pen);
     put(&pen, tr(S_AR_D_OUTPUT), st[ST_DIM]);
     const int bottom = TAB_Y + TAB_H - 1 - STEP_H;
     grid_print_wrapped(g, DETAIL_X, pen.y, DETAIL_TEXT_W, bottom - pen.y, r->output[0] != 0 ? r->output : "-", st[ST_TEXT]);
@@ -335,6 +393,7 @@ static void draw_detail(const ArenaSession *s, Grid *g)
 
 void troops_draw(ArenaSession *s, Grid *g)
 {
+    note_board(&s->match.arena, s->replaying);
     const BoardLook look = {VIEW_MAP, ZOOM_NEAR, false, 0, 0}; /* it follows the rat */
     draw_rats(s, g);
     board_draw_in(s, g, &look, 0, TAB_Y + LIST_H, LIST_W, TAB_H - LIST_H);
