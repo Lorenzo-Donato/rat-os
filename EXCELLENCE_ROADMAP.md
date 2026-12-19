@@ -28,7 +28,7 @@ A validação posterior usou 7711 em cavernas sem falhas e 8103 em ruínas com f
 
 A [matriz de C17](docs/TREINO.md) inclui unsigned int, constantes octais e com sufixo U, deslocamentos compostos e novos formatos de printf. O painel de memória interpreta o sinal ao exibir o vetor e calcular as barras. O teste gráfico 29 exige a exibição de 4294967295 junto com o diagnóstico de índice inválido.
 
-O gerador verificou um milhão de programas a partir da semente 125500 em um processo. Uma comparação independente com GCC cobriu 1024 programas gerados a partir de 311. O CI inclui séries variáveis e comparações com GCC e Clang. O ambiente Windows local usou GCC sem sanitizadores. Faltam os resultados do CI Linux e a extensão do gerador a mais estruturas de controle.
+O gerador verificou um milhão de programas a partir da semente 125500 em um processo. Uma comparação independente com GCC cobriu 1024 programas gerados a partir de 311. O CI inclui séries variáveis e comparações com GCC e Clang, e a execução 50441393378 passou em Linux e Windows. O ambiente Windows local usou GCC sem sanitizadores. Falta estender o gerador a mais estruturas de controle.
 
 ### Sessões prolongadas
 
@@ -48,7 +48,9 @@ Na campanha da Arena, D em F1 alterna a dica. R restaura o projeto inicial com h
 
 RatStudio mostra exemplos na edição, destaca a declaração anterior e mostra o endereço, índice e intervalo de acessos a vetores quando a VM conhece o objeto. O manual ilustra os 12 bytes de três inteiros e a diferença entre somar ao endereço e ao conteúdo. A RatVM aceita `signed` e `signed int`. Veja a [matriz de C17 e o protocolo de playtest](docs/TREINO.md).
 
-### Evidências locais
+### Evidências locais da etapa
+
+Números da etapa em que foram medidos; o estado atual está em [docs/VALIDACAO.md](docs/VALIDACAO.md), e o subconjunto de C da RatVM, em [docs/C17.md](docs/C17.md).
 
 - Windows Release, 65.511 verificações unitárias sem falha. Os 29 roteiros gráficos passaram com perfis temporários. Os três testes Python das ferramentas de balanceamento passaram.
 - Os 11 programas em `tests/c` tiveram saída e retorno iguais na RatVM e no GCC local sem sanitizadores. Os 39 fontes C modificados passaram na verificação sintática do GCC com os avisos do projeto tratados como erros. O CI Linux ganhou uma comparação adicional com Clang, ainda sem execução neste ambiente.
@@ -68,7 +70,7 @@ A RatVM já limita passos e registra memória e diagnósticos. Há testes de pro
 
 ## Incremento de leitura e material didático (§17–18)
 
-- O manual pesquisável F9 já abre por contexto. O percurso de R-07 já funciona sem gravar progresso. A campanha usa missões, trilha, dicas e avaliação comportamental. Preservar os identificadores das 44 etapas e os 13 passos do percurso.
+- O manual pesquisável F9 já abre por contexto. O percurso de R-07 já funciona sem gravar progresso. A campanha usa missões, trilha, dicas e avaliação comportamental. Preservar os identificadores das 47 etapas e os 13 passos do percurso.
 - Corrigido o retorno ao topo no manual. A lista chamava show mesmo com deslocamento zero. O texto longo de R-07 agora guarda a posição por fala. Passos interativos curtos continuam entregando as teclas ao jogo. F7 e replay mantêm a função de percorrer a execução.
 - O terminal passa de 64 linhas deslocadas em memória a 512 em anel. A leitura é ancorada até o descarte da linha mais antiga. O cursor e o histórico de comandos são independentes. Ajuda por categorias, roda, Alt+setas, Ctrl+End e indicadores nos limites. O registro de operações também acompanha a chegada de eventos.
 - Reusar bot_words_complete, word_help, kind_facts e works_full_hp. A ajuda de palavras já consulta dados de classes, itens, técnicas e desbloqueios. Ainda há tabelas manuais em doc_pages.c. A assinatura e o custo de cada função ainda precisam de validação conjunta com a RatVM.
@@ -82,7 +84,7 @@ O CI do PR #29 expôs duas regressões da base. Em um HOME novo, criar a pasta d
 ## Dependências e aceite dos próximos incrementos
 
 1. **P1 • infraestrutura entregue nas novas batalhas livres.** O relatório já mostra a regra decisiva e os totais da colônia. A primeira resposta tática dos engenheiros foi medida abaixo. Continuar a avaliação de equilíbrio em P3.
-2. **P2 • ensino.** Após estabilizar cada regra, entregar o exercício correspondente em PT e EN com casos válidos, recusas, estratégia alternativa e dica. Cobrir destruição, reconstrução, defesa, reforço, armadilhas, equipamentos e logística. Integrar a consulta por assunto ao registro da API e verificar links por identificador. Revisar as 44 etapas individualmente e testar a investigação de falhas no RatStudio, RatMonitor, replay e bancada. A oficina atual é uma prática no manual, sem nova etapa obrigatória.
+2. **P2 • ensino.** Após estabilizar cada regra, entregar o exercício correspondente em PT e EN com casos válidos, recusas, estratégia alternativa e dica. Cobrir destruição, reconstrução, defesa, reforço, armadilhas, equipamentos e logística. Integrar a consulta por assunto ao registro da API e verificar links por identificador. Revisar as 47 etapas individualmente e testar a investigação de falhas no RatStudio, RatMonitor, replay e bancada. A oficina atual é uma prática no manual, sem nova etapa obrigatória.
 3. **P3 • estratégia.** Já existem rivais, genética, aprendizagem, farms, dificuldade, bancada, séries com seed e replays. Repetir as matrizes pareadas do #27, separar mapas, perfis, fome e condições de vitória e reservar seeds independentes. Medir impacto de reparos na economia e na vantagem persistente.
 4. **P4 • experiência e distribuição.** Há CRT, áudio, controles de acessibilidade e fluxos de CI, pacotes e releases do #28. Inspecionar artefatos e instalação em sistemas limpos, preservação de saves e controle independente dos efeitos. Preparar testes consentidos por nível de experiência, com tempo até a primeira missão, erros, uso da ajuda e transferência de aprendizagem. Nenhum resultado de jogador foi coletado neste ciclo.
 

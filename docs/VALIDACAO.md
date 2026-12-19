@@ -1,0 +1,100 @@
+# Validação automatizada
+
+Este documento diz o que roda sozinho para conferir o RatOS, o que a evidência atual cobre e o que ainda depende de gente. Os números históricos de balanceamento ficam em [VALIDACAO-ARENA.md](VALIDACAO-ARENA.md), na etapa em que foram medidos.
+
+**Não houve playtest com pessoas.** Nenhum resultado abaixo é de jogador: são testes automáticos e programas que jogam. O que falta está na lista do fim.
+
+## Evidência atual
+
+- **Local, Windows Release, nesta árvore (19/12/2026):** o CTest passou nos três testes: `generated`, `unit` (65569 verificações, 0 falhas) e `docs`.
+- **Integração contínua:** a execução [50441393378](https://github.com/Lorenzo-Donato/rat-os/actions/runs/50441393378), do commit `a61d600` na `main`, passou inteira, nos trabalhos `linux`, `windows`, `package / linux`, `package / windows` e `package / checksums`.
+
+O histórico é da `main`; cada mudança é validada de novo pela execução que acompanha o seu PR.
+
+## O que roda sozinho
+
+| Camada | Onde | O que cobre |
+| --- | --- | --- |
+| `unit` | CTest, Linux e Windows | a suíte unitária: RatVM, memória, tipos, Arena, batalhas, run, replay, worktree, saves, missões, trilha, editor, manual, ferramentas |
+| `generated` | CTest, Linux e Windows | programas C17 gerados em sementes fixas, rodados na RatVM |
+| `differential` | CTest, só Linux | os 12 programas de `tests/c` na RatVM e no compilador do sistema, com `-fsanitize=address,undefined` e `-fwrapv`, comparando saída e retorno |
+| `docs` | CTest, quando há Python | este conjunto de documentos: links, âncoras, contagens que o código determina e a referência da RatVM |
+| série variável do gerador | CI Linux | `vm_generated` com a semente derivada do número da execução, mais `generated_diff.py` contra GCC e Clang |
+| balanceamento | CI Linux | `tests/test_balance.py`, os seis testes das ferramentas de equilíbrio |
+| roteiros de jogo | CI Linux, sob xvfb | os 29 roteiros de `tests/play`, com teclas reais |
+| capturas | CI Linux, sob xvfb | 14 capturas de tela do boot à Arena, em PT e EN |
+| pacotes | `package.yml` | zip, tar.gz, AppImage, `.exe` e instalador; smoke test de cada um; instalação e desinstalação |
+
+O `package.yml` roda a partir de cada push e PR. O smoke test dos pacotes executa código de jogador a partir de outro diretório: um programa correto, um laço infinito barrado pelo limite de passos, um erro de sintaxe diagnosticado e `system()` recusada. No Linux a janela do jogo é testada de forma obrigatória sob xvfb; no Windows os runners não têm GPU, então esse passo é "melhor esforço". O instalador do Windows é instalado, testado e desinstalado, conferindo que `%APPDATA%\RatOS` sobrevive; os artefatos levam `SHA256SUMS.txt`.
+
+## Fuzzing e comparação diferencial
+
+`tests/vm_generated.c` gera programas C válidos e determinísticos: uma função auxiliar e um `main` com 2 a 11 operações sobre uma variável `x`, um vetor `v[1]` ou um ponteiro de `malloc`, usando dez operadores, atribuições compostas e chamadas. Para uma divergência, a mesma semente reproduz o mesmo programa.
+
+- Um milhão de programas a partir da semente 125500 rodaram num processo.
+- `generated_diff.py` comparou 1024 programas (semente 311) com o GCC: mesma saída, mesmo retorno e os mesmos blocos não liberados.
+- A CI varia o começo da série e compara com GCC e Clang.
+
+O gerador cobre só programas lineares, sem estruturas de controle (sem `if`, laços ou funções recursivas). Erros de sintaxe, uso inválido de memória e os limites da VM ficam com a suíte unitária, que tem casos escritos para cada um. Estender o gerador a mais estruturas de controle continua em aberto.
+
+## Sessões longas
+
+`tools/soak.ps1` roda muitas partidas num processo só e amostra a memória, para ver se ela cresce:
+
+```powershell
+./tools/soak.ps1 -Seeds 100 -Size 12 -First 5001
+```
+
+Cada semente são 15 partidas com a Engenheira em pelo menos um dos lados, e o script confere a contagem. Ele grava `matches.csv`, `memory.csv` e `errors.txt` numa pasta nova em `build/`. As amostras são aproximadamente por segundo e podem perder picos curtos.
+
+Na medição de referência, 480 partidas de 32 × 32 reuniram 122377 turnos em 181,38 s, com a memória privada entre 11550720 e 11554816 bytes. Em 12 × 12, sementes de 5001 a 5100 deram 1500 partidas e 211689 turnos em 320,84 s, com a memória privada variando 68 KiB e um pico de conjunto de trabalho de 13697024 bytes. A janela é curta demais para descartar crescimento em sessões de horas, e a medição cobre a simulação sem janela e sem áudio.
+
+## Empacotamento e instalação
+
+- **Linux:** build Release, CTest, roteiros de jogo, pacote portátil `.tar.gz`, AppImage, smoke test dos dois (com a janela como passo obrigatório sob xvfb) e somas de verificação.
+- **Windows:** build Release, CTest, zip portátil, instalador Inno Setup, smoke test dos dois (janela em melhor esforço), instalação, execução e desinstalação, conferindo que os saves em `%APPDATA%\RatOS` ficam.
+- **Somas:** o trabalho de checksums confere `SHA256SUMS.txt` contra os quatro arquivos.
+
+A validação de pacote cobre a árvore do runner, não uma máquina limpa de verdade nem cada versão de Windows ou de Linux suportada.
+
+## Documentação
+
+`tools/doccheck.py` roda como o teste `docs` do CTest e falha quando:
+
+- um link interno ou uma âncora de Markdown não existe (a única exceção é `../../releases`, que aponta para a página de Releases do GitHub, fora do repositório);
+- uma contagem dita nos documentos diverge do que o código tem: etapas da trilha, missões, campos e lições, classes, obras, itens, vocações, jeitos de vencer, pesquisas, rodadas, feitiços, rivais, programas de `tests/c`, roteiros de `tests/play` e testes de balanceamento;
+- `docs/C17.md` deixa de citar um limite `VM_*` de `src/vm/vm.h` (ou cita outro valor), uma função `vm_*` da API do hospedeiro, uma função da biblioteca ou um formato de `printf`;
+- um documento atual deixa de apontar para [C17](C17.md) ou para este arquivo, ou uma frase antiga que já foi corrigida volta.
+
+Ele confere consistência dos documentos com o código e entre eles; não executa o jogo.
+
+## Limites do que foi validado
+
+- **Sem playtests.** Ninguém de fora jogou a trilha, uma batalha, a conquista ou uma run. Ritmo, clareza e dificuldade para gente continuam sem evidência.
+- **Ambiente local:** só Windows. Clang e `sh` não estão neste shell, então a comparação diferencial e o Clang local rodam na CI, não aqui.
+- **Máquina limpa:** a instalação é testada nos runners da CI; não houve inspeção manual de um sistema limpo neste ciclo.
+- **Sessões longas:** a medição é da simulação, sem desenho nem áudio, e curta; não cobre horas de jogo com a janela aberta.
+- **Gerador:** os programas gerados não têm estruturas de controle.
+- **Sanitizadores:** `ASan`/`UBSan` entram na comparação diferencial em Linux; o runner Windows compila com MSVC sem eles.
+- **Equilíbrio:** as matrizes usam programas escritos por quem fez o jogo, não jogadores.
+- **API:** as assinaturas do F4 são conferidas contra a API, mas os custos e exemplos de cada função ainda não são verificados sistematicamente.
+- **Formatos:** a migração de partidas v1, v2 e v3 é testada com fixtures, mas a gravação binária depende da ABI e não é portátil entre arquiteturas.
+
+## Como repetir
+
+Na raiz do projeto, depois de compilar:
+
+```powershell
+ctest --test-dir build -C Release --output-on-failure
+python -B tests/test_balance.py
+python -B tools/doccheck.py
+```
+
+```sh
+ctest --test-dir build --output-on-failure
+python3 -B tests/test_balance.py
+xvfb-run -a ./tests/play.sh ./build/ratos
+sh tests/differential.sh ./build/ratvm gcc tests/c
+```
+
+Os comandos de balanceamento e a matriz pareada estão em [FRONTIER.md](FRONTIER.md#campeonatos); os do gerador, em [TREINO.md](TREINO.md#comparações-reproduzíveis); o subconjunto de C, em [C17.md](C17.md).

@@ -47,7 +47,7 @@ Peça consentimento antes de observar. Explique que a pessoa pode parar e que o 
 | Controle | `if`, `switch`, laços, `break`, `continue`, `return`, recursão | Sem `goto` ou passagem de estruturas por valor. |
 | Projeto | Protótipos, arquivos .c e .h, macros simples, inclusão condicional | Sem macros com parâmetros. A biblioteca é um subconjunto. |
 
-Os limites quantitativos estão em `src/vm/vm.h`. Os programas de `tests/c` comparam resultados. Os casos gerados de `tests/test_main.c` verificam operações inteiras com sinal, precedência e dois modos de indexar um vetor.
+Os limites quantitativos estão em `src/vm/vm.h`. Os programas de `tests/c` comparam resultados. Os casos gerados de `tests/test_main.c` verificam operações inteiras com sinal, precedência e dois modos de indexar um vetor. A referência completa, com o modelo de memória, todos os limites e a API do hospedeiro, está em [C17.md](C17.md); o que roda sozinho a cada mudança está em [VALIDACAO.md](VALIDACAO.md).
 
 ### Experimento de 32 bits
 

@@ -1,6 +1,6 @@
 # RatOS: roadmap
 
-Resumo que acompanha o código. A versão completa, com o diagrama, fica no projeto.
+Resumo que acompanha o código. A versão completa, com o diagrama, fica no projeto. O subconjunto de C da RatVM está em [C17.md](C17.md), e a validação automatizada, em [VALIDACAO.md](VALIDACAO.md).
 
 ## Visão
 
@@ -94,7 +94,7 @@ O universo é o mesmo de *The Rats in the (seg)Fault*. R-07 e Keith podem aparec
 
 ## Trilha pedagógica e batalha interativa: checklist
 
-- [x] Uma trilha de 36 etapas que alterna missões e campos da Arena, uma ideia nova por etapa
+- [x] Uma trilha de 47 etapas que alterna missões e campos da Arena, uma ideia nova por etapa
 - [x] 7 campos curtos antes do setor 7, cada um com a solução ensinada verificada por teste
 - [x] Ensaio com as setas, que escreve a chamada em C de cada tecla
 - [x] Turno animado na ordem das regras: mordidas, passos, carga
@@ -132,9 +132,9 @@ Parcial ou adiado:
 ## P1, batalhas de colônias: checklist
 
 - [x] Mapas 12, 32 e 64, gerados por seed e espelhados; câmera, zoom, minimapa, inspeção e visões
-- [x] Instalações com custo, nível e manutenção; seis classes; recrutamento, pesquisa e produção por código
+- [x] Instalações com custo, nível e manutenção; oito classes; recrutamento, pesquisa e produção por código
 - [x] Falhas de programa como mecânica do mapa, opcional, fora do tutorial e da RatStudio
-- [x] Quatro rivais em C, com as mesmas regras, limites e névoa; uma erra de propósito
+- [x] Dez rivais em C, com as mesmas regras, limites e névoa; uma erra de propósito
 - [x] Relatório comparado, replay turno a turno e paradas configuráveis
 - [x] Equilíbrio entre os cantos medido com o mesmo programa dos dois lados
 - [ ] Playtest de uma batalha completa
@@ -148,7 +148,7 @@ Implementado e coberto por testes automáticos:
 - [x] Cinco feitiços por formação, com preço, efeito ruim e resposta da rival
 - [x] Pensar pouco rende carga, e cada rodada sugere uma ideia de estrutura ou padrão (os contratos, que cobravam estruturas como uma prova, saíram)
 - [x] Batalhas correm sozinhas e param na virada da rodada ou num erro
-- [x] Ato 7: seis missões sobre pilha, fila, tabela de espalhamento, lista, árvore e heap, e três lições na Arena que usam as ideias num mapa
+- [x] Ato 7: seis missões sobre pilha, fila, tabela de espalhamento, lista, árvore e heap, e quatro lições na Arena que usam as ideias num mapa
 - [x] Ato 8 com quatro padrões (Command, State, Observer, Strategy) e três oficinas de defesa, armadilhas e logística
 - [x] Valor da colônia: bytes parados valem metade, e o programa de exemplo deixou de vencer sozinho
 - [x] Gravação de partidas em vídeo (`--record`), com som
@@ -182,11 +182,11 @@ Falta:
 - [x] Atirador e pedreiro
 - [x] Oficina com cinco peças, e `on_craft`: ordenar as partes melhora a peça
 - [x] Arquivo: memória pedida e devolvida pelo programa, que dura entre turnos
-- [x] Cinco vocações e quatro jeitos de vencer
+- [x] Cinco vocações e seis jeitos de vencer
 - [x] Rivais que colhem materiais, fabricam peças e erguem monumento pelas mesmas regras
 - [x] Ato 9 da RatStudio: bolha, inserção, shell, merge, quick, contagem e memoização
 - [x] O jogo explica as funções `on_` e a diferença entre Arena e Batalha; ajuda por palavra no editor
-- [ ] Rivais que vencem por conhecimento (só a Muralha busca uma vitória especial)
+- [ ] Rivais que buscam cada vitória de propósito (o Oráculo já venceu pelo saber pontualmente, e a Muralha e a Engenheira buscam monumento em certas condições; falta um plano declarado por vitória)
 - [ ] Missões próprias para seleção e baldes (aparecem como outro caminho nas lições)
 - [ ] Playtest: os preços saíram de simulação
 
@@ -218,7 +218,7 @@ A ordem é esta de propósito: quanto mais imprevisível o mundo, melhores preci
 - [x] Bancada: duas versões nas mesmas seeds, de 8 a 64 mapas, com a conta de quanto a sorte explicaria; histórico das últimas 40 partidas
 - [x] Prêmios contra transporte, medido em `build/runs` (8 runs por rival, nível intermediário): para quem resolve as tarefas, transporte, obras e prêmios dão perto de um terço cada, em 12, 32 e 64. Nada foi mudado
 - [ ] Bancada para runs inteiras: precisaria guardar o código de cada rodada e repeti-lo em outro mapa
-- [x] Equipamento e espólio: peças no chão, queda de quem morre, três que só se acham, nota escrita pelo jogador (`on_item`), troca entre ratos, lição de função de avaliação
+- [x] Equipamento e espólio: peças no chão, queda de quem morre, três que a oficina comum não fabrica, nota escrita pelo jogador (`on_item`), troca entre ratos, lição de função de avaliação
 - [x] Oficina com desarme, mochila e armadilha própria
 - [ ] Exercícios sobre os diferentes eventos de mudança do mapa
 - [ ] Decidir com gente jogando: o que se veste e o que há no ninho não conta no valor final da colônia

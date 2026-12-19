@@ -1,10 +1,10 @@
 # Rats: Arena e Rat Worktree
 
-Estado em 16/12/2026. Este documento registra o que foi construído, como as peças se encaixam, o que ficou de fora e por quê.
+Estado em 19/12/2026. Este documento registra o que foi construído, como as peças se encaixam, o que ficou de fora e por quê.
 
 ## Treino e consulta
 
-A trilha tem 47 etapas. No ato 8, depois de planos, entram `forte`, `vigia` e `remessa`. Os campos usam as regras de colônia com objetivos locais. A simulação e o replay usam a mesma carga de cenário. O histórico e os saves identificam cada campo pelo nome estável.
+A trilha tem 47 etapas. No ato 8, depois de planos, entram `forte`, `vigia` e `remessa`. Os campos usam as regras de colônia com objetivos locais. A simulação e o replay usam a mesma carga de cenário. O histórico e os saves identificam cada campo pelo nome estável. O subconjunto de C da RatVM está em [C17.md](C17.md), e a validação automatizada, em [VALIDACAO.md](VALIDACAO.md).
 
 Em F1, D troca o objetivo pela dica. F4 pesquisa nomes e explicações da API sem distinguir maiúsculas e acentos. As setas escolhem um resultado e Esc limpa a pesquisa. O [guia de treino](TREINO.md) lista objetivos e experimentos.
 
@@ -18,7 +18,7 @@ Na mesa, `arena` abre o setor 7: três ratos, migalhas espalhadas, paredes e ins
 
 A VM ganhou o que a Arena precisava, e nada além disso:
 
-- Funções `int` e `void` com até 6 parâmetros `int`, protótipos, recursão com pilha limitada (48 chamadas, 2048 slots).
+- Funções `int` e `void` com até 6 parâmetros `int`, protótipos, recursão com pilha limitada (48 chamadas, 4096 células, 1100 por quadro).
 - Projetos com vários arquivos: cada `.c` é uma unidade de tradução. `#include "x.h"` cola um cabeçalho do projeto: procura ao lado do arquivo, depois em `include/`, depois na raiz. `#include <...>` e guardas de inclusão continuam aceitos.
 - Ligação no estilo do `ld`: `referência indefinida para 'f'` e `múltipla definição de 'f'; a primeira está em a.c:1`. Os diagnósticos levam o nome do arquivo.
 - API do hospedeiro: o jogo registra funções e constantes nomeadas, e uma função do hospedeiro pode parar o programa com um erro na linha da chamada (`vm_host_fail`).
@@ -70,7 +70,7 @@ Depois vieram a v2 (vetores, ponteiros e heap) e a v3 (`char`, textos, structs, 
 ### Campos, ensaio e turno animado
 
 - `fields.*` descreve os campos como dados: mapa, objetivo, dica e programa inicial. Há três tipos de objetivo: guardar bytes, chegar à marca `><` e derrubar insetos. Cada campo tem seu próprio projeto (`arena-<id>.wt`); o setor 7 continua em `arena.wt`.
-- `field_lessons.c` tem as oito lições para as batalhas: mão na parede, pilha de passos, busca com fila, o que vale o desvio (função de avaliação), ordens no mural (Command), estados (State), alarme (Observer) e planos (Strategy). Em cada uma falta uma peça do programa, e o editor abre nela. Um teste confere que o programa como vem perde e que a menor resposta vence.
+- `field_lessons.c` tem as onze lições para as batalhas: mão na parede, pilha de passos, busca com fila, o que vale o desvio (função de avaliação), ordens no mural (Command), estados (State), alarme (Observer) e planos (Strategy), mais as oficinas forte, vigia e remessa (defesa, armadilhas e logística). Em cada uma falta uma peça do programa, e o editor abre nela. Um teste confere que o programa como vem perde e que a menor resposta vence.
 - `core/trail.*` intercala esses campos com as missões. Só uma vitória do programa conta; o ensaio não.
 - Nos campos de lição, compilar recomeça a partida. No setor 7, a build nova entra com a partida em andamento.
 - O ensaio usa `match_play_by_hand`: as mesmas regras, com a intenção vinda do teclado para um rato.
@@ -138,7 +138,7 @@ Na mesa, `batalha`; na Arena, B. As regras completas, com preços e chamadas, es
 `gear.c` cuida do que se veste e do que está no chão; `crafts.c`, do que a oficina faz.
 
 - **De onde vêm:** pares espelhados no mapa desde o começo (2 no 12 × 12, 4 no 32, 8 no 64), em cantos a pelo menos um terço do mapa de distância dos dois ninhos; mais um par a cada rodada (dois no 64); o que vestia quem morreu; e um em cada quatro insetos derrubados. O sorteio tem um gerador próprio, tirado da seed: os mapas de antes não mudaram.
-- **O que são:** as cinco da oficina e três que só se acham: ventoinha (perde mais calor), cantil (mais fôlego) e caderno (mais lugares em `remember`). Essas três tomam um lugar da carga, o que não custa nada a quem não carrega. O grau vai de 0 a 3; metade sai comum e uma em vinte sai a melhor.
+- **O que são:** as cinco da oficina e três que a oficina comum não fabrica: ventoinha (perde mais calor), cantil (mais fôlego) e caderno (mais lugares em `remember`). Todas as oito podem ser achadas no mapa ou cair de quem morre, mesmo fora do modo livre; o caderno também sai de receita híbrida com o núcleo de um corruptor, onde as regras de campo valem. As três fora da oficina tomam um lugar da carga, o que não custa nada a quem não carrega. O grau vai de 0 a 3; metade sai comum e uma em vinte sai a melhor.
 - **Quem pega:** o rato parado em cima pergunta a `int on_item(int item, int grade)` a nota da peça e a da que veste, e fica com a maior. Não gasta o turno. Sem a função, vale `gear_suits`, uma tabela por classe. A resposta entra no `TurnInput`, então o replay não precisa dos programas.
 - **Névoa:** cada colônia só sabe do que viu. `finds()` e `find_x/y/item/grade(i)` listam o que ela acredita que está no chão, do mais perto do ninho ao mais longe; uma peça levada pela rival fica na lista até alguém olhar de novo.
 - **Distribuir:** `hand(dir)` entrega a peça ao ninho ou à oficina, ou troca com um dos nossos. `equip(dir, PEÇA)` veste a melhor do ninho. Nas runs, essas palavras são de todos desde o começo; a oficina libera o que fabrica.
@@ -244,7 +244,7 @@ Dois ajustes vieram dessa simulação:
 | --- | --- | --- |
 | Replay em arquivo | não | O replay existe na partida aberta e some com ela. As intenções gravadas já bastam para salvar. |
 | Breakpoint no meio do turno | parcial | A partida para no fim do turno; o passo a passo do F3 mostra até 150 passos dele. |
-| C da RatVM | parcial | Faltam `float`, `unsigned`, `union`, `goto`, ponteiros para função, macros com parâmetros e struct passada ou devolvida por valor. |
+| C da RatVM | parcial | Faltam `float`, `union`, `goto`, ponteiros para função, macros com parâmetros e struct passada ou devolvida por valor. |
 | Duas pessoas ao mesmo tempo | adiado | Hoje cada uma escreve no próprio save, ou manda um arquivo. Não há rede. |
 | Padrões de projeto | parcial | Command, State, Observer e Strategy têm uma lição cada; com Template Method, estão também no manual e no código das rivais. O jogo não confere se o jogador os usa. |
 | Reescrever sozinho pela rival | não | A rival troca de plano pelo programa que já tem; ela não escreve código novo durante a partida. |
