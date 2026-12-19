@@ -29,6 +29,7 @@
 #include "scenes/game.h"
 #include "scenes/handbook_view.h"
 #include "scenes/scenes.h"
+#include "term/utf8.h"
 #include "scenes/tutorial_view.h"
 #include "term/font.h"
 #include "term/render.h"
@@ -100,19 +101,31 @@ static bool display_key(const App *app, int n)
     return with_ctrl || (app->scene != SCENE_ARENA && key_f(n));
 }
 
+/* A short line over the help bar, so a global key shows what it did. */
+static void said(App *app, StrId what, bool on)
+{
+    snprintf(app->notice, sizeof app->notice, "%s: %s", tr(what), tr(on ? S_ON : S_OFF));
+    app->notice_until = app->time + 1.6;
+}
+
 static void handle_global_keys(App *app)
 {
     if (display_key(app, 1)) {
         i18n_set_lang(i18n_lang() == LANG_PT ? LANG_EN : LANG_PT);
+        snprintf(app->notice, sizeof app->notice, "%s: %s", tr(S_OPT_LANG), tr(S_OPT_LANG_NAME));
+        app->notice_until = app->time + 1.6;
     }
     if (display_key(app, 2)) {
         app->settings.crt = !app->settings.crt;
+        said(app, S_OPT_CRT, app->settings.crt);
     }
     if (display_key(app, 3)) {
         app->settings.reduce_motion = !app->settings.reduce_motion;
+        said(app, S_OPT_MOTION, app->settings.reduce_motion);
     }
     if (display_key(app, 4)) {
         app->settings.high_contrast = !app->settings.high_contrast;
+        said(app, S_OPT_CONTRAST, app->settings.high_contrast);
     }
     if (IsKeyPressed(KEY_F11) || (key_alt() && IsKeyPressed(KEY_ENTER))) {
         ToggleBorderlessWindowed();
@@ -368,6 +381,20 @@ static void update(App *app, double dt)
     }
 }
 
+/* What a global key just did, for a moment: scripted runs keep the screen
+ * deterministic, and the setting itself is what they check. */
+static void draw_notice(App *app)
+{
+    if (app->start.script != NULL || app->notice[0] == 0 || app->time > app->notice_until) {
+        return;
+    }
+    int width = (int)utf8_length(app->notice);
+    int x = (SCREEN_COLS - width) / 2;
+    Style st = style_of(PAL_BG, PAL_SIGNAL, ATTR_NONE);
+    grid_hline(&app->grid, x - 2, SCREEN_ROWS - 1, width + 4, ' ', st);
+    grid_print(&app->grid, x, SCREEN_ROWS - 1, app->notice, st);
+}
+
 static void draw(App *app)
 {
     if (handbook_is_open()) {
@@ -376,6 +403,7 @@ static void draw(App *app)
         scenes[app->scene].draw(app);
         tutorial_draw(app);
     }
+    draw_notice(app);
 }
 
 /* A script reads the grid, behind a hidden window: the picture is drawn

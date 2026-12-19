@@ -58,6 +58,8 @@ typedef struct {
     bool quit;
     Tutorial tutorial;   /* of the open save */
     StartOptions start;
+    char notice[96];     /* a short line after a global key, or empty */
+    double notice_until; /* when it goes away */
 } App;
 
 Settings settings_default(void);

@@ -172,26 +172,33 @@ static void draw_bars(Grid *g, int y, const VmSnapshot *s, const VmSnapshot *bef
 {
     const int32_t *v = &s->cells[o->first];
     const bool *written = &s->written[o->first];
-    int64_t min = 0;
-    int64_t max = 1;
+    int64_t min = 0; /* the scale always shows zero */
+    int64_t max = 0;
     bool any = false;
     for (int i = 0; i < o->shown; i++) {
         if (written[i]) {
             int64_t value = bar_value(o, v[i]);
-            min = !any || value < min ? value : min;
-            max = !any || value > max ? value : max;
+            min = value < min ? value : min;
+            max = value > max ? value : max;
             any = true;
         }
     }
     if (!any) {
         return;
     }
+    /* At least six units of range: with values 1 and 2 side by side, the
+     * bars should differ by one step, not by the whole column. */
+    int64_t span = max - min;
+    if (span < BARS_H) {
+        span = BARS_H;
+    }
     int width = o->shown * 2 <= W ? 2 : 1;
     for (int i = 0; i < o->shown && i * width < W; i++) {
         if (!written[i]) {
             continue;
         }
-        int height = max == min ? 1 : 1 + (int)((bar_value(o, v[i]) - min) * (BARS_H - 1) / (max - min));
+        int height = 1 + (int)(((bar_value(o, v[i]) - min) * (BARS_H - 1) + span / 2) / span);
+        height = height < 1 ? 1 : height > BARS_H ? BARS_H : height;
         Style st = ink(changed(s, before, o, i) ? PAL_AMBER : PAL_PHOSPHOR);
         for (int h = 0; h < height; h++) {
             grid_put(g, X + i * width, y + BARS_H - 1 - h, 0x2588, st);
