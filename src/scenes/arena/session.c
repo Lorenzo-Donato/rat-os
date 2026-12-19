@@ -27,7 +27,9 @@
 #define STOP_BATTLE (STOP_ERROR | STOP_SLIP)
 #define MAX_TURNS_PER_FRAME 8
 
-static const int speeds[] = {1, 2, 4, 8, 20};
+/* The last two are the turbo: a big battle plays out in seconds, and
+ * every rule still runs a turn at a time. */
+static const int speeds[] = {1, 2, 4, 8, 20, 60, 200};
 #define SPEED_COUNT ((int)(sizeof speeds / sizeof speeds[0]))
 
 /* A battle flows, and waits for the player only where it has to. */
