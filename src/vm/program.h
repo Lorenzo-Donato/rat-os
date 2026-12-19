@@ -11,7 +11,7 @@
 typedef int VmType;
 
 enum {
-    BASE_VOID, BASE_INT, BASE_CHAR,
+    BASE_VOID, BASE_INT, BASE_CHAR, BASE_UINT,
     BASE_STRUCT,   /* BASE_STRUCT + i is vm_prog.structs[i] */
 };
 
@@ -19,12 +19,13 @@ enum {
     T_VOID = BASE_VOID * 4, T_VOID_PTR,
     T_INT = BASE_INT * 4, T_INT_PTR, T_INT_PTR2,
     T_CHAR = BASE_CHAR * 4, T_CHAR_PTR, T_CHAR_PTR2,
+    T_UINT = BASE_UINT * 4, T_UINT_PTR, T_UINT_PTR2,
     VM_MAX_STARS = 2,
 };
 
 static inline bool vm_is_pointer(VmType t) { return t % 4 > 0; }
 static inline bool vm_is_struct(VmType t) { return t % 4 == 0 && t / 4 >= BASE_STRUCT; }
-static inline bool vm_is_number(VmType t) { return t == T_INT || t == T_CHAR; }
+static inline bool vm_is_number(VmType t) { return t == T_INT || t == T_CHAR || t == T_UINT; }
 
 typedef enum {
     OP_NONE,
@@ -32,6 +33,13 @@ typedef enum {
     OP_LT, OP_GT, OP_LE, OP_GE, OP_EQ, OP_NE, OP_AND, OP_OR,
     OP_BAND, OP_BOR, OP_XOR, OP_SHL, OP_SHR,
 } BinOp;
+
+/* Integer promotions for the two 32-bit ranks. A shift takes its
+ * result type from the promoted left operand alone. */
+static inline bool vm_unsigned_op(BinOp op, VmType left, VmType right)
+{
+    return left == T_UINT || (op != OP_SHL && op != OP_SHR && right == T_UINT);
+}
 
 typedef enum {
     N_NUM,      /* value */

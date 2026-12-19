@@ -14,6 +14,7 @@ typedef struct {
     int cells;                /* that hold it */
     int bytes;                /* its size, as the program declared it */
     int unit;                 /* bytes of one element, as messages count them */
+    bool unsigned_values;     /* display integer elements without a sign */
     bool pointers;
     bool record;              /* a struct, or several */
     bool freed;
@@ -175,10 +176,14 @@ static Place locate(int32_t addr, const Node *at)
 }
 
 /* index and count in elements of bytes bytes, the way the access saw it. */
-static RATOS_NORETURN void out_of_bounds(const Object *o, int64_t byte, int bytes, const Node *at)
+static RATOS_NORETURN void out_of_bounds(const Place *p, int64_t byte, int bytes, const Node *at)
 {
+    const Object *o = p->object;
     int count = o->bytes / bytes;
     int64_t index = byte < 0 ? (byte - bytes + 1) / bytes : byte / bytes;
+    vm_src.diag.object_addr = address_of(p->region, o->first);
+    vm_src.diag.access_index = index;
+    vm_src.diag.access_count = count;
     if (count == 0) {
         fault(FAULT_OUT_OF_BOUNDS, at, "o bloco da linha %d tem %d byte(s), menos que um int: faltou '* sizeof(int)' no malloc?",
               o->line, o->bytes);
@@ -204,10 +209,13 @@ static Place access_at(int32_t addr, int bytes, const Node *at)
     Place p = locate(addr, at);
     check_alive(p.object, at);
     if (p.byte + bytes > p.object->bytes) {
-        out_of_bounds(p.object, p.byte, bytes, at);
+        out_of_bounds(&p, p.byte, bytes, at);
     }
     if (bytes >= 4 && addr % 4 != 0) {
         fault(FAULT_WILD, at, "o endereço 0x%X não serve para um int: não é múltiplo de 4", (unsigned)addr);
+    }
+    if (p.region == &heap && bytes == 4 && at && at->type == T_UINT) {
+        p.object->unsigned_values = true;
     }
     if (p.region == &heap && bytes == 1) {
         p.object->unit = 1; /* malloc does not say what a block is for; its use does */
@@ -245,6 +253,9 @@ int32_t mem_load(int32_t addr, int bytes, const Node *at)
     int byte = p.byte % 4;
     int needed = bytes == 1 ? 1 << byte : ALL_WRITTEN;
     if ((p.region->written[cell] & needed) != needed) {
+        vm_src.diag.object_addr = address_of(p.region, p.object->first);
+        vm_src.diag.access_index = p.byte / bytes;
+        vm_src.diag.access_count = p.object->bytes / bytes;
         garbage(p.object, p.byte, bytes, at);
     }
     return bytes == 1 ? byte_of(p.region->cell[cell], byte) : p.region->cell[cell];
@@ -284,7 +295,7 @@ void mem_copy(int32_t to, int32_t from, int bytes, const Node *at)
     check_writable(&d, at);
     if (d.byte + bytes > d.object->bytes || s.byte + bytes > s.object->bytes) {
         const Place *p = d.byte + bytes > d.object->bytes ? &d : &s;
-        out_of_bounds(p->object, p->object->bytes, p->object->unit, at);
+        out_of_bounds(p, p->object->bytes, p->object->unit, at);
     }
     for (int i = 0; i < bytes; i++) {
         int a = d.object->first * 4 + d.byte + i;
@@ -301,7 +312,7 @@ int32_t mem_offset(int32_t addr, int64_t elements, int bytes, const Node *at)
     check_alive(p.object, at);
     int64_t byte = p.byte + elements * bytes;
     if (byte < 0 || byte > p.object->bytes) {
-        out_of_bounds(p.object, byte, bytes, at);
+        out_of_bounds(&p, byte, bytes, at);
     }
     return address_of(p.region, p.object->first) + (int32_t)byte;
 }
@@ -325,7 +336,7 @@ int32_t mem_field(int32_t addr, int offset, int bytes, const Node *at)
               p.object->line, p.object->bytes, bytes);
     }
     if (p.byte + bytes > p.object->bytes) {
-        out_of_bounds(p.object, p.byte, bytes, at);
+        out_of_bounds(&p, p.byte, bytes, at);
     }
     return addr + offset;
 }
@@ -406,6 +417,7 @@ static void describe(Object *o, const char *name, VmType type, int first, int by
     o->bytes = bytes;
     o->cells = cells_for(bytes);
     o->unit = type == T_CHAR ? 1 : 4;
+    o->unsigned_values = type == T_UINT;
     o->pointers = vm_is_pointer(type);
     o->record = vm_is_struct(type);
 }
@@ -626,6 +638,7 @@ static void snapshot_object(VmSnapshot *snap, const Region *r, const Object *o)
     out->record = o->record;
     out->heap = r == &heap;
     out->freed = o->freed;
+    out->unsigned_values = o->unsigned_values;
     out->pointers = o->pointers;
     out->first = (int16_t)snap->cell_count;
     for (int i = 0; i < count && snap->cell_count < VM_TRACE_CELLS; i++) {

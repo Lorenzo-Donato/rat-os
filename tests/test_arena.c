@@ -171,6 +171,16 @@ static void test_rules(void)
     CHECK(strstr(text, "line 42") != NULL && strstr(text, "wall") != NULL);
     i18n_set_lang(LANG_PT);
 
+    memset(in, 0, sizeof in);
+    in[0] = (Intent){ACT_DROP, -1, 12, 0};
+    arena_resolve(&a, in, &log);
+    bad = find_event(&log, EV_INVALID, 1);
+    CHECK(bad && bad->other == -1 && bad->line == 12);
+    if (bad) {
+        arena_refusal_text(&a, bad, text, sizeof text);
+        CHECK(strstr(text, "d >= 0") != NULL);
+    }
+
     /* a deposit with one byte and two gatherers: the winner rotates */
     int winners[2] = {0, 0};
     for (int round = 0; round < 2; round++) {

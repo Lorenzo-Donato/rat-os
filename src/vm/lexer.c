@@ -388,7 +388,7 @@ static int hex_digit(int c)
 static void lex_number(void)
 {
     int64_t v = 0;
-    int base = 10;
+    int base = peek_char() == '0' ? 8 : 10;
     if (peek_char() == '0' && (src[lex_pos + 1] == 'x' || src[lex_pos + 1] == 'X') &&
         hex_digit((unsigned char)src[lex_pos + 2]) >= 0) {
         base = 16;
@@ -396,12 +396,25 @@ static void lex_number(void)
         take_char();
     }
     while (base == 16 ? hex_digit(peek_char()) >= 0 : is_digit(peek_char())) {
-        v = v * base + hex_digit(take_char());
-        if (v > 2147483647LL) {
+        int digit = hex_digit(take_char());
+        if (digit >= base) {
+            vm_fail_at(vm_tok.line, vm_tok.col, "um número iniciado por 0 é octal: use dígitos de 0 a 7");
+        }
+        v = v * base + digit;
+        if (v > UINT32_MAX) {
             vm_fail_at(vm_tok.line, vm_tok.col, "número grande demais para um int de 32 bits");
         }
     }
-    if (is_alpha(peek_char()) || peek_char() == '.') {
+    if (peek_char() == 'u' || peek_char() == 'U') {
+        take_char();
+        vm_tok.unsigned_num = true;
+    } else if (v > INT32_MAX) {
+        if (base == 10) {
+            vm_fail_at(vm_tok.line, vm_tok.col, "número grande demais para um int de 32 bits");
+        }
+        vm_tok.unsigned_num = true;
+    }
+    if (is_alpha(peek_char()) || is_digit(peek_char()) || peek_char() == '.') {
         vm_fail_at(vm_tok.line, vm_tok.col, "a RatVM só conhece números inteiros, como 42 ou 0x2A");
     }
     snprintf(vm_tok.text, sizeof vm_tok.text, "%lld", (long long)v);
@@ -458,6 +471,7 @@ void vm_next_token(void)
     vm_tok.line = lex_macro >= 0 ? use_line : lex_line;
     vm_tok.col = lex_macro >= 0 ? use_col : lex_col;
     vm_tok.text[0] = 0;
+    vm_tok.unsigned_num = false;
     vm_tok.str[0] = 0;
     int c = peek_char();
     if (c == 0) {
@@ -492,6 +506,15 @@ void vm_next_token(void)
         return;
     }
 
+    if ((c == '<' || c == '>') && src[lex_pos + 1] == c && src[lex_pos + 2] == '=') {
+        memcpy(vm_tok.text, src + lex_pos, 3);
+        vm_tok.text[3] = 0;
+        take_char();
+        take_char();
+        take_char();
+        vm_tok.kind = TK_PUNCT;
+        return;
+    }
     static const char *two[] = {"==", "!=", "<=", ">=", "&&", "||", "++", "--", "+=", "-=", "*=", "/=", "%=",
                                 "->", "<<", ">>", "&=", "|=", "^="};
     for (size_t i = 0; i < sizeof two / sizeof two[0]; i++) {

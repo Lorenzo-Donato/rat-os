@@ -11,16 +11,16 @@
  * "arquivo:linha:coluna: erro: mensagem", like gcc.
  *
  * Subset (v3): functions with up to VM_MAX_PARAMS parameters, prototypes
- * and recursion; int, char, struct, enum and typedef; up to two '*';
+ * and recursion; int (also signed or signed int), unsigned int, char, struct, enum and typedef; up to two '*';
  * arrays of one or two dimensions with {...} or "text" initializers;
  * variables inside functions, static and global ones (extern too); all of
  * C's operators but the comma and &&= friends; if/else, switch, while,
  * do, for, break, continue, return; malloc, calloc, free; printf with %d,
- * %c, %s, %x, %p, %% and a width; puts, putchar and the functions of
+ * %i, %u, %o, %c, %s, %x, %X, %p, %% and a width; puts, putchar and the functions of
  * lib.h (strlen, strcmp...). #include of project files, #define of a
  * name, #ifdef, #ifndef, #undef and #pragma once.
  *
- * Left out, with a message that says so: float, unsigned and other sizes
+ * Left out, with a message that says so: float and other sizes
  * of int, unions, goto, macros with parameters, pointers to functions,
  * and structs passed or returned by value.
  *
@@ -91,6 +91,7 @@ typedef struct {
     int16_t first, shown;      /* its values in VmSnapshot.cells */
     bool heap;
     bool freed;
+    bool unsigned_values;     /* display integer elements without a sign */
     bool pointers;             /* its cells hold addresses */
 } VmObject;
 
@@ -139,6 +140,10 @@ typedef struct {
     char msg[VM_MSG_BYTES];
     VmErrorKind kind;
     VmFault fault;  /* with VM_ERR_MEMORY */
+    int related_line; /* original declaration, if any */
+    int32_t object_addr; /* nonzero for a known failing memory access */
+    int64_t access_index;
+    int access_count; /* in units of the access */
 } VmDiag;
 
 typedef struct {

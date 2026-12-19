@@ -25,6 +25,7 @@ typedef struct {
     int lines_file;          /* this file's index in them */
     const int *breaks;       /* lines with a breakpoint */
     int break_count;
+    int related_line;
     int error;  /* line (from 1) with an error, 0 for none */
     const KnownWord *words;  /* the game's names: highlighted and suggested */
     int word_count;

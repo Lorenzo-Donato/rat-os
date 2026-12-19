@@ -592,6 +592,57 @@ static const char *const achados_bot =
     "    else { colhe(); }\n"
     "}\n";
 
+static const char *const fort_rows[] = {"######", "#NrX.#", "######", NULL};
+static const ArenaScenario fort = {
+    .id = "forte", .rows = fort_rows, .goal_kind = GOAL_FORTIFY, .goal = 4, .max_turns = 12,
+};
+static const char *const fort_bot =
+    "void on_turn_started(void) {\n"
+    "    int k = building_at(3, 1);\n"
+    "    if (k == -TOWER) attack(EAST);\n"
+    "    else if (!k || work_left(3, 1)) {\n"
+    "        build(EAST, TOWER);\n"
+    "    } else if (integrity(3, 1) < 100) {\n"
+    "        // TODO: reparar / repair\n"
+    "    } else {\n"
+    "        // TODO: reforçar / reinforce\n"
+    "    }\n"
+    "}\n";
+
+static const char *const guard_rows[] = {"########", "#Nr^MX.#", "########", NULL};
+static const ArenaScenario guard = {
+    .id = "vigia", .rows = guard_rows, .goal_kind = GOAL_GUARD, .goal = 2, .max_turns = 6,
+};
+static const char *const guard_bot =
+    "void on_turn_started(void) {\n"
+    "    int x = my_x() + 1;\n"
+    "    if (trap_at(x, 1) > 0) {\n"
+    "        // TODO: desarmar / disarm\n"
+    "    } else if (my_x() < 4) move(EAST);\n"
+    "    else if (!trap_at(x, 1)) {\n"
+    "        // TODO: pôr cola / set glue\n"
+    "    }\n"
+    "}\n";
+
+static const char *const supply_rows[] = {"#######", "#.Nr*.#", "#######", NULL};
+static const ArenaScenario supply = {
+    .id = "remessa", .rows = supply_rows, .goal_kind = GOAL_SUPPLY, .goal = 4,
+    .deposit_amount = 3, .max_turns = 12,
+};
+static const char *const supply_bot =
+    "void on_colony_turn(void) {\n"
+    "    if (round_left() == 1) {\n"
+    "        // TODO: recrutar / recruit\n"
+    "    }\n"
+    "}\n\n"
+    "void on_turn_started(void) {\n"
+    "    if (my_cargo() == 3) {\n"
+    "        // TODO: entregar / deliver\n"
+    "    } else if (look(4, 1) == CRUMBS) {\n"
+    "        gather(EAST);\n"
+    "    }\n"
+    "}\n";
+
 /* --- the table --- */
 
 const ArenaField field_lessons[FIELD_LESSONS] = {
@@ -643,4 +694,22 @@ const ArenaField field_lessons[FIELD_LESSONS] = {
      {"enemy_x() é -1 se ninguém vê um inimigo: if (enemy_x() >= 0) { return DEFENDE; }  Este é o padrão Strategy: nas batalhas, troque o plano pelo event().",
       "enemy_x() is -1 if nobody sees an enemy: if (enemy_x() >= 0) { return DEFENDE; }  This is the Strategy pattern: in battles, change plans by event()."},
      &planos, &planos_bot, true},
+    {{"Retome a torre", "Retake the tower"},
+     {"Destrua a torre, reconstrua, repare e reforce. Cada etapa vale um ponto.",
+      "Destroy, rebuild, repair and brace the tower. Each step earns one point."},
+     {"A obra pronta ainda tem dano. Use repair(EAST); abaixo de 100% e reinforce(EAST); a 100%.",
+      "The finished tower is damaged. Use repair(EAST); below 100% and reinforce(EAST); at 100%."},
+     &fort, &fort_bot, true},
+    {{"Vigia com mochila", "Guard with a bag"},
+     {"Desarme a cola, vista a mochila em (4,1) e proteja (5,1) com cola própria.",
+      "Disarm the glue, wear the bag at (4,1) and guard (5,1) with your own glue."},
+     {"trap_at positivo indica perigo. Use disarm(EAST); e, após pegar a mochila, set_trap(EAST, GLUE);",
+      "Positive trap_at means danger. Use disarm(EAST); then, after taking the bag, set_trap(EAST, GLUE);"},
+     &guard, &guard_bot, true},
+    {{"Última remessa", "Last shipment"},
+     {"Entregue 3 bytes e recrute mais um rato até o fim da primeira rodada. Você já tem 3 bytes.",
+      "Deliver 3 bytes and recruit a rat by the end of round one. You already have 3 bytes."},
+     {"drop(WEST); entrega a carga. Com 6 bytes, recruit(WORKER); cabe no último turno da rodada.",
+      "drop(WEST); delivers the load. With 6 bytes, recruit(WORKER); fits on the last turn of the round."},
+     &supply, &supply_bot, true},
 };

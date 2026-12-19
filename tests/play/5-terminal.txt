@@ -10,7 +10,8 @@ expect Ctrl+Shift+J
 absent Em qualquer tela
 key PgDn
 wait 4
-expect reinicia a partida
+expect restaura o projeto da missão
+expect repete com seu código
 absent Em qualquer tela
 key Alt+Left
 key Alt+Left

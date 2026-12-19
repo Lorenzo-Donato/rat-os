@@ -1530,6 +1530,17 @@ bool bot_words_complete(void)
         const char *name = i < API_COUNT               ? api[i].name
                          : i < API_COUNT + CONST_COUNT ? consts[i - API_COUNT].name
                                                        : bot_callback_name((Callback)(i - API_COUNT - CONST_COUNT));
+        if (i < API_COUNT) {
+            const char *sig = w[i].usage;
+            size_t len = strlen(name);
+            if (!sig || strncmp(sig, name, len) || sig[len] != '(') return false;
+            const char *arg = sig + len + 1;
+            int argc = *arg == ')' ? 0 : 1;
+            while (*arg && *arg != ')') {
+                if (*arg++ == ',') argc++;
+            }
+            if (*arg != ')' || argc != api[i].argc) return false;
+        }
         if (strcmp(w[i].name, name) != 0) {
             return false;
         }

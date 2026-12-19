@@ -140,9 +140,9 @@ int lib_specifier(const char *s)
     if (s[i] == '.' && s[i + 1] >= '0' && s[i + 1] <= '9') {
         i += 2;
         i += s[i] >= '0' && s[i] <= '9';
-        return s[i] == 's' || s[i] == 'd' ? i + 1 : 0;
+        return s[i] && strchr("sdiuoxX", s[i]) ? i + 1 : 0;
     }
-    return s[i] != 0 && strchr("dcsxp", s[i]) != NULL ? i + 1 : 0;
+    return s[i] != 0 && strchr("diuocsxXp", s[i]) != NULL ? i + 1 : 0;
 }
 
 const char *lib_format(const char *spec, int length, int32_t value, const Node *at)
@@ -163,6 +163,8 @@ const char *lib_format(const char *spec, int length, int32_t value, const Node *
         }
         text[n] = 0;
         snprintf(out, sizeof out, format, text);
+    } else if (strchr("uoxX", letter) != NULL) {
+        snprintf(out, sizeof out, format, (unsigned)value);
     } else {
         snprintf(out, sizeof out, format, value);
     }

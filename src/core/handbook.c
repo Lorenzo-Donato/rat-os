@@ -98,7 +98,7 @@ static const HandbookPage pages[] = {
       "  C             a trilha inteira\n"
       "  M             troca entre manual, semi e automático\n"
       "  + -           velocidade\n"
-      "  R             reinicia a partida",
+      "  D             dica no F1\n  R             restaura o projeto da missão\n  Shift+R       repete com seu código",
       "# On any screen\n"
       "  F9            this handbook\n"
       "  ESC           back\n"
@@ -141,7 +141,7 @@ static const HandbookPage pages[] = {
       "  C             the whole trail\n"
       "  M             switches manual, semi and automatic\n"
       "  + -           speed\n"
-      "  R             restarts the match"},
+      "  D             hint in F1\n  R             restores the mission project\n  Shift+R       retries with your code"},
      false},
     {"editor", {"O editor de código", "The code editor"},
      {"O mesmo na RatStudio e na Arena.\n"
@@ -551,6 +551,9 @@ static const HandbookPage pages[] = {
       "  printf(\"%d\\n\", v[0]);\n"
       "  free(v);\n"
       "  v = NULL;\n"
+      "# Siga o ponteiro com n = 3\n"
+      "3 inteiros de 4 bytes ocupam 12 bytes. Depois do laço, v → [0] [10] [20]. Os índices são 0, 1 e 2.\n"
+      "*v + 1 soma ao valor e dá 1. Já *(v + 1) avança uma posição e lê 10, igual a v[1]. Antes de free, teste os dois no printf.\n"
       "- malloc conta bytes: multiplique por sizeof(int).\n"
       "- O bloco continua vivo depois que a função termina.\n"
       "- calloc(n, sizeof(int)) já vem com zeros.\n"
@@ -570,6 +573,9 @@ static const HandbookPage pages[] = {
       "  printf(\"%d\\n\", v[0]);\n"
       "  free(v);\n"
       "  v = NULL;\n"
+      "# Follow the pointer with n = 3\n"
+      "3 integers of 4 bytes take 12 bytes. After the loop, v → [0] [10] [20]. The indices are 0, 1 and 2.\n"
+      "*v + 1 adds to the value and gives 1. By contrast, *(v + 1) advances one slot and reads 10, just like v[1]. Try both in printf before free.\n"
       "- malloc counts bytes: multiply by sizeof(int).\n"
       "- The block stays alive after the function ends.\n"
       "- calloc(n, sizeof(int)) comes filled with zeros.\n"
@@ -659,8 +665,8 @@ static const HandbookPage pages[] = {
       "  }\n"
       "typedef struct Rato Rato; dá um nome curto ao tipo.\n"
       "Na Arena cada turno é um programa novo, e as globais recomeçam. Entre turnos, use remember e share.\n"
-      "# Ainda não existem na RatVM\n"
-      "float, unsigned, union, goto, macros com parâmetros, ponteiro para função, e struct passada ou devolvida inteira por uma função.",
+      "signed e signed int também declaram um int de 4 bytes.\nunsigned int vai de 0 a 4294967295. Use %u para imprimir. Somar 1u ao máximo volta a zero.\n# Ainda não existem na RatVM\n"
+      "float, union, goto, macros com parâmetros, ponteiro para função, e struct passada ou devolvida inteira por uma função.",
       "A struct keeps together what belongs to one thing. An enum gives names to numbers. A variable outside functions is global: all of them see it, and it starts at zero.\n"
       "  #define SIDE 12\n"
       "  enum { SEARCH, RETURN, FLEE };   // 0, 1, 2\n"
@@ -698,8 +704,8 @@ static const HandbookPage pages[] = {
       "  }\n"
       "typedef struct Rat Rat; gives the type a short name.\n"
       "In the Arena each turn is a new program, and globals start over. Between turns, use remember and share.\n"
-      "# Not in the RatVM yet\n"
-      "float, unsigned, union, goto, macros with parameters, pointers to functions, and structs passed or returned whole by a function."},
+      "signed and signed int also declare a 4-byte int.\nunsigned int ranges from 0 to 4294967295. Print with %u. Adding 1u to the maximum wraps to zero.\n# Not in the RatVM yet\n"
+      "float, union, goto, macros with parameters, pointers to functions, and structs passed or returned whole by a function."},
      true},
     {"erros", {"O que o erro quer dizer", "What the error means"},
      {"missao.c:5:13 quer dizer linha 5, coluna 13.\n"
@@ -765,6 +771,10 @@ static const HandbookPage pages[] = {
       "  ENGINEER -> TOWER\n"
       "Em F2, teste este bot em um projeto separado. F5 compila. Avance um turno em modo manual e veja a decisão em F3.\n"
       REPAIR_EXAMPLE
+      "# Treino do ato 8\n"
+      "Retome a torre. Use F7 para distinguir obra pronta de vida cheia. Um reforço prematuro é recusado. Outra opção é separar o reparo em uma função.\n"
+      "Vigia com mochila. A cola exige uma casa vazia. Desarme a do mapa antes de avançar. Um mineiro também desarma sem risco.\n"
+      "Última remessa. Recrutar cedo demais falha por falta de bytes. Em vez de esperar o último turno, confira o estoque após a entrega.\n"
       "# Memória e custo · depois de A fita ao contrário\n"
       "Após vencer a Engenheira, abra rivais/engenheira-taticas.txt em F2. Ela guarda o turno do próximo reparo em 4. A busca usa 5 e 6 para x + 1 e y. Se escrever o turno em 6, a busca pode voltar à linha errada durante a interferência.\n"
       "No exemplo acima, k guarda o tipo de obra. Troque k por chamadas repetidas de building_at(x, y) nos testes e compare os passos em F3 na mesma situação. Guarde o resultado só enquanto o mapa não mudar.\n"
@@ -777,6 +787,10 @@ static const HandbookPage pages[] = {
       "  ENGINEER -> TOWER\n"
       "In F2, try this bot in a separate project. F5 builds it. Advance one turn in manual mode and inspect the decision in F3.\n"
       REPAIR_EXAMPLE
+      "# Act 8 practice\n"
+      "Retake the tower. Step with F7 to distinguish finished work from full health. Early reinforcement is refused. Try moving repair into a helper function.\n"
+      "Guard with a bag. Glue needs an empty tile. Disarm the map trap before moving. A miner can also disarm safely.\n"
+      "Last shipment. Recruiting too early fails for lack of bytes. Instead of waiting for the last turn, check stock after delivery.\n"
       "# Memory and cost · after The tape in reverse\n"
       "After beating the Engineer, open rivais/engenheira-taticas.txt in F2. She stores the next repair turn in slot 4. The search uses 5 and 6 for x + 1 and y. Writing the turn in 6 can send a rat to the wrong row during jamming.\n"
       "In the example above, k holds the building type. Replace k in the conditions with repeated building_at(x, y) calls and compare steps in F3 in the same situation. Reuse the result only while the map stays unchanged.\n"
@@ -806,7 +820,7 @@ static const HandbookPage pages[] = {
       "# Não funcionou?\n"
       "- F3 mostra o que cada rato pediu, quanto valiam as variáveis nessa hora e por que foi recusado. Com PgUp e PgDn você anda no turno dele, linha por linha.\n"
       "- V, no F1, mostra só o que o código enxerga.\n"
-      "- A partida se repete igual: mude uma coisa por vez, F5, R, e compare.\n"
+      "- A partida se repete igual: mude uma coisa por vez, F5, Shift+R, e compare.\n"
       "- F4 tem a documentação completa.",
       "Your program, bot.c, runs once per turn for each rat. Each rat does one action per turn.\n"
       "# Seeing\n"
@@ -828,7 +842,7 @@ static const HandbookPage pages[] = {
       "# It did not work?\n"
       "- F3 shows what each rat asked for, what its variables held then and why it was refused. PgUp and PgDn walk through its turn, line by line.\n"
       "- V, in F1, shows only what the code can see.\n"
-      "- The match repeats exactly: change one thing at a time, F5, R, and compare.\n"
+      "- The match repeats exactly: change one thing at a time, F5, Shift+R, and compare.\n"
       "- F4 has the full documentation."},
      false},
     {"batalha", {"Batalha de colônias", "Colony battles"},
@@ -961,7 +975,7 @@ static bool starts_with(const char *text, const char *query)
     return true;
 }
 
-static bool mentions(const char *text, const char *query)
+bool handbook_mentions(const char *text, const char *query)
 {
     uint32_t cp;
     for (size_t used; (used = utf8_decode(text, &cp)) > 0; text += used) {
@@ -977,8 +991,8 @@ int handbook_find(const char *query, Lang lang, int *out)
     int n = 0;
     for (int pass = 0; pass < 2; pass++) { /* titles, then bodies */
         for (int i = 0; i < handbook_count(); i++) {
-            bool in_title = mentions(handbook_page(i)->title[lang], query);
-            if (pass == 0 ? in_title : !in_title && mentions(handbook_page(i)->body[lang], query)) {
+            bool in_title = handbook_mentions(handbook_page(i)->title[lang], query);
+            if (pass == 0 ? in_title : !in_title && handbook_mentions(handbook_page(i)->body[lang], query)) {
                 out[n++] = i;
             }
         }

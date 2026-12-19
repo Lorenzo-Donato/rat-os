@@ -75,7 +75,7 @@ Parênteses, chaves e aspas fecham sozinhos, e um erro de compilação aparece m
 
 ### A trilha
 
-Missões da RatStudio e campos da Arena formam uma sequência só, de 44 etapas. Cada etapa apresenta uma ideia nova: aprende-se na oficina e usa-se logo depois comandando um rato. F8 segue para a próxima, e F6 (na RatStudio) ou C (na Arena) mostra a trilha inteira. Nada fica trancado.
+Missões da RatStudio e campos da Arena formam uma sequência só, de 47 etapas. Cada etapa apresenta uma ideia nova: aprende-se na oficina e usa-se logo depois comandando um rato. F8 segue para a próxima, e F6 (na RatStudio) ou C (na Arena) mostra a trilha inteira. Nada fica trancado.
 
 Os três últimos atos preparam para as batalhas. No 7, cada estrutura aparece numa missão e várias voltam num mapa: a pilha lembra o caminho de volta, a fila acha o caminho mais curto, e uma função de avaliação escolhe qual peça no chão vale o desvio. No 8, quatro lições mostram um padrão de projeto cada uma (Command, State, Observer e Strategy), sempre a partir do problema que ele resolve. No 9, sete missões ensinam a ordenar e a não refazer contas, o que a oficina das batalhas recompensa.
 
@@ -90,6 +90,8 @@ O roadmap completo está em [docs/ROADMAP.md](docs/ROADMAP.md).
 - **Cores iguais no mapa e no código:** `move` claro, `gather` e `drop` âmbar, `attack` vermelho. As linhas que rodaram ganham uma barra, e a que agiu, uma seta.
 - **Erros enquanto você escreve:** um instante depois de parar de digitar, a linha com erro é marcada.
 - `Tab` escolhe o rato acompanhado no mapa, no código e no diagnóstico.
+
+Nas missões da Arena, **D** em F1 alterna a dica. **Shift+R** repete com o código atual. **R** restaura o projeto inicial e guarda o anterior no histórico. No terminal, use `log` e `restore N` com o número mostrado. Em F4, digite uma função ou assunto para consultar a API. Veja o [guia de treino](docs/TREINO.md).
 
 ### Batalhas de colônias
 

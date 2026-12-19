@@ -24,7 +24,7 @@ int arena_steps(const Arena *a, Side side)
 void thinking_begin(Arena *a, const TurnInput *in)
 {
     for (int i = 0; i < a->unit_count; i++) {
-        a->units[i].thought = a->goal_kind == GOAL_RIVAL ? in->steps[i] : 0;
+        a->units[i].thought = arena_colony_rules(a) ? in->steps[i] : 0;
     }
 }
 

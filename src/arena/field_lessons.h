@@ -4,7 +4,7 @@
 #include "arena/fields.h"
 
 /* The fields that come after the sector: field_at counts them too. */
-#define FIELD_LESSONS 8
+#define FIELD_LESSONS 11
 extern const ArenaField field_lessons[FIELD_LESSONS];
 
 #endif

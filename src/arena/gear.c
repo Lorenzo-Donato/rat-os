@@ -160,7 +160,7 @@ static void fall(Arena *a, const Unit *from, Item item, int quality, ArenaLog *l
 
 void gear_drop(Arena *a, Unit *u, ArenaLog *log)
 {
-    if (a->goal_kind != GOAL_RIVAL) {
+    if (!arena_colony_rules(a)) {
         return;
     }
     if (u->item != ITEM_NONE) {

@@ -25,6 +25,15 @@ jobs:
         run: cmake --build build -j
       - name: Unit tests
         run: ctest --test-dir build --output-on-failure
+      - name: Generated C17 programs and balance tooling
+        run: |
+          seed=$((GITHUB_RUN_NUMBER * 100000 % 4000000000))
+          ./build/vm_generated 100000 "$seed"
+          python3 -B tests/generated_diff.py ./build/vm_generated gcc --seed "$seed"
+          python3 -B tests/generated_diff.py ./build/vm_generated clang --seed "$seed"
+          python3 -B tests/test_balance.py
+      - name: Compare RatVM with Clang
+        run: sh tests/differential.sh ./build/ratvm clang tests/c
       - name: Play the game (title, tutorial, saves, editor)
         run: xvfb-run -a -s "-screen 0 1920x1080x24" ./tests/play.sh ./build/ratos
       - name: Smoke run (boot, logo, desk)

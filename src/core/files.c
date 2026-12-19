@@ -57,10 +57,13 @@ bool file_write(const char *path, const char *text)
     }
     if (file_exists(path)) {
         remove(bak); /* on Windows rename does not replace */
-        rename(path, bak);
+        if (rename(path, bak) != 0) {
+            remove(tmp);
+            return false;
+        }
     }
     if (rename(tmp, path) != 0) {
-        rename(bak, path);
+        if (!file_exists(path)) rename(bak, path);
         remove(tmp);
         return false;
     }
@@ -135,8 +138,13 @@ static bool intact(const char *text)
 bool file_read_record(const char *path, char *out, size_t size)
 {
     char bak[PATH_MAX_BYTES];
-    return (file_read(path, out, size) && intact(out)) ||
-           (beside(path, ".bak", bak, sizeof bak) && file_read(bak, out, size) && intact(out));
+    if ((file_read(path, out, size) && intact(out)) ||
+        (beside(path, ".bak", bak, sizeof bak) && file_read(bak, out, size) && intact(out))) return true;
+    /* On the first write there is no previous generation. Never accept
+     * an unsealed temporary file as a legacy save. */
+    char tmp[PATH_MAX_BYTES];
+    return beside(path, ".tmp", tmp, sizeof tmp) && file_read(tmp, out, size) &&
+           strncmp(out, "#sealed\n", 8) == 0 && intact(out);
 }
 
 void file_remove_all(const char *path)

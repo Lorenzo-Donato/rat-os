@@ -38,6 +38,14 @@ static bool refuses(const char *source, const char *text)
 
 static void test_arrays(void)
 {
+    CHECK(prints("int main(void) { unsigned v[3] = {0, 1, ~0U};\n printf(\"%u\", v[2]); return 0; }", "4294967295"));
+    bool visible = false;
+    for (int i = 0; i < r.trace_count; ++i) {
+        const VmSnapshot *s = &r.trace[i];
+        if (s->line == 2 && s->object_count && s->objects[0].unsigned_values &&
+            s->objects[0].shown == 3 && (uint32_t)s->cells[s->objects[0].first + 2] == UINT32_MAX) visible = true;
+    }
+    CHECK(visible);
     CHECK(prints("int main(void) { int v[4] = {3, 1, 2}; int s = 0; for (int i = 0; i < 4; i++) { s += v[i]; } printf(\"%d\", s); return 0; }", "6"));
     CHECK(prints("int main(void) { int v[] = {5, 6, 7}; printf(\"%d %d\", sizeof v / sizeof v[0], v[2]); return 0; }", "3 7"));
     CHECK(prints("int main(void) { int a = 1, b = 2, v[2]; v[0] = a; v[1] = b; v[0] += 10; v[1]--; printf(\"%d %d\", v[0], v[1]); return 0; }", "11 1"));
@@ -46,10 +54,12 @@ static void test_arrays(void)
     CHECK(prints("int main(void) { int i = 5; i++; ++i; i -= 3; i *= 2; i /= 4; i %= 3; printf(\"%d\", i); return 0; }", "2"));
 
     CHECK(faults("int main(void) {\n int v[4] = {0};\n int i = 4;\n v[i] = 1;\n return 0; }", FAULT_OUT_OF_BOUNDS, 4));
+    CHECK(r.diag.object_addr == r.last.objects[0].addr && r.diag.access_index == 4 && r.diag.access_count == 4);
     CHECK(strstr(r.diag.msg, "'v' tem 4 elemento(s), índices 0 a 3, e o índice usado foi 4") != NULL);
     CHECK(faults("int main(void) {\n int v[4] = {0}; int w[4] = {0};\n return v[6] + w[0]; }", FAULT_OUT_OF_BOUNDS, 3));
     CHECK(faults("int main(void) {\n int v[4] = {0};\n return v[-1]; }", FAULT_OUT_OF_BOUNDS, 3));
     CHECK(faults("int main(void) {\n int v[2];\n v[0] = 1;\n return v[1]; }", FAULT_UNWRITTEN, 4));
+    CHECK(r.diag.object_addr && r.diag.access_index == 1 && r.diag.access_count == 2);
     CHECK(faults("int main(void) {\n int v[1];\n return v[0]; }", FAULT_UNWRITTEN, 3));
     /* a loop's array is new in every turn */
     CHECK(faults("int main(void) {\n for (int i = 0; i < 2; i++) {\n int v[2];\n if (i == 1) { return v[0]; }\n v[0] = 7; }\n return 0; }", FAULT_UNWRITTEN, 4));

@@ -30,6 +30,9 @@ void project_forget(void);
 /* Saves if the project has a path. Returns false on I/O failure. */
 bool project_save(Project *p);
 
+/* Restore a campaign project. Returns the recovery version, 0 if unchanged, -1 on error. */
+int project_restart_field(Project *p, int field);
+
 /* Its versions, read from beside it on first use. */
 Versions *project_history(Project *p);
 bool project_save_history(Project *p);

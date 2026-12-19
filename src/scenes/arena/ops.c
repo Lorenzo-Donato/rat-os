@@ -2,6 +2,8 @@
 
 #include <stdio.h>
 
+#include "scenes/arena/code.h"
+#include "arena/fields.h"
 #include "app/keys.h"
 #include "core/i18n.h"
 #include "core/trail.h"
@@ -104,6 +106,34 @@ static void pace_keys(ArenaSession *s)
     }
 }
 
+/* Only an explicit reset replaces the project. F5 and retries keep edits. */
+static void restart_field(ArenaSession *s, App *app)
+{
+    if (!session_sync(s)) {
+        s->unsaved = true;
+        beeper_play(&app->beeper, BEEP_FAULT);
+        return;
+    }
+    int version = project_restart_field(s->project, s->field);
+    if (version < 0) {
+        session_say(s, "%s", tr(S_AR_RESET_FAIL));
+        beeper_play(&app->beeper, BEEP_FAULT);
+        return;
+    }
+    tabs_free(&s->tabs);
+    s->breaks = (Breaks){0};
+    s->stop_step = 0;
+    s->show_hint = false;
+    code_open_task(s, "bot.c");
+    if (!session_build(s)) return;
+    if (!field_at(s->field)->lesson) session_restart(s, s->match.start.seed);
+    ops.log_scroll = 0;
+    ops_look_at_rat(s);
+    if (version) session_say(s, tr(S_AR_RESET_VERSION), version);
+    else session_say(s, "%s", tr(S_AR_RESET_DONE));
+    beeper_play(&app->beeper, BEEP_TICK);
+}
+
 static void turn_keys(ArenaSession *s, App *app)
 {
     if (letter(KEY_E)) {
@@ -133,8 +163,14 @@ static void turn_keys(ArenaSession *s, App *app)
         s->play.mode = (Autonomy)((s->play.mode + 1) % MODE_COUNT);
         s->play.running = false;
     }
+    if (letter(KEY_D) && !session_battle(s)) {
+        s->show_hint = !s->show_hint;
+        s->play.running = false;
+        ops.wide = false;
+    }
     if (letter(KEY_R) && !desk_holds(s)) {
-        restart_match(s, s->match.start.seed);
+        if (session_battle(s) || s->by_hand || key_shift()) restart_match(s, s->match.start.seed);
+        else restart_field(s, app);
     }
     if (letter(KEY_N) && !desk_holds(s)) {
         restart_match(s, s->match.start.seed + 1);

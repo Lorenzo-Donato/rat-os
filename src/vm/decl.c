@@ -323,9 +323,6 @@ static int parse_local(VmType type, const char *name, bool constant, int line, i
 static int parse_declarator(VmType base, bool is_static, bool constant)
 {
     VmType type = parse_stars(base);
-    if (type == T_VOID) {
-        vm_fail_at(vm_tok.line, vm_tok.col, "uma variável é 'int', 'int *' ou 'int **', não '%s'", type_name(type));
-    }
     if (vm_tok.kind != TK_IDENT) {
         vm_fail_at(vm_tok.line, vm_tok.col, "esperado um nome de variável antes de '%s'", tok_desc());
     }
@@ -334,6 +331,12 @@ static int parse_declarator(VmType base, bool is_static, bool constant)
     int line = vm_tok.line;
     int col = vm_tok.col;
     vm_next_token();
+    if (tok_is("(")) {
+        vm_fail_at(line, col, "'%s' dentro de outra função. Confira a chave } anterior e defina cada função fora das outras.", name);
+    }
+    if (type == T_VOID) {
+        vm_fail_at(line, col, "uma variável é 'int', 'int *' ou 'int **', não '%s'", type_name(type));
+    }
     return is_static ? parse_static_local(type, name, line, col) : parse_local(type, name, constant, line, col);
 }
 

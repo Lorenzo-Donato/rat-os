@@ -79,6 +79,9 @@ static void test_lessons(void)
         {"estados", "        estado = ENTREGA;\n    }\n    if (estado == ENTREGA &&", "        estado = VOLTA;\n    }\n    if (estado == VOLTA && estou(5, 5)) { estado = ENTREGA; }\n    if (estado == ENTREGA &&", "        case ENTREGA:\n", "        case VOLTA: anda(5, 5); break;\n        case ENTREGA:\n"},
         {"alarme", "// TODO: escreva no mural. Em 0, quando foi:\n    // turn() + 1, porque 0 quer dizer nunca.\n    // Em 1 e 2, onde foi: x e y.", "share(0, turn() + 1); share(1, x); share(2, y);"},
         {"planos", "// TODO: quando vale a pena parar de colher?", "if (enemy_x() >= 0) { return DEFENDE; }"},
+        {"forte", "// TODO: reparar / repair", "repair(EAST);", "// TODO: reforçar / reinforce", "reinforce(EAST);"},
+        {"vigia", "// TODO: desarmar / disarm", "disarm(EAST);", "// TODO: pôr cola / set glue", "set_trap(EAST, GLUE);"},
+        {"remessa", "// TODO: recrutar / recruit", "recruit(WORKER);", "// TODO: entregar / deliver", "drop(WEST);"},
         {"achados", "    return 1;\n}\n\nint dx", "    if (item == BAG) { return 3; }\n    if (item == LAMP) { return 2; }\n    return 0;\n}\n\nint dx"},
     };
     int lessons = 0;
@@ -87,7 +90,7 @@ static void test_lessons(void)
         CHECK(play(i, *field_at(i)->starter) != OUTCOME_WON);
     }
     CHECK(lessons == (int)(sizeof answers / sizeof answers[0]));
-    for (int i = 0; i < lessons; i++) {
+    for (size_t i = 0; i < sizeof answers / sizeof answers[0]; i++) {
         int field = field_find(answers[i][0]);
         char *source = field >= 0 ? finished(*field_at(field)->starter, answers[i][1], answers[i][2]) : NULL;
         if (source != NULL && answers[i][3] != NULL) {
@@ -104,9 +107,30 @@ static void test_lessons(void)
             printf("  field %-8s %2d turns of %d, %d bites taken\n", answers[i][0], match.arena.turn,
                    match.arena.max_turns, match.arena.units[0].damage_taken);
         }
+        if (end == OUTCOME_WON && arena_colony_rules(&match.arena)) {
+            static Arena replay;
+            match_state_at(&match, match.arena.turn, &replay);
+            CHECK(arena_hash(&replay) == arena_hash(&match.arena));
+            CHECK(replay.outcome == OUTCOME_WON && arena_progress(&replay) == replay.goal);
+        }
         CHECK(end == OUTCOME_WON);
         free(source);
     }
+}
+
+static void test_drills(void)
+{
+    static Arena a;
+    CHECK(arena_load(&a, field_at(field_find("forte"))->scenario, 7));
+    CHECK(arena_check(&a, 0, &(Intent){ACT_REINFORCE, DIR_EAST, 1, 0}) == REFUSE_NOT_YOURS);
+    CHECK(arena_load(&a, field_at(field_find("vigia"))->scenario, 7));
+    CHECK(arena_check(&a, 0, &(Intent){ACT_SET_TRAP, DIR_EAST, 1, TRAP_GLUE}) == REFUSE_OCCUPIED);
+    CHECK(arena_check(&a, 0, &(Intent){ACT_DISARM, DIR_EAST, 1, 0}) == REFUSE_NONE);
+    CHECK(arena_load(&a, field_at(field_find("remessa"))->scenario, 7));
+    CHECK(arena_round_left(&a) == a.max_turns);
+    CHECK(play(field_find("remessa"),
+        "void on_colony_turn(void) { if (stored() >= 6) recruit(WORKER); }"
+        "void on_turn_started(void) { if (my_cargo()) drop(WEST); else gather(EAST); }") == OUTCOME_WON);
 }
 
 static bool drawable(const char *s)
@@ -238,6 +262,7 @@ static void test_by_hand(void)
 
 void test_trail(void)
 {
+    test_drills();
     test_lessons();
     test_starters();
     test_order();

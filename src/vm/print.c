@@ -15,7 +15,7 @@ static Node *at(int node)
 static void check_printf_arg(char spec, int arg, int line, int col)
 {
     VmType t = at(arg)->type;
-    if ((spec == 'd' || spec == 'x' || spec == 'c') && !vm_is_number(t)) {
+    if (strchr("diuoxXc", spec) != NULL && !vm_is_number(t)) {
         if (spec == 'd') {
             vm_fail_at(line, col, "%%d mostra um int, e o argumento é '%s' (para um endereço, use %%p)", type_name(t));
         }
@@ -43,7 +43,7 @@ static int read_format(const char *fmt, char *specs, int max, int line, int col)
         }
         int length = lib_specifier(p);
         if (length == 0) {
-            vm_fail_at(line, col, "especificador de formato não suportado: '%%%c' (a RatVM conhece %%d, %%c, %%s, %%x, %%p e %%%%)", *p ? *p : '?');
+            vm_fail_at(line, col, "especificador de formato não suportado: '%%%c' (a RatVM conhece %%d, %%i, %%u, %%o, %%c, %%s, %%x, %%X, %%p e %%%%)", *p ? *p : '?');
         }
         p += length - 1;
         if (count < max) {
@@ -80,7 +80,7 @@ int parse_printf(void)
         argc++;
     }
     if (argc != spec_count) {
-        vm_fail_at(line, col, "printf tem %d especificador(es) %%d e %d argumento(s)", spec_count, argc);
+        vm_fail_at(line, col, "printf tem %d especificador(es) e %d argumento(s)", spec_count, argc);
     }
     at(n)->b = args.first;
     at(n)->argc = argc;

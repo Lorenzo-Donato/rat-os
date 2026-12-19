@@ -416,6 +416,18 @@ static void tell_turn(ArenaSession *s)
     char call[40];
     char what[200];
     arena_intent_text(&r->intent, call, sizeof call);
+    if (ev && ev->kind == EV_INVALID && ev->value == REFUSE_BAD_DIR && ev->other == -1) {
+        session_say(s, tr(S_AR_DIR_TRACE), call, r->intent.line, r->seen);
+        return;
+    }
+    if (r->ignored > 0 && r->intent.kind != ACT_NONE && (!ev || ev->kind != EV_INVALID)) {
+        session_say(s, tr(S_AR_BUDGET), call, r->ignored_line);
+        return;
+    }
+    if (ev && (ev->kind == EV_COLLISION || ev->kind == EV_BLOCKED || ev->kind == EV_SWAP)) {
+        session_say(s, "%s", tr(S_AR_TRAFFIC));
+        return;
+    }
     snprintf(what, sizeof what, "%s", tr(S_AR_STOOD));
     if (ev != NULL && ev->kind == EV_INVALID) {
         char why[160];
@@ -584,8 +596,10 @@ static void finish_match(ArenaSession *s, App *app)
     beeper_play(&app->beeper, won ? BEEP_TICK : BEEP_FAULT);
     tutorial_event(&app->tutorial, won ? TE_FIELD_WON : TE_FIELD_LOST);
     if (!won) {
-        s->defeats++;
-        session_say(s, "%s", tr(S_AR_R07_LOST));
+        s->show_hint = true;
+        if (s->match.arena.outcome == OUTCOME_LOST_TIME)
+            session_say(s, tr(S_AR_MISSED), arena_progress(&s->match.arena), s->match.arena.goal);
+        else session_say(s, "%s", tr(S_AR_R07_LOST));
         return;
     }
     brain_record_win(progress(), s->field, s->match.arena.turn);

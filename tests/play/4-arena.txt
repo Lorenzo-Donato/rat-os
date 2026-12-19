@@ -13,7 +13,7 @@ expect Você chegou lá na mão
 # a win by hand does not count
 key C
 wait 2
-expect 0 de 44 etapas
+expect 0 de 47 etapas
 key Enter
 wait 2
 expect A curva
@@ -45,6 +45,26 @@ expect bot.c:8
 key F7
 key F7
 expect Campo vencido em 6 turnos
+key F1
+key Shift+R
+key F2
+expect move(SOUTH);
+key F1
+key R
+expect restore 1
+key F2
+expect TODO
+absent move(SOUTH);
+key F1
+key D
+expect move(SOUTH);
+key D
+key F4
+type reinforce
+expect reinforce(dir)
+key Esc
+expect O turno
+key F1
 key F8
 wait 2
 expect Bochecha cheia

@@ -145,6 +145,9 @@ typedef enum {
     X(S_MV_STEP, "Passo %d/%d · linha %d", "Step %d/%d · line %d") \
     X(S_MV_END, "Fim da execução · linha %d", "End of the run · line %d") \
     X(S_MV_STACK, "Pilha de chamadas:", "Call stack:") \
+    X(S_MV_RANGE, "Índices válidos de 0 a %d", "Valid indices from 0 to %d") \
+    X(S_MV_UNSET, "sem valor", "unwritten") \
+    X(S_MV_OUTSIDE, "fora do limite", "out of bounds") \
     X(S_MV_HEAP, "HEAP", "HEAP") \
     X(S_MV_FREED, "liberado", "freed") \
     X(S_MV_LOST, "(sem dono)", "(no owner)") \
@@ -826,6 +829,7 @@ typedef enum {
     X(S_EV_SEEN, "A colônia avistou %s em (%d,%d).", "The colony spotted %s at (%d,%d).") \
     X(S_EV_SCRIPT, "%s: o programa falhou na linha %d e o rato ficou parado. Veja F3.", \
                   "%s: the program failed at line %d and the rat stood still. See F3.") \
+    X(S_EV_DRILL, "Objetivo de batalha cumprido.", "Battle objective complete.") \
     X(S_EV_WON, "A colônia guardou o que precisava. Vitória.", "The colony stored what it needed. Victory.") \
     X(S_EV_WON_REACH, "Um rato chegou à marca. Vitória.", "A rat reached the mark. Victory.") \
     X(S_EV_WON_DEFEAT, "O último inseto caiu. Vitória.", "The last bug fell. Victory.") \
@@ -1011,13 +1015,35 @@ typedef enum {
     X(S_AR_WS_CODE, "F2 Worktree", "F2 Worktree") \
     X(S_AR_WS_DIAG, "F3 RatMonitor", "F3 RatMonitor") \
     X(S_AR_WS_DOCS, "F4 Documentação", "F4 Docs") \
-    X(S_AR_HELP_OPS, "Espaço turno  E ensaio  Tab rato  M modo  +/- ritmo  V visão  R recomeçar  C trilha  F8 próxima", \
-                     "Space turn  E rehearse  Tab rat  M mode  +/- pace  V view  R restart  C trail  F8 next") \
+    X(S_AR_DIR_TRACE, "%s na linha %d. Teste d >= 0 antes de agir. F3 mostra a origem. %s", \
+                      "%s on line %d. Check d >= 0 before acting. Trace it in F3. %s") \
+    X(S_STUDIO_ALLOC, "3 inteiros → [0] [1] [2] · 12 bytes. Teste v != NULL antes de v[i]. F9 busca malloc.", \
+                       "3 integers → [0] [1] [2] · 12 bytes. Check v != NULL before v[i]. Search malloc in F9.") \
+    X(S_STUDIO_READ, "ler() consome um valor. Para usar o mesmo valor duas vezes, guarde-o em uma variável.", \
+                      "ler() consumes one value. To use the same value twice, store it in a variable.") \
+    X(S_STUDIO_PRINT, "printf troca cada %d por um inteiro, na ordem dos argumentos. Exemplo: printf(\"%d\", 3 + 2);", \
+                       "printf replaces each %d with an integer, in order. Example: printf(\"%d\", 3 + 2);") \
+    X(S_AR_BUDGET, "%s ocupa 1/1 ação. Linha %d ignorada. Use return ou else.", \
+                   "%s uses 1/1 action. Line %d skipped. Use return or else.") \
+    X(S_AR_NO_DIR, "-1 indica direção ausente. Confira o retorno e teste d >= 0.", \
+                   "-1 means no direction. Check the return value and test d >= 0.") \
+    X(S_AR_TRAFFIC, "Passagem bloqueada. F3 mostra quem ficou no caminho. Tente outro alvo ou espere.", \
+                     "Path blocked. F3 shows who got in the way. Try another target or wait.") \
+    X(S_AR_MISSED, "Tempo esgotado (%d/%d). D alterna a dica. F2 edita e F7 testa um turno.", \
+                   "Time up (%d/%d). D toggles the hint. F2 edits and F7 tests one turn.") \
+    X(S_AR_BEFORE_RESET, "Antes de restaurar a missão", "Before mission reset") \
+    X(S_AR_RESET_FAIL, "Falha ao salvar. Missão mantida.", "Save failed. Mission kept.") \
+    X(S_AR_RESET_DONE, "Código inicial restaurado. F2 abre bot.c.", "Starter restored. F2 opens bot.c.") \
+    X(S_AR_RESET_VERSION, "Missão restaurada. Para recuperar seu projeto, digite restore %d no terminal.", \
+                          "Mission reset. To recover your project, type restore %d in the terminal.") \
+    X(S_AR_HELP_OPS, "Espaço turno  E ensaio  M modo  D dica  R restaurar código  Shift+R repetir  C trilha  F8 próxima", \
+                     "Space turn  E rehearse  M mode  D hint  R reset code  Shift+R retry  C trail  F8 next") \
     X(S_AR_HELP_HAND, "Setas agem  Espaço espera  R recomeça  Tab rato  E termina o ensaio  F2 programa", \
                       "Arrows act  Space waits  R starts over  Tab rat  E ends the rehearsal  F2 program") \
     X(S_AR_HELP_TREE, "Enter abrir  N arquivo  D pasta  R renomear/mover  Del apagar  Ctrl+T editor  ESC sair", \
                       "Enter open  N file  D folder  R rename/move  Del delete  Ctrl+T editor  ESC leave") \
-    X(S_AR_HELP_DOCS, "↑↓ página  PgUp/PgDn rolar  ESC sair", "↑↓ page  PgUp/PgDn scroll  ESC leave") \
+    X(S_AR_NO_WORD, "Sem resultados. Tente move, torre ou carga.", "No matches. Try move, tower or cargo.") \
+    X(S_AR_HELP_DOCS, "Digite para buscar na API  ↑↓ página ou palavra  PgUp/PgDn rolar  ESC limpar ou sair", "Type to search the API  ↑↓ page or word  PgUp/PgDn scroll  ESC clear or leave") \
     X(S_AR_WIN_GOAL, "OBJETIVO · etapa %d/%d", "GOAL · stage %d/%d") \
     X(S_AR_HINT, "Dica: %s", "Hint: %s") \
     X(S_AR_PROGRESS, "Feito %d/%d · turno %d/%d", "Done %d/%d · turn %d/%d") \
@@ -1515,8 +1541,8 @@ typedef enum {
     X(S_AR_COST_HEAD, "função             passos         linha mais cara", "function            steps         costliest line") \
     X(S_AR_PAUSED_BY, "Pausado no turno %d: %s.", "Paused at turn %d: %s.") \
     X(S_AR_RESTARTED, "Partida reiniciada com a seed %u.", "Match restarted with seed %u.") \
-    X(S_AR_NEW_BUILD, "Build %d vale a partir do turno %d. R reinicia para comparar do zero.", \
-                      "Build %d applies from turn %d. R restarts to compare from scratch.") \
+    X(S_AR_NEW_BUILD, "Build %d vale a partir do turno %d. Shift+R repete com este código.", \
+                      "Build %d applies from turn %d. Shift+R retries with this code.") \
     X(S_AR_SAVED, "Projeto salvo.", "Project saved.") \
     X(S_AR_SAVE_FAIL, "Não consegui salvar o projeto.", "Could not save the project.") \
     X(S_AR_RECOVERED, "O arquivo do projeto estava danificado; abri a cópia de segurança.", \
@@ -1583,8 +1609,8 @@ typedef enum {
                     "            build   turn  bytes    steps  refused") \
     X(S_AR_D_THIS, "esta", "this") \
     X(S_AR_D_BEFORE, "anterior", "previous") \
-    X(S_AR_D_NO_BEFORE, "Sem partida anterior. Mude o código, F5 e R para comparar.", \
-                        "No previous match. Change the code, F5 and R to compare.") \
+    X(S_AR_D_NO_BEFORE, "Sem partida anterior. Mude o código, F5 e Shift+R para comparar.", \
+                        "No previous match. Change the code, F5 and Shift+R to compare.") \
     X(S_AR_D_HIST_HEAD, "turno bytes eventos passos sinais", "turn  bytes events  steps  signals") \
     X(S_AR_D_LEGEND, "m mordida i inseto r recusa X erro d esgotou b entrega F fim", \
                      "m bite i bug r refused X error d dry b delivery F end") \

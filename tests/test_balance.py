@@ -1,4 +1,6 @@
 """Regression checks for the standalone balance tools. Run with python3 -B."""
+from contextlib import redirect_stdout
+import io
 import csv
 import sys
 import tempfile
@@ -6,7 +8,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-from championship import matrix
+from championship import frontier, matrix
 from compare import KEY, compare, load, metrics
 
 
@@ -28,6 +30,21 @@ class BalanceTest(unittest.TestCase):
         self.assertEqual(len(keys), 1024)
         self.assertEqual(len(set(keys)), len(keys))
 
+    def test_frontier(self):
+        games = [(size, seed, a, b) for _, size, _, _, count, _, seed, _ in frontier()
+                 for a in range(count) for b in range(count)]
+        self.assertEqual(len(games), 800)
+        self.assertEqual(len(set(games)), 800)
+        self.assertEqual({g[1] for g in games}, {210, 211, 1997, 2081})
+
+    def test_profile_errors(self):
+        r = dict(game(), home=0, away=3, a_errors=7, b_errors=2, a_active=20, b_active=30, b_hungry=2)
+        m = metrics([r, dict(r, home=3, away=0)])
+        self.assertEqual(m["errors"], 18)
+        self.assertEqual(m["errors_except_0"], 9)
+        self.assertEqual(m["bot_3_errors"], 9)
+        self.assertEqual(m["hunger_per_1000"], 40)
+
     def test_idle_and_weighted_cost(self):
         r = game()
         self.assertEqual(metrics([r])["mean_cost"], "N/A")
@@ -36,6 +53,16 @@ class BalanceTest(unittest.TestCase):
         self.assertEqual(result["steps_per_rat_turn"], 30)
         self.assertEqual(result["mean_cost"], 40)
         self.assertEqual(result["unavailable"], 1)
+
+    def test_size_report(self):
+        first = {1: game(), 2: dict(game(), size=32)}
+        last = {1: game(), 2: dict(game(), size=32, b_hungry=4)}
+        out = io.StringIO()
+        with redirect_stdout(out):
+            compare(first, last, by_size=True)
+        rows = list(csv.DictReader(io.StringIO(out.getvalue())))
+        self.assertEqual([(r["size"], r["change"]) for r in rows if r["metric"] == "hungry"],
+                         [("12", "0"), ("32", "4")])
 
     def test_duplicate_and_unpaired(self):
         r = game()

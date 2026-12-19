@@ -165,7 +165,8 @@ void arena_update_vision(Arena *a)
             }
         }
     }
-    for (int i = 0; a->goal_kind == GOAL_RIVAL && i < COLONIES; i++) {
+    for (int i = 0; arena_colony_rules(a) && i < COLONIES; i++) {
+        if (!a->colony[i].playing) continue;
         look_around(a, (Side)i, a->colony[i].nest_x, a->colony[i].nest_y, ARENA_VISION);
     }
 }
@@ -216,9 +217,11 @@ static bool place_tile(Arena *a, const ArenaScenario *sc, int x, int y)
  * anything else. */
 static bool place_units(Arena *a, const ArenaScenario *sc, char mark, Side side)
 {
+    bool engineer = sc->goal_kind == GOAL_FORTIFY || sc->goal_kind == GOAL_GUARD;
+    Kind kind = side == SIDE_BUGS ? KIND_NONE : engineer ? UNIT_ENGINEER : UNIT_WORKER;
     for (int y = 0; y < a->h; y++) {
         for (int x = 0; x < a->w; x++) {
-            if (sc->rows[y][x] == mark && arena_add_unit(a, side, side == SIDE_BUGS ? KIND_NONE : UNIT_WORKER, x, y) < 0) {
+            if (sc->rows[y][x] == mark && arena_add_unit(a, side, kind, x, y) < 0) {
                 return false;
             }
         }
@@ -258,10 +261,14 @@ bool arena_load(Arena *a, const ArenaScenario *sc, uint32_t seed)
     if (!a->colony[SIDE_COLONY].playing) {
         return false;
     }
+    a->goal_kind = sc->goal_kind;
+    if (arena_colony_rules(a)) {
+        a->field.enabled = 3;
+        a->colony[SIDE_COLONY].nest_hp = NEST_HP;
+    }
     if (!place_units(a, sc, 'r', SIDE_COLONY) || !place_units(a, sc, 'B', SIDE_BUGS)) {
         return false;
     }
-    a->goal_kind = sc->goal_kind;
     a->goal = sc->goal_kind == GOAL_REACH ? 1 : sc->goal;
     a->max_turns = sc->max_turns;
     a->bug_first_turn = sc->bug_first_turn;
@@ -269,6 +276,21 @@ bool arena_load(Arena *a, const ArenaScenario *sc, uint32_t seed)
     a->bug_max = sc->bug_max;
     a->seed = seed;
     a->rng = seed != 0 ? seed : 0x9E3779B9u;
+    Colony *home = &a->colony[SIDE_COLONY];
+    if ((sc->goal_kind == GOAL_FORTIFY || sc->goal_kind == GOAL_GUARD) && a->target_x < 0) return false;
+    if (sc->goal_kind == GOAL_FORTIFY) {
+        a->tile[a->target_y][a->target_x] = TILE_BUILDING;
+        a->buildings[a->building_count++] = (Building){.kind = BUILD_TOWER, .level = 1, .hp = 1,
+            .side = SIDE_RIVAL, .x = a->target_x, .y = a->target_y};
+        home->stored = 15;
+        home->goods[MAT_STONE - 1] = 6;
+        home->goods[MAT_WOOD - 1] = 3;
+    } else if (sc->goal_kind == GOAL_GUARD) {
+        home->goods[MAT_SCRAP - 1] = 2;
+    } else if (sc->goal_kind == GOAL_SUPPLY) {
+        home->stored = 3;
+        rounds_begin(a, PACE_WILD);
+    }
     a->outcome = OUTCOME_RUNNING;
     arena_update_vision(a);
     gear_spot(a, NULL);
@@ -309,7 +331,7 @@ static ArenaRefusal check_drop(const Arena *a, const Unit *u, int x, int y)
     int o = arena_unit_at(a, x, y);
     bool store = b >= 0 && a->buildings[b].side == u->side && a->buildings[b].kind == BUILD_STORE && a->buildings[b].work == 0;
     bool piped = b >= 0 && arena_piped(a, u->side, x, y);
-    bool ally = o >= 0 && a->goal_kind == GOAL_RIVAL && a->units[o].side == u->side;
+    bool ally = o >= 0 && arena_colony_rules(a) && a->units[o].side == u->side;
     if (arena_nest_at(a, x, y) != (int)u->side && !store && !piped && !ally) {
         return REFUSE_NOT_NEST;
     }
@@ -368,7 +390,7 @@ static ArenaRefusal check_attack(const Arena *a, const Unit *u, int dir, int x, 
     if (u->side == SIDE_BUGS && (nest < COLONIES || b >= 0)) {
         return REFUSE_NONE; /* bugs gnaw at anything */
     }
-    if (a->goal_kind == GOAL_RIVAL && ((nest < COLONIES && nest != (int)u->side) || (b >= 0 && a->buildings[b].side != u->side))) {
+    if (arena_colony_rules(a) && ((nest < COLONIES && nest != (int)u->side) || (b >= 0 && a->buildings[b].side != u->side))) {
         return REFUSE_NONE;
     }
     if (o < 0) {
@@ -717,7 +739,7 @@ static void resolve_bites(Arena *a, Intent *acts, bool *gnaw, ArenaLog *log)
     for (int i = 0; i < a->unit_count; i++) {
         bool stood = a->units[i].alive;
         arena_hurt_unit(a, i, hits[i].damage, log);
-        if (stood && !a->units[i].alive && hits[i].by > 0 && a->goal_kind == GOAL_RIVAL) {
+        if (stood && !a->units[i].alive && hits[i].by > 0 && arena_colony_rules(a)) {
             if (a->field.enabled && a->units[i].side == SIDE_BUGS) ecology_loot(a, i, (Side)(hits[i].by - 1), log);
             material_loot(a, (Side)(hits[i].by - 1), a->units[i].side == SIDE_BUGS ? 1 : 2, a->units[i].x, a->units[i].y, log);
         }
@@ -812,6 +834,22 @@ int arena_progress(const Arena *a)
         int u = arena_unit_at(a, a->target_x, a->target_y);
         return u >= 0 && a->units[u].side == SIDE_COLONY ? 1 : 0;
     }
+    if (a->goal_kind == GOAL_FORTIFY) {
+        int i = arena_building_at(a, a->target_x, a->target_y);
+        if (i < 0) return 1;
+        const Building *b = &a->buildings[i];
+        if (b->side != SIDE_COLONY || b->kind != BUILD_TOWER) return 0;
+        int hp = arena_integrity(a, b);
+        return b->work ? 1 : 2 + (hp >= 100) + (hp > 100);
+    }
+    if (a->goal_kind == GOAL_GUARD) {
+        return (a->units[0].alive && a->units[0].item == ITEM_BAG) +
+               (arena_trap_seen(a, SIDE_COLONY, a->target_x, a->target_y) == -TRAP_GLUE);
+    }
+    if (a->goal_kind == GOAL_SUPPLY) {
+        int hauled = a->colony[SIDE_COLONY].stats.hauled[MAT_BYTES];
+        return (hauled < 3 ? hauled : 3) + (arena_population(a, SIDE_COLONY) >= 2);
+    }
     return a->goal_kind == GOAL_RIVAL ? arena_score(a, SIDE_COLONY) : a->colony[SIDE_COLONY].stored;
 }
 
@@ -868,7 +906,7 @@ void arena_resolve_turn(Arena *a, const TurnInput *in, ArenaLog *log)
     a->turn++;
     Intent acts[ARENA_MAX_UNITS];
     bool gnaw[ARENA_MAX_UNITS] = {false};
-    bool battle = a->goal_kind == GOAL_RIVAL;
+    bool battle = arena_colony_rules(a);
     memcpy(acts, in->intents, sizeof acts);
     ColonyOrder orders[COLONIES];
     memcpy(orders, in->orders, sizeof orders);

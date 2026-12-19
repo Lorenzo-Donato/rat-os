@@ -22,7 +22,8 @@ bool file_read_or_backup(const char *path, char *out, size_t size);
 /* Records are the game's own small files (the campaign, the farm). They
  * end with a line that sums up the rest, so a cut or scrambled file is
  * noticed and the .bak is read in its place. Files from before this line
- * existed are accepted as they are. */
+ * existed are accepted as they are. A sealed .tmp is the last resort if
+ * neither committed copy survives. */
 bool file_write_record(const char *path, const char *text);
 bool file_read_record(const char *path, char *out, size_t size);
 

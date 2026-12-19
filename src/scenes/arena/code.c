@@ -574,6 +574,7 @@ static void draw_editor(const ArenaSession *s, Tab *t, Grid *g, int x, int y, in
     snprintf(title, sizeof title, "%s%s", t->path, t->ed.buf.dirty ? " *" : "");
     const VmDiag *d = s->mistake[0] != 0 ? &code.mistake : &s->bot.result.diag;
     bool wrong = s->mistake[0] != 0 || (!s->bot.ok && !session_stale(s));
+    t->ed.related_line = d->related_line;
     t->ed.error = wrong && strcmp(d->file, t->path) == 0 ? d->line : 0;
     int marked[BREAKS_MAX];
     t->ed.breaks = marked;

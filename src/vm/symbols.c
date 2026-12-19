@@ -102,7 +102,8 @@ static VarEntry *add_name(const char *name, VmType type, int length, int row, in
 {
     const VarEntry *other = sym_var(name);
     if (other != NULL && other->depth == scope_depth) {
-        vm_fail_at(line, col, "redeclaração de '%s' no mesmo escopo", name);
+        vm_src.diag.related_line = other->line;
+        vm_fail_at(line, col, "redeclaração de '%s' no mesmo escopo (primeira na linha %d)", name, other->line);
     }
     if (cur_func < 0 ? var_count == VM_MAX_GLOBALS : var_count - outer_count == VM_MAX_VARS) {
         vm_fail_at(line, col, "variáveis demais numa função (limite de %d)", VM_MAX_VARS);

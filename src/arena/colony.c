@@ -365,7 +365,7 @@ static ArenaRefusal check_salvage(const Arena *a, const Unit *u, int x, int y)
 
 ArenaRefusal works_check(const Arena *a, int index, const Intent *in, int x, int y)
 {
-    if (a->goal_kind != GOAL_RIVAL) {
+    if (!arena_colony_rules(a)) {
         return REFUSE_NO_WORKS;
     }
     const Unit *u = &a->units[index];
