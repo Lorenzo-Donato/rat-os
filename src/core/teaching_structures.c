@@ -5,6 +5,64 @@
 
 /* What R-07 knows about Act 7, the data structures. */
 
+/* --- apelido ------------------------------------------------------------------ */
+
+/* What the starter does: it only tells "before" from "after". */
+OUTPUT(apelido_no_zero)
+{
+    int32_t at = 0;
+    char a[12];
+    char b[12];
+    int n = in->v[at++];
+    for (int i = 0; i < n; i++) {
+        a[i] = (char)in->v[at++];
+    }
+    a[n] = 0;
+    n = in->v[at++];
+    for (int i = 0; i < n; i++) {
+        b[i] = (char)in->v[at++];
+    }
+    b[n] = 0;
+    snprintf(out, size, "%d\n", strcmp(a, b) < 0 ? 1 : 2);
+}
+
+static const Slip apelido_slips[] = {
+    {apelido_no_zero,
+     {"E quando os dois nomes são iguais?", "And when the two names are the same?"},
+     {"strcmp devolve 0 quando são iguais. O programa só separa antes de depois: falta imprimir 0 no empate.",
+      "strcmp returns 0 when they are equal. The program only splits before from after: printing 0 on a tie is missing."}},
+};
+
+static void apelido_explain(const MissionInput *in, char *out, size_t size)
+{
+    int32_t at = 0;
+    char a[12];
+    char b[12];
+    int n = in->v[at++];
+    for (int i = 0; i < n; i++) {
+        a[i] = (char)in->v[at++];
+    }
+    a[n] = 0;
+    n = in->v[at++];
+    for (int i = 0; i < n; i++) {
+        b[i] = (char)in->v[at++];
+    }
+    b[n] = 0;
+    int i = 0;
+    while (a[i] == b[i] && a[i] != 0) {
+        i++;
+    }
+    if (a[i] == b[i]) {
+        snprintf(out, size, tell_english() ? "The two names are equal: strcmp gives 0." : "Os dois nomes são iguais: strcmp dá 0.");
+    } else if (a[i] == 0 || b[i] == 0) {
+        snprintf(out, size, tell_english() ? "One name ends before the other: the shorter comes first."
+                                           : "Um nome acaba antes do outro: o mais curto vem primeiro.");
+    } else {
+        snprintf(out, size, tell_english() ? "At letter %d they part: '%c' against '%c'."
+                                           : "Na letra %d eles se separam: '%c' contra '%c'.", i + 1, a[i], b[i]);
+    }
+}
+
 /* --- pilha -------------------------------------------------------------------- */
 
 /* The first command out of order; with any_close, a close only needs
@@ -374,6 +432,14 @@ static void triagem_explain(const MissionInput *in, char *out, size_t size)
 /* --- the table ---------------------------------------------------------------- */
 
 const Teaching structure_teachings[STRUCTURE_TEACHINGS] = {
+    {"apelido",
+     {"Um texto em C é um vetor de char com um 0 no fim. As funções de texto procuram esse 0 para saber onde ele acaba: por isso a[letras] = 0 é parte do nome, não um detalhe.",
+      "A text in C is a char array with a 0 at the end. Text functions look for that 0 to know where it ends: so a[letters] = 0 is part of the name, not a detail."},
+     {"strcmp percorre os dois textos ao mesmo tempo: na primeira letra diferente, devolve a diferença entre elas; se um acaba antes, o mais curto vem primeiro; se nada difere, devolve 0.",
+      "strcmp walks both texts at once: at the first different letter it returns their difference; if one ends first, the shorter comes first; if nothing differs, it returns 0."},
+     {"Comparar letra a letra à mão dá o mesmo, e mostra a regra: enquanto a[i] == b[i] e a[i] != 0, avance; depois compare a[i] com b[i], lembrando que o 0 é a menor letra de todas.",
+      "Comparing letter by letter by hand gives the same, and shows the rule: while a[i] == b[i] and a[i] != 0, go on; then compare a[i] with b[i], remembering that 0 is the smallest letter of all."},
+     SLIPS(apelido_slips), apelido_explain, false},
     {"pilha",
      {"Numa pilha, o último a entrar é o primeiro a sair. Um vetor e um contador bastam: topo diz quantos há, e também onde entra o próximo. Antes de tirar, confira se há algum.",
       "In a stack, the last one in is the first one out. An array and a counter are enough: topo says how many there are, and also where the next goes. Before taking one, check there is any."},

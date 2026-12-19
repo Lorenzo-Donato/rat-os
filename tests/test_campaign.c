@@ -94,6 +94,11 @@ static const Trial trials[] = {
       MAIN("int n = ler(); int *p = malloc(sizeof(int) * n); for (int i = 0; i < n; i++) { p[i] = ler(); } for (int i = n - 1; i >= 0; i--) { if (p[i] % 2 == 0) { printf(\"%d \", p[i]); } } printf(\"\\n\"); free(p);")},
      MAIN("int n = ler(); int *p = malloc(n * sizeof(int)); int q = 0; for (int i = 0; i < n; i++) { int x = ler(); if (x % 2 == 0) { p[q] = x; q++; } } for (int i = q - 1; i >= 0; i--) { printf(\"%d \", p[i]); } printf(\"\\n\");"),
      "vazamento"},
+    {"apelido",
+     {"#include <string.h>\n" MAIN("char a[12]; char b[12]; int n = ler(); for (int i = 0; i < n; i++) { a[i] = (char)ler(); } a[n] = 0; n = ler(); for (int i = 0; i < n; i++) { b[i] = (char)ler(); } b[n] = 0; int r = strcmp(a, b); printf(\"%d\\n\", r < 0 ? 1 : r > 0 ? 2 : 0);"),
+      MAIN("char a[12]; char b[12]; int n = ler(); for (int i = 0; i < n; i++) { a[i] = (char)ler(); } a[n] = 0; n = ler(); for (int i = 0; i < n; i++) { b[i] = (char)ler(); } b[n] = 0; int i = 0; while (a[i] == b[i] && a[i] != 0) { i++; } printf(\"%d\\n\", a[i] == b[i] ? 0 : a[i] < b[i] ? 1 : 2);")},
+     "#include <string.h>\n" MAIN("char a[12]; char b[12]; int n = ler(); for (int i = 0; i < n; i++) { a[i] = (char)ler(); } a[n] = 0; n = ler(); for (int i = 0; i < n; i++) { b[i] = (char)ler(); } b[n] = 0; printf(\"%d\\n\", strcmp(a, b) < 0 ? 1 : 2);"),
+     "3, 114, 97, 116, 3, 114, 97, 116"},
     {"pilha",
      {MAIN("int p[20]; int t = 0; int e = 0; int n = ler(); for (int i = 1; i <= n; i++) { int x = ler(); if (x > 0) { p[t++] = x; } else if (e == 0) { if (t == 0 || p[t - 1] != -x) { e = i; } else { t--; } } } printf(\"Erro: %d\\n\", e);"),
       "#include <stdio.h>\nint lidos = 0; int n; int erro = 0;\n"
