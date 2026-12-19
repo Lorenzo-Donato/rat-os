@@ -63,6 +63,35 @@ static void apelido_explain(const MissionInput *in, char *out, size_t size)
     }
 }
 
+/* --- ficha -------------------------------------------------------------------- */
+
+/* What the starter does: the dose reaches a copy of the rat. */
+OUTPUT(ficha_copy)
+{
+    int32_t at = 0;
+    int vida = in->v[at++];
+    int fome = in->v[at++];
+    int n = in->v[at++];
+    for (int i = 0; i < n && at < in->count; i++) {
+        at++; /* the dose changes the copy, not the rat */
+    }
+    snprintf(out, size, "Vida: %d Fome: %d\n", vida, fome);
+}
+
+static const Slip ficha_slips[] = {
+    {ficha_copy,
+     {"A função mudou a cópia ou o rato?", "Did the function change the copy or the rat?"},
+     {"struct Rato copia = *r copia a ficha inteira. Use r->vida ou (*r).vida para mudar o rato.",
+      "struct Rato copia = *r copies the whole record. Use r->vida or (*r).vida to change the rat."}},
+};
+
+static void ficha_explain(const MissionInput *in, char *out, size_t size)
+{
+    snprintf(out, size, tell_english() ? "The first dose was %d, but the life stayed %d: the function changed a copy."
+                                       : "A primeira dose foi %d, mas a vida continuou %d: a função mudou uma cópia.",
+             (int)in->v[3], (int)in->v[0]);
+}
+
 /* --- pilha -------------------------------------------------------------------- */
 
 /* The first command out of order; with any_close, a close only needs
@@ -440,6 +469,14 @@ const Teaching structure_teachings[STRUCTURE_TEACHINGS] = {
      {"Comparar letra a letra à mão dá o mesmo, e mostra a regra: enquanto a[i] == b[i] e a[i] != 0, avance; depois compare a[i] com b[i], lembrando que o 0 é a menor letra de todas.",
       "Comparing letter by letter by hand gives the same, and shows the rule: while a[i] == b[i] and a[i] != 0, go on; then compare a[i] with b[i], remembering that 0 is the smallest letter of all."},
      SLIPS(apelido_slips), apelido_explain, false},
+    {"ficha",
+     {"Uma struct junta campos que andam juntos, como a vida e a fome de um rato. Ela passa a uma função como um int: por valor, copiada. Para a função mudar a original, passe o endereço e use ->.",
+      "A struct keeps together fields that belong together, like a rat's life and hunger. It goes to a function like an int: by value, copied. For the function to change the original, pass the address and use ->."},
+     {"Invariante: a ficha impressa é a do rato que tomou as doses. A função copiou a ficha para uma variável local e mudou a cópia.",
+      "Invariant: the printed record is of the rat that took the doses. The function copied the record into a local and changed the copy."},
+     {"Sem função: r.vida += dose; direto no laço. Ou cure os campos separados: void cura(int *vida, int *fome, int dose).",
+      "Without a function: r.vida += dose; right in the loop. Or take the fields apart: void cura(int *vida, int *fome, int dose)."},
+     SLIPS(ficha_slips), ficha_explain, false},
     {"pilha",
      {"Numa pilha, o último a entrar é o primeiro a sair. Um vetor e um contador bastam: topo diz quantos há, e também onde entra o próximo. Antes de tirar, confira se há algum.",
       "In a stack, the last one in is the first one out. An array and a counter are enough: topo says how many there are, and also where the next goes. Before taking one, check there is any."},

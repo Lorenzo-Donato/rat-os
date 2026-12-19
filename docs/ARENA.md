@@ -4,7 +4,7 @@ Estado em 19/12/2026. Este documento registra o que foi construído, como as pe�
 
 ## Treino e consulta
 
-A trilha tem 49 etapas. No ato 8, depois de planos, entram `forte`, `vigia`, `folego` e `remessa`. Os campos usam as regras de colônia com objetivos locais. A simulação e o replay usam a mesma carga de cenário. O histórico e os saves identificam cada campo pelo nome estável. O subconjunto de C da RatVM está em [C17.md](C17.md), e a validação automatizada, em [VALIDACAO.md](VALIDACAO.md).
+A trilha tem 50 etapas. No ato 8, depois de planos, entram `forte`, `vigia`, `folego` e `remessa`. Os campos usam as regras de colônia com objetivos locais. A simulação e o replay usam a mesma carga de cenário. O histórico e os saves identificam cada campo pelo nome estável. O subconjunto de C da RatVM está em [C17.md](C17.md), e a validação automatizada, em [VALIDACAO.md](VALIDACAO.md).
 
 Em F1, D troca o objetivo pela dica. F4 pesquisa nomes e explicações da API sem distinguir maiúsculas e acentos. As setas escolhem um resultado e Esc limpa a pesquisa. O [guia de treino](TREINO.md) lista objetivos e experimentos.
 
