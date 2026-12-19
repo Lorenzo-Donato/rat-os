@@ -23,12 +23,14 @@ static void apelido_make(int i, uint32_t *rng, MissionInput *in)
     }
     char first[9];
     int n = case_pick(rng, 1, 8);
+    n = n < 1 ? 1 : n > 8 ? 8 : n; /* the helper's range, said out loud for the analyzer */
     case_add(in, n);
     for (int k = 0; k < n; k++) {
         first[k] = (char)case_pick(rng, 'a', 'd');
         case_add(in, first[k]);
     }
     int m = case_pick(rng, 0, 5) == 0 ? n : case_pick(rng, 1, 8);
+    m = m < 1 ? 1 : m > 8 ? 8 : m;
     case_add(in, m);
     for (int k = 0; k < m; k++) {
         int c = k < n && case_pick(rng, 0, 2) > 0 ? first[k] : case_pick(rng, 'a', 'd');
@@ -43,11 +45,13 @@ static void apelido_expect(const MissionInput *in, char *out, size_t size)
     char b[12];
     int at = 0;
     int n = in->v[at++];
+    n = n < 0 || n > 8 ? 0 : n; /* names are short; this is for the analyzer */
     for (int i = 0; i < n; i++) {
         a[i] = (char)in->v[at++];
     }
     a[n] = 0;
     n = in->v[at++];
+    n = n < 0 || n > 8 ? 0 : n;
     for (int i = 0; i < n; i++) {
         b[i] = (char)in->v[at++];
     }
@@ -119,6 +123,7 @@ static void rede_make(int i, uint32_t *rng, MissionInput *in)
 static void rede_expect(const MissionInput *in, char *out, size_t size)
 {
     int n = in->v[0];
+    n = n < 1 ? 1 : n > 6 ? 6 : n; /* the matrix is at most 6 x 6 */
     int seen[6] = {0};
     int fila[6];
     int fim = 0;
@@ -129,7 +134,7 @@ static void rede_expect(const MissionInput *in, char *out, size_t size)
         int r = fila[--fim];
         salas++;
         for (int j = 0; j < n; j++) {
-            if (in->v[1 + r * n + j] == 1 && !seen[j]) {
+            if (in->v[1 + r * n + j] == 1 && !seen[j] && fim < 6) {
                 seen[j] = 1;
                 fila[fim++] = j;
             }
@@ -157,8 +162,11 @@ static void pilha_make(int i, uint32_t *rng, MissionInput *in)
             case_add(in, slip ? -case_pick(rng, 1, 9) : -open[depth - 1]);
             depth--;
         } else {
-            open[depth] = case_pick(rng, 1, 9);
-            case_add(in, open[depth++]);
+            if (depth < MISSION_INPUTS) {
+                open[depth] = case_pick(rng, 1, 9);
+                case_add(in, open[depth]);
+                depth++;
+            }
         }
     }
 }
