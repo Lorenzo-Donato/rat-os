@@ -346,7 +346,7 @@ static void update(App *app, double dt)
     SetMasterVolume(app->settings.audio ? (float)app->settings.volume / VOLUME_STEPS : 0.0f);
     beeper_set_volume(&app->beeper, (float)app->settings.sfx_volume / VOLUME_STEPS);
     soundtrack_update(&app->soundtrack, app->settings.audio && app->settings.music ? tune_of(app) : -1,
-                      (float)app->settings.music_volume / VOLUME_STEPS);
+                      (float)app->settings.music_volume / VOLUME_STEPS, (float)dt);
     i18n_show_ctrl_keys(app->settings.ctrl_keys);
     if (playing(app)) {
         saves_info()->seconds += dt;
