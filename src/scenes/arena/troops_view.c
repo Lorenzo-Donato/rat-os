@@ -409,7 +409,7 @@ static void draw_detail(const ArenaSession *s, Grid *g)
     }
     const BotReport *r = &m->reports[s->rat];
     const int bottom = TAB_Y + TAB_H - 1 - STEP_H;
-    DetailPen pen = {g, TAB_Y + 1, bottom};
+    DetailPen pen = {g, TAB_Y + 1, TAB_Y + TAB_H - 2};
     if (monitor_has_reports(s)) {
         draw_decision(bot, r, bot_budget(&m->arena, SIDE_COLONY), &pen);
     } else {
