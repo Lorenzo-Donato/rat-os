@@ -19,6 +19,61 @@ static uint32_t word(uint32_t *state)
     return high | (draw(state) & 255u);
 }
 
+/* A bounded block of control flow: if/else, a for with an if inside, a
+ * switch and a do/while. It is appended to code, and the oracle x does
+ * exactly the same, step by step. place is the variable it works on. */
+static void control(uint32_t *state, uint32_t *x, const char *place, char *code, size_t *used, size_t size)
+{
+    unsigned shape = draw(state) % 4;
+    int n = 0;
+    switch (shape) {
+    case 0:
+        *x = (*x & 1u) ? *x + 3u : *x >> 1;
+        n = snprintf(code + *used, size - *used,
+            "if (%s & 1u) { %s += 3u; } else { %s >>= 1; }\n", place, place, place);
+        break;
+    case 1: {
+        unsigned rounds = 1 + draw(state) % 4;
+        for (unsigned i = 0; i < rounds; i++) {
+            if (*x & (1u << (i & 31u))) {
+                *x ^= 0x9e3779b9u + i;
+            } else {
+                *x += i * 3u;
+            }
+        }
+        n = snprintf(code + *used, size - *used,
+            "for (unsigned i = 0; i < %uu; i++) { if (%s & (1u << (i & 31u))) { %s ^= 0x9e3779b9u + i; }"
+            " else { %s += i * 3u; } }\n", rounds, place, place, place);
+        break;
+    }
+    case 2:
+        switch (*x % 3u) {
+        case 0: *x += 11u; break;
+        case 1: *x ^= 0x55u; break;
+        default: *x *= 3u; break;
+        }
+        n = snprintf(code + *used, size - *used,
+            "switch (%s %% 3u) { case 0: %s += 11u; break; case 1: %s ^= 0x55u; break;"
+            " default: %s *= 3u; break; }\n", place, place, place, place);
+        break;
+    default: {
+        unsigned rounds = 2 + draw(state) % 3;
+        unsigned k = 0;
+        do {
+            *x = (*x & 1u) ? *x + k : *x >> 1;
+            k++;
+        } while (k < rounds);
+        n = snprintf(code + *used, size - *used,
+            "unsigned k = 0; do { %s = (%s & 1u) ? %s + k : %s >> 1; k++; } while (k < %uu);\n",
+            place, place, place, place, rounds);
+        break;
+    }
+    }
+    if (n > 0) {
+        *used += (size_t)n;
+    }
+}
+
 static int check(uint32_t seed, FILE *source)
 {
     static VmResult result;
@@ -67,6 +122,8 @@ static int check(uint32_t seed, FILE *source)
         }
         if (used >= sizeof code) return 2;
     }
+    control(&state, &x, lhs, code, &used, sizeof code);
+    if (used >= sizeof code) return 2;
     if (mode == 4) {
         unsigned rounds = 1 + draw(&state) % 7;
         for (unsigned i = 0; i < rounds; ++i) x = (x & 1u) ? x + i : x >> 1;
