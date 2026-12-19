@@ -1,39 +1,42 @@
 # RatOS: o que falta
 
-Retrato de 19/12/2026, juntando a Operação 9.8, os roadmaps do repositório e o que já entrou.
-Legenda: `[x]` feito · `[~]` parcial · `[ ]` pendente.
+Retrato de 19/12/2026, depois da Operação 9.8.
+Legenda: `[x]` feito e verificado · `[~]` parcial · `[ ]` pendente.
 
 ## P0: estabilidade
 
-- [x] Fuzzing da RatVM ampliado (blocos de controle no gerador).
+- [x] Fuzzing da RatVM: o gerador cobre blocos de controle, e a última retomada passou 51,5 milhões de programas (206 blocos de 250 mil, das sementes 120,25 M a 171,5 M) sem divergência.
 - [x] Sanitização no CI: ASan + UBSan rodando `unit` e `generated`, com detecção de vazamento.
-- [x] Aviso de estouro em conta com sinal.
+- [x] Aviso de estouro em conta com sinal, uma vez por linha, sem mudar o resultado.
 - [x] Divergências entre a RatVM e o C17 documentadas em `docs/C17.md`.
-- [~] Sessões prolongadas: séries longas de simulação e fuzzing com memória estável; falta uma sessão gráfica de horas, com áudio.
-- [ ] Playtests com pessoas reais. Bloqueado: não há pessoas neste ambiente.
+- [~] Sessões prolongadas: soak de 7.000 partidas com a memória privada estável em ~11,9 MB; falta uma sessão gráfica de horas, com áudio.
+- [ ] Playtests com pessoas reais. Bloqueado: precisa de gente.
 
 ## P1: experiência e ensino
 
-- [x] Missões de strings e structs na trilha (`apelido`, `ficha`).
-- [x] Catálogo da API no F4 e fichas de memória, ações, leitura do mundo e eventos `on_`.
+- [x] Missões de strings, structs e grafo (`apelido`, `ficha`, `rede`): a trilha tem 51 etapas (31 missões + 20 campos).
+- [x] Catálogo da API no F4, gerado da própria tabela do jogo, e fichas de memória, ações, leitura do mundo e eventos `on_`.
+- [x] `explain`/`inspect` no terminal: cartão de qualquer palavra da API, com teste que exige todas.
 - [x] Ponte explícita entre a pilha em vetor e a pilha no mural.
-- [~] Documentação completa da API: faltam fichas de colônia, obras, equipamentos, feitiços, armadilhas e run, com custos e disponibilidade por modalidade.
-- [ ] Dicas progressivas em cinco níveis na Arena (conceitual, estratégica, API, algorítmica, implementação) e restrições por dificuldade.
-- [ ] Documentação contextual no editor: ajuda sob o cursor, assinaturas ao digitar, destaque da função do exercício e aviso de função indisponível.
+- [x] Exemplos inválidos de `shared()` corrigidos, com teste que os impede de voltar.
+- [x] Dicas da Arena em três níveis (objetivo, missão, API), com limite por dificuldade.
+- [x] Modo turbo na Arena (patamares de 60 e 200 turnos/s, preservando os antigos).
+- [~] Dicas progressivas de cinco níveis: faltam os níveis algorítmico e de implementação, com texto próprio por campo.
+- [~] Documentação contextual no editor: catálogo e ajuda por palavra prontos; faltam assinatura ao digitar, destaque da função do exercício e aviso de indisponibilidade.
+- [~] Fichas completas da API: faltam colônia, obras, equipamentos, feitiços, armadilhas e run, com custo e disponibilidade por modalidade.
+- [ ] Centralizar os metadados da API numa fonte só (hoje `bot_words`, `word_help`, `doc_pages` e o destaque têm listas separadas, com testes de consistência).
+- [ ] Validação de custos da API contra o código.
 - [ ] Interface adaptável: layouts além do 100 × 30.
-- [ ] Missões de grafos (BFS, DFS, Dijkstra, A*).
-- [~] Balanceamento das seis condições de vitória: medido; território é raro e a economia é sensível ao tamanho do mapa.
-- [ ] Validação de custos e exemplos de toda a API.
-- [~] Diagnósticos de diferenças do C: divergências documentadas e estouro avisado; falta o perfil C17 estrito opcional.
-- [~] Visualização de memória no RatMonitor: mural e memória individual com alterações marcadas; faltam histórico de leituras/escritas e o rato responsável.
-- [ ] Revisão da progressão pedagógica (etapas 24 a 26 e saltos de complexidade).
+- [~] Balanceamento das seis condições: medido (território raro, economia sensível ao tamanho, 56% das partidas no limite no 12 × 12); precisa de mais sementes e do 64 × 64 antes de mudar limiares.
+- [~] Visualização de memória no RatMonitor: mural e memória individual com alterações marcadas; faltam histórico de leituras/escritas, o rato responsável e vistas de estrutura opcionais.
+- [ ] Exercícios graduais de BFS, DFS, Dijkstra e A* (o grafo da trilha é o primeiro).
 
 ## P2: maturidade
 
-- [ ] Serialização portátil e versionada dos saves, independente de ABI.
-- [ ] Replay persistente em arquivo.
-- [~] Debugger e profiler: watchpoints e memória marcada feitos; faltam filtros, watchpoint por região de memória e profiler com chamadas e alocações.
-- [ ] C17 restante: `float`/`double`, `goto`, ponteiros para função, struct por valor e macros variádicas.
+- [ ] Serialização portátil e versionada dos saves, com migração dos antigos.
+- [ ] Exportação de replays em arquivo (`match_save` e `rewind_save` já fazem o grosso).
+- [~] Debugger e profiler: watchpoints, memória marcada e mural feitos; faltam filtros, watchpoint por região de memória e profiler com chamadas e alocações.
+- [ ] C17 restante: `float`/`double`, `goto`, ponteiros para função, struct/union por valor e macros variádicas.
 - [ ] Bancada para runs inteiras.
 - [ ] Mouse no editor.
 - [ ] Exercícios sobre os eventos de mudança do mapa.
@@ -46,6 +49,7 @@ Legenda: `[x]` feito · `[~]` parcial · `[ ]` pendente.
 - [ ] Integração com *The Rats in the (seg)Fault*.
 - [ ] Survival, Resource Wars e Optimization Trials.
 
-## O que precisa de pessoas
+## Notas
 
-Playtests, decisões de preço e ritmo, clareza para iniciantes e sessões gráficas de várias horas são os itens que os testes automáticos não substituem.
+- O repositório é público desde 19/12/2026, e a CI voltou a rodar em todas as verificações.
+- O que precisa de pessoas: playtests, decisões de preço e ritmo, clareza para iniciantes e sessões gráficas de várias horas.
