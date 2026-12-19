@@ -49,3 +49,4 @@ play 26-achados.txt achados --scene desk
 play 27-paradas.txt paradas --scene studio --mission acordar
 play 28-diagnosticos.txt diagnosticos --scene arena --field passo
 play 29-memoria.txt memoria --scene studio --mission acordar
+play 30-folego.txt folego --scene arena --field folego

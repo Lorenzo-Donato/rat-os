@@ -16,12 +16,19 @@ typedef struct {
 typedef struct {
     char name[VM_NAME_BYTES];
     char text[96];
+    int arity; /* -1 for an object-like macro */
+    char params[VM_MAX_PARAMS][VM_NAME_BYTES];
     bool busy;      /* inside its own text: not replaced again */
 } Macro;
 
 #define MAX_MACROS (VM_MAX_NAMES / 2)
 #define LEX_DEPTH (2 * VM_INCLUDE_DEPTH)
 
+enum { EXPANSION_BYTES = 2048, MAX_EXPANSIONS = 65536 };
+static int expansion_count;
+static char expansion[LEX_DEPTH][EXPANSION_BYTES];
+static int argument_depth;
+static const char *token_start;
 static const char *src;
 static size_t lex_pos;
 static int lex_line;
@@ -54,6 +61,8 @@ void vm_lex_start(int file)
     lex_file = file;
     lex_depth = 0;
     lex_macro = -1;
+    expansion_count = 0;
+    argument_depth = 0;
     macro_count = 0;
     memset(seen_once, 0, sizeof seen_once);
 }
@@ -179,6 +188,52 @@ static size_t name_length(const char *p)
     return n;
 }
 
+static const char *parameters(Macro *m, const char *p, int line, int col)
+{
+    m->arity = -1;
+    if (*p != '(') return skip_blanks(p);
+    m->arity = 0;
+    p = skip_blanks(p + 1);
+    if (*p == ')') return skip_blanks(p + 1);
+    for (;;) {
+        size_t n = name_length(p);
+        if (!n || n >= VM_NAME_BYTES || m->arity == VM_MAX_PARAMS) {
+            vm_fail_in(lex_file, line, col, "parâmetro inválido em '%s' (até %d nomes)", m->name, VM_MAX_PARAMS);
+        }
+        for (int i = 0; i < m->arity; ++i) {
+            if (strlen(m->params[i]) == n && !strncmp(m->params[i], p, n)) {
+                vm_fail_in(lex_file, line, col, "parâmetro repetido na macro '%s'", m->name);
+            }
+        }
+        snprintf(m->params[m->arity++], VM_NAME_BYTES, "%.*s", (int)n, p);
+        p = skip_blanks(p + n);
+        if (*p == ')') return skip_blanks(p + 1);
+        if (*p != ',') vm_fail_in(lex_file, line, col, "esperado ',' ou ')' na macro '%s'", m->name);
+        p = skip_blanks(p + 1);
+    }
+}
+
+/* Keep literals together so commas, quotes and parameter names inside
+ * a string or a character constant never become replacement tokens. */
+static size_t piece(const char *p)
+{
+    if (*p == '"' || *p == '\'') {
+        size_t n = 1;
+        while (p[n]) {
+            if (p[n] == *p) return n + 1;
+            if (p[n] == '\\' && p[n + 1]) n++;
+            n++;
+        }
+        return n;
+    }
+    if (is_digit((unsigned char)*p)) {
+        size_t n = 1;
+        while (is_digit((unsigned char)p[n]) || is_alpha((unsigned char)p[n])) n++;
+        return n;
+    }
+    return is_alpha((unsigned char)*p) ? name_length(p) : 1;
+}
+
 /* p is what follows the word define. */
 static void define(const char *p, int line, int col)
 {
@@ -187,26 +242,34 @@ static void define(const char *p, int line, int col)
     if (n == 0 || n >= VM_NAME_BYTES) {
         vm_fail_in(lex_file, line, col, "#define precisa de um nome, como em #define LADO 8");
     }
-    if (p[n] == '(') {
-        vm_fail_in(lex_file, line, col, "a RatVM não conhece #define com parâmetros: escreva uma função");
-    }
-    const char *text = skip_blanks(p + n);
-    size_t length = 0;
-    bool quoted = false;
-    while (text[length] != 0 && (quoted || (strncmp(text + length, "//", 2) != 0 && strncmp(text + length, "/*", 2) != 0))) {
-        quoted = quoted != (text[length] == '"');
-        length++;
-    }
     int known = find_macro(p, n);
     if (known < 0 && macro_count == MAX_MACROS) {
         vm_fail_in(lex_file, line, col, "nomes demais neste arquivo (limite de %d)", MAX_MACROS);
     }
     Macro *m = &macros[known >= 0 ? known : macro_count++];
-    if (length >= sizeof m->text) {
-        vm_fail_in(lex_file, line, col, "#define longo demais (limite de %d bytes)", (int)sizeof m->text - 1);
-    }
     snprintf(m->name, sizeof m->name, "%.*s", (int)n, p);
-    snprintf(m->text, sizeof m->text, "%.*s", (int)length, text);
+    const char *text = parameters(m, p + n, line, col);
+    size_t length = 0;
+    while (*text && strncmp(text, "//", 2)) {
+        size_t bytes = piece(text);
+        const char *part = text;
+        if (!strncmp(text, "/*", 2)) {
+            const char *end = strstr(text + 2, "*/");
+            if (!end) vm_fail_in(lex_file, line, col, "comentário /* sem fechamento");
+            text = end + 2;
+            part = " ";
+            bytes = 1;
+        } else {
+            if (*text == '#') vm_fail_in(lex_file, line, col, "a RatVM não aceita # ou ## no corpo de uma macro");
+            text += bytes;
+        }
+        if (length + bytes >= sizeof m->text) {
+            vm_fail_in(lex_file, line, col, "#define longo demais (limite de %d bytes)", (int)sizeof m->text - 1);
+        }
+        memcpy(m->text + length, part, bytes);
+        length += bytes;
+    }
+    m->text[length] = 0;
     m->busy = false;
 }
 
@@ -219,16 +282,18 @@ static void undefine(const char *p)
     }
 }
 
-static void read_line(char *out, size_t size)
+static bool read_line(char *out, size_t size)
 {
+    bool fits = true;
     size_t n = 0;
     while (peek_char() != '\n' && peek_char() != 0) {
         int c = take_char();
-        if (n + 1 < size && c != '\r') {
-            out[n++] = (char)c;
-        }
+        if (c == '\r') continue;
+        if (n + 1 < size) out[n++] = (char)c;
+        else fits = false;
     }
     out[n] = 0;
+    return fits;
 }
 
 static bool starts_with(const char *s, const char *word)
@@ -265,6 +330,13 @@ static void skip_group(bool stop_at_else, int line, int col)
 static void include_line(const char *p, int line, int col)
 {
     p = skip_blanks(p);
+    if (!strncmp(p, "<stdbool.h>", 11)) {
+        define("bool _Bool", line, col);
+        define("true 1", line, col);
+        define("false 0", line, col);
+        define("__bool_true_false_are_defined 1", line, col);
+        return;
+    }
     if (*p != '"') {
         return; /* <stdio.h> and friends: the RatVM already knows printf */
     }
@@ -282,8 +354,10 @@ static void preprocessor_line(void)
 {
     int line = lex_line;
     int col = lex_col;
-    char text[160];
-    read_line(text, sizeof text);
+    char text[512];
+    if (!read_line(text, sizeof text)) {
+        vm_fail_in(lex_file, line, col, "diretiva longa demais (limite de %d bytes)", (int)sizeof text - 1);
+    }
     const char *p = skip_blanks(text + 1);
     if (starts_with(p, "include") || strncmp(p, "include\"", 8) == 0) {
         include_line(p + 7, line, col);
@@ -306,7 +380,7 @@ static void preprocessor_line(void)
     }
 }
 
-static void skip_space(void)
+static void skip_space(bool directives)
 {
     for (;;) {
         int c = peek_char();
@@ -314,7 +388,7 @@ static void skip_space(void)
             take_char();
         } else if (c == 0 && lex_depth > 0) {
             pop_text();
-        } else if (c == '#') {
+        } else if (c == '#' && directives && !argument_depth) {
             preprocessor_line();
         } else if (c == '/' && src[lex_pos + 1] == '/') {
             while (peek_char() != '\n' && peek_char() != 0) {
@@ -447,6 +521,74 @@ static void lex_string(void)
     vm_tok.kind = TK_STR;
 }
 
+static void append_piece(char *out, size_t *used, const char *s, size_t n, int line, int col)
+{
+    if (n >= EXPANSION_BYTES - *used) {
+        vm_fail_at(line, col, "expansão de macro longa demais (limite de %d bytes)", EXPANSION_BYTES - 1);
+    }
+    memcpy(out + *used, s, n);
+    *used += n;
+    out[*used] = 0;
+}
+
+/* Read arguments as tokens before disabling the macro, so F(F(x)) works.
+ * Preserve original spellings (including suffixes and escapes) and put a
+ * space at token boundaries to keep e.g. two '-' tokens separate. */
+static const char *substitute(const Macro *m, int line, int col)
+{
+    if (argument_depth == LEX_DEPTH) vm_fail_at(line, col, "#define aninhado demais em '%s'", m->name);
+    argument_depth++;
+    char args[EXPANSION_BYTES] = {0};
+    size_t used = 0;
+    const char *values[VM_MAX_PARAMS] = {args};
+    int depth = 0, count = 1;
+    int call_depth = lex_depth;
+    take_char(); /* opening parenthesis */
+    for (;;) {
+        vm_next_token();
+        if (vm_tok.kind == TK_EOF) vm_fail_at(line, col, "falta ')' na chamada da macro '%s'", m->name);
+        /* A comma produced by expanding an argument was not a separator
+         * in this call. It can become one on the next scan of the body. */
+        if (lex_depth <= call_depth && vm_tok.kind == TK_PUNCT) {
+            if (!depth && !strcmp(vm_tok.text, ")")) break;
+            if (!depth && !strcmp(vm_tok.text, ",")) {
+                append_piece(args, &used, "", 1, line, col);
+                if (count < VM_MAX_PARAMS) values[count] = args + used;
+                count++;
+                continue;
+            }
+            depth += !strcmp(vm_tok.text, "(");
+            depth -= !strcmp(vm_tok.text, ")");
+        }
+        /* Lookahead for a function-like name can pop its source frame. */
+        if (vm_tok.kind == TK_IDENT) append_piece(args, &used, vm_tok.text, strlen(vm_tok.text), line, col);
+        else append_piece(args, &used, token_start, (size_t)(src + lex_pos - token_start), line, col);
+        append_piece(args, &used, " ", 1, line, col);
+    }
+    argument_depth--;
+    if (m->arity == 0 && used == 0) count = 0;
+    if (count != m->arity) {
+        vm_fail_at(line, col, "a macro '%s' espera %d argumento(s), recebeu %d", m->name, m->arity, count);
+    }
+    if (lex_depth >= LEX_DEPTH) vm_fail_at(line, col, "#define aninhado demais em '%s'", m->name);
+    char *out = expansion[lex_depth];
+    out[0] = 0;
+    used = 0;
+    for (const char *p = m->text; *p;) {
+        size_t n = piece(p);
+        int i = 0;
+        while (i < count && (strlen(m->params[i]) != n || strncmp(m->params[i], p, n))) i++;
+        if (i < count) {
+            append_piece(out, &used, " ", 1, line, col);
+            append_piece(out, &used, values[i], strlen(values[i]), line, col);
+        } else {
+            append_piece(out, &used, p, n, line, col);
+        }
+        p += n;
+    }
+    return out;
+}
+
 /* The name just read may stand for a text. */
 static bool enter_macro(void)
 {
@@ -457,16 +599,29 @@ static bool enter_macro(void)
     if (lex_depth == LEX_DEPTH) {
         vm_fail_at(vm_tok.line, vm_tok.col, "#define aninhado demais em '%s'", macros[m].name);
     }
-    use_line = vm_tok.line;
-    use_col = vm_tok.col;
+    int line = vm_tok.line, col = vm_tok.col;
+    const char *text = macros[m].text;
+    if (macros[m].arity >= 0) {
+        /* Look through comments and an alias ending in this name. */
+        skip_space(false);
+        if (peek_char() != '(') return false;
+        text = substitute(&macros[m], line, col);
+    }
+    if (++expansion_count > MAX_EXPANSIONS) {
+        vm_fail_at(line, col, "expansões de macro demais (limite de %d)", MAX_EXPANSIONS);
+    }
+    use_line = line;
+    use_col = col;
     macros[m].busy = true;
-    push_text(macros[m].text, m);
+    push_text(text, m);
     return true;
 }
 
 void vm_next_token(void)
 {
-    skip_space();
+restart:
+    skip_space(true);
+    token_start = src + lex_pos;
     vm_tok.file = lex_file;
     vm_tok.line = lex_macro >= 0 ? use_line : lex_line;
     vm_tok.col = lex_macro >= 0 ? use_col : lex_col;
@@ -488,9 +643,7 @@ void vm_next_token(void)
         }
         vm_tok.text[n] = 0;
         vm_tok.kind = TK_IDENT;
-        if (enter_macro()) {
-            vm_next_token();
-        }
+        if (enter_macro()) goto restart;
         return;
     }
     if (is_digit(c)) {

@@ -287,6 +287,9 @@ bool arena_load(Arena *a, const ArenaScenario *sc, uint32_t seed)
         home->goods[MAT_WOOD - 1] = 3;
     } else if (sc->goal_kind == GOAL_GUARD) {
         home->goods[MAT_SCRAP - 1] = 2;
+    } else if (sc->goal_kind == GOAL_RECOVER) {
+        if (!a->unit_count || a->units[0].side != SIDE_COLONY) return false;
+        a->units[0].breath = 1;
     } else if (sc->goal_kind == GOAL_SUPPLY) {
         home->stored = 3;
         rounds_begin(a, PACE_WILD);
@@ -845,6 +848,9 @@ int arena_progress(const Arena *a)
     if (a->goal_kind == GOAL_GUARD) {
         return (a->units[0].alive && a->units[0].item == ITEM_BAG) +
                (arena_trap_seen(a, SIDE_COLONY, a->target_x, a->target_y) == -TRAP_GLUE);
+    }
+    if (a->goal_kind == GOAL_RECOVER) {
+        return a->colony[SIDE_COLONY].stats.hauled[MAT_BYTES];
     }
     if (a->goal_kind == GOAL_SUPPLY) {
         int hauled = a->colony[SIDE_COLONY].stats.hauled[MAT_BYTES];

@@ -66,6 +66,12 @@ def metrics(rows):
                idle_both=sum(not any(r[s+"gathered"] or r[s+"produced"] for s in ("a_", "b_")) for r in games))
     for k in "lost waste errors damage crafted traps disarmed sprung hungry delivered tech mastered".split():
         out[k] = total(k)
+    # Older captures lack detailed reasons. Never treat missing counters as zero.
+    for k in "blocked tired occupied poor orders reinforced mixed rests".split():
+        if all(p+k in r for r, p in sides):
+            out[k + "_per_1000"] = ratio(1000*total(k), total("active"))
+    if "rests_per_1000" in out:
+        out["waste_and_rests_per_1000"] = ratio(1000*(total("waste")+total("rests")), total("active"))
     for bot in sorted({r["home"] for r in games} | {r["away"] for r in games}):
         own = [(r, p) for r, p in sides if r["home" if p == "a_" else "away"] == bot]
         for key in ("errors", "crafted", "hungry", "waste"):
@@ -96,6 +102,8 @@ def report(a, b, prefix):
     watch = {"limit", "unavailable", "idle_both", "steps_per_rat_turn", "waste", "hungry", "errors", "errors_except_0",
              "hunger_per_1000", "waste_per_1000", "mean_cost"}
     for k, old in a.items():
+        if k not in b:
+            continue
         new = b[k]
         delta = "N/A" if "N/A" in (old, new) else round(new-old, 2)
         flag = k in watch and delta != "N/A" and delta > 0

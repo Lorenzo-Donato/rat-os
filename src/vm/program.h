@@ -11,7 +11,7 @@
 typedef int VmType;
 
 enum {
-    BASE_VOID, BASE_INT, BASE_CHAR, BASE_UINT,
+    BASE_VOID, BASE_INT, BASE_CHAR, BASE_UINT, BASE_BOOL,
     BASE_STRUCT,   /* BASE_STRUCT + i is vm_prog.structs[i] */
 };
 
@@ -19,13 +19,15 @@ enum {
     T_VOID = BASE_VOID * 4, T_VOID_PTR,
     T_INT = BASE_INT * 4, T_INT_PTR, T_INT_PTR2,
     T_CHAR = BASE_CHAR * 4, T_CHAR_PTR, T_CHAR_PTR2,
+    T_BOOL = BASE_BOOL * 4, T_BOOL_PTR, T_BOOL_PTR2,
     T_UINT = BASE_UINT * 4, T_UINT_PTR, T_UINT_PTR2,
     VM_MAX_STARS = 2,
 };
 
 static inline bool vm_is_pointer(VmType t) { return t % 4 > 0; }
 static inline bool vm_is_struct(VmType t) { return t % 4 == 0 && t / 4 >= BASE_STRUCT; }
-static inline bool vm_is_number(VmType t) { return t == T_INT || t == T_CHAR || t == T_UINT; }
+static inline bool vm_is_byte(VmType t) { return t == T_CHAR || t == T_BOOL; }
+static inline bool vm_is_number(VmType t) { return t == T_INT || vm_is_byte(t) || t == T_UINT; }
 
 typedef enum {
     OP_NONE,

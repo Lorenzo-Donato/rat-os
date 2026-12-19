@@ -23,21 +23,22 @@ static int check(uint32_t seed, FILE *source)
 {
     static VmResult result;
     static const char *const ops[] = {"+", "-", "*", "/", "%", "<<", ">>", "&", "^", "|"};
-    static const char *const places[] = {"x", "v[1]", "*(v+1)", "v[1]", "u.value"};
+    static const char *const places[] = {"x", "v[1]", "*(v+1)", "v[1]", "u.value", "x"};
     uint32_t state = seed;
     uint32_t x = word(&state);
     unsigned depth = 2 + draw(&state) % 10;
-    unsigned mode = draw(&state) % 5;
+    unsigned mode = draw(&state) % 6;
     const char *lhs = places[mode];
     static const char *const decls[] = {
         "unsigned x;", "unsigned v[2];", "unsigned v[2];",
         "unsigned *v = malloc(2 * sizeof(unsigned));",
         "union Data { unsigned value; char bytes[4]; }; union Data u;"
-        "_Static_assert(sizeof(union Data) == 4, \"size\");"
+        "_Static_assert(sizeof(union Data) == 4, \"size\");",
+        "unsigned x; bool bits[2];"
     };
     char code[2048], expected[48];
     size_t used = (size_t)snprintf(code, sizeof code,
-        "#include <stdio.h>\n#include <stdlib.h>\n"
+        "#include <stdio.h>\n#include <stdlib.h>\n#include <stdbool.h>\n"
         "unsigned id(unsigned a) { return a; }\nint main(void) { %s %s = %uu;\n",
         decls[mode], lhs, (unsigned)x);
     for (unsigned i = 0; i < depth; ++i) {
@@ -72,6 +73,17 @@ static int check(uint32_t seed, FILE *source)
         used += (size_t)snprintf(code + used, sizeof code - used,
             "for (unsigned i=0; i<%uu; i++) { if (u.value & 1u) { u.value += i; }"
             " else { u.value >>= 1; } }\n", rounds);
+        if (used >= sizeof code) return 2;
+    }
+    if (mode == 5) {
+        unsigned bit = draw(&state) % 32;
+        /* Leave the bit in place to catch truncation to a byte before conversion. */
+        unsigned set = (x >> bit) & 1u;
+        x = (x << 1) | set;
+        used += (size_t)snprintf(code + used, sizeof code - used,
+            "#define BIT_AT(v,n) ((v) & (1u << (n)))\n"
+            "bits[0] = BIT_AT(x, %u); bits[1] = !bits[0];\n"
+            "x = (x << 1) | (unsigned)!bits[1];\n#undef BIT_AT\n", bit);
         if (used >= sizeof code) return 2;
     }
     int n = snprintf(code + used, sizeof code - used,

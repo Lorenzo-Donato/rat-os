@@ -6,7 +6,7 @@ Este documento diz o que roda sozinho para conferir o RatOS, o que a evidência 
 
 ## Evidência atual
 
-- **Local, Windows Release, nesta árvore (19/12/2026):** o CTest passou nos três testes: `generated`, `unit` (65569 verificações, 0 falhas) e `docs`.
+- **Local, Windows Release, nesta árvore (19/12/2026):** o CTest passou nos três testes: `generated`, `unit` (65404 verificações, 0 falhas) e `docs`.
 - **Integração contínua:** a execução [50441393378](https://github.com/Lorenzo-Donato/rat-os/actions/runs/50441393378), do commit `a61d600` na `main`, passou inteira, nos trabalhos `linux`, `windows`, `package / linux`, `package / windows` e `package / checksums`.
 
 O histórico é da `main`; cada mudança é validada de novo pela execução que acompanha o seu PR.
@@ -17,11 +17,11 @@ O histórico é da `main`; cada mudança é validada de novo pela execução que
 | --- | --- | --- |
 | `unit` | CTest, Linux e Windows | a suíte unitária: RatVM, memória, tipos, Arena, batalhas, run, replay, worktree, saves, missões, trilha, editor, manual, ferramentas |
 | `generated` | CTest, Linux e Windows | programas C17 gerados em sementes fixas, rodados na RatVM |
-| `differential` | CTest, só Linux | os 13 programas de `tests/c` na RatVM e no compilador do sistema, com `-fsanitize=address,undefined` e `-fwrapv`, comparando saída e retorno |
+| `differential` | CTest, só Linux | os 15 programas de `tests/c` na RatVM e no compilador do sistema, com `-fsanitize=address,undefined` e `-fwrapv`, comparando saída e retorno |
 | `docs` | CTest, quando há Python | este conjunto de documentos: links, âncoras, contagens que o código determina e a referência da RatVM |
 | série variável do gerador | CI Linux | `vm_generated` com a semente derivada do número da execução, mais `generated_diff.py` contra GCC e Clang |
 | balanceamento | CI Linux | `tests/test_balance.py`, os seis testes das ferramentas de equilíbrio |
-| roteiros de jogo | CI Linux, sob xvfb | os 29 roteiros de `tests/play`, com teclas reais |
+| roteiros de jogo | CI Linux, sob xvfb | os 30 roteiros de `tests/play`, com teclas reais |
 | capturas | CI Linux, sob xvfb | 14 capturas de tela do boot à Arena, em PT e EN |
 | pacotes | `package.yml` | zip, tar.gz, AppImage, `.exe` e instalador; smoke test de cada um; instalação e desinstalação |
 
@@ -31,11 +31,10 @@ O `package.yml` roda a partir de cada push e PR. O smoke test dos pacotes execut
 
 `tests/vm_generated.c` gera programas C válidos e determinísticos: uma função auxiliar e um `main` com 2 a 11 operações sobre uma variável `x`, um vetor `v[1]` ou um ponteiro de `malloc`, usando dez operadores, atribuições compostas e chamadas. Para uma divergência, a mesma semente reproduz o mesmo programa.
 
-- Um milhão de programas a partir da semente 125500 rodaram num processo.
-- `generated_diff.py` comparou 1024 programas (semente 311) com o GCC: mesma saída, mesmo retorno e os mesmos blocos não liberados.
+- Na série iniciada em 4511000, o GCC e a RatVM produziram a mesma saída em 2048 programas gerados. O gerador também verifica o retorno e os blocos pendentes na RatVM. Os programas fixos são comparados por saída e retorno.
 - A CI varia o começo da série e compara com GCC e Clang.
 
-O gerador cobre só programas lineares, sem estruturas de controle (sem `if`, laços ou funções recursivas). Erros de sintaxe, uso inválido de memória e os limites da VM ficam com a suíte unitária, que tem casos escritos para cada um. Estender o gerador a mais estruturas de controle continua em aberto.
+O gerador também exercita union com laços e desvios limitados, além de macros com parâmetros e vetores de bool. As referências numéricas usam aritmética de 32 bits sem sinal. Para reproduzir uma semente antiga, use a revisão do gerador que a produziu. Erros de sintaxe, uso inválido de memória e os limites da VM ficam com a suíte unitária, que tem casos escritos para cada um. Estender o gerador a mais estruturas de controle continua em aberto.
 
 ## Sessões longas
 
@@ -45,9 +44,12 @@ O gerador cobre só programas lineares, sem estruturas de controle (sem `if`, la
 ./tools/soak.ps1 -Seeds 100 -Size 12 -First 5001
 ./tools/soak.ps1 -Seeds 80 -Size 32 -First 9101 -Rival 9 -Profiles 10
 ./tools/soak.ps1 -Seeds 36 -Size 64 -First 12001 -Rival 5 -Profiles 10
+./tools/soak.ps1 -Seconds 7200 -Size 32 -First 21001 -Rival 9 -Profiles 10
 ```
 
 O primeiro comando usa a Engenheira em 15 partidas por semente. O segundo usa o Oráculo e o terceiro usa a Saqueadora em 19 partidas por semente. O script confere a contagem de 2 × Profiles − 1 por semente, com o espelho uma vez. O ensaio falha se houver erro de programa fora do perfil 0, a Distraída. Para comparar versões, indique em -BinaryPath o caminho relativo do executável de referência. Ele grava `matches.csv`, `memory.csv` e `errors.txt` numa pasta nova em `build/`. As amostras são aproximadamente por segundo e podem perder picos curtos.
+
+O último comando fixa a duração mínima em duas horas. Escolha -Seconds ou -Seeds. O programa termina todos os confrontos da semente em andamento. O script verifica o tempo decorrido, os pares, as sementes, os turnos e os erros. A CI do Windows faz uma execução curta do mesmo modo. Ao comparar sessões de duração fixa, use apenas sementes completas em comum e mantenha os mesmos limites de turnos.
 
 Na medição de referência, 480 partidas de 32 × 32 reuniram 122377 turnos em 181,38 s, com a memória privada entre 11550720 e 11554816 bytes. Em 12 × 12, sementes de 5001 a 5100 deram 1500 partidas e 211689 turnos em 320,84 s, com a memória privada variando 68 KiB e um pico de conjunto de trabalho de 13697024 bytes. A janela é curta demais para descartar crescimento em sessões de horas, e a medição cobre a simulação sem janela e sem áudio.
 
@@ -75,8 +77,8 @@ Ele confere consistência dos documentos com o código e entre eles; não execut
 - **Sem playtests.** Ninguém de fora jogou a trilha, uma batalha, a conquista ou uma run. Ritmo, clareza e dificuldade para gente continuam sem evidência.
 - **Ambiente local:** só Windows. Clang e `sh` não estão neste shell, então a comparação diferencial e o Clang local rodam na CI, não aqui.
 - **Máquina limpa:** a instalação é testada nos runners da CI; não houve inspeção manual de um sistema limpo neste ciclo.
-- **Sessões longas:** a medição é da simulação, sem desenho nem áudio, e curta; não cobre horas de jogo com a janela aberta.
-- **Gerador:** os programas gerados não têm estruturas de controle.
+- **Sessões longas** — a medição cobre a simulação sem desenho nem áudio. Uma partida com janela aberta também usa recursos gráficos e de áudio.
+- **Gerador** — as estruturas de controle são limitadas. Recursão e laços arbitrários ficam fora da geração aleatória.
 - **Sanitizadores:** `ASan`/`UBSan` entram na comparação diferencial em Linux; o runner Windows compila com MSVC sem eles.
 - **Equilíbrio:** as matrizes usam programas escritos por quem fez o jogo, não jogadores.
 - **API:** as assinaturas do F4 são conferidas contra a API, mas os custos e exemplos de cada função ainda não são verificados sistematicamente.

@@ -4,7 +4,7 @@ As regras a seguir valem para novas batalhas livres, incluindo liga, Bancada e m
 
 ## Treino isolado
 
-As três oficinas do ato 8 usam as mesmas verificações de recursos, fôlego, construção e ordens da batalha. Cada oficina tem um alvo próprio. O placar do modo livre e a vitória por eliminação ficam fora dessas missões. A última oficina usa uma rodada curta de 12 turnos. A ordem do último turno ainda conta. Veja [treino](TREINO.md).
+As quatro oficinas do ato 8 usam as mesmas verificações de recursos, fôlego, construção e ordens da batalha. Cada oficina tem um alvo próprio. O placar do modo livre e a vitória por eliminação ficam fora dessas missões. A última oficina usa uma rodada curta de 12 turnos. A ordem do último turno ainda conta. Veja [treino](TREINO.md).
 
 ## Objetivos
 
@@ -121,6 +121,10 @@ python -B tools/compare.py build/base build/candidato --by-size
 ```
 
 A opção --frontier combina 10 × 10 posições em dois tamanhos e quatro cenários. Inclui espelhos e inverte os lados de cada confronto. Sem a opção, a matriz cobre 1024 partidas com os quatro primeiros perfis. O comparador exige as mesmas chaves e limites. Os campos hunger_per_1000 e waste_per_1000 usam a soma dos turnos ativos de ratos. O campo errors_except_0 exclui só os erros do próprio perfil 0, a Distraída. Erros de quem joga contra ela continuam visíveis. O total errors inclui todos.
+
+O desperdício soma ações bloqueadas e recusas. Os relatórios recentes detalham bloqueios (blocked), falta de fôlego (tired), ocupação (occupied), recursos insuficientes (poor), ordens recusadas (orders), reforço já aplicado (reinforced) e carga misturada (mixed). Uma ordem pode também ter uma dessas causas. Não some as colunas. Cada taxa por mil usa o total de turnos ativos dos ratos.
+
+A coluna rests conta pedidos explícitos de stay(). A taxa waste_and_rests_per_1000 inclui esses descansos como custo adicional para revelar casos em que esperar só substituiu uma recusa. O comparador omite métricas ausentes de uma das versões.
 
 Para observar memória em uma única execução no Windows, use `./tools/soak.ps1 -Seeds 100 -Size 12 -First 5001`. A cada semente são 15 partidas com a Engenheira em pelo menos um dos lados. O script confere a contagem e guarda os CSVs de partidas e de memória em uma pasta nova. Compare o arquivo matches.csv individualmente, pois memory.csv tem outras colunas. As amostras são aproximadamente por segundo e podem perder picos curtos. A medição cobre a simulação sem janela e sem áudio.
 

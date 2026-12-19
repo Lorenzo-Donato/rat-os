@@ -81,6 +81,7 @@ static void test_lessons(void)
         {"planos", "// TODO: quando vale a pena parar de colher?", "if (enemy_x() >= 0) { return DEFENDE; }"},
         {"forte", "// TODO: reparar / repair", "repair(EAST);", "// TODO: reforçar / reinforce", "reinforce(EAST);"},
         {"vigia", "// TODO: desarmar / disarm", "disarm(EAST);", "// TODO: pôr cola / set glue", "set_trap(EAST, GLUE);"},
+        {"folego", "// TODO: sem fôlego / out of breath", "if (breath() == 0 && my_cargo()) { drop(WEST); return; }"},
         {"remessa", "// TODO: recrutar / recruit", "recruit(WORKER);", "// TODO: entregar / deliver", "drop(WEST);"},
         {"achados", "    return 1;\n}\n\nint dx", "    if (item == BAG) { return 3; }\n    if (item == LAMP) { return 2; }\n    return 0;\n}\n\nint dx"},
     };
@@ -126,6 +127,15 @@ static void test_drills(void)
     CHECK(arena_load(&a, field_at(field_find("vigia"))->scenario, 7));
     CHECK(arena_check(&a, 0, &(Intent){ACT_SET_TRAP, DIR_EAST, 1, TRAP_GLUE}) == REFUSE_OCCUPIED);
     CHECK(arena_check(&a, 0, &(Intent){ACT_DISARM, DIR_EAST, 1, 0}) == REFUSE_NONE);
+    CHECK(arena_load(&a, field_at(field_find("folego"))->scenario, 7));
+    CHECK(a.units[0].breath == 1 && a.max_turns == 6);
+    CHECK(play(field_find("folego"),
+        "void on_turn_started(void) { if (my_cargo()==cargo_max() || (my_cargo() && !breath()))"
+        " drop(WEST); else gather(EAST); }") == OUTCOME_WON);
+    CHECK(match.arena.turn == 6 && match.arena.units[0].invalid == 0);
+    CHECK(play(field_find("folego"),
+        "void on_turn_started(void) { if (!breath()) stay(); else if (my_cargo()==3)"
+        " drop(WEST); else gather(EAST); }") == OUTCOME_LOST_TIME);
     CHECK(arena_load(&a, field_at(field_find("remessa"))->scenario, 7));
     CHECK(arena_round_left(&a) == a.max_turns);
     CHECK(play(field_find("remessa"),

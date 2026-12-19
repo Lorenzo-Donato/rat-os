@@ -416,8 +416,8 @@ static void describe(Object *o, const char *name, VmType type, int first, int by
     o->first = first;
     o->bytes = bytes;
     o->cells = cells_for(bytes);
-    o->unit = type == T_CHAR ? 1 : 4;
-    o->unsigned_values = type == T_UINT;
+    o->unit = vm_is_byte(type) ? 1 : 4;
+    o->unsigned_values = type == T_UINT || type == T_BOOL;
     o->pointers = vm_is_pointer(type);
     o->record = vm_is_struct(type);
 }
@@ -440,7 +440,7 @@ void mem_declare(const Node *decl, bool written)
 
 void mem_declare_param(const Param *param, int slot, int32_t value)
 {
-    declare(param->name, param->type, slot, param->type == T_CHAR ? 1 : 4, true);
+    declare(param->name, param->type, slot, vm_is_byte(param->type) ? 1 : 4, true);
     mem_set_slot(slot, value);
 }
 

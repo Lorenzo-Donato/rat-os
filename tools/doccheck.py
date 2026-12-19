@@ -225,7 +225,7 @@ CLAIMS = [
     ("README.md", r"São (oito) peças", "items"),
     ("README.md", r"A oficina comum fabrica (cinco)", "items_made"),
     ("docs/ARENA.md", r"A trilha tem (\d+) etapas", "trail"),
-    ("docs/ARENA.md", r"(onze) lições", "lessons"),
+    ("docs/ARENA.md", r"(doze) lições", "lessons"),
     ("docs/ARENA.md", r"(quatorze) instalações", "buildings"),
     ("docs/ARENA.md", r"(oito) classes de ratos", "units"),
     ("docs/ARENA.md", r"(quatro) pesquisas", "techs"),
@@ -238,7 +238,7 @@ CLAIMS = [
     ("docs/ROADMAP.md", r"(seis) missões sobre", "act7_missions"),
     ("docs/ROADMAP.md", r"(quatro) lições na Arena", "act7_fields"),
     ("docs/ROADMAP.md", r"(quatro) padrões", "act8_patterns"),
-    ("docs/ROADMAP.md", r"(três) oficinas", "act8_workshops"),
+    ("docs/ROADMAP.md", r"(quatro) oficinas", "act8_workshops"),
     ("docs/ROADMAP.md", r"(Cinco) vocações", "vocations"),
     ("docs/ROADMAP.md", r"(seis) jeitos de vencer", "ways"),
     ("docs/VALIDACAO.md", r"os (\d+) programas de `tests/c`", "tests_c"),
@@ -248,9 +248,9 @@ CLAIMS = [
     ("EXCELLENCE_ROADMAP.md", r"reúne (\d+) etapas", "trail"),
 ]
 
-# The Act 8 workshops teach defense, traps and logistics, not a design
+# The Act 8 workshops teach defense, traps, breath and logistics, not a design
 # pattern; the count of pattern lessons is the rest of the act.
-WORKSHOP_LESSONS = ("forte", "vigia", "remessa")
+WORKSHOP_LESSONS = ("forte", "vigia", "folego", "remessa")
 
 # Global rules: every "N etapas" outside the historical record is the trail.
 GLOBAL = [(r"(\d+) etapas", "trail")]
@@ -352,7 +352,7 @@ def check_c17():
     for keyword in ("union", "_Static_assert", "_Alignof"):
         if f'"{keyword}"' not in sources or f"`{keyword}`" not in doc:
             fail(f"docs/C17.md e RatVM devem incluir {keyword}")
-    for doc_word, src_word in [("goto", "goto"), ("macros com parâmetros", "#define com parâmetros"),
+    for doc_word, src_word in [("goto", "goto"), ("macros variádicas", "parâmetro inválido em"),
                                ("por valor", "por valor")]:
         if doc_word not in doc:
             fail(f"docs/C17.md: falta a recusa de {doc_word}")

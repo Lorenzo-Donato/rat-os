@@ -6,6 +6,7 @@
  *   balance table LEVEL SIZE TERRAIN MATCHES PLAYERS_DIR [HOW_MANY_PLAYERS]
  *
  *   balance csv LEVEL SIZE TERRAIN MATCHES PLAYERS_DIR [COUNT [PACE [FIRST [FAULTS [SAMPLE]]]]]
+ * Use soak instead of csv for a minimum duration in seconds instead of MATCHES.
  * SAMPLE is an example name (sabia) or rival:N for both seats of rival N.
  * Omit it for a round robin.
  * These are battles of the free mode; runs.c measures the runs. */
@@ -13,6 +14,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "arena/match.h"
 #include "arena/rivals.h"
@@ -68,6 +70,7 @@ static void build_players(const char *dir, int count)
 }
 
 typedef struct {
+    int tired, occupied, poor, orders, reinforced, mixed, rests;
     int active, peak, worn, traps, disarmed, sprung, hits, hungry, errors, births, mutations;
 } Counts;
 
@@ -91,7 +94,15 @@ static Outcome play(BotProgram *player, BotProgram *foe, const MatchStart *start
             const Unit *u = &a->units[i];
             if (u->alive && u->side < SIDE_BUGS && u->item != ITEM_NONE) totals[u->side].worn++;
         }
+        int turn = a->turn;
+        int units = a->unit_count;
         match_play_turn(&match, &programs);
+        if (turn < MATCH_MAX_TURNS) {
+            for (int i = 0; i < units; ++i) {
+                Side side = a->units[i].side;
+                if (side < SIDE_BUGS && match.inputs[turn].intents[i].kind == ACT_STAY) totals[side].rests++;
+            }
+        }
         for (int i = 0; i < match.log.count; i++) {
             const ArenaEvent *e = &match.log.events[i];
             if (e->side == SIDE_BUGS) {
@@ -102,6 +113,14 @@ static Outcome play(BotProgram *player, BotProgram *foe, const MatchStart *start
                 continue;
             }
             Counts *t = &totals[e->side];
+            if (e->kind == EV_INVALID || e->kind == EV_ORDER_REFUSED) {
+                t->orders += e->kind == EV_ORDER_REFUSED;
+                t->tired += e->value == REFUSE_TIRED;
+                t->occupied += e->value == REFUSE_OCCUPIED;
+                t->poor += e->value == REFUSE_POOR;
+                t->reinforced += e->value == REFUSE_REINFORCED;
+                t->mixed += e->value == REFUSE_MIXED;
+            }
             t->traps += e->kind == EV_TRAP_SET;
             t->disarmed += e->kind == EV_DISARMED;
             t->sprung += e->kind == EV_SPRUNG;
@@ -170,18 +189,23 @@ static void record_side(Side side)
            t->peak, s->lost, s->blocked + s->refused, t->worn, s->crafted, t->traps, t->disarmed, t->sprung,
            t->hits, t->hungry, t->errors, tech, arena_mastered(a, side), arena_count(a, side, BUILD_FARM),
            arena_count(a, side, BUILD_BARRACKS), arena_count(a, side, BUILD_MONUMENT));
+    printf(",%d,%d,%d,%d,%d,%d,%d,%d", s->blocked, t->tired, t->occupied, t->poor, t->orders, t->reinforced, t->mixed, t->rests);
 }
 
-static void tournament(Level level, int size, Terrain terrain, int matches, Pace pace, int count, int first, bool faults, int sample, int focus)
+static void csv_header(void)
 {
     static const char *const columns[] = {"score","hp","stock","gathered","produced","delivered","steps","active",
         "peak","lost","waste","worn","crafted","traps","disarmed","sprung","damage","hungry","errors","tech",
-        "mastered","farms","barracks","monument"};
+        "mastered","farms","barracks","monument","blocked","tired","occupied","poor","orders","reinforced","mixed","rests"};
     printf("level,size,terrain,pace,faults,seed,home,away,turns,limit,result,way,births,mutations");
     for (int c = 0; c < COLONIES; c++) {
         for (size_t j = 0; j < sizeof columns / sizeof columns[0]; j++) printf(",%c_%s", 'a' + c, columns[j]);
     }
     puts("");
+}
+
+static void tournament(Level level, int size, Terrain terrain, int matches, Pace pace, int count, int first, bool faults, int sample, int focus)
+{
     static BotProgram foe;
     for (int r = 0; r < count; r++) {
         foe_of(r, &foe);
@@ -219,7 +243,8 @@ static int number(const char *s, int low, int high)
 
 int main(int argc, char **argv)
 {
-    const bool csv = argc >= 7 && argc <= 12 && !strcmp(argv[1], "csv");
+    const bool timed = argc >= 7 && argc <= 12 && !strcmp(argv[1], "soak");
+    const bool csv = timed || (argc >= 7 && argc <= 12 && !strcmp(argv[1], "csv"));
     if (csv || (argc >= 7 && argc <= 8 && !strcmp(argv[1], "table"))) {
         Level level = (Level)number(argv[2], 0, LEVEL_COUNT - 1);
         int size = number(argv[3], 12, 64);
@@ -239,13 +264,30 @@ int main(int argc, char **argv)
                 for (int i = 0; i < CRAFTED; i++) if (!strcmp(argv[11], crafted[i])) sample = i + 1;
                 if (!sample) return 2;
             }
-            tournament(level, size, terrain, matches, pace, count, first, argc > 10 && number(argv[10], 0, 1), sample, focus);
+            bool faults = argc > 10 && number(argv[10], 0, 1);
+            csv_header();
+            if (timed) {
+                time_t start = time(NULL);
+                if (start == (time_t)-1) return 1;
+                for (;;) {
+                    tournament(level, size, terrain, 1, pace, count, first, faults, sample, focus);
+                    if (fflush(stdout) != 0 || ferror(stdout)) return 1;
+                    time_t now = time(NULL);
+                    if (now == (time_t)-1 || now < start) return 1;
+                    /* time() is in whole seconds. Finish the entire seed. */
+                    if (difftime(now, start) > matches) break;
+                    if (first == INT32_MAX) return 1;
+                    first++;
+                }
+            } else {
+                tournament(level, size, terrain, matches, pace, count, first, faults, sample, focus);
+            }
         } else {
             table(level, size, terrain, matches);
         }
         for (int i = 0; i < PLAYERS; i++) if (built[i]) bot_free(&players[i]);
         return ferror(stdout) ? 1 : 0;
     }
-    fprintf(stderr, "balance table|csv LEVEL SIZE TERRAIN MATCHES PLAYERS_DIR [COUNT [PACE [FIRST_SEED [FAULTS [SAMPLE]]]]]\n");
+    fprintf(stderr, "balance table|csv|soak LEVEL SIZE TERRAIN MATCHES_OR_SECONDS PLAYERS_DIR [COUNT [PACE [FIRST_SEED [FAULTS [SAMPLE]]]]]\n");
     return 2;
 }

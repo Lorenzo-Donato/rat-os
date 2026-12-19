@@ -46,6 +46,17 @@ static const char *experiment(const Arena *a, const char *id, Lang lang, int sta
     if (a->goal_kind == GOAL_GUARD)
         return pt ? "O engenheiro desmonta sem risco. A cola custa 2 sucatas."
                   : "Engineers disarm safely. Glue costs 2 scrap.";
+    if (a->goal_kind == GOAL_RECOVER) {
+        const Unit *rat = &a->units[0];
+        if (!rat->breath && rat->cargo)
+            return pt ? "Fôlego zero. Entregue agora, mesmo com só 1 byte."
+                      : "No breath. Deliver now, even with just 1 byte.";
+        if (rat->cargo == rat->cargo_max)
+            return pt ? "Carga cheia. Falta entregar a oeste do rato."
+                      : "Full load. Deliver to the west of the rat.";
+        return pt ? "Sem fôlego? stay() dá 4. drop no ninho dá 10 e entrega."
+                  : "Tired? stay() gives 4. drop at the nest gives 10 and delivers.";
+    }
     if (a->goal_kind == GOAL_SUPPLY)
         return pt ? "round_left() vale 1 no último turno. WORKER custa 6."
                   : "round_left() is 1 on the last turn. WORKER costs 6.";

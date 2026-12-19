@@ -149,7 +149,21 @@ static void test_files(void)
     CHECK(builds(files, 3, "use extern"));
     files[0].text = "typedef struct { int hp; } Rato;\nextern int total;\nvoid cria(Rato *r);\n";
     CHECK(builds(files, 3, "já foi definida"));
-    CHECK(refuses("#define DOBRO(x) x\nint main(void) { return 0; }", "com parâmetros"));
+    CHECK(prints("#define DOBRO(x) ((x) * 2)\nint main(void) { printf(\"%d\", DOBRO(DOBRO(1+2))); return 0; }", "12"));
+    CHECK(prints("#define F(x) ((x)+1)\n#define A F\nint main(void) { printf(\"%d\", A /* gap */ (4)); return 0; }", "5"));
+    CHECK(prints("#define PAIR 2,3\n#define ADD(a,b) ((a)+(b))\n#define WRAP(x) ADD(x)\n"
+                 "int main(void) { printf(\"%d\", WRAP(PAIR)); return 0; }", "5"));
+    CHECK(refuses("#define A\n#define B A A A A A A A A A A\n#define C B B B B B B B B B B\n"
+                  "#define D C C C C C C C C C C\n#define E D D D D D D D D D D\n"
+                  "E E E E E E E\nint main(void) { return 0; }", "expansões de macro demais"));
+    CHECK(prints("#define SUB(x) 1-x\nint main(void) { printf(\"%d\", SUB(-2)); return 0; }", "3"));
+    CHECK(prints("#define TAG(x) printf(\"x,%d\", x)\nint main(void) { TAG(3); return 0; }", "x,3"));
+    CHECK(prints("#define F(x) x\n#undef F\n#define F 8\nint main(void) { printf(\"%d\", F); return 0; }", "8"));
+    CHECK(refuses("#define DOBRO(x) x\nint main(void) { return DOBRO(1,2); }", "espera 1 argumento"));
+    CHECK(refuses("#define F(x,x) x\nint main(void) { return 0; }", "repetido"));
+    CHECK(refuses("#define F(x) x\nint main(void) { return F(2; }", "falta ')'"));
+    CHECK(refuses("#define F(x) #x\nint main(void) { return 0; }", "##"));
+    CHECK(refuses("#define F(a,b,c,d,e,f,g) 0\nint main(void) { return 0; }", "até 6 nomes"));
     CHECK(refuses("#ifdef A\nint main(void) { return 0; }", "sem o #endif"));
     CHECK(prints("#define N 3\n#ifdef N\n#define M (N + 1)\n#else\n#define M 0\n#endif\nint main(void) { int v[M] = {N}; printf(\"%d %d\", v[0], M * 2); return 0; }", "3 8"));
     /* an error inside a macro points where it is used */

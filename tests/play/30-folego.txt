@@ -1,0 +1,24 @@
+expect Um fôlego a mais
+key D
+expect breath() == 0
+key D
+key F2
+key Ctrl+Home
+key Down
+key End
+key Enter
+type if (breath() == 0 && my_cargo()) { drop(WEST); return; }
+key F7
+key F1
+expect Fôlego zero
+key F7
+key F7
+key F7
+key F7
+expect Carga cheia
+key F7
+expect Campo vencido em 6 turnos
+key F1
+key F8
+wait 2
+expect Última remessa

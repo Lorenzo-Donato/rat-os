@@ -629,6 +629,9 @@ static const HandbookPage pages[] = {
      true},
     {"structs", {"C: struct, enum e switch", "C: struct, enum and switch"},
      {"Uma struct junta o que pertence à mesma coisa. Um enum dá nomes a números. Uma variável fora das funções é global: todas a veem, e ela começa em zero.\n"
+      "  #include <stdbool.h>\n"
+      "  bool ok = true;\n"
+      "  #define DOBRO(x) ((x) * 2)\n"
       "  #define LADO 12\n"
       "  enum { BUSCA, VOLTA, FOGE };   // 0, 1, 2\n"
       "  struct Rato {\n"
@@ -666,8 +669,11 @@ static const HandbookPage pages[] = {
       "typedef struct Rato Rato; dá um nome curto ao tipo.\n"
       "Na Arena cada turno é um programa novo, e as globais recomeçam. Entre turnos, use remember e share.\n"
       "signed e signed int também declaram um int de 4 bytes.\nunsigned int vai de 0 a 4294967295. Use %u para imprimir. Somar 1u ao máximo volta a zero.\nEm uma union, os campos dividem a memória. Grave um campo de cada vez.\n_Static_assert(sizeof(int) == 4, \"int\"); confere o tamanho ao compilar.\n# Ainda não existem na RatVM\n"
-      "float, goto, macros com parâmetros, ponteiro para função, e struct passada ou devolvida inteira por uma função.",
+      "float, goto, macros variádicas, ponteiro para função, e struct passada ou devolvida inteira por uma função.",
       "A struct keeps together what belongs to one thing. An enum gives names to numbers. A variable outside functions is global: all of them see it, and it starts at zero.\n"
+      "  #include <stdbool.h>\n"
+      "  bool ok = true;\n"
+      "  #define DOUBLE(x) ((x) * 2)\n"
       "  #define SIDE 12\n"
       "  enum { SEARCH, RETURN, FLEE };   // 0, 1, 2\n"
       "  struct Rat {\n"
@@ -705,7 +711,7 @@ static const HandbookPage pages[] = {
       "typedef struct Rat Rat; gives the type a short name.\n"
       "In the Arena each turn is a new program, and globals start over. Between turns, use remember and share.\n"
       "signed and signed int also declare a 4-byte int.\nunsigned int ranges from 0 to 4294967295. Print with %u. Adding 1u to the maximum wraps to zero.\nIn a union, fields share memory. Write one field at a time.\n_Static_assert(sizeof(int) == 4, \"int\"); checks the size at compile time.\n# Not in the RatVM yet\n"
-      "float, goto, macros with parameters, pointers to functions, and structs passed or returned whole by a function."},
+      "float, goto, variadic macros, pointers to functions, and structs passed or returned whole by a function."},
      true},
     {"erros", {"O que o erro quer dizer", "What the error means"},
      {"missao.c:5:13 quer dizer linha 5, coluna 13.\n"
@@ -774,6 +780,7 @@ static const HandbookPage pages[] = {
       "# Treino do ato 8\n"
       "Retome a torre. Use F7 para distinguir obra pronta de vida cheia. Um reforço prematuro é recusado. Outra opção é separar o reparo em uma função.\n"
       "Vigia com mochila. A cola exige uma casa vazia. Desarme a do mapa antes de avançar. Um mineiro também desarma sem risco.\n"
+      "Um fôlego a mais. Colha uma vez. Com fôlego zero, entregue o byte no ninho. Depois colha três vezes e entregue. Compare com stay() no segundo turno.\n"
       "Última remessa. Recrutar cedo demais falha por falta de bytes. Em vez de esperar o último turno, confira o estoque após a entrega.\n"
       "# Memória e custo · depois de A fita ao contrário\n"
       "Após vencer a Engenheira, abra rivais/engenheira-taticas.txt em F2. Ela guarda o turno do próximo reparo em 4. A busca usa 5 e 6 para x + 1 e y. Se escrever o turno em 6, a busca pode voltar à linha errada durante a interferência.\n"
@@ -790,6 +797,7 @@ static const HandbookPage pages[] = {
       "# Act 8 practice\n"
       "Retake the tower. Step with F7 to distinguish finished work from full health. Early reinforcement is refused. Try moving repair into a helper function.\n"
       "Guard with a bag. Glue needs an empty tile. Disarm the map trap before moving. A miner can also disarm safely.\n"
+      "A second wind. Gather once. With zero breath, drop the byte at the nest. Gather three more times and deliver. Compare with stay() on turn two.\n"
       "Last shipment. Recruiting too early fails for lack of bytes. Instead of waiting for the last turn, check stock after delivery.\n"
       "# Memory and cost · after The tape in reverse\n"
       "After beating the Engineer, open rivais/engenheira-taticas.txt in F2. She stores the next repair turn in slot 4. The search uses 5 and 6 for x + 1 and y. Writing the turn in 6 can send a rat to the wrong row during jamming.\n"

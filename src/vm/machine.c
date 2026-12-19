@@ -61,12 +61,13 @@ int vm_host_file(void)
 /* How many bytes a value of this type takes in memory. */
 static int size_of(VmType t)
 {
-    return t == T_CHAR ? 1 : 4;
+    return vm_is_byte(t) ? 1 : 4;
 }
 
 /* A value as a place of this type keeps it. */
 static int32_t fit(VmType t, int32_t value)
 {
+    if (t == T_BOOL) return value != 0;
     return t == T_CHAR ? (int8_t)(uint8_t)((uint32_t)value & 0xFFu) : value;
 }
 
@@ -339,7 +340,7 @@ static int32_t eval(int idx)
     case N_VAR: return fit(n->type, mem_slot(n->slot));
     case N_ADDR: return mem_slot_address(n->slot);
     case N_STATIC: return n->value;
-    case N_LOAD: return vm_is_struct(n->type) ? eval(n->a) : mem_load(eval(n->a), size_of(n->type), n);
+    case N_LOAD: return vm_is_struct(n->type) ? eval(n->a) : fit(n->type, mem_load(eval(n->a), size_of(n->type), n));
     case N_FIELD: return mem_field(eval(n->a), n->value, n->cells, n);
     case N_CAST: return fit(n->type, eval(n->a));
     case N_OFFSET: return eval_offset(n);
@@ -394,7 +395,7 @@ static void run_inits(int first, int32_t base)
         } else if (vm_is_struct(n->type)) {
             mem_copy(addr, eval(n->a), n->bytes, n);
         } else {
-            mem_store(addr, eval(n->a), size_of(n->type), n);
+            mem_store(addr, fit(n->type, eval(n->a)), size_of(n->type), n);
         }
     }
 }

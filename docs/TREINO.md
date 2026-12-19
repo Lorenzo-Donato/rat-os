@@ -10,6 +10,7 @@ Na Arena, observe uma ação por vez com F7. Em F1, D abre ou fecha a dica. Shif
 | --- | --- | --- |
 | Retome a torre | A queda libera a casa. Terminar a obra ainda deixa dano. | Reforce antes do reparo e veja a recusa em F3. Repare até 100% e tente novamente. |
 | Vigia com mochila | O sinal de `trap_at` distingue uma ameaça de uma armadilha própria. | Tente colocar cola numa casa ocupada. Desarme, passe pela mochila e proteja a casa seguinte. |
+| Um fôlego a mais | Entregar no ninho recupera 10 de fôlego e não exige carga cheia. | Use F7 e compare entregar 1 + 3 com esperar a carga encher. Um turno de descanso devolve 4, mas não entrega nada. |
 | Última remessa | Os 3 bytes na carga ainda não estão no estoque. | Recrute cedo para observar a recusa. Depois compare esperar `round_left() == 1` com testar `stored() >= 6`. |
 
 ## First steps
@@ -45,7 +46,8 @@ Peça consentimento antes de observar. Explique que a pessoa pode parar e que o 
 | Números | Decimal, hexadecimal, octal, sufixos U e u, formatos %u, %o, %i, %X, `<<=` e `>>=` | Sem `long`. Use U em decimais acima de 2147483647. |
 | Memória | Vetores e matrizes, ponteiros, `malloc`, `calloc`, `free` | Dois níveis de ponteiro. Sem ponteiros para função. |
 | Controle | `if`, `switch`, laços, `break`, `continue`, `return`, recursão | Sem `goto` ou passagem de estruturas por valor. |
-| Projeto | Protótipos, arquivos .c e .h, macros simples, inclusão condicional | Sem macros com parâmetros. A biblioteca é um subconjunto. |
+| Decisões | _Bool e bool com stdbool.h | Zero vira falso. Um valor diferente de zero vira verdadeiro, mesmo se for 256. |
+| Projeto | Protótipos, arquivos .c e .h, macros com até seis parâmetros, inclusão condicional | Sem macros variádicas ou ##. A biblioteca é um subconjunto. |
 
 Os limites quantitativos estão em `src/vm/vm.h`. Os programas de `tests/c` comparam resultados. Os casos gerados de `tests/test_main.c` verificam operações inteiras com sinal, precedência e dois modos de indexar um vetor. A referência completa, com o modelo de memória, todos os limites e a API do hospedeiro, está em [C17.md](C17.md); o que roda sozinho a cada mudança está em [VALIDACAO.md](VALIDACAO.md).
 

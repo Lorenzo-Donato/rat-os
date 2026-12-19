@@ -4,7 +4,7 @@ Estado em 19/12/2026. Este documento registra o que foi construído, como as pe�
 
 ## Treino e consulta
 
-A trilha tem 47 etapas. No ato 8, depois de planos, entram `forte`, `vigia` e `remessa`. Os campos usam as regras de colônia com objetivos locais. A simulação e o replay usam a mesma carga de cenário. O histórico e os saves identificam cada campo pelo nome estável. O subconjunto de C da RatVM está em [C17.md](C17.md), e a validação automatizada, em [VALIDACAO.md](VALIDACAO.md).
+A trilha tem 48 etapas. No ato 8, depois de planos, entram `forte`, `vigia`, `folego` e `remessa`. Os campos usam as regras de colônia com objetivos locais. A simulação e o replay usam a mesma carga de cenário. O histórico e os saves identificam cada campo pelo nome estável. O subconjunto de C da RatVM está em [C17.md](C17.md), e a validação automatizada, em [VALIDACAO.md](VALIDACAO.md).
 
 Em F1, D troca o objetivo pela dica. F4 pesquisa nomes e explicações da API sem distinguir maiúsculas e acentos. As setas escolhem um resultado e Esc limpa a pesquisa. O [guia de treino](TREINO.md) lista objetivos e experimentos.
 
@@ -69,8 +69,8 @@ Depois vieram a v2 (vetores, ponteiros e heap) e a v3 (`char`, textos, structs, 
 
 ### Campos, ensaio e turno animado
 
-- `fields.*` descreve os campos como dados: mapa, objetivo, dica e programa inicial. Há três tipos de objetivo: guardar bytes, chegar à marca `><` e derrubar insetos. Cada campo tem seu próprio projeto (`arena-<id>.wt`); o setor 7 continua em `arena.wt`.
-- `field_lessons.c` tem as onze lições para as batalhas: mão na parede, pilha de passos, busca com fila, o que vale o desvio (função de avaliação), ordens no mural (Command), estados (State), alarme (Observer) e planos (Strategy), mais as oficinas forte, vigia e remessa (defesa, armadilhas e logística). Em cada uma falta uma peça do programa, e o editor abre nela. Um teste confere que o programa como vem perde e que a menor resposta vence.
+- `fields.*` descreve os campos como dados: mapa, objetivo, dica e programa inicial. Além das quatro oficinas de batalha, há três objetivos básicos de campo como guardar bytes, chegar à marca `><` e derrubar insetos. Cada campo tem seu próprio projeto (`arena-<id>.wt`); o setor 7 continua em `arena.wt`.
+- `field_lessons.c` tem as doze lições para as batalhas: mão na parede, pilha de passos, busca com fila, o que vale o desvio (função de avaliação), ordens no mural (Command), estados (State), alarme (Observer) e planos (Strategy), mais as oficinas forte, vigia, folego e remessa (defesa, armadilhas, fôlego e logística). Em cada uma falta uma peça do programa, e o editor abre nela. Um teste confere que o programa como vem perde e que a menor resposta vence.
 - `core/trail.*` intercala esses campos com as missões. Só uma vitória do programa conta; o ensaio não.
 - Nos campos de lição, compilar recomeça a partida. No setor 7, a build nova entra com a partida em andamento.
 - O ensaio usa `match_play_by_hand`: as mesmas regras, com a intenção vinda do teclado para um rato.
@@ -244,7 +244,7 @@ Dois ajustes vieram dessa simulação:
 | --- | --- | --- |
 | Replay em arquivo | não | O replay existe na partida aberta e some com ela. As intenções gravadas já bastam para salvar. |
 | Breakpoint no meio do turno | parcial | A partida para no fim do turno; o passo a passo do F3 mostra até 150 passos dele. |
-| C da RatVM | parcial | Faltam `float`, `union`, `goto`, ponteiros para função, macros com parâmetros e struct passada ou devolvida por valor. |
+| C da RatVM | parcial | Faltam `float`, `goto`, macros variádicas, ponteiros para função e struct passada ou devolvida por valor. |
 | Duas pessoas ao mesmo tempo | adiado | Hoje cada uma escreve no próprio save, ou manda um arquivo. Não há rede. |
 | Padrões de projeto | parcial | Command, State, Observer e Strategy têm uma lição cada; com Template Method, estão também no manual e no código das rivais. O jogo não confere se o jogador os usa. |
 | Reescrever sozinho pela rival | não | A rival troca de plano pelo programa que já tem; ela não escreve código novo durante a partida. |
