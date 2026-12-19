@@ -130,8 +130,9 @@ static void draw_feedback(Pen *pen, const Mission *m, const MissionReport *rep)
 }
 
 /* Help that grows: a question, then what is happening, then the
- * mission's hint. A mistake R-07 recognizes gets words of its own. */
-static void draw_help(Pen *pen, const PanelData *d)
+ * mission's hint. A mistake R-07 recognizes gets words of its own.
+ * Returns true when the hint had to take the footer's rows. */
+static bool draw_help(Pen *pen, const PanelData *d)
 {
     static const StrId questions[] = {
         [MISTAKE_SYNTAX] = S_ASK_SYNTAX, [MISTAKE_LOGIC] = S_ASK_LOGIC,     [MISTAKE_FORMAT] = S_ASK_FORMAT,
@@ -144,13 +145,23 @@ static void draw_help(Pen *pen, const PanelData *d)
     Mistake kind = d->report != NULL ? mission_mistake(d->report) : MISTAKE_NONE;
     if (level == HELP_HINT || (level == HELP_TELL && slip == NULL)) {
         snprintf(line, sizeof line, tr(S_STUDIO_HINT), mission_at(d->mission)->hint[lang]);
+        /* Half a hint is worse than none: if it does not fit above the
+         * footer, it takes the footer's rows. */
+        int rows = grid_print_wrapped(pen->g, 0, pen->g->rows, TEXT_W, 100, line, pen_ink(PAL_SIGNAL));
+        bool took = rows > pen->last - pen->y + 1;
+        if (took) {
+            pen->y = LAST_ROW + 1;
+            pen->last = STUDIO_Y + STUDIO_H - 2;
+        }
         pen_text(pen, 5, line, PAL_SIGNAL);
+        return took;
     } else if (level == HELP_TELL) {
         pen_text(pen, 6, slip->tell[lang], PAL_SIGNAL);
     } else if (level == HELP_QUESTION && kind != MISTAKE_NONE && kind != MISTAKE_GOAL) {
         snprintf(line, sizeof line, tr(S_ASK), slip != NULL ? slip->ask[lang] : tr(questions[kind]));
         pen_text(pen, 4, line, PAL_SIGNAL);
     }
+    return false;
 }
 
 /* Before the first run there is room for the idea itself; otherwise, for
@@ -229,11 +240,13 @@ void panel_draw(Grid *g, const PanelData *d)
             pen_text(&pen, 3, line, PAL_AMBER);
         }
     }
-    draw_help(&pen, d);
+    bool footer_gone = draw_help(&pen, d);
     draw_explanation(&pen, d);
     if (d->report != NULL && d->report->vm.output[0] != 0) {
         pen_text(&pen, 1, tr(S_WIN_OUTPUT), PAL_DIM);
         raw_lines(&pen, 4, d->report->vm.output, pen_ink(PAL_SIGNAL));
     }
-    draw_footer(g, d);
+    if (!footer_gone) {
+        draw_footer(g, d);
+    }
 }
