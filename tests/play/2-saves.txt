@@ -39,8 +39,8 @@ key Down
 key Down
 key Down
 key Enter
-expect 2 de 50 etapas
-expect 0 de 50 etapas
+expect 2 de 51 etapas
+expect 0 de 51 etapas
 expect espaço livre
 key Down
 key Up

@@ -92,6 +92,52 @@ static void ficha_expect(const MissionInput *in, char *out, size_t size)
     snprintf(out, size, "Vida: %d Fome: %d\n", vida, fome);
 }
 
+/* --- a network ---------------------------------------------------------------- */
+
+/* Rooms and the corridors between them: the matrix says who talks to whom. */
+static void rede_make(int i, uint32_t *rng, MissionInput *in)
+{
+    static const Fixed cases[] = {
+        {5, {2, 0, 1, 1, 0}}, /* two rooms, both ways */
+        {5, {2, 0, 0, 0, 0}}, /* one room alone */
+        {6, {2, 0, 1, 0, 0}}, /* one way only */
+        {2, {1, 0}},         /* a single room */
+    };
+    if (FIXED(cases, i, in)) {
+        return;
+    }
+    int n = case_pick(rng, 1, 4);
+    case_add(in, n);
+    for (int r = 0; r < n; r++) {
+        for (int c = 0; c < n; c++) {
+            case_add(in, r != c && case_pick(rng, 0, 2) > 0 ? 1 : 0);
+        }
+    }
+}
+
+/* The rooms reachable from 0, counted once each. */
+static void rede_expect(const MissionInput *in, char *out, size_t size)
+{
+    int n = in->v[0];
+    int seen[6] = {0};
+    int fila[6];
+    int fim = 0;
+    fila[fim++] = 0;
+    seen[0] = 1;
+    int salas = 0;
+    while (fim > 0) {
+        int r = fila[--fim];
+        salas++;
+        for (int j = 0; j < n; j++) {
+            if (in->v[1 + r * n + j] == 1 && !seen[j]) {
+                seen[j] = 1;
+                fila[fim++] = j;
+            }
+        }
+    }
+    snprintf(out, size, "Salas: %d\n", salas);
+}
+
 /* --- a stack ------------------------------------------------------------------ */
 
 /* Opens and closes valves in order, with a mistake now and then. */
@@ -439,6 +485,48 @@ const Mission structure_missions[STRUCTURE_MISSIONS] = {
                    "    return 0;\n"
                    "}\n",
         .make = ficha_make, .expect = ficha_expect, .par = 200,
+    },
+    {
+        .id = "rede", .act = 7, .concept = CONCEPT_STRUCTURES,
+        .title = {"A rede da colônia", "The colony network"},
+        .brief = {"Leia n (até 4) e a matriz n × n: 1 quando a sala i fala com a j. A partir da sala 0, quantas salas dá "
+                  "para alcançar, contando a 0? Mostre \"Salas: 3\".",
+                  "Read n (up to 4) and the n × n matrix: 1 when room i talks to j. From room 0, how many rooms can be "
+                  "reached, counting 0? Print \"Salas: 3\"."},
+        .hint = {"A sala inicial também entra na fila: marque visto[0] = 1 antes do laço. Sem isso, um vizinho a põe de novo na fila e ela conta duas vezes.",
+                 "The starting room enters the queue too: mark seen[0] = 1 before the loop. Without that, a neighbour queues it again and it is counted twice."},
+        .starter = "#include <stdio.h>\n"
+                   "\n"
+                   "int main(void) {\n"
+                   "    int n = ler();\n"
+                   "    int mapa[6][6];\n"
+                   "    for (int i = 0; i < n; i++) {\n"
+                   "        for (int j = 0; j < n; j++) {\n"
+                   "            mapa[i][j] = ler();\n"
+                   "        }\n"
+                   "    }\n"
+                   "    int fila[36];\n"
+                   "    int fim = 0;\n"
+                   "    int visto[6] = {0};\n"
+                   "    fila[fim] = 0;\n"
+                   "    fim++;\n"
+                   "    int salas = 1;\n"
+                   "    while (fim > 0) {\n"
+                   "        fim--;\n"
+                   "        int r = fila[fim];\n"
+                   "        for (int j = 0; j < n; j++) {\n"
+                   "            if (mapa[r][j] == 1 && !visto[j]) {\n"
+                   "                visto[j] = 1;\n"
+                   "                fila[fim] = j;\n"
+                   "                fim++;\n"
+                   "                salas++;\n"
+                   "            }\n"
+                   "        }\n"
+                   "    }\n"
+                   "    printf(\"Salas: %d\\n\", salas);\n"
+                   "    return 0;\n"
+                   "}\n",
+        .make = rede_make, .expect = rede_expect, .par = 200,
     },
     {
         .id = "pilha", .act = 7, .concept = CONCEPT_STRUCTURES,

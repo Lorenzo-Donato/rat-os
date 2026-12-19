@@ -92,6 +92,62 @@ static void ficha_explain(const MissionInput *in, char *out, size_t size)
              (int)in->v[3], (int)in->v[0]);
 }
 
+/* --- rede --------------------------------------------------------------------- */
+
+/* What the starter does: room 0 is never marked, so a neighbour queues it
+ * again and it is counted twice. */
+OUTPUT(rede_zero_twice)
+{
+    int n = in->v[0];
+    int seen[6] = {0};
+    int fila[36];
+    int fim = 0;
+    fila[fim++] = 0;
+    int salas = 1;
+    while (fim > 0) {
+        int r = fila[--fim];
+        for (int j = 0; j < n; j++) {
+            if (in->v[1 + r * n + j] == 1 && !seen[j]) {
+                seen[j] = 1;
+                fila[fim++] = j;
+                salas++;
+            }
+        }
+    }
+    snprintf(out, size, "Salas: %d\n", salas);
+}
+
+static const Slip rede_slips[] = {
+    {rede_zero_twice,
+     {"A sala 0 também entra na fila?", "Does room 0 enter the queue too?"},
+     {"Ela nunca foi marcada, então um vizinho a põe de novo na fila e ela conta duas vezes. Marque visto[0] = 1 antes do laço.",
+      "It was never marked, so a neighbour queues it again and it is counted twice. Mark seen[0] = 1 before the loop."}},
+};
+
+static void rede_explain(const MissionInput *in, char *out, size_t size)
+{
+    int n = in->v[0];
+    int seen[6] = {0};
+    int fila[6];
+    int fim = 0;
+    fila[fim++] = 0;
+    seen[0] = 1;
+    int salas = 0;
+    while (fim > 0) {
+        int r = fila[--fim];
+        salas++;
+        for (int j = 0; j < n; j++) {
+            if (in->v[1 + r * n + j] == 1 && !seen[j]) {
+                seen[j] = 1;
+                fila[fim++] = j;
+            }
+        }
+    }
+    snprintf(out, size, tell_english() ? "Room 0 is the first in the queue, so it must be marked too: %d rooms are reachable."
+                                       : "A sala 0 é a primeira da fila, então também precisa ser marcada: %d salas são alcançáveis.",
+             salas);
+}
+
 /* --- pilha -------------------------------------------------------------------- */
 
 /* The first command out of order; with any_close, a close only needs
@@ -477,6 +533,14 @@ const Teaching structure_teachings[STRUCTURE_TEACHINGS] = {
      {"Sem função: r.vida += dose; direto no laço. Ou cure os campos separados: void cura(int *vida, int *fome, int dose).",
       "Without a function: r.vida += dose; right in the loop. Or take the fields apart: void cura(int *vida, int *fome, int dose)."},
      SLIPS(ficha_slips), ficha_explain, false},
+    {"rede",
+     {"Uma busca em largura anda por níveis: comece pela origem, marque ao ENTRAR na fila, e só então visite os vizinhos. Cada sala entra uma vez, então a fila não cresce sem parar.",
+      "A breadth-first search walks by levels: start at the origin, mark when ENTERING the queue, and only then visit the neighbours. Each room enters once, so the queue does not grow without end."},
+     {"Invariante: toda sala na fila já está marcada, e nenhuma marcada entra de novo. A origem entra primeiro: marque-a antes do laço.",
+      "Invariant: every room in the queue is already marked, and none marked enters again. The origin enters first: mark it before the loop."},
+     {"Uma pilha faz a busca em profundidade: troque a fila por pilha[--topo] e continue marcando ao entrar.",
+      "A stack does a depth-first search: swap the queue for pilha[--topo] and keep marking on entry."},
+     SLIPS(rede_slips), rede_explain, false},
     {"pilha",
      {"Numa pilha, o último a entrar é o primeiro a sair. Um vetor e um contador bastam: topo diz quantos há, e também onde entra o próximo. Antes de tirar, confira se há algum.",
       "In a stack, the last one in is the first one out. An array and a counter are enough: topo says how many there are, and also where the next goes. Before taking one, check there is any."},
