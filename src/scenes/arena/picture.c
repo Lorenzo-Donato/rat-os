@@ -51,7 +51,7 @@ static CellLook look_tile(const Arena *a, const Colony *c, int x, int y, BoardVi
     int tile = c != NULL ? c->seen[y][x] : a->tile[y][x];
     bool visible = c == NULL || c->visible[y][x];
     int amount = a->amount[y][x];
-    if (x == a->target_x && y == a->target_y) {
+    if (tile == TILE_FLOOR && x == a->target_x && y == a->target_y) {
         return (CellLook){'>', '<', arena_ink(PAL_AMBER), WEIGHT_MARK}; /* shown from the start: it is the goal */
     }
     switch (tile) {

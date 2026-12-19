@@ -360,7 +360,7 @@ ArenaRefusal traps_check(const Arena *a, const Unit *u, const Intent *in, int x,
         return arena_trap_at(a, x, y) >= 0 && arena_trap_seen(a, u->side, x, y) != 0 ? REFUSE_NONE : REFUSE_NO_TRAP;
     }
     const TrapKind kind = (TrapKind)in->what;
-    if (a->goal_kind != GOAL_RIVAL) {
+    if (!arena_colony_rules(a)) {
         return REFUSE_NO_WORKS;
     }
     if (kind <= TRAP_NONE || kind >= TRAP_COUNT) {

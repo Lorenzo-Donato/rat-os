@@ -19,7 +19,7 @@ static const DocPage pages[] = {
       "5. Mordidas, movimentos, coleta e entregas acontecem ao mesmo tempo.\n"
       "6. O mundo muda e o F1 mostra as consequências; o F3 mostra o que cada rato decidiu.\n"
       "\n"
-      "Modos (tecla M): manual resolve um turno por Espaço; semiautomático roda até algo acontecer (mordida, inimigo, erro, fim); autônomo vai até o fim. A seed fixa faz a mesma partida se repetir igual: mude o código, F5, R, e compare no F3.",
+      "Modos (tecla M): manual resolve um turno por Espaço; semiautomático roda até algo acontecer (mordida, inimigo, erro, fim); autônomo vai até o fim. A seed fixa faz a mesma partida se repetir igual: mude o código, F5, Shift+R, e compare no F3.",
       "Every turn follows the same cycle:\n"
       "1. You look at the board (F1) and the events.\n"
       "2. You edit the program (F2) and build it (F5). F7 builds and plays a turn.\n"
@@ -28,7 +28,7 @@ static const DocPage pages[] = {
       "5. Bites, moves, gathering and deliveries happen at the same time.\n"
       "6. The world changes and F1 shows the consequences; F3 shows what each rat decided.\n"
       "\n"
-      "Modes (M key): manual resolves one turn per Space; semi-automatic runs until something happens (bite, enemy, error, end); autonomous runs to the end. The fixed seed makes the same match repeat exactly: change the code, F5, R, and compare in F3."}},
+      "Modes (M key): manual resolves one turn per Space; semi-automatic runs until something happens (bite, enemy, error, end); autonomous runs to the end. The fixed seed makes the same match repeat exactly: change the code, F5, Shift+R, and compare in F3."}},
     {{"Ler o mundo", "Reading the world"},
      {"int my_id(void), my_x(void), my_y(void), my_hp(void)\n"
       "int my_cargo(void), cargo_max(void)\n"
@@ -157,12 +157,14 @@ static const DocPage pages[] = {
       "\n"
       "Cada .c é compilado sozinho: uma função precisa estar declarada (protótipo ou #include \"arquivo.h\") antes de ser chamada naquele arquivo. Depois o ligador junta tudo: chamar algo que nenhum arquivo define dá \"referência indefinida\"; definir duas vezes dá \"múltipla definição\".\n"
       "\n"
+      "Para marcar setores com bits, use unsigned setores = 0u. setores |= 1u << 2 marca o setor 2. Use índices de 0 a 31.\n"
       "Arquivos em tests/ não entram na build: são os seus testes. Na mesa, o terminal enxerga o mesmo projeto: ls, cd, tree, cat, mkdir, touch, rm, mv e build.\n"
       "O projeto é salvo com Ctrl+S, ao compilar e ao sair, com uma cópia de segurança.",
       "The project starts with one file, bot.c. When it grows, split it: functions in other .c files, prototypes in a .h under include/.\n"
       "\n"
       "Each .c is compiled on its own: a function must be declared (a prototype or #include \"file.h\") before it is called in that file. Then the linker joins everything: calling something no file defines gives \"undefined reference\"; defining it twice gives \"multiple definition\".\n"
       "\n"
+      "To flag sectors with bits, use unsigned sectors = 0u. sectors |= 1u << 2 marks sector 2. Use indices 0 through 31.\n"
       "Files under tests/ are left out of the build: they are your tests. On the desk, the terminal sees the same project: ls, cd, tree, cat, mkdir, touch, rm, mv and build.\n"
       "The project is saved with Ctrl+S, when building and when leaving, with a backup copy."}},
     {{"Testes, paradas e versões", "Tests, stops and versions"},
@@ -636,6 +638,21 @@ static const DocPage pages[] = {
       "Mending: fix the code, F5, and send someone with repair(dir) to clean the cell, mend the building or, at the nest, pay the debt off (10% at a time).\n"
       "\n"
       "Without this option, and on the fields of the trail, an error only stops the rat for that turn. F3 shows the line in both cases."}},
+    {{"Treino de campo", "Field practice"},
+     {"Em F1, D alterna a dica. Shift+R repete. R restaura o projeto inicial da missão e guarda sua versão no histórico. Use log e restore no terminal.\n"
+      "# Uma ação por rato\n"
+      "Se o rato pede move e drop no mesmo turno, só o primeiro pedido vale. Use return após agir. Se d vale -1, a busca pode ter falhado. Em F3 confira d antes de drop(d). Se d veio de route, verifique se há mapa, comunicação e caminho disponível.\n"
+      "# Do caminho reto à fila\n"
+      "Uma parede pode exigir um passo para longe do alvo. Em vez de escolher só a casa mais próxima, comece a fila com a origem A. Se A leva a B e C, a fila fica [B C]. Se B leva a D, fica [C D]. Marque cada casa ao entrar. Essa busca em largura (BFS) testa as distâncias em ordem.\n"
+      "# Ato 8\n"
+      "Torre inimiga → attack → build até terminar → repair até 100% → reinforce. Desarme com disarm antes de pisar. Use set_trap em chão livre. Entregue com drop antes de recruit. Confira round_left. Digite aqui para buscar a API.",
+      "In F1, D toggles a hint. Shift+R retries. R restores the mission starter and keeps your version in history. Use log and restore in the terminal.\n"
+      "# One action per rat\n"
+      "If a rat requests move and drop on one turn, only the first request counts. Use return after acting. If d is -1, a search may have failed. Check d in F3 before drop(d). If d came from route, check map research, communications and path availability.\n"
+      "# From straight paths to queues\n"
+      "A wall may force a step away from the goal. Instead of picking only the nearest tile, start the queue at A. If A leads to B and C, the queue becomes [B C]. If B leads to D, it becomes [C D]. Mark tiles when queued. This breadth-first search (BFS) checks distances in order.\n"
+      "# Act 8\n"
+      "Enemy tower → attack → build until complete → repair to 100% → reinforce. Use disarm before stepping. Use set_trap on free floor. Use drop before recruit. Check round_left. Type here to search the API."}},
 };
 
 #define PAGE_COUNT ((int)(sizeof pages / sizeof pages[0]))

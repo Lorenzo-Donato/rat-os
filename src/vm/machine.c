@@ -225,8 +225,14 @@ static int32_t eval_free(const Node *n)
 
 /* --- expressions -------------------------------------------------------------- */
 
-static int32_t arithmetic(BinOp op, int64_t x, int64_t y, const Node *n)
+static int32_t arithmetic(BinOp op, int64_t x, int64_t y, const Node *n, bool uns)
 {
+    /* Wrapping add/sub/mul already operate on the same low 32 bits.
+     * Avoid multiplying two widened unsigned values as signed int64. */
+    if (uns && (op == OP_DIV || op == OP_MOD || op == OP_SHR || (op >= OP_LT && op <= OP_GE))) {
+        x = (uint32_t)x;
+        if (op != OP_SHR) y = (uint32_t)y;
+    }
     switch (op) {
     case OP_ADD: return wrap32(x + y);
     case OP_SUB: return wrap32(x - y);
@@ -266,7 +272,7 @@ static int32_t eval_binary(const Node *n)
     }
     int32_t x = eval(n->a);
     int32_t y = eval(n->b);
-    return arithmetic(n->op, x, y, n);
+    return arithmetic(n->op, x, y, n, vm_unsigned_op(n->op, at(n->a)->type, at(n->b)->type));
 }
 
 static int32_t move_pointer(BinOp op, int32_t pointer, int64_t count, int bytes, const Node *n)
@@ -286,8 +292,12 @@ static int32_t updated(const Node *n, int32_t old, int32_t value)
     if (n->op == OP_NONE) {
         return fit(n->type, value);
     }
-    return vm_is_pointer(n->type) ? move_pointer(n->op, old, value, pointed_bytes(n->type), n)
-                                  : fit(n->type, arithmetic(n->op, old, value, n));
+    int rhs = n->kind == N_PUT || n->kind == S_STORE ? n->b : n->a;
+    if (vm_is_pointer(n->type)) {
+        int64_t count = at(rhs)->type == T_UINT ? (int64_t)(uint32_t)value : value;
+        return move_pointer(n->op, old, count, pointed_bytes(n->type), n);
+    }
+    return fit(n->type, arithmetic(n->op, old, value, n, vm_unsigned_op(n->op, n->type, at(rhs)->type)));
 }
 
 /* "x = e", "x += e" and "x++" used as values. */
@@ -313,7 +323,8 @@ static int32_t eval_put(const Node *n)
 static int32_t eval_offset(const Node *n)
 {
     int32_t pointer = eval(n->a);
-    int32_t count = eval(n->b);
+    int64_t count = eval(n->b);
+    if (at(n->b)->type == T_UINT) count = (uint32_t)count;
     if (n->cells > 0) {
         mem_check_index(count, n->cells, n->strict, n);
     }

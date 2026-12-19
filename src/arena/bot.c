@@ -467,7 +467,7 @@ static void plan_colony(BotProgram *p, Arena *a, const ArenaLog *last, TurnInput
     bot_current.intent = &none;
     bot_current.report = mind;
     bot_current.may_act = false;
-    if (a->goal_kind == GOAL_RIVAL) {
+    if (arena_colony_rules(a)) {
         /* who runs the colony every other turn hears of both */
         const int late = a->round > 0 ? a->colony[bot_current.side].reaction : 0;
         const int since = a->round_every > 0 ? a->turn % a->round_every - late : -1;
@@ -485,7 +485,7 @@ static void plan_colony(BotProgram *p, Arena *a, const ArenaLog *last, TurnInput
     }
     if (mind->failed) {
         memset(&in->orders[bot_current.side], 0, sizeof in->orders[bot_current.side]);
-    } else if (a->goal_kind == GOAL_RIVAL) {
+    } else if (arena_colony_rules(a)) {
         sort_pieces(p, a, bot_current.side, &in->orders[bot_current.side], mind);
     }
     a->colony[bot_current.side].stats.steps += mind->steps + mind->craft_steps;

@@ -76,6 +76,9 @@ typedef enum {
     GOAL_REACH,   /* a rat on the marked cell */
     GOAL_DEFEAT,  /* goal bugs beaten */
     GOAL_RIVAL,   /* outdo or knock out the other colony */
+    GOAL_FORTIFY, /* replace the enemy tower and brace the new one */
+    GOAL_GUARD,   /* wear the bag and guard the corridor */
+    GOAL_SUPPLY,  /* deliver supplies and recruit before the next round */
 } GoalKind;
 
 /* What can be built and who can be recruited share one numbering, so a
@@ -442,7 +445,7 @@ typedef struct {
     int max_turns;
     GoalKind goal_kind;
     int goal;          /* how many of what goal_kind counts */
-    int target_x, target_y; /* GOAL_REACH: the marked cell; -1 without one */
+    int target_x, target_y; /* marked cell or workshop target, -1 if absent */
     Find finds[ARENA_MAX_FINDS];
     int find_count;
     uint32_t find_luck;
@@ -472,6 +475,12 @@ typedef struct {
         int lesson;
     } evolution;
 } Arena;
+
+static inline bool arena_colony_rules(const Arena *a)
+{
+    return a->goal_kind == GOAL_RIVAL || a->goal_kind == GOAL_FORTIFY ||
+           a->goal_kind == GOAL_GUARD || a->goal_kind == GOAL_SUPPLY;
+}
 
 int ecology_survivor(const Arena *a);
 

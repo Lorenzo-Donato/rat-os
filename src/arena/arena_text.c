@@ -131,7 +131,10 @@ void arena_refusal_text(const Arena *a, const ArenaEvent *ev, char *out, size_t 
     int cargo = u != NULL ? u->cargo : 0;
     int cargo_max = u != NULL ? u->cargo_max : 0;
     switch ((ArenaRefusal)ev->value) {
-    case REFUSE_BAD_DIR: snprintf(out, size, tr(S_REF_BAD_DIR), ev->other); break;
+    case REFUSE_BAD_DIR:
+        if (ev->other == -1) snprintf(out, size, "%s", tr(S_AR_NO_DIR));
+        else snprintf(out, size, tr(S_REF_BAD_DIR), ev->other);
+        break;
     case REFUSE_WALL: snprintf(out, size, tr(S_REF_WALL), ev->x, ev->y); break;
     case REFUSE_EDGE: snprintf(out, size, tr(S_REF_EDGE), ev->x, ev->y); break;
     case REFUSE_NOT_DEPOSIT: snprintf(out, size, tr(S_REF_NOT_DEPOSIT), ev->x, ev->y); break;
@@ -292,7 +295,8 @@ static bool colony_event_text(const ArenaEvent *ev, const char *who, char *out, 
 
 static void outcome_text(const Arena *a, Outcome outcome, char *out, size_t size)
 {
-    static const StrId won[] = {S_EV_WON, S_EV_WON_REACH, S_EV_WON_DEFEAT, S_EV_WON_RIVAL}; /* like GoalKind */
+    static const StrId won[] = {S_EV_WON, S_EV_WON_REACH, S_EV_WON_DEFEAT, S_EV_WON_RIVAL,
+                                S_EV_DRILL, S_EV_DRILL, S_EV_DRILL}; /* like GoalKind */
     bool battle = a->goal_kind == GOAL_RIVAL;
     if (battle) {
         StrId id = outcome == OUTCOME_WON ? S_EV_WON_RIVAL : outcome == OUTCOME_DRAW ? S_EV_DRAW : S_EV_LOST_RIVAL;

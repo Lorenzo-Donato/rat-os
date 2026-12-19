@@ -293,8 +293,38 @@ static bool vm_fails(const char *src, const char *msg_part, int line)
     return strstr(r.diag.msg, msg_part) != NULL;
 }
 
+/* Bounded, valid C. Compare the interpreter to the host on the same
+ * values and retain the seed and program on a mismatch. */
+static void test_generated_programs(void)
+{
+    uint32_t state = 1234567u;
+    for (int i = 0; i < 512; i++) {
+        state = state * 1664525u + 1013904223u;
+        int x = (int)(state % 201u) - 100;
+        int y = (int)((state >> 8) % 37u) + 1;
+        int n = (int)((state >> 16) % 8u) + 1;
+        char code[512], want[32];
+        int expected = 0;
+        for (int k = 0; k < n; k++) {
+            int v = x + k * y;
+            expected += v < 0 ? v % y : v / y;
+        }
+        snprintf(code, sizeof code,
+            "int main(void) { int a[%d]; int s = 0; int *p = a;"
+            "for (int i = 0; i < %d; i++) { a[i] = %d + i * %d;"
+            "int v = %s; s += v < 0 ? v %% %d : v / %d; }"
+            "printf(\"%%d\", s); return 0; }", n, n, x, y, i % 2 ? "*(p+i)" : "p[i]", y, y);
+        snprintf(want, sizeof want, "%d", expected);
+        bool ok = vm_prints(code, want);
+        if (!ok) fprintf(stderr, "case %d, expected %s: %s\n", i, want, code);
+        CHECK(ok);
+        if (!ok) break;
+    }
+}
+
 static void test_vm(void)
 {
+    CHECK(vm_prints("int main(void) { signed int x = -4; signed *p = &x; printf(\"%d\", *p); return 0; }", "-4"));
     /* arithmetic, precedence, variables, printf */
     CHECK(vm_prints("int main(void) {\n  int ratos = 2 + 2;\n  printf(\"%d\\n\", ratos * 3 - 4 / 2);\n  return 0;\n}\n", "10\n"));
     CHECK(vm_prints("int main(void) { printf(\"%d %d %%\\n\", 7 % 4, -7 / 2); return 0; }", "3 -3 %\n"));
@@ -342,6 +372,12 @@ static void test_vm(void)
     CHECK(tr.ok && tr.trace_count == VM_TRACE_STEPS && tr.trace_truncated);
 
     /* scope: a block's variable does not leak out */
+    CHECK(vm_prints("int main(void) { unsigned x = ~0u; x >>= 31; x <<= 4; printf(\"%u\", x); return 0; }", "16"));
+    CHECK(vm_prints("int main(void) { printf(\"%u %u %d %d\", 0xffffffff+1u, 010U, -1 < 1U, -8 >> 1u); return 0; }", "0 8 0 -4"));
+    CHECK(vm_prints("int main(void) { unsigned a[0x80000000 >> 30] = {1,2}; printf(\"%u\", a[1]); return 0; }", "2"));
+    CHECK(vm_fails("int main(void) { return 08; }", "octal", 1));
+    CHECK(vm_fails("int main(void) { return 4294967296U; }", "32 bits", 1));
+    CHECK(vm_fails("int main(void) { unsigned x = 5; x /= 0u; }", "divisão por zero", 1));
     CHECK(vm_fails("int main(void) { { int a = 1; } printf(\"%d\", a); return 0; }", "não foi declarado", 1));
 
     /* includes are accepted and ignored */
@@ -349,9 +385,11 @@ static void test_vm(void)
 
     /* gcc-style diagnostics with the position of the problem */
     CHECK(vm_fails("int main(void) {\n  int x = 1\n  return 0;\n}", "esperado ';' antes de 'return'", 3));
-    CHECK(vm_fails("int main(void) {\n  printf(\"%d\", 1, 2);\n}", "printf tem 1 especificador(es) %d e 2 argumento(s)", 2));
+    CHECK(vm_fails("int main(void) {\n  printf(\"%d\", 1, 2);\n}", "printf tem 1 especificador(es) e 2 argumento(s)", 2));
     CHECK(vm_fails("int main(void) {\n  printf(\"%f\", 1);\n}", "especificador de formato não suportado", 2));
     CHECK(vm_fails("int main(void) {\n  int a = 1 / 0;\n}", "divisão por zero", 2));
+    CHECK(vm_fails("int main(void) {\n  void inner(void) {}\n}", "dentro de outra", 2));
+    CHECK(vm_fails("int main(void) {\n  int x;\n  int x;\n}", "primeira na linha 2", 3));
     CHECK(vm_fails("int main(void) {\n  int x;\n  int x;\n}", "redeclaração de 'x'", 3));
     CHECK(vm_fails("int main(void) {\n  x = 3;\n}", "'x' não foi declarado", 2));
     CHECK(vm_fails("int main(void) {\n  while (1) { }\n}", "passou de", 2));
@@ -434,6 +472,7 @@ int main(void)
     test_traps();
     test_replay();
     test_versions();
+    test_generated_programs();
     test_vm();
     test_first_mission();
     test_campaign();

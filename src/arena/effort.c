@@ -50,7 +50,7 @@ static int effort_of(const Unit *u, const Intent *in)
 
 ArenaRefusal effort_check(const Arena *a, const Unit *u, const Intent *in)
 {
-    bool counts = a->goal_kind == GOAL_RIVAL && side_is_colony(u->side);
+    bool counts = arena_colony_rules(a) && side_is_colony(u->side);
     return counts && u->breath < effort_of(u, in) ? REFUSE_TIRED : REFUSE_NONE;
 }
 

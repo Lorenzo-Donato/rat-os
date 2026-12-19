@@ -53,7 +53,7 @@ struct ArenaSession {
     Breaks breaks;
     int stop_step;        /* of the rat followed, where a breakpoint stopped; or 0 */
     int rat;              /* the one being followed, an index in the units */
-    int defeats;          /* in this field, since it was opened */
+    bool show_hint;
     bool replaying;       /* match shows replay_turn; present is the real one */
     int replay_turn;
     Match present;

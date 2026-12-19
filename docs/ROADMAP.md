@@ -73,7 +73,8 @@ O universo é o mesmo de *The Rats in the (seg)Fault*. R-07 e Keith podem aparec
 - [x] Erros de memória detectados e explicados: NULL, fora do limite, variável de função que terminou, uso depois do `free`, `free` repetido ou inválido, leitura sem escrita, endereço sem dono e vazamento
 - [x] Visão de memória (F7): endereços, alvo de cada ponteiro, blocos do heap, o que mudou no passo e barras para vetores
 - [x] Atos 4 a 6, com 6 missões: vetores, ponteiros e heap
-- [ ] Destacar na visão de memória a célula exata do acesso que falhou
+- [x] Marcar leituras sem valor com [?] e mostrar índice e intervalo para acessos fora do vetor com endereço conhecido
+- [ ] Estender a localização de erros a todos os campos de estruturas e matrizes
 - [x] RatVM v3: `char`, strings, structs, `enum`, `typedef`, `switch`, variáveis globais, vetores de mais de uma dimensão, operadores de bits e `#define` sem parâmetros
 - [ ] Missões que ensinem strings e structs (hoje só o manual ensina)
 
@@ -148,7 +149,7 @@ Implementado e coberto por testes automáticos:
 - [x] Pensar pouco rende carga, e cada rodada sugere uma ideia de estrutura ou padrão (os contratos, que cobravam estruturas como uma prova, saíram)
 - [x] Batalhas correm sozinhas e param na virada da rodada ou num erro
 - [x] Ato 7: seis missões sobre pilha, fila, tabela de espalhamento, lista, árvore e heap, e três lições na Arena que usam as ideias num mapa
-- [x] Ato 8: quatro lições na Arena, uma por padrão (Command, State, Observer, Strategy), a partir do problema
+- [x] Ato 8 com quatro padrões (Command, State, Observer, Strategy) e três oficinas de defesa, armadilhas e logística
 - [x] Valor da colônia: bytes parados valem metade, e o programa de exemplo deixou de vencer sozinho
 - [x] Gravação de partidas em vídeo (`--record`), com som
 - [x] Editor que mostra o que a rodada derrubou ou favoreceu; F6 leva à linha
@@ -213,12 +214,13 @@ A ordem é esta de propósito: quanto mais imprevisível o mundo, melhores preci
 - [x] RatMonitor: abas Tropas, Inventário, Economia, Tático, Profiler, Eventos, Perdas e Analytics, só com dados da simulação e só o que a colônia enxerga
 - [x] Modo autônomo de ponta a ponta (escrever uma vez e assistir), com cinco eventos novos na API e a conta dos que ninguém ouviu; comentários da run em inglês; aliado na run
 - [x] Evento de item encontrado (`on_item_found`)
-- [ ] Evento de armadilha: chega com as armadilhas
+- [x] Evento de descoberta de armadilha (`on_trap_found`)
 - [x] Bancada: duas versões nas mesmas seeds, de 8 a 64 mapas, com a conta de quanto a sorte explicaria; histórico das últimas 40 partidas
 - [x] Prêmios contra transporte, medido em `build/runs` (8 runs por rival, nível intermediário): para quem resolve as tarefas, transporte, obras e prêmios dão perto de um terço cada, em 12, 32 e 64. Nada foi mudado
 - [ ] Bancada para runs inteiras: precisaria guardar o código de cada rodada e repeti-lo em outro mapa
 - [x] Equipamento e espólio: peças no chão, queda de quem morre, três que só se acham, nota escrita pelo jogador (`on_item`), troca entre ratos, lição de função de avaliação
-- [ ] Armadilhas e eventos do mapa, já visíveis no monitor e com as suas lições
+- [x] Oficina com desarme, mochila e armadilha própria
+- [ ] Exercícios sobre os diferentes eventos de mudança do mapa
 - [ ] Decidir com gente jogando: o que se veste e o que há no ninho não conta no valor final da colônia
 
 ## P2, linguagem e ferramentas: checklist
@@ -226,7 +228,8 @@ A ordem é esta de propósito: quanto mais imprevisível o mundo, melhores preci
 - [x] RatVM v3 (ver F4), conferida contra o gcc e com programas estragados de propósito
 - [x] Versões do projeto, importação e exportação, executor de `tests/`
 - [x] Breakpoints (param no fim do turno) e custo por função
-- [ ] `float`, `unsigned`, `union`, `goto`, ponteiros para função, macros com parâmetros, struct por valor
+- [x] unsigned int de 32 bits, literais U, octal, deslocamentos compostos e formato %u
+- [ ] `float`, `union`, `goto`, ponteiros para função, macros com parâmetros, struct por valor
 
 ## P3, persistência e competição: checklist
 

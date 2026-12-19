@@ -5,7 +5,7 @@
 #include "term/utf8.h"
 
 static const char *const keywords[] = {
-    "int", "void", "if", "else", "while", "for", "return", "printf", "sizeof",
+    "int", "signed", "unsigned", "void", "if", "else", "while", "for", "return", "printf", "sizeof",
     "do", "break", "continue", "puts", "char", "struct", "enum", "typedef", "const", "static", "extern",
     "switch", "case", "default", "putchar", "strlen", "strcmp", "strcpy", "strcat", "malloc", "calloc", "free",
 };

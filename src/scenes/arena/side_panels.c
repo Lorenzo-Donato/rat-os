@@ -14,6 +14,44 @@
 
 /* --- objective --------------------------------------------------------------------- */
 
+/* Small experiments before showing a solution. */
+static const char *experiment(const Arena *a, const char *id, Lang lang, int stage)
+{
+    bool pt = lang == LANG_PT;
+    if (strcmp(id, "passo") == 0)
+        return pt ? "F2 abre bot.c. move(EAST); soma 1 a x. Teste com F7."
+                  : "F2 opens bot.c. move(EAST); adds 1 to x. Test with F7.";
+    if (strcmp(id, "curva") == 0) {
+        if (a->units[0].x == 5)
+            return pt ? "Há uma parede à direita. Qual ação roda se o if falha?"
+                      : "There is a wall on the right. What runs if the test fails?";
+        return pt ? "look lê a casa. move anda. Veja o if no 4º turno com F7."
+                  : "look reads a tile. move steps. Watch the if on turn 4 with F7.";
+    }
+    if (strcmp(id, "entrega") == 0)
+        return a->units[0].cargo == a->units[0].cargo_max
+            ? (pt ? "Carga cheia. Teste a casa a oeste antes de entregar."
+                  : "Full load. Check the tile to the west before dropping.")
+            : (pt ? "gather(EAST); pega 1. Só drop soma ao placar."
+                  : "gather(EAST); takes 1. Only drop adds to your score.");
+    if (strcmp(id, "dentes") == 0)
+        return pt ? "Teste d de 0 a 3. Após attack(d); use return;"
+                  : "Try d from 0 to 3. After attack(d); use return;";
+    if (strcmp(id, "busca") == 0)
+        return pt ? "Marque a casa ao entrar na fila. Visite por distância."
+                  : "Mark a tile when queued. Visit in distance order.";
+    if (a->goal_kind == GOAL_FORTIFY)
+        return pt ? "Se work_left ainda é positivo, continue a obra."
+                  : "If work_left is positive, keep building.";
+    if (a->goal_kind == GOAL_GUARD)
+        return pt ? "O engenheiro desmonta sem risco. A cola custa 2 sucatas."
+                  : "Engineers disarm safely. Glue costs 2 scrap.";
+    if (a->goal_kind == GOAL_SUPPLY)
+        return pt ? "round_left() vale 1 no último turno. WORKER custa 6."
+                  : "round_left() is 1 on the last turn. WORKER costs 6.";
+    return trail_idea(stage);
+}
+
 void objective_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
 {
     const Style *st = arena_styles();
@@ -26,11 +64,15 @@ void objective_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
     grid_window(g, x, y, w, h, line, BOX_SINGLE, st[ST_FRAME]);
     int last = y + h - 2;
     int row = y + 1;
-    row += grid_print_wrapped(g, x + 2, row, w - 4, last - row, f->brief[lang], st[ST_TEXT]);
-    if (row < last) {
-        bool stuck = s->defeats > 0 && a->outcome != OUTCOME_WON;
-        snprintf(line, sizeof line, tr(stuck ? S_AR_HINT : S_STUDIO_IDEA), stuck ? f->hint[lang] : trail_idea(stage));
+    if (s->show_hint) {
+        snprintf(line, sizeof line, tr(S_AR_HINT), f->hint[lang]);
         grid_print_wrapped(g, x + 2, row, w - 4, last - row, line, st[ST_WARM]);
+    } else {
+        row += grid_print_wrapped(g, x + 2, row, w - 4, last - row, f->brief[lang], st[ST_TEXT]);
+        if (row < last) {
+            snprintf(line, sizeof line, tr(S_STUDIO_IDEA), experiment(a, f->scenario->id, lang, stage));
+            grid_print_wrapped(g, x + 2, row, w - 4, last - row, line, st[ST_WARM]);
+        }
     }
     snprintf(line, sizeof line, tr(S_AR_PROGRESS), arena_progress(a), a->goal, a->turn, a->max_turns);
     grid_print_n(g, x + 2, last, line, w - 4, st[a->outcome == OUTCOME_WON ? ST_TEXT : ST_DIM]);

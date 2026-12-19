@@ -2,6 +2,12 @@
 
 Estado em 16/12/2026. Este documento registra o que foi construído, como as peças se encaixam, o que ficou de fora e por quê.
 
+## Treino e consulta
+
+A trilha tem 47 etapas. No ato 8, depois de planos, entram `forte`, `vigia` e `remessa`. Os campos usam as regras de colônia com objetivos locais. A simulação e o replay usam a mesma carga de cenário. O histórico e os saves identificam cada campo pelo nome estável.
+
+Em F1, D troca o objetivo pela dica. F4 pesquisa nomes e explicações da API sem distinguir maiúsculas e acentos. As setas escolhem um resultado e Esc limpa a pesquisa. O [guia de treino](TREINO.md) lista objetivos e experimentos.
+
 ## Em uma frase
 
 Na mesa, `arena` abre o setor 7: três ratos, migalhas espalhadas, paredes e insetos. O jogador não move os ratos. Ele escreve o programa que cada rato roda a cada turno, compila com F5, roda turnos, lê no F3 o que cada rato decidiu e por quê, e melhora o código.
@@ -57,7 +63,7 @@ Depois vieram a v2 (vetores, ponteiros e heap) e a v3 (`char`, textos, structs, 
 | F4 | Documentação | ciclo do turno, API, ações, memória, as funções on_, regras, Worktree, limites, e o problema do caminho reto, sem dar a solução |
 
 - Trocar de espaço não perde nada: arquivo, cursor, posição no tabuleiro e partida em andamento vivem no mesmo estado. A partida continua rodando com o editor aberto.
-- Autonomia: manual (Espaço resolve um turno), semiautomático (para em mordida, inimigo, erro ou fim) e autônomo (vai até o fim). Velocidade de 1 a 20 turnos/s, R reinicia com a mesma seed e N troca a seed.
+- Autonomia: manual (Espaço resolve um turno), semiautomático (para em mordida, inimigo, erro ou fim) e autônomo (vai até o fim). Velocidade de 1 a 20 turnos/s, Shift+R repete com a mesma seed e N troca a seed. Nas missões, R em F1 restaura os arquivos iniciais, guarda a versão anterior no histórico e recompila. Em ensaios e batalhas, R só reinicia a partida. Na árvore em F2, R renomeia.
 - O log do operador só mostra o que a colônia poderia saber.
 - O editor da RatStudio virou um componente compartilhado (`editor_view`), com destaque de sintaxe nas duas telas.
 

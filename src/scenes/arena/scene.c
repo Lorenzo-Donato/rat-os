@@ -52,6 +52,7 @@ static bool ask_setup; /* the battle's panel, on arrival */
 
 static void first_visit(App *app)
 {
+    docs_clear();
     session_init(&session);
     code_open_task(&session, "bot.c");
     if (!visited) { /* the command line chooses only the first time */
@@ -301,6 +302,7 @@ void arena_update(App *app, double dt)
         return;
     }
     if (IsKeyPressed(KEY_ESCAPE)) {
+        if (open_ws == WS_DOCS && docs_clear()) return;
         if (open_ws == WS_CODE && code_escape(&session)) {
             return;
         }

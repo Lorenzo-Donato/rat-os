@@ -2,8 +2,10 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
 #include "arena/fields.h"
+#include "core/i18n.h"
 #include "core/files.h"
 #include "core/progress.h"
 #include "core/saves.h"
@@ -80,6 +82,29 @@ bool project_save_history(Project *p)
 {
     char path[sizeof p->path + 8];
     return !history_path(p, path, sizeof path) || history_save(project_history(p), path);
+}
+
+int project_restart_field(Project *p, int field)
+{
+    if (!p->loaded || field < 0 || field >= field_count()) return -1;
+    const char *starter = *field_at(field)->starter;
+    const char *current = wt_read(&p->wt, "bot.c");
+    if (p->wt.count == 1 && current && strcmp(current, starter) == 0) {
+        return project_save(p) ? 0 : -1;
+    }
+    Worktree fresh;
+    wt_init(&fresh);
+    field_starter_project(field, &fresh);
+    if (!wt_read(&fresh, "bot.c")) return -1;
+    Versions *h = project_history(p);
+    if (history_add(h, &p->wt, tr(S_AR_BEFORE_RESET), (long long)time(NULL)) < 0 ||
+        !project_save_history(p) || (p->path[0] && !wt_save(&fresh, p->path))) {
+        wt_free(&fresh);
+        return -1;
+    }
+    wt_free(&p->wt);
+    p->wt = fresh;
+    return h->last;
 }
 
 void project_forget(void)

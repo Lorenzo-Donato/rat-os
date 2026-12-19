@@ -36,6 +36,7 @@ int handbook_index(const char *id);   /* 0 if unknown */
 /* The pages that mention the query, title matches first. Case and
  * accents do not matter. An empty query finds every page. Returns how
  * many were written to out, which holds handbook_count() items. */
+bool handbook_mentions(const char *text, const char *query);
 int handbook_find(const char *query, Lang lang, int *out);
 
 #endif

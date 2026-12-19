@@ -55,6 +55,10 @@ def metrics(rows):
                **{way: ways[i] for i, way in enumerate(WAYS)},
                births=sum(r["births"] for r in games), mutations=sum(r["mutations"] for r in games),
                steps_per_rat_turn=ratio(total("steps"), total("active")),
+               hunger_per_1000=ratio(1000*total("hungry"), total("active")),
+               waste_per_1000=ratio(1000*total("waste"), total("active")),
+               errors_except_0=sum(r[p+"errors"] for r, p in sides
+                                   if r["home" if p == "a_" else "away"] != 0),
                equipped_pct=ratio(100*total("worn"), total("active")),
                units_per_100=ratio(100*(total("gathered")+total("produced")), total("active")),
                mean_cost=ratio(sum(costs), len(costs)), unavailable=len(sides)-len(costs),
@@ -63,31 +67,44 @@ def metrics(rows):
     for k in "lost waste errors damage crafted traps disarmed sprung hungry delivered tech mastered".split():
         out[k] = total(k)
     for bot in sorted({r["home"] for r in games} | {r["away"] for r in games}):
+        own = [(r, p) for r, p in sides if r["home" if p == "a_" else "away"] == bot]
+        for key in ("errors", "crafted", "hungry", "waste"):
+            out[f"bot_{bot}_{key}"] = sum(r[p+key] for r, p in own)
         results = [r["result"] * (1 if side == "home" else -1)
                    for r in games for side in ("home", "away") if r[side] == bot]
         out[f"bot_{bot}_win_pct"] = ratio(100*results.count(1), len(results))
     return out
 
 
-def compare(before, after):
+def compare(before, after, by_size=False):
     if before.keys() != after.keys() or any(before[k]["limit"] != after[k]["limit"] for k in before):
         raise ValueError("settings, seed, pairing or turn limit differ")
-    a, b = metrics(before.values()), metrics(after.values())
-    watch = {"limit", "unavailable", "idle_both", "steps_per_rat_turn", "waste", "hungry", "errors", "mean_cost"}
-    print("metric,before,after,change,review")
+    print(("size," if by_size else "") + "metric,before,after,change,review")
+    if by_size:
+        for size in sorted({r["size"] for r in before.values()}):
+            keys = [k for k, r in before.items() if r["size"] == size]
+            report(metrics(before[k] for k in keys), metrics(after[k] for k in keys), f"{size},")
+    else:
+        report(metrics(before.values()), metrics(after.values()), "")
+
+
+def report(a, b, prefix):
+    watch = {"limit", "unavailable", "idle_both", "steps_per_rat_turn", "waste", "hungry", "errors", "errors_except_0",
+             "hunger_per_1000", "waste_per_1000", "mean_cost"}
     for k, old in a.items():
         new = b[k]
         delta = "N/A" if "N/A" in (old, new) else round(new-old, 2)
         flag = k in watch and delta != "N/A" and delta > 0
-        print(f"{k},{old},{new},{delta},{'check' if flag else ''}")
+        print(f"{prefix}{k},{old},{new},{delta},{'check' if flag else ''}")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("before", type=Path)
     parser.add_argument("after", type=Path)
+    parser.add_argument("--by-size", action="store_true", help="report each map size separately")
     args = parser.parse_args()
     try:
-        compare(load(args.before), load(args.after))
+        compare(load(args.before), load(args.after), args.by_size)
     except (ValueError, OSError, KeyError) as exc:
         parser.error(str(exc))

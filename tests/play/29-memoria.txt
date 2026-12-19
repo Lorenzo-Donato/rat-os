@@ -1,0 +1,21 @@
+key Ctrl+A
+type int main(void) {
+key Enter
+type unsigned v[3] = {1, 2, ~0U};
+key Enter
+type return v[3];
+key F5
+key F7
+expect fora do limite
+expect 4294967295
+expect Índices válidos de 0 a 2
+key Ctrl+A
+type int main(void) {
+key Enter
+type int x = 1;
+key Enter
+type int x = 2;
+wait 60
+expect primeira na linha 2
+expect ✗
+expect ▸

@@ -125,6 +125,9 @@ expect Oficina: reparar uma torre
 expect integrity(x, y)
 key PgDn
 wait 4
+expect Treino do ato 8
+key PgDn
+wait 4
 expect 1 pedra
 key Esc
 key Esc
@@ -208,11 +211,11 @@ expect Campo vencido em 5 turnos! F8 segue a trilha: A porta térmica
 key F8
 wait 5
 expect missao-porta.c
-expect etapa 4/44
+expect etapa 4/47
 key F8
 wait 5
 expect A curva
-expect etapa 5/44
+expect etapa 5/47
 key Esc
 wait 2
 type estudio
@@ -221,7 +224,7 @@ wait 3
 key F6
 expect ♦ O primeiro passo
 expect ▸ Dividir a ração
-expect 2 de 44 etapas
+expect 2 de 47 etapas
 key Up
 key Up
 key Enter

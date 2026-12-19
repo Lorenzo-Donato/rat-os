@@ -217,6 +217,7 @@ static void check_source(void)
         return;
     }
     studio.ed.error = mission_compiles(m, source, &studio.mistake) ? 0 : studio.mistake.line;
+    studio.ed.related_line = studio.mistake.related_line;
 }
 
 static TutorialEvent failure_event(Mistake kind)
@@ -558,6 +559,20 @@ static void draw_help_bar(Grid *g, StrId help)
     grid_print_n(g, 1, SCREEN_ROWS - 1, tr(help), SCREEN_COLS - 2, bar);
 }
 
+/* The spare line below the status is free while editing. */
+static void draw_example(Grid *g)
+{
+    if (studio.view != VIEW_MISSION || studio.ed.error || (studio.has_report && !studio.edited)) return;
+    const char *line = buffer_line(&studio.ed.buf, studio.ed.buf.row);
+    if (strstr(line, "//")) return;
+    StrId hint;
+    if (strstr(line, "malloc(") || strstr(line, "calloc(")) hint = S_STUDIO_ALLOC;
+    else if (strstr(line, "ler(")) hint = S_STUDIO_READ;
+    else if (strstr(line, "printf(")) hint = S_STUDIO_PRINT;
+    else return;
+    grid_print_n(g, 1, SCREEN_ROWS - 2, tr(hint), SCREEN_COLS - 2, style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
+}
+
 static void draw_bars(Grid *g)
 {
     Style bar = style_of(PAL_SIGNAL, PAL_CIRCUIT, ATTR_NONE);
@@ -584,6 +599,7 @@ static void draw_bars(Grid *g)
             grid_print_n(g, 1, SCREEN_ROWS - 2, text, SCREEN_COLS - 2, style_of(PAL_SIGNAL, PAL_BG, ATTR_NONE));
         }
     }
+    draw_example(g);
     draw_message(g, SCREEN_ROWS - 3);
     draw_help_bar(g, studio.view == VIEW_CAMPAIGN ? S_STUDIO_HELP_LIST : S_STUDIO_HELP);
 }

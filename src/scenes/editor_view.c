@@ -346,7 +346,7 @@ static void draw_number(const EditorView *ev, const TextArea *a, int line, int y
     char num[16];
     snprintf(num, sizeof num, "%3d ", line + 1);
     bool wrong = line + 1 == ev->error;
-    bool marked = line + 1 == ev->mark;
+    bool marked = line + 1 == ev->mark || (ev->error && line + 1 == ev->related_line);
     bool ran = ev->lines != NULL && vm_line_ran(ev->lines, ev->lines_file, line + 1);
     PaletteIndex mark = ev->mark_color != PAL_BG ? ev->mark_color : PAL_AMBER;
     PaletteIndex color = wrong                  ? PAL_FAULT

@@ -444,6 +444,7 @@ static int parse_primary(void)
     int col = vm_tok.col;
     if (vm_tok.kind == TK_NUM) {
         int n = new_number(vm_tok.num, line, col);
+        if (vm_tok.unsigned_num) at(n)->type = T_UINT;
         vm_next_token();
         return n;
     }
@@ -586,18 +587,22 @@ static int parse_address_of(int line, int col)
 
 static bool fold_binary(const Node *n, int32_t x, int32_t y, int32_t *out)
 {
-    if ((n->op == OP_DIV || n->op == OP_MOD) && (y == 0 || (x == INT32_MIN && y == -1))) {
+    if ((n->op == OP_DIV || n->op == OP_MOD) && (y == 0 || (n->type != T_UINT && x == INT32_MIN && y == -1))) {
         return false;
     }
     switch (n->op) {
     case OP_ADD: *out = (int32_t)((uint32_t)x + (uint32_t)y); return true;
     case OP_SUB: *out = (int32_t)((uint32_t)x - (uint32_t)y); return true;
     case OP_MUL: *out = (int32_t)((uint32_t)x * (uint32_t)y); return true;
-    case OP_DIV: *out = x / y; return true;
-    case OP_MOD: *out = x % y; return true;
+    case OP_DIV: *out = n->type == T_UINT ? (int32_t)((uint32_t)x / (uint32_t)y) : x / y; return true;
+    case OP_MOD: *out = n->type == T_UINT ? (int32_t)((uint32_t)x % (uint32_t)y) : x % y; return true;
     case OP_BAND: *out = x & y; return true;
     case OP_BOR: *out = x | y; return true;
     case OP_XOR: *out = x ^ y; return true;
+    case OP_SHR:
+        if (y < 0 || y >= 32) return false;
+        *out = n->type == T_UINT ? (int32_t)((uint32_t)x >> y) : x >> y;
+        return true;
     case OP_SHL:
         *out = (int32_t)((uint32_t)x << (y & 31));
         return y >= 0 && y < 32;
@@ -614,6 +619,10 @@ bool fold(int node, int32_t *value)
     case N_NUM:
         *value = n->value;
         return vm_is_number(n->type);
+    case N_CAST:
+        if (!vm_is_number(n->type) || !fold(n->a, &x)) return false;
+        *value = n->type == T_CHAR ? (int8_t)x : x;
+        return true;
     case N_NEG:
         if (!fold(n->a, &x)) {
             return false;
@@ -644,7 +653,7 @@ int parse_new_value(BinOp *op)
 {
     static const struct { const char *text; BinOp op; } table[] = {
         {"=", OP_NONE}, {"+=", OP_ADD}, {"-=", OP_SUB}, {"*=", OP_MUL}, {"/=", OP_DIV}, {"%=", OP_MOD},
-        {"&=", OP_BAND}, {"|=", OP_BOR}, {"^=", OP_XOR},
+        {"&=", OP_BAND}, {"|=", OP_BOR}, {"^=", OP_XOR}, {"<<=", OP_SHL}, {">>=", OP_SHR},
     };
     int line = vm_tok.line;
     int col = vm_tok.col;
@@ -685,7 +694,7 @@ void check_new_value(VmType type, BinOp op, int value, int line, int col, const 
 
 static bool assigns(void)
 {
-    static const char *const ops[] = {"=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^="};
+    static const char *const ops[] = {"=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>="};
     for (size_t i = 0; i < sizeof ops / sizeof ops[0]; i++) {
         if (tok_is(ops[i])) {
             return true;
@@ -726,10 +735,17 @@ static int parse_unary(void)
 {
     int line = vm_tok.line;
     int col = vm_tok.col;
+    if (tok_accept("+")) {
+        int e = parse_unary();
+        need_int(e, line, col, "+");
+        int n = new_typed(N_CAST, at(e)->type == T_UINT ? T_UINT : T_INT, line, col);
+        at(n)->a = e;
+        return n;
+    }
     if (tok_accept("-")) {
         int e = parse_unary();
         need_int(e, line, col, "-");
-        int n = new_typed(N_NEG, T_INT, line, col);
+        int n = new_typed(N_NEG, at(e)->type == T_UINT ? T_UINT : T_INT, line, col);
         at(n)->a = e;
         return n;
     }
@@ -743,7 +759,7 @@ static int parse_unary(void)
     if (tok_accept("~")) {
         int e = parse_unary();
         need_int(e, line, col, "~");
-        int n = new_typed(N_BIN, T_INT, line, col);
+        int n = new_typed(N_BIN, at(e)->type == T_UINT ? T_UINT : T_INT, line, col);
         at(n)->op = OP_XOR;
         at(n)->a = e;
         at(n)->b = new_number(-1, line, col);
@@ -829,7 +845,8 @@ static int new_binary(BinOp op, const char *text, int left, int right, int line,
         need_int(left, line, col, text);
         need_int(right, line, col, text);
     }
-    int n = new_typed(N_BIN, T_INT, line, col);
+    bool uns = !logic && !compares && vm_unsigned_op(op, at(left)->type, at(right)->type);
+    int n = new_typed(N_BIN, uns ? T_UINT : T_INT, line, col);
     at(n)->op = op;
     at(n)->a = left;
     at(n)->b = right;
@@ -887,6 +904,8 @@ static int parse_choice(int condition, int line, int col)
                    type_name(at(no)->type));
     }
     VmType type = at(is_null(yes) ? no : yes)->type;
+    if (vm_is_number(at(yes)->type) && vm_is_number(at(no)->type) &&
+        (at(yes)->type == T_UINT || at(no)->type == T_UINT)) type = T_UINT;
     int n = new_typed(N_COND, type == T_CHAR ? T_INT : type, line, col);
     at(n)->a = condition;
     at(n)->b = yes;

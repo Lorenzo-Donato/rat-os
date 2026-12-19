@@ -47,3 +47,5 @@ play 24-aliado-de-volta.txt aliado --scene desk # the same run, from the save
 play 25-bancada.txt bancada --scene desk
 play 26-achados.txt achados --scene desk
 play 27-paradas.txt paradas --scene studio --mission acordar
+play 28-diagnosticos.txt diagnosticos --scene arena --field passo
+play 29-memoria.txt memoria --scene studio --mission acordar

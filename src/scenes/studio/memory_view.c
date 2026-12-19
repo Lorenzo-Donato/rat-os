@@ -108,11 +108,13 @@ static void char_text(int32_t c, char *out, size_t size)
     }
 }
 
-static void draw_object(Grid *g, int y, const VmSnapshot *s, const VmSnapshot *before, const VmObject *o)
+static void draw_object(Grid *g, const VmDiag *fault, int y, const VmSnapshot *s, const VmSnapshot *before, const VmObject *o)
 {
     char text[80];
     snprintf(text, sizeof text, "%04X %s", (unsigned)o->addr, o->heap ? "" : o->name);
-    grid_print_n(g, X, y, text, 13, ink(o->freed ? PAL_DIM : PAL_PHOSPHOR));
+    bool failed = fault && fault->object_addr == o->addr;
+    if (o->heap) snprintf(text, sizeof text, "%04X [%d]", (unsigned)o->addr, o->cells);
+    grid_print_n(g, X, y, text, 13, ink(failed ? PAL_FAULT : o->freed ? PAL_DIM : PAL_PHOSPHOR));
     int x = VALUES_X;
     int end = X + W;
     for (int i = 0; i < o->shown && x < end; i++) {
@@ -125,10 +127,16 @@ static void draw_object(Grid *g, int y, const VmSnapshot *s, const VmSnapshot *b
             snprintf(text, sizeof text, "\xe2\x86\x92 %s ", target);
         } else if (o->unit == 1 && o->cells > 1) {
             char_text(v, text, sizeof text);
+        } else if (o->unsigned_values) {
+            snprintf(text, sizeof text, "%u ", (unsigned)v);
         } else {
             snprintf(text, sizeof text, "%d ", (int)v);
         }
         PaletteIndex color = o->freed ? PAL_DIM : changed(s, before, o, i) ? PAL_AMBER : PAL_SIGNAL;
+        if (failed && fault->access_count == o->cells && fault->access_index == i) {
+            color = PAL_FAULT;
+            if (!s->written[o->first + i]) snprintf(text, sizeof text, "[?] ");
+        }
         x += grid_print_n(g, x, y, text, end - x, ink(color));
     }
     if (o->freed) {
@@ -154,6 +162,11 @@ static const VmObject *longest_array(const VmSnapshot *s)
     return best;
 }
 
+static int64_t bar_value(const VmObject *o, int32_t value)
+{
+    return o->unsigned_values ? (int64_t)(uint32_t)value : value;
+}
+
 /* One bar per element, so a sort can be seen happening. */
 static void draw_bars(Grid *g, int y, const VmSnapshot *s, const VmSnapshot *before, const VmObject *o)
 {
@@ -164,8 +177,9 @@ static void draw_bars(Grid *g, int y, const VmSnapshot *s, const VmSnapshot *bef
     bool any = false;
     for (int i = 0; i < o->shown; i++) {
         if (written[i]) {
-            min = !any || v[i] < min ? v[i] : min;
-            max = !any || v[i] > max ? v[i] : max;
+            int64_t value = bar_value(o, v[i]);
+            min = !any || value < min ? value : min;
+            max = !any || value > max ? value : max;
             any = true;
         }
     }
@@ -177,7 +191,7 @@ static void draw_bars(Grid *g, int y, const VmSnapshot *s, const VmSnapshot *bef
         if (!written[i]) {
             continue;
         }
-        int height = max == min ? 1 : 1 + (int)(((int64_t)v[i] - min) * (BARS_H - 1) / (max - min));
+        int height = max == min ? 1 : 1 + (int)((bar_value(o, v[i]) - min) * (BARS_H - 1) / (max - min));
         Style st = ink(changed(s, before, o, i) ? PAL_AMBER : PAL_PHOSPHOR);
         for (int h = 0; h < height; h++) {
             grid_put(g, X + i * width, y + BARS_H - 1 - h, 0x2588, st);
@@ -199,7 +213,7 @@ static void frames_text(const VmSnapshot *s, char *out, size_t size)
     }
 }
 
-static int draw_objects(Grid *g, int y, int last, const VmSnapshot *s, const VmSnapshot *before)
+static int draw_objects(Grid *g, const VmDiag *fault, int y, int last, const VmSnapshot *s, const VmSnapshot *before)
 {
     bool in_heap = false;
     for (int i = 0; i < s->object_count && y <= last; i++) {
@@ -211,7 +225,7 @@ static int draw_objects(Grid *g, int y, int last, const VmSnapshot *s, const VmS
                 break;
             }
         }
-        draw_object(g, y++, s, before, o);
+        draw_object(g, fault, y++, s, before, o);
     }
     return y;
 }
@@ -239,8 +253,21 @@ void memory_view_draw(Grid *g, const PanelData *d)
 
     const VmSnapshot *before = memory_snapshot(d->report, d->step - 1);
     const VmObject *bars = longest_array(s);
-    draw_objects(g, y, bars != NULL ? BOTTOM - BARS_H - 1 : BOTTOM, s, before);
+    const VmDiag *fault = s == &d->report->vm.last ? &d->report->vm.diag : NULL;
+    if (fault && fault->object_addr) {
+        snprintf(line, sizeof line, "%04X [%lld]  %s", (unsigned)fault->object_addr,
+                 (long long)fault->access_index, tr(fault->fault == FAULT_UNWRITTEN ? S_MV_UNSET : S_MV_OUTSIDE));
+        grid_print_n(g, X, y++, line, W, ink(PAL_FAULT));
+        if (fault->access_count > 0) {
+            snprintf(line, sizeof line, tr(S_MV_RANGE), fault->access_count - 1);
+            grid_print_n(g, X, y++, line, W, ink(PAL_PHOSPHOR));
+        }
+    }
+    draw_objects(g, fault, y, bars != NULL ? BOTTOM - BARS_H - 1 : BOTTOM, s, before);
     if (bars != NULL) {
+        snprintf(line, sizeof line, "%s [0..%d]  %d x %d B", bars->heap ? tr(S_MV_HEAP) : bars->name,
+                 bars->shown - 1, bars->cells, bars->unit);
+        grid_print_n(g, X, BOTTOM - BARS_H, line, W, ink(PAL_DIM));
         draw_bars(g, BOTTOM - BARS_H + 1, s, before, bars);
     }
 }

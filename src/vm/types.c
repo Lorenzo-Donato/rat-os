@@ -40,7 +40,7 @@ const char *type_name(VmType t)
     static char buffers[4][VM_NAME_BYTES + 16]; /* one message may name several */
     static int turn;
     static const char *const stars[] = {"", " *", " **", " ***"};
-    static const char *const basic[] = {"void", "int", "char"};
+    static const char *const basic[] = {"void", "int", "char", "unsigned int"};
     char *out = buffers[turn = (turn + 1) % 4];
     int base = t / 4;
     if (base < BASE_STRUCT) {
@@ -77,7 +77,7 @@ bool type_constant(const char *name, int32_t *value)
 
 bool at_type(void)
 {
-    static const char *const words[] = {"int", "void", "char", "struct", "enum", "const"};
+    static const char *const words[] = {"int", "void", "char", "struct", "enum", "const", "signed", "unsigned"};
     for (size_t i = 0; i < sizeof words / sizeof words[0]; i++) {
         if (tok_word(words[i])) {
             return true;
@@ -332,16 +332,27 @@ VmType parse_base(void)
 {
     VmType t;
     skip_const();
-    if (tok_word("struct")) {
+    if (tok_word("signed") || tok_word("unsigned") || tok_word("int")) {
+        bool first_int = tok_word("int");
+        t = tok_word("unsigned") ? T_UINT : T_INT;
+        vm_next_token();
+        skip_const();
+        if (first_int && (tok_word("signed") || tok_word("unsigned"))) {
+            t = tok_word("unsigned") ? T_UINT : T_INT;
+            vm_next_token();
+        } else if (!first_int && tok_word("int")) {
+            vm_next_token();
+        }
+    } else if (tok_word("struct")) {
         t = parse_struct();
     } else if (tok_word("enum")) {
         t = parse_enum();
     } else {
         int known = vm_tok.kind == TK_IDENT ? find_typedef(vm_tok.text) : -1;
-        if (known < 0 && !tok_word("int") && !tok_word("char") && !tok_word("void")) {
+        if (known < 0 && !tok_word("char") && !tok_word("void")) {
             vm_fail_at(vm_tok.line, vm_tok.col, "esperado um tipo antes de '%s'", tok_desc());
         }
-        t = known >= 0 ? typedefs[known].type : tok_word("int") ? T_INT : tok_word("char") ? T_CHAR : T_VOID;
+        t = known >= 0 ? typedefs[known].type : tok_word("char") ? T_CHAR : T_VOID;
         vm_next_token();
     }
     skip_const();

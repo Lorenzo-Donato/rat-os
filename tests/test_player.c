@@ -8,6 +8,7 @@
 #include "core/files.h"
 #include "core/handbook.h"
 #include "core/mission.h"
+#include "core/project.h"
 #include "core/saves.h"
 #include "core/tutorial.h"
 #include "scenes/arena/doc_pages.h"
@@ -38,6 +39,38 @@ static void write_in(const char *name, const char *text)
     CHECK(file_write(path, text));
 }
 
+static void test_field_reset(void)
+{
+    Project p = {.loaded = true, .path = "test-reset.wt"};
+    Worktree recovered;
+    wt_init(&recovered);
+    file_remove_all(p.path);
+    file_remove_all("test-reset.hist");
+    CHECK(wt_write(&p.wt, "bot.c", "edited") == WT_OK);
+    CHECK(wt_write(&p.wt, "extra.c", "another file") == WT_OK);
+    CHECK(project_restart_field(&p, field_battle()) < 0);
+    CHECK(project_restart_field(&p, field_run()) < 0);
+    CHECK(project_restart_field(&p, 0) == 1);
+    CHECK(project_restart_field(&p, 0) == 0);
+    CHECK(wt_load(&recovered, p.path));
+    CHECK(recovered.count == 1 && strcmp(wt_read(&recovered, "bot.c"), *field_at(0)->starter) == 0);
+    history_free(&p.history);
+    p.history_loaded = false;
+    const Version *v = history_find(project_history(&p), 1);
+    CHECK(v && history_read(v, &recovered));
+    CHECK(recovered.count == 2 && strcmp(wt_read(&recovered, "extra.c"), "another file") == 0);
+    CHECK(wt_read(&recovered, "bot.c") && strcmp(wt_read(&recovered, "bot.c"), "edited") == 0);
+    file_remove_all(p.path);
+    file_remove_all("test-reset.hist");
+    snprintf(p.path, sizeof p.path, "test-reset.wt/missing.wt");
+    CHECK(wt_write(&p.wt, "bot.c", "keep this") == WT_OK);
+    CHECK(project_restart_field(&p, 0) < 0);
+    CHECK(strcmp(wt_read(&p.wt, "bot.c"), "keep this") == 0);
+    history_free(&p.history);
+    wt_free(&p.wt);
+    wt_free(&recovered);
+}
+
 static void test_records(void)
 {
     const char *path = "ratos_test_record.dat";
@@ -60,6 +93,24 @@ static void test_records(void)
         fclose(f);
         CHECK(file_read_record(path, text, sizeof text) && strstr(text, "units=1\n") != NULL);
     }
+    /* Interrupted between writes, before rotation, and after rotation. */
+    file_remove_all(path);
+    CHECK(file_write("ratos_test_record.dat.tmp", "partial"));
+    CHECK(!file_read_record(path, text, sizeof text));
+    file_remove_all("ratos_test_record.dat.tmp");
+    CHECK(file_write_record("ratos_test_record.dat.tmp", "first\n"));
+    CHECK(file_read_record(path, text, sizeof text) && strstr(text, "first\n"));
+    file_remove_all("ratos_test_record.dat.tmp");
+    CHECK(file_write_record(path, "old\n"));
+    CHECK(file_write("ratos_test_record.dat.tmp", "#sealed\npartial"));
+    CHECK(file_read_record(path, text, sizeof text) && strstr(text, "old\n"));
+    file_remove_all("ratos_test_record.dat.tmp");
+    CHECK(file_write_record("ratos_test_record.dat.tmp", "next\n"));
+    CHECK(file_read_record(path, text, sizeof text) && strstr(text, "old\n"));
+    CHECK(rename(path, "ratos_test_record.dat.bak") == 0);
+    CHECK(file_read_record(path, text, sizeof text) && strstr(text, "old\n"));
+    CHECK(rename("ratos_test_record.dat.tmp", path) == 0);
+    CHECK(file_read_record(path, text, sizeof text) && strstr(text, "next\n"));
     /* a file from an older version has no seal */
     FILE *f = fopen(path, "wb");
     fputs("# RatOS farm\nunits=7\n", f);
@@ -325,6 +376,7 @@ static void test_key_names(void)
 
 void test_player(void)
 {
+    test_field_reset();
     test_records();
     test_saves();
     test_reading();

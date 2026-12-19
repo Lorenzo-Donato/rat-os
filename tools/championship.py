@@ -18,12 +18,20 @@ def matrix():
         yield level, size, terrain, 1, 4, pace, 70 + i, faults
 
 
+def frontier():
+    # Original comparisons from #33, then independent ruins and plains.
+    for size in (32, 64):
+        for terrain, seed, faults in [(0, 210, 0), (1, 211, 1), (2, 1997, 1), (0, 2081, 0)]:
+            yield 3, size, terrain, 1, 10, 2, seed, faults
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
     parser.add_argument("players", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--jobs", type=int, default=2)
+    parser.add_argument("--frontier", action="store_true", help="800 games with ten rivals and two held-out seeds")
     args = parser.parse_args()
     if args.jobs < 1:
         parser.error("jobs must be positive")
@@ -39,7 +47,7 @@ def main():
         partial.rename(target)
 
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        list(pool.map(run, matrix()))
+        list(pool.map(run, frontier() if args.frontier else matrix()))
 
 
 if __name__ == "__main__":
