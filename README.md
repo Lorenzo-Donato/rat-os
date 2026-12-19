@@ -216,7 +216,7 @@ GitHub Actions: o `ci.yml` roda o pacote completo (`package.yml`) a cada push e 
 | F9 | Manual do Operador |
 | ESC | volta uma tela; na mesa, vai para a tela inicial (o jogo só fecha em "Sair") |
 
-No terminal: `ajuda`, `limpar`, `idioma`, `crt`, `boot`, `sobre`, `estudio`, `arena`, `manual`, `tutorial`, `menu`, `sair` (ou os equivalentes em inglês), e, sobre o projeto da Arena em `~/arena`: `ls`, `cd`, `pwd`, `tree`, `cat`, `mkdir`, `touch`, `rm [-r]`, `mv`, `edit`, `build`, `batalha`, `test`, `commit`, `log`, `diff`, `restore`, `export`, `import`, `desafiar`. ↑ e ↓ recuperam comandos, e Tab completa comandos e caminhos. Para consultar as últimas 512 linhas de saída, use PgUp/PgDn, Alt+←/→ ou a roda do mouse. Ctrl+End volta ao fim sem alterar o comando. F9 abre o manual. Busque “reparar uma torre” para experimentar a API em batalha.
+No terminal: `ajuda`, `explain share()` (o cart?o de uma fun??o da API), `limpar`, `idioma`, `crt`, `boot`, `sobre`, `estudio`, `arena`, `manual`, `tutorial`, `menu`, `sair` (ou os equivalentes em inglês), e, sobre o projeto da Arena em `~/arena`: `ls`, `cd`, `pwd`, `tree`, `cat`, `mkdir`, `touch`, `rm [-r]`, `mv`, `edit`, `build`, `batalha`, `test`, `commit`, `log`, `diff`, `restore`, `export`, `import`, `desafiar`. ↑ e ↓ recuperam comandos, e Tab completa comandos e caminhos. Para consultar as últimas 512 linhas de saída, use PgUp/PgDn, Alt+←/→ ou a roda do mouse. Ctrl+End volta ao fim sem alterar o comando. F9 abre o manual. Busque “reparar uma torre” para experimentar a API em batalha.
 
 ## Opções de linha de comando
 

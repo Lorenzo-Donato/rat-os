@@ -179,6 +179,11 @@ typedef enum {
     X(S_MEM_EMPTY, "Memória: F5 roda e PgUp/PgDn anda", "Memory: F5 runs, PgUp/PgDn steps") \
     X(S_HELP_7, "  estudio  abre a RatStudio: editor e campanha", \
                 "  studio   opens RatStudio: editor and campaign") \
+    X(S_HELP_EXPLAIN, "  explain  o cartão de uma função: explain share()", \
+                      "  explain  the card of a function: explain share()") \
+    X(S_TERM_EXPLAIN_USE, "Use: explain share() ou inspect shared()", "Use: explain share() or inspect shared()") \
+    X(S_TERM_NO_WORD, "Não conheço essa palavra. Tente explain move() ou explain shared().", \
+                      "I do not know that word. Try explain move() or explain shared().") \
     X(S_TERM_WELCOME1, "RatOS 0.1 · terminal do operador", "RatOS 0.1 · operator terminal") \
     X(S_TERM_WELCOME2, "Digite 'ajuda' para ver os comandos.", "Type 'help' to see the commands.") \
     X(S_HELP_LEARN, "[Aprender e jogar]", "[Learn and play]") \

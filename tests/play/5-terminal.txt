@@ -75,6 +75,15 @@ expect on_turn_started
 type biuld
 key Enter
 expect Você quis dizer build?
+type explain share()
+key Enter
+wait 4
+expect shared(0)
+expect Por dentro
+type explain nao_existe
+key Enter
+wait 4
+expect Tente explain
 type edit arena/extra.c
 key Enter
 wait 5
