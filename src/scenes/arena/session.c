@@ -596,7 +596,7 @@ static void finish_match(ArenaSession *s, App *app)
     beeper_play(&app->beeper, won ? BEEP_TICK : BEEP_FAULT);
     tutorial_event(&app->tutorial, won ? TE_FIELD_WON : TE_FIELD_LOST);
     if (!won) {
-        s->hint_level = 1;
+        s->hint_level = level_rules(level_now())->hints ? 1 : 0;
         if (s->match.arena.outcome == OUTCOME_LOST_TIME)
             session_say(s, tr(S_AR_MISSED), arena_progress(&s->match.arena), s->match.arena.goal);
         else session_say(s, "%s", tr(S_AR_R07_LOST));

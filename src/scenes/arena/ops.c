@@ -164,7 +164,7 @@ static void turn_keys(ArenaSession *s, App *app)
         s->play.running = false;
     }
     if (letter(KEY_D) && !session_battle(s)) {
-        s->hint_level = (s->hint_level + 1) % 3;
+        s->hint_level = hint_next(s->hint_level, level_rules(level_now())->hints);
         s->play.running = false;
         ops.wide = false;
     }

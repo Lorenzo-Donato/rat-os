@@ -6,6 +6,7 @@
 
 #include "core/buffer.h"
 #include "core/i18n.h"
+#include "core/difficulty.h"
 #include "core/prefs.h"
 #include "core/mission.h"
 #include "vm/vm.h"
@@ -206,6 +207,15 @@ static void test_prefs(void)
 
     CHECK(!prefs_load("ratos_no_such_file.ini", &bad));
     remove(path);
+}
+
+static void test_hints(void)
+{
+    /* D goes around: objective, the mission's hint, the API words */
+    CHECK(hint_next(0, true) == 1 && hint_next(1, true) == 2 && hint_next(2, true) == 0);
+    /* without hints the mission's is skipped, but the API reference stays */
+    CHECK(hint_next(0, false) == 2 && hint_next(2, false) == 0);
+    CHECK(level_rules(LEVEL_BEGINNER)->hints && !level_rules(LEVEL_PURIST)->hints);
 }
 
 static void test_buffer(void)
@@ -482,6 +492,7 @@ int main(void)
     test_strings_in_font();
     test_palette();
     test_prefs();
+    test_hints();
     test_buffer();
     test_editor();
     test_player();

@@ -51,6 +51,14 @@ HelpLevel level_help(Level l, HelpLevel help)
     return much > (int)r->most_help ? r->most_help : (HelpLevel)much;
 }
 
+int hint_next(int level, bool hints)
+{
+    do {
+        level = (level + 1) % 3;
+    } while (level == 1 && !hints);
+    return level;
+}
+
 void level_setup(Level l, BattleSetup *setup)
 {
     const LevelRules *r = level_rules(l);

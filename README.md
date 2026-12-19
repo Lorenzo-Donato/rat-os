@@ -91,7 +91,7 @@ O roadmap completo está em [docs/ROADMAP.md](docs/ROADMAP.md). O subconjunto de
 - **Erros enquanto você escreve:** um instante depois de parar de digitar, a linha com erro é marcada.
 - `Tab` escolhe o rato acompanhado no mapa, no código e no diagnóstico.
 
-Nas missões da Arena, **D** em F1 alterna entre o objetivo, a dica e as funções da API usadas no exercício. **Shift+R** repete com o código atual. **R** restaura o projeto inicial e guarda o anterior no histórico. No terminal, use `log` e `restore N` com o número mostrado. Em F4, digite uma função ou assunto para consultar a API. Veja o [guia de treino](docs/TREINO.md).
+Nas missões da Arena, **D** em F1 alterna entre o objetivo, a dica e as funções da API usadas no exercício (nas dificuldades avançada e purista, sem a dica da missão). **Shift+R** repete com o código atual. **R** restaura o projeto inicial e guarda o anterior no histórico. No terminal, use `log` e `restore N` com o número mostrado. Em F4, digite uma função ou assunto para consultar a API. Veja o [guia de treino](docs/TREINO.md).
 
 ### Batalhas de colônias
 
