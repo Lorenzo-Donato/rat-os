@@ -1,10 +1,60 @@
 #include <stdio.h>
+#include <string.h>
 
 #include "core/campaign_parts.h"
 
 /* Act 7: data structures. Each mission has a piece missing from one, and
  * a job for which it is the short way. Any other way that gives the right
  * answer passes too; it only takes more steps. */
+
+/* --- strings ------------------------------------------------------------------ */
+
+/* Two names, letter by letter: the length, then each letter. */
+static void apelido_make(int i, uint32_t *rng, MissionInput *in)
+{
+    static const Fixed cases[] = {
+        {6, {2, 'a', 'b', 2, 'a', 'c'}},           /* the last letter decides */
+        {6, {2, 'b', 'b', 2, 'b', 'a'}},
+        {7, {2, 'r', 'a', 3, 'r', 'a', 't'}},      /* one is the start of the other */
+        {8, {3, 'r', 'a', 't', 3, 'r', 'a', 't'}}, /* the same name */
+    };
+    if (FIXED(cases, i, in)) {
+        return;
+    }
+    char first[9];
+    int n = case_pick(rng, 1, 8);
+    case_add(in, n);
+    for (int k = 0; k < n; k++) {
+        first[k] = (char)case_pick(rng, 'a', 'd');
+        case_add(in, first[k]);
+    }
+    int m = case_pick(rng, 0, 5) == 0 ? n : case_pick(rng, 1, 8);
+    case_add(in, m);
+    for (int k = 0; k < m; k++) {
+        int c = k < n && case_pick(rng, 0, 2) > 0 ? first[k] : case_pick(rng, 'a', 'd');
+        case_add(in, c);
+    }
+}
+
+/* Reads the two names and says who comes first: 1, 2, or 0 for equal. */
+static void apelido_expect(const MissionInput *in, char *out, size_t size)
+{
+    char a[12];
+    char b[12];
+    int at = 0;
+    int n = in->v[at++];
+    for (int i = 0; i < n; i++) {
+        a[i] = (char)in->v[at++];
+    }
+    a[n] = 0;
+    n = in->v[at++];
+    for (int i = 0; i < n; i++) {
+        b[i] = (char)in->v[at++];
+    }
+    b[n] = 0;
+    int order = strcmp(a, b);
+    snprintf(out, size, "%d\n", order < 0 ? 1 : order > 0 ? 2 : 0);
+}
 
 /* --- a stack ------------------------------------------------------------------ */
 
@@ -281,6 +331,41 @@ static void triagem_expect(const MissionInput *in, char *out, size_t size)
 /* --- the list ----------------------------------------------------------------- */
 
 const Mission structure_missions[STRUCTURE_MISSIONS] = {
+    {
+        .id = "apelido", .act = 7, .concept = CONCEPT_STRUCTURES,
+        .title = {"O apelido do rato", "The rat's nickname"},
+        .brief = {"Leia dois nomes, letra por letra: o tamanho e as letras. Mostre 1 se o primeiro vem antes no dicionário, "
+                  "2 se o segundo vem antes, e 0 se são iguais.",
+                  "Read two names, letter by letter: the length and the letters. Print 1 if the first comes first in the "
+                  "dictionary, 2 if the second does, and 0 if they are the same."},
+        .hint = {"strcmp(a, b) devolve negativo se a vem antes, positivo se depois, e 0 se são iguais.",
+                 "strcmp(a, b) returns negative if a comes first, positive if after, and 0 if they are equal."},
+        .starter = "#include <stdio.h>\n"
+                   "#include <string.h>\n"
+                   "\n"
+                   "int main(void) {\n"
+                   "    char a[12];\n"
+                   "    char b[12];\n"
+                   "    int n = ler();\n"
+                   "    for (int i = 0; i < n; i++) {\n"
+                   "        a[i] = (char)ler();\n"
+                   "    }\n"
+                   "    a[n] = 0;\n"
+                   "    n = ler();\n"
+                   "    for (int i = 0; i < n; i++) {\n"
+                   "        b[i] = (char)ler();\n"
+                   "    }\n"
+                   "    b[n] = 0;\n"
+                   "    // Quem vem primeiro?\n"
+                   "    if (strcmp(a, b) < 0) {\n"
+                   "        printf(\"1\\n\");\n"
+                   "    } else {\n"
+                   "        printf(\"2\\n\");\n"
+                   "    }\n"
+                   "    return 0;\n"
+                   "}\n",
+        .make = apelido_make, .expect = apelido_expect, .par = 200,
+    },
     {
         .id = "pilha", .act = 7, .concept = CONCEPT_STRUCTURES,
         .title = {"Válvulas em ordem", "Valves in order"},

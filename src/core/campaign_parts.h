@@ -28,7 +28,7 @@ void case_print(const int32_t *v, int n, char *out, size_t size);
 #define FILES(list) .files = list, .file_count = (int)(sizeof(list) / sizeof(list)[0])
 
 /* Act 7, in campaign_structures.c: they come after the others. */
-#define STRUCTURE_MISSIONS 6
+#define STRUCTURE_MISSIONS 7
 extern const Mission structure_missions[STRUCTURE_MISSIONS];
 
 /* Act 9, in campaign_algorithms.c: after those. */
