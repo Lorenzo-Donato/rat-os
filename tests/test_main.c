@@ -422,6 +422,15 @@ static void test_vm(void)
     /* wrap-around is defined, as the machine model says */
     CHECK(vm_prints("int main(void) { int a = 2147483647; printf(\"%d\", a + 1); return 0; }", "-2147483648"));
 
+    /* signed overflow is undefined in C: the VM wraps, and says so once */
+    vm_run("int main(void) { int a = 2147483647; printf(\"%d\", a + 1); return 0; }", &tr);
+    CHECK(tr.ok && strcmp(tr.output, "-2147483648") == 0);
+    CHECK(tr.warning_count == 1 && tr.warnings[0].line == 1);
+    vm_run("int main(void) { unsigned a = 4294967295u; printf(\"%u\", a + 1u); return 0; }", &tr);
+    CHECK(tr.ok && tr.warning_count == 0); /* unsigned wraps by definition */
+    vm_run("int main(void) { int a = -2147483647 - 1; printf(\"%d\", -a); return 0; }", &tr);
+    CHECK(tr.ok && tr.warning_count == 1);
+
     /* the result records how many steps ran, for the farm's efficiency */
     static VmResult r;
     vm_run("int main(void) { int i; for (i = 0; i < 10; i = i + 1) { } return 0; }", &r);

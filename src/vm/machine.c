@@ -5,6 +5,7 @@
 
 #include "vm/lib.h"
 #include "vm/memory.h"
+#include "vm/messages.h"
 
 static int call_stack[VM_CALL_DEPTH]; /* indices in vm_prog.funcs */
 static int call_depth;
@@ -31,6 +32,27 @@ static RATOS_NORETURN void fail_node(const Node *n, const char *fmt, ...)
     va_list ap;
     va_start(ap, fmt);
     vm_vfail_in(n->file, n->line, n->col, fmt, ap);
+}
+
+/* Says, once per line, that a signed operation overflowed. In C that is
+ * undefined behavior; the RatVM wraps on purpose, so this is a warning
+ * and not an error. */
+static void warn_overflow(const Node *n)
+{
+    const char *text = vm_text("estouro de int com sinal: em C isto é indefinido; a RatVM dá a volta em 32 bits");
+    for (int i = 0; i < vm_prog.warning_count; i++) {
+        if (vm_prog.warnings[i].line == n->line && strcmp(vm_prog.warnings[i].msg, text) == 0) {
+            return;
+        }
+    }
+    if (vm_prog.warning_count >= VM_MAX_WARNINGS) {
+        return;
+    }
+    VmDiag *w = &vm_prog.warnings[vm_prog.warning_count++];
+    snprintf(w->file, sizeof w->file, "%s", n->file >= 0 && n->file < vm_src.count ? vm_src.names[n->file] : "");
+    w->line = n->line;
+    w->col = n->col;
+    snprintf(w->msg, sizeof w->msg, "%s", text);
 }
 
 void vm_host_fail(const char *fmt, ...)
@@ -235,13 +257,34 @@ static int32_t arithmetic(BinOp op, int64_t x, int64_t y, const Node *n, bool un
         if (op != OP_SHR) y = (uint32_t)y;
     }
     switch (op) {
-    case OP_ADD: return wrap32(x + y);
-    case OP_SUB: return wrap32(x - y);
-    case OP_MUL: return wrap32(x * y);
+    case OP_ADD: {
+        int64_t wide = x + y;
+        if (!uns && (wide < INT32_MIN || wide > INT32_MAX)) {
+            warn_overflow(n);
+        }
+        return wrap32(wide);
+    }
+    case OP_SUB: {
+        int64_t wide = x - y;
+        if (!uns && (wide < INT32_MIN || wide > INT32_MAX)) {
+            warn_overflow(n);
+        }
+        return wrap32(wide);
+    }
+    case OP_MUL: {
+        int64_t wide = x * y;
+        if (!uns && (wide < INT32_MIN || wide > INT32_MAX)) {
+            warn_overflow(n);
+        }
+        return wrap32(wide);
+    }
     case OP_DIV:
     case OP_MOD:
         if (y == 0) {
             fail_node(n, "divisão por zero: o divisor é 0 neste ponto");
+        }
+        if (!uns && x == INT32_MIN && y == -1) {
+            warn_overflow(n); /* the one quotient that does not fit */
         }
         return wrap32(op == OP_DIV ? x / y : x % y);
     case OP_LT: return x < y;
@@ -348,7 +391,13 @@ static int32_t eval(int idx)
         int32_t a = eval(n->a);
         return mem_distance(a, eval(n->b), n->value, n);
     }
-    case N_NEG: return wrap32(-(int64_t)eval(n->a));
+    case N_NEG: {
+        int32_t v = eval(n->a);
+        if (n->type == T_INT && v == INT32_MIN) {
+            warn_overflow(n);
+        }
+        return wrap32(-(int64_t)v);
+    }
     case N_NOT: return eval(n->a) == 0;
     case N_BIN: return eval_binary(n);
     case N_COND: return eval(eval(n->a) != 0 ? n->b : n->c);
