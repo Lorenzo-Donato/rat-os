@@ -7,7 +7,7 @@
 #include "core/saves.h"
 #include "scenes/title/title.h"
 
-typedef enum { OPT_LANG, OPT_LEVEL, OPT_KEYS, OPT_CRT, OPT_REST, OPT_MOTION, OPT_CONTRAST, OPT_AUDIO, OPT_MUSIC, OPT_VOLUME, OPT_SIZE, OPT_FULLSCREEN, OPT_COUNT } Option;
+typedef enum { OPT_LANG, OPT_LEVEL, OPT_KEYS, OPT_CRT, OPT_REST, OPT_MOTION, OPT_CONTRAST, OPT_AUDIO, OPT_MUSIC, OPT_VOLUME, OPT_MUSIC_VOLUME, OPT_SFX_VOLUME, OPT_SIZE, OPT_FULLSCREEN, OPT_COUNT } Option;
 
 static int chosen;
 
@@ -30,10 +30,10 @@ static void turn_size(Settings *s, int step)
 }
 
 /* 0 to VOLUME_STEPS and around again. */
-static void turn_volume(Settings *s, int step)
+static int turned(int level, int step)
 {
-    int level = s->volume + step;
-    s->volume = level < 0 ? VOLUME_STEPS : level > VOLUME_STEPS ? 0 : level;
+    int next = level + step;
+    return next < 0 ? VOLUME_STEPS : next > VOLUME_STEPS ? 0 : next;
 }
 
 /* The level belongs to a save: without one open there is nothing to set. */
@@ -63,7 +63,9 @@ static void change(App *app, Option option, int step)
     case OPT_CONTRAST: s->high_contrast = !s->high_contrast; break;
     case OPT_AUDIO: s->audio = !s->audio; break;
     case OPT_MUSIC: s->music = !s->music; break;
-    case OPT_VOLUME: turn_volume(s, step); break;
+    case OPT_VOLUME: s->volume = turned(s->volume, step); break;
+    case OPT_MUSIC_VOLUME: s->music_volume = turned(s->music_volume, step); break;
+    case OPT_SFX_VOLUME: s->sfx_volume = turned(s->sfx_volume, step); break;
     case OPT_SIZE: turn_size(s, step); break;
     default: ToggleBorderlessWindowed(); break;
     }
@@ -84,9 +86,12 @@ static const char *value_of(const App *app, Option option)
     case OPT_CONTRAST: return tr(s->high_contrast ? S_ON : S_OFF);
     case OPT_AUDIO: return tr(s->audio ? S_ON : S_OFF);
     case OPT_MUSIC: return tr(s->music ? S_ON : S_OFF);
-    case OPT_VOLUME: {
+    case OPT_VOLUME:
+    case OPT_MUSIC_VOLUME:
+    case OPT_SFX_VOLUME: {
         static char text[8];
-        snprintf(text, sizeof text, "%d", s->volume);
+        int level = option == OPT_VOLUME ? s->volume : option == OPT_MUSIC_VOLUME ? s->music_volume : s->sfx_volume;
+        snprintf(text, sizeof text, "%d", level);
         return text;
     }
     case OPT_SIZE: return s->window_scale > 0 ? sizes[s->window_scale - 1] : tr(S_OPT_SIZE_AUTO);
@@ -110,10 +115,10 @@ void options_draw(App *app)
 {
     static const StrId labels[OPT_COUNT] = {
         S_OPT_LANG, S_LV_LABEL, S_OPT_KEYS, S_OPT_CRT, S_OPT_REST, S_OPT_MOTION, S_OPT_CONTRAST, S_OPT_AUDIO,
-        S_OPT_MUSIC, S_OPT_VOLUME, S_OPT_SIZE, S_OPT_FULLSCREEN,
+        S_OPT_MUSIC, S_OPT_VOLUME, S_OPT_MUSIC_VOLUME, S_OPT_SFX_VOLUME, S_OPT_SIZE, S_OPT_FULLSCREEN,
     };
     Grid *g = &app->grid;
-    grid_window(g, PAGE_X, PAGE_Y, PAGE_W, PAGE_H, tr(S_TT_OPTIONS), BOX_SINGLE,
+    grid_window(g, PAGE_X, PAGE_Y, PAGE_W, PAGE_H + 2, tr(S_TT_OPTIONS), BOX_SINGLE,
                 style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
     int y = PAGE_Y + 1;
     for (int i = 0; i < OPT_COUNT; i++) {
@@ -124,6 +129,6 @@ void options_draw(App *app)
         grid_print(g, PAGE_X + 4, y, tr(labels[i]), st);
         grid_print(g, PAGE_X + 40, y, value_of(app, (Option)i), st);
     }
-    grid_print_wrapped(g, PAGE_X + 4, PAGE_Y + 19, PAGE_W - 8, 2, chosen == OPT_LEVEL ? tr(S_LV_NOTE) : tr(S_OPT_KEYS_NOTE),
+    grid_print_wrapped(g, PAGE_X + 4, y + 2, PAGE_W - 8, 2, chosen == OPT_LEVEL ? tr(S_LV_NOTE) : tr(S_OPT_KEYS_NOTE),
                        style_of(PAL_DIM, PAL_BG, ATTR_NONE));
 }
