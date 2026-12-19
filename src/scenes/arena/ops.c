@@ -123,7 +123,7 @@ static void restart_field(ArenaSession *s, App *app)
     tabs_free(&s->tabs);
     s->breaks = (Breaks){0};
     s->stop_step = 0;
-    s->show_hint = false;
+    s->hint_level = 0;
     code_open_task(s, "bot.c");
     if (!session_build(s)) return;
     if (!field_at(s->field)->lesson) session_restart(s, s->match.start.seed);
@@ -164,7 +164,7 @@ static void turn_keys(ArenaSession *s, App *app)
         s->play.running = false;
     }
     if (letter(KEY_D) && !session_battle(s)) {
-        s->show_hint = !s->show_hint;
+        s->hint_level = (s->hint_level + 1) % 3;
         s->play.running = false;
         ops.wide = false;
     }
