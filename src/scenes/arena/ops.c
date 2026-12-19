@@ -5,6 +5,7 @@
 #include "scenes/arena/code.h"
 #include "arena/fields.h"
 #include "app/keys.h"
+#include "core/difficulty.h"
 #include "core/i18n.h"
 #include "core/trail.h"
 #include "scenes/arena/bench_view.h"
