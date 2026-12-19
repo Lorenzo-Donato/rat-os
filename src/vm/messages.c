@@ -67,6 +67,8 @@ static const VmMessage table[] = {
     {"a pilha de chamadas estourou: sem espaço para as variáveis de '%s'",
      "the call stack overflowed: no room for the variables of '%s'"},
     {"divisão por zero: o divisor é 0 neste ponto", "division by zero: the divisor is 0 here"},
+    {"estouro de int com sinal: em C isto é indefinido; a RatVM dá a volta em 32 bits",
+     "signed int overflow: in C it is undefined; the RatVM wraps around 32 bits"},
 
     /* the player's tests */
     {"%s(%d, %d): a sala de testes vai de 0 a %d", "%s(%d, %d): the test room goes from 0 to %d"},

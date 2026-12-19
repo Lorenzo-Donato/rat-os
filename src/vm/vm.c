@@ -35,6 +35,7 @@ void vm_copy_name(char *dst, const char *src_name)
 static int ids[2];
 #define program_id (ids[vm_slot])
 static int next_program_id = 1;
+static int compiled_warnings[2]; /* of each slot's last compile, before any run */
 
 static void copy_warnings(VmResult *out)
 {
@@ -88,6 +89,7 @@ static int compile(const VmFile *files, int count, const VmHost *with_host, bool
     }
     vm_link_program();
     copy_warnings(out);
+    compiled_warnings[vm_slot] = vm_prog.warning_count;
     out->ok = true;
     program_id = next_program_id++;
     return program_id;
@@ -139,12 +141,14 @@ bool vm_function_at(int program, int index, VmFunction *out)
 static void call(int program, const char *name, const int32_t *args, int argc, int32_t *cells, int count, int limit, VmResult *out)
 {
     memset(out, 0, sizeof *out);
+    vm_prog.warning_count = compiled_warnings[vm_slot]; /* the run starts from the compile's */
     copy_warnings(out);
     vm_machine_reset(limit);
     memset(&vm_src.diag, 0, sizeof vm_src.diag);
     vm_src.phase = VM_ERR_RUNTIME;
     if (setjmp(vm_src.escape) != 0) {
         vm_machine_report(out, false);
+        copy_warnings(out);
         return;
     }
     if (program == 0 || program != program_id) {
@@ -167,6 +171,7 @@ static void call(int program, const char *name, const int32_t *args, int argc, i
         mem_take_back(cells, count);
     }
     vm_machine_report(out, true);
+    copy_warnings(out); /* the run may have added some, like an overflow */
 }
 
 void vm_call(int program, const char *name, const int32_t *args, int argc, int limit, VmResult *out)
