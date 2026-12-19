@@ -18,6 +18,7 @@ O histórico é da `main`; cada mudança é validada de novo pela execução que
 | `unit` | CTest, Linux e Windows | a suíte unitária: RatVM, memória, tipos, Arena, batalhas, run, replay, worktree, saves, missões, trilha, editor, manual, ferramentas |
 | `generated` | CTest, Linux e Windows | programas C17 gerados em sementes fixas, rodados na RatVM |
 | `differential` | CTest, só Linux | os 15 programas de `tests/c` na RatVM e no compilador do sistema, com `-fsanitize=address,undefined` e `-fwrapv`, comparando saída e retorno |
+| `sanitizers` | CI Linux | `unit` e `generated` compilados com ASan + UBSan (`-fno-sanitize-recover`), com detecção de vazamento e pilha no erro |
 | `docs` | CTest, quando há Python | este conjunto de documentos: links, âncoras, contagens que o código determina e a referência da RatVM |
 | série variável do gerador | CI Linux | `vm_generated` com a semente derivada do número da execução, mais `generated_diff.py` contra GCC e Clang |
 | balanceamento | CI Linux | `tests/test_balance.py`, os seis testes das ferramentas de equilíbrio |
@@ -79,7 +80,7 @@ Ele confere consistência dos documentos com o código e entre eles; não execut
 - **Máquina limpa:** a instalação é testada nos runners da CI; não houve inspeção manual de um sistema limpo neste ciclo.
 - **Sessões longas** — a medição cobre a simulação sem desenho nem áudio. Uma partida com janela aberta também usa recursos gráficos e de áudio.
 - **Gerador** — as estruturas de controle são limitadas. Recursão e laços arbitrários ficam fora da geração aleatória.
-- **Sanitizadores:** `ASan`/`UBSan` entram na comparação diferencial em Linux; o runner Windows compila com MSVC sem eles.
+- **Sanitizadores:** o trabalho `sanitizers` do CI roda `unit` e `generated` com ASan/UBSan em Linux; a comparação diferencial usa os mesmos sanitizadores, e o runner Windows compila com MSVC sem eles.
 - **Equilíbrio:** as matrizes usam programas escritos por quem fez o jogo, não jogadores.
 - **API:** as assinaturas do F4 são conferidas contra a API, mas os custos e exemplos de cada função ainda não são verificados sistematicamente.
 - **Formatos:** a migração de partidas v1, v2 e v3 é testada com fixtures, mas a gravação binária depende da ABI e não é portátil entre arquiteturas.

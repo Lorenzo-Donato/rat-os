@@ -17,6 +17,7 @@ static struct {
     int step;
     int turn;
     int rat;
+    char watch[16]; /* the variable being watched, or empty */
 } walk;
 
 enum {
@@ -25,6 +26,64 @@ enum {
 };
 
 /* --- input ------------------------------------------------------------------ */
+
+/* The variables of a step come as "a=1  b=2". */
+
+/* Copies the value of name to out; false if the step does not have it. */
+static bool var_value(const char *vars, const char *name, char *out, size_t size)
+{
+    size_t len = strlen(name);
+    out[0] = 0;
+    for (const char *p = vars; *p != 0;) {
+        const char *eq = strchr(p, '=');
+        if (eq == NULL) {
+            break;
+        }
+        if ((size_t)(eq - p) == len && strncmp(p, name, len) == 0) {
+            const char *end = strstr(eq + 1, "  ");
+            size_t n = end != NULL ? (size_t)(end - eq - 1) : strlen(eq + 1);
+            if (n >= size) {
+                n = size - 1;
+            }
+            memcpy(out, eq + 1, n);
+            out[n] = 0;
+            return true;
+        }
+        p = eq + 1;
+        const char *next = strstr(p, "  ");
+        if (next == NULL) {
+            break;
+        }
+        p = next + 2;
+    }
+    return false;
+}
+
+/* The names of the variables in a step, up to max; returns how many. */
+static int var_names(const char *vars, char names[][16], int max)
+{
+    int count = 0;
+    for (const char *p = vars; *p != 0 && count < max;) {
+        const char *eq = strchr(p, '=');
+        if (eq == NULL) {
+            break;
+        }
+        size_t n = (size_t)(eq - p);
+        if (n >= 16) {
+            n = 15;
+        }
+        memcpy(names[count], p, n);
+        names[count][n] = 0;
+        count++;
+        p = eq + 1;
+        const char *next = strstr(p, "  ");
+        if (next == NULL) {
+            break;
+        }
+        p = next + 2;
+    }
+    return count;
+}
 
 int troops_neighbor(const ArenaSession *s, int from, int step)
 {
@@ -51,6 +110,31 @@ void troops_input(ArenaSession *s, App *app)
     int next = walk.step + key_page();
     next = next > last ? last : next;
     walk.step = next < 0 ? 0 : next;
+    /* W picks a variable of the step to watch; N jumps to where it changes. */
+    if (IsKeyPressed(KEY_W)) {
+        char names[8][16];
+        int count = r->trail_count > 0 ? var_names(r->trail[walk.step].vars, names, 8) : 0;
+        int at = -1;
+        for (int i = 0; i < count; i++) {
+            if (strcmp(names[i], walk.watch) == 0) {
+                at = i;
+            }
+        }
+        at = (at + 1) % (count + 1); /* through every name, then none */
+        snprintf(walk.watch, sizeof walk.watch, "%s", at < count ? names[at] : "");
+    }
+    if (IsKeyPressed(KEY_N) && walk.watch[0] != 0 && r->trail_count > 0) {
+        char value[24];
+        if (var_value(r->trail[walk.step].vars, walk.watch, value, sizeof value)) {
+            for (int i = walk.step + 1; i < r->trail_count; i++) {
+                char other[24];
+                if (var_value(r->trail[i].vars, walk.watch, other, sizeof other) && strcmp(other, value) != 0) {
+                    walk.step = i;
+                    break;
+                }
+            }
+        }
+    }
     if (key_enter()) {
         ops_look_at_rat(s);
         s->go_to = 1;
@@ -211,6 +295,14 @@ static void draw_step(const BotProgram *bot, const BotReport *r, DetailPen *pen)
     bool acted = r->intent.kind != ACT_NONE && r->acted_in == s->file && r->intent.line == s->line;
     put(pen, line, st[acted ? ST_WARM : ST_TEXT]);
     put(pen, s->vars[0] != 0 ? s->vars : tr(S_MEM_NONE), st[ST_TEXT]);
+    if (walk.watch[0] != 0) {
+        char value[24];
+        bool has = var_value(s->vars, walk.watch, value, sizeof value);
+        snprintf(line, sizeof line, tr(S_AR_D_WATCH), walk.watch, has ? value : "-");
+        put(pen, line, st[ST_WARM]);
+    } else {
+        put(pen, tr(S_AR_D_WATCH_HINT), st[ST_DIM]);
+    }
 }
 
 static void draw_detail(const ArenaSession *s, Grid *g)
