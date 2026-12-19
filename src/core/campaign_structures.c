@@ -56,6 +56,42 @@ static void apelido_expect(const MissionInput *in, char *out, size_t size)
     snprintf(out, size, "%d\n", order < 0 ? 1 : order > 0 ? 2 : 0);
 }
 
+/* --- structs ------------------------------------------------------------------ */
+
+/* A rat's record: life, hunger, and the doses it takes. */
+static void ficha_make(int i, uint32_t *rng, MissionInput *in)
+{
+    static const Fixed cases[] = {
+        {4, {30, 5, 1, 10}},
+        {5, {20, 0, 2, 5, 7}},
+        {4, {10, 1, 1, 4}},
+    };
+    if (FIXED(cases, i, in)) {
+        return;
+    }
+    case_add(in, case_pick(rng, 10, 50));
+    case_add(in, case_pick(rng, 0, 5));
+    int n = case_pick(rng, 1, 4);
+    case_add(in, n);
+    for (int k = 0; k < n; k++) {
+        case_add(in, case_pick(rng, 1, 15));
+    }
+}
+
+static void ficha_expect(const MissionInput *in, char *out, size_t size)
+{
+    int vida = in->v[0];
+    int fome = in->v[1];
+    int n = in->v[2];
+    for (int i = 0; i < n && 3 + i < in->count; i++) {
+        vida += in->v[3 + i];
+        if (fome > 0) {
+            fome--;
+        }
+    }
+    snprintf(out, size, "Vida: %d Fome: %d\n", vida, fome);
+}
+
 /* --- a stack ------------------------------------------------------------------ */
 
 /* Opens and closes valves in order, with a mistake now and then. */
@@ -365,6 +401,44 @@ const Mission structure_missions[STRUCTURE_MISSIONS] = {
                    "    return 0;\n"
                    "}\n",
         .make = apelido_make, .expect = apelido_expect, .par = 200,
+    },
+    {
+        .id = "ficha", .act = 7, .concept = CONCEPT_STRUCTURES,
+        .title = {"A ficha do rato", "The rat's record"},
+        .brief = {"Leia a vida e a fome de um rato e n doses. Cada dose soma à vida e tira 1 da fome, que não fica negativa. "
+                  "Mostre a ficha no fim: \"Vida: 42 Fome: 3\".",
+                  "Read a rat's life and hunger and n doses. Each dose adds to the life and takes 1 from the hunger, which never "
+                  "goes negative. Print the record at the end: \"Vida: 42 Fome: 3\"."},
+        .hint = {"`*r` é a struct inteira, e atribuí-la copia. A função mudou a cópia: use `r->vida`.",
+                 "`*r` is the whole struct, and assigning it copies. The function changed the copy: use `r->vida`."},
+        .starter = "#include <stdio.h>\n"
+                   "\n"
+                   "struct Rato {\n"
+                   "    int vida;\n"
+                   "    int fome;\n"
+                   "};\n"
+                   "\n"
+                   "// A cura muda a ficha do rato?\n"
+                   "void cura(struct Rato *r, int dose) {\n"
+                   "    struct Rato copia = *r;\n"
+                   "    copia.vida += dose;\n"
+                   "    if (copia.fome > 0) {\n"
+                   "        copia.fome--;\n"
+                   "    }\n"
+                   "}\n"
+                   "\n"
+                   "int main(void) {\n"
+                   "    struct Rato r;\n"
+                   "    r.vida = ler();\n"
+                   "    r.fome = ler();\n"
+                   "    int n = ler();\n"
+                   "    for (int i = 0; i < n; i++) {\n"
+                   "        cura(r, ler());\n"
+                   "    }\n"
+                   "    printf(\"Vida: %d Fome: %d\\n\", r.vida, r.fome);\n"
+                   "    return 0;\n"
+                   "}\n",
+        .make = ficha_make, .expect = ficha_expect, .par = 200,
     },
     {
         .id = "pilha", .act = 7, .concept = CONCEPT_STRUCTURES,

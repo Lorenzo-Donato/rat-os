@@ -19,7 +19,7 @@ void tell_spaced(const int32_t *v, int n, char *out, size_t size);
 #define LIST(in) ((in)->v + 1), ((in)->count - 1) /* the values after the count */
 
 /* Act 7, in teaching_structures.c. */
-#define STRUCTURE_TEACHINGS 7
+#define STRUCTURE_TEACHINGS 8
 extern const Teaching structure_teachings[STRUCTURE_TEACHINGS];
 
 /* Act 9, in teaching_algorithms.c. */
