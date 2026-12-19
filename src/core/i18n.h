@@ -1604,6 +1604,8 @@ typedef enum {
     X(S_AR_D_STEP_MORE, "Passo a passo: %d de %d  (PgUp e PgDn; o turno teve %d)", "Step by step: %d of %d  (PgUp and PgDn; the turn had %d)") \
     X(S_AR_D_NO_STEP, "Passo a passo: jogue um turno (F7) e ande por ele com PgUp e PgDn.", \
                       "Step by step: play a turn (F7) and walk through it with PgUp and PgDn.") \
+    X(S_AR_D_WATCH, "Vigia: %s = %s  (W troca, N vai à próxima mudança)", "Watch: %s = %s  (W cycles, N goes to the next change)") \
+    X(S_AR_D_WATCH_HINT, "W marca uma variável do passo para vigiar.", "W marks a variable of the step to watch.") \
     X(S_AR_D_NO_INTENT, "Intenção: nenhuma: o rato ficou parado", "Intent: none: the rat stood still") \
     X(S_AR_D_OUTPUT, "printf:", "printf:") \
     X(S_AR_D_MEMORY, "Memória (recall 0-7):", "Memory (recall 0-7):") \

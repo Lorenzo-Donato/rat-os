@@ -212,6 +212,7 @@ O ritmo das rodadas foi escolhido por simulação, não por gente jogando. Ningu
   - Um lugar é motivo + arquivo + função + texto da linha, não o número: assim ele continua o mesmo quando a linha muda de posição entre dois builds. O registro vai com a run guardada; retomar uma rodada corta o que veio depois.
   - O que não é medido: o motivo de um pedido ruim. A tela mostra as variáveis daquela hora e faz uma pergunta; a causa no raciocínio é trabalho de quem escreveu. Ações de um aliado e de ensaios à mão aparecem como "fora do seu código".
   - **Primeiro caso.** Uma run vencida por 229 a 183 perdeu 913 de 2285 turnos (39%). Parecia aperto; a maior causa (331, 36%) era um `gather` do código inicial: seis ratos com um pouco de madeira pediam migalhas turno após turno. O `bot.c` que o jogo entrega ganhou um TODO que pergunta por esse rato. Com uma condição corrigida, a mesma run na mesma seed perdeu 720 de 2426 (29%) e terminou 249 a 189: o motivo sumiu da lista, e o que sobrou é fila e disputa de célula.
+- **Vigia no passo a passo** (`troops_view.c`): em F3, aba Tropas, `W` percorre as variáveis vivas do passo e `N` salta para o próximo passo em que a vigiada muda de valor; a linha mostra o nome e o valor.
 - **Versões** (`core/history.*`): `commit`, `log`, `diff` e `restore`, com até 20 versões por projeto.
 
 ## A progressão do setor 7
