@@ -29,6 +29,7 @@ void arena_open_file(App *app, const char *path);  /* in the editor, with the pr
 const char *studio_hint(void);  /* of the open mission, or NULL if it is done */
 
 bool arena_shows_text(void);      /* code or documentation, rather than the field */
+bool arena_in_battle(void);       /* the open match is a colony battle, not a field */
 void arena_enter(App *app);
 void arena_update(App *app, double dt);
 void arena_draw(App *app);

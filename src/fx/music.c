@@ -3,8 +3,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "core/dnb.h"
-
 /* Same rate as the beeps (beep.c): one audio device, one world. */
 #define MUSIC_RATE 22050
 #define MUSIC_SEED 0xD9B
@@ -24,10 +22,13 @@ static void put16(unsigned char *p, uint16_t v)
     p[1] = (unsigned char)((v >> 8) & 0xFFu);
 }
 
-/* A 16-bit mono PCM WAV around the loop, so raylib can stream it. */
-static unsigned char *wav_bytes(int *size)
+/* A 16-bit mono PCM WAV around one loop, so raylib can stream it. */
+static unsigned char *wav_bytes(DnbSong song, int *size)
 {
-    int frames = dnb_frames(MUSIC_RATE);
+    int frames = dnb_frames(MUSIC_RATE, song);
+    if (frames <= 0) {
+        return NULL;
+    }
     int data = frames * 2;
     unsigned char *wav = malloc((size_t)data + 44);
     if (wav == NULL) {
@@ -36,16 +37,16 @@ static unsigned char *wav_bytes(int *size)
     memcpy(wav, "RIFF", 4);
     put32(wav + 4, (uint32_t)(36 + data));
     memcpy(wav + 8, "WAVEfmt ", 8);
-    put32(wav + 16, 16);                        /* size of this chunk */
-    put16(wav + 20, 1);                         /* PCM */
-    put16(wav + 22, 1);                         /* mono */
+    put32(wav + 16, 16);             /* size of this chunk */
+    put16(wav + 20, 1);              /* PCM */
+    put16(wav + 22, 1);              /* mono */
     put32(wav + 24, MUSIC_RATE);
-    put32(wav + 28, MUSIC_RATE * 2);            /* bytes per second */
-    put16(wav + 32, 2);                         /* bytes per frame */
-    put16(wav + 34, 16);                        /* bits per sample */
+    put32(wav + 28, MUSIC_RATE * 2); /* bytes per second */
+    put16(wav + 32, 2);              /* bytes per frame */
+    put16(wav + 34, 16);             /* bits per sample */
     memcpy(wav + 36, "data", 4);
     put32(wav + 40, (uint32_t)data);
-    if (dnb_render((int16_t *)(void *)(wav + 44), MUSIC_RATE, MUSIC_SEED) != frames) {
+    if (dnb_render((int16_t *)(void *)(wav + 44), MUSIC_RATE, song, MUSIC_SEED) != frames) {
         free(wav);
         return NULL;
     }
@@ -56,52 +57,67 @@ static unsigned char *wav_bytes(int *size)
 void soundtrack_init(Soundtrack *s)
 {
     s->ready = false;
-    s->playing = false;
-    s->wav = NULL;
+    s->playing = -1;
+    for (int i = 0; i < DNB_COUNT; i++) {
+        s->wav[i] = NULL;
+        memset(&s->loops[i], 0, sizeof s->loops[i]);
+    }
     if (!IsAudioDeviceReady()) {
         return;
     }
-    int size = 0;
-    s->wav = wav_bytes(&size);
-    if (s->wav == NULL) {
-        return;
+    for (int i = 0; i < DNB_COUNT; i++) {
+        int size = 0;
+        s->wav[i] = wav_bytes((DnbSong)i, &size);
+        if (s->wav[i] == NULL) {
+            continue;
+        }
+        s->loops[i] = LoadMusicStreamFromMemory(".wav", s->wav[i], size);
+        if (s->loops[i].ctxData == NULL) {
+            free(s->wav[i]);
+            s->wav[i] = NULL;
+            continue;
+        }
+        s->loops[i].looping = true;
+        s->ready = true;
     }
-    s->loop = LoadMusicStreamFromMemory(".wav", s->wav, size);
-    if (s->loop.ctxData == NULL) {
-        free(s->wav);
-        s->wav = NULL;
-        return;
-    }
-    s->loop.looping = true;
-    s->ready = true;
 }
 
 void soundtrack_free(Soundtrack *s)
 {
-    if (s->ready) {
-        StopMusicStream(s->loop);
-        UnloadMusicStream(s->loop); /* after this, the bytes are not read anymore */
-        s->ready = false;
-        s->playing = false;
+    if (s->playing >= 0) {
+        StopMusicStream(s->loops[s->playing]);
+        s->playing = -1;
     }
-    free(s->wav);
-    s->wav = NULL;
+    for (int i = 0; i < DNB_COUNT; i++) {
+        if (s->loops[i].ctxData != NULL) {
+            UnloadMusicStream(s->loops[i]); /* after this, the bytes are not read anymore */
+            memset(&s->loops[i], 0, sizeof s->loops[i]);
+        }
+        free(s->wav[i]);
+        s->wav[i] = NULL;
+    }
+    s->ready = false;
 }
 
-void soundtrack_update(Soundtrack *s, bool wanted, float volume)
+void soundtrack_update(Soundtrack *s, int song, float volume)
 {
     if (!s->ready) {
         return;
     }
-    SetMusicVolume(s->loop, volume * MUSIC_VOLUME);
-    if (wanted && !s->playing) {
-        PlayMusicStream(s->loop);
-        s->playing = true;
+    if (song < 0 || song >= DNB_COUNT || s->loops[song].ctxData == NULL) {
+        if (s->playing >= 0) {
+            StopMusicStream(s->loops[s->playing]);
+            s->playing = -1;
+        }
+        return;
     }
-    if (wanted && s->playing) {
-        UpdateMusicStream(s->loop);
-    } else if (!wanted && s->playing) {
-        StopMusicStream(s->loop);
-        s->playing = false;
+    if (s->playing != song) {
+        if (s->playing >= 0) {
+            StopMusicStream(s->loops[s->playing]);
+        }
+        s->playing = song;
+        PlayMusicStream(s->loops[song]);
     }
+    SetMusicVolume(s->loops[song], volume * MUSIC_VOLUME);
+    UpdateMusicStream(s->loops[song]);
 }

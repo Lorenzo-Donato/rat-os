@@ -21,6 +21,7 @@
 #include "app/script.h"
 #include "app/window.h"
 #include "core/files.h"
+#include "core/dnb.h"
 #include "core/i18n.h"
 #include "core/prefs.h"
 #include "core/saves.h"
@@ -325,13 +326,25 @@ static void display_draw(Display *d, const App *app, const char *screenshot)
     EndDrawing();
 }
 
+/* One song per situation; the boot is silent. */
+static int tune_of(const App *app)
+{
+    switch (app->scene) {
+    case SCENE_TITLE: return DNB_TITLE;
+    case SCENE_DESK: return DNB_DESK;
+    case SCENE_STUDIO: return DNB_STUDIO;
+    case SCENE_ARENA: return arena_in_battle() ? DNB_BATTLE : DNB_ARENA;
+    default: return -1; /* boot */
+    }
+}
+
 static void update(App *app, double dt)
 {
     app->time += dt;
     handle_global_keys(app);
     app->beeper.enabled = app->settings.audio;
     SetMasterVolume(app->settings.audio ? (float)app->settings.volume / VOLUME_STEPS : 0.0f);
-    soundtrack_update(&app->soundtrack, app->settings.audio && app->settings.music && app->scene != SCENE_BOOT, 1.0f);
+    soundtrack_update(&app->soundtrack, app->settings.audio && app->settings.music ? tune_of(app) : -1, 1.0f);
     i18n_show_ctrl_keys(app->settings.ctrl_keys);
     if (playing(app)) {
         saves_info()->seconds += dt;
