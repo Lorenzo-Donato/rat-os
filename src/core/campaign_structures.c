@@ -39,19 +39,18 @@ static void apelido_make(int i, uint32_t *rng, MissionInput *in)
 /* Reads the two names and says who comes first: 1, 2, or 0 for equal. */
 static void apelido_expect(const MissionInput *in, char *out, size_t size)
 {
-    char a[12];
-    char b[12];
-    int at = 0;
-    int n = in->v[at++];
-    for (int i = 0; i < n; i++) {
-        a[i] = (char)in->v[at++];
-    }
-    a[n] = 0;
-    n = in->v[at++];
-    for (int i = 0; i < n; i++) {
-        b[i] = (char)in->v[at++];
-    }
-    b[n] = 0;
+    /* Validate both counted strings before indexing or copying either. */
+    enum { MAX_NAME = 8 };
+    char a[MAX_NAME + 1] = {0}, b[MAX_NAME + 1] = {0};
+    if (!size) return;
+    out[0] = 0;
+    if (in->count < 2 || in->count > MISSION_INPUTS) return;
+    int n = in->v[0];
+    if (n < 0 || n > MAX_NAME || n + 2 > in->count) return;
+    int m = in->v[n + 1];
+    if (m < 0 || m > MAX_NAME || n + m + 2 != in->count) return;
+    for (int i = 0; i < n; i++) a[i] = (char)in->v[i + 1];
+    for (int i = 0; i < m; i++) b[i] = (char)in->v[n + 2 + i];
     int order = strcmp(a, b);
     snprintf(out, size, "%d\n", order < 0 ? 1 : order > 0 ? 2 : 0);
 }
@@ -100,7 +99,7 @@ static void rede_make(int i, uint32_t *rng, MissionInput *in)
     static const Fixed cases[] = {
         {5, {2, 0, 1, 1, 0}}, /* two rooms, both ways */
         {5, {2, 0, 0, 0, 0}}, /* one room alone */
-        {6, {2, 0, 1, 0, 0}}, /* one way only */
+        {5, {2, 0, 1, 0, 0}}, /* one way only */
         {2, {1, 0}},         /* a single room */
     };
     if (FIXED(cases, i, in)) {
@@ -119,6 +118,10 @@ static void rede_make(int i, uint32_t *rng, MissionInput *in)
 static void rede_expect(const MissionInput *in, char *out, size_t size)
 {
     int n = in->v[0];
+    if (n < 1 || n > 4 || in->count != 1 + n * n) {
+        if (size) out[0] = 0;
+        return;
+    }
     int seen[6] = {0};
     int fila[6];
     int fim = 0;

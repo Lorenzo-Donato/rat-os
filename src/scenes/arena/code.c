@@ -6,6 +6,8 @@
 #include "app/keys.h"
 #include "arena/bot_tests.h"
 #include "arena/round_words.h"
+#include "term/utf8.h"
+#include "arena/run.h"
 #include "arena/run_code.h"
 #include "arena/word_help.h"
 #include "scenes/arena/board.h"
@@ -612,11 +614,36 @@ static bool draw_word(ArenaSession *s, Grid *g, int x, int y, int w, int rows)
     }
     word[n] = 0;
     char text[400];
-    if (n == 0 || !word_help(&s->match.arena, word, text, sizeof text)) {
-        return false;
+    const Arena *arena = &s->match.arena;
+    if (!n || !word_help(arena, word, text, sizeof text)) {
+        /* Look for the enclosing call when typing an argument. */
+        int depth = 0;
+        for (int c = at.col - 1; c >= 0; --c) {
+            int ch = buffer_char(b, (TextPos){at.row, c});
+            if (ch == ')') depth++;
+            if (ch != '(') continue;
+            if (depth) { depth--; continue; }
+            while (c && buffer_char(b, (TextPos){at.row, c - 1}) == ' ') c--;
+            int end = c;
+            while (c && name_char(buffer_char(b, (TextPos){at.row, c - 1}))) c--;
+            if (end == c || (size_t)(end - c) >= sizeof word) continue;
+            n = 0;
+            for (int j = c; j < end; j++) word[n++] = (char)buffer_char(b, (TextPos){at.row, j});
+            word[n] = 0;
+            if (word_help(arena, word, text, sizeof text)) break;
+            n = 0;
+        }
+        if (!n || !word_help(arena, word, text, sizeof text)) return false;
     }
+    if (!module_owned(arena, SIDE_COLONY, module_of_word(word))) {
+        snprintf(text, sizeof text, "%s", i18n_lang() == LANG_PT ?
+                 "Módulo indisponível nesta run." : "Module unavailable in this run.");
+    }
+    char signature[96];
+    const char *label = bot_signature(word, signature, sizeof signature) ? signature : word;
+    if (utf8_length(label) + 8 >= w) label = word;
     const Style *st = arena_styles();
-    int used = grid_print(g, x, y, word, st[ST_WARM]);
+    int used = grid_print(g, x, y, label, st[ST_WARM]);
     grid_print_wrapped(g, x + used + 2, y, w - used - 2, rows, text, st[ST_TEXT]);
     return true;
 }

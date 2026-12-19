@@ -1,8 +1,14 @@
 expect Um fôlego a mais
 key D
-expect breath() == 0
+expect 1/5
+key D
+expect 2/5
 key D
 expect Funções deste exercício
+key D
+expect 4/5
+key D
+expect breath() == 0
 key D
 key F2
 key Ctrl+Home

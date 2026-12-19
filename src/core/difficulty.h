@@ -42,10 +42,8 @@ void level_set(Level l);            /* kept when the save is written */
 /* What R-07 says at this level, given what it would say. */
 HelpLevel level_help(Level l, HelpLevel help);
 
-/* The next level of the Arena's hint with D: 0 the objective, 1 the
- * mission's hint, 2 the API words it uses. The mission's hint is skipped
- * when the difficulty gives no hints; the API list is reference and stays. */
-int hint_next(int level, bool hints);
+typedef enum { HINT_OFF, HINT_CONCEPT, HINT_STRATEGY, HINT_API, HINT_ALGORITHM, HINT_CODE } FieldHint;
+FieldHint hint_next(FieldHint current, Level level, bool competitive);
 
 /* The player's side of a battle at this level. */
 void level_setup(Level l, BattleSetup *setup);

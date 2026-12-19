@@ -1,6 +1,7 @@
 #ifndef RATOS_ARENA_SESSION_H
 #define RATOS_ARENA_SESSION_H
 
+#include "core/difficulty.h"
 #include "app/app.h"
 #include "arena/bot.h"
 #include "arena/chronicle.h"
@@ -53,7 +54,7 @@ struct ArenaSession {
     Breaks breaks;
     int stop_step;        /* of the rat followed, where a breakpoint stopped; or 0 */
     int rat;              /* the one being followed, an index in the units */
-    int hint_level;       /* 0: brief; 1: the field's hint; 2: the API it uses */
+    FieldHint hint_level;
     bool replaying;       /* match shows replay_turn; present is the real one */
     int replay_turn;
     Match present;

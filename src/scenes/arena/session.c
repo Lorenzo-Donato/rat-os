@@ -27,7 +27,7 @@
 #define STOP_BATTLE (STOP_ERROR | STOP_SLIP)
 #define MAX_TURNS_PER_FRAME 8
 
-static const int speeds[] = {1, 2, 4, 8, 20};
+static const int speeds[] = {1, 2, 4, 8, 20, 60};
 #define SPEED_COUNT ((int)(sizeof speeds / sizeof speeds[0]))
 
 /* A battle flows, and waits for the player only where it has to. */
@@ -596,7 +596,8 @@ static void finish_match(ArenaSession *s, App *app)
     beeper_play(&app->beeper, won ? BEEP_TICK : BEEP_FAULT);
     tutorial_event(&app->tutorial, won ? TE_FIELD_WON : TE_FIELD_LOST);
     if (!won) {
-        s->hint_level = level_rules(level_now())->hints ? 1 : 0;
+        if (!s->hint_level && level_rules(level_now())->hints && !s->match.arena.run)
+            s->hint_level = HINT_CONCEPT;
         if (s->match.arena.outcome == OUTCOME_LOST_TIME)
             session_say(s, tr(S_AR_MISSED), arena_progress(&s->match.arena), s->match.arena.goal);
         else session_say(s, "%s", tr(S_AR_R07_LOST));

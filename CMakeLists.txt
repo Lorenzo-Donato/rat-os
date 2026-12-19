@@ -111,6 +111,7 @@ add_library(ratos_core STATIC
   src/arena/traps.c
   src/arena/vocations.c
   src/arena/word_help.c
+  src/arena/word_card.c
   src/arena/victory.c
   src/arena/archive.c
   src/arena/faults.c

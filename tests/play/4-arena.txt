@@ -57,6 +57,14 @@ expect TODO
 absent move(SOUTH);
 key F1
 key D
+expect 1/5
+key D
+expect 2/5
+key D
+expect Funções deste exercício
+key D
+expect 4/5
+key D
 expect move(SOUTH);
 key D
 key D

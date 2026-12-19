@@ -190,6 +190,7 @@ void bot_play_turn(BotProgram *p, Arena *a, ArenaLog *log, BotReport reports[ARE
 /* The names the editor highlights and suggests: the API, with how each
  * function is called, the constants and the callbacks. */
 const KnownWord *bot_words(int *count);
+bool bot_signature(const char *name, char *out, size_t size);
 bool bot_words_complete(void);  /* for the tests */
 const char *bot_callback_name(Callback cb);
 static inline Callback bot_module_callback(Module m) { return (Callback)(CB_MODULES + (int)m - 1); }

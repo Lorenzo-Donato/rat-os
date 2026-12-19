@@ -51,12 +51,13 @@ HelpLevel level_help(Level l, HelpLevel help)
     return much > (int)r->most_help ? r->most_help : (HelpLevel)much;
 }
 
-int hint_next(int level, bool hints)
+FieldHint hint_next(FieldHint current, Level level, bool competitive)
 {
-    do {
-        level = (level + 1) % 3;
-    } while (level == 1 && !hints);
-    return level;
+    if (competitive || current < HINT_OFF || current >= HINT_CODE) return HINT_OFF;
+    if (level == LEVEL_PURIST) return current < HINT_API ? HINT_API : HINT_OFF;
+    if (!level_rules(level)->hints && current >= HINT_CONCEPT)
+        return current < HINT_API ? HINT_API : HINT_OFF;
+    return (FieldHint)(current + 1);
 }
 
 void level_setup(Level l, BattleSetup *setup)
