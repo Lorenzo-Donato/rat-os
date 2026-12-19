@@ -15,6 +15,7 @@ int variable_node(const VarEntry *v, int line, int col); /* read, or to be given
 int parse_text(char *out, size_t size);  /* quoted; returns its length */
 
 /* The value of an expression made only of constants. */
+bool parse_static_assert(void);
 bool fold(int node, int32_t *value);
 int32_t parse_constant(void);
 

@@ -40,6 +40,10 @@ class BalanceTest(unittest.TestCase):
     def test_profile_errors(self):
         r = dict(game(), home=0, away=3, a_errors=7, b_errors=2, a_active=20, b_active=30, b_hungry=2)
         m = metrics([r, dict(r, home=3, away=0)])
+        won = metrics([dict(r, result=-1, way=3), dict(r, home=3, away=3, result=1, way=1)])
+        self.assertEqual(won["bot_3_wins_knowledge"], 1)
+        self.assertEqual(won["bot_3_wins_force"], 1)
+        self.assertEqual(won["bot_0_wins_knowledge"], 0)
         self.assertEqual(m["errors"], 18)
         self.assertEqual(m["errors_except_0"], 9)
         self.assertEqual(m["bot_3_errors"], 9)

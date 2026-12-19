@@ -349,6 +349,9 @@ def check_c17():
     if "%%" not in doc:
         fail("docs/C17.md: falta o formato %%")
     sources = "".join(p.read_text(encoding="utf-8") for p in (ROOT / "src/vm").glob("*.c"))
+    for keyword in ("union", "_Static_assert", "_Alignof"):
+        if f'"{keyword}"' not in sources or f"`{keyword}`" not in doc:
+            fail(f"docs/C17.md e RatVM devem incluir {keyword}")
     for doc_word, src_word in [("goto", "goto"), ("macros com parâmetros", "#define com parâmetros"),
                                ("por valor", "por valor")]:
         if doc_word not in doc:

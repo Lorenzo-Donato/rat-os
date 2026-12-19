@@ -375,6 +375,16 @@ static void test_vm(void)
     CHECK(vm_prints("int main(void) { unsigned x = ~0u; x >>= 31; x <<= 4; printf(\"%u\", x); return 0; }", "16"));
     CHECK(vm_prints("int main(void) { printf(\"%u %u %d %d\", 0xffffffff+1u, 010U, -1 < 1U, -8 >> 1u); return 0; }", "0 8 0 -4"));
     CHECK(vm_prints("int main(void) { unsigned a[0x80000000 >> 30] = {1,2}; printf(\"%u\", a[1]); return 0; }", "2"));
+    CHECK(vm_prints("union N { int n; char c; }; int main(void) { union N u = {4}; u.c = 'k'; printf(\"%c\", u.c); return 0; }", "k"));
+    CHECK(vm_prints("_Static_assert(1 || (1 / 0), \"skip\"); int main(void) { _Static_assert(!(1u > -1) ? 3 : 0, \"ok\"); return 0; }", ""));
+    CHECK(vm_fails("union U { int a, b; }; int main(void) { union U u = {1,2}; }", "apenas um campo", 1));
+    CHECK(vm_fails("struct X {int a;}; union X {int b;};", "struct e uma union", 1));
+    CHECK(vm_fails("_Static_assert(2 > 3, \"tamanho errado\");", "tamanho errado", 1));
+    CHECK(vm_fails("int main(void) { int x = 1; _Static_assert(x, \"variavel\"); }", "constante", 1));
+    CHECK(vm_prints("int main(void) { printf(\"%u %u %u\", _Alignof(char), _Alignof(unsigned), _Alignof(int *)); return 0; }", "1 4 4"));
+    CHECK(vm_fails("int main(void) { return _Alignof(void); }", "não tem tamanho", 1));
+    CHECK(vm_fails("int main(void) { return _Alignof(union Later); }", "ainda não tem campos", 1));
+    CHECK(vm_fails("_Static_assert(1, 2);", "entre aspas", 1));
     CHECK(vm_fails("int main(void) { return 08; }", "octal", 1));
     CHECK(vm_fails("int main(void) { return 4294967296U; }", "32 bits", 1));
     CHECK(vm_fails("int main(void) { unsigned x = 5; x /= 0u; }", "divisão por zero", 1));

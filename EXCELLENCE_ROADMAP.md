@@ -1,5 +1,47 @@
 # Operação 9.8 • roteiro de consolidação
 
+## P2 • Oráculo, Saqueadora e tipos compostos
+
+### Arena livre
+
+A referência é a main em 9d4a15d. O PR anterior alterou a documentação e a verificação automática sem mudar a simulação. A [série de dez perfis](docs/FRONTIER.md) mantém os dois lados, os espelhos e as sementes 210, 211, 1997 e 2081. São 400 partidas por tamanho e 80 posições por perfil. O orçamento de ações e os preços são comuns aos dois lados.
+
+O Oráculo reconhece o mapa antes de pesquisar e, em 64, protege a oficina com uma torre. A Saqueadora preserva sucata para a oficina e as lâminas e recruta um engenheiro depois do primeiro soldado. Em 12 mantêm a abertura anterior. A comparação por perfil agora mostra quantas vitórias vieram de cada objetivo.
+
+Antecipar apenas a torre deixou o Oráculo com 82,5% de vitórias em 32 e 85% em 64. Radar e oficina antes do laboratório, com uma sucata reservada pela Saqueadora, deram 71,25% e 77,5% ao Oráculo. A série selecionada reserva três sucatas e acrescenta a torre em 64. Os planos foram avaliados em conjunto, portanto os resultados não isolam o efeito de cada decisão.
+
+| Indicador | 32 × 32 antes → depois | 64 × 64 antes → depois |
+| --- | --- | --- |
+| Vitórias do Oráculo | 86,25% → 68,75% | 91,25% → 62,5% |
+| Vitórias do Oráculo por conhecimento | 69 → 50 | 73 → 49 |
+| Vitórias da Saqueadora | 35% → 50% | 36,25% → 48,75% |
+| Vitórias da Saqueadora por força | 12 → 18 | 9 → 14 |
+| Turnos médios | 201,50 → 214,27 | 294,25 → 319,23 |
+| Partidas no limite | 108 → 114 | 69 → 76 |
+| Fome por mil turnos de rato | 0,87 → 0,83 | 0,29 → 0,31 |
+| Desperdício por mil turnos de rato | 110,39 → 114,81 | 136,82 → 140,62 |
+
+Os rivais ficaram mais próximos em vitórias. As partidas ficaram mais longas e o desperdício aumentou. O Oráculo ainda venceu por conhecimento em 99 das suas 105 vitórias. Não houve erro de programa fora da Distraída. Após simplificar o código da abertura, foram repetidos os 288 confrontos com os dois perfis alterados. O vencedor e a causa foram preservados em todos. Um confronto com a Engenheira em 64, semente 2081, mudou de 495 para 303 turnos. Os outros 512 registros eram idênticos à base.
+
+### Séries prolongadas no Windows
+
+O [ensaio sem janela](docs/VALIDACAO.md) usou 10 perfis, nível 1 e as mesmas chaves por versão. O Oráculo participou de 1520 partidas de 32 × 32 por versão, sementes 9101 a 9180. A Saqueadora participou de 684 partidas de 64 × 64 por versão, sementes 12001 a 12036. Ambas as séries usaram a estratégia escolhida antes de simplificar o código da abertura. A repetição da primeira semente de cada série na compilação final preservou vencedor, causa e duração nos 38 confrontos.
+
+| Série | Vitórias | Partidas no limite | Desperdício por mil turnos de rato | Turnos da candidata | Duração | Variação da memória privada |
+| --- | --- | --- | --- | --- | --- | --- |
+| Oráculo | 81,06% → 61,81% | 23 → 108 | 70,30 → 92,46 | 259069 | 628,21 s | +64 KiB |
+| Saqueadora | 41,94% → 51,94% | 103 → 112 | 118,81 → 123,68 | 209061 | 680,89 s | +36 KiB |
+
+Sem erros de programa fora do perfil didático nas duas versões. Os processos concorreram com outros testes. A duração não mede ganho de velocidade. As leituras de memória são amostras, sem janela nem áudio, e não descartam crescimento em sessões de horas.
+
+### RatVM
+
+A [referência de C17](docs/C17.md) descreve union, _Alignof e _Static_assert. A VM distingue tags de struct e union, compartilha os bytes dos membros de uma union e considera o alinhamento de registros aninhados. Os testes cobrem campos sobrepostos, leitura de bytes ainda não escritos, ponteiros, cópia, vetores e asserções constantes. O gerador inclui laços condicionais sobre um campo da union. O verificador de documentação acompanha os três recursos.
+
+A compilação Release do Windows passou em 65676 verificações unitárias e no verificador de documentação. O gerador executou um milhão de programas a partir da semente 2155000. O GCC reproduziu a saída e o retorno dos 13 programas fixos e a saída de 1024 programas gerados a partir de 92001. Os seis testes Python de balanceamento passaram.
+
+Ainda faltam float, ponteiros para funções, macros com parâmetros e passagem de registros por valor. A VM não acompanha o membro ativo da union. Os números das seções seguintes registram etapas anteriores.
+
 ## P2 • Estratégia, execução prolongada e C17
 
 ### Arena livre

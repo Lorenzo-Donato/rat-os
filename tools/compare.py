@@ -70,6 +70,10 @@ def metrics(rows):
         own = [(r, p) for r, p in sides if r["home" if p == "a_" else "away"] == bot]
         for key in ("errors", "crafted", "hungry", "waste"):
             out[f"bot_{bot}_{key}"] = sum(r[p+key] for r, p in own)
+        wins = Counter(WAYS[r["way"]] for r, p in own
+                       if r["result"] == (1 if p == "a_" else -1))
+        for way in WAYS:
+            out[f"bot_{bot}_wins_{way}"] = wins[way]
         results = [r["result"] * (1 if side == "home" else -1)
                    for r in games for side in ("home", "away") if r[side] == bot]
         out[f"bot_{bot}_win_pct"] = ratio(100*results.count(1), len(results))

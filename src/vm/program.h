@@ -111,6 +111,8 @@ typedef struct {
 
 typedef struct {
     char name[VM_NAME_BYTES];   /* the tag, or the typedef's name */
+    int alignment;      /* strictest member, including nested records */
+    bool is_union;      /* members share the same storage */
     VmField fields[VM_MAX_FIELDS];
     int field_count;
     int bytes;          /* 0 while only mentioned */

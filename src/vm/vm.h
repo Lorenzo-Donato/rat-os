@@ -11,18 +11,18 @@
  * "arquivo:linha:coluna: erro: mensagem", like gcc.
  *
  * Subset (v3): functions with up to VM_MAX_PARAMS parameters, prototypes
- * and recursion; int (also signed or signed int), unsigned int, char, struct, enum and typedef; up to two '*';
+ * and recursion; int (also signed or signed int), unsigned int, char, struct, union, enum and typedef; up to two '*';
  * arrays of one or two dimensions with {...} or "text" initializers;
  * variables inside functions, static and global ones (extern too); all of
  * C's operators but the comma and &&= friends; if/else, switch, while,
- * do, for, break, continue, return; malloc, calloc, free; printf with %d,
+ * do, for, break, continue, return; _Static_assert, _Alignof; malloc, calloc, free; printf with %d,
  * %i, %u, %o, %c, %s, %x, %X, %p, %% and a width; puts, putchar and the functions of
  * lib.h (strlen, strcmp...). #include of project files, #define of a
  * name, #ifdef, #ifndef, #undef and #pragma once.
  *
  * Left out, with a message that says so: float and other sizes
- * of int, unions, goto, macros with parameters, pointers to functions,
- * and structs passed or returned by value.
+ * of int, goto, macros with parameters, pointers to functions,
+ * and structs or unions passed or returned by value.
  *
  * Memory is explicit: int and pointers take 4 bytes and char takes 1;
  * the stack starts at VM_STACK_BASE, globals at VM_GLOBAL_BASE, the heap

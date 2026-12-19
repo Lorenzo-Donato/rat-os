@@ -23,19 +23,23 @@ static int check(uint32_t seed, FILE *source)
 {
     static VmResult result;
     static const char *const ops[] = {"+", "-", "*", "/", "%", "<<", ">>", "&", "^", "|"};
-    static const char *const places[] = {"x", "v[1]", "*(v+1)"};
+    static const char *const places[] = {"x", "v[1]", "*(v+1)", "v[1]", "u.value"};
     uint32_t state = seed;
     uint32_t x = word(&state);
     unsigned depth = 2 + draw(&state) % 10;
-    unsigned mode = draw(&state) % 4;
-    const char *lhs = places[mode == 3 ? 1 : mode];
-    const char *decl = mode == 0 ? "unsigned x;" : mode == 3 ?
-        "unsigned *v = malloc(2 * sizeof(unsigned));" : "unsigned v[2];";
+    unsigned mode = draw(&state) % 5;
+    const char *lhs = places[mode];
+    static const char *const decls[] = {
+        "unsigned x;", "unsigned v[2];", "unsigned v[2];",
+        "unsigned *v = malloc(2 * sizeof(unsigned));",
+        "union Data { unsigned value; char bytes[4]; }; union Data u;"
+        "_Static_assert(sizeof(union Data) == 4, \"size\");"
+    };
     char code[2048], expected[48];
     size_t used = (size_t)snprintf(code, sizeof code,
         "#include <stdio.h>\n#include <stdlib.h>\n"
         "unsigned id(unsigned a) { return a; }\nint main(void) { %s %s = %uu;\n",
-        decl, lhs, (unsigned)x);
+        decls[mode], lhs, (unsigned)x);
     for (unsigned i = 0; i < depth; ++i) {
         unsigned op = draw(&state) % 10;
         uint32_t y = word(&state);
@@ -60,6 +64,14 @@ static int check(uint32_t seed, FILE *source)
             used += (size_t)snprintf(code + used, sizeof code - used,
                 "%s = id(%s %s %uu);\n", lhs, lhs, ops[op], (unsigned)y);
         }
+        if (used >= sizeof code) return 2;
+    }
+    if (mode == 4) {
+        unsigned rounds = 1 + draw(&state) % 7;
+        for (unsigned i = 0; i < rounds; ++i) x = (x & 1u) ? x + i : x >> 1;
+        used += (size_t)snprintf(code + used, sizeof code - used,
+            "for (unsigned i=0; i<%uu; i++) { if (u.value & 1u) { u.value += i; }"
+            " else { u.value >>= 1; } }\n", rounds);
         if (used >= sizeof code) return 2;
     }
     int n = snprintf(code + used, sizeof code - used,

@@ -166,6 +166,7 @@ static int parse_block(void)
         if (vm_tok.kind == TK_EOF) {
             vm_fail_at(vm_tok.line, vm_tok.col, "bloco sem fechamento: falta '}'");
         }
+        if (parse_static_assert()) continue;
         node_append(&body, parse_statement());
     }
     sym_scope_exit();
@@ -268,6 +269,7 @@ static int parse_switch(void)
         if (vm_tok.kind == TK_EOF) {
             vm_fail_at(vm_tok.line, vm_tok.col, "bloco sem fechamento: falta '}'");
         }
+        if (parse_static_assert()) continue;
         bool label = tok_word("case") || tok_word("default");
         if (!label && body.first < 0) {
             vm_fail_at(vm_tok.line, vm_tok.col, "um switch começa com case ou default");
@@ -635,6 +637,7 @@ void vm_parse_unit(int file)
     types_unit_begin();
     vm_next_token();
     while (vm_tok.kind != TK_EOF) {
+        if (parse_static_assert()) continue;
         parse_outside();
     }
 }
