@@ -966,6 +966,8 @@ typedef enum {
     X(S_OPT_AUDIO, "Som", "Sound") \
     X(S_OPT_MUSIC, "Música", "Music") \
     X(S_OPT_VOLUME, "Volume", "Volume") \
+    X(S_OPT_MUSIC_VOLUME, "Volume da música", "Music volume") \
+    X(S_OPT_SFX_VOLUME, "Volume dos efeitos", "Effects volume") \
     X(S_OPT_CRT_SOFT, "suave", "soft") \
     X(S_OPT_CRT_NORMAL, "normal", "normal") \
     X(S_OPT_CRT_STRONG, "forte", "strong") \
