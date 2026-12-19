@@ -123,3 +123,9 @@ python -B tools/compare.py build/base build/candidato --by-size
 A opção --frontier combina 10 × 10 posições em dois tamanhos e quatro cenários. Inclui espelhos e inverte os lados de cada confronto. Sem a opção, a matriz cobre 1024 partidas com os quatro primeiros perfis. O comparador exige as mesmas chaves e limites. Os campos hunger_per_1000 e waste_per_1000 usam a soma dos turnos ativos de ratos. O campo errors_except_0 exclui só os erros do próprio perfil 0, a Distraída. Erros de quem joga contra ela continuam visíveis. O total errors inclui todos.
 
 Para observar memória em uma única execução no Windows, use `./tools/soak.ps1 -Seeds 100 -Size 12 -First 5001`. A cada semente são 15 partidas com a Engenheira em pelo menos um dos lados. O script confere a contagem e guarda os CSVs de partidas e de memória em uma pasta nova. Compare o arquivo matches.csv individualmente, pois memory.csv tem outras colunas. As amostras são aproximadamente por segundo e podem perder picos curtos. A medição cobre a simulação sem janela e sem áudio.
+
+### Aberturas em mapas médios e grandes
+
+Em 12 × 12 o Oráculo mantém fazenda, laboratório e oficina. Em 32 × 32 ele começa por fazenda, radar e oficina antes de pesquisar. Em 64 × 64 protege a oficina com uma torre antes de iniciar o laboratório. A resposta a ataques ainda pode alterar essa ordem. A Saqueadora em 32 e 64 recruta um engenheiro após obter um soldado e mantém três sucatas de reserva ao instalar armadilhas. Os custos e as condições de vitória são os mesmos para o jogador.
+
+Para distinguir as rotas de vitória, consulte as linhas como bot_9_wins_knowledge no comparador. O espelho conta duas posições, mas rende uma única vitória se houver vencedor.

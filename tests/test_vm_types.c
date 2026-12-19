@@ -88,6 +88,10 @@ static void test_structs(void)
     CHECK(faults("struct P { int x; int y; };\nint main(void) {\n struct P p;\n p.x = 1;\n return p.y; }", FAULT_UNWRITTEN, 5, "campo de 'p'"));
     CHECK(faults("struct P { int x; int y; };\nint main(void) {\n struct P *p = malloc(4);\n p->x = 1;\n return 0; }", FAULT_OUT_OF_BOUNDS, 4, "sizeof"));
     CHECK(faults("struct P { int x; };\nint main(void) {\n struct P *p = NULL;\n return p->x; }", FAULT_NULL, 4, "NULL"));
+    CHECK(prints("union U { int x; char c[4]; }; int main(void) { union U u = {0}; u.x = 258; printf(\"%d %d\", u.c[0], u.c[1]); return 0; }", "2 1"));
+    CHECK(prints("union U { int x; char c[4]; }; int main(void) { union U u = {0}; u.c[0] = 3; printf(\"%d\", u.x); return 0; }", "3"));
+    CHECK(faults("union U { int x; char c[4]; };\nint main(void) {\n union U u;\n u.c[0] = 1;\n return u.x; }", FAULT_UNWRITTEN, 5, "campo de 'u'"));
+    CHECK(refuses("union U { int a; }; int main(void) { union U u; u->a = 2; }", "use '.'"));
     /* inside the struct, but past the field's own array */
     CHECK(faults("struct P { int v[2]; int x; };\nint main(void) {\n struct P p = {{1, 2}, 3};\n int i = 2;\n return p.v[i]; }", FAULT_OUT_OF_BOUNDS, 5, "são 2"));
     CHECK(refuses("enum { A, B, A };\nint main(void) { return 0; }", "redeclaração de 'A'"));

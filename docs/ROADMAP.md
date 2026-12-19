@@ -229,7 +229,8 @@ A ordem é esta de propósito: quanto mais imprevisível o mundo, melhores preci
 - [x] Versões do projeto, importação e exportação, executor de `tests/`
 - [x] Breakpoints (param no fim do turno) e custo por função
 - [x] unsigned int de 32 bits, literais U, octal, deslocamentos compostos e formato %u
-- [ ] `float`, `union`, `goto`, ponteiros para função, macros com parâmetros, struct por valor
+- [x] `union` com membros sobrepostos, `_Alignof` e `_Static_assert` com diagnóstico na compilação
+- [ ] `float`, `goto`, ponteiros para função, macros com parâmetros, struct por valor
 
 ## P3, persistência e competição: checklist
 

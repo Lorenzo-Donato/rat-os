@@ -16,6 +16,7 @@ VmType parse_type(void);   /* both */
 void parse_typedef(void);  /* after the word, up to its ';' */
 
 const char *type_name(VmType t);
+int type_alignment(VmType t);
 int type_bytes(VmType t);  /* stops the program for void and unfinished structs */
 VmType pointer_to(VmType t, int line, int col);
 const VmField *type_field(VmType t, const char *name); /* NULL if there is none */

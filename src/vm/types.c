@@ -47,7 +47,7 @@ const char *type_name(VmType t)
         snprintf(out, sizeof buffers[0], "%s%s", basic[base], stars[t % 4]);
     } else {
         const char *name = struct_of(t)->name;
-        snprintf(out, sizeof buffers[0], "%s%s%s", name[0] == '#' ? "" : "struct ", name + (name[0] == '#'), stars[t % 4]);
+        snprintf(out, sizeof buffers[0], "%s%s%s", name[0] == '#' ? "" : struct_of(t)->is_union ? "union " : "struct ", name + (name[0] == '#'), stars[t % 4]);
     }
     return out;
 }
@@ -77,7 +77,7 @@ bool type_constant(const char *name, int32_t *value)
 
 bool at_type(void)
 {
-    static const char *const words[] = {"int", "void", "char", "struct", "enum", "const", "signed", "unsigned"};
+    static const char *const words[] = {"int", "void", "char", "struct", "union", "enum", "const", "signed", "unsigned"};
     for (size_t i = 0; i < sizeof words / sizeof words[0]; i++) {
         if (tok_word(words[i])) {
             return true;
@@ -98,6 +98,13 @@ int type_bytes(VmType t)
         vm_fail_at(vm_tok.line, vm_tok.col, "'%s' ainda não tem campos neste arquivo: defina antes, ou inclua o cabeçalho", type_name(t));
     }
     return struct_of(t)->bytes;
+}
+
+int type_alignment(VmType t)
+{
+    type_bytes(t); /* reject void and incomplete records */
+    if (vm_is_struct(t)) return struct_of(t)->alignment;
+    return t == T_CHAR ? 1 : 4;
 }
 
 VmType pointer_to(VmType t, int line, int col)
@@ -123,10 +130,13 @@ const VmField *type_field(VmType t, const char *name)
 
 /* --- struct ------------------------------------------------------------------- */
 
-static int find_struct(const char *name)
+static int find_struct(const char *name, bool is_union)
 {
     for (int i = 0; i < vm_prog.struct_count; i++) {
         if (strcmp(vm_prog.structs[i].name, name) == 0) {
+            if (vm_prog.structs[i].is_union != is_union) {
+                vm_fail_at(vm_tok.line, vm_tok.col, "'%s' não pode nomear uma struct e uma union", name);
+            }
             return i;
         }
     }
@@ -135,6 +145,7 @@ static int find_struct(const char *name)
     }
     VmStruct *s = &vm_prog.structs[vm_prog.struct_count];
     memset(s, 0, sizeof *s);
+    s->is_union = is_union;
     vm_copy_name(s->name, name);
     complete[vm_prog.struct_count] = false;
     return vm_prog.struct_count++;
@@ -164,9 +175,14 @@ static void add_field(VmStruct *s, VmType type)
             vm_fail_at(vm_tok.line, vm_tok.col, "falta o tamanho de '%s': int %s[8]", f->name, f->name);
         }
     }
-    int align = type == T_CHAR ? 1 : 4;
-    f->offset = (s->bytes + align - 1) / align * align;
-    s->bytes = f->offset + size * (f->length > 0 ? f->length : 1) * (f->row > 0 ? f->row : 1);
+    int align = type_alignment(type);
+    if (align > s->alignment) s->alignment = align;
+    f->offset = s->is_union ? 0 : (s->bytes + align - 1) / align * align;
+    int64_t end = f->offset + (int64_t)size * (f->length > 0 ? f->length : 1) * (f->row > 0 ? f->row : 1);
+    if (end > INT32_MAX - 3) {
+        vm_fail_at(vm_tok.line, vm_tok.col, "o campo '%s' excede o limite de tamanho da RatVM", f->name);
+    }
+    if (end > s->bytes) s->bytes = (int)end;
 }
 
 /* "{ int x; char name[8]; struct S *next; }" */
@@ -174,6 +190,7 @@ static void parse_fields(VmStruct *s)
 {
     tok_expect("{");
     while (!tok_is("}")) {
+        if (parse_static_assert()) continue;
         if (!at_type()) {
             vm_fail_at(vm_tok.line, vm_tok.col, "esperado o tipo de um campo antes de '%s'", tok_desc());
         }
@@ -185,13 +202,9 @@ static void parse_fields(VmStruct *s)
     }
     vm_next_token();
     if (s->field_count == 0) {
-        vm_fail_at(vm_tok.line, vm_tok.col, "uma struct precisa de pelo menos um campo");
+        vm_fail_at(vm_tok.line, vm_tok.col, "uma struct ou union precisa de pelo menos um campo");
     }
-    bool words = false;
-    for (int i = 0; i < s->field_count; i++) {
-        words = words || s->fields[i].type != T_CHAR;
-    }
-    s->bytes = words ? (s->bytes + 3) / 4 * 4 : s->bytes;
+    s->bytes = (s->bytes + s->alignment - 1) / s->alignment * s->alignment;
 }
 
 static bool same_fields(const VmStruct *a, const VmStruct *b)
@@ -218,6 +231,7 @@ static void define_struct(int index, const VmStruct *fields, int line, int col)
     }
     memcpy(s->fields, fields->fields, sizeof s->fields);
     s->field_count = fields->field_count;
+    s->alignment = fields->alignment;
     s->bytes = fields->bytes;
     s->file = vm_tok.file;
     s->line = line;
@@ -229,23 +243,25 @@ static VmType parse_struct(void)
     int line = vm_tok.line;
     int col = vm_tok.col;
     int index = -1;
+    bool is_union = tok_word("union");
     vm_next_token();
     if (vm_tok.kind == TK_IDENT) {
-        index = find_struct(vm_tok.text);
+        index = find_struct(vm_tok.text, is_union);
         vm_next_token();
     }
     if (tok_is("{")) {
         VmStruct fields; /* fields may already point to the struct itself */
         memset(&fields, 0, sizeof fields);
+        fields.is_union = is_union;
         parse_fields(&fields);
         if (index < 0) { /* "typedef struct {...} Name;" */
             char name[VM_NAME_BYTES + 12];
             snprintf(name, sizeof name, "#%.*s", VM_NAME_BYTES - 2, vm_tok.kind == TK_IDENT ? vm_tok.text : "struct");
-            index = find_struct(name);
+            index = find_struct(name, is_union);
         }
         define_struct(index, &fields, line, col);
     } else if (index < 0) {
-        vm_fail_at(vm_tok.line, vm_tok.col, "esperado o nome da struct antes de '%s'", tok_desc());
+        vm_fail_at(vm_tok.line, vm_tok.col, "esperado o nome da struct ou union antes de '%s'", tok_desc());
     }
     return (BASE_STRUCT + index) * 4;
 }
@@ -343,7 +359,7 @@ VmType parse_base(void)
         } else if (!first_int && tok_word("int")) {
             vm_next_token();
         }
-    } else if (tok_word("struct")) {
+    } else if (tok_word("struct") || tok_word("union")) {
         t = parse_struct();
     } else if (tok_word("enum")) {
         t = parse_enum();

@@ -41,7 +41,7 @@ Peça consentimento antes de observar. Explique que a pessoa pode parar e que o 
 
 | Área | Disponível | Limites |
 | --- | --- | --- |
-| Tipos | `int`, `signed`, `signed int`, `unsigned`, `unsigned int`, `char`, `enum`, `struct`, `typedef` | Inteiros de 32 bits com ou sem sinal. Sem `float` ou `union`. |
+| Tipos | `int`, `signed`, `signed int`, `unsigned`, `unsigned int`, `char`, `enum`, `struct`, `union`, `typedef`, `_Static_assert`, `_Alignof` | Inteiros de 32 bits com ou sem sinal. Sem `float`. Inicialize um campo por union. |
 | Números | Decimal, hexadecimal, octal, sufixos U e u, formatos %u, %o, %i, %X, `<<=` e `>>=` | Sem `long`. Use U em decimais acima de 2147483647. |
 | Memória | Vetores e matrizes, ponteiros, `malloc`, `calloc`, `free` | Dois níveis de ponteiro. Sem ponteiros para função. |
 | Controle | `if`, `switch`, laços, `break`, `continue`, `return`, recursão | Sem `goto` ou passagem de estruturas por valor. |
@@ -73,4 +73,4 @@ build/Release/vm_generated.exe 1000000 125500
 python -B tests/generated_diff.py build/Release/vm_generated.exe gcc --count 1024 --seed 311
 ```
 
-Cada semente gera uma função auxiliar e um programa com 2 a 11 operações sobre uma variável, um vetor, um ponteiro ou memória de malloc. O gerador varia dez operadores, atribuição composta e chamadas. Compara saída, retorno e blocos não liberados. Para repetir só uma divergência, use quantidade 1 e a semente informada. O segundo comando também compila os mesmos programas em uma unidade de tradução temporária. Troque gcc por clang se disponível. O CTest cobre 1024 sementes fixas e a integração contínua varia o início da série. São programas válidos com limites conhecidos. Erros de sintaxe, uso inválido de memória e limites da VM ficam na suíte unitária.
+Cada semente gera uma função auxiliar e um programa com 2 a 11 operações sobre uma variável, um vetor, um ponteiro, memória de malloc ou um campo de union em um laço com decisões. O gerador varia dez operadores, atribuição composta e chamadas. Compara saída, retorno e blocos não liberados. Para repetir só uma divergência, use quantidade 1 e a semente informada. O segundo comando também compila os mesmos programas em uma unidade de tradução temporária. Troque gcc por clang se disponível. O CTest cobre 1024 sementes fixas e a integração contínua varia o início da série. São programas válidos com limites conhecidos. Erros de sintaxe, uso inválido de memória e limites da VM ficam na suíte unitária.

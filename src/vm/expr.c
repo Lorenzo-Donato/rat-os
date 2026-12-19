@@ -40,7 +40,7 @@ static void need_value(int node)
                    : n->kind == N_HOST ? vm_prog.host->funcs[n->value].name : "free");
     }
     if (vm_is_struct(n->type)) {
-        vm_fail_at(n->line, n->col, "uma struct inteira não serve aqui: escolha um campo, com '.' ou '->'");
+        vm_fail_at(n->line, n->col, "uma struct ou union inteira não serve aqui: escolha um campo, com '.' ou '->'");
     }
 }
 
@@ -491,11 +491,11 @@ static int parse_member(int base, int line, int col)
     }
     bool pointer = vm_is_pointer(t) && vm_is_struct(t - 1);
     if (arrow ? vm_is_struct(t) : pointer) {
-        vm_fail_at(line, col, arrow ? "isto é uma struct, não um ponteiro: use '.' em vez de '->'"
-                                    : "isto é um ponteiro para struct: use '->' em vez de '.'");
+        vm_fail_at(line, col, arrow ? "isto é um valor de struct ou union: use '.' em vez de '->'"
+                                    : "isto é um ponteiro para struct ou union: use '->' em vez de '.'");
     }
     if (arrow ? !pointer : !vm_is_struct(t)) {
-        vm_fail_at(line, col, "'%s' não tem campos: só uma struct tem", type_name(t));
+        vm_fail_at(line, col, "'%s' não tem campos: use uma struct ou union", type_name(t));
     }
     char name[32];
     snprintf(name, sizeof name, "%s", vm_tok.text);
@@ -596,6 +596,17 @@ static bool fold_binary(const Node *n, int32_t x, int32_t y, int32_t *out)
     case OP_MUL: *out = (int32_t)((uint32_t)x * (uint32_t)y); return true;
     case OP_DIV: *out = n->type == T_UINT ? (int32_t)((uint32_t)x / (uint32_t)y) : x / y; return true;
     case OP_MOD: *out = n->type == T_UINT ? (int32_t)((uint32_t)x % (uint32_t)y) : x % y; return true;
+    case OP_LT: case OP_GT: case OP_LE: case OP_GE: {
+        bool uns = vm_unsigned_op(n->op, at(n->a)->type, at(n->b)->type);
+        int64_t a = uns ? (int64_t)(uint32_t)x : x;
+        int64_t b = uns ? (int64_t)(uint32_t)y : y;
+        *out = n->op == OP_LT ? a < b : n->op == OP_GT ? a > b : n->op == OP_LE ? a <= b : a >= b;
+        return true;
+    }
+    case OP_EQ: *out = x == y; return true;
+    case OP_NE: *out = x != y; return true;
+    case OP_AND: *out = x && y; return true;
+    case OP_OR: *out = x || y; return true;
     case OP_BAND: *out = x & y; return true;
     case OP_BOR: *out = x | y; return true;
     case OP_XOR: *out = x ^ y; return true;
@@ -629,9 +640,45 @@ bool fold(int node, int32_t *value)
         }
         *value = (int32_t)(0u - (uint32_t)x);
         return true;
-    case N_BIN: return fold(n->a, &x) && fold(n->b, &y) && fold_binary(n, x, y, value);
+    case N_NOT:
+        if (!fold(n->a, &x)) return false;
+        *value = !x;
+        return true;
+    case N_COND:
+        return fold(n->a, &x) && fold(x ? n->b : n->c, value);
+    case N_BIN:
+        if (!fold(n->a, &x)) return false;
+        if ((n->op == OP_AND && !x) || (n->op == OP_OR && x)) {
+            *value = x != 0;
+            return true;
+        }
+        return fold(n->b, &y) && fold_binary(n, x, y, value);
     default: return false;
     }
+}
+
+/* A declaration, never an instruction or a step in the player's budget. */
+bool parse_static_assert(void)
+{
+    if (!tok_word("_Static_assert")) return false;
+    int line = vm_tok.line;
+    int col = vm_tok.col;
+    vm_next_token();
+    tok_expect("(");
+    int32_t value;
+    if (!fold(parse_expr(), &value)) {
+        vm_fail_at(line, col, "_Static_assert precisa de uma expressão inteira constante");
+    }
+    tok_expect(",");
+    if (vm_tok.kind != TK_STR) {
+        vm_fail_at(vm_tok.line, vm_tok.col, "_Static_assert espera uma mensagem entre aspas");
+    }
+    char message[256];
+    parse_text(message, sizeof message);
+    tok_expect(")");
+    tok_expect(";");
+    if (!value) vm_fail_at(line, col, "_Static_assert falhou: %s", message);
+    return true;
 }
 
 int32_t parse_constant(void)
@@ -682,7 +729,7 @@ void check_new_value(VmType type, BinOp op, int value, int line, int col, const 
         return;
     }
     if (vm_is_struct(type)) {
-        vm_fail_at(line, col, "uma struct inteira não serve aqui: escolha um campo, com '.' ou '->'");
+        vm_fail_at(line, col, "uma struct ou union inteira não serve aqui: escolha um campo, com '.' ou '->'");
     }
     if (!vm_is_number(at(value)->type)) {
         vm_fail_at(line, col, "essa operação precisa de int, e recebeu '%s'", type_name(at(value)->type));
@@ -773,6 +820,15 @@ static int parse_unary(void)
     }
     if (tok_accept("*")) {
         return new_load(parse_unary(), line, col);
+    }
+    if (tok_word("_Alignof")) {
+        vm_next_token();
+        tok_expect("(");
+        int alignment = type_alignment(parse_type());
+        tok_expect(")");
+        int n = new_number(alignment, line, col);
+        at(n)->type = T_UINT;
+        return n;
     }
     if (tok_word("sizeof")) {
         vm_next_token();

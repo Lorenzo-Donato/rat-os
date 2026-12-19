@@ -103,6 +103,9 @@ static void init_struct(Declared *d, VmType type, int offset)
     int next = 0;
     tok_expect("{");
     while (!tok_is("}")) {
+        if (s->is_union && next != 0) {
+            vm_fail_at(vm_tok.line, vm_tok.col, "inicialize apenas um campo da union '%s'", s->name);
+        }
         if (tok_accept(".")) {
             const VmField *f = vm_tok.kind == TK_IDENT ? type_field(type, vm_tok.text) : NULL;
             if (f == NULL) {

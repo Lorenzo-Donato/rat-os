@@ -17,7 +17,7 @@ O histórico é da `main`; cada mudança é validada de novo pela execução que
 | --- | --- | --- |
 | `unit` | CTest, Linux e Windows | a suíte unitária: RatVM, memória, tipos, Arena, batalhas, run, replay, worktree, saves, missões, trilha, editor, manual, ferramentas |
 | `generated` | CTest, Linux e Windows | programas C17 gerados em sementes fixas, rodados na RatVM |
-| `differential` | CTest, só Linux | os 12 programas de `tests/c` na RatVM e no compilador do sistema, com `-fsanitize=address,undefined` e `-fwrapv`, comparando saída e retorno |
+| `differential` | CTest, só Linux | os 13 programas de `tests/c` na RatVM e no compilador do sistema, com `-fsanitize=address,undefined` e `-fwrapv`, comparando saída e retorno |
 | `docs` | CTest, quando há Python | este conjunto de documentos: links, âncoras, contagens que o código determina e a referência da RatVM |
 | série variável do gerador | CI Linux | `vm_generated` com a semente derivada do número da execução, mais `generated_diff.py` contra GCC e Clang |
 | balanceamento | CI Linux | `tests/test_balance.py`, os seis testes das ferramentas de equilíbrio |
@@ -43,9 +43,11 @@ O gerador cobre só programas lineares, sem estruturas de controle (sem `if`, la
 
 ```powershell
 ./tools/soak.ps1 -Seeds 100 -Size 12 -First 5001
+./tools/soak.ps1 -Seeds 80 -Size 32 -First 9101 -Rival 9 -Profiles 10
+./tools/soak.ps1 -Seeds 36 -Size 64 -First 12001 -Rival 5 -Profiles 10
 ```
 
-Cada semente são 15 partidas com a Engenheira em pelo menos um dos lados, e o script confere a contagem. Ele grava `matches.csv`, `memory.csv` e `errors.txt` numa pasta nova em `build/`. As amostras são aproximadamente por segundo e podem perder picos curtos.
+O primeiro comando usa a Engenheira em 15 partidas por semente. O segundo usa o Oráculo e o terceiro usa a Saqueadora em 19 partidas por semente. O script confere a contagem de 2 × Profiles − 1 por semente, com o espelho uma vez. O ensaio falha se houver erro de programa fora do perfil 0, a Distraída. Para comparar versões, indique em -BinaryPath o caminho relativo do executável de referência. Ele grava `matches.csv`, `memory.csv` e `errors.txt` numa pasta nova em `build/`. As amostras são aproximadamente por segundo e podem perder picos curtos.
 
 Na medição de referência, 480 partidas de 32 × 32 reuniram 122377 turnos em 181,38 s, com a memória privada entre 11550720 e 11554816 bytes. Em 12 × 12, sementes de 5001 a 5100 deram 1500 partidas e 211689 turnos em 320,84 s, com a memória privada variando 68 KiB e um pico de conjunto de trabalho de 13697024 bytes. A janela é curta demais para descartar crescimento em sessões de horas, e a medição cobre a simulação sem janela e sem áudio.
 
