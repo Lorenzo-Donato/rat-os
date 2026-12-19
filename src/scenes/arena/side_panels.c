@@ -4,6 +4,8 @@
 #include <string.h>
 
 #include "arena/fields.h"
+#include "arena/bot.h"
+#include "arena/word_help.h"
 #include "core/i18n.h"
 #include "core/trail.h"
 #include "scenes/arena/round_view.h"
@@ -63,6 +65,46 @@ static const char *experiment(const Arena *a, const char *id, Lang lang, int sta
     return trail_idea(stage);
 }
 
+/* True if the word appears in the code as a whole name. */
+static bool word_used(const char *code, const char *word)
+{
+    size_t n = strlen(word);
+    for (const char *p = strstr(code, word); p != NULL; p = strstr(p + n, word)) {
+        char before = p == code ? ' ' : p[-1];
+        char after = p[n];
+        bool left = !((before >= 'a' && before <= 'z') || (before >= 'A' && before <= 'Z') ||
+                      (before >= '0' && before <= '9') || before == '_');
+        bool right = !((after >= 'a' && after <= 'z') || (after >= 'A' && after <= 'Z') ||
+                       (after >= '0' && after <= '9') || after == '_');
+        if (left && right) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* The API words the starter already uses, with what each one does: the
+ * second level of the hint, after the mission's own. */
+static void draw_api(const ArenaField *f, Grid *g, int x, int y, int w, int last, const Style *st)
+{
+    int row = y;
+    row += grid_print_wrapped(g, x, row, w, last - row, tr(S_AR_API_USED), st[ST_WARM]);
+    int count = 0;
+    const KnownWord *words = bot_words(&count);
+    for (int i = 0; i < count && row < last; i++) {
+        if (!word_used(*f->starter, words[i].name)) {
+            continue;
+        }
+        char help[400];
+        if (!word_help_basic(words[i].name, help, sizeof help)) {
+            continue;
+        }
+        char line[500];
+        snprintf(line, sizeof line, "%s: %s", words[i].name, help);
+        row += grid_print_wrapped(g, x, row, w, last - row, line, st[ST_TEXT]);
+    }
+}
+
 void objective_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
 {
     const Style *st = arena_styles();
@@ -75,9 +117,11 @@ void objective_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
     grid_window(g, x, y, w, h, line, BOX_SINGLE, st[ST_FRAME]);
     int last = y + h - 2;
     int row = y + 1;
-    if (s->show_hint) {
+    if (s->hint_level == 1) {
         snprintf(line, sizeof line, tr(S_AR_HINT), f->hint[lang]);
         grid_print_wrapped(g, x + 2, row, w - 4, last - row, line, st[ST_WARM]);
+    } else if (s->hint_level == 2) {
+        draw_api(f, g, x + 2, row, w - 4, last, st);
     } else {
         row += grid_print_wrapped(g, x + 2, row, w - 4, last - row, f->brief[lang], st[ST_TEXT]);
         if (row < last) {
