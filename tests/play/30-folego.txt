@@ -2,6 +2,8 @@ expect Um fôlego a mais
 key D
 expect breath() == 0
 key D
+expect Funções deste exercício
+key D
 key F2
 key Ctrl+Home
 key Down

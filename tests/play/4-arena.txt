@@ -59,6 +59,7 @@ key F1
 key D
 expect move(SOUTH);
 key D
+key D
 key F4
 type reinforce
 expect reinforce(dir)
