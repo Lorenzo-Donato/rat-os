@@ -1,7 +1,10 @@
 #include "scenes/arena/doc_pages.h"
 
+#include <stdio.h>
 #include <string.h>
 
+#include "arena/bot.h"
+#include "arena/word_help.h"
 #include "core/i18n.h"
 
 typedef struct {
@@ -66,22 +69,66 @@ static const DocPage pages[] = {
       "One action per rat per turn: the first counts. The others are ignored and F3 counts how many and where.\n"
       "An impossible action (wall, full load, nest far away) is refused before the world changes, and the notice gives the line of code that asked."}},
     {{"Memória entre turnos", "Memory between turns"},
-     {"O programa começa do zero a cada turno: as variáveis locais somem quando a função termina. Para um rato lembrar de algo (um alvo, uma fase, uma direção de desvio), a colônia guarda 8 inteiros por rato:\n"
+     {"O programa começa do zero a cada turno: as variáveis locais somem quando a função termina. Duas memórias duram entre turnos, e cada uma serve a um caso.\n"
       "\n"
-      "int recall(int slot)            slot de 0 a 7\n"
-      "void remember(int slot, int value)\n"
+      "# Deste rato: recall(i) e remember(i, valor)\n"
+      "  int recall(int slot)\n"
+      "  void remember(int slot, int value)\n"
+      "8 inteiros por rato, de 0 a memory_slots() - 1: um caderno achado dá mais. Cada rato vê só os seus. Tudo começa em 0 e dura até o fim da partida. Guarde aqui um alvo, uma fase, um contador seu.\n"
       "\n"
-      "Tudo começa em 0. Um slot fora de 0..7 para o programa com erro.\n"
+      "# Da colônia: shared(i) e share(i, valor)\n"
+      "  int shared(int slot)\n"
+      "  void share(int slot, int value)\n"
+      "256 inteiros que todos os ratos leem e escrevem, de 0 a 255. Um ARCHIVE pronto dá mais pedaços (grab e release). É o mural comum: combine por ele, e deixe para os outros o que um rato descobriu.\n"
       "\n"
-      "Ideia: um número em recall(0) pode dizer em que \"estado\" o rato está (buscando, voltando, fugindo). Cada turno o rato olha o estado, age, e decide o próximo. Isso tem nome: máquina de estados.",
-      "The program starts from scratch every turn: local variables vanish when the function returns. For a rat to remember something (a target, a phase, a detour direction), the colony keeps 8 integers per rat:\n"
+      "Um índice fora da faixa para o programa com erro. Em on_colony_turn não há rato: remember não grava, e o mural é o lugar de todos.\n"
       "\n"
-      "int recall(int slot)            slot from 0 to 7\n"
-      "void remember(int slot, int value)\n"
+      "# Exemplos que crescem\n"
+      "  remember(0, recall(0) + 1); // conta\n"
+      "  if (recall(1) == 0) { move(EAST); }\n"
+      "  else { move(WEST); } // volta\n"
+      "  share(0, nest_x()); // o ninho\n"
+      "  int alvo = shared(0); // todos leem\n"
       "\n"
-      "Everything starts at 0. A slot outside 0..7 stops the program with an error.\n"
+      "# Ideias\n"
+      "- Contador: remember(0, recall(0) + 1).\n"
+      "- Estado: recall(0) guarda a fase; if/else escolhe a próxima.\n"
+      "- Pilha: um topo em recall(0), os valores no mural; topo++ e topo--.\n"
+      "- Fila: inicio e fim no mural, e a fila entre eles.\n"
+      "- Caminho: o mural anota as casas por onde o rato passou.\n"
+      "- Tarefas: share(my_id(), alvo) dá um alvo a cada rato.\n"
+      "- Coordenação: share(0, turn()) mostra quem agiu por último.\n"
+      "- Mapa: shared(casa) lembra o que algum rato já viu.",
+      "The program starts from scratch every turn: local variables vanish when the function returns. Two memories last between turns, each for its own job.\n"
       "\n"
-      "Idea: a number in recall(0) can say which \"state\" the rat is in (searching, returning, fleeing). Each turn the rat looks at the state, acts, and picks the next one. That has a name: a state machine."}},
+      "# This rat's: recall(i) and remember(i, value)\n"
+      "  int recall(int slot)\n"
+      "  void remember(int slot, int value)\n"
+      "8 integers per rat, from 0 to memory_slots() - 1: a notebook found gives more. Each rat sees only its own. Everything starts at 0 and lasts until the match ends. Keep here a target, a phase, a counter of yours.\n"
+      "\n"
+      "# The colony's: shared(i) and share(i, value)\n"
+      "  int shared(int slot)\n"
+      "  void share(int slot, int value)\n"
+      "256 integers every rat reads and writes, from 0 to 255. A finished ARCHIVE gives more pieces (grab and release). It is the common board: agree through it, and leave for the others what a rat found out.\n"
+      "\n"
+      "An index out of range stops the program with an error. In on_colony_turn there is no rat: remember writes nothing, and the board is everyone's place.\n"
+      "\n"
+      "# Examples that grow\n"
+      "  remember(0, recall(0) + 1); // counts\n"
+      "  if (recall(1) == 0) { move(EAST); }\n"
+      "  else { move(WEST); } // back\n"
+      "  share(0, nest_x()); // the nest\n"
+      "  int target = shared(0); // all read\n"
+      "\n"
+      "# Ideas\n"
+      "- Counter: remember(0, recall(0) + 1).\n"
+      "- State: recall(0) keeps the phase; if/else picks the next.\n"
+      "- Stack: a top in recall(0), the values on the board; top++ and top--.\n"
+      "- Queue: start and end on the board, and the queue between them.\n"
+      "- Path: the board notes the tiles the rat went through.\n"
+      "- Tasks: share(my_id(), target) gives each rat a target.\n"
+      "- Coordination: share(0, turn()) shows who acted last.\n"
+      "- Map: shared(tile) remembers what some rat has seen."}},
     {{"As funções on_", "The functions named on_"},
      {"Aqui não há main: quem chama o seu código é o jogo. As funções que ele chama começam com on_, \"quando\" em inglês: on_turn_started é \"quando o turno começou\". Você escreve, ele chama na hora certa. O nome técnico é callback.\n"
       "\n"
@@ -653,9 +700,75 @@ static const DocPage pages[] = {
       "A wall may force a step away from the goal. Instead of picking only the nearest tile, start the queue at A. If A leads to B and C, the queue becomes [B C]. If B leads to D, it becomes [C D]. Mark tiles when queued. This breadth-first search (BFS) checks distances in order.\n"
       "# Act 8\n"
       "Enemy tower → attack → build until complete → repair to 100% → reinforce. Use disarm before stepping. Use set_trap on free floor. Use drop before recruit. Check round_left. Type here to search the API."}},
+    /* The body of this one is made from the API itself: see catalog_body. */
+    {{"Catálogo da API", "API catalog"}, {NULL, NULL}},
 };
 
 #define PAGE_COUNT ((int)(sizeof pages / sizeof pages[0]))
+
+/* The catalog: every word the API knows, from the game's own table
+ * (bot_words) and its short help (word_help_basic). It is made when first
+ * needed and remade when the language changes, so a new function cannot
+ * be forgotten here. */
+#define CATALOG_BYTES 32000
+
+static char catalog[CATALOG_BYTES];
+static Lang catalog_lang = LANG_COUNT;
+
+/* One entry: the name, then its help wrapped under it, at most 60 wide
+ * (the tests refuse lines starting with spaces past 62). */
+static void catalog_put(size_t *used, const char *name, const char *help)
+{
+    char line[128];
+    int len = snprintf(line, sizeof line, "  %s -", name);
+    for (const char *p = help; *p != 0;) {
+        while (*p == ' ') {
+            p++;
+        }
+        const char *word = p;
+        while (*p != 0 && *p != ' ') {
+            p++;
+        }
+        int n = (int)(p - word);
+        if (n == 0) {
+            break;
+        }
+        if (len + 1 + n >= 60) {
+            *used += (size_t)snprintf(catalog + *used, sizeof catalog - *used, "%s\n", line);
+            len = snprintf(line, sizeof line, "    ");
+        }
+        len += snprintf(line + len, sizeof line - (size_t)len, " %.*s", n, word);
+        if (len > (int)sizeof line - 1) {
+            len = (int)sizeof line - 1;
+        }
+    }
+    *used += (size_t)snprintf(catalog + *used, sizeof catalog - *used, "%s\n", line);
+    if (*used > sizeof catalog - 1) {
+        *used = sizeof catalog - 1;
+    }
+}
+
+static const char *catalog_body(void)
+{
+    if (catalog_lang == i18n_lang()) {
+        return catalog;
+    }
+    catalog_lang = i18n_lang();
+    int count = 0;
+    const KnownWord *words = bot_words(&count);
+    size_t used = (size_t)snprintf(catalog, sizeof catalog, "%s\n\n",
+        i18n_lang() == LANG_EN
+        ? "Every word the API knows, from the game's own table: the name, then what it does."
+        : "Todas as palavras que a API conhece, da própria tabela do jogo: o nome e o que ela faz.");
+    for (int i = 0; i < count && used + 800 < sizeof catalog; i++) {
+        char help[512];
+        if (!word_help_basic(words[i].name, help, sizeof help) || help[0] == 0) {
+            snprintf(help, sizeof help, "%s", words[i].usage != NULL ? words[i].usage : words[i].name);
+        }
+        catalog_put(&used, words[i].name, help);
+    }
+    return catalog;
+}
 
 int arena_doc_run(void)
 {
@@ -671,6 +784,11 @@ int arena_doc_count(void)
     return PAGE_COUNT;
 }
 
+int arena_doc_catalog(void)
+{
+    return PAGE_COUNT - 1;
+}
+
 const char *arena_doc_title(int page)
 {
     return page >= 0 && page < PAGE_COUNT ? pages[page].title[i18n_lang()] : "";
@@ -678,5 +796,8 @@ const char *arena_doc_title(int page)
 
 const char *arena_doc_body(int page)
 {
+    if (page == arena_doc_catalog()) {
+        return catalog_body();
+    }
     return page >= 0 && page < PAGE_COUNT ? pages[page].body[i18n_lang()] : "";
 }

@@ -14,4 +14,8 @@ const char *trap_word(TrapKind kind);
  * game, with the prices of this moment. False if it is not one of them. */
 bool word_help(const Arena *a, const char *word, char *out, size_t size);
 
+/* The same help without a match: no prices, only what the word does.
+ * For the catalog of the API, which is read outside a battle. */
+bool word_help_basic(const char *word, char *out, size_t size);
+
 #endif
