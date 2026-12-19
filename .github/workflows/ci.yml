@@ -22,7 +22,7 @@ jobs:
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DRATOS_WERROR=ON
       - name: Build
-        run: cmake --build build -j
+        run: cmake --build build -j && cmake --build build --target balance -j
       - name: Unit tests
         run: ctest --test-dir build --output-on-failure
       - name: Generated C17 programs and balance tooling
@@ -67,6 +67,11 @@ jobs:
         run: cmake -S . -B build -DRATOS_WERROR=ON
       - name: Build
         run: cmake --build build --config Release -j
+      - name: Timed Arena smoke test
+        run: |
+          cmake --build build --config Release --target balance
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./tools/soak.ps1 -Seconds 2 -Size 12 -Profiles 2 -Rival 1
       - name: Unit tests
         run: ctest --test-dir build -C Release --output-on-failure
       - uses: actions/upload-artifact@v4

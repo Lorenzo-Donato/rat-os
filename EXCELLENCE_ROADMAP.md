@@ -1,6 +1,26 @@
 # Operação 9.8 • roteiro de consolidação
 
-## P2 • Oráculo, Saqueadora e tipos compostos
+## P2 • Duração, fôlego e C17
+
+A referência é d17ef05. A [matriz fixa](docs/FRONTIER.md) usa quatro sementes, os dez perfis dos dois lados e os mesmos limites e condições de vitória. São 400 partidas por tamanho em cada versão. Os rivais passaram a entregar cargas parciais perto do ninho quando cansados, a esperar antes de ataques sem fôlego e a colher quando faltam materiais para construir. Em mapas grandes a Engenheira prioriza o monumento após a oficina.
+
+| Indicador | 32 × 32 antes → depois | 64 × 64 antes → depois |
+| --- | --- | --- |
+| Média de turnos | 214,27 → 205,77 | 319,23 → 277,09 |
+| Mediana de turnos | 213 → 197,5 | 307 → 247 |
+| Partidas no limite | 114 → 103 | 76 → 48 |
+| Bloqueios e recusas por mil turnos ativos | 114,81 → 26,62 | 140,62 → 31,08 |
+| Recusas por fôlego por mil | 92,10 → 5,33 | 108,84 → 7,08 |
+| Passos da VM por turno ativo | 243,09 → 234,06 | 234,48 → 221,10 |
+| Recursos colhidos e produzidos por cem turnos ativos | 10,96 → 11,27 | 9,96 → 10,44 |
+
+Parte da queda nas recusas vem de descansos explícitos. A soma de recusas, bloqueios e pedidos de stay() ficou em 109,39 e 128,32 por mil, respectivamente. O CSV anterior não registrava descansos, então a comparação conservadora considera apenas bloqueios e recusas na referência. O percentil 90 continua no limite em ambos os mapas. O Oráculo venceu 66,25% e 65% das posições e a Saqueadora, 51,25% e 46,25%. Persistem diferenças por perfil e terreno. Não houve erro de programa fora da Distraída.
+
+A trilha reúne 48 etapas. O campo folego do ato 8 ensina a entregar um byte quando o rato fica sem energia. A solução foi executada em seis turnos, inclusive pela interface. O tutorial destaca o limite de uma ação por rato. A dica de dentes preserva o retorno após o ataque. Os testes verificam os projetos iniciais, as soluções e os replays. A clareza para iniciantes ainda depende de observação humana.
+
+A [RatVM](docs/C17.md) ganhou _Bool, stdbool.h e macros com parâmetros fixos. A [validação](docs/VALIDACAO.md) inclui comparação com compiladores nativos e ensaios por duração.
+
+## Etapa anterior • Oráculo, Saqueadora e tipos compostos
 
 ### Arena livre
 
@@ -84,7 +104,7 @@ Windows Release passou em 65569 verificações unitárias, 29 roteiros gráficos
 
 ## P2 • Ensino e recuperação no Windows
 
-A trilha agora reúne 47 etapas. Foram mantidos os identificadores anteriores e os 13 passos do tutorial. O ato 8 ganhou as oficinas `forte`, `vigia` e `remessa`. Os testes executam os projetos iniciais, completam os trechos pendentes e repetem as três soluções por replay. As soluções de referência venceram em 7, 4 e 12 turnos, respectivamente. A última também aceita entregas unitárias e recrutamento por estoque.
+Na introdução das três primeiras oficinas, foram mantidos os identificadores anteriores e os 13 passos do tutorial. O ato 8 ganhou as oficinas `forte`, `vigia` e `remessa`. Os testes executam os projetos iniciais, completam os trechos pendentes e repetem as três soluções por replay. As soluções de referência venceram em 7, 4 e 12 turnos, respectivamente. A última também aceita entregas unitárias e recrutamento por estoque.
 
 Na campanha da Arena, D em F1 alterna a dica. R restaura o projeto inicial com histórico, Shift+R mantém a edição, F5 compila e F7 testa um turno. O roteiro 28 verifica a recuperação por `restore 1` até a execução. F4 pesquisa o registro de palavras e suas explicações. A verificação de assinaturas compara nome e número de parâmetros com a API. Falta verificar sistematicamente os custos e os exemplos de cada função.
 
@@ -112,7 +132,7 @@ A RatVM já limita passos e registra memória e diagnósticos. Há testes de pro
 
 ## Incremento de leitura e material didático (§17–18)
 
-- O manual pesquisável F9 já abre por contexto. O percurso de R-07 já funciona sem gravar progresso. A campanha usa missões, trilha, dicas e avaliação comportamental. Preservar os identificadores das 47 etapas e os 13 passos do percurso.
+- O manual pesquisável F9 já abre por contexto. O percurso de R-07 já funciona sem gravar progresso. A campanha usa missões, trilha, dicas e avaliação comportamental. Preservar os identificadores das 48 etapas e os 13 passos do percurso.
 - Corrigido o retorno ao topo no manual. A lista chamava show mesmo com deslocamento zero. O texto longo de R-07 agora guarda a posição por fala. Passos interativos curtos continuam entregando as teclas ao jogo. F7 e replay mantêm a função de percorrer a execução.
 - O terminal passa de 64 linhas deslocadas em memória a 512 em anel. A leitura é ancorada até o descarte da linha mais antiga. O cursor e o histórico de comandos são independentes. Ajuda por categorias, roda, Alt+setas, Ctrl+End e indicadores nos limites. O registro de operações também acompanha a chegada de eventos.
 - Reusar bot_words_complete, word_help, kind_facts e works_full_hp. A ajuda de palavras já consulta dados de classes, itens, técnicas e desbloqueios. Ainda há tabelas manuais em doc_pages.c. A assinatura e o custo de cada função ainda precisam de validação conjunta com a RatVM.
@@ -126,7 +146,7 @@ O CI do PR #29 expôs duas regressões da base. Em um HOME novo, criar a pasta d
 ## Dependências e aceite dos próximos incrementos
 
 1. **P1 • infraestrutura entregue nas novas batalhas livres.** O relatório já mostra a regra decisiva e os totais da colônia. A primeira resposta tática dos engenheiros foi medida abaixo. Continuar a avaliação de equilíbrio em P3.
-2. **P2 • ensino.** Após estabilizar cada regra, entregar o exercício correspondente em PT e EN com casos válidos, recusas, estratégia alternativa e dica. Cobrir destruição, reconstrução, defesa, reforço, armadilhas, equipamentos e logística. Integrar a consulta por assunto ao registro da API e verificar links por identificador. Revisar as 47 etapas individualmente e testar a investigação de falhas no RatStudio, RatMonitor, replay e bancada. A oficina atual é uma prática no manual, sem nova etapa obrigatória.
+2. **P2 • ensino.** Após estabilizar cada regra, entregar o exercício correspondente em PT e EN com casos válidos, recusas, estratégia alternativa e dica. Cobrir destruição, reconstrução, defesa, reforço, armadilhas, equipamentos e logística. Integrar a consulta por assunto ao registro da API e verificar links por identificador. Revisar as 48 etapas individualmente e testar a investigação de falhas no RatStudio, RatMonitor, replay e bancada. A oficina atual é uma prática no manual, sem nova etapa obrigatória.
 3. **P3 • estratégia.** Já existem rivais, genética, aprendizagem, farms, dificuldade, bancada, séries com seed e replays. Repetir as matrizes pareadas do #27, separar mapas, perfis, fome e condições de vitória e reservar seeds independentes. Medir impacto de reparos na economia e na vantagem persistente.
 4. **P4 • experiência e distribuição.** Há CRT, áudio, controles de acessibilidade e fluxos de CI, pacotes e releases do #28. Inspecionar artefatos e instalação em sistemas limpos, preservação de saves e controle independente dos efeitos. Preparar testes consentidos por nível de experiência, com tempo até a primeira missão, erros, uso da ajuda e transferência de aprendizagem. Nenhum resultado de jogador foi coletado neste ciclo.
 

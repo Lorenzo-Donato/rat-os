@@ -52,6 +52,7 @@ void check_assignable(VmType want, int value, int line, int col, const char *wha
     if (at(value)->row > 0) {
         vm_fail_at(line, col, "uma matriz é feita de linhas: use m[i] para uma linha, ou um parâmetro int m[][%d]", at(value)->row);
     }
+    if (want == T_BOOL && vm_is_pointer(at(value)->type)) return;
     if (!assignable(want, value)) {
         vm_fail_at(line, col, "tipos incompatíveis: %s é '%s' e recebeu '%s'", vm_text(what), type_name(want),
                    type_name(at(value)->type));
@@ -377,7 +378,7 @@ static int parse_cast(int line, int col)
     need_value(e);
     VmType got = at(e)->type;
     bool both_pointers = vm_is_pointer(want) && (vm_is_pointer(got) || is_null(e));
-    bool both_numbers = vm_is_number(want) && vm_is_number(got);
+    bool both_numbers = vm_is_number(want) && (vm_is_number(got) || (want == T_BOOL && vm_is_pointer(got)));
     if (want == T_VOID || (want != got && !both_pointers && !both_numbers)) {
         vm_fail_at(line, col, "conversão de '%s' para '%s' não existe na RatVM", type_name(got), type_name(want));
     }
@@ -632,7 +633,7 @@ bool fold(int node, int32_t *value)
         return vm_is_number(n->type);
     case N_CAST:
         if (!vm_is_number(n->type) || !fold(n->a, &x)) return false;
-        *value = n->type == T_CHAR ? (int8_t)x : x;
+        *value = n->type == T_BOOL ? x != 0 : n->type == T_CHAR ? (int8_t)x : x;
         return true;
     case N_NEG:
         if (!fold(n->a, &x)) {
@@ -962,7 +963,7 @@ static int parse_choice(int condition, int line, int col)
     VmType type = at(is_null(yes) ? no : yes)->type;
     if (vm_is_number(at(yes)->type) && vm_is_number(at(no)->type) &&
         (at(yes)->type == T_UINT || at(no)->type == T_UINT)) type = T_UINT;
-    int n = new_typed(N_COND, type == T_CHAR ? T_INT : type, line, col);
+    int n = new_typed(N_COND, vm_is_byte(type) ? T_INT : type, line, col);
     at(n)->a = condition;
     at(n)->b = yes;
     at(n)->c = no;

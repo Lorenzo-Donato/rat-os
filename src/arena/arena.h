@@ -79,6 +79,7 @@ typedef enum {
     GOAL_FORTIFY, /* replace the enemy tower and brace the new one */
     GOAL_GUARD,   /* wear the bag and guard the corridor */
     GOAL_SUPPLY,  /* deliver supplies and recruit before the next round */
+    GOAL_RECOVER, /* deliver on an empty breath before gathering again */
 } GoalKind;
 
 /* What can be built and who can be recruited share one numbering, so a
@@ -479,7 +480,8 @@ typedef struct {
 static inline bool arena_colony_rules(const Arena *a)
 {
     return a->goal_kind == GOAL_RIVAL || a->goal_kind == GOAL_FORTIFY ||
-           a->goal_kind == GOAL_GUARD || a->goal_kind == GOAL_SUPPLY;
+           a->goal_kind == GOAL_GUARD || a->goal_kind == GOAL_SUPPLY ||
+           a->goal_kind == GOAL_RECOVER;
 }
 
 int ecology_survivor(const Arena *a);

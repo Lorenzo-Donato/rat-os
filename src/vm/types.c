@@ -40,7 +40,7 @@ const char *type_name(VmType t)
     static char buffers[4][VM_NAME_BYTES + 16]; /* one message may name several */
     static int turn;
     static const char *const stars[] = {"", " *", " **", " ***"};
-    static const char *const basic[] = {"void", "int", "char", "unsigned int"};
+    static const char *const basic[] = {"void", "int", "char", "unsigned int", "_Bool"};
     char *out = buffers[turn = (turn + 1) % 4];
     int base = t / 4;
     if (base < BASE_STRUCT) {
@@ -77,7 +77,7 @@ bool type_constant(const char *name, int32_t *value)
 
 bool at_type(void)
 {
-    static const char *const words[] = {"int", "void", "char", "struct", "union", "enum", "const", "signed", "unsigned"};
+    static const char *const words[] = {"int", "void", "char", "_Bool", "struct", "union", "enum", "const", "signed", "unsigned"};
     for (size_t i = 0; i < sizeof words / sizeof words[0]; i++) {
         if (tok_word(words[i])) {
             return true;
@@ -92,7 +92,7 @@ int type_bytes(VmType t)
         vm_fail_at(vm_tok.line, vm_tok.col, "'void' não tem tamanho");
     }
     if (!vm_is_struct(t)) {
-        return t == T_CHAR ? 1 : 4;
+        return vm_is_byte(t) ? 1 : 4;
     }
     if (!complete[t / 4 - BASE_STRUCT]) {
         vm_fail_at(vm_tok.line, vm_tok.col, "'%s' ainda não tem campos neste arquivo: defina antes, ou inclua o cabeçalho", type_name(t));
@@ -104,7 +104,7 @@ int type_alignment(VmType t)
 {
     type_bytes(t); /* reject void and incomplete records */
     if (vm_is_struct(t)) return struct_of(t)->alignment;
-    return t == T_CHAR ? 1 : 4;
+    return vm_is_byte(t) ? 1 : 4;
 }
 
 VmType pointer_to(VmType t, int line, int col)
@@ -359,6 +359,9 @@ VmType parse_base(void)
         } else if (!first_int && tok_word("int")) {
             vm_next_token();
         }
+    } else if (tok_word("_Bool")) {
+        t = T_BOOL;
+        vm_next_token();
     } else if (tok_word("struct") || tok_word("union")) {
         t = parse_struct();
     } else if (tok_word("enum")) {

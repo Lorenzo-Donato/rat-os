@@ -125,7 +125,7 @@ static void draw_object(Grid *g, const VmDiag *fault, int y, const VmSnapshot *s
             char target[60];
             target_text(s, v, target, sizeof target);
             snprintf(text, sizeof text, "\xe2\x86\x92 %s ", target);
-        } else if (o->unit == 1 && o->cells > 1) {
+        } else if (o->unit == 1 && o->cells > 1 && !o->unsigned_values) {
             char_text(v, text, sizeof text);
         } else if (o->unsigned_values) {
             snprintf(text, sizeof text, "%u ", (unsigned)v);

@@ -643,12 +643,26 @@ static const char *const supply_bot =
     "    }\n"
     "}\n";
 
+static const ArenaScenario recover = {
+    .id = "folego", .rows = supply_rows, .goal_kind = GOAL_RECOVER, .goal = 4,
+    .deposit_amount = 4, .max_turns = 6,
+};
+static const char *const recover_bot =
+    "void on_turn_started(void) {\n"
+    "    // TODO: sem fôlego / out of breath\n"
+    "    if (my_cargo() == cargo_max()) {\n"
+    "        drop(WEST);\n"
+    "    } else {\n"
+    "        gather(EAST);\n"
+    "    }\n"
+    "}\n";
+
 /* --- the table --- */
 
 const ArenaField field_lessons[FIELD_LESSONS] = {
     {{"A mão na parede", "A hand on the wall"},
-     {"Leve o rato até ><. Ele anda reto enquanto pode, e aqui isso vira um círculo. Com uma mão sempre na parede, todo corredor acaba sendo visitado.",
-      "Take the rat to ><. It goes straight while it can, and here that becomes a circle. With one hand always on the wall, every corridor ends up visited."},
+     {"Leve o rato até ><. Ele anda reto enquanto pode, e aqui isso vira um círculo. Neste mapa, siga a parede da direita para sair do círculo. Em outros mapas, uma parede isolada pode prender o rato.",
+      "Take the rat to ><. It goes straight while it can, and here that becomes a circle. On this map, follow the right wall to escape the loop. On other maps an isolated wall can trap the rat."},
      {"Quem segue a parede da direita tenta a direita antes de seguir em frente: int tenta[4] = {d + 1, d, d + 3, d + 2};",
       "Whoever follows the wall on the right tries right before going ahead: int tenta[4] = {d + 1, d, d + 3, d + 2};"},
      &desvio, &desvio_bot, true},
@@ -706,6 +720,12 @@ const ArenaField field_lessons[FIELD_LESSONS] = {
      {"trap_at positivo indica perigo. Use disarm(EAST); e, após pegar a mochila, set_trap(EAST, GLUE);",
       "Positive trap_at means danger. Use disarm(EAST); then, after taking the bag, set_trap(EAST, GLUE);"},
      &guard, &guard_bot, true},
+    {{"Um fôlego a mais", "A second wind"},
+     {"Entregue 4 bytes em 6 turnos. Comece com 1 de fôlego. Colher custa 1. Entregar no ninho recupera 10, mesmo sem encher a carga.",
+      "Deliver 4 bytes in 6 turns. You start with 1 breath. Gathering costs 1. Dropping at the nest restores 10 even with a partial load."},
+     {"No segundo turno, entregue o primeiro byte. Antes do if, use if (breath() == 0 && my_cargo()) { drop(WEST); return; }",
+      "Deliver the first byte on turn two. Before the if, use if (breath() == 0 && my_cargo()) { drop(WEST); return; }"},
+     &recover, &recover_bot, true},
     {{"Última remessa", "Last shipment"},
      {"Entregue 3 bytes e recrute mais um rato até o fim da primeira rodada. Você já tem 3 bytes.",
       "Deliver 3 bytes and recruit a rat by the end of round one. You already have 3 bytes."},

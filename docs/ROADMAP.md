@@ -75,6 +75,7 @@ O universo é o mesmo de *The Rats in the (seg)Fault*. R-07 e Keith podem aparec
 - [x] Atos 4 a 6, com 6 missões: vetores, ponteiros e heap
 - [x] Marcar leituras sem valor com [?] e mostrar índice e intervalo para acessos fora do vetor com endereço conhecido
 - [ ] Estender a localização de erros a todos os campos de estruturas e matrizes
+- [x] Booleanos com _Bool e stdbool.h, macros com até seis parâmetros e comparação com programas C17 gerados
 - [x] RatVM v3: `char`, strings, structs, `enum`, `typedef`, `switch`, variáveis globais, vetores de mais de uma dimensão, operadores de bits e `#define` sem parâmetros
 - [ ] Missões que ensinem strings e structs (hoje só o manual ensina)
 
@@ -94,7 +95,7 @@ O universo é o mesmo de *The Rats in the (seg)Fault*. R-07 e Keith podem aparec
 
 ## Trilha pedagógica e batalha interativa: checklist
 
-- [x] Uma trilha de 47 etapas que alterna missões e campos da Arena, uma ideia nova por etapa
+- [x] Uma trilha de 48 etapas que alterna missões e campos da Arena, uma ideia nova por etapa
 - [x] 7 campos curtos antes do setor 7, cada um com a solução ensinada verificada por teste
 - [x] Ensaio com as setas, que escreve a chamada em C de cada tecla
 - [x] Turno animado na ordem das regras: mordidas, passos, carga
@@ -149,7 +150,8 @@ Implementado e coberto por testes automáticos:
 - [x] Pensar pouco rende carga, e cada rodada sugere uma ideia de estrutura ou padrão (os contratos, que cobravam estruturas como uma prova, saíram)
 - [x] Batalhas correm sozinhas e param na virada da rodada ou num erro
 - [x] Ato 7: seis missões sobre pilha, fila, tabela de espalhamento, lista, árvore e heap, e quatro lições na Arena que usam as ideias num mapa
-- [x] Ato 8 com quatro padrões (Command, State, Observer, Strategy) e três oficinas de defesa, armadilhas e logística
+- [x] Rivais antecipam entregas com pouco fôlego. O campeonato separa esperas de recusas e permite ensaios por duração.
+- [x] Ato 8 com quatro padrões (Command, State, Observer, Strategy) e quatro oficinas de defesa, armadilhas, fôlego e logística
 - [x] Valor da colônia: bytes parados valem metade, e o programa de exemplo deixou de vencer sozinho
 - [x] Gravação de partidas em vídeo (`--record`), com som
 - [x] Editor que mostra o que a rodada derrubou ou favoreceu; F6 leva à linha
@@ -230,7 +232,8 @@ A ordem é esta de propósito: quanto mais imprevisível o mundo, melhores preci
 - [x] Breakpoints (param no fim do turno) e custo por função
 - [x] unsigned int de 32 bits, literais U, octal, deslocamentos compostos e formato %u
 - [x] `union` com membros sobrepostos, `_Alignof` e `_Static_assert` com diagnóstico na compilação
-- [ ] `float`, `goto`, ponteiros para função, macros com parâmetros, struct por valor
+- [x] Macros com parâmetros de aridade fixa, inclusive chamadas aninhadas
+- [ ] `float`, `goto`, ponteiros para função, struct por valor
 
 ## P3, persistência e competição: checklist
 

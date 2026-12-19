@@ -55,6 +55,10 @@ class BalanceTest(unittest.TestCase):
         r.update(a_steps=200, a_active=2, b_steps=100, b_active=8, a_produced=5)
         result = metrics([r])
         self.assertEqual(result["steps_per_rat_turn"], 30)
+        self.assertNotIn("rests_per_1000", result)
+        detail = metrics([dict(r, a_waste=1, a_rests=2, b_rests=1)])
+        self.assertEqual(detail["rests_per_1000"], 300)
+        self.assertEqual(detail["waste_and_rests_per_1000"], 400)
         self.assertEqual(result["mean_cost"], 40)
         self.assertEqual(result["unavailable"], 1)
 

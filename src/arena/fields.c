@@ -129,6 +129,7 @@ static const char *const dentes_bot =
     "    if (unit_at(my_x() + dx(d),\n"
     "                my_y() + dy(d)) == ENEMY) {\n"
     "        attack(d);\n"
+    "        return;\n"
     "    }\n"
     "}\n";
 
@@ -309,8 +310,8 @@ static const ArenaField fields[] = {
     {{"Dentes para todo lado", "Teeth on every side"},
      {"Derrube 3 insetos. Eles chegam por lados diferentes, e cada mordida sua tira 1 de vida.",
       "Beat 3 bugs. They come from different sides, and each bite of yours takes 1 health."},
-     {"for (int d = 0; d < 4; d++) { if (unit_at(...) == ENEMY) { attack(d); } } e apague o int d = EAST.",
-      "for (int d = 0; d < 4; d++) { if (unit_at(...) == ENEMY) { attack(d); } } and remove int d = EAST."},
+     {"Troque int d = EAST; por for (int d = 0; d < 4; d++). Deixe o if logo abaixo. O return após attack(d) evita duas ações.",
+      "Replace int d = EAST; with for (int d = 0; d < 4; d++). Keep the if right below it. The return after attack(d) prevents two actions."},
      &dentes, &dentes_bot, true},
     {{"A função que anda", "The walking function"},
      {"Guarde 6 bytes. Complete passo_ate: uma função só serve para ir às migalhas e para voltar ao ninho.",
