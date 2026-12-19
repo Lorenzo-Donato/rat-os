@@ -13,9 +13,11 @@ Settings settings_default(void)
     s.reduce_motion = false;
     s.high_contrast = false;
     s.audio = true;
+    s.music = true;
     s.ctrl_keys = false;
     s.crt_level = 2;
     s.window_scale = 0;
+    s.volume = 8;
     return s;
 }
 
@@ -32,6 +34,8 @@ static void usage(const char *exe)
             "  --reduce-motion       no blinking, trembling or flicker\n"
             "  --high-contrast       high-contrast palette\n"
             "  --no-audio            no sound\n"
+            "  --no-music            no soundtrack (the beeps stay)\n"
+            "  --volume 0-10         volume of everything\n"
             "  --no-save             do not read or write saved preferences\n"
             "  --scene boot|title|desk|studio|arena  first scene (default boot)\n"
             "  --boot-time SECONDS   start the boot sequence this far in\n"
@@ -88,6 +92,12 @@ bool settings_parse_args(int argc, char **argv, Settings *settings, StartOptions
             start->no_save = true;
         } else if (strcmp(arg, "--no-audio") == 0) {
             settings->audio = false;
+        } else if (strcmp(arg, "--no-music") == 0) {
+            settings->music = false;
+        } else if (strcmp(arg, "--volume") == 0 && next != NULL) {
+            int level = atoi(next);
+            settings->volume = level < 0 ? 0 : level > VOLUME_STEPS ? VOLUME_STEPS : level;
+            i++;
         } else if (strcmp(arg, "--scene") == 0 && next != NULL) {
             start->scene = scene_named(next);
             i++;

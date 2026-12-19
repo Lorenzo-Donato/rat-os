@@ -330,6 +330,8 @@ static void update(App *app, double dt)
     app->time += dt;
     handle_global_keys(app);
     app->beeper.enabled = app->settings.audio;
+    SetMasterVolume(app->settings.audio ? (float)app->settings.volume / VOLUME_STEPS : 0.0f);
+    soundtrack_update(&app->soundtrack, app->settings.audio && app->settings.music && app->scene != SCENE_BOOT, 1.0f);
     i18n_show_ctrl_keys(app->settings.ctrl_keys);
     if (playing(app)) {
         saves_info()->seconds += dt;
@@ -421,12 +423,14 @@ int main(int argc, char **argv)
         return 1;
     }
     beeper_init(&app.beeper, app.settings.audio);
+    soundtrack_init(&app.soundtrack);
     app.beeper.heard = record_on() ? record_sound : NULL;
 
     run(&app, &display);
 
     record_close();
     save_preferences(&app, &saved);
+    soundtrack_free(&app.soundtrack);
     beeper_free(&app.beeper);
     display_free(&display);
     grid_free(&app.grid);

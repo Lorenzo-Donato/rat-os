@@ -6,6 +6,7 @@
 #include "core/prefs.h"
 #include "core/tutorial.h"
 #include "fx/beep.h"
+#include "fx/music.h"
 #include "term/grid.h"
 
 /* CMake passes the project version; this is only for builds outside CMake. */
@@ -50,6 +51,7 @@ typedef struct {
     Grid grid;
     Settings settings;
     Beeper beeper;
+    Soundtrack soundtrack;
     double time;         /* seconds since start, advanced once per frame */
     SceneId scene;
     SceneId next_scene;  /* set by a scene to request a switch */

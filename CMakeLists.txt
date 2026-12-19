@@ -82,6 +82,7 @@ add_library(ratos_core STATIC
   src/vm/machine.c
   src/core/diff.c
   src/core/mission.c
+  src/core/dnb.c
   src/core/teaching.c
   src/core/teaching_parts.c
   src/core/teaching_structures.c
@@ -182,6 +183,7 @@ add_executable(ratos
   src/term/render.c
   src/fx/crt.c
   src/fx/beep.c
+  src/fx/music.c
   src/scenes/boot.c
   src/scenes/desk.c
   src/scenes/terminal.c
@@ -287,7 +289,8 @@ if(RATOS_BUILD_TESTS)
     tests/test_traps.c
     tests/stage.c
     src/scenes/arena/doc_pages.c
-    tests/test_replay.c)
+    tests/test_replay.c
+    tests/test_dnb.c)
   target_link_libraries(ratos_tests PRIVATE ratos_core)
   target_compile_definitions(ratos_tests PRIVATE RATOS_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
   if(UNIX)
