@@ -8,16 +8,19 @@
 
 #define CRT_LEVELS 3 /* soft, normal, strong */
 #define WINDOW_SCALES 4
+#define VOLUME_STEPS 10
 
 typedef struct {
     bool crt;            /* CRT post-processing (decoration only) */
     bool crt_rest;       /* soften it where there is code to read */
     bool reduce_motion;  /* no blinking, trembling or flicker */
     bool high_contrast;  /* high-contrast palette */
-    bool audio;          /* synthesized beeps */
+    bool audio;          /* everything that sounds */
+    bool music;          /* the soundtrack, when sound is on */
     bool ctrl_keys;      /* show Ctrl+5 instead of F5; both always work */
     int crt_level;       /* 1 to CRT_LEVELS */
     int window_scale;    /* 1 to WINDOW_SCALES; 0: whatever fits the monitor */
+    int volume;          /* 0 to VOLUME_STEPS, for everything */
 } Settings;
 
 /* Saved preferences. The file is plain "key=value" lines; unknown keys

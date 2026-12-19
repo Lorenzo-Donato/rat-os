@@ -50,6 +50,11 @@ static bool ask_setup; /* the battle's panel, on arrival */
 
 /* --- scene ------------------------------------------------------------------ */
 
+bool arena_in_battle(void)
+{
+    return session_battle(&session);
+}
+
 static void first_visit(App *app)
 {
     docs_clear();

@@ -964,6 +964,8 @@ typedef enum {
     X(S_OPT_MOTION, "Movimento reduzido", "Reduced motion") \
     X(S_OPT_CONTRAST, "Alto contraste", "High contrast") \
     X(S_OPT_AUDIO, "Som", "Sound") \
+    X(S_OPT_MUSIC, "Música", "Music") \
+    X(S_OPT_VOLUME, "Volume", "Volume") \
     X(S_OPT_CRT_SOFT, "suave", "soft") \
     X(S_OPT_CRT_NORMAL, "normal", "normal") \
     X(S_OPT_CRT_STRONG, "forte", "strong") \

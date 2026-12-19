@@ -48,5 +48,6 @@ void test_gear(void);
 void test_traps(void);
 void test_replay(void);
 void test_versions(void);
+void test_dnb(void);
 
 #endif
