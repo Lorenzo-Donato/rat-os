@@ -210,6 +210,9 @@ static const DocPage pages[] = {
       "  on_hungry(int missing)         faltaram bytes à colônia *\n"
       "  on_enemy_spell(int spell)      a rival lançou um feitiço *\n"
       "  on_item_found(int x, int y, int item)  peça nova à vista *\n"
+      "  on_trap_found(int x, int y, int kind)  armadilha à vista *\n"
+      "  on_species(int x, int y, int species)  inseto à vista *\n"
+      "  on_component(int species, int total)   material biológico *\n"
       "  int on_item(int item, int grade)  a nota de uma peça; *\n"
       "                                 responda com return\n"
       "  on_colony_turn(void)           uma vez, pela colônia *\n"
@@ -224,7 +227,7 @@ static const DocPage pages[] = {
       "  on_turn_started(void)          obrigatória: o rato age\n"
       "  on_turn_ended(void)            depois; ações não valem\n"
       "\n"
-      "A primeira ação pedida vale: um aviso pode passar na frente da rotina. Todas são void, e o nome e os parâmetros têm de bater. on_turn_start, sem o ed, é uma função sua que ninguém chama. Digite on_ no editor e ele completa.",
+      "A primeira ação pedida vale: um aviso pode passar na frente da rotina. Cada aviso chega uma vez, e são no máximo 8 chamadas de evento por rato por turno. Na run, antes do turno do rato, vêm ainda on_task(void) e uma função por módulo escolhido (on_walls, on_atlas...). Todas são void, e o nome e os parâmetros têm de bater. on_turn_start, sem o ed, é uma função sua que ninguém chama. Digite on_ no editor e ele completa.",
       "There is no main here: the game calls your code. The functions it calls begin with on_, as in \"on this happening\": on_turn_started means \"when the turn started\". You write it, and the game calls it at the right time. The technical name is callback.\n"
       "\n"
       "The order of a turn:\n"
@@ -235,6 +238,9 @@ static const DocPage pages[] = {
       "  on_hungry(int missing)         too few bytes for upkeep *\n"
       "  on_enemy_spell(int spell)      the rival cast a spell *\n"
       "  on_item_found(int x, int y, int item)  a new item in sight *\n"
+      "  on_trap_found(int x, int y, int kind)  a trap in sight *\n"
+      "  on_species(int x, int y, int species)  an insect in sight *\n"
+      "  on_component(int species, int total)   biological material *\n"
       "  int on_item(int item, int grade)  the note of an item; *\n"
       "                                 answer with return\n"
       "  on_colony_turn(void)           once, for the colony *\n"
@@ -249,7 +255,7 @@ static const DocPage pages[] = {
       "  on_turn_started(void)          required: the rat acts\n"
       "  on_turn_ended(void)            after; actions do not count\n"
       "\n"
-      "The first action asked for counts: a notice can go ahead of the routine. All are void, and the name and the parameters must match. on_turn_start, without the ed, is a function of yours that nobody calls. Type on_ in the editor and it completes the rest."}},
+      "The first action asked for counts: a notice can go ahead of the routine. Each notice arrives once, and there are at most 8 event calls per rat per turn. In a run, before the rat's turn, on_task(void) and one function per module taken (on_walls, on_atlas...) come too. All are void, and the name and the parameters must match. on_turn_start, without the ed, is a function of yours that nobody calls. Type on_ in the editor and it completes the rest."}},
     {{"Regras e conflitos", "Rules and conflicts"},
      {"Ordem de cada turno:\n"
       "1. Pedidos impossíveis são recusados.\n"
