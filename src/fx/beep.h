@@ -27,5 +27,6 @@ typedef struct {
 void beeper_init(Beeper *beeper, bool enabled);
 void beeper_free(Beeper *beeper);
 void beeper_play(Beeper *beeper, BeepKind kind);
+void beeper_set_volume(Beeper *beeper, float volume); /* 0..1, for the beeps */
 
 #endif

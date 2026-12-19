@@ -35,9 +35,9 @@ bool prefs_save(const char *path, const Preferences *prefs)
     char text[512];
     snprintf(text, sizeof text,
              "# RatOS preferences\nlang=%s\ncrt=%d\ncrt_rest=%d\nreduce_motion=%d\nhigh_contrast=%d\naudio=%d\nmusic=%d\n"
-             "volume=%d\nctrl_keys=%d\ncrt_level=%d\nwindow_scale=%d\n",
+             "volume=%d\nmusic_volume=%d\nsfx_volume=%d\nctrl_keys=%d\ncrt_level=%d\nwindow_scale=%d\n",
              prefs->lang == LANG_EN ? "en" : "pt", s->crt, s->crt_rest, s->reduce_motion, s->high_contrast, s->audio,
-             s->music, s->volume, s->ctrl_keys, s->crt_level, s->window_scale);
+             s->music, s->volume, s->music_volume, s->sfx_volume, s->ctrl_keys, s->crt_level, s->window_scale);
     return file_write(path, text);
 }
 
@@ -80,6 +80,10 @@ bool prefs_load(const char *path, Preferences *prefs)
             prefs->settings.music = b;
         } else if (strcmp(line, "volume") == 0) {
             parse_level(value, 0, VOLUME_STEPS, &prefs->settings.volume);
+        } else if (strcmp(line, "music_volume") == 0) {
+            parse_level(value, 0, VOLUME_STEPS, &prefs->settings.music_volume);
+        } else if (strcmp(line, "sfx_volume") == 0) {
+            parse_level(value, 0, VOLUME_STEPS, &prefs->settings.sfx_volume);
         } else if (strcmp(line, "ctrl_keys") == 0 && parse_bool(value, &b)) {
             prefs->settings.ctrl_keys = b;
         } else if (strcmp(line, "crt_level") == 0) {

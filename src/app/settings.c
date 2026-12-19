@@ -18,6 +18,8 @@ Settings settings_default(void)
     s.crt_level = 2;
     s.window_scale = 0;
     s.volume = 8;
+    s.music_volume = 8;
+    s.sfx_volume = 10;
     return s;
 }
 

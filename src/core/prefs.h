@@ -21,6 +21,8 @@ typedef struct {
     int crt_level;       /* 1 to CRT_LEVELS */
     int window_scale;    /* 1 to WINDOW_SCALES; 0: whatever fits the monitor */
     int volume;          /* 0 to VOLUME_STEPS, for everything */
+    int music_volume;    /* 0 to VOLUME_STEPS, the soundtrack's share */
+    int sfx_volume;      /* 0 to VOLUME_STEPS, the beeps' share */
 } Settings;
 
 /* Saved preferences. The file is plain "key=value" lines; unknown keys

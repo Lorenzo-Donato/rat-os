@@ -166,12 +166,12 @@ static void test_prefs(void)
     const char *path = "ratos_test_prefs.ini";
     Preferences saved = {{.crt = false, .crt_rest = false, .reduce_motion = true, .high_contrast = true,
                           .audio = false, .music = false, .ctrl_keys = true, .crt_level = 3, .window_scale = 1,
-                          .volume = 3}, LANG_EN};
+                          .volume = 3, .music_volume = 2, .sfx_volume = 9}, LANG_EN};
     CHECK(prefs_save(path, &saved));
 
     Preferences loaded = {{.crt = true, .crt_rest = true, .reduce_motion = false, .high_contrast = false,
                            .audio = true, .music = true, .ctrl_keys = false, .crt_level = 2, .window_scale = 0,
-                           .volume = 8}, LANG_PT};
+                           .volume = 8, .music_volume = 8, .sfx_volume = 10}, LANG_PT};
     CHECK(prefs_load(path, &loaded));
     CHECK(loaded.settings.crt == false);
     CHECK(loaded.settings.crt_rest == false);
@@ -179,6 +179,7 @@ static void test_prefs(void)
     CHECK(loaded.settings.high_contrast == true);
     CHECK(loaded.settings.audio == false && loaded.settings.ctrl_keys);
     CHECK(loaded.settings.music == false && loaded.settings.volume == 3);
+    CHECK(loaded.settings.music_volume == 2 && loaded.settings.sfx_volume == 9);
     CHECK(loaded.settings.crt_level == 3 && loaded.settings.window_scale == 1);
     CHECK(loaded.lang == LANG_EN);
 
@@ -186,18 +187,20 @@ static void test_prefs(void)
     FILE *f = fopen(path, "w");
     CHECK(f != NULL);
     if (f != NULL) {
-        fprintf(f, "crt=maybe\naudio=0\nmusic=0\nvolume=99\nfuture_key=1\nlang=klingon\ncrt_level=9\nwindow_scale=2x\n# comment\n");
+        fprintf(f, "crt=maybe\naudio=0\nmusic=0\nvolume=99\nmusic_volume=99\nsfx_volume=4\nfuture_key=1\nlang=klingon\ncrt_level=9\nwindow_scale=2x\n# comment\n");
         fclose(f);
     }
     Preferences bad = {{.crt = true, .crt_rest = true, .reduce_motion = false, .high_contrast = false,
                         .audio = true, .music = true, .ctrl_keys = false, .crt_level = 2, .window_scale = 0,
-                        .volume = 8}, LANG_PT};
+                        .volume = 8, .music_volume = 8, .sfx_volume = 10}, LANG_PT};
     CHECK(prefs_load(path, &bad));
     CHECK(bad.settings.crt == true);      /* bad value keeps default */
     CHECK(bad.settings.crt_level == 2 && bad.settings.window_scale == 0);
     CHECK(bad.settings.audio == false);   /* good value applied */
     CHECK(bad.settings.music == false);   /* good value applied */
     CHECK(bad.settings.volume == 8);      /* out of range keeps default */
+    CHECK(bad.settings.music_volume == 8); /* out of range keeps default */
+    CHECK(bad.settings.sfx_volume == 4);  /* good value applied */
     CHECK(bad.settings.crt_rest);         /* a file from before it existed keeps the default */
     CHECK(bad.lang == LANG_PT);           /* unknown language keeps default */
 

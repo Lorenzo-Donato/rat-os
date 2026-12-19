@@ -117,6 +117,16 @@ void beeper_free(Beeper *beeper)
     }
 }
 
+void beeper_set_volume(Beeper *beeper, float volume)
+{
+    if (!beeper->ready) {
+        return;
+    }
+    for (int i = 0; i < BEEP_COUNT; i++) {
+        SetSoundVolume(beeper->sounds[i], volume);
+    }
+}
+
 void beeper_play(Beeper *beeper, BeepKind kind)
 {
     if (kind < 0 || kind >= BEEP_COUNT) {
