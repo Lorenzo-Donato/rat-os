@@ -416,6 +416,11 @@ static bool rule_help(const Arena *a, const char *word, char *out, size_t size)
     return true;
 }
 
+bool word_help_basic(const char *word, char *out, size_t size)
+{
+    return entry_help(word, out, size);
+}
+
 bool word_help(const Arena *a, const char *word, char *out, size_t size)
 {
     const bool known = entry_help(word, out, size) || kind_help(a, word, out, size) || item_help(a, word, out, size) || trap_help(word, out, size) ||

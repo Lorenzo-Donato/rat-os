@@ -361,6 +361,25 @@ static void test_docs(void)
     i18n_set_lang(LANG_PT);
 }
 
+/* The catalog is made from the API: no word may be missing from it. */
+static void test_catalog(void)
+{
+    int count = 0;
+    const KnownWord *words = bot_words(&count);
+    CHECK(count > 50);
+    for (int lang = 0; lang < LANG_COUNT; lang++) {
+        i18n_set_lang((Lang)lang);
+        const char *body = arena_doc_body(arena_doc_catalog());
+        for (int i = 0; i < count; i++) {
+            if (strstr(body, words[i].name) == NULL) {
+                fprintf(stderr, "  %s is missing from the catalog\n", words[i].name);
+                CHECK(strstr(body, words[i].name) != NULL);
+            }
+        }
+    }
+    i18n_set_lang(LANG_PT);
+}
+
 static void test_key_names(void)
 {
     char out[200];
@@ -383,6 +402,7 @@ void test_player(void)
     test_tutorial();
     test_handbook();
     test_docs();
+    test_catalog();
     test_key_names();
     CHECK(bot_words_complete());
 }
