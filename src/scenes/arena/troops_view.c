@@ -20,12 +20,20 @@ static struct {
     char watch[16]; /* the variable being watched, or empty */
 } walk;
 
-/* The colony's board as it was shown last turn, to mark what changed. */
+/* The board and the followed rat's slots as they were shown last turn, to
+ * mark what changed. */
 static struct {
     int turn;
     int32_t before[ARENA_SHARED];
     bool changed[ARENA_SHARED];
 } board = {.turn = -1};
+
+static struct {
+    int turn;
+    int id; /* the unit's */
+    int32_t before[ARENA_MEMORY_MAX];
+    bool changed[ARENA_MEMORY_MAX];
+} slots = {.turn = -1};
 
 enum {
     LIST_W = 38, LIST_H = 14, STEP_H = 4, HALF = 50,
@@ -205,35 +213,52 @@ static void draw_rats(const ArenaSession *s, Grid *g)
 typedef struct {
     Grid *g;
     int y;
+    int last; /* the last row it may use */
 } DetailPen;
 
 static void put(DetailPen *pen, const char *line, Style st)
 {
+    if (pen->y > pen->last) {
+        return;
+    }
     grid_print_n(pen->g, DETAIL_X, pen->y++, line, DETAIL_TEXT_W, st);
 }
 
 static void put_wrapped(DetailPen *pen, const char *line, Style st)
 {
+    if (pen->y > pen->last) {
+        return;
+    }
     pen->y += grid_print_wrapped(pen->g, DETAIL_X, pen->y, DETAIL_TEXT_W, 2, line, st);
 }
 
-/* Compares the board with the one shown last turn. A replay goes back and
- * forth, so there nothing is marked as changed. */
-static void note_board(const Arena *a, bool replaying)
+/* Compares the board and the rat's slots with the ones shown last turn. A
+ * replay goes back and forth, so there nothing is marked as changed. */
+static void note_memory(const Arena *a, int rat, bool replaying)
 {
-    const int32_t *shared = a->colony[SIDE_COLONY].shared;
     if (replaying) {
         board.turn = -1;
+        slots.turn = -1;
         return;
     }
-    if (board.turn == a->turn) {
-        return;
+    const int32_t *shared = a->colony[SIDE_COLONY].shared;
+    if (board.turn != a->turn) {
+        for (int i = 0; i < ARENA_SHARED; i++) {
+            board.changed[i] = board.turn >= 0 && board.before[i] != shared[i];
+            board.before[i] = shared[i];
+        }
+        board.turn = a->turn;
     }
-    for (int i = 0; i < ARENA_SHARED; i++) {
-        board.changed[i] = board.turn >= 0 && board.before[i] != shared[i];
-        board.before[i] = shared[i];
+    const Unit *u = rat >= 0 && rat < a->unit_count ? &a->units[rat] : NULL;
+    if (u != NULL && (slots.turn != a->turn || slots.id != u->id)) {
+        int count = arena_memory(u);
+        for (int i = 0; i < count; i++) {
+            slots.changed[i] = slots.turn >= 0 && slots.id == u->id && slots.before[i] != u->memory[i];
+            slots.before[i] = u->memory[i];
+        }
+        slots.turn = a->turn;
+        slots.id = u->id;
     }
-    board.turn = a->turn;
 }
 
 /* The shared board: what the colony wrote for everyone, in amber when it
@@ -322,13 +347,21 @@ static void draw_unit_state(const Unit *u, const RatTally *tally, DetailPen *pen
     put_wrapped(pen, line, st[ST_DIM]);
     draw_turns(tally, pen);
     put(pen, tr(S_AR_D_MEMORY), st[ST_DIM]);
-    line[0] = 0;
-    for (int k = 0; k < arena_memory(u); k++) {
+    int x = DETAIL_X;
+    int y = pen->y++;
+    for (int k = 0; k < arena_memory(u) && y <= pen->last; k++) {
         char item[24];
-        snprintf(item, sizeof item, "[%d]=%d  ", k, u->memory[k]);
-        strncat(line, item, sizeof line - strlen(line) - 1);
+        snprintf(item, sizeof item, "[%d]=%d ", k, u->memory[k]);
+        int width = (int)strlen(item);
+        if (x + width > DETAIL_X + DETAIL_TEXT_W) {
+            x = DETAIL_X;
+            y = pen->y++;
+        }
+        if (y > pen->last) {
+            break;
+        }
+        x += grid_print(pen->g, x, y, item, slots.changed[k] ? st[ST_WARM] : st[ST_TEXT]);
     }
-    put_wrapped(pen, line, st[ST_TEXT]);
 }
 
 /* The turn from the inside: the line of one step and the variables just
@@ -375,7 +408,8 @@ static void draw_detail(const ArenaSession *s, Grid *g)
         return;
     }
     const BotReport *r = &m->reports[s->rat];
-    DetailPen pen = {g, TAB_Y + 1};
+    const int bottom = TAB_Y + TAB_H - 1 - STEP_H;
+    DetailPen pen = {g, TAB_Y + 1, bottom};
     if (monitor_has_reports(s)) {
         draw_decision(bot, r, bot_budget(&m->arena, SIDE_COLONY), &pen);
     } else {
@@ -385,7 +419,6 @@ static void draw_detail(const ArenaSession *s, Grid *g)
     draw_unit_state(u, ledger_rat(&s->ledger, u->id), &pen);
     draw_board(&m->arena, &pen);
     put(&pen, tr(S_AR_D_OUTPUT), st[ST_DIM]);
-    const int bottom = TAB_Y + TAB_H - 1 - STEP_H;
     grid_print_wrapped(g, DETAIL_X, pen.y, DETAIL_TEXT_W, bottom - pen.y, r->output[0] != 0 ? r->output : "-", st[ST_TEXT]);
     pen.y = bottom;
     draw_step(bot, r, &pen);
@@ -393,7 +426,7 @@ static void draw_detail(const ArenaSession *s, Grid *g)
 
 void troops_draw(ArenaSession *s, Grid *g)
 {
-    note_board(&s->match.arena, s->replaying);
+    note_memory(&s->match.arena, s->rat, s->replaying);
     const BoardLook look = {VIEW_MAP, ZOOM_NEAR, false, 0, 0}; /* it follows the rat */
     draw_rats(s, g);
     board_draw_in(s, g, &look, 0, TAB_Y + LIST_H, LIST_W, TAB_H - LIST_H);
