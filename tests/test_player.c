@@ -322,6 +322,26 @@ static bool code_lines_fit(const char *body)
     return true;
 }
 
+/* shared() only reads a place; writing is share(i, value). A page that
+ * assigns to shared() teaches a call that does not compile. */
+static void no_shared_assignment(const char *body)
+{
+    for (const char *p = strstr(body, "shared("); p != NULL; p = strstr(p + 7, "shared(")) {
+        const char *close = strchr(p, ')');
+        if (close == NULL) {
+            continue;
+        }
+        const char *q = close + 1;
+        while (*q == ' ') {
+            q++;
+        }
+        if (*q == '=' && q[1] != '=') {
+            fprintf(stderr, "  shared() assigned; use share(): %s\n", p);
+            CHECK(false);
+        }
+    }
+}
+
 static void test_handbook(void)
 {
     int found[HANDBOOK_MOST_PAGES];
@@ -337,6 +357,7 @@ static void test_handbook(void)
             CHECK(p->title[lang] && *p->title[lang] && p->body[lang] && *p->body[lang]);
             CHECK(drawable(p->title[lang]) && drawable(p->body[lang]) && code_lines_fit(p->body[lang]));
             CHECK(utf8_length(p->title[lang]) <= 30);
+            no_shared_assignment(p->body[lang]);
             if (p->code && (!code_runs(p->body[lang], -1) || !code_runs(p->body[lang], 3))) {
                 fprintf(stderr, "  handbook page %s, language %d\n", p->id, lang);
                 CHECK(false);
@@ -357,6 +378,7 @@ static void test_docs(void)
         for (int i = 0; i < arena_doc_count(); i++) {
             CHECK(drawable(arena_doc_title(i)) && utf8_length(arena_doc_title(i)) <= 30);
             CHECK(drawable(arena_doc_body(i)) && code_lines_fit(arena_doc_body(i)));
+            no_shared_assignment(arena_doc_body(i));
         }
     }
     i18n_set_lang(LANG_PT);
