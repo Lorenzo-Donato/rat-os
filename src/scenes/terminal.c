@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "app/keys.h"
+#include "arena/word_card.h"
 #include "core/i18n.h"
 #include "core/project.h"
 #include "scenes/handbook_view.h"
@@ -83,7 +84,7 @@ static void print_shell(void *ctx, const char *text, ShellTone tone)
 static void run_help(App *app)
 {
     static const StrId lines[] = {
-        S_HELP_LEARN, S_HELP_1, S_HELP_9, S_HELP_10, S_HELP_7, S_HELP_8, S_HELP_15,
+        S_HELP_LEARN, S_HELP_1, S_HELP_9, S_HELP_10, S_HELP_7, S_HELP_EXPLAIN, S_HELP_8, S_HELP_15,
         S_HELP_PROJECT, S_HELP_12, S_HELP_16, S_HELP_13, S_HELP_17, S_HELP_18,
         S_HELP_SYSTEM, S_HELP_6, S_HELP_2, S_HELP_3, S_HELP_4, S_HELP_5, S_HELP_11,
         S_HELP_KEYS, S_HELP_14, S_HELP_SCROLL
@@ -131,6 +132,31 @@ static void run_tutorial(App *app)
     tour_begin(app, 0);
 }
 
+/* explain share() or inspect shared: the card of one API word. */
+static void run_explain(const char *what)
+{
+    char word[32];
+    snprintf(word, sizeof word, "%s", what);
+    word[strcspn(word, "( ")] = 0;
+    if (word[0] == 0) {
+        print_text(tr(S_TERM_EXPLAIN_USE), PAL_AMBER);
+        return;
+    }
+    static char card[4096];
+    if (word_card(word, card, sizeof card) == 0) {
+        print_text(tr(S_TERM_NO_WORD), PAL_AMBER);
+        return;
+    }
+    for (const char *p = card; *p != 0;) {
+        size_t len = strcspn(p, "\n");
+        char row[ROW_BYTES];
+        snprintf(row, sizeof row, "%.*s", (int)len, p);
+        PaletteIndex color = p == card ? PAL_SIGNAL : strncmp(p, "    ", 4) == 0 ? PAL_AMBER : PAL_PHOSPHOR;
+        print_text(row, color);
+        p += len + (p[len] == '\n');
+    }
+}
+
 static void run_about(App *app)
 {
     (void)app;
@@ -152,9 +178,15 @@ static const struct {
 };
 #define COMMAND_COUNT ((int)(sizeof commands / sizeof commands[0]))
 
+static const char *const extra[] = {"explain", "explicar", "inspect", "inspecionar"};
+
 static const char *command_at(int i)
 {
-    return i < COMMAND_COUNT ? commands[i].name : NULL;
+    if (i < COMMAND_COUNT) {
+        return commands[i].name;
+    }
+    i -= COMMAND_COUNT;
+    return i < (int)(sizeof extra / sizeof extra[0]) ? extra[i] : NULL;
 }
 
 /* Works on the Arena's project, mounted at ~/arena. */
@@ -182,6 +214,15 @@ static void run_line(App *app, const char *line)
     snprintf(echo, sizeof echo, "%s%s", prompt(), line);
     print_text(echo, PAL_PHOSPHOR);
     if (sscanf(line, "%31s", word) != 1) {
+        return;
+    }
+    const char *rest = line + strlen(word);
+    while (*rest == ' ') {
+        rest++;
+    }
+    if (strcmp(word, "explain") == 0 || strcmp(word, "explicar") == 0 ||
+        strcmp(word, "inspect") == 0 || strcmp(word, "inspecionar") == 0) {
+        run_explain(rest);
         return;
     }
     if (shell_run(&shell, project_arena(), line)) {

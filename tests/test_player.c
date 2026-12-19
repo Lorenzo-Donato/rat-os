@@ -5,6 +5,7 @@
 
 #include "arena/bot.h"
 #include "arena/fields.h"
+#include "arena/word_card.h"
 #include "core/files.h"
 #include "core/handbook.h"
 #include "core/mission.h"
@@ -393,6 +394,26 @@ static void test_key_names(void)
     CHECK(strncmp(tr(S_STUDIO_HELP), "F5", 2) == 0);
 }
 
+/* Every API word gets a card; the ones with extra lines show them. */
+static void test_word_card(void)
+{
+    char card[4096];
+    CHECK(word_card("share", card, sizeof card) > 0);
+    CHECK(strstr(card, "shared(0)") != NULL); /* the example */
+    CHECK(strstr(card, "grab") != NULL);      /* what to read next */
+    CHECK(word_card("shared", card, sizeof card) > 0 && strstr(card, "share(") != NULL);
+    CHECK(word_card("move", card, sizeof card) > 0 && strstr(card, "move(") != NULL);
+    CHECK(word_card("nao_existe", card, sizeof card) == 0 && card[0] == 0);
+    int count = 0;
+    const KnownWord *words = bot_words(&count);
+    for (int i = 0; i < count; i++) {
+        if (word_card(words[i].name, card, sizeof card) == 0) {
+            fprintf(stderr, "  no card for %s\n", words[i].name);
+            CHECK(word_card(words[i].name, card, sizeof card) > 0);
+        }
+    }
+}
+
 void test_player(void)
 {
     test_field_reset();
@@ -403,6 +424,7 @@ void test_player(void)
     test_handbook();
     test_docs();
     test_catalog();
+    test_word_card();
     test_key_names();
     CHECK(bot_words_complete());
 }
