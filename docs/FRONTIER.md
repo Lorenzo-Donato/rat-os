@@ -30,7 +30,7 @@ Extração próxima e mortes elevam a pressão. Ela cai em 1 a cada 20 turnos. A
 | `MOTH` | Alcance de percepção maior e interferência `NOISE` | Antena | 4 bytes + 2 sucatas dão `LAMP` |
 | `CORRUPTOR` | Contaminação reversível por `ROT` | Núcleo | 5 bytes + 2 sucatas e `FAST_CLOCK` dão `NOTES` |
 
-As receitas gastam um componente e usam o slot de fabricação de uma oficina livre. Os itens híbridos são versões de qualidade 2 dos equipamentos existentes. O saque de componente é creditado à colônia que abateu o inseto no combate, limitado a seis por espécie. Equipamentos largados continuam no mapa. `on_item` dá a nota, `hand` transfere o item vestido e `equip` retira do estoque. Cada rato veste uma peça.
+As receitas gastam um componente e usam o slot de fabricação de uma oficina livre, onde as regras de campo valem: `hybrid` é recusado fora delas, e a do caderno pede `TECH_CLOCK` (`FAST_CLOCK`). Os itens híbridos são versões de qualidade 2 dos equipamentos existentes. O saque de componente é creditado à colônia que abateu o inseto no combate, limitado a seis por espécie. Equipamentos largados continuam no mapa. `on_item` dá a nota, `hand` transfere o item vestido e `equip` retira do estoque. Cada rato veste uma peça.
 
 Cada armadilha biológica custa 2 de biomassa, tem uma ativação e expira após 18 turnos. Cada inseto espera pelo menos 8 turnos entre colocações. Espécies da mesma facção não as acionam. Contra armadilhas externas, aranhas resistem a cola, besouros a espinhos e corruptores a podridão. Vapor é especialmente eficaz contra aranhas e formigas. Ruído atordoa os insetos, exceto mariposas.
 
@@ -61,6 +61,8 @@ Em partidas livres e autônomas contra um perfil interno, o jogo consulta até 1
 Cada inseto sobrevivente vota nas raízes da sua colmeia. Somente uma liderança isolada é registrada. Nos quatro resultados mais recentes o voto histórico vale o dobro. A família predominante orienta a primeira escolha sob baixa pressão, sem invasão. A escolha é congelada na configuração inicial. O replay não relê o histórico. Treinos, controle manual, runs, Bancada, liga e torneios automatizados não treinam o modelo. Os torneios partem da abertura padrão.
 
 ## RatVM e RatMonitor
+
+O subconjunto de C aceito pela RatVM, com o modelo de memória e os limites, está em [C17.md](C17.md); a validação automatizada, em [VALIDACAO.md](VALIDACAO.md).
 
 | Chamada | Resultado |
 |---|---|

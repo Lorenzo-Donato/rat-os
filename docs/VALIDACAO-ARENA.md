@@ -1,5 +1,7 @@
 # RatOS | Revisão do balanceamento
 
+> Registro histórico: os números abaixo são da etapa em que foram medidos. O estado atual da validação automatizada está em [VALIDACAO.md](VALIDACAO.md).
+
 A matriz de 1.024 partidas foi repetida após a revisão das rotas, reservas de recrutamento e regras de colmeia. Os quatro adversários originais permaneceram nas duas posições, com as mesmas condições da primeira rodada. A tabela separa as duas etapas para mostrar o custo de cada revisão.
 
 | Indicador | Base 5702035 | Primeira rodada | Revisão |

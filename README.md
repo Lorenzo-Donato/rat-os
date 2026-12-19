@@ -83,7 +83,7 @@ Os três últimos atos preparam para as batalhas. No 7, cada estrutura aparece n
 
 A Arena é o treino: a sua colônia sozinha contra o mapa, uma ideia por campo. (A Batalha, mais abaixo, é o jogo inteiro, contra outra colônia.) Na mesa, digite `arena`. Três ratos, um setor com migalhas, paredes e insetos. Você não move os ratos: escreve o programa em C que cada um roda a cada turno. F1 operações, F2 Worktree (arquivos e editor), F3 diagnóstico, F4 documentação. Detalhes, limites e próximos passos em [docs/ARENA.md](docs/ARENA.md).
 
-O roadmap completo está em [docs/ROADMAP.md](docs/ROADMAP.md).
+O roadmap completo está em [docs/ROADMAP.md](docs/ROADMAP.md). O subconjunto de C que a RatVM aceita está em [docs/C17.md](docs/C17.md), e o que é validado automaticamente, em [docs/VALIDACAO.md](docs/VALIDACAO.md).
 
 - **Ensaio (E):** dirija o rato com as setas; cada tecla mostra a chamada em C que faria o mesmo. Não conta como vitória.
 - **Um turno de cada vez (F7):** compila se o texto mudou e anda um turno, sem sair do editor. O mapa fica ao lado do código.
@@ -109,7 +109,7 @@ A rival tem as mesmas palavras, a mesma tarefa, e também escreve a cada rodada;
 
 **A partida autônoma** é para escrever uma vez e assistir: no primeiro turno o programa é lacrado, e reage sozinho ao que o jogo avisa (`on_rat_lost`, `on_work_lost`, `on_nest_hit`, `on_hungry`, `on_enemy_spell`, `on_item_found`, `on_round_started`...). A tela acompanha o que acontece, e no fim F3 mostra os avisos que nenhuma função ouviu.
 
-- **Peças no chão:** nos cantos do mapa, com quem morre e a cada rodada. São oito, de mochila a caderno, e duas só se acham no modo livre. O caderno também pode vir de um núcleo instável. Cada rato veste uma e pega sozinho a de nota maior; a nota é a sua função `on_item(item, grade)`. Há névoa também para elas, e nem todo desvio paga.
+- **Peças no chão:** nos cantos do mapa, com quem morre e a cada rodada. São oito peças, de mochila a caderno. A oficina comum fabrica cinco; ventoinha, cantil e caderno não saem dela: aparecem como achado no mapa ou queda de quem morre em qualquer partida gerada, e o caderno também sai de uma receita híbrida com o núcleo de um corruptor onde as regras de campo valem. Cada rato veste uma e pega sozinho a de nota maior; a nota é a sua função `on_item(item, grade)`. Há névoa também para elas, e nem todo desvio paga.
 - **Quatro materiais:** bytes, madeira, pedra e sucata, cada um de um lugar, e toda ação custa alguma coisa: material, fôlego, tempo ou passos.
 - **Seis jeitos de vencer** no modo livre incluem força, monumento, conhecimento, economia, território e valor no limite. Na run, força ou valor, com os selos. Cinco vocações, oito classes e quatorze obras dão caminhos diferentes a cada um.
 - **Oficina:** peças que os ratos vestem. Se o seu `on_craft` ordenar as partes, a peça sai melhor, e a ordenação certa depende de como elas chegam.

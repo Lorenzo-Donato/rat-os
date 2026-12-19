@@ -299,6 +299,12 @@ if(RATOS_BUILD_TESTS)
   ratos_warnings(vm_generated)
   add_test(NAME generated COMMAND vm_generated)
   add_test(NAME unit COMMAND ratos_tests)
+  # The documents against the source, when Python is around: links,
+  # anchors, stated counts and the RatVM reference.
+  find_package(Python3 COMPONENTS Interpreter QUIET)
+  if(Python3_Interpreter_FOUND)
+    add_test(NAME docs COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_SOURCE_DIR}/tools/doccheck.py)
+  endif()
   add_executable(balance EXCLUDE_FROM_ALL tools/balance.c)
   target_link_libraries(balance PRIVATE ratos_core)
   ratos_warnings(balance)
