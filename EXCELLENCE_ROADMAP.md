@@ -1,5 +1,31 @@
 # Operação 9.8 • roteiro de consolidação
 
+## P1 • As seis condições de vitória, medidas
+
+Referência `4477439` (depois do aviso de estouro). Comando: `balance csv 1 TAM 0 2 tools/players 10 2 210 0`. São 200 partidas por tamanho: os dez perfis internos, dois de cada lado, duas sementes, ritmo 2, sem falhas. São programas rivais, não pessoas.
+
+| Condição | 12 × 12 | 32 × 32 |
+| --- | ---: | ---: |
+| valor | 112 (56,0%) | 57 (28,5%) |
+| força | 56 (28,0%) | 34 (17,0%) |
+| monumento | 9 (4,5%) | 26 (13,0%) |
+| conhecimento | 7 (3,5%) | 34 (17,0%) |
+| economia | 3 (1,5%) | 37 (18,5%) |
+| território | 13 (6,5%) | 12 (6,0%) |
+
+Média de turnos: 124,0 no 12 × 12 e 208,9 no 32 × 32; mediana 150 e 194; partidas no limite: 113 (56,5%) e 57 (28,5%); empates: 0 e 2.
+
+O que os números dizem:
+
+- As seis condições vencem pelo menos uma vez nos dois recortes, então nenhuma é impossível.
+- Território é a mais rara nos dois tamanhos: cinco dos nove setores por oito turnos seguidos é o objetivo mais difícil de sustentar.
+- No 12 × 12 o limite decide mais da metade das partidas, e o valor leva 56%: o mapa pequeno quase não usa as outras condições.
+- Economia é o caso mais sensível ao tamanho (1,5% no 12 contra 18,5% no 32). O alvo de produção é menor no mapa pequeno, então o limite de turnos sozinho não explica: falta investigar espaço para fazendas e pressão das rivais.
+- Conhecimento não domina nesta amostra (3,5% e 17%), ao contrário do que a série histórica com quatro rivais sugeria. O Oráculo venceu 42% no 12 × 12 e 52% no 32 × 32.
+- Vitórias por perfil no 32 × 32: Coletora 70%, Enxame 70%, Muralha 65%, Aranha 35%, Engenheira 18%, Distraída 20%.
+
+Antes de mexer em limiar: repetir com mais sementes, rodar o 64 × 64 e decidir se o alvo da economia deve acompanhar o tamanho do mapa e se 150 turnos é o limite certo no 12 × 12. Nada foi mudado por causa desta amostra.
+
 ## P2 • Duração, fôlego e C17
 
 A referência é d17ef05. A [matriz fixa](docs/FRONTIER.md) usa quatro sementes, os dez perfis dos dois lados e os mesmos limites e condições de vitória. São 400 partidas por tamanho em cada versão. Os rivais passaram a entregar cargas parciais perto do ninho quando cansados, a esperar antes de ataques sem fôlego e a colher quando faltam materiais para construir. Em mapas grandes a Engenheira prioriza o monumento após a oficina.
