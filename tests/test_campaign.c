@@ -104,6 +104,11 @@ static const Trial trials[] = {
       "#include <stdio.h>\nstruct Rato { int vida; int fome; };\nint main(void) { struct Rato r = {ler(), ler()}; int n = ler(); for (int i = 0; i < n; i++) { int q = ler(); r.vida += q; if (r.fome > 0) { r.fome--; } } printf(\"Vida: %d Fome: %d\\n\", r.vida, r.fome); return 0; }"},
      "#include <stdio.h>\nstruct Rato { int vida; int fome; };\nvoid cura(struct Rato *r, int q) { struct Rato c = *r; c.vida += q; if (c.fome > 0) { c.fome--; } }\nint main(void) { struct Rato r = {ler(), ler()}; int n = ler(); for (int i = 0; i < n; i++) { cura(&r, ler()); } printf(\"Vida: %d Fome: %d\\n\", r.vida, r.fome); return 0; }",
      "30, 5, 1, 10"},
+    {"rede",
+     {MAIN("int n = ler(); int m[6][6]; for (int i = 0; i < n; i++) { for (int j = 0; j < n; j++) { m[i][j] = ler(); } } int f[6]; int fim = 0; int seen[6] = {1, 0, 0, 0, 0, 0}; f[fim++] = 0; int c = 0; while (fim > 0) { int r = f[--fim]; c++; for (int j = 0; j < n; j++) { if (m[r][j] && !seen[j]) { seen[j] = 1; f[fim++] = j; } } } printf(\"Salas: %d\\n\", c);"),
+      "#include <stdio.h>\nint m[6][6]; int n; int seen[6];\nint anda(int r) { if (seen[r]) { return 0; } seen[r] = 1; int c = 1; for (int j = 0; j < n; j++) { if (m[r][j]) { c += anda(j); } } return c; }\nint main(void) { n = ler(); for (int i = 0; i < n; i++) { for (int j = 0; j < n; j++) { m[i][j] = ler(); } } printf(\"Salas: %d\\n\", anda(0)); return 0; }"},
+     MAIN("int n = ler(); int m[6][6]; for (int i = 0; i < n; i++) { for (int j = 0; j < n; j++) { m[i][j] = ler(); } } int f[36]; int fim = 0; int seen[6] = {0}; f[fim++] = 0; int c = 1; while (fim > 0) { int r = f[--fim]; for (int j = 0; j < n; j++) { if (m[r][j] && !seen[j]) { seen[j] = 1; f[fim++] = j; c++; } } } printf(\"Salas: %d\\n\", c);"),
+     "2, 0, 1, 1, 0"},
     {"pilha",
      {MAIN("int p[20]; int t = 0; int e = 0; int n = ler(); for (int i = 1; i <= n; i++) { int x = ler(); if (x > 0) { p[t++] = x; } else if (e == 0) { if (t == 0 || p[t - 1] != -x) { e = i; } else { t--; } } } printf(\"Erro: %d\\n\", e);"),
       "#include <stdio.h>\nint lidos = 0; int n; int erro = 0;\n"

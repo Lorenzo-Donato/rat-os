@@ -36,6 +36,7 @@ static const Step steps[] = {
     {STAGE_FIELD, "desvio", 7, {"andar sem mapa", "walking without a map"}},
     {STAGE_MISSION, "apelido", 7, {"textos: vetor de char", "texts: a char array"}},
     {STAGE_MISSION, "ficha", 7, {"struct: campos", "struct: fields"}},
+    {STAGE_MISSION, "rede", 7, {"grafo: quem alcança", "graph: who is reached"}},
     {STAGE_MISSION, "pilha", 7, {"pilha: o último sai", "stack: last one out"}},
     {STAGE_FIELD, "fio", 7, {"pilha de passos", "a stack of steps"}},
     {STAGE_MISSION, "fila", 7, {"fila: o 1º sai", "queue: first one out"}},

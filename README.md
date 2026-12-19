@@ -25,7 +25,7 @@ O boot termina na tela inicial: **Continuar**, **Novo jogo**, **Tutorial**, **Ca
 
 ### RatStudio
 
-Na mesa, digite `estudio`. São 30 missões, de variáveis até `malloc`, `free`, estruturas de dados (pilha, fila, tabela de espalhamento, lista encadeada, árvore e heap), ordenação (bolha, inserção, shell, merge, quick, contagem) e memoização. O código roda em 48 entradas, metade delas sorteada a partir do próprio texto: qualquer solução correta passa, seja qual for o algoritmo, e uma errada recebe a primeira entrada em que falha, com a linha da saída que difere e o tipo do problema (sintaxe, lógica, formatação, memória...). Espaços a mais e a quebra de linha final não contam. Gastar menos passos rende mais na fazenda, mas nunca reprova. O que falta em cada fase está no [roadmap](docs/ROADMAP.md).
+Na mesa, digite `estudio`. São 31 missões, de variáveis até `malloc`, `free`, estruturas de dados (pilha, fila, tabela de espalhamento, lista encadeada, árvore e heap), ordenação (bolha, inserção, shell, merge, quick, contagem) e memoização. O código roda em 48 entradas, metade delas sorteada a partir do próprio texto: qualquer solução correta passa, seja qual for o algoritmo, e uma errada recebe a primeira entrada em que falha, com a linha da saída que difere e o tipo do problema (sintaxe, lógica, formatação, memória...). Espaços a mais e a quebra de linha final não contam. Gastar menos passos rende mais na fazenda, mas nunca reprova. O que falta em cada fase está no [roadmap](docs/ROADMAP.md).
 
 Cada missão conhece os enganos mais comuns (acumulador que começa na quantidade, `maior` que começa em 0, uma volta a menos, limite incluído sem querer...). O programa é comparado com cada um deles em todas as entradas, então o diagnóstico depende do que o código faz, não de como foi escrito; um erro desconhecido não recebe diagnóstico inventado. A ajuda cresce: a conta no papel, uma pergunta, o que está acontecendo e, por fim, uma dica com código. Depois de passar, um relatório mostra o invariante, os valores pelos quais a variável principal passou, o custo e outro caminho possível.
 
@@ -75,7 +75,7 @@ Parênteses, chaves e aspas fecham sozinhos, e um erro de compilação aparece m
 
 ### A trilha
 
-Missões da RatStudio e campos da Arena formam uma sequência só, de 50 etapas. Cada etapa apresenta uma ideia nova: aprende-se na oficina e usa-se logo depois comandando um rato. F8 segue para a próxima, e F6 (na RatStudio) ou C (na Arena) mostra a trilha inteira. Nada fica trancado.
+Missões da RatStudio e campos da Arena formam uma sequência só, de 51 etapas. Cada etapa apresenta uma ideia nova: aprende-se na oficina e usa-se logo depois comandando um rato. F8 segue para a próxima, e F6 (na RatStudio) ou C (na Arena) mostra a trilha inteira. Nada fica trancado.
 
 Os três últimos atos preparam para as batalhas. No 7, cada estrutura aparece numa missão e várias voltam num mapa: a pilha lembra o caminho de volta, a fila acha o caminho mais curto, e uma função de avaliação escolhe qual peça no chão vale o desvio. No 8, quatro lições mostram um padrão de projeto cada uma (Command, State, Observer e Strategy), sempre a partir do problema que ele resolve. No 9, sete missões ensinam a ordenar e a não refazer contas, o que a oficina das batalhas recompensa.
 
