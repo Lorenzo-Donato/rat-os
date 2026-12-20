@@ -126,14 +126,23 @@ static bool starts(const char *text, const char *prefix)
     return strncmp(text, prefix, strlen(prefix)) == 0;
 }
 
+/* Older Windows saves used text mode. Leave sealed records byte-exact. */
+static const char *skip_legacy_header(const char *text, const char *header)
+{
+    if (!starts(text, header)) return text;
+    const char *end = text + strlen(header);
+    if (*end == '\r') ++end;
+    return *end == '\n' ? end + 1 : text;
+}
+
 /* Recognize the first row of each pre-seal format. Never downgrade a
  * damaged envelope to legacy, even if the entire header disappeared. */
 static bool legacy(const char *text)
 {
     if (strstr(text, "\nend ") != NULL) return false;
-    if (starts(text, "# RatOS farm\n")) text += strlen("# RatOS farm\n");
-    if (starts(text, "# RatOS campaign\n")) text += strlen("# RatOS campaign\n");
-    if (starts(text, "# RatOS save\n")) text += strlen("# RatOS save\n");
+    text = skip_legacy_header(text, "# RatOS farm");
+    text = skip_legacy_header(text, "# RatOS campaign");
+    text = skip_legacy_header(text, "# RatOS save");
     if (starts(text, "units=")) return strspn(text + 6, "0123456789") > 0;
     if (starts(text, "name=")) return strcspn(text + 5, "\r\n") > 0 && strstr(text, "\ncreated=") != NULL;
     if (starts(text, "last ")) return strcspn(text + 5, " \r\n") > 0 && strstr(text, "\nmission ") != NULL;

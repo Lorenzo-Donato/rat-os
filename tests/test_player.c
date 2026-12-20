@@ -81,6 +81,20 @@ static void test_records(void)
     char text[256];
     file_remove_all(path);
     CHECK(!file_read_record(path, text, sizeof text));
+    /* Exercise both legacy line endings on every platform, without a backup. */
+    static const char *const records[] = {
+        "# RatOS farm\nunits=5\n", "# RatOS farm\r\nunits=5\r\n",
+        "# RatOS campaign\nlast a\nmission a 1\n", "# RatOS campaign\r\nlast a\r\nmission a 1\r\n",
+        "# RatOS save\nname=Ana\ncreated=100\n", "# RatOS save\r\nname=Ana\r\ncreated=100\r\n",
+    };
+    for (size_t i = 0; i < sizeof records / sizeof records[0]; ++i) {
+        CHECK(file_write(path, records[i]));
+        CHECK(file_read_record(path, text, sizeof text) && strcmp(text, records[i]) == 0);
+        file_remove_all(path);
+    }
+    CHECK(file_write(path, "# RatOS farm\runits=5\n"));
+    CHECK(!file_read_record(path, text, sizeof text));
+    file_remove_all(path);
     CHECK(file_write_record(path, "units=1\n") && file_write_record(path, "units=2\n"));
     CHECK(file_read_record(path, text, sizeof text) && strstr(text, "units=2\n") != NULL);
     /* Flip each byte, including every header and checksum position. */
