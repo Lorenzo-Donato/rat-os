@@ -8,6 +8,8 @@
 typedef struct {
     const VmFunction *fn;
     int steps;        /* in its own lines, not in the functions it calls */
+    int calls;        /* how many times it was called */
+    int allocs;       /* heap blocks it asked for */
     int hot_line;     /* the most expensive of them */
     int hot_steps;
 } ProfileRow;

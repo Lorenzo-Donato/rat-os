@@ -241,6 +241,9 @@ static int32_t call_function(int f, const int32_t *args, const double *reals, in
     }
     int mark = mem_scope_mark();
     call_stack[call_depth++] = f;
+    if (coverage != NULL && f >= 0 && f < VM_MAX_FUNCS && coverage->calls[f] < UINT16_MAX) {
+        coverage->calls[f]++;
+    }
     for (int i = 0; i < argc; i++) {
         const Param *p = &fn->params[i];
         if (vm_real(p->type)) {
@@ -304,7 +307,14 @@ static int32_t eval_alloc(const Node *n)
         bytes *= eval(n->b);
     }
     tick(n);
-    return mem_alloc(bytes, n->b >= 0, n);
+    int32_t got = mem_alloc(bytes, n->b >= 0, n);
+    if (coverage != NULL && call_depth > 0) {
+        const int f = call_stack[call_depth - 1];
+        if (f >= 0 && f < VM_MAX_FUNCS && coverage->allocs[f] < UINT16_MAX) {
+            coverage->allocs[f]++;
+        }
+    }
+    return got;
 }
 
 static int32_t eval_free(const Node *n)

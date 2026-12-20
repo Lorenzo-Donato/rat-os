@@ -1569,7 +1569,7 @@ typedef enum {
       "busy: walked, hauled, worked or fought, and it worked out. Fewer than 10 turns: end of the list.") \
     X(S_AR_WIN_COSTS, "CUSTO POR FUNÇÃO", "COST BY FUNCTION") \
     X(S_AR_COST_TOTAL, "%d passos da colônia no turno %d.", "%d steps of the colony in turn %d.") \
-    X(S_AR_COST_HEAD, "função             passos         linha mais cara", "function            steps         costliest line") \
+    X(S_AR_COST_HEAD, "função             passos   %  chama aloca   linha mais cara", "function           steps    %  calls allocs   costliest line") \
     X(S_AR_PAUSED_BY, "Pausado no turno %d: %s.", "Paused at turn %d: %s.") \
     X(S_AR_RESTARTED, "Partida reiniciada com a seed %u.", "Match restarted with seed %u.") \
     X(S_AR_NEW_BUILD, "Build %d vale a partir do turno %d. Shift+R repete com este código.", \

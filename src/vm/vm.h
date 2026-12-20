@@ -258,6 +258,8 @@ typedef struct {
     uint8_t ran[VM_COVER_FILES][VM_COVER_LINES / 8];
     uint16_t steps[VM_COVER_FILES][VM_COVER_LINES]; /* taken on the line */
     uint16_t turns[VM_COVER_FILES][VM_COVER_LINES]; /* of the loop that starts on the line */
+    uint16_t calls[VM_MAX_FUNCS];  /* times each function was called */
+    uint16_t allocs[VM_MAX_FUNCS]; /* heap blocks each one asked for */
 } VmCoverage;
 
 /* Every vm_call from now on adds its lines to c; NULL stops recording. */

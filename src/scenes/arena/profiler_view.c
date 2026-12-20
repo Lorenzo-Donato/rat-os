@@ -66,9 +66,10 @@ static void draw_costs(const ArenaSession *s, Grid *g)
         bot_source_at(bot, r->fn->file_index, &path);
         bot_line_at(bot, r->fn->file_index, r->hot_line, code, sizeof code);
         grid_hline(g, 1, y, SCREEN_COLS - 2, ' ', row);
-        snprintf(line, sizeof line, "%-20.20s %6d %3d%%", r->fn->name, r->steps, total > 0 ? (int)(100LL * r->steps / total) : 0);
+        snprintf(line, sizeof line, "%-18.18s %5d %3d%% %4d %3d", r->fn->name, r->steps,
+                 total > 0 ? (int)(100LL * r->steps / total) : 0, r->calls, r->allocs);
         grid_print(g, 2, y, line, row);
-        graph_level(g, 36, y, 12, r->steps, total, PAL_AMBER);
+        graph_level(g, 41, y, 7, r->steps, total, PAL_AMBER);
         snprintf(line, sizeof line, "%s:%d  %s", path, r->hot_line, code);
         grid_print_n(g, 50, y, line, SCREEN_COLS - 52, row);
     }

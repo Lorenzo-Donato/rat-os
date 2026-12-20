@@ -3,12 +3,17 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* The steps of each line, all rats together. */
+/* The steps of each line, all rats together; and the calls and heap blocks
+ * of each function. */
 static int line_steps[VM_COVER_FILES][VM_COVER_LINES];
+static int fn_calls[VM_MAX_FUNCS];
+static int fn_allocs[VM_MAX_FUNCS];
 
 static void add_up(const Arena *a, Side side, const BotReport reports[ARENA_MAX_UNITS], int *total)
 {
     memset(line_steps, 0, sizeof line_steps);
+    memset(fn_calls, 0, sizeof fn_calls);
+    memset(fn_allocs, 0, sizeof fn_allocs);
     *total = 0;
     for (int u = 0; u < a->unit_count; u++) {
         if (a->units[u].side != side || !reports[u].ran || reports[u].ally) {
@@ -19,6 +24,10 @@ static void add_up(const Arena *a, Side side, const BotReport reports[ARENA_MAX_
             for (int l = 0; l < VM_COVER_LINES; l++) {
                 line_steps[f][l] += reports[u].lines.steps[f][l];
             }
+        }
+        for (int f = 0; f < VM_MAX_FUNCS; f++) {
+            fn_calls[f] += reports[u].lines.calls[f];
+            fn_allocs[f] += reports[u].lines.allocs[f];
         }
     }
 }
@@ -50,7 +59,7 @@ int profile_turn(const BotProgram *bot, const Arena *a, Side side, const BotRepo
     add_up(a, side, reports, total);
     for (int i = 0; i < bot->func_count; i++) {
         const VmFunction *fn = &bot->funcs[i];
-        ProfileRow row = {fn, 0, 0, 0};
+        ProfileRow row = {.fn = fn, .calls = fn_calls[i], .allocs = fn_allocs[i]};
         int end = fn->file_index < VM_COVER_FILES ? end_of(bot, fn) : 0;
         for (int l = fn->line; l < end; l++) {
             int steps = line_steps[fn->file_index][l];
