@@ -25,6 +25,7 @@ typedef struct {
     unsigned printed;
     LineInput input;
     double since_enter;
+    bool open;       /* greeted: coming back keeps what was printed */
 } Terminal;
 
 static Terminal term;
@@ -238,8 +239,14 @@ static void run_line(App *app, const char *line)
     shell_explain(&shell, project_arena(), line);
 }
 
+/* Only the first time: going to the Arena and back keeps the screen, the
+ * scroll and the lines typed before. Another save starts it over. */
 void terminal_open(void)
 {
+    if (term.open) {
+        return;
+    }
+    term.open = true;
     term.count = term.start = term.back = 0;
     line_set(&term.input, "");
     term.since_enter = 0.0;
@@ -250,7 +257,7 @@ void terminal_open(void)
 
 void terminal_reset(void)
 {
-    memset(&term.input, 0, sizeof term.input);
+    memset(&term, 0, sizeof term);
     shell.in_arena = false;
     shell.cwd[0] = 0;
     shell.edit[0] = 0;
