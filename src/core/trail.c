@@ -56,6 +56,7 @@ static const Step steps[] = {
     {STAGE_FIELD, "vigia", 8, {"armadilha e mochila", "trap and bag"}},
     {STAGE_FIELD, "folego", 8, {"entrega e fôlego", "delivery and breath"}},
     {STAGE_FIELD, "remessa", 8, {"carga e recrutamento", "cargo and recruiting"}},
+    {STAGE_FIELD, "rodadas", 8, {"o evento muda o mapa", "the map changes"}},
     {STAGE_MISSION, "bolha", 9, {"bolha: até 0 trocas", "bubble: until 0 swaps"}},
     {STAGE_MISSION, "encaixe", 9, {"inserção", "insertion"}},
     {STAGE_MISSION, "salto", 9, {"shell: aos saltos", "shell: in leaps"}},

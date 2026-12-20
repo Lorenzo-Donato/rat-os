@@ -95,7 +95,7 @@ O universo é o mesmo de *The Rats in the (seg)Fault*. R-07 e Keith podem aparec
 
 ## Trilha pedagógica e batalha interativa: checklist
 
-- [x] Uma trilha de 53 etapas que alterna missões e campos da Arena, uma ideia nova por etapa
+- [x] Uma trilha de 54 etapas que alterna missões e campos da Arena, uma ideia nova por etapa
 - [x] 7 campos curtos antes do setor 7, cada um com a solução ensinada verificada por teste
 - [x] Ensaio com as setas, que escreve a chamada em C de cada tecla
 - [x] Turno animado na ordem das regras: mordidas, passos, carga
@@ -151,7 +151,7 @@ Implementado e coberto por testes automáticos:
 - [x] Batalhas correm sozinhas e param na virada da rodada ou num erro
 - [x] Ato 7: onze missões sobre textos, registros, DFS, Dijkstra, A*, pilha, fila, tabela de espalhamento, lista, árvore e heap, e quatro lições na Arena que usam as ideias num mapa
 - [x] Rivais antecipam entregas com pouco fôlego. O campeonato separa esperas de recusas e permite ensaios por duração.
-- [x] Ato 8 com quatro padrões (Command, State, Observer, Strategy) e quatro oficinas de defesa, armadilhas, fôlego e logística
+- [x] Ato 8 com quatro padrões (Command, State, Observer, Strategy) e cinco oficinas de defesa, armadilhas, fôlego, logística e eventos de rodada
 - [x] Valor da colônia: bytes parados valem metade, e o programa de exemplo deixou de vencer sozinho
 - [x] Gravação de partidas em vídeo (`--record`), com som
 - [x] Editor que mostra o que a rodada derrubou ou favoreceu; F6 leva à linha

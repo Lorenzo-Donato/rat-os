@@ -657,6 +657,58 @@ static const char *const recover_bot =
     "    }\n"
     "}\n";
 
+/* --- the round turns --- */
+
+static const char *const round_rows[] = {
+    "###########",
+    "#.........#",
+    "#.........#",
+    "#.........#",
+    "#.*..r..N.#",
+    "###########",
+    NULL,
+};
+static const ArenaScenario round_map = {
+    .id = "rodadas", .rows = round_rows, .goal_kind = GOAL_STORE, .goal = 6,
+    .deposit_amount = 6, .max_turns = 24, .rounds = true, .first_event = ROUND_JAMMING,
+};
+static const char *const round_bot =
+    SIDES
+    "\n"
+    BESIDE
+    "\n"
+    FREE
+    "\n"
+    WALKS
+    "\n"
+    "void on_turn_started(void) {\n"
+    "    // A cada 12 turnos a rodada vira.\n"
+    "    // event() diz o que veio.\n"
+    "    if (my_cargo() == cargo_max()) {\n"
+    "        int d = ao_lado(NEST);\n"
+    "        if (d >= 0) { drop(d); }\n"
+    "        else {\n"
+    "            // TODO: nest_x(), nest_y().\n"
+    "            anda(nearest_x(NEST), nearest_y(NEST));\n"
+    "        }\n"
+    "        return;\n"
+    "    }\n"
+    "    int d = ao_lado(CRUMBS);\n"
+    "    if (d >= 0) {\n"
+    "        gather(d);\n"
+    "        return;\n"
+    "    }\n"
+    "    int x = nearest_x(CRUMBS);\n"
+    "    int y = nearest_y(CRUMBS);\n"
+    "    if (x >= 0) {\n"
+    "        remember(0, x);\n"
+    "        remember(1, y);\n"
+    "    }\n"
+    "    // a busca cala: use o guardado.\n"
+    "    // TODO: troque x e y pelo guardado.\n"
+    "    anda(x, y);\n"
+    "}\n";
+
 /* --- the table --- */
 
 const ArenaField field_lessons[FIELD_LESSONS] = {
@@ -732,4 +784,10 @@ const ArenaField field_lessons[FIELD_LESSONS] = {
      {"drop(WEST); entrega a carga. Com 6 bytes, recruit(WORKER); cabe no último turno da rodada.",
       "drop(WEST); delivers the load. With 6 bytes, recruit(WORKER); fits on the last turn of the round."},
      &supply, &supply_bot, true},
+    {{"A rodada vira", "The round turns"},
+     {"Leve 6 bytes ao ninho em 24 turnos. A cada 12 turnos a rodada vira e o evento muda as regras: na interferência, as buscas respondem -1. O ninho e o depósito já foram vistos.",
+      "Take 6 bytes to the nest in 24 turns. Every 12 turns the round turns and the event changes the rules: in a jamming, the searches answer -1. The nest and the deposit were already seen."},
+     {"Guarde o que a busca achou quando ela responde e use o guardado quando ela calar. Para o ninho, nest_x() e nest_y() nunca calam.",
+      "Keep what the search found when it answers and use it when it goes quiet. For the nest, nest_x() and nest_y() never go quiet."},
+     &round_map, &round_bot, true},
 };

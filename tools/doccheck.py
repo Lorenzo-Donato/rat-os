@@ -225,7 +225,7 @@ CLAIMS = [
     ("README.md", r"São (oito) peças", "items"),
     ("README.md", r"A oficina comum fabrica (cinco)", "items_made"),
     ("docs/ARENA.md", r"A trilha tem (\d+) etapas", "trail"),
-    ("docs/ARENA.md", r"(doze) lições", "lessons"),
+    ("docs/ARENA.md", r"(treze) lições", "lessons"),
     ("docs/ARENA.md", r"(quatorze) instalações", "buildings"),
     ("docs/ARENA.md", r"(oito) classes de ratos", "units"),
     ("docs/ARENA.md", r"(quatro) pesquisas", "techs"),
@@ -238,7 +238,7 @@ CLAIMS = [
     ("docs/ROADMAP.md", r"(onze) missões sobre", "act7_missions"),
     ("docs/ROADMAP.md", r"(quatro) lições na Arena", "act7_fields"),
     ("docs/ROADMAP.md", r"(quatro) padrões", "act8_patterns"),
-    ("docs/ROADMAP.md", r"(quatro) oficinas", "act8_workshops"),
+    ("docs/ROADMAP.md", r"(cinco) oficinas", "act8_workshops"),
     ("docs/ROADMAP.md", r"(Cinco) vocações", "vocations"),
     ("docs/ROADMAP.md", r"(seis) jeitos de vencer", "ways"),
     ("docs/VALIDACAO.md", r"os (\d+) programas de `tests/c`", "tests_c"),
@@ -250,7 +250,7 @@ CLAIMS = [
 
 # The Act 8 workshops teach defense, traps, breath and logistics, not a design
 # pattern; the count of pattern lessons is the rest of the act.
-WORKSHOP_LESSONS = ("forte", "vigia", "folego", "remessa")
+WORKSHOP_LESSONS = ("forte", "vigia", "folego", "remessa", "rodadas")
 
 # Global rules: every "N etapas" outside the historical record is the trail.
 GLOBAL = [(r"(\d+) etapas", "trail")]

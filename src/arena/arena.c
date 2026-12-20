@@ -292,7 +292,12 @@ bool arena_load(Arena *a, const ArenaScenario *sc, uint32_t seed)
         a->units[0].breath = 1;
     } else if (sc->goal_kind == GOAL_SUPPLY) {
         home->stored = 3;
+    }
+    if (sc->rounds || sc->goal_kind == GOAL_SUPPLY) {
         rounds_begin(a, PACE_WILD);
+        if (sc->first_event != ROUND_CALM) {
+            a->next = sc->first_event; /* a lesson that needs one event in particular */
+        }
     }
     a->outcome = OUTCOME_RUNNING;
     arena_update_vision(a);
@@ -960,8 +965,10 @@ void arena_resolve_turn(Arena *a, const TurnInput *in, ArenaLog *log)
             task_resolve(a, acts, log);
         }
         thinking_heat(a, log);
-        rounds_advance(a, log);
     }
+    /* A scenario may ask for rounds without the colony rules (a lesson):
+     * it does nothing when the arena has none. */
+    rounds_advance(a, log);
     if (a->faults) {
         faults_spread(a, log);
     }

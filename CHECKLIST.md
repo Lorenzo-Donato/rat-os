@@ -18,7 +18,7 @@ Validação local em Windows e Ubuntu x86-64. O roteiro 18-run (semente 7, mapa 
 
 ## P1: experiência e ensino
 
-- [x] Missões de strings, structs e grafo (`apelido`, `ficha`, `rede`): a trilha tem 53 etapas (33 missões + 20 campos).
+- [x] Missões de strings, structs e grafo (`apelido`, `ficha`, `rede`): a trilha tem 54 etapas (33 missões + 21 campos).
 - [x] Catálogo da API no F4, gerado da própria tabela do jogo, e fichas de memória, ações, leitura do mundo e eventos `on_`.
 - [x] `explain`/`inspect` no terminal: cartão de qualquer palavra da API, com teste que exige todas.
 - [x] Ponte explícita entre a pilha em vetor e a pilha no mural.
@@ -44,7 +44,7 @@ Validação local em Windows e Ubuntu x86-64. O roteiro 18-run (semente 7, mapa 
 - [x] F7 preserva os 200 primeiros passos e até 56 amostras recentes, uma a cada 16 passos. Teste de laço longo verifica ordem, início e proximidade do fim.
 - [x] Bancada para runs inteiras: a mesma bancada joga runs completas; nelas o código fica fixo e a primeira carta oferecida é pega a cada rodada, igual para os dois programas comparados (`test_bench`).
 - [ ] Mouse no editor.
-- [ ] Exercícios sobre os eventos de mudança do mapa.
+- [x] Exercícios sobre os eventos de mudança do mapa: o campo `rodadas` ensina `event()` numa rodada de interferência, em que as buscas calam e o ninho e o depósito têm de ser guardados; `test_trail` confere que o programa inicial perde e a solução vence.
 - [ ] Decidir com gente jogando: equipamento no valor final da colônia.
 
 ## P3 / fora de escopo agora

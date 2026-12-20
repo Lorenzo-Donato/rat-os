@@ -502,6 +502,8 @@ typedef struct {
     int bug_first_turn;   /* 0: no bugs */
     int bug_every;
     int bug_max;          /* alive at the same time */
+    bool rounds;          /* turns the rounds on, as supply fields have them */
+    RoundKind first_event; /* CALM: the seed draws them as usual */
 } ArenaScenario;
 
 bool arena_load(Arena *a, const ArenaScenario *sc, uint32_t seed);
