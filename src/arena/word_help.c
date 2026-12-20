@@ -5,6 +5,7 @@
 
 #include "arena/api_words.h"
 #include "arena/run.h"
+#include "core/complete.h"
 #include "core/i18n.h"
 
 static const char *const kinds[KIND_END] = {
@@ -248,4 +249,82 @@ bool word_help(const Arena *a, const char *word, char *out, size_t size)
         snprintf(out + n, size - n, tr(S_RN_LOCKED_WORD), module_name(m));
     }
     return known;
+}
+
+/* --- where a word can be written --------------------------------------------------- */
+
+static bool name_char(uint32_t c)
+{
+    return c == '_' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+}
+
+const ApiWord *word_at_cursor(const Buffer *buf, const KnownWord *words, int word_count)
+{
+    const TextPos at = buffer_cursor(buf);
+    if (highlight_at(buf, at) != HL_TEXT) {
+        return NULL;
+    }
+    int from = at.col;
+    while (from > 0 && name_char(buffer_char(buf, (TextPos){at.row, from - 1}))) {
+        from--;
+    }
+    int to = at.col;
+    while (name_char(buffer_char(buf, (TextPos){at.row, to}))) {
+        to++;
+    }
+    if (to > from) {
+        char word[40];
+        size_t n = 0;
+        for (int c = from; c < to && n + 1 < sizeof word; c++) {
+            word[n++] = (char)buffer_char(buf, (TextPos){at.row, c});
+        }
+        word[n] = 0;
+        const ApiWord *w = api_word(word);
+        if (w != NULL) {
+            return w;
+        }
+    }
+    const KnownWord *call = complete_call_at(buf, words, word_count);
+    return call != NULL ? api_word(call->name) : NULL;
+}
+
+WordFit word_fit(const char *word, WordPlace place, unsigned locked, Module *module)
+{
+    if (module != NULL) {
+        *module = MOD_NONE;
+    }
+    if (place == WORD_PLACE_STUDIO) {
+        return api_word(word) != NULL ? WORD_OTHER_PLACE : WORD_FITS;
+    }
+    const Module m = module_of_word(word);
+    if (m != MOD_NONE && (locked & MODULE_BIT(m)) != 0) {
+        if (module != NULL) {
+            *module = m;
+        }
+        return WORD_MODULE_MISSING;
+    }
+    return WORD_FITS;
+}
+
+bool word_notice(const Buffer *buf, const KnownWord *words, int word_count, WordPlace place, unsigned locked,
+                 char *out, size_t size)
+{
+    const ApiWord *w = word_at_cursor(buf, words, word_count);
+    /* A function's name is often a variable of the program too (count,
+     * turn); a constant in capitals is not. */
+    if (w == NULL || (w->usage != NULL && complete_declared(buf, w->name))) {
+        return false;
+    }
+    Module m = MOD_NONE;
+    switch (word_fit(w->name, place, locked, &m)) {
+    case WORD_OTHER_PLACE:
+        snprintf(out, size, tr(S_WORD_OTHER_STUDIO), w->name);
+        return true;
+    case WORD_MODULE_MISSING:
+        snprintf(out, size, tr(S_WORD_LOCKED), w->name, module_name(m));
+        return true;
+    case WORD_FITS:
+        break;
+    }
+    return false;
 }

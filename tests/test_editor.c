@@ -2,7 +2,9 @@
 
 #include <string.h>
 
+#include "arena/word_help.h"
 #include "core/complete.h"
+#include "core/i18n.h"
 #include "core/wrap.h"
 #include "scenes/code_line.h"
 #include "term/utf8.h"
@@ -357,6 +359,58 @@ static void test_goal(void)
     CHECK(goal.fg == PAL_BG && goal.bg == PAL_AMBER);
 }
 
+/* Where a word of the API can be written, and the line that says it. */
+static void test_notice(void)
+{
+    static const KnownWord words[] = {
+        {"look", "look(x, y)", HL_API},
+        {"move", "move(dir)", HL_MOVE},
+        {"route", "route(x, y)", HL_API},
+        {"on_turn_started", "void on_turn_started(void) {\n    $\n}", HL_API},
+    };
+    char out[300];
+    /* the studio has its own host: the Arena's words are not there */
+    set("void f(void) {\n    move(EAST);\n}", 1, 5);
+    CHECK(word_notice(&b, words, 4, WORD_PLACE_STUDIO, 0, out, sizeof out) && strstr(out, "move") != NULL);
+    CHECK(!word_notice(&b, words, 4, WORD_PLACE_ARENA, 0, out, sizeof out));
+    /* a constant counts too, without a call */
+    set("int x = FARM;", 0, 9);
+    CHECK(word_notice(&b, words, 4, WORD_PLACE_STUDIO, 0, out, sizeof out) && strstr(out, "FARM") != NULL);
+    /* ler is the studio's own, and is in no API table */
+    set("int x = ler();", 0, 9);
+    CHECK(!word_notice(&b, words, 4, WORD_PLACE_STUDIO, 0, out, sizeof out));
+    /* a name the program declares is its own, not the game's */
+    set("int count = 0;\ncount = count + 1;", 1, 2);
+    CHECK(!word_notice(&b, words, 4, WORD_PLACE_STUDIO, 0, out, sizeof out));
+    set("int look(int x) { return x; }\nint y = look(2);", 1, 10);
+    CHECK(!word_notice(&b, words, 4, WORD_PLACE_STUDIO, 0, out, sizeof out));
+    /* comments and strings are not code */
+    set("// move(EAST);", 0, 5);
+    CHECK(!word_notice(&b, words, 4, WORD_PLACE_STUDIO, 0, out, sizeof out));
+    set("printf(\"move\");", 0, 9);
+    CHECK(!word_notice(&b, words, 4, WORD_PLACE_STUDIO, 0, out, sizeof out));
+    /* inside the arguments, the call says which word it is */
+    set("look(1, )", 0, 7);
+    CHECK(word_notice(&b, words, 4, WORD_PLACE_STUDIO, 0, out, sizeof out) && strstr(out, "look") != NULL);
+    /* a module the run did not take: only in the Arena, and only while locked */
+    set("void f(void) {\n    route(1, 2);\n}", 1, 7);
+    CHECK(!word_notice(&b, words, 4, WORD_PLACE_ARENA, 0, out, sizeof out));
+    CHECK(word_notice(&b, words, 4, WORD_PLACE_ARENA, MODULE_BIT(MOD_ATLAS), out, sizeof out) &&
+          strstr(out, "Atlas") != NULL);
+    /* a constant comes with its module too */
+    set("int x = TOWER;", 0, 9);
+    CHECK(word_notice(&b, words, 4, WORD_PLACE_ARENA, MODULE_BIT(MOD_WALLS), out, sizeof out) &&
+          strstr(out, "Torres") != NULL);
+    /* a module word written in the studio is just an Arena word */
+    set("void f(void) {\n    route(1, 2);\n}", 1, 7);
+    CHECK(word_notice(&b, words, 4, WORD_PLACE_STUDIO, 0, out, sizeof out));
+    /* the notice is translated */
+    i18n_set_lang(LANG_EN);
+    set("move(EAST);", 0, 2);
+    CHECK(word_notice(&b, words, 4, WORD_PLACE_STUDIO, 0, out, sizeof out) && strstr(out, "Arena") != NULL);
+    i18n_set_lang(LANG_PT);
+}
+
 void test_editor(void)
 {
     CHECK(buffer_init(&b));
@@ -370,5 +424,6 @@ void test_editor(void)
     test_complete();
     test_signature();
     test_goal();
+    test_notice();
     buffer_free(&b);
 }

@@ -4,6 +4,7 @@
 
 #include "app/keys.h"
 #include "arena/breaks.h"
+#include "arena/word_help.h"
 #include "core/difficulty.h"
 #include "core/files.h"
 #include "core/progress.h"
@@ -551,13 +552,26 @@ void studio_update(App *app, double dt)
 
 /* --- drawing ------------------------------------------------------------------ */
 
-/* What the compiler says of the text being typed, or the last message. */
+/* The word under the cursor, if it is one the RatStudio does not have. */
+static bool studio_notice(char *out, size_t size)
+{
+    return studio.view == VIEW_MISSION &&
+           word_notice(&studio.ed.buf, studio.ed.words, studio.ed.word_count, WORD_PLACE_STUDIO, 0, out, size);
+}
+
+/* What the compiler says of the text being typed, why a word is not here,
+ * or the last message. An error on the cursor's line gives way to the
+ * notice: it is usually about the same word, told better. */
 static void draw_message(Grid *g, int y)
 {
-    if (studio.ed.error > 0) {
+    char notice[300];
+    const bool told = studio_notice(notice, sizeof notice);
+    if (studio.ed.error > 0 && !(told && studio.ed.error == studio.ed.buf.row + 1)) {
         char line[VM_MSG_BYTES + 32];
         snprintf(line, sizeof line, tr(S_STUDIO_LINT), studio.mistake.line, studio.mistake.msg);
         grid_print_n(g, 1, y, line, SCREEN_COLS - 2, style_of(PAL_FAULT, PAL_BG, ATTR_NONE));
+    } else if (told) {
+        grid_print_n(g, 1, y, notice, SCREEN_COLS - 2, style_of(PAL_AMBER, PAL_BG, ATTR_NONE));
     } else {
         grid_print_n(g, 1, y, studio.status, SCREEN_COLS - 2, style_of(PAL_AMBER, PAL_BG, ATTR_NONE));
     }

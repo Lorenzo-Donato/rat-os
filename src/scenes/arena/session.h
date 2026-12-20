@@ -89,6 +89,10 @@ bool session_save(ArenaSession *s, bool quiet);
 /* Builds what is in the project into trial, with the words the colony has. */
 bool session_check(const ArenaSession *s, BotProgram *trial);
 
+/* The modules whose words do not build here, as MODULE_BITs: in a run, the
+ * ones the colony has not taken. 0 outside a battle. */
+unsigned session_locks(const ArenaSession *s);
+
 /* An autonomous battle: the program is written before it and plays alone.
  * Sealed, from the first turn to the last, nothing changes it: what is
  * written meanwhile is for the next one. */

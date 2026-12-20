@@ -114,14 +114,14 @@ bool session_save(ArenaSession *s, bool quiet)
 }
 
 /* The modules the colony does not have: their words do not build. */
-static unsigned locks(const ArenaSession *s)
+unsigned session_locks(const ArenaSession *s)
 {
     return session_battle(s) ? bot_locks(s->replaying ? &s->present.arena : &s->match.arena, SIDE_COLONY) : 0;
 }
 
 bool session_check(const ArenaSession *s, BotProgram *trial)
 {
-    trial->locked = locks(s);
+    trial->locked = session_locks(s);
     return bot_build(trial, &s->project->wt);
 }
 
