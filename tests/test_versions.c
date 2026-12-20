@@ -168,7 +168,8 @@ static void test_profile_and_breaks(void)
     wt_init(&wt);
     wt_write(&wt, "bot.c", "static int soma(int n) {\n  int t = 0;\n  for (int i = 0; i < n; i++) {\n    t += i;\n  }\n  return t;\n}\n"
                            "void nunca(void) { }\n"
-                           "void on_turn_started(void) {\n  int k = soma(50);\n  if (my_id() == 2) {\n    move(EAST);\n  }\n  k++;\n}\n");
+                           "void on_turn_started(void) {\n  int k = soma(50);\n  if (my_id() == 2) {\n    move(EAST);\n  }\n  k++;\n"
+                           "  int *v = malloc(8);\n  if (v != NULL) {\n    v[0] = k;\n    free(v);\n  }\n}\n");
     bot_init(&bot);
     CHECK(bot_build(&bot, &wt));
     MatchStart start = {.scenario = &scenario_migalhas, .seed = 1};
@@ -180,6 +181,13 @@ static void test_profile_and_breaks(void)
     CHECK(n == 2 && strcmp(rows[0].fn->name, "soma") == 0 && strcmp(rows[1].fn->name, "on_turn_started") == 0);
     CHECK(rows[0].steps + rows[1].steps == total && rows[0].steps > rows[1].steps);
     CHECK(rows[0].hot_line == 3 || rows[0].hot_line == 4);
+    /* both run once per rat; only on_turn_started asks for memory */
+    CHECK(rows[0].calls == rows[1].calls && rows[0].calls > 0);
+    CHECK(rows[0].allocs == 0 && rows[1].allocs == rows[1].calls);
+    int order[VM_MAX_FUNCS];
+    CHECK(profile_keep(rows, n, PROFILE_ALL, total, order) == n);
+    CHECK(profile_keep(rows, n, PROFILE_ALLOCS, total, order) == 1 && order[0] == 1);
+    CHECK(profile_keep(rows, n, PROFILE_HOT, total, order) == 1 && order[0] == 0);
 
     Breaks b = {0};
     BreakHit hit;
