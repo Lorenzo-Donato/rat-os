@@ -100,16 +100,16 @@ OUTPUT(rede_zero_twice)
 {
     int n = in->v[0];
     int seen[6] = {0};
-    int fila[36];
+    int pilha[36];
     int fim = 0;
-    fila[fim++] = 0;
+    pilha[fim++] = 0;
     int salas = 1;
     while (fim > 0) {
-        int r = fila[--fim];
+        int r = pilha[--fim];
         for (int j = 0; j < n; j++) {
             if (in->v[1 + r * n + j] == 1 && !seen[j]) {
                 seen[j] = 1;
-                fila[fim++] = j;
+                pilha[fim++] = j;
                 salas++;
             }
         }
@@ -119,32 +119,32 @@ OUTPUT(rede_zero_twice)
 
 static const Slip rede_slips[] = {
     {rede_zero_twice,
-     {"A sala 0 também entra na fila?", "Does room 0 enter the queue too?"},
-     {"Ela nunca foi marcada, então um vizinho a põe de novo na fila e ela conta duas vezes. Marque visto[0] = 1 antes do laço.",
-      "It was never marked, so a neighbour queues it again and it is counted twice. Mark seen[0] = 1 before the loop."}},
+     {"A sala 0 também entra na pilha?", "Does room 0 enter the stack too?"},
+     {"Ela nunca foi marcada, então um vizinho a põe de novo na pilha e ela conta duas vezes. Marque visto[0] = 1 antes do laço.",
+      "It was never marked, so a neighbour pushes it again and it is counted twice. Mark seen[0] = 1 before the loop."}},
 };
 
 static void rede_explain(const MissionInput *in, char *out, size_t size)
 {
     int n = in->v[0];
     int seen[6] = {0};
-    int fila[6];
+    int pilha[6];
     int fim = 0;
-    fila[fim++] = 0;
+    pilha[fim++] = 0;
     seen[0] = 1;
     int salas = 0;
     while (fim > 0) {
-        int r = fila[--fim];
+        int r = pilha[--fim];
         salas++;
         for (int j = 0; j < n; j++) {
             if (in->v[1 + r * n + j] == 1 && !seen[j]) {
                 seen[j] = 1;
-                fila[fim++] = j;
+                pilha[fim++] = j;
             }
         }
     }
-    snprintf(out, size, tell_english() ? "Room 0 is the first in the queue, so it must be marked too: %d rooms are reachable."
-                                       : "A sala 0 é a primeira da fila, então também precisa ser marcada: %d salas são alcançáveis.",
+    snprintf(out, size, tell_english() ? "Room 0 is the first in the stack, so it must be marked too: %d rooms are reachable."
+                                       : "A sala 0 é a primeira da pilha, então também precisa ser marcada: %d salas são alcançáveis.",
              salas);
 }
 
@@ -516,6 +516,38 @@ static void triagem_explain(const MissionInput *in, char *out, size_t size)
 
 /* --- the table ---------------------------------------------------------------- */
 
+OUTPUT(no_route)
+{
+    (void)in;
+    snprintf(out, size, "Custo: 99\n");
+}
+
+/* With only Manhattan distance and row-major tie breaking, the starter
+ * always crosses the top row before descending the right edge. */
+OUTPUT(greedy_path)
+{
+    snprintf(out, size, "Custo: %d\n", (int)(in->v[1] + in->v[2] + in->v[5] + in->v[8]));
+}
+
+static const Slip cost_slips[] = {
+    {no_route, {"O que significa 99?", "What does 99 mean?"},
+     {"A sala ainda não tem caminho. Guarde novo quando for menor que atual.",
+      "There is no route yet. Keep novo when it is smaller than atual."}},
+};
+static const Slip star_slips[] = {
+    {greedy_path, {"Dois caminhos de quatro passos custam o mesmo?", "Do two four-step paths cost the same?"},
+     {"Seguir só a distância ignora os custos já pagos. Compare g + h. Mostre o custo real ao chegar.",
+      "Distance alone ignores the cost paid so far. Compare g + h. Print the real cost on arrival."}},
+};
+
+OUTPUT(path_explain)
+{
+    snprintf(out, size, tell_english() ?
+        "From 0, the first choices cost %d to the right and %d down. Update a tile whenever a cheaper route reaches it." :
+        "Partindo de 0, ir à direita custa %d e descer custa %d. Atualize cada casa quando chegar por um caminho mais barato.",
+        (int)in->v[1], (int)in->v[3]);
+}
+
 const Teaching structure_teachings[STRUCTURE_TEACHINGS] = {
     {"apelido",
      {"Um texto em C é um vetor de char com um 0 no fim. As funções de texto procuram esse 0 para saber onde ele acaba: por isso a[letras] = 0 é parte do nome, não um detalhe.",
@@ -534,12 +566,12 @@ const Teaching structure_teachings[STRUCTURE_TEACHINGS] = {
       "Without a function: r.vida += dose; right in the loop. Or take the fields apart: void cura(int *vida, int *fome, int dose)."},
      SLIPS(ficha_slips), ficha_explain, false},
     {"rede",
-     {"Uma busca em largura anda por níveis: comece pela origem, marque ao ENTRAR na fila, e só então visite os vizinhos. Cada sala entra uma vez, então a fila não cresce sem parar.",
-      "A breadth-first search walks by levels: start at the origin, mark when ENTERING the queue, and only then visit the neighbours. Each room enters once, so the queue does not grow without end."},
-     {"Invariante: toda sala na fila já está marcada, e nenhuma marcada entra de novo. A origem entra primeiro: marque-a antes do laço.",
-      "Invariant: every room in the queue is already marked, and none marked enters again. The origin enters first: mark it before the loop."},
-     {"Uma pilha faz a busca em profundidade: troque a fila por pilha[--topo] e continue marcando ao entrar.",
-      "A stack does a depth-first search: swap the queue for pilha[--topo] and keep marking on entry."},
+     {"DFS usa uma pilha. Empilhe a origem. Tire a última sala, marque cada vizinha nova ao empilhar e repita até esvaziar.",
+      "DFS uses a stack. Push the start. Pop the last room, mark each new neighbour on push and repeat until empty."},
+     {"Uma sala marcada nunca entra duas vezes. A origem também precisa de marca, pois pode haver um caminho de volta.",
+      "A marked room never enters twice. Mark the start too, because a path may return to it."},
+     {"Depois de estudar filas, tente BFS. Retire a primeira sala em vez da última para visitar por distância.",
+      "After learning queues, try BFS. Take the first room instead of the last to visit by distance."},
      SLIPS(rede_slips), rede_explain, false},
     {"pilha",
      {"Numa pilha, o último a entrar é o primeiro a sair. Um vetor e um contador bastam: topo diz quantos há, e também onde entra o próximo. Antes de tirar, confira se há algum.",
@@ -589,4 +621,17 @@ const Teaching structure_teachings[STRUCTURE_TEACHINGS] = {
      {"Manter o vetor todo em ordem decrescente também serve: é um heap. Mas cada chegada empurra até n casas, não só uns níveis.",
       "Keeping the whole array in descending order works too: it is a heap. But each arrival pushes up to n cells, not just a few levels."},
      SLIPS(triagem_slips), triagem_explain, true},
+    {"pesos",
+     {"Dijkstra começa com custo zero na partida. Entre as casas descobertas, finalize a mais barata.",
+      "Dijkstra starts at cost zero. Settle the cheapest discovered tile first."},
+     {"Todos os custos são positivos. Um desvio por uma casa mais cara não melhora a que acabou de sair.",
+      "All costs are positive. A detour via a more expensive tile cannot improve the one just settled."},
+     {"Com custos iguais, compare com a fila da BFS.", "For equal costs, compare with the BFS queue."},
+     SLIPS(cost_slips), path_explain, false},
+    {"estrela",
+     {"A* ordena por custo pago mais uma estimativa do que falta.", "A* orders by paid cost plus an estimate of what remains."},
+     {"Cada passo custa pelo menos 1. Sem diagonais, linhas e colunas restantes dão um limite inferior.",
+      "Each step costs at least 1. Without diagonals, remaining rows and columns give a lower bound."},
+     {"Experimente h igual a zero e compare os passos com Dijkstra.", "Try h equal to zero and compare steps with Dijkstra."},
+     SLIPS(star_slips), path_explain, false},
 };

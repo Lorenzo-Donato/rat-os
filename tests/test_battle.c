@@ -526,7 +526,7 @@ static Outcome battle(int home, int rival, int size, uint32_t seed, bool faults)
     static BotProgram a;
     static BotProgram b;
     CHECK(ready(&a, home) && ready(&b, rival));
-    match_restart(&match, &(MatchStart){.setup = {size, TERRAIN_CAVES, faults}, .seed = seed}, 1);
+    match_restart(&match, &(MatchStart){.setup = {.size = size, .terrain = TERRAIN_CAVES, .faults = faults}, .seed = seed}, 1);
     while (match.arena.outcome == OUTCOME_RUNNING) {
         match_play_turn(&match, &(Programs){.colony = &a, .rival = &b});
     }

@@ -21,7 +21,7 @@
  * name or a function-like macro, #ifdef, #ifndef, #undef and #pragma once.
  *
  * Left out, with a message that says so: float and other sizes
- * of int, goto, variadic macros, pointers to functions,
+ * of int, goto, variadic macros, global function pointers,
  * and structs or unions passed or returned by value.
  *
  * Memory is explicit: int and pointers take 4 bytes and char and _Bool take 1;

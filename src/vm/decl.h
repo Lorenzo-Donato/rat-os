@@ -7,6 +7,7 @@
 
 /* "int a = 1, *p = &a, v[3]", without its ';', inside a function. Also
  * "static", and a type alone. Returns a statement. */
+int callback_target(int signature, int line, int col);
 int parse_decl(void);
 
 /* One global, after its type and name, up to the ',' or ';'. */

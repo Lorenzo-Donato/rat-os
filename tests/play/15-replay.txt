@@ -33,6 +33,8 @@ type ++++++
 key Space
 wait 900
 expect RELATÓRIO DA BATALHA
+key Ctrl+J
+wait 3
 key H
 wait 2
 expect REPLAY · turno

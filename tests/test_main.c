@@ -212,9 +212,16 @@ static void test_prefs(void)
 static void test_hints(void)
 {
     /* D goes around: objective, the mission's hint, the API words */
-    CHECK(hint_next(0, true) == 1 && hint_next(1, true) == 2 && hint_next(2, true) == 0);
-    /* without hints the mission's is skipped, but the API reference stays */
-    CHECK(hint_next(0, false) == 2 && hint_next(2, false) == 0);
+    FieldHint hint = HINT_OFF;
+    for (int i = 1; i <= HINT_CODE; ++i) {
+        hint = hint_next(hint, LEVEL_BEGINNER, false);
+        CHECK((int)hint == i);
+        CHECK(hint_next(hint, LEVEL_BEGINNER, true) == HINT_OFF);
+    }
+    CHECK(hint_next(hint, LEVEL_INTERMEDIATE, false) == HINT_OFF);
+    CHECK(hint_next(HINT_CONCEPT, LEVEL_ADVANCED, false) == HINT_API);
+    CHECK(hint_next(HINT_OFF, LEVEL_PURIST, false) == HINT_API);
+    CHECK(hint_next(HINT_API, LEVEL_PURIST, false) == HINT_OFF);
     CHECK(level_rules(LEVEL_BEGINNER)->hints && !level_rules(LEVEL_PURIST)->hints);
 }
 

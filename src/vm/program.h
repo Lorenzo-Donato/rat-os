@@ -93,6 +93,7 @@ typedef struct {
     bool listed;        /* S_DECL: has a {...} or text initializer; N_SET, N_PUT: in parentheses */
     int a, b, c, d;     /* children; -1 when absent */
     int next;           /* next statement, or next argument; -1 at the end */
+    bool indirect;      /* N_CALL takes a checked function index from slot */
     int argc;           /* S_PRINTF, N_CALL, N_HOST: number of arguments */
     char fmt[256];      /* S_PRINTF: format string */
     char name[VM_NAME_BYTES]; /* S_DECL: variable name */
@@ -155,6 +156,15 @@ typedef struct {
     bool used;
     int use_file, use_line, use_col; /* first call, for "undefined reference" */
 } FuncEntry;
+
+static inline bool same_callback(const FuncEntry *a, const FuncEntry *b)
+{
+    if (a->returns != b->returns || a->param_count != b->param_count) return false;
+    for (int i = 0; i < a->param_count; ++i) {
+        if (a->params[i].type != b->params[i].type || a->params[i].row != b->params[i].row) return false;
+    }
+    return true;
+}
 
 typedef struct {
     Node nodes[VM_MAX_NODES];

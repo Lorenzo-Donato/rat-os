@@ -115,7 +115,7 @@ def check_links(files):
                 fail(f"{rel}: link quebrado: {target}")
                 continue
             if anchor:
-                if not dest.endswith(".md"):
+                if Path(dest).suffix != ".md":
                     fail(f"{rel}: âncora em arquivo que não é Markdown: {target}")
                     continue
                 known = cache.setdefault(dest, anchors(dest))
@@ -235,7 +235,7 @@ CLAIMS = [
     ("docs/ROADMAP.md", r"trilha de (\d+) etapas", "trail"),
     ("docs/ROADMAP.md", r"; (oito) classes;", "units"),
     ("docs/ROADMAP.md", r"(Dez) rivais", "rivals"),
-    ("docs/ROADMAP.md", r"(nove) missões sobre", "act7_missions"),
+    ("docs/ROADMAP.md", r"(onze) missões sobre", "act7_missions"),
     ("docs/ROADMAP.md", r"(quatro) lições na Arena", "act7_fields"),
     ("docs/ROADMAP.md", r"(quatro) padrões", "act8_patterns"),
     ("docs/ROADMAP.md", r"(quatro) oficinas", "act8_workshops"),

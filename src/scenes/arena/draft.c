@@ -205,7 +205,7 @@ static void draw_dealt(const ArenaSession *s, Grid *g, int i)
         return;
     }
     if (age < TURN_SECONDS) {
-        const int thin = (int)(CARD_W * (1.0 - age / TURN_SECONDS));
+        const int thin = (int)((double)CARD_W * (1.0 - age / TURN_SECONDS));
         const int w = thin > 4 ? thin : 4;
         draw_back(g, x + (CARD_W - w) / 2, CARD_Y, w);
         return;

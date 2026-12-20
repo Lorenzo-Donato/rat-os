@@ -98,7 +98,7 @@ static const HandbookPage pages[] = {
       "  C             a trilha inteira\n"
       "  M             troca entre manual, semi e automático\n"
       "  + -           velocidade, até o turbo\n"
-      "  D             dica no F1\n  R             restaura o projeto da missão\n  Shift+R       repete com seu código",
+      "  D             percorre as dicas no F1 conforme a dificuldade\n  Ctrl+J        exporta uma partida encerrada no F1\n  R             restaura o projeto da missão\n  Shift+R       repete com seu código",
       "# On any screen\n"
       "  F9            this handbook\n"
       "  ESC           back\n"
@@ -141,7 +141,7 @@ static const HandbookPage pages[] = {
       "  C             the whole trail\n"
       "  M             switches manual, semi and automatic\n"
       "  + -           speed, up to turbo\n"
-      "  D             hint in F1\n  R             restores the mission project\n  Shift+R       retries with your code"},
+      "  D             cycle F1 hints according to difficulty\n  Ctrl+J        export a finished match in F1\n  R             restores the mission project\n  Shift+R       retries with your code"},
      false},
     {"editor", {"O editor de código", "The code editor"},
      {"O mesmo na RatStudio e na Arena.\n"
@@ -671,7 +671,7 @@ static const HandbookPage pages[] = {
       "typedef struct Rato Rato; dá um nome curto ao tipo.\n"
       "Na Arena cada turno é um programa novo, e as globais recomeçam. Entre turnos, use remember e share.\n"
       "signed e signed int também declaram um int de 4 bytes.\nunsigned int vai de 0 a 4294967295. Use %u para imprimir. Somar 1u ao máximo volta a zero.\nEm uma union, os campos dividem a memória. Grave um campo de cada vez.\n_Static_assert(sizeof(int) == 4, \"int\"); confere o tamanho ao compilar.\n# Ainda não existem na RatVM\n"
-      "float, goto, macros variádicas, ponteiro para função, e struct passada ou devolvida inteira por uma função.",
+      "float, goto, macros variádicas, ponteiro global para função, e struct passada ou devolvida inteira por uma função.",
       "A struct keeps together what belongs to one thing. An enum gives names to numbers. A variable outside functions is global: all of them see it, and it starts at zero.\n"
       "  #include <stdbool.h>\n"
       "  bool ok = true;\n"
@@ -713,7 +713,7 @@ static const HandbookPage pages[] = {
       "typedef struct Rat Rat; gives the type a short name.\n"
       "In the Arena each turn is a new program, and globals start over. Between turns, use remember and share.\n"
       "signed and signed int also declare a 4-byte int.\nunsigned int ranges from 0 to 4294967295. Print with %u. Adding 1u to the maximum wraps to zero.\nIn a union, fields share memory. Write one field at a time.\n_Static_assert(sizeof(int) == 4, \"int\"); checks the size at compile time.\n# Not in the RatVM yet\n"
-      "float, goto, variadic macros, pointers to functions, and structs passed or returned whole by a function."},
+      "float, goto, variadic macros, global function pointers, and structs passed or returned whole by a function."},
      true},
     {"erros", {"O que o erro quer dizer", "What the error means"},
      {"missao.c:5:13 quer dizer linha 5, coluna 13.\n"

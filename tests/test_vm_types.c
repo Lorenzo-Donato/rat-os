@@ -149,6 +149,12 @@ static void test_files(void)
     CHECK(builds(files, 3, "use extern"));
     files[0].text = "typedef struct { int hp; } Rato;\nextern int total;\nvoid cria(Rato *r);\n";
     CHECK(builds(files, 3, "já foi definida"));
+    CHECK(prints("int f(int x){return x+1;} int g(int x){return x*2;}"
+                 "int main(void){int (*p)(int)=f; printf(\"%d\",p(3)); p=&g; printf(\"%d\",p(3));return 0;}", "46"));
+    CHECK(refuses("int f(int n){return n;} int main(void){int (*p)(void)=f;return 0;}", "assinatura"));
+    CHECK(refuses("int main(void){int (*p)(int)=0;return 0;}", "função do projeto"));
+    CHECK(refuses("int f(int n){return n;} int main(void){int (*p)(int)=f; p=3;return 0;}", "função do projeto"));
+    CHECK(refuses("int f(int n){return n;} int main(void){int (*p)(int)=f;return p+1;}", "ponteiro"));
     CHECK(prints("#define DOBRO(x) ((x) * 2)\nint main(void) { printf(\"%d\", DOBRO(DOBRO(1+2))); return 0; }", "12"));
     CHECK(prints("#define F(x) ((x)+1)\n#define A F\nint main(void) { printf(\"%d\", A /* gap */ (4)); return 0; }", "5"));
     CHECK(prints("#define PAIR 2,3\n#define ADD(a,b) ((a)+(b))\n#define WRAP(x) ADD(x)\n"

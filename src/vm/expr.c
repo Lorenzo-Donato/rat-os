@@ -253,7 +253,15 @@ static int parse_lib_call(int which, int line, int col)
 
 int parse_call(const char *name, int line, int col)
 {
-    if (sym_var(name) != NULL) {
+    VarEntry *v = sym_var(name);
+    if (v && v->callback) {
+        v->read = true;
+        int n = parse_user_call(v->callback - 1, line, col);
+        at(n)->indirect = true;
+        at(n)->slot = v->slot;
+        return n;
+    }
+    if (v != NULL) {
         vm_fail_at(line, col, "'%s' é uma variável, não uma função", name);
     }
     int f = sym_visible_func(name);
@@ -348,6 +356,10 @@ static int parse_name(void)
     vm_next_token();
     VarEntry *v = sym_var(name);
     if (v != NULL) {
+        if (v->callback) {
+            if (!tok_is("(")) vm_fail_at(line, col, "use o ponteiro para chamar a função");
+            return parse_call(name, line, col);
+        }
         return variable_value(v, line, col);
     }
     if (tok_is("(")) {

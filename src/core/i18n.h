@@ -773,14 +773,16 @@ typedef enum {
     X(S_EV_HYBRID, "Oficina usou %s em uma receita híbrida.", "Workshop used %s in a hybrid recipe.") \
     X(S_EV_RECYCLED, "Desmonte de %s, qualidade %d.", "Recycled %s, grade %d.") \
     X(S_EV_CONTROL, "Começou a contagem para vencer %s.", "Countdown to victory %s started.") \
-    X(S_MO_OCCUPATION, "Setores %d/9  Domínio %d/8  Economia %d/10", "Sectors %d/9  Control %d/8  Economy %d/10") \
+    X(S_MO_OCCUPATION, "Setores %d/9  Domínio %d/%d  Economia %d/10", "Sectors %d/9  Control %d/%d  Economy %d/10") \
     X(S_MO_HIVE, "Colmeia %d (%d,%d) B%d T%d G%04X", "Hive %d (%d,%d) B%d T%d G%04X") \
+    X(S_RP_OLD_ECONOMY, "Duas fazendas e reserva de 24 bytes por 10 turnos. Ataque a produção para interromper a sequência.", "Two farms and 24 bytes in reserve for 10 turns. Attack production to break the streak.") \
+    X(S_RP_OLD_TERRITORY, "Cinco setores livres de rivais por 8 turnos. Entre em um setor inimigo para contestá-lo.", "Five uncontested sectors for 8 turns. Enter an enemy sector to contest it.") \
+    X(S_RP_TIP_ECONOMY, "Duas fazendas e reserva de 18 bytes em 12x12 ou 24 nos demais por 10 turnos. Ataque a produção para interromper a sequência.", "Two farms and 18 bytes in reserve on 12x12 or 24 elsewhere for 10 turns. Attack production to break the streak.") \
+    X(S_RP_TIP_TERRITORY, "Cinco setores livres de rivais por 6 turnos. Entre em um setor inimigo para contestá-lo.", "Five uncontested sectors for 6 turns. Enter an enemy sector to contest it.") \
     X(S_MO_ACCESS_LOCAL, "r%d local: %s", "r%d own: %s") \
     X(S_MO_ACCESS_BOARD, "r%d mural: %s", "r%d board: %s") \
     X(S_MO_ACCESS_READ, "leu[%d]=%d", "read[%d]=%d") \
     X(S_MO_ACCESS_WRITE, "gravou[%d] %d->%d", "wrote[%d] %d->%d") \
-    X(S_RP_TIP_ECONOMY, "Duas fazendas e reserva de 24 bytes por 10 turnos. Ataque a produção para interromper a sequência.", "Two farms and 24 bytes in reserve for 10 turns. Attack production to break the streak.") \
-    X(S_RP_TIP_TERRITORY, "Cinco setores livres de rivais por 8 turnos. Entre em um setor inimigo para contestá-lo.", "Five uncontested sectors for 8 turns. Enter an enemy sector to contest it.") \
     X(S_RP_FIELD, "Dano %d  Armadas %d  Desarmes %d", "Damage %d  Set %d  Disarmed %d") \
     X(S_BN_ACTIVE, "passos/rato-turno", "steps/rat-turn") \
     X(S_BN_ECOLOGY, " E ecologia / placar ", " E ecology / scores ") \
@@ -1067,7 +1069,7 @@ typedef enum {
     X(S_AR_HELP_DOCS, "Digite para buscar na API  ↑↓ página ou palavra  PgUp/PgDn rolar  ESC limpar ou sair", "Type to search the API  ↑↓ page or word  PgUp/PgDn scroll  ESC clear or leave") \
     X(S_AR_WIN_GOAL, "OBJETIVO · etapa %d/%d", "GOAL · stage %d/%d") \
     X(S_AR_HINT, "Dica: %s", "Hint: %s") \
-    X(S_AR_API_USED, "Funções deste exercício:", "Functions of this exercise:") \
+    X(S_AR_API_USED, "3/5 Funções deste exercício:", "3/5 Functions of this exercise:") \
     X(S_AR_PROGRESS, "Feito %d/%d · turno %d/%d", "Done %d/%d · turn %d/%d") \
     X(S_AR_WIN_LENS, "CÓDIGO DE r%d · %s%s%s", "CODE OF r%d · %s%s%s") \
     X(S_AR_LENS_EMPTY, "Aperte Espaço: as linhas que o rato executar acendem aqui.", "Press Space: the lines the rat runs light up here.") \
@@ -1218,6 +1220,9 @@ typedef enum {
     X(S_BT_COLONY_FAILED, "on_colony_turn falhou na linha %d: %s", "on_colony_turn failed at line %d: %s") \
     X(S_BT_REPLAY, "Revendo o turno %d de %d. F2 muda o código sem sair daqui; H volta ao presente.", \
                    "Looking back at turn %d of %d. F2 changes the code from here; H goes back to the present.") \
+    X(S_EXPORT_WAIT, "Termine uma partida fora do ensaio para exportar.", "Finish a match outside rehearsal to export.") \
+    X(S_EXPORT_OK, "Replay salvo em replay.txt na pasta do save.", "Exported replay.txt in the save folder.") \
+    X(S_EXPORT_FAIL, "Falha ao salvar replay.txt. Confira o save e o espaço livre.", "Could not write replay.txt. Check the save and free space.") \
     X(S_RW_HELP, "← → turno  ↑ ↓ momento  PgUp/PgDn 10  Espaço roda  Tab rato  F3 linhas  R retoma a rodada  H sai", \
                  "← → turn  ↑ ↓ moment  PgUp/PgDn 10  Space plays  Tab rat  F3 lines  R retakes the round  H leaves") \
     X(S_RW_HELP_FIELD, "← → turno  ↑ ↓ momento  PgUp/PgDn 10  Home/End  Espaço roda  Tab rato  F3 linhas  H sai", \

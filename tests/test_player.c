@@ -158,6 +158,13 @@ static void test_saves(void)
     CHECK(save_file_path("missao1.c", path, sizeof path) && file_read(path, text, sizeof text));
     CHECK(strcmp(text, "int a;") == 0);
 
+    CHECK(save_file_path("save.ini", path, sizeof path) && file_read_record(path, text, sizeof text));
+    CHECK(strstr(text, "#sealed\n# RatOS save\nformat=2\n") == text);
+    CHECK(file_write(path, "name=Ana = 1\ncreated=100\nseconds=125\n"));
+    CHECK(saves_init(dir, "Antigo") && saves_open(0, 501));
+    CHECK(file_read_record(path, text, sizeof text) && strstr(text, "format=2\nname=Ana = 1\n"));
+    CHECK(saves_write(502));
+
     /* a damaged or missing save.ini does not free the slot */
     CHECK(saves_slot_path(0, "save.ini", path, sizeof path) && remove(path) == 0);
     CHECK(saves_init(dir, "Antigo") && strcmp(saves_slot(0)->name, "Ana = 1") == 0); /* from the .bak */

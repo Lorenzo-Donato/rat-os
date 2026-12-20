@@ -98,8 +98,9 @@ static void control(Arena *a, ArenaLog *log)
         f->sectors = 0;
         for (unsigned bits = mask[c] & ~mask[1-c]; bits; bits >>= 1) f->sectors += (int)(bits & 1u);
         f->holding = f->sectors >= 5 ? f->holding + 1 : 0;
-        int target = a->max_turns / 3;
-        bool rich = home->stored >= 24 && home->stats.produced + home->stats.hauled[MAT_BYTES] >= target
+        bool small = a->field.enabled >= 4 && a->w == 12;
+        int target = a->max_turns / (small ? 4 : 3);
+        bool rich = home->stored >= (small ? 18 : 24) && home->stats.produced + home->stats.hauled[MAT_BYTES] >= target
                     && arena_count(a, (Side)c, BUILD_FARM) >= 2;
         f->prosperous = rich ? f->prosperous + 1 : 0;
         if (f->holding == 1 || f->prosperous == 1) {
@@ -135,9 +136,10 @@ Outcome victory_judge(Arena *a, ArenaLog *log)
     if (a->field.enabled) {
         control(a, log);
         const FieldStats *f = a->field.side;
-        if (f[0].holding >= 8 || f[1].holding >= 8) {
+        int hold = arena_control_turns(a);
+        if (f[0].holding >= hold || f[1].holding >= hold) {
             a->way = WAY_TERRITORY;
-            return between(a, f[0].holding >= 8, f[1].holding >= 8);
+            return between(a, f[0].holding >= hold, f[1].holding >= hold);
         }
         if (f[0].prosperous >= 10 || f[1].prosperous >= 10) {
             a->way = WAY_ECONOMY;

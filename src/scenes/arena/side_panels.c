@@ -84,7 +84,7 @@ static bool word_used(const char *code, const char *word)
 }
 
 /* The API words the starter already uses, with what each one does: the
- * second level of the hint, after the mission's own. */
+ * third level of the training hints. */
 static void draw_api(const ArenaField *f, Grid *g, int x, int y, int w, int last, const Style *st)
 {
     int row = y;
@@ -105,6 +105,62 @@ static void draw_api(const ArenaField *f, Grid *g, int x, int y, int w, int last
     }
 }
 
+static const struct {
+    const char *id, *strategy[LANG_COUNT], *algorithm[LANG_COUNT];
+} hints[] = {
+    {"passo", {"Siga a seta até a marca.", "Follow the arrow to the mark."},
+     {"A cada turno, avance uma casa em x.", "Increase x by one tile each turn."}},
+    {"curva", {"Observe a casa da frente.", "Inspect the next tile."},
+     {"Se a direita estiver livre, avance. Senão, desça.", "Go right if clear. Otherwise go down."}},
+    {"entrega", {"Separe coleta e volta.", "Separate gathering from returning."},
+     {"Carga cheia? Volte até ficar ao lado do ninho, depois entregue.", "Full load? Return beside the nest, then deliver."}},
+    {"dentes", {"O perigo pode vir de qualquer lado.", "Danger can come from any side."},
+     {"Examine as quatro direções. Ataque o primeiro inimigo e pare.", "Scan four directions. Attack the first enemy and stop."}},
+    {"caminho", {"Use o mesmo guia na ida e na volta.", "Use one guide in both directions."},
+     {"Compare x com o destino. Quando forem iguais, compare y.", "Compare x to the target. When equal, compare y."}},
+    {"rota", {"Anote cada passo do mapa.", "Write down each step."},
+     {"Consulte uma posição por turno. Confira o tamanho do vetor.", "Read one entry per turn. Check the array length."}},
+    {"radar", {"A busca precisa devolver duas coordenadas.", "Return both coordinates from the search."},
+     {"Ao achar migalhas, escreva x e y nos endereços recebidos.", "When crumbs appear, write x and y at the given addresses."}},
+    {"migalhas", {"Siga a carga para escolher o destino.", "Choose a target based on cargo."},
+     {"Vazio, procure comida. Cheio, volte e descarregue ao lado do ninho.", "Seek food when empty. Return and drop next to the nest when full."}},
+    {"desvio", {"Mantenha a mesma parede ao lado.", "Keep the same wall beside you."},
+     {"Tente direita, frente, esquerda e volta, nessa ordem.", "Try right, ahead, left and back in that order."}},
+    {"fio", {"Desfaça primeiro o último passo.", "Undo the latest step first."},
+     {"Leia o topo, reduza a pilha e inverta a direção lida.", "Read the top, shrink the stack and reverse the direction."}},
+    {"busca", {"Visite os vizinhos mais próximos antes dos distantes.", "Visit near neighbours before distant ones."},
+     {"Marque ao descobrir, insira no fim e retire do início.", "Mark on discovery, append at the tail and take from the head."}},
+    {"ordens", {"Cada rato retira uma tarefa.", "Each rat takes one job."},
+     {"Leia a próxima ordem e avance o índice comum uma vez.", "Read the next order and advance the shared index once."}},
+    {"estados", {"Voltar é uma fase da viagem.", "Returning is a phase of the trip."},
+     {"Ao encher, inicie a volta. Só entregue ao chegar ao destino.", "Return on full load. Deliver only at the destination."}},
+    {"alarme", {"Um aviso precisa de hora e lugar.", "An alert needs time and place."},
+     {"Reserve zero para nunca. Grave o turno mais um, depois x e y.", "Reserve zero for never. Store turn plus one, then x and y."}},
+    {"planos", {"Escolha entre colher e proteger.", "Choose between gathering and guarding."},
+     {"Procure um inimigo visível antes de selecionar o plano.", "Look for a visible enemy before choosing the plan."}},
+    {"forte", {"Observe a integridade da torre.", "Check the tower's integrity."},
+     {"Construa, repare até 100% e só então reforce.", "Build, repair to 100%, then reinforce."}},
+    {"vigia", {"Abra o caminho antes de equipar.", "Clear the path before equipping."},
+     {"Desarme a cola, pegue a mochila e proteja a próxima casa.", "Disarm glue, pick up the bag and guard the next tile."}},
+    {"folego", {"Entregar também recupera energia.", "Deliveries also restore energy."},
+     {"Se tiver carga e faltar fôlego, entregue antes de colher de novo.", "With cargo and no breath, deliver before gathering again."}},
+    {"remessa", {"Planeje o gasto no fim da rodada.", "Plan spending at round end."},
+     {"Entregue a carga e confira o estoque antes de recrutar.", "Deliver the load and check stock before recruiting."}},
+    {"achados", {"Nem todo item tem o mesmo valor.", "Items differ in value."},
+     {"Dê a maior nota à mochila e a segunda à lâmpada.", "Rank the bag first and the lamp second."}},
+};
+
+static const char *field_guidance(const ArenaField *f, FieldHint level, Lang lang, int stage)
+{
+    if (level == HINT_CODE) return f->hint[lang];
+    for (size_t i = 0; i < sizeof hints / sizeof hints[0]; i++) {
+        if (strcmp(f->scenario->id, hints[i].id)) continue;
+        if (level == HINT_STRATEGY) return hints[i].strategy[lang];
+        if (level == HINT_ALGORITHM) return hints[i].algorithm[lang];
+    }
+    return trail_idea(stage);
+}
+
 void objective_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
 {
     const Style *st = arena_styles();
@@ -117,14 +173,20 @@ void objective_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
     grid_window(g, x, y, w, h, line, BOX_SINGLE, st[ST_FRAME]);
     int last = y + h - 2;
     int row = y + 1;
-    if (s->hint_level == 1) {
-        snprintf(line, sizeof line, tr(S_AR_HINT), f->hint[lang]);
+    FieldHint level = a->run || session_battle(s) ? HINT_OFF : s->hint_level;
+    if (level && level != HINT_API) {
+        static const char *const titles[][LANG_COUNT] = {
+            {"", ""}, {"Conceito", "Concept"}, {"Estratégia", "Strategy"}, {"API", "API"},
+            {"Algoritmo", "Algorithm"}, {"Implementação", "Implementation"}
+        };
+        snprintf(line, sizeof line, "%d/5 %s · %s", (int)level, titles[level][lang],
+                 field_guidance(f, level, lang, stage));
         grid_print_wrapped(g, x + 2, row, w - 4, last - row, line, st[ST_WARM]);
-    } else if (s->hint_level == 2) {
+    } else if (level == HINT_API) {
         draw_api(f, g, x + 2, row, w - 4, last, st);
     } else {
         row += grid_print_wrapped(g, x + 2, row, w - 4, last - row, f->brief[lang], st[ST_TEXT]);
-        if (row < last) {
+        if (row < last && !a->run && level_rules(level_now())->hints) {
             snprintf(line, sizeof line, tr(S_STUDIO_IDEA), experiment(a, f->scenario->id, lang, stage));
             grid_print_wrapped(g, x + 2, row, w - 4, last - row, line, st[ST_WARM]);
         }
