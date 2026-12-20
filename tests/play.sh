@@ -51,6 +51,28 @@ for suffix in bak tmp; do
     mv "$file" "$file.$suffix" || exit 1
     play 19-run-guardada.txt "$trial" --scene desk
 done
+# Corrupt the header, then try an intact envelope with an unreadable match.
+for kind in header payload; do
+    trial="recovery-$kind"
+    cp -R "$data/run" "$data/$trial" || exit 1
+    file="$data/$trial/saves/1/run.dat"
+    cp "$file" "$file.bak" || exit 1
+    if [ "$kind" = header ]; then
+        sed -i '1s/^#/!/' "$file"
+    else
+        python3 - "$file" <<'PY' || exit 1
+import sys
+from pathlib import Path
+f = Path(sys.argv[1])
+body = f.read_bytes().split(b"match ", 1)[0] + b"match 999\n"
+h = 2166136261
+for byte in body:
+    h = ((h ^ byte) * 16777619) & 0xffffffff
+f.write_bytes(body + f"end {h:08x}\n".encode())
+PY
+    fi
+    play 19-run-guardada.txt "$trial" --scene desk
+done
 play 19-run-guardada.txt run --scene desk # goes on from the run the last one left
 play 20-perdas.txt run --scene desk # the same run, and what it lost
 play 21-monitor.txt run --scene desk # and the whole monitor over it

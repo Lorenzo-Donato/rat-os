@@ -102,6 +102,17 @@ static bool write_info(int slot)
     return saves_slot_path(slot, "save.ini", path, sizeof path) && file_write_record(path, text);
 }
 
+static bool slot_metadata(void *ctx, char *text)
+{
+    (void)ctx;
+    const char *body = !strncmp(text, "#sealed\n", 8) ? text + 8 : text;
+    const char *name = !strncmp(body, "name=", 5) ? body : strstr(body, "\nname=");
+    const char *created = strstr(body, "\ncreated=");
+    if (!name || !created || !strspn(created + 9, "0123456789")) return false;
+    name += *name == '\n' ? 6 : 5;
+    return strcspn(name, "\r\n") > 0;
+}
+
 /* A slot is used if any of its files is there, so a lost save.ini never
  * makes the game write over somebody's progress. */
 static void read_slot(int slot)
@@ -119,7 +130,7 @@ static void read_slot(int slot)
         return;
     }
     snprintf(info->name, sizeof info->name, "Save %d", slot + 1);
-    if (!saves_slot_path(slot, "save.ini", path, sizeof path) || !file_read_record(path, text, sizeof text)) {
+    if (!saves_slot_path(slot, "save.ini", path, sizeof path) || !file_load_record(path, text, sizeof text, slot_metadata, NULL)) {
         return;
     }
     for (char *line = strtok(text, "\r\n"); line != NULL; line = strtok(NULL, "\r\n")) {

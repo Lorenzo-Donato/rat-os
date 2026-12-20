@@ -83,6 +83,25 @@ static void test_records(void)
     CHECK(!file_read_record(path, text, sizeof text));
     CHECK(file_write_record(path, "units=1\n") && file_write_record(path, "units=2\n"));
     CHECK(file_read_record(path, text, sizeof text) && strstr(text, "units=2\n") != NULL);
+    /* Flip each byte, including every header and checksum position. */
+    CHECK(file_read(path, text, sizeof text));
+    size_t len = strlen(text);
+    for (size_t i = 0; i < len; ++i) {
+        char damaged[256];
+        FILE *bad = fopen(path, "wb");
+        CHECK(bad != NULL);
+        if (!bad) break;
+        strcpy(damaged, text);
+        damaged[i] ^= 1;
+        CHECK(fwrite(damaged, 1, len, bad) == len);
+        fclose(bad);
+        CHECK(file_read_record(path, damaged, sizeof damaged) && strstr(damaged, "units=1\n"));
+    }
+    FILE *restore = fopen(path, "wb");
+    CHECK(restore != NULL);
+    if (!restore) return;
+    fputs(text, restore);
+    fclose(restore);
     /* cut short, or changed in the middle: the backup answers */
     char whole[256];
     CHECK(file_read(path, whole, sizeof whole));
@@ -97,6 +116,9 @@ static void test_records(void)
         fclose(f);
         CHECK(file_read_record(path, text, sizeof text) && strstr(text, "units=1\n") != NULL);
     }
+    /* A non-directory parent prevents opening the temporary file. */
+    CHECK(!file_write_record("ratos_test_record.dat/child", "new\n"));
+    CHECK(file_read_record(path, text, sizeof text) && strstr(text, "units=1\n"));
     /* Interrupted between writes, before rotation, and after rotation. */
     file_remove_all(path);
     CHECK(file_write("ratos_test_record.dat.tmp", "partial"));
@@ -165,6 +187,9 @@ static void test_saves(void)
     CHECK(file_read_record(path, text, sizeof text) && strstr(text, "format=2\nname=Ana = 1\n"));
     CHECK(saves_write(502));
 
+    /* Intact checksum, wrong payload: recover the previous profile. */
+    CHECK(file_write_record(path, "unrelated\n"));
+    CHECK(saves_init(dir, "Antigo") && strcmp(saves_slot(0)->name, "Ana = 1") == 0);
     /* a damaged or missing save.ini does not free the slot */
     CHECK(saves_slot_path(0, "save.ini", path, sizeof path) && remove(path) == 0);
     CHECK(saves_init(dir, "Antigo") && strcmp(saves_slot(0)->name, "Ana = 1") == 0); /* from the .bak */

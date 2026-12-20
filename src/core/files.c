@@ -72,12 +72,13 @@ bool file_write(const char *path, const char *text)
 
 bool file_read(const char *path, char *out, size_t size)
 {
+    if (size == 0) return false;
     FILE *f = fopen(path, "rb");
-    if (f == NULL) {
-        return false;
-    }
+    if (f == NULL) return false;
     size_t n = fread(out, 1, size, f);
+    bool failed = ferror(f) != 0 || memchr(out, 0, n) != NULL;
     fclose(f);
+    if (failed) return false;
     if (n == size) {
         out[size - 1] = 0;
         return false;
@@ -120,31 +121,67 @@ bool file_write_record(const char *path, const char *text)
     return ok;
 }
 
-static bool intact(const char *text)
+static bool starts(const char *text, const char *prefix)
 {
+    return strncmp(text, prefix, strlen(prefix)) == 0;
+}
+
+/* Recognize the first row of each pre-seal format. Never downgrade a
+ * damaged envelope to legacy, even if the entire header disappeared. */
+static bool legacy(const char *text)
+{
+    if (strstr(text, "\nend ") != NULL) return false;
+    if (starts(text, "# RatOS farm\n")) text += strlen("# RatOS farm\n");
+    if (starts(text, "# RatOS campaign\n")) text += strlen("# RatOS campaign\n");
+    if (starts(text, "# RatOS save\n")) text += strlen("# RatOS save\n");
+    if (starts(text, "units=")) return strspn(text + 6, "0123456789") > 0;
+    if (starts(text, "name=")) return strcspn(text + 5, "\r\n") > 0 && strstr(text, "\ncreated=") != NULL;
+    if (starts(text, "last ")) return strcspn(text + 5, " \r\n") > 0 && strstr(text, "\nmission ") != NULL;
+    int fields = 11; /* original match history */
+    if (starts(text, "next ")) { text += 5; fields = 6; }
+    else if (starts(text, "colony ")) { text += 7; fields = 6; }
+    else if (starts(text, "desk ")) {
+        if (!strstr(text, "\nmatch ")) return false;
+        text += 5;
+        fields = 6;
+    } else if (starts(text, "v2 ")) text += 3;
+    else if (starts(text, "v3 ")) { text += 3; fields = 15; }
+    for (int i = 0; i < fields; ++i) {
+        if (*text == '-') ++text;
+        size_t n = strspn(text, "0123456789");
+        if (n == 0 || n > 20) return false;
+        text += n;
+        if (i + 1 < fields && *text++ != ' ') return false;
+    }
+    return fields == 6 ? *text == '\n' || *text == '\r' : *text == ' ' && text[1] != 0;
+}
+
+static bool intact(const char *text, bool temporary)
+{
+    if (!starts(text, "#sealed\n")) return !temporary && legacy(text);
     size_t len = strlen(text);
-    if (strncmp(text, "#sealed\n", 8) != 0) {
-        return len > 0; /* written by an older version */
-    }
+    if (len < 8 + SEAL_BYTES) return false;
     char seal[SEAL_BYTES + 1];
-    if (len < SEAL_BYTES) {
-        return false;
-    }
     len -= SEAL_BYTES;
     snprintf(seal, sizeof seal, SEAL "%08x\n", (unsigned)sum_of(text, len));
     return strcmp(text + len, seal) == 0;
 }
 
+bool file_load_record(const char *path, char *out, size_t size, RecordReader accept, void *ctx)
+{
+    static const char *const suffix[] = {"", ".bak", ".tmp"};
+    char candidate[PATH_MAX_BYTES];
+    for (int i = 0; i < 3; ++i) {
+        if (beside(path, suffix[i], candidate, sizeof candidate) &&
+            file_read(candidate, out, size) && intact(out, i == 2) &&
+            (!accept || accept(ctx, out))) return true;
+    }
+    return false;
+}
+
 bool file_read_record(const char *path, char *out, size_t size)
 {
-    char bak[PATH_MAX_BYTES];
-    if ((file_read(path, out, size) && intact(out)) ||
-        (beside(path, ".bak", bak, sizeof bak) && file_read(bak, out, size) && intact(out))) return true;
-    /* On the first write there is no previous generation. Never accept
-     * an unsealed temporary file as a legacy save. */
-    char tmp[PATH_MAX_BYTES];
-    return beside(path, ".tmp", tmp, sizeof tmp) && file_read(tmp, out, size) &&
-           strncmp(out, "#sealed\n", 8) == 0 && intact(out);
+    return file_load_record(path, out, size, NULL, NULL);
 }
 
 void file_remove_all(const char *path)

@@ -7,6 +7,9 @@ Validação local em Windows e Ubuntu x86-64. O roteiro 18-run (semente 7, mapa 
 
 ## P0: estabilidade
 
+- [x] Recuperação de cabeçalho danificado. Teste altera cada byte do registro. Runs e replays tentam a próxima geração se a leitura do conteúdo falhar. Roteiro 19 cobre cabeçalho e partida inválida com checksum correto.
+- [~] Falha de criação do temporário e interrupções de rotação cobertas. Falta simular disco cheio e queda de energia em sistemas de arquivos distintos.
+
 - [x] Limites de profundidade para expressões, operadores unários, comandos e definições de registros. O gerador testa entradas profundas e truncadas e recompila após o erro.
 
 - [x] Fuzzing da RatVM: o gerador cobre blocos de controle, e a última retomada passou 51,5 milhões de programas (206 blocos de 250 mil, das sementes 120,25 M a 171,5 M) sem divergência.

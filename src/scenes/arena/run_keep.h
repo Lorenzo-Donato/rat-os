@@ -7,7 +7,7 @@
  * player was between them. The code is in the project, as always. */
 
 /* Nothing is kept of a run that has not begun or is over. */
-void run_keep(const ArenaSession *s);
+bool run_keep(const ArenaSession *s);
 void run_forget(void);
 
 /* Goes on from where it was. False if there is none, or if it is from

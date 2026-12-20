@@ -34,12 +34,11 @@ void run_forget(void)
     }
 }
 
-void run_keep(const ArenaSession *s)
+bool run_keep(const ArenaSession *s)
 {
     char path[SAVE_PATH_BYTES];
-    if (!in_progress(s) || !save_file_path(FILE_NAME, path, sizeof path)) {
-        return;
-    }
+    if (!in_progress(s)) return true;
+    if (!save_file_path(FILE_NAME, path, sizeof path)) return false;
     const Match *m = s->replaying || s->desk.trying > 0 || s->desk.tried ? &s->present : &s->match;
     char head[120];
     const int n = snprintf(head, sizeof head, HEAD, which(&s->battle), s->battle.foe.index, s->desk.read, s->desk.rehearsed, s->retakes, s->practice);
@@ -48,7 +47,7 @@ void run_keep(const ArenaSession *s)
     const size_t rest = (size_t)n + played + lost;
     size_t code = rewind_save(&s->rewind, NULL, 0);
     /* The record envelope also needs 21 bytes and a terminator. */
-    if (played == 0 || rest + 22 > MOST) return;
+    if (played == 0 || rest + 22 > MOST) return false;
     code = rest + code + 22 <= MOST ? code : 0; /* without it, only what was done is known */
     const size_t size = rest + code + 1;
     char *text = malloc(size);
@@ -59,9 +58,11 @@ void run_keep(const ArenaSession *s)
         if (code > 0) {
             rewind_save(&s->rewind, text + rest, code + 1);
         }
-        file_write_record(path, text);
+        bool ok = file_write_record(path, text);
         free(text);
+        return ok;
     }
+    return false;
 }
 
 static void tell_story(void *ctx, const Match *m)
@@ -94,8 +95,9 @@ static bool relive(ArenaSession *s, const char *lost)
     return false;
 }
 
-static bool take(ArenaSession *s, const char *text)
+static bool take(void *ctx, char *text)
 {
+    ArenaSession *s = ctx;
     const Battles next = battle_next();
     int sector = 0;
     int foe = 0;
@@ -143,7 +145,7 @@ bool run_take_back(ArenaSession *s)
         return false;
     }
     char *text = malloc(MOST);
-    const bool back = text != NULL && file_read_record(path, text, MOST) && take(s, text);
+    const bool back = text != NULL && file_load_record(path, text, MOST, take, s);
     free(text);
     return back;
 }
