@@ -172,6 +172,13 @@ static void test_files(void)
     CHECK(builds(files, 3, "já foi definida"));
     CHECK(prints("int f(int x){return x+1;} int g(int x){return x*2;}"
                  "int main(void){int (*p)(int)=f; printf(\"%d\",p(3)); p=&g; printf(\"%d\",p(3));return 0;}", "46"));
+    /* the same pointer outside a function, kept between calls */
+    CHECK(prints("int f(int x){return x+1;} int g(int x){return x*2;} int (*p)(int) = f;"
+                 "int main(void){printf(\"%d\",p(3)); p=&g; printf(\"%d\",p(3));return 0;}", "46"));
+    CHECK(prints("int f(int x){return x+1;} int (*a)(int) = f; int (*b)(int) = f;"
+                 "int main(void){b=a; printf(\"%d\",b(3)); return 0;}", "4"));
+    CHECK(prints("struct P{int x;}; int get(struct P p){return p.x;} int (*op)(struct P) = get;"
+                 "int main(void){struct P p={7}; printf(\"%d\",op(p)); return 0;}", "7"));
     CHECK(refuses("int f(int n){return n;} int main(void){int (*p)(void)=f;return 0;}", "assinatura"));
     CHECK(refuses("int main(void){int (*p)(int)=0;return 0;}", "função do projeto"));
     CHECK(refuses("int f(int n){return n;} int main(void){int (*p)(int)=f; p=3;return 0;}", "função do projeto"));

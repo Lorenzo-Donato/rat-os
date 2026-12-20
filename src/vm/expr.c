@@ -264,7 +264,7 @@ int parse_call(const char *name, int line, int col)
         v->read = true;
         int n = parse_user_call(v->callback - 1, line, col);
         at(n)->indirect = true;
-        at(n)->slot = v->slot;
+        at(n)->a = variable_node(v, line, col); /* reads a local slot or a global */
         return n;
     }
     if (v != NULL) {

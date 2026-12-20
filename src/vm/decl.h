@@ -17,6 +17,10 @@ typedef struct {
 } Storage;
 void parse_global(VmType type, const char *name, Storage how, int line, int col);
 
+/* "int (*op)(int) = dobro;", outside a function: a global keeping a
+ * function index, called through the checked indirect call. At its '('. */
+void parse_global_callback(VmType returns, Storage how);
+
 void link_globals(void); /* every global used is defined somewhere */
 
 #endif

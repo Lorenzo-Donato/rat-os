@@ -302,7 +302,7 @@ static int32_t eval_call(const Node *n)
     }
     tick(n);
     if (n->kind == N_CALL) {
-        int f = n->indirect ? mem_slot(n->slot) : n->value;
+        int f = n->indirect ? eval(n->a) : n->value;
         if (n->indirect && (f < 0 || f >= vm_prog.func_count || vm_prog.funcs[f].body < 0 ||
                             !same_callback(&vm_prog.funcs[f], &vm_prog.funcs[n->value]))) {
             vm_fail_in(n->file, n->line, n->col, "assinatura de função incompatível");

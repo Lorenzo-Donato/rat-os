@@ -268,6 +268,32 @@ void parse_global(VmType type, const char *name, Storage how, int line, int col)
     }
 }
 
+void parse_global_callback(VmType returns, Storage how)
+{
+    const int line = vm_tok.line, col = vm_tok.col;
+    char name[VM_NAME_BYTES];
+    bool fixed;
+    tok_expect("(");
+    const int signature = callback_decl(returns, name, &fixed);
+    int init = -1;
+    if (tok_accept("=")) {
+        init = callback_target(signature, line, col);
+    }
+    parse_global(T_INT, name, how, line, col);
+    const int g = find_global(name, how.is_static ? sym_unit() : -1);
+    if (g >= 0 && init >= 0) {
+        vm_prog.globals[g].inits = init;
+    }
+    VarEntry *v = sym_var(name);
+    if (v != NULL) {
+        v->callback = signature + 1;
+        v->constant = fixed || how.is_const;
+    }
+    if (tok_is(",")) {
+        vm_fail_at(line, col, "declare um ponteiro de função por linha");
+    }
+}
+
 void link_globals(void)
 {
     for (int i = 0; i < vm_prog.global_count; i++) {
@@ -332,9 +358,7 @@ int callback_target(int signature, int line, int col)
     if (!address && v && v->callback) {
         if (!same_callback(&vm_prog.funcs[v->callback - 1], &vm_prog.funcs[signature]))
             vm_fail_at(line, col, "assinatura de função incompatível");
-        int ref = node_new(N_VAR, line, col);
-        at(ref)->type = T_INT;
-        at(ref)->slot = v->slot;
+        int ref = variable_node(v, line, col); /* a local slot or a global */
         v->read = true;
         vm_next_token();
         return ref;

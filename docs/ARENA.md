@@ -248,7 +248,7 @@ Dois ajustes vieram dessa simulação:
 | --- | --- | --- |
 | Replay em arquivo | não | O replay existe na partida aberta e some com ela. As intenções gravadas já bastam para salvar. |
 | Breakpoint no meio do turno | parcial | A partida para no fim do turno; o passo a passo do F3 mostra até 150 passos dele. |
-| C da RatVM | parcial | Faltam `goto` e ponteiros globais para função. Veja `docs/C17.md`. |
+| C da RatVM | parcial | Falta `goto`. Veja `docs/C17.md`. |
 | Duas pessoas ao mesmo tempo | adiado | Hoje cada uma escreve no próprio save, ou manda um arquivo. Não há rede. |
 | Padrões de projeto | parcial | Command, State, Observer e Strategy têm uma lição cada; com Template Method, estão também no manual e no código das rivais. O jogo não confere se o jogador os usa. |
 | Reescrever sozinho pela rival | não | A rival troca de plano pelo programa que já tem; ela não escreve código novo durante a partida. |

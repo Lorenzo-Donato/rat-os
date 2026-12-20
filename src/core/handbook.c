@@ -670,8 +670,8 @@ static const HandbookPage pages[] = {
       "  }\n"
       "typedef struct Rato Rato; dá um nome curto ao tipo.\n"
       "Na Arena cada turno é um programa novo, e as globais recomeçam. Entre turnos, use remember e share.\n"
-      "signed e signed int também declaram um int de 4 bytes.\nunsigned int vai de 0 a 4294967295. Use %u para imprimir. Somar 1u ao máximo volta a zero.\nEm uma union, os campos dividem a memória. Grave um campo de cada vez.\n_Static_assert(sizeof(int) == 4, \"int\"); confere o tamanho ao compilar.\nshort ocupa 2 bytes, long e float 4 e double 8. Experimente printf(\"%.2f\", 3.0 / 2).\nCom void cura(Rato r), só a cópia muda. Use Rato *r para mudar o original.\nint aplica(int (*op)(int), int x) { return op(x); } recebe uma função.\n# Ainda não existem na RatVM\n"
-      "goto e ponteiros globais para função.",
+      "signed e signed int também declaram um int de 4 bytes.\nunsigned int vai de 0 a 4294967295. Use %u para imprimir. Somar 1u ao máximo volta a zero.\nEm uma union, os campos dividem a memória. Grave um campo de cada vez.\n_Static_assert(sizeof(int) == 4, \"int\"); confere o tamanho ao compilar.\nshort ocupa 2 bytes, long e float 4 e double 8. Experimente printf(\"%.2f\", 3.0 / 2).\nCom void cura(Rato r), só a cópia muda. Use Rato *r para mudar o original.\nint aplica(int (*op)(int), int x) { return op(x); } recebe uma função. Fora de uma função, int (*escolha)(int) = dobro; guarda uma.\n# Ainda não existem na RatVM\n"
+      "goto.",
       "A struct keeps together what belongs to one thing. An enum gives names to numbers. A variable outside functions is global: all of them see it, and it starts at zero.\n"
       "  #include <stdbool.h>\n"
       "  bool ok = true;\n"
@@ -712,8 +712,8 @@ static const HandbookPage pages[] = {
       "  }\n"
       "typedef struct Rat Rat; gives the type a short name.\n"
       "In the Arena each turn is a new program, and globals start over. Between turns, use remember and share.\n"
-      "signed and signed int also declare a 4-byte int.\nunsigned int ranges from 0 to 4294967295. Print with %u. Adding 1u to the maximum wraps to zero.\nIn a union, fields share memory. Write one field at a time.\n_Static_assert(sizeof(int) == 4, \"int\"); checks the size at compile time.\nshort takes 2 bytes, long and float 4 and double 8. Try printf(\"%.2f\", 3.0 / 2).\nWith void heal(Rat r), only the copy changes. Use Rat *r to change the original.\nint apply(int (*op)(int), int x) { return op(x); } takes a function.\n# Not in the RatVM yet\n"
-      "goto and global function pointers."},
+      "signed and signed int also declare a 4-byte int.\nunsigned int ranges from 0 to 4294967295. Print with %u. Adding 1u to the maximum wraps to zero.\nIn a union, fields share memory. Write one field at a time.\n_Static_assert(sizeof(int) == 4, \"int\"); checks the size at compile time.\nshort takes 2 bytes, long and float 4 and double 8. Try printf(\"%.2f\", 3.0 / 2).\nWith void heal(Rat r), only the copy changes. Use Rat *r to change the original.\nint apply(int (*op)(int), int x) { return op(x); } takes a function. Outside a function, int (*choice)(int) = twice; keeps one.\n# Not in the RatVM yet\n"
+      "goto."},
      true},
     {"erros", {"O que o erro quer dizer", "What the error means"},
      {"missao.c:5:13 quer dizer linha 5, coluna 13.\n"
