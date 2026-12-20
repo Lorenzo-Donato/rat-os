@@ -807,7 +807,18 @@ static int parse_step(int place, bool old, int line, int col)
     return new_set(old ? place : parse_unary(), op, one, old, line, col);
 }
 
+static int parse_unary_inner(void);
+
 static int parse_unary(void)
+{
+    if (++vm_src.depth.unary > 96)
+        vm_fail_at(vm_tok.line, vm_tok.col, "aninhamento excessivo (limite de %d níveis)", 96);
+    int result = parse_unary_inner();
+    --vm_src.depth.unary;
+    return result;
+}
+
+static int parse_unary_inner(void)
 {
     int line = vm_tok.line;
     int col = vm_tok.col;
@@ -1008,7 +1019,18 @@ static int parse_choice(int condition, int line, int col)
     return n;
 }
 
+static int parse_expr_inner(void);
+
 int parse_expr(void)
+{
+    if (++vm_src.depth.expr > 48)
+        vm_fail_at(vm_tok.line, vm_tok.col, "aninhamento excessivo (limite de %d níveis)", 48);
+    int result = parse_expr_inner();
+    --vm_src.depth.expr;
+    return result;
+}
+
+static int parse_expr_inner(void)
 {
     int e = parse_binary_level(0);
     int line = vm_tok.line;
