@@ -40,7 +40,7 @@ const char *type_name(VmType t)
     static char buffers[4][VM_NAME_BYTES + 16]; /* one message may name several */
     static int turn;
     static const char *const stars[] = {"", " *", " **", " ***"};
-    static const char *const basic[] = {"void", "int", "char", "unsigned int", "_Bool"};
+    static const char *const basic[] = {"void", "int", "char", "unsigned int", "_Bool", "short", "unsigned short", "long", "unsigned long", "float", "double"};
     char *out = buffers[turn = (turn + 1) % 4];
     int base = t / 4;
     if (base < BASE_STRUCT) {
@@ -77,7 +77,7 @@ bool type_constant(const char *name, int32_t *value)
 
 bool at_type(void)
 {
-    static const char *const words[] = {"int", "void", "char", "_Bool", "struct", "union", "enum", "const", "signed", "unsigned"};
+    static const char *const words[] = {"int", "void", "char", "_Bool", "struct", "union", "enum", "const", "signed", "unsigned", "short", "long", "float", "double"};
     for (size_t i = 0; i < sizeof words / sizeof words[0]; i++) {
         if (tok_word(words[i])) {
             return true;
@@ -92,7 +92,7 @@ int type_bytes(VmType t)
         vm_fail_at(vm_tok.line, vm_tok.col, "'void' não tem tamanho");
     }
     if (!vm_is_struct(t)) {
-        return vm_is_byte(t) ? 1 : 4;
+        return vm_scalar_bytes(t);
     }
     if (!complete[t / 4 - BASE_STRUCT]) {
         vm_fail_at(vm_tok.line, vm_tok.col, "'%s' ainda não tem campos neste arquivo: defina antes, ou inclua o cabeçalho", type_name(t));
@@ -104,7 +104,7 @@ int type_alignment(VmType t)
 {
     type_bytes(t); /* reject void and incomplete records */
     if (vm_is_struct(t)) return struct_of(t)->alignment;
-    return vm_is_byte(t) ? 1 : 4;
+    return t == T_DOUBLE ? 4 : vm_scalar_bytes(t);
 }
 
 VmType pointer_to(VmType t, int line, int col)
@@ -348,17 +348,23 @@ VmType parse_base(void)
 {
     VmType t;
     skip_const();
-    if (tok_word("signed") || tok_word("unsigned") || tok_word("int")) {
-        bool first_int = tok_word("int");
-        t = tok_word("unsigned") ? T_UINT : T_INT;
-        vm_next_token();
-        skip_const();
-        if (first_int && (tok_word("signed") || tok_word("unsigned"))) {
-            t = tok_word("unsigned") ? T_UINT : T_INT;
+    if (tok_word("signed") || tok_word("unsigned") || tok_word("int") || tok_word("short") || tok_word("long")) {
+        bool sign = false, uns = false, integer = false, narrow = false, wide = false;
+        for (;;) {
+            if (!sign && (tok_word("signed") || tok_word("unsigned"))) {
+                sign = true;
+                uns = tok_word("unsigned");
+            } else if (!integer && tok_word("int")) integer = true;
+            else if (!narrow && !wide && tok_word("long")) wide = true;
+            else if (!narrow && !wide && tok_word("short")) narrow = true;
+            else break;
             vm_next_token();
-        } else if (!first_int && tok_word("int")) {
-            vm_next_token();
+            skip_const();
         }
+        t = narrow ? (uns ? T_USHORT : T_SHORT) : wide ? (uns ? T_ULONG : T_LONG) : (uns ? T_UINT : T_INT);
+    } else if (tok_word("float") || tok_word("double")) {
+        t = tok_word("float") ? T_FLOAT : T_DOUBLE;
+        vm_next_token();
     } else if (tok_word("_Bool")) {
         t = T_BOOL;
         vm_next_token();

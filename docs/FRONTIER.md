@@ -108,7 +108,7 @@ O custo é passos divididos por coleta mais produção. Para comparar com versõ
 
 ## Compatibilidade
 
-O estado novo fica no fim de `Arena`. `match 3` mantém o tamanho de `TurnInput` e de `MatchStart`. Um arquivo `match 1` ou `match 2` com o layout esperado usa as regras anteriores ao reproduzir as ordens e validar o hash. A gravação binária continua dependente da ABI. Os zeros ambíguos de custo nos históricos antigos são lidos como indisponíveis. As funções da RatVM foram acrescentadas à parte extensível da API. Projetos salvos continuam independentes dos programas internos das rivais.
+O estado novo fica no fim de `Arena`. `match 3` mantém o tamanho de `TurnInput` e de `MatchStart`. Um arquivo `match 1` ou `match 2` com o layout esperado usa as regras anteriores ao reproduzir as ordens e validar o hash. A leitura das versões 1 a 4 requer ABI compatível. A próxima gravação em match 5 usa campos textuais, sem copiar estruturas nativas. Os zeros ambíguos de custo nos históricos antigos são lidos como indisponíveis. As funções da RatVM foram acrescentadas à parte extensível da API. Projetos salvos continuam independentes dos programas internos das rivais.
 
 ## Como comparar alterações de estratégia
 

@@ -327,7 +327,18 @@ static int parse_local(VmType type, const char *name, bool constant, int line, i
  * index, and even a binding never called must have a definition. */
 int callback_target(int signature, int line, int col)
 {
-    tok_accept("&");
+    bool address = tok_accept("&");
+    VarEntry *v = vm_tok.kind == TK_IDENT ? sym_var(vm_tok.text) : NULL;
+    if (!address && v && v->callback) {
+        if (!same_callback(&vm_prog.funcs[v->callback - 1], &vm_prog.funcs[signature]))
+            vm_fail_at(line, col, "assinatura de função incompatível");
+        int ref = node_new(N_VAR, line, col);
+        at(ref)->type = T_INT;
+        at(ref)->slot = v->slot;
+        v->read = true;
+        vm_next_token();
+        return ref;
+    }
     int f = vm_tok.kind == TK_IDENT && !sym_var(vm_tok.text) ? sym_visible_func(vm_tok.text) : -1;
     if (f < 0) vm_fail_at(line, col, "use o nome de uma função do projeto");
     FuncEntry *fn = &vm_prog.funcs[f];
@@ -346,37 +357,55 @@ int callback_target(int signature, int line, int col)
     return target;
 }
 
-static int parse_callback(VmType returns)
+int callback_decl(VmType returns, char *name, bool *fixed)
 {
     int line = vm_tok.line, col = vm_tok.col;
     tok_expect("*");
-    bool fixed = tok_word("const");
-    if (fixed) vm_next_token();
-    char name[VM_NAME_BYTES];
+    *fixed = tok_word("const");
+    if (*fixed) vm_next_token();
     if (vm_tok.kind != TK_IDENT) vm_fail_at(line, col, "use o nome de uma função do projeto");
     vm_copy_name(name, vm_tok.text);
     vm_next_token();
     tok_expect(")");
     tok_expect("(");
     FuncEntry signature = {.returns = returns};
-    if (tok_word("void")) {
-        vm_next_token();
-    } else {
+    vm_copy_name(signature.name, name);
+    if (!tok_is(")")) {
         do {
             if (signature.param_count >= VM_MAX_PARAMS || !at_type())
                 vm_fail_at(line, col, "assinatura de função incompatível");
-            signature.params[signature.param_count++].type = parse_type();
-            if (vm_tok.kind == TK_IDENT) vm_next_token();
+            VmType t = parse_type();
+            if (t == T_VOID && !signature.param_count && tok_is(")")) break;
+            if (t == T_VOID) vm_fail_at(line, col, "assinatura de função incompatível");
+            Param *p = &signature.params[signature.param_count++];
+            p->type = t;
+            if (vm_tok.kind == TK_IDENT) {
+                vm_copy_name(p->name, vm_tok.text);
+                vm_next_token();
+            }
         } while (tok_accept(","));
     }
     tok_expect(")");
+    for (int i = 0; i < vm_prog.signature_count; i++) {
+        if (same_callback(&signature, &vm_prog.funcs[VM_MAX_FUNCS + i])) return VM_MAX_FUNCS + i;
+    }
+    if (vm_prog.signature_count >= VM_MAX_FUNCS)
+        vm_fail_at(line, col, "funções demais (limite de %d)", VM_MAX_FUNCS);
+    int index = VM_MAX_FUNCS + vm_prog.signature_count++;
+    vm_prog.funcs[index] = signature;
+    return index;
+}
+
+static int parse_callback(VmType returns)
+{
+    int line = vm_tok.line, col = vm_tok.col;
+    char name[VM_NAME_BYTES];
+    bool fixed;
+    int signature = callback_decl(returns, name, &fixed);
     tok_expect("=");
     VarEntry *v = sym_declare(name, T_INT, 0, 0, line, col);
-    int init = callback_target(-1, line, col);
-    int f = at(init)->value;
-    if (!same_callback(&signature, &vm_prog.funcs[f]))
-        vm_fail_at(line, col, "assinatura de função incompatível");
-    v->callback = f + 1;
+    int init = callback_target(signature, line, col);
+    v->callback = signature + 1;
     v->constant = fixed;
     v->assigned = true;
     int n = node_new(S_DECL, line, col);

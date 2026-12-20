@@ -40,6 +40,17 @@ grep -q '^RatOS-replay 1$' "$record" && grep -q '^result ' "$record" || exit 1
 play 16-algoritmos.txt algoritmos --scene studio --mission encaixe
 play 17-materiais.txt materiais --scene desk
 play 18-run.txt run --scene desk
+# Leave an intact generation but no primary, both after rotation and on first write.
+for suffix in bak tmp; do
+    trial="recovery-$suffix"
+    cp -R "$data/run" "$data/$trial" || exit 1
+    file="$data/$trial/saves/1/run.dat"
+    if [ "$suffix" = tmp ]; then
+        mv "$file.bak" "$data/old-run" 2>/dev/null || :
+    fi
+    mv "$file" "$file.$suffix" || exit 1
+    play 19-run-guardada.txt "$trial" --scene desk
+done
 play 19-run-guardada.txt run --scene desk # goes on from the run the last one left
 play 20-perdas.txt run --scene desk # the same run, and what it lost
 play 21-monitor.txt run --scene desk # and the whole monitor over it

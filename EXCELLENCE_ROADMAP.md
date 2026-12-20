@@ -86,7 +86,7 @@ A [referência de C17](docs/C17.md) descreve union, _Alignof e _Static_assert. A
 
 A compilação Release do Windows passou em 65676 verificações unitárias e no verificador de documentação. O gerador executou um milhão de programas a partir da semente 2155000. O GCC reproduziu a saída e o retorno dos 13 programas fixos e a saída de 1024 programas gerados a partir de 92001. Os seis testes Python de balanceamento passaram.
 
-Ainda faltam float, ponteiros para funções, macros com parâmetros e passagem de registros por valor. A VM não acompanha o membro ativo da union. Os números das seções seguintes registram etapas anteriores.
+A RatVM aceita reais finitos, callbacks tipados, macros variádicas e argumentos de registro por valor. A VM não acompanha o membro ativo da union. Os números das seções seguintes registram etapas anteriores.
 
 ## P2 • Estratégia, execução prolongada e C17
 
@@ -233,7 +233,7 @@ A Engenheira recuperou os dois confrontos com a Saqueadora na semente 211 por mo
 
 ## P2 e P3 • depuração de exercícios e abastecimento
 
-O RatStudio usa as mesmas marcas de linha da Arena. Ctrl+B alterna uma marca, F5 avalia os casos e abre a primeira parada gravada, F7 exibe memória e Ctrl+J ou Ctrl+Shift+J percorrem ocorrências. A gravação tem até 200 passos do caso exibido. Alterar o código exige outra execução. Ctrl+R restaura o código inicial e limpa as marcas. Ctrl+Z recupera o texto. A aprovação exibe casos, média de passos, meta e ganho efetivo da fazenda. A dica de sensores, o tutorial e o PlayerBook acompanham os controles em português e inglês.
+O RatStudio usa as mesmas marcas de linha da Arena. Ctrl+B alterna uma marca, F5 avalia os casos e abre a primeira parada gravada, F7 exibe memória e Ctrl+J ou Ctrl+Shift+J percorrem ocorrências. A gravação tem os 200 primeiros passos do caso exibido e até 56 amostras posteriores. Alterar o código exige outra execução. Ctrl+R restaura o código inicial e limpa as marcas. Ctrl+Z recupera o texto. A aprovação exibe casos, média de passos, meta e ganho efetivo da fazenda. A dica de sensores, o tutorial e o PlayerBook acompanham os controles em português e inglês.
 
 Comparação pareada com `1bbadff`. Usar `balance csv 3 64 0 1 tools/players 10 2 210 0` e repetir com terreno 1, semente 211 e falhas 1. O controle usa 32 no lugar de 64. Para as séries com Engenheira, acrescentar `rival:7`. O histórico inclui os dois cenários originais, 318 e 519 em planície e cavernas e 873 em ruínas. As novas sementes são 941, 1042 e 1173 respectivamente em planície, cavernas e ruínas. Nas sementes adicionais, testar com e sem falhas.
 

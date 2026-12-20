@@ -25,6 +25,7 @@ int32_t mem_slot_address(int slot);
 /* Starts the life of a variable or array. written false: its cells have
  * no value yet, and reading one is an error. */
 void mem_declare(const Node *decl, bool written);
+void mem_declare_record(const Param *param, int bytes);
 void mem_declare_param(const Param *param, int slot, int32_t value);
 void mem_declare_global(const VmGlobal *g);
 void mem_declare_text(const VmText *t, const char *text);
@@ -35,6 +36,8 @@ void mem_scope_end(int mark);
 
 /* --- addresses --- */
 /* bytes is the size of what is read, written or stepped over. */
+double mem_read_real(int32_t addr, VmType type, const Node *at);
+void mem_write_real(int32_t addr, VmType type, double value, const Node *at);
 int32_t mem_load(int32_t addr, int bytes, const Node *at);
 void mem_store(int32_t addr, int32_t value, int bytes, const Node *at);
 void mem_copy(int32_t to, int32_t from, int bytes, const Node *at);

@@ -343,16 +343,16 @@ def check_c17():
     for name in re.findall(r'\{"([a-z]+)", T_', read("src/vm/lib.c")):
         if name not in doc:
             fail(f"docs/C17.md: falta a função de biblioteca {name}")
-    for letter in "diuocsxXp":
+    for letter in "diuocsxXpfeg":
         if f"%{letter}" not in doc:
             fail(f"docs/C17.md: falta o formato %{letter}")
     if "%%" not in doc:
         fail("docs/C17.md: falta o formato %%")
     sources = "".join(p.read_text(encoding="utf-8") for p in (ROOT / "src/vm").glob("*.c"))
-    for keyword in ("union", "_Static_assert", "_Alignof"):
+    for keyword in ("union", "_Static_assert", "_Alignof", "short", "long", "float", "double", "__VA_ARGS__"):
         if f'"{keyword}"' not in sources or f"`{keyword}`" not in doc:
             fail(f"docs/C17.md e RatVM devem incluir {keyword}")
-    for doc_word, src_word in [("goto", "goto"), ("macros variádicas", "parâmetro inválido em"),
+    for doc_word, src_word in [("goto", "goto"),
                                ("por valor", "por valor")]:
         if doc_word not in doc:
             fail(f"docs/C17.md: falta a recusa de {doc_word}")

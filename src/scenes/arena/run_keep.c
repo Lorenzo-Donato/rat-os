@@ -47,7 +47,9 @@ void run_keep(const ArenaSession *s)
     const size_t lost = waste_save(&s->waste, NULL, 0);
     const size_t rest = (size_t)n + played + lost;
     size_t code = rewind_save(&s->rewind, NULL, 0);
-    code = rest + code < MOST ? code : 0; /* without it, only what was done is known */
+    /* The record envelope also needs 21 bytes and a terminator. */
+    if (played == 0 || rest + 22 > MOST) return;
+    code = rest + code + 22 <= MOST ? code : 0; /* without it, only what was done is known */
     const size_t size = rest + code + 1;
     char *text = malloc(size);
     if (text != NULL) {
@@ -137,7 +139,7 @@ static bool take(ArenaSession *s, const char *text)
 bool run_take_back(ArenaSession *s)
 {
     char path[SAVE_PATH_BYTES];
-    if (!save_file_path(FILE_NAME, path, sizeof path) || !file_exists(path)) {
+    if (!save_file_path(FILE_NAME, path, sizeof path)) {
         return false;
     }
     char *text = malloc(MOST);

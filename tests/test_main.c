@@ -395,7 +395,12 @@ static void test_vm(void)
     CHECK(tr.trace[tr.trace_count - 1].line == 1 && tr.trace[tr.trace_count - 1].var_count == 1);
     CHECK(strcmp(tr.trace[tr.trace_count - 1].names[0], "b") == 0);
     vm_run("int main(void) { int i; for (i = 0; i < 200; i = i + 1) { } return 0; }", &tr);
+    CHECK(tr.ok && tr.trace_count > VM_TRACE_HEAD && tr.trace_truncated);
+    vm_run("int main(void) { int i; for (i=0; i<1000; i++) { } return 0; }", &tr);
     CHECK(tr.ok && tr.trace_count == VM_TRACE_STEPS && tr.trace_truncated);
+    CHECK(tr.trace[VM_TRACE_HEAD-1].step == VM_TRACE_HEAD);
+    CHECK(tr.steps - tr.trace[VM_TRACE_STEPS-1].step < 16);
+    for (int i = 1; i < tr.trace_count; i++) CHECK(tr.trace[i-1].step < tr.trace[i].step);
 
     /* scope: a block's variable does not leak out */
     CHECK(vm_prints("int main(void) { unsigned x = ~0u; x >>= 31; x <<= 4; printf(\"%u\", x); return 0; }", "16"));
@@ -411,6 +416,11 @@ static void test_vm(void)
     CHECK(vm_fails("int main(void) { return _Alignof(void); }", "não tem tamanho", 1));
     CHECK(vm_fails("int main(void) { return _Alignof(union Later); }", "ainda não tem campos", 1));
     CHECK(vm_fails("_Static_assert(1, 2);", "entre aspas", 1));
+    CHECK(vm_fails("int main(void){ double x = 1.0 / 0.0; return (int)x; }", "divisão por zero", 1));
+    CHECK(vm_fails("int main(void){ return (int)1e30; }", "fora do intervalo", 1));
+    CHECK(vm_fails("int main(void){ float x = 1e99; return 0; }", "fora do intervalo", 1));
+    CHECK(vm_fails("#define A 2 + \\\n3\nint main(void){return x;}", "não foi declarado", 3));
+    CHECK(vm_prints("#define A(x, ...) printf(x, \\\r\n __VA_ARGS__)\nint main(void){A(\"%d\",42);return 0;}", "42"));
     CHECK(vm_fails("int main(void) { return 08; }", "octal", 1));
     CHECK(vm_fails("int main(void) { return 4294967296U; }", "32 bits", 1));
     CHECK(vm_fails("int main(void) { unsigned x = 5; x /= 0u; }", "divisão por zero", 1));
@@ -422,7 +432,7 @@ static void test_vm(void)
     /* gcc-style diagnostics with the position of the problem */
     CHECK(vm_fails("int main(void) {\n  int x = 1\n  return 0;\n}", "esperado ';' antes de 'return'", 3));
     CHECK(vm_fails("int main(void) {\n  printf(\"%d\", 1, 2);\n}", "printf tem 1 especificador(es) e 2 argumento(s)", 2));
-    CHECK(vm_fails("int main(void) {\n  printf(\"%f\", 1);\n}", "especificador de formato não suportado", 2));
+    CHECK(vm_fails("int main(void) {\n  printf(\"%f\", 1);\n}", "precisa de float ou double", 2));
     CHECK(vm_fails("int main(void) {\n  int a = 1 / 0;\n}", "divisão por zero", 2));
     CHECK(vm_fails("int main(void) {\n  void inner(void) {}\n}", "dentro de outra", 2));
     CHECK(vm_fails("int main(void) {\n  int x;\n  int x;\n}", "primeira na linha 2", 3));
@@ -434,7 +444,7 @@ static void test_vm(void)
     CHECK(vm_fails("int main(void) {\n  a + 1;\n}", "não foi declarado", 2));
     CHECK(vm_fails("int main(void) {\n  int a = 1;\n  a + 1;\n}", "expressão sem efeito", 3));
     CHECK(vm_fails("void main(void) { }", "precisa começar com 'int main(void)'", 1));
-    CHECK(vm_fails("int main(void) { } float x;", "esperava uma função", 1));
+    CHECK(vm_fails("int main(void) { } desconhecido x;", "esperava uma função", 1));
 
     /* wrap-around is defined, as the machine model says */
     CHECK(vm_prints("int main(void) { int a = 2147483647; printf(\"%d\", a + 1); return 0; }", "-2147483648"));

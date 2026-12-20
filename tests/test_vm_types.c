@@ -67,7 +67,12 @@ static void test_texts(void)
     CHECK(refuses("int main(void) { char c = 'ab'; return c; }", "aspas duplas"));
     CHECK(refuses("int main(void) { char c = 'ã'; return c; }", "mais de um"));
     CHECK(refuses("int main(void) { int n = 1; printf(\"%s\", n); return 0; }", "%s mostra um texto"));
-    CHECK(refuses("int main(void) { return 1.5; }", "números inteiros"));
+    CHECK(prints("int main(void){double x=1.5;float y=.25f;printf(\"%.2f %d %d %d\",x+y,(int)x,sizeof x,sizeof y);return 0;}", "1.75 1 8 4"));
+    CHECK(prints("int main(void){double v[2]={1,2};double *p=v;p[1]+=0.5;printf(\"%.1f %.1f\",*p,p[1]);return 0;}", "1.0 2.5"));
+    CHECK(prints("int main(void){double a=0.25; if(a){a*=2;} printf(\"%d %d\",a<1,(_Bool)a);return 0;}", "1 1"));
+    CHECK(refuses("int main(void){return 3.25 % 2;}","operação inválida"));
+    CHECK(refuses("int main(void){int a[3];return a[1.5];}","precisa de int"));
+    CHECK(refuses("int main(void){return 1e999;}","intervalo"));
     /* a char moves a pointer by one byte, an int by four */
     CHECK(prints("int main(void) { char s[3] = \"ab\"; int v[2] = {1, 2}; printf(\"%d %d\", (char *)&s[1] - s, &v[1] - v); return 0; }", "1 1"));
     CHECK(prints("int main(void) { int x = 258; char *p = (char *)&x; printf(\"%d %d\", p[0], p[1]); return 0; }", "2 1"));
@@ -80,7 +85,10 @@ static void test_structs(void)
     CHECK(refuses("struct P { int x; };\nint main(void) { struct P p; p.y = 1; return 0; }", "não tem um campo 'y'"));
     CHECK(refuses("struct P { int x; };\nint main(void) { struct P p; p->x = 1; return 0; }", "use '.'"));
     CHECK(refuses("struct P { int x; };\nint f(struct P *p) { return p.x; }\nint main(void) { return 0; }", "use '->'"));
-    CHECK(refuses("struct P { int x; };\nint f(struct P p) { return p.x; }\nint main(void) { return 0; }", "por endereço"));
+    CHECK(prints("struct P { int x; int y; }; int f(struct P p, int d){p.x+=d;return p.x+p.y;}"
+                 "int main(void){struct P p={1,2};printf(\"%d %d\",f(p,4),p.x);return 0;}", "7 1"));
+    CHECK(refuses("struct A{int a;}; struct B{int b;}; int f(struct A a){return a.a;}"
+                  "int main(void){struct B b={2};return f(b);}", "incompat"));
     CHECK(refuses("struct P { int x; };\nint main(void) { struct P p = {1}; return p; }", "tipos incompatíveis"));
     CHECK(refuses("struct P { int x; };\nint main(void) { struct P p = {1}; if (p) { return 1; } return 0; }", "precisa de um valor"));
     CHECK(refuses("int main(void) { struct Q q; return 0; }", "ainda não tem campos"));
@@ -181,6 +189,16 @@ static void test_files(void)
 void test_vm_types(void)
 {
     test_texts();
+    CHECK(prints("int f(int a){return a*2;} int apply(int (*op)(int),int v){return op(v);}"
+                 "int twice(int (*op)(int),int v){return apply(op,apply(op,v));}"
+                 "int main(void){int (*p)(int)=f;printf(\"%d %d\",twice(p,3),apply(&f,1));return 0;}", "12 2"));
+    CHECK(refuses("int f(int (*p)(int)){return p(3);} int main(void){return f(1);}", "função do projeto"));
+    CHECK(refuses("int g(void){return 1;} int f(int (*p)(int)){return p(3);}"
+                  "int main(void){return f(g);}", "assinatura"));
+    CHECK(prints("int main(void){short a[3]={1,-2,3}; unsigned short b=65535; a[1]++;"
+                 "printf(\"%d %d %d %hd %hu %lu\",sizeof a,sizeof(long),_Alignof(short),a[1],b,4UL);return 0;}", "6 4 2 -1 65535 4"));
+    CHECK(prints("#define SAY(...) printf(__VA_ARGS__)\nint main(void){ SAY(\"%d %d\",1,2);return 0;}", "1 2"));
+    CHECK(refuses("int main(void){long long n=3;return n;}","esperado"));
     test_structs();
     test_globals();
     test_files();

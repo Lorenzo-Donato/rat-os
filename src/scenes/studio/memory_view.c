@@ -37,6 +37,8 @@ void memory_line(const MissionReport *report, int step, char *out, size_t size)
         snprintf(out, size, "%s", tr(S_MEM_EMPTY));
     } else if (step == report->vm.trace_count) {
         snprintf(out, size, tr(S_MV_END), snap->line);
+    } else if (report->vm.trace_truncated && step >= VM_TRACE_HEAD) {
+        snprintf(out, size, tr(S_MV_SAMPLE), snap->step, snap->line);
     } else {
         snprintf(out, size, tr(S_MV_STEP), step + 1, report->vm.trace_count, snap->line);
     }
@@ -91,7 +93,8 @@ static bool changed(const VmSnapshot *now, const VmSnapshot *before, const VmObj
     for (int i = 0; i < before->object_count; i++) {
         const VmObject *old = &before->objects[i];
         if (old->addr == o->addr && cell < old->shown) {
-            return before->cells[old->first + cell] != now->cells[o->first + cell] ||
+            return (o->real && before->reals[old->first + cell] != now->reals[o->first + cell]) ||
+                   before->cells[old->first + cell] != now->cells[o->first + cell] ||
                    before->written[old->first + cell] != now->written[o->first + cell];
         }
     }
@@ -121,6 +124,8 @@ static void draw_object(Grid *g, const VmDiag *fault, int y, const VmSnapshot *s
         int32_t v = s->cells[o->first + i];
         if (!s->written[o->first + i]) {
             snprintf(text, sizeof text, "? ");
+        } else if (o->real) {
+            snprintf(text, sizeof text, "%.7g ", s->reals[o->first + i]);
         } else if (o->pointers) {
             char target[60];
             target_text(s, v, target, sizeof target);
@@ -154,7 +159,7 @@ static const VmObject *longest_array(const VmSnapshot *s)
     const VmObject *best = NULL;
     for (int i = 0; i < s->object_count; i++) {
         const VmObject *o = &s->objects[i];
-        bool fits = o->shown >= 3 && o->unit == 4 && !o->record && !o->pointers && !o->freed;
+        bool fits = o->shown >= 3 && o->unit == 4 && !o->real && !o->record && !o->pointers && !o->freed;
         if (fits && (best == NULL || o->shown > best->shown)) {
             best = o;
         }

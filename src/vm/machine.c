@@ -1,5 +1,7 @@
 #include "vm/machine.h"
 
+#include <math.h>
+#include <float.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -13,11 +15,14 @@ static int steps;
 static int step_limit;
 /* Where the statement just run sends the program. */
 static enum { FLOW_NEXT, FLOW_BREAK, FLOW_CONTINUE, FLOW_RETURN } flow;
+static double real_return;
 static int32_t return_value;
 static char out_buf[VM_OUTPUT_BYTES];
 static size_t out_len;
 static const Node *host_call;  /* the call running a host function */
 static VmSnapshot trace[VM_TRACE_STEPS];
+enum { TAIL = VM_TRACE_STEPS - VM_TRACE_HEAD, SAMPLE_PERIOD = 16 };
+static int tail_next, skipped;
 static int trace_count;
 static bool trace_truncated;
 static const Node *last_node;   /* the step being run */
@@ -83,12 +88,14 @@ int vm_host_file(void)
 /* How many bytes a value of this type takes in memory. */
 static int size_of(VmType t)
 {
-    return vm_is_byte(t) ? 1 : 4;
+    return vm_scalar_bytes(t);
 }
 
 /* A value as a place of this type keeps it. */
 static int32_t fit(VmType t, int32_t value)
 {
+    if (t == T_SHORT) return (int16_t)(uint16_t)value;
+    if (t == T_USHORT) return (uint16_t)value;
     if (t == T_BOOL) return value != 0;
     return t == T_CHAR ? (int8_t)(uint8_t)((uint32_t)value & 0xFFu) : value;
 }
@@ -118,6 +125,7 @@ static void take_snapshot(VmSnapshot *snap)
         snap->line = last_node->line;
         snap->file = last_node->file;
     }
+    snap->step = steps + 1;
     snap->depth = call_depth;
     for (int i = 0; i < call_depth && i < VM_TRACE_FRAMES; i++) {
         const char *name = vm_prog.funcs[call_stack[call_depth - 1 - i]].name;
@@ -165,10 +173,20 @@ static void tick(const Node *n)
     if (coverage != NULL) {
         cover(n);
     }
-    if (trace_count < VM_TRACE_STEPS) {
+    if (trace_count < VM_TRACE_HEAD) {
         take_snapshot(&trace[trace_count++]);
     } else {
-        trace_truncated = true;
+        /* Sample long loops without taking a full snapshot on every tick.
+         * The clock is independent of the extra work charged by library calls. */
+        if (skipped == 0) {
+            take_snapshot(&trace[VM_TRACE_HEAD + tail_next]);
+            tail_next = (tail_next + 1) % TAIL;
+            if (trace_count < VM_TRACE_STEPS) trace_count++;
+            else trace_truncated = true;
+        } else {
+            trace_truncated = true;
+        }
+        skipped = (skipped + 1) % SAMPLE_PERIOD;
     }
     if (++steps > step_limit) {
         vm_src.phase = VM_ERR_STEPS;
@@ -179,9 +197,40 @@ static void tick(const Node *n)
 /* --- calls -------------------------------------------------------------------- */
 
 static int32_t eval(int idx);
+static double eval_real(int idx);
+
+static double rounded(double x, VmType type, const Node *n)
+{
+    if (!isfinite(x) || (type == T_FLOAT && fabs(x) > FLT_MAX))
+        fail_node(n, "número decimal inválido ou fora do intervalo");
+    return type == T_FLOAT ? (double)(float)x : x;
+}
+
+static bool truth(int idx)
+{
+    return vm_real(at(idx)->type) ? eval_real(idx) != 0 : eval(idx) != 0;
+}
+
+static int32_t integral(double x, VmType type, const Node *n)
+{
+    if (type == T_BOOL) return x != 0;
+    x = trunc(x);
+    bool uns = vm_unsigned_rank(type) || type == T_USHORT;
+    double low = uns ? 0 : type == T_CHAR ? INT8_MIN : type == T_SHORT ? INT16_MIN : INT32_MIN;
+    double high = type == T_CHAR ? INT8_MAX : type == T_SHORT ? INT16_MAX :
+                  type == T_USHORT ? UINT16_MAX : uns ? (double)UINT32_MAX : (double)INT32_MAX;
+    if (!isfinite(x) || x < low || x > high) fail_node(n, "número decimal inválido ou fora do intervalo");
+    return (int32_t)(int64_t)x;
+}
+
+static int32_t converted(int idx, VmType type)
+{
+    return vm_real(at(idx)->type) ? integral(eval_real(idx), type, at(idx)) : fit(type, eval(idx));
+}
+
 static void exec(int idx);
 
-static int32_t call_function(int f, const int32_t *args, int argc, const Node *from)
+static int32_t call_function(int f, const int32_t *args, const double *reals, int argc, const Node *from)
 {
     const FuncEntry *fn = &vm_prog.funcs[f];
     if (call_depth >= VM_CALL_DEPTH) {
@@ -193,10 +242,21 @@ static int32_t call_function(int f, const int32_t *args, int argc, const Node *f
     int mark = mem_scope_mark();
     call_stack[call_depth++] = f;
     for (int i = 0; i < argc; i++) {
-        mem_declare_param(&fn->params[i], i * 2, fit(fn->params[i].type, args[i]));
+        const Param *p = &fn->params[i];
+        if (vm_real(p->type)) {
+            mem_declare_record(p, vm_scalar_bytes(p->type));
+            mem_write_real(mem_slot_address(p->slot), p->type, reals[i], from);
+        } else if (vm_is_struct(p->type)) {
+            int bytes = vm_prog.structs[p->type / 4 - BASE_STRUCT].bytes;
+            mem_declare_record(p, bytes);
+            mem_copy(mem_slot_address(p->slot), args[i], bytes, from);
+        } else {
+            mem_declare_param(p, p->slot, fit(p->type, args[i]));
+        }
     }
     exec(fn->body);
-    int32_t result = flow == FLOW_RETURN ? fit(fn->returns, return_value) : 0;
+    if (flow != FLOW_RETURN) real_return = 0;
+    int32_t result = flow == FLOW_RETURN && !vm_real(fn->returns) ? fit(fn->returns, return_value) : 0;
     flow = FLOW_NEXT;
     call_depth--;
     mem_scope_end(mark);
@@ -207,9 +267,13 @@ static int32_t call_function(int f, const int32_t *args, int argc, const Node *f
 static int32_t eval_call(const Node *n)
 {
     int32_t args[VM_MAX_PARAMS];
+    double reals[VM_MAX_PARAMS];
     int argc = 0;
     for (int a = n->b; a >= 0 && argc < VM_MAX_PARAMS; a = at(a)->next) {
-        args[argc++] = eval(a);
+        VmType type = n->kind == N_CALL ? vm_prog.funcs[n->value].params[argc].type : T_INT;
+        if (vm_real(type)) reals[argc] = rounded(eval_real(a), type, n);
+        else args[argc] = converted(a, type);
+        argc++;
     }
     tick(n);
     if (n->kind == N_CALL) {
@@ -218,7 +282,7 @@ static int32_t eval_call(const Node *n)
                             !same_callback(&vm_prog.funcs[f], &vm_prog.funcs[n->value]))) {
             vm_fail_in(n->file, n->line, n->col, "assinatura de função incompatível");
         }
-        return call_function(f, args, argc, n);
+        return call_function(f, args, reals, argc, n);
     }
     if (n->kind == N_LIB) {
         int work = 0;
@@ -311,14 +375,82 @@ static int32_t arithmetic(BinOp op, int64_t x, int64_t y, const Node *n, bool un
     }
 }
 
+static double real_op(BinOp op, double x, double y, VmType type, const Node *n)
+{
+    x = rounded(x, type, n);
+    y = rounded(y, type, n);
+    switch (op) {
+    case OP_ADD: return rounded(x + y, type, n);
+    case OP_SUB: return rounded(x - y, type, n);
+    case OP_MUL: return rounded(x * y, type, n);
+    case OP_DIV:
+        if (y == 0) fail_node(n, "divisão por zero: o divisor é 0 neste ponto");
+        return rounded(x / y, type, n);
+    case OP_LT: return x < y;
+    case OP_LE: return x <= y;
+    case OP_GT: return x > y;
+    case OP_GE: return x >= y;
+    case OP_EQ: return x == y;
+    case OP_NE: return x != y;
+    default: fail_node(n, "número decimal inválido ou fora do intervalo");
+    }
+}
+
+static double real_binary(const Node *n)
+{
+    double x = eval_real(n->a);
+    double y = eval_real(n->b);
+    return real_op(n->op, x, y, vm_common(n->op, at(n->a)->type, at(n->b)->type), n);
+}
+
+static double change_real(const Node *n)
+{
+    bool local = n->kind == N_SET || n->kind == S_ASSIGN;
+    int rhs = local ? n->a : n->b;
+    int32_t addr = local ? mem_slot_address(n->slot) : eval(n->a);
+    double value = eval_real(rhs);
+    double old = 0;
+    if (n->op != OP_NONE) {
+        old = mem_read_real(addr, n->type, n);
+        value = real_op(n->op, old, value, vm_common(n->op, n->type, at(rhs)->type), n);
+    }
+    value = rounded(value, n->type, n);
+    mem_write_real(addr, n->type, value, n);
+    return n->value ? old : value;
+}
+
+static double eval_real(int idx)
+{
+    const Node *n = at(idx);
+    if (!vm_real(n->type)) {
+        int32_t x = eval(idx);
+        return vm_unsigned_rank(n->type) ? (double)(uint32_t)x : (double)x;
+    }
+    double value;
+    switch (n->kind) {
+    case N_NUM: value = n->real; break;
+    case N_VAR: value = mem_read_real(mem_slot_address(n->slot), n->type, n); break;
+    case N_LOAD: value = mem_read_real(eval(n->a), n->type, n); break;
+    case N_CAST: value = eval_real(n->a); break;
+    case N_NEG: value = -eval_real(n->a); break;
+    case N_BIN: value = real_binary(n); break;
+    case N_COND: value = eval_real(truth(n->a) ? n->b : n->c); break;
+    case N_SET: case N_PUT: return change_real(n);
+    case N_CALL: eval_call(n); value = real_return; break;
+    default: fail_node(n, "número decimal inválido ou fora do intervalo");
+    }
+    return rounded(value, n->type, n);
+}
+
 static int32_t eval_binary(const Node *n)
 {
     if (n->op == OP_AND) {
-        return eval(n->a) != 0 && eval(n->b) != 0;
+        return truth(n->a) && truth(n->b);
     }
     if (n->op == OP_OR) {
-        return eval(n->a) != 0 || eval(n->b) != 0;
+        return truth(n->a) || truth(n->b);
     }
+    if (vm_real(at(n->a)->type) || vm_real(at(n->b)->type)) return (int32_t)real_binary(n);
     int32_t x = eval(n->a);
     int32_t y = eval(n->b);
     return arithmetic(n->op, x, y, n, vm_unsigned_op(n->op, at(n->a)->type, at(n->b)->type));
@@ -343,7 +475,7 @@ static int32_t updated(const Node *n, int32_t old, int32_t value)
     }
     int rhs = n->kind == N_PUT || n->kind == S_STORE ? n->b : n->a;
     if (vm_is_pointer(n->type)) {
-        int64_t count = at(rhs)->type == T_UINT ? (int64_t)(uint32_t)value : value;
+        int64_t count = vm_unsigned_rank(at(rhs)->type) ? (int64_t)(uint32_t)value : value;
         return move_pointer(n->op, old, count, pointed_bytes(n->type), n);
     }
     return fit(n->type, arithmetic(n->op, old, value, n, vm_unsigned_op(n->op, n->type, at(rhs)->type)));
@@ -352,7 +484,7 @@ static int32_t updated(const Node *n, int32_t old, int32_t value)
 /* "x = e", "x += e" and "x++" used as values. */
 static int32_t eval_set(const Node *n)
 {
-    int32_t value = eval(n->a);
+    int32_t value = converted(n->a, n->op == OP_NONE ? n->type : at(n->a)->type);
     int32_t old = n->op != OP_NONE ? fit(n->type, mem_slot(n->slot)) : 0;
     int32_t now = updated(n, old, value);
     mem_set_slot(n->slot, now);
@@ -362,8 +494,8 @@ static int32_t eval_set(const Node *n)
 static int32_t eval_put(const Node *n)
 {
     int32_t addr = eval(n->a);
-    int32_t value = eval(n->b);
-    int32_t old = n->op != OP_NONE ? mem_load(addr, size_of(n->type), n) : 0;
+    int32_t value = converted(n->b, n->op == OP_NONE ? n->type : at(n->b)->type);
+    int32_t old = n->op != OP_NONE ? fit(n->type, mem_load(addr, size_of(n->type), n)) : 0;
     int32_t now = updated(n, old, value);
     mem_store(addr, now, size_of(n->type), n);
     return n->value != 0 ? old : now;
@@ -373,7 +505,7 @@ static int32_t eval_offset(const Node *n)
 {
     int32_t pointer = eval(n->a);
     int64_t count = eval(n->b);
-    if (at(n->b)->type == T_UINT) count = (uint32_t)count;
+    if (vm_unsigned_rank(at(n->b)->type)) count = (uint32_t)count;
     if (n->cells > 0) {
         mem_check_index(count, n->cells, n->strict, n);
     }
@@ -390,7 +522,7 @@ static int32_t eval(int idx)
     case N_STATIC: return n->value;
     case N_LOAD: return vm_is_struct(n->type) ? eval(n->a) : fit(n->type, mem_load(eval(n->a), size_of(n->type), n));
     case N_FIELD: return mem_field(eval(n->a), n->value, n->cells, n);
-    case N_CAST: return fit(n->type, eval(n->a));
+    case N_CAST: return converted(n->a, n->type);
     case N_OFFSET: return eval_offset(n);
     case N_DISTANCE: {
         int32_t a = eval(n->a);
@@ -398,14 +530,14 @@ static int32_t eval(int idx)
     }
     case N_NEG: {
         int32_t v = eval(n->a);
-        if (n->type == T_INT && v == INT32_MIN) {
+        if ((n->type == T_INT || n->type == T_LONG) && v == INT32_MIN) {
             warn_overflow(n);
         }
         return wrap32(-(int64_t)v);
     }
-    case N_NOT: return eval(n->a) == 0;
+    case N_NOT: return !truth(n->a);
     case N_BIN: return eval_binary(n);
-    case N_COND: return eval(eval(n->a) != 0 ? n->b : n->c);
+    case N_COND: return eval(truth(n->a) ? n->b : n->c);
     case N_SET: return eval_set(n);
     case N_PUT: return eval_put(n);
     case N_CALL:
@@ -429,8 +561,15 @@ static void exec_printf(const Node *n)
             continue;
         }
         int length = lib_specifier(p); /* the parser checked the arguments */
-        int32_t value = eval(arg);     /* may print too: before lib_format */
-        out_append(lib_format(p, length, value, n), n);
+        if (vm_real(at(arg)->type)) {
+            char format[12], formatted[512];
+            snprintf(format, sizeof format, "%%%.*s", length, p);
+            snprintf(formatted, sizeof formatted, format, eval_real(arg));
+            out_append(formatted, n);
+        } else {
+            int32_t value = eval(arg);
+            out_append(lib_format(p, length, value, n), n);
+        }
         p += length - 1;
         arg = at(arg)->next;
     }
@@ -448,8 +587,10 @@ static void run_inits(int first, int32_t base)
             }
         } else if (vm_is_struct(n->type)) {
             mem_copy(addr, eval(n->a), n->bytes, n);
+        } else if (vm_real(n->type)) {
+            mem_write_real(addr, n->type, rounded(eval_real(n->a), n->type, n), n);
         } else {
-            mem_store(addr, fit(n->type, eval(n->a)), size_of(n->type), n);
+            mem_store(addr, converted(n->a, n->type), size_of(n->type), n);
         }
     }
 }
@@ -457,9 +598,15 @@ static void run_inits(int first, int32_t base)
 static void exec_decl(const Node *n)
 {
     if (n->a >= 0) {
-        int32_t value = eval(n->a);
-        mem_declare(n, true);
-        mem_set_slot(n->slot, fit(n->type, value));
+        if (vm_real(n->type)) {
+            double value = rounded(eval_real(n->a), n->type, n);
+            mem_declare(n, true);
+            mem_write_real(mem_slot_address(n->slot), n->type, value, n);
+        } else {
+            int32_t value = converted(n->a, n->type);
+            mem_declare(n, true);
+            mem_set_slot(n->slot, value);
+        }
     } else {
         /* "int x;" reads as 0 with a warning; an array's cells have no
          * value until written, unless it has a {...} list */
@@ -474,8 +621,8 @@ static void exec_decl(const Node *n)
 static void exec_store(const Node *n)
 {
     int32_t addr = eval(n->a);
-    int32_t value = eval(n->b);
-    int32_t old = n->op != OP_NONE ? mem_load(addr, size_of(n->type), n) : 0;
+    int32_t value = converted(n->b, n->op == OP_NONE ? n->type : at(n->b)->type);
+    int32_t old = n->op != OP_NONE ? fit(n->type, mem_load(addr, size_of(n->type), n)) : 0;
     mem_store(addr, updated(n, old, value), size_of(n->type), n);
 }
 
@@ -533,7 +680,7 @@ static void exec_for(const Node *n)
     if (n->a >= 0) {
         exec(n->a);
     }
-    while ((n->b < 0 || eval(n->b) != 0) && exec_turn(n, n->d)) {
+    while ((n->b < 0 || truth(n->b)) && exec_turn(n, n->d)) {
         if (n->c >= 0) {
             exec(n->c);
         }
@@ -560,32 +707,36 @@ static void exec(int idx)
     switch (n->kind) {
     case S_DECL: exec_decl(n); break;
     case S_ASSIGN: {
-        int32_t value = eval(n->a);
+        if (vm_real(n->type)) { change_real(n); break; }
+        int32_t value = converted(n->a, n->op == OP_NONE ? n->type : at(n->a)->type);
         mem_set_slot(n->slot, updated(n, fit(n->type, mem_slot(n->slot)), value));
         break;
     }
-    case S_STORE: exec_store(n); break;
+    case S_STORE: if (vm_real(n->type)) change_real(n); else exec_store(n); break;
     case S_COPY: exec_copy(n); break;
     case S_SWITCH: exec_switch(n); break;
     case S_PRINTF: exec_printf(n); break;
-    case S_CALL: eval(n->a); break;
-    case S_IF: exec(eval(n->a) != 0 ? n->b : n->c); break;
+    case S_CALL: if (vm_real(at(n->a)->type)) eval_real(n->a); else eval(n->a); break;
+    case S_IF: exec(truth(n->a) ? n->b : n->c); break;
     case S_WHILE:
-        while (eval(n->a) != 0 && exec_turn(n, n->b)) {
+        while (truth(n->a) && exec_turn(n, n->b)) {
         }
         break;
     case S_DO:
-        while (exec_turn(n, n->b) && eval(n->a) != 0) {
+        while (exec_turn(n, n->b) && truth(n->a)) {
         }
         break;
     case S_BREAK: flow = FLOW_BREAK; break;
     case S_CONTINUE: flow = FLOW_CONTINUE; break;
     case S_FOR: exec_for(n); break;
     case S_BLOCK: exec_block(n); break;
-    case S_RETURN:
-        return_value = n->a >= 0 ? eval(n->a) : 0;
+    case S_RETURN: {
+        VmType type = vm_prog.funcs[call_stack[call_depth - 1]].returns;
+        if (vm_real(type)) real_return = n->a >= 0 ? rounded(eval_real(n->a), type, n) : 0;
+        else return_value = n->a >= 0 ? converted(n->a, type) : 0;
         flow = FLOW_RETURN;
         break;
+    }
     default: break;
     }
 }
@@ -598,6 +749,7 @@ void vm_machine_reset(int limit)
     call_depth = 0;
     steps = 0;
     step_limit = limit > 0 ? limit : VM_STEP_LIMIT;
+    tail_next = skipped = 0;
     trace_count = 0;
     trace_truncated = false;
     last_node = NULL;
@@ -625,7 +777,7 @@ void vm_machine_run(int func, const int32_t *args, int argc)
     for (int i = 0; i < vm_prog.global_count; i++) {
         run_inits(vm_prog.globals[i].inits, vm_prog.globals[i].address);
     }
-    return_value = call_function(func, args, argc, &from);
+    return_value = call_function(func, args, NULL, argc, &from);
 }
 
 void vm_machine_report(VmResult *out, bool ok)
@@ -634,7 +786,14 @@ void vm_machine_report(VmResult *out, bool ok)
     out->steps = steps;
     out->trace_count = trace_count;
     out->trace_truncated = trace_truncated;
-    memcpy(out->trace, trace, sizeof(VmSnapshot) * (size_t)trace_count);
+    int split = trace_count == VM_TRACE_STEPS ? tail_next : 0;
+    if (!split) {
+        memcpy(out->trace, trace, sizeof(VmSnapshot) * (size_t)trace_count);
+    } else {
+        memcpy(out->trace, trace, sizeof(VmSnapshot) * VM_TRACE_HEAD);
+        memcpy(out->trace + VM_TRACE_HEAD, trace + VM_TRACE_HEAD + split, sizeof(VmSnapshot) * (size_t)(TAIL - split));
+        memcpy(out->trace + VM_TRACE_STEPS - split, trace + VM_TRACE_HEAD, sizeof(VmSnapshot) * (size_t)split);
+    }
     take_snapshot(&out->last);
     snprintf(out->output, sizeof out->output, "%s", out_buf);
     if (ok) {

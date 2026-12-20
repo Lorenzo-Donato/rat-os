@@ -15,6 +15,8 @@ static Node *at(int node)
 static void check_printf_arg(char spec, int arg, int line, int col)
 {
     VmType t = at(arg)->type;
+    if (strchr("fFeEgG", spec) && !vm_real(t))
+        vm_fail_at(line, col, "%%%c precisa de float ou double", spec);
     if (strchr("diuoxXc", spec) != NULL && !vm_is_number(t)) {
         if (spec == 'd') {
             vm_fail_at(line, col, "%%d mostra um int, e o argumento é '%s' (para um endereço, use %%p)", type_name(t));
@@ -43,7 +45,7 @@ static int read_format(const char *fmt, char *specs, int max, int line, int col)
         }
         int length = lib_specifier(p);
         if (length == 0) {
-            vm_fail_at(line, col, "especificador de formato não suportado: '%%%c' (a RatVM conhece %%d, %%i, %%u, %%o, %%c, %%s, %%x, %%X, %%p e %%%%)", *p ? *p : '?');
+            vm_fail_at(line, col, "especificador de formato não suportado: '%%%c' (a RatVM conhece %%d, %%i, %%u, %%o, %%c, %%s, %%x, %%X, %%p, %%f, %%e, %%g e %%%%)", *p ? *p : '?');
         }
         p += length - 1;
         if (count < max) {

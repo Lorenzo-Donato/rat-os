@@ -14,6 +14,7 @@ typedef struct {
     int cells;                /* that hold it */
     int bytes;                /* its size, as the program declared it */
     int unit;                 /* bytes of one element, as messages count them */
+    bool real;
     bool unsigned_values;     /* display integer elements without a sign */
     bool pointers;
     bool record;              /* a struct, or several */
@@ -211,14 +212,19 @@ static Place access_at(int32_t addr, int bytes, const Node *at)
     if (p.byte + bytes > p.object->bytes) {
         out_of_bounds(&p, p.byte, bytes, at);
     }
+    if (bytes == 2 && addr % 2 != 0) {
+        fault(FAULT_WILD, at, "o endereço 0x%X não serve para um short: não é múltiplo de 2", (unsigned)addr);
+    }
     if (bytes >= 4 && addr % 4 != 0) {
         fault(FAULT_WILD, at, "o endereço 0x%X não serve para um int: não é múltiplo de 4", (unsigned)addr);
     }
-    if (p.region == &heap && bytes == 4 && at && at->type == T_UINT) {
+    if (p.region == &heap && bytes == 4 && at && vm_unsigned_rank(at->type)) {
         p.object->unsigned_values = true;
     }
-    if (p.region == &heap && bytes == 1) {
-        p.object->unit = 1; /* malloc does not say what a block is for; its use does */
+    if (p.region == &heap && (bytes == 1 || bytes == 2)) {
+        p.object->unsigned_values = at && at->type == T_USHORT;
+        p.object->real = false;
+        p.object->unit = bytes; /* malloc does not say what a block is for; its use does */
     }
     return p;
 }
@@ -251,13 +257,14 @@ int32_t mem_load(int32_t addr, int bytes, const Node *at)
     Place p = access_at(addr, bytes, at);
     int cell = p.object->first + p.byte / 4;
     int byte = p.byte % 4;
-    int needed = bytes == 1 ? 1 << byte : ALL_WRITTEN;
+    int needed = ((1 << bytes) - 1) << byte;
     if ((p.region->written[cell] & needed) != needed) {
         vm_src.diag.object_addr = address_of(p.region, p.object->first);
         vm_src.diag.access_index = p.byte / bytes;
         vm_src.diag.access_count = p.object->bytes / bytes;
         garbage(p.object, p.byte, bytes, at);
     }
+    if (bytes == 2) return (uint16_t)((uint32_t)p.region->cell[cell] >> (8 * byte));
     return bytes == 1 ? byte_of(p.region->cell[cell], byte) : p.region->cell[cell];
 }
 
@@ -273,12 +280,67 @@ void mem_store(int32_t addr, int32_t value, int bytes, const Node *at)
     Place p = access_at(addr, bytes, at);
     check_writable(&p, at);
     int cell = p.object->first + p.byte / 4;
-    if (bytes == 1) {
-        set_byte(&p.region->cell[cell], p.byte % 4, value);
-        p.region->written[cell] = (uint8_t)(p.region->written[cell] | 1 << p.byte % 4);
+    if (bytes < 4) {
+        for (int i = 0; i < bytes; i++) {
+            int byte = p.byte % 4 + i;
+            set_byte(&p.region->cell[cell], byte, (int32_t)((uint32_t)value >> (8 * i)));
+            p.region->written[cell] = (uint8_t)(p.region->written[cell] | 1 << byte);
+        }
     } else {
         p.region->cell[cell] = value;
         p.region->written[cell] = ALL_WRITTEN;
+    }
+}
+
+/* Floating-point objects use the same byte ownership and initialization
+ * checks as integers. Double is two words, low word first, aligned to 4. */
+_Static_assert(sizeof(float) == 4 && sizeof(double) == 8, "RatVM requires 32/64-bit floating point");
+
+static double unpack_real(uint32_t low, uint32_t high, int bytes)
+{
+    if (bytes == 4) {
+        float x;
+        memcpy(&x, &low, sizeof x);
+        return x;
+    }
+    uint64_t bits = ((uint64_t)high << 32) | low;
+    double x;
+    memcpy(&x, &bits, sizeof x);
+    return x;
+}
+
+static void check_real(int32_t addr, int bytes, const Node *at)
+{
+    Place p = access_at(addr, bytes, at);
+    if (p.region == &heap) {
+        p.object->unit = bytes;
+        p.object->real = true;
+    }
+}
+
+double mem_read_real(int32_t addr, VmType type, const Node *at)
+{
+    int bytes = vm_scalar_bytes(type);
+    check_real(addr, bytes, at);
+    uint32_t low = (uint32_t)mem_load(addr, 4, at);
+    uint32_t high = bytes == 8 ? (uint32_t)mem_load(addr + 4, 4, at) : 0;
+    return unpack_real(low, high, bytes);
+}
+
+void mem_write_real(int32_t addr, VmType type, double value, const Node *at)
+{
+    int bytes = vm_scalar_bytes(type);
+    check_real(addr, bytes, at);
+    if (bytes == 4) {
+        float x = (float)value;
+        int32_t bits;
+        memcpy(&bits, &x, sizeof x);
+        mem_store(addr, bits, 4, at);
+    } else {
+        uint64_t bits;
+        memcpy(&bits, &value, sizeof bits);
+        mem_store(addr, (int32_t)(uint32_t)bits, 4, at);
+        mem_store(addr + 4, (int32_t)(bits >> 32), 4, at);
     }
 }
 
@@ -416,8 +478,9 @@ static void describe(Object *o, const char *name, VmType type, int first, int by
     o->first = first;
     o->bytes = bytes;
     o->cells = cells_for(bytes);
-    o->unit = vm_is_byte(type) ? 1 : 4;
-    o->unsigned_values = type == T_UINT || type == T_BOOL;
+    o->unit = vm_scalar_bytes(type);
+    o->real = vm_real(type);
+    o->unsigned_values = vm_unsigned_rank(type) || type == T_USHORT || type == T_BOOL;
     o->pointers = vm_is_pointer(type);
     o->record = vm_is_struct(type);
 }
@@ -438,9 +501,14 @@ void mem_declare(const Node *decl, bool written)
     declare(decl->name, decl->type, decl->slot, decl->bytes, written);
 }
 
+void mem_declare_record(const Param *param, int bytes)
+{
+    declare(param->name, param->type, param->slot, bytes, false);
+}
+
 void mem_declare_param(const Param *param, int slot, int32_t value)
 {
-    declare(param->name, param->type, slot, vm_is_byte(param->type) ? 1 : 4, true);
+    declare(param->name, param->type, slot, vm_scalar_bytes(param->type), true);
     mem_set_slot(slot, value);
 }
 
@@ -588,20 +656,28 @@ int mem_leaks(VmDiag *first)
 
 static bool is_single(const Object *o)
 {
-    return o->bytes == o->unit && !o->record;
+    return !o->real && o->bytes == o->unit && !o->record;
 }
 
 static int32_t element(const Region *r, const Object *o, int i)
 {
     int byte = i * o->unit;
     int32_t cell = r->cell[o->first + byte / 4];
+    if (o->unit == 2) {
+        uint16_t half = (uint16_t)((uint32_t)cell >> (8 * (byte % 4)));
+        return o->unsigned_values ? (int)half : (int)(int16_t)half;
+    }
     return o->unit == 1 ? byte_of(cell, byte % 4) : cell;
 }
 
 static bool element_written(const Region *r, const Object *o, int i)
 {
     int byte = i * o->unit;
-    int needed = o->unit == 1 ? 1 << byte % 4 : ALL_WRITTEN;
+    if (o->unit == 8) {
+        int cell = o->first + byte / 4;
+        return r->written[cell] == ALL_WRITTEN && r->written[cell + 1] == ALL_WRITTEN;
+    }
+    int needed = ((1 << o->unit) - 1) << (byte % 4);
     return (r->written[o->first + byte / 4] & needed) == needed;
 }
 
@@ -638,10 +714,16 @@ static void snapshot_object(VmSnapshot *snap, const Region *r, const Object *o)
     out->record = o->record;
     out->heap = r == &heap;
     out->freed = o->freed;
+    out->real = o->real;
     out->unsigned_values = o->unsigned_values;
     out->pointers = o->pointers;
     out->first = (int16_t)snap->cell_count;
     for (int i = 0; i < count && snap->cell_count < VM_TRACE_CELLS; i++) {
+        if (o->real) {
+            int cell = o->first + i * o->unit / 4;
+            uint32_t high = o->unit == 8 ? (uint32_t)r->cell[cell + 1] : 0;
+            snap->reals[snap->cell_count] = unpack_real((uint32_t)r->cell[cell], high, o->unit);
+        }
         snap->cells[snap->cell_count] = element(r, o, i);
         snap->written[snap->cell_count++] = element_written(r, o, i);
         out->shown++;

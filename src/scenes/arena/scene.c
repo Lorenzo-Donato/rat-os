@@ -1,3 +1,10 @@
+#include <stdlib.h>
+#include <string.h>
+#include "arena/match_save.h"
+#include "core/files.h"
+#include "core/saves.h"
+#include "core/play_clock.h"
+#include "scenes/arena/board.h"
 #include <stdio.h>
 
 #include "app/keys.h"
@@ -124,8 +131,92 @@ void arena_open_file(App *app, const char *path)
     app->next_scene = SCENE_ARENA;
 }
 
+/* A transcript is data, never a live run. Keep the active session (including
+ * code, rewind checkpoints and progression) completely outside the viewer. */
+typedef struct {
+    Match record;
+    Arena frame;
+    Playback play;
+} Viewer;
+
+static Viewer *viewer;
+
+static void close_viewer(void)
+{
+    free(viewer);
+    viewer = NULL;
+}
+
+static void load_viewer(void)
+{
+    enum { CAP = 4 * 1024 * 1024 };
+    char path[SAVE_PATH_BYTES];
+    char *data = malloc(CAP);
+    Viewer *v = calloc(1, sizeof *v);
+    bool ok = v && data && save_file_path("replay.txt", path, sizeof path) &&
+              file_read_record(path, data, CAP) && !strncmp(data, "#sealed\n", 8);
+    if (ok) {
+        /* file_read_record already checked the trailer. */
+        char *end = strstr(data, "\nend ");
+        if (end) end[1] = 0;
+        ok = end && match_import(&v->record, data + 8) && v->record.arena.outcome != OUTCOME_RUNNING;
+    }
+    free(data);
+    if (!ok) {
+        free(v);
+        session_say(&session, "%s", tr(S_IMPORT_FAIL));
+        return;
+    }
+    viewer = v;
+    v->play.speed = session.play.speed;
+    match_state_at(&v->record, 0, &v->frame);
+}
+
+static void viewer_update(double dt)
+{
+    if (IsKeyPressed(KEY_ESCAPE) || (key_ctrl() && IsKeyPressed(KEY_I))) {
+        close_viewer();
+        return;
+    }
+    Viewer *v = viewer;
+    int last = v->record.arena.turn;
+    int turn = v->frame.turn;
+    if (IsKeyPressed(KEY_HOME)) turn = 0;
+    if (IsKeyPressed(KEY_END)) turn = last;
+    turn += key_hit(KEY_RIGHT) - key_hit(KEY_LEFT) + 10 * key_page();
+    if (turn != v->frame.turn) {
+        v->play.running = false;
+        match_state_at(&v->record, turn < 0 ? 0 : turn > last ? last : turn, &v->frame);
+    }
+    if (IsKeyPressed(KEY_SPACE)) {
+        v->play.clock = 0;
+        v->play.running = !v->play.running;
+        if (v->play.running && v->frame.turn == last) match_state_at(&v->record, 0, &v->frame);
+    }
+    if (IsKeyPressed(KEY_EQUAL) || IsKeyPressed(KEY_KP_ADD)) playback_faster(&v->play);
+    if (IsKeyPressed(KEY_MINUS) || IsKeyPressed(KEY_KP_SUBTRACT)) playback_slower(&v->play);
+    if (v->play.running) {
+        int due = replay_due(&v->play.clock, dt, playback_rate(&v->play), last - v->frame.turn);
+        while (due-- > 0) arena_resolve_turn(&v->frame, &v->record.inputs[v->frame.turn], &v->record.log);
+        if (v->frame.turn == last) v->play.running = false;
+    }
+}
+
+static void viewer_draw(Grid *g)
+{
+    const Style *st = arena_styles();
+    char title[160];
+    const Arena *a = &viewer->frame;
+    snprintf(title, sizeof title, tr(S_IMPORT_TITLE), a->turn, viewer->record.arena.turn,
+             playback_rate(&viewer->play), a->colony[0].stored, a->colony[1].stored);
+    grid_print_n(g, 1, 0, title, SCREEN_COLS - 2, st[ST_TEXT]);
+    board_draw_preview(a, g, 0, 1, SCREEN_COLS, SCREEN_ROWS - 2);
+    grid_print_n(g, 1, SCREEN_ROWS - 1, tr(S_IMPORT_KEYS), SCREEN_COLS - 2, st[ST_BAR_DIM]);
+}
+
 void arena_reset(void)
 {
+    close_viewer();
     if (ready) {
         session_free(&session);
         ready = false;
@@ -181,6 +272,7 @@ void arena_open_battle(App *app)
 
 void arena_leave(App *app)
 {
+    close_viewer();
     (void)app;
     if (ready) {
         session_save(&session, true);
@@ -298,6 +390,16 @@ static bool table_input(App *app)
 
 void arena_update(App *app, double dt)
 {
+    if (viewer) {
+        viewer_update(dt);
+        return;
+    }
+    if (open_ws == WS_OPS && !setup_is_open() && !draft_is_open(&session) &&
+        !session.desk.trying && !session.desk.tried && !session.match.arena.run &&
+        key_ctrl() && IsKeyPressed(KEY_I)) {
+        load_viewer();
+        return;
+    }
     if (code_prompt_open()) {
         code_prompt_input(&session);
         return;
@@ -383,6 +485,7 @@ void arena_draw(App *app)
 {
     Grid *g = &app->grid;
     grid_clear(g, arena_styles()[ST_FRAME]);
+    if (viewer) { viewer_draw(g); return; }
     session.bottom = tutorial_floor(&app->tutorial, AT_ARENA, SCREEN_ROWS - 2);
     const bool table = draft_is_open(&session) && !consulting() && !setup_is_open();
     if (table) {

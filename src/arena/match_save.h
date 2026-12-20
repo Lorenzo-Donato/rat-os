@@ -9,6 +9,9 @@
  * up as something it was not. */
 
 /* Bytes needed without the NUL, like snprintf. */
+/* Read a complete, unwrapped transcript. No code is compiled or run.
+ * The destination is scratch space until this returns true. */
+bool match_import(Match *m, const char *text);
 size_t match_export(const Match *m, char *out, size_t size);
 size_t match_save(const Match *m, char *out, size_t size);
 

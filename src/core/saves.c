@@ -59,9 +59,11 @@ bool saves_shared_path(const char *name, char *buf, size_t size)
 static bool has_file(int slot, const char *name)
 {
     char path[ROOT_BYTES + 128];
-    char backup[80];
+    char backup[80], pending[80];
+    snprintf(pending, sizeof pending, "%s.tmp", name);
     snprintf(backup, sizeof backup, "%s.bak", name);
-    return (saves_slot_path(slot, name, path, sizeof path) && file_exists(path)) ||
+    return (saves_slot_path(slot, pending, path, sizeof path) && file_exists(path)) ||
+           (saves_slot_path(slot, name, path, sizeof path) && file_exists(path)) ||
            (saves_slot_path(slot, backup, path, sizeof path) && file_exists(path));
 }
 

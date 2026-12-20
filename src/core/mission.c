@@ -106,6 +106,7 @@ static int compile(const Mission *m, const char *source, const VmHost *host, VmR
     int program = vm_compile(files, count, host, out);
     if (program != 0 && !vm_has_function(program, "main")) {
         out->ok = false;
+        snprintf(out->diag.file, sizeof out->diag.file, "missao.c");
         out->diag.line = 1;
         out->diag.col = 1;
         snprintf(out->diag.msg, sizeof out->diag.msg, "%s", vm_text("o programa precisa começar com 'int main(void)'"));
