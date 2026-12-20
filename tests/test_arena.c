@@ -73,7 +73,8 @@ static const char *const small_rows[] = {
     NULL,
 };
 
-static const ArenaScenario small = {"small", small_rows, 1, GOAL_STORE, 99, 50, 0, 1, 0};
+static const ArenaScenario small = {.id = "small", .rows = small_rows, .deposit_amount = 1, .goal_kind = GOAL_STORE,
+                                     .goal = 99, .max_turns = 50, .bug_first_turn = 0, .bug_every = 1, .bug_max = 0};
 
 static void test_rules(void)
 {
@@ -248,7 +249,8 @@ static const char *const bug_rows[] = {
     NULL,
 };
 
-static const ArenaScenario bug_test = {"bugs", bug_rows, 1, GOAL_STORE, 99, 200, 1, 50, 1};
+static const ArenaScenario bug_test = {.id = "bugs", .rows = bug_rows, .deposit_amount = 1, .goal_kind = GOAL_STORE,
+                                        .goal = 99, .max_turns = 200, .bug_first_turn = 1, .bug_every = 50, .bug_max = 1};
 
 static void test_bugs(void)
 {
