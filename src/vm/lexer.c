@@ -1,5 +1,7 @@
 #include "vm/lexer.h"
 
+#include "vm/pp_expr.h"
+
 #include <float.h>
 #include <math.h>
 #include <stdlib.h>
@@ -46,6 +48,21 @@ static Macro macros[MAX_MACROS];
 static int macro_count;
 static bool seen_once[VM_MAX_FILES]; /* included files with #pragma once */
 
+/* --- conditionals --------------------------------------------------------------- */
+
+#define CONDITIONS 32
+
+typedef struct {
+    bool taking;    /* this branch is read */
+    bool taken;     /* some branch of this #if was */
+    bool seen_else;
+    int depth;      /* lex_depth when it began */
+    int line, col;
+} Condition;
+
+static Condition conditions[CONDITIONS];
+static int condition_depth;
+
 Token vm_tok;
 
 /* Parser errors point at the current token. */
@@ -68,6 +85,7 @@ void vm_lex_start(int file)
     expansion_count = 0;
     argument_depth = 0;
     macro_count = 0;
+    condition_depth = 0;
     memset(seen_once, 0, sizeof seen_once);
 }
 
@@ -318,28 +336,126 @@ static bool starts_with(const char *s, const char *word)
     return strncmp(s, word, n) == 0 && !is_alpha((unsigned char)s[n]) && !is_digit((unsigned char)s[n]);
 }
 
-/* Skips the side of an #ifdef that does not count, up to its #endif, or
- * to its #else if there is one to read. */
-static void skip_group(bool stop_at_else, int line, int col)
+static bool taking(void)
 {
-    int inner = 0;
-    while (peek_char() != 0) {
-        char text[160];
-        read_line(text, sizeof text);
-        const char *p = skip_blanks(text);
-        if (*p == '#') {
-            p = skip_blanks(p + 1);
-            if (strncmp(p, "if", 2) == 0) {
-                inner++;
-            } else if (starts_with(p, "endif") && inner-- == 0) {
-                return;
-            } else if (starts_with(p, "else") && inner == 0 && stop_at_else) {
-                return;
-            }
+    for (int i = 0; i < condition_depth; i++) {
+        if (!conditions[i].taking) {
+            return false;
         }
-        take_char();
     }
-    vm_fail_in(lex_file, line, col, "#ifdef ou #ifndef sem o #endif");
+    return true;
+}
+
+/* The state around the last #if, without it. */
+static bool outer_taking(void)
+{
+    for (int i = 0; i + 1 < condition_depth; i++) {
+        if (!conditions[i].taking) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static void push_condition(bool value, int line, int col)
+{
+    if (condition_depth == CONDITIONS) {
+        vm_fail_in(lex_file, line, col, "#if aninhado demais");
+    }
+    const bool outer = taking();
+    conditions[condition_depth++] = (Condition){outer && value, outer && value, false, lex_depth, line, col};
+}
+
+static void put_expanded(char *out, size_t *used, const char *s, size_t n, int line, int col)
+{
+    if (*used + n >= EXPANSION_BYTES) {
+        vm_fail_in(lex_file, line, col, "#if longa demais");
+    }
+    memcpy(out + *used, s, n);
+    *used += n;
+    out[*used] = 0;
+}
+
+/* The text of an #if line with defined() and the object-like macros
+ * replaced; what is still a name becomes 0, as C says. */
+static void expand_condition(const char *text, char *out, size_t *used, int depth, int line, int col)
+{
+    if (depth > 16) {
+        vm_fail_in(lex_file, line, col, "#define aninhado demais em #if");
+    }
+    while (*text != 0) {
+        if (text[0] == '/' && text[1] == '*') {
+            const char *end = strstr(text + 2, "*/");
+            text = end != NULL ? end + 2 : text + strlen(text);
+            put_expanded(out, used, " ", 1, line, col);
+            continue;
+        }
+        if (text[0] == '/' && text[1] == '/') {
+            return;
+        }
+        size_t n = name_length(text);
+        if (n == 0) {
+            if (is_digit((unsigned char)*text)) {
+                size_t k = 1;
+                while (is_digit((unsigned char)text[k]) || is_alpha((unsigned char)text[k])) {
+                    k++;
+                }
+                put_expanded(out, used, text, k, line, col);
+                text += k;
+            } else {
+                put_expanded(out, used, text, 1, line, col);
+                text++;
+            }
+            continue;
+        }
+        if (n == 7 && !strncmp(text, "defined", 7)) {
+            text = skip_blanks(text + 7);
+            const bool paren = *text == '(';
+            if (paren) {
+                text = skip_blanks(text + 1);
+            }
+            const size_t m = name_length(text);
+            if (m == 0) {
+                vm_fail_in(lex_file, line, col, "#if: 'defined' precisa de um nome");
+            }
+            const bool there = find_macro(text, m) >= 0;
+            put_expanded(out, used, there ? "1" : "0", 1, line, col);
+            text += m;
+            if (paren) {
+                text = skip_blanks(text);
+                if (*text != ')') {
+                    vm_fail_in(lex_file, line, col, "#if: falta o ')' em defined");
+                }
+                text++;
+            }
+            continue;
+        }
+        const int m = find_macro(text, n);
+        if (m >= 0 && macros[m].arity < 0 && !macros[m].busy) {
+            macros[m].busy = true;
+            expand_condition(macros[m].text, out, used, depth + 1, line, col);
+            macros[m].busy = false;
+            text += n;
+            continue;
+        }
+        put_expanded(out, used, "0", 1, line, col);
+        text += n;
+    }
+}
+
+/* The value of an #if or #elif line. */
+static bool if_value(const char *text, int line, int col)
+{
+    char expr[EXPANSION_BYTES] = "";
+    size_t used = 0;
+    expand_condition(text, expr, &used, 0, line, col);
+    long long value = 0;
+    switch (pp_eval(expr, &value)) {
+    case PP_OK: return value != 0;
+    case PP_DIVIDE: vm_fail_in(lex_file, line, col, "#if: divisão por zero em '%s'", expr);
+    case PP_BAD: break;
+    }
+    vm_fail_in(lex_file, line, col, "#if: expressão inválida em '%s'", expr);
 }
 
 /* The file named in '#include "file"'. */
@@ -375,35 +491,126 @@ static void preprocessor_line(void)
         vm_fail_in(lex_file, line, col, "diretiva longa demais (limite de %d bytes)", (int)sizeof text - 1);
     }
     const char *p = skip_blanks(text + 1);
-    if (starts_with(p, "include") || strncmp(p, "include\"", 8) == 0) {
+    if (starts_with(p, "if")) {
+        const bool value = taking() && if_value(p + 2, line, col);
+        push_condition(value, line, col);
+    } else if (starts_with(p, "ifdef") || starts_with(p, "ifndef")) {
+        const bool wanted = p[2] == 'd';
+        const char *name = skip_blanks(p + (wanted ? 5 : 6));
+        const bool there = find_macro(name, name_length(name)) >= 0;
+        push_condition(there == wanted, line, col);
+    } else if (starts_with(p, "elif")) {
+        Condition *c = condition_depth > 0 ? &conditions[condition_depth - 1] : NULL;
+        if (c == NULL) {
+            vm_fail_in(lex_file, line, col, "#elif sem #if");
+        }
+        if (c->seen_else) {
+            vm_fail_in(lex_file, line, col, "#elif depois de #else");
+        }
+        if (!outer_taking() || c->taken) {
+            c->taking = false;
+        } else {
+            const bool value = if_value(p + 4, line, col);
+            c->taking = value;
+            c->taken = c->taken || value;
+        }
+    } else if (starts_with(p, "else")) {
+        Condition *c = condition_depth > 0 ? &conditions[condition_depth - 1] : NULL;
+        if (c == NULL) {
+            vm_fail_in(lex_file, line, col, "#else sem #if");
+        }
+        if (c->seen_else) {
+            vm_fail_in(lex_file, line, col, "#else repetido");
+        }
+        c->seen_else = true;
+        c->taking = outer_taking() && !c->taken;
+        c->taken = true;
+    } else if (starts_with(p, "endif")) {
+        if (condition_depth == 0) {
+            vm_fail_in(lex_file, line, col, "#endif sem #if");
+        }
+        condition_depth--;
+    } else if (!taking()) {
+        /* a skipped group reads nothing else */
+    } else if (starts_with(p, "include") || strncmp(p, "include\"", 8) == 0) {
         include_line(p + 7, line, col);
     } else if (starts_with(p, "define")) {
         define(p + 6, line, col);
     } else if (starts_with(p, "undef")) {
         undefine(p + 5);
-    } else if (starts_with(p, "ifdef") || starts_with(p, "ifndef")) {
-        bool wanted = p[2] == 'd';
-        const char *name = skip_blanks(p + (wanted ? 5 : 6));
-        if ((find_macro(name, name_length(name)) >= 0) != wanted) {
-            skip_group(true, line, col);
-        }
-    } else if (starts_with(p, "else")) {
-        skip_group(false, line, col);
-    } else if (starts_with(p, "if") || starts_with(p, "elif")) {
-        vm_fail_in(lex_file, line, col, "a RatVM conhece #ifdef e #ifndef, não #if");
     } else if (starts_with(p, "pragma") && starts_with(skip_blanks(p + 6), "once")) {
         seen_once[lex_file] = true;
+    }
+}
+
+/* Reads and drops what a branch not taken holds, up to the #elif, #else or
+ * #endif that changes it. Directives in it only count for their nesting. */
+static void skip_inactive(void)
+{
+    while (!taking()) {
+        const int c = peek_char();
+        if (c == 0) {
+            if (lex_depth > 0) {
+                if (conditions[condition_depth - 1].depth >= lex_depth) {
+                    vm_fail_in(lex_file, conditions[condition_depth - 1].line, conditions[condition_depth - 1].col,
+                               "#if sem o #endif");
+                }
+                pop_text();
+                continue;
+            }
+            vm_fail_in(lex_file, conditions[condition_depth - 1].line, conditions[condition_depth - 1].col,
+                       "#if sem o #endif");
+        }
+        if (c == ' ' || c == '\t' || c == '\r' || c == '\n') {
+            take_char();
+        } else if (c == '/' && src[lex_pos + 1] == '/') {
+            while (peek_char() != 0 && peek_char() != '\n') {
+                take_char();
+            }
+        } else if (c == '/' && src[lex_pos + 1] == '*') {
+            const int line = lex_line;
+            const int col = lex_col;
+            take_char();
+            take_char();
+            for (;;) {
+                if (peek_char() == 0) {
+                    vm_fail_in(lex_file, line, col, "comentário /* sem fechamento");
+                }
+                if (peek_char() == '*' && src[lex_pos + 1] == '/') {
+                    take_char();
+                    take_char();
+                    break;
+                }
+                take_char();
+            }
+        } else if (c == '#') {
+            preprocessor_line();
+        } else {
+            while (peek_char() != 0 && peek_char() != '\n') {
+                take_char();
+            }
+        }
     }
 }
 
 static void skip_space(bool directives)
 {
     for (;;) {
+        if (!taking()) {
+            skip_inactive();
+        }
         int c = peek_char();
         if (c == ' ' || c == '\t' || c == '\r' || c == '\n') {
             take_char();
         } else if (c == 0 && lex_depth > 0) {
+            if (condition_depth > 0 && conditions[condition_depth - 1].depth >= lex_depth) {
+                vm_fail_in(lex_file, conditions[condition_depth - 1].line, conditions[condition_depth - 1].col,
+                           "#if sem o #endif");
+            }
             pop_text();
+        } else if (c == 0 && condition_depth > 0) {
+            vm_fail_in(lex_file, conditions[condition_depth - 1].line, conditions[condition_depth - 1].col,
+                       "#if sem o #endif");
         } else if (c == '#' && directives && !argument_depth) {
             preprocessor_line();
         } else if (c == '/' && src[lex_pos + 1] == '/') {

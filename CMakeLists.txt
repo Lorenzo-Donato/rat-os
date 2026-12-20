@@ -70,6 +70,7 @@ add_library(ratos_core STATIC
   src/vm/messages.c
   src/vm/source.c
   src/vm/lexer.c
+  src/vm/pp_expr.c
   src/vm/symbols.c
   src/vm/expr.c
   src/vm/types.c
