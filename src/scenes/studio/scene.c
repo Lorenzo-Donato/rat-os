@@ -572,7 +572,7 @@ static void draw_example(Grid *g)
         complete_signature(call, signature, sizeof signature);
     }
     bool has_hint = true;
-    StrId hint;
+    StrId hint = S_STUDIO_READ;
     if (strstr(line, "malloc(") || strstr(line, "calloc(")) hint = S_STUDIO_ALLOC;
     else if (strstr(line, "ler(")) hint = S_STUDIO_READ;
     else if (strstr(line, "printf(")) hint = S_STUDIO_PRINT;
