@@ -22,11 +22,21 @@ typedef enum {
     HELP_TECH,
 } HelpKind;
 
+/* Where a word can be used. Every API word is in every Arena match; some
+ * only do their job where the colony rules run, and some only in a run.
+ * A word of a module also needs the module, which the card says apart. */
+typedef enum {
+    USE_ANY,    /* fields, battles and runs */
+    USE_COLONY, /* where the colony rules run: battles, runs, some fields */
+    USE_RUN,    /* in a run */
+} WordUse;
+
 typedef struct {
     const char *name;
     const char *usage;              /* "look(x, y)"; NULL for a constant */
     Highlight tone;
     HelpKind help_kind;
+    WordUse use;
     int value;                      /* the Kind, Item, TrapKind... of a dynamic word */
     const char *help[LANG_COUNT];   /* HELP_STATIC only */
     const char *example;            /* the card's example, or NULL */
