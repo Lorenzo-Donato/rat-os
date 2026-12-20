@@ -101,21 +101,12 @@ static bool shader_ok(Shader shader)
 
 bool crt_init(Crt *crt, int width, int height)
 {
-    crt->ready = false;
-    crt->current = 0;
+    *crt = (Crt){0};
     crt->persist = LoadShaderFromMemory(NULL, persist_fs);
     crt->crt = LoadShaderFromMemory(NULL, crt_fs);
     if (!shader_ok(crt->persist) || !shader_ok(crt->crt)) {
         TraceLog(LOG_WARNING, "RatOS: CRT shaders unavailable, CRT effect disabled");
         return false;
-    }
-
-    for (int i = 0; i < 2; i++) {
-        crt->history[i] = LoadRenderTexture(width, height);
-        SetTextureFilter(crt->history[i].texture, TEXTURE_FILTER_BILINEAR);
-        BeginTextureMode(crt->history[i]);
-        ClearBackground(BLACK);
-        EndTextureMode();
     }
 
     crt->loc_previous = GetShaderLocation(crt->persist, "previous");
@@ -129,10 +120,30 @@ bool crt_init(Crt *crt, int width, int height)
     crt->loc_noise = GetShaderLocation(crt->crt, "noise");
     crt->loc_vignette = GetShaderLocation(crt->crt, "vignette");
 
+    crt->ready = true;
+    crt_resize(crt, width, height);
+    return crt->ready;
+}
+
+/* Keep the compiled shaders while the window is being dragged. */
+void crt_resize(Crt *crt, int width, int height)
+{
+    if (!crt->ready) return;
+    crt->current = 0;
+    for (int i = 0; i < 2; i++) {
+        if (crt->history[i].id) UnloadRenderTexture(crt->history[i]);
+        crt->history[i] = LoadRenderTexture(width, height);
+        if (!IsRenderTextureValid(crt->history[i])) {
+            crt_free(crt);
+            return;
+        }
+        SetTextureFilter(crt->history[i].texture, TEXTURE_FILTER_BILINEAR);
+        BeginTextureMode(crt->history[i]);
+        ClearBackground(BLACK);
+        EndTextureMode();
+    }
     float size[2] = {(float)width, (float)height};
     SetShaderValue(crt->crt, crt->loc_src_size, size, SHADER_UNIFORM_VEC2);
-    crt->ready = true;
-    return true;
 }
 
 void crt_free(Crt *crt)

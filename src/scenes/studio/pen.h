@@ -7,7 +7,7 @@
 /* Writes sections down the panel beside the editor, and never past its
  * last row. */
 
-enum { TEXT_X = PANEL_X + 2, TEXT_W = PANEL_W - 4 };
+enum { TEXT_W = PANEL_W - 4 };
 
 typedef struct {
     Grid *g;

@@ -10,6 +10,19 @@ key 1
 wait 2
 expect 8 Analytics
 expect Memória (recall
+key V
+wait 2
+expect Vetor local
+expect recall(
+key V
+wait 2
+expect Pilha no mural
+key V
+wait 2
+expect Fila no mural
+key 1
+wait 2
+expect Memória (recall
 key 2
 wait 2
 expect MATERIAIS

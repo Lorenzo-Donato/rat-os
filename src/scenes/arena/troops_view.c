@@ -12,6 +12,9 @@
 
 /* Tab 1: the rats, where the chosen one is, and how it decided. */
 
+enum { DETAIL, VECTOR, STACK, QUEUE, VIEWS, PAGE_SIZE = 16 };
+static int view, page;
+
 /* The step shown of the chosen rat's turn, and whose it is. */
 static struct {
     int step;
@@ -115,6 +118,16 @@ void troops_input(ArenaSession *s, App *app)
     const Arena *a = &s->match.arena;
     if (key_hit(KEY_UP)) s->rat = troops_neighbor(s, s->rat, -1);
     if (key_hit(KEY_DOWN)) s->rat = troops_neighbor(s, s->rat, 1);
+    if (IsKeyPressed(KEY_ONE) && !key_ctrl()) view = DETAIL;
+    if (IsKeyPressed(KEY_V) && !key_ctrl()) {
+        view = (view + 1) % VIEWS;
+        page = 0;
+    }
+    if (view != DETAIL) {
+        page += key_hit(KEY_RIGHT) - key_hit(KEY_LEFT);
+        if (page < 0) page = 0;
+        if (page > ARENA_SHARED / PAGE_SIZE) page = ARENA_SHARED / PAGE_SIZE;
+    }
     if (walk.turn != a->turn || walk.rat != s->rat) {
         walk.step = s->stop_step; /* another turn, or another rat */
         walk.turn = a->turn;
@@ -258,6 +271,8 @@ static void put_wrapped(DetailPen *pen, const char *line, Style st)
 static void note_memory(const Arena *a, int rat, bool replaying)
 {
     if (replaying) {
+        memset(board.changed, 0, sizeof board.changed);
+        memset(slots.changed, 0, sizeof slots.changed);
         board.turn = -1;
         slots.turn = -1;
         return;
@@ -461,6 +476,52 @@ static void draw_step(const BotProgram *bot, const BotReport *r, DetailPen *pen)
     }
 }
 
+/* The VM provides integers, not type metadata. Only interpret the user's
+ * selected convention, and validate both indices before doing arithmetic. */
+static void draw_structure(const Arena *a, const Unit *u, Grid *g)
+{
+    const Style *st = arena_styles();
+    const int32_t *values = view == VECTOR ? u->memory : a->colony[SIDE_COLONY].shared;
+    const bool *changed = view == VECTOR ? slots.changed : board.changed;
+    StrId title = view == VECTOR ? S_MO_VECTOR : view == STACK ? S_MO_STACK : S_MO_QUEUE;
+    StrId rule = view == VECTOR ? S_MO_VECTOR_RULE : view == STACK ? S_MO_STACK_RULE : S_MO_QUEUE_RULE;
+    int x = DETAIL_X, y = TAB_Y + 2;
+    grid_print(g, x, y, tr(title), st[ST_WARM]);
+    grid_print_wrapped(g, x, y + 1, DETAIL_TEXT_W, 2, tr(rule), st[ST_TEXT]);
+    grid_print(g, x, TAB_Y + TAB_H - 2, tr(S_MO_STRUCT_KEYS), st[ST_DIM]);
+    int count = arena_memory(u), first = 0;
+    char line[96];
+    if (view != VECTOR) {
+        int start = view == STACK ? 0 : values[0];
+        int end = view == STACK ? values[0] : values[1];
+        int offset = view == STACK ? 1 : 2;
+        if (view == STACK) snprintf(line, sizeof line, "[0] = %d", values[0]);
+        else snprintf(line, sizeof line, "[0] = %d    [1] = %d", values[0], values[1]);
+        grid_print(g, x, y + 3, line, st[ST_DIM]);
+        if (start < 0 || end < start || end > ARENA_SHARED - offset) {
+            grid_print(g, x, y + 5, tr(S_MO_INVALID), st[ST_FAULT]);
+            return;
+        }
+        first = view == STACK ? end : offset + start;
+        count = end - start;
+    }
+    if (count == 0) {
+        grid_print(g, x, y + 5, tr(S_MO_EMPTY_STRUCT), st[ST_DIM]);
+        return;
+    }
+    int pages = (count + PAGE_SIZE - 1) / PAGE_SIZE;
+    if (page >= pages) page = pages - 1;
+    snprintf(line, sizeof line, "%d / %d", page + 1, pages);
+    grid_print(g, x + DETAIL_TEXT_W - 9, y, line, st[ST_DIM]);
+    for (int row = 0; row < PAGE_SIZE && page * PAGE_SIZE + row < count; row++) {
+        int i = page * PAGE_SIZE + row;
+        int at = first + (view == STACK ? -i : i);
+        const char *mark = i || view == VECTOR ? "" : tr(view == STACK ? S_MO_TOP : S_MO_HEAD);
+        snprintf(line, sizeof line, "%s(%3d)   %11d   %s", view == VECTOR ? "recall" : "shared", at, values[at], mark);
+        grid_print(g, x, y + 4 + row, line, st[changed[at] ? ST_WARM : ST_TEXT]);
+    }
+}
+
 static void draw_detail(const ArenaSession *s, Grid *g)
 {
     const Style *st = arena_styles();
@@ -471,6 +532,10 @@ static void draw_detail(const ArenaSession *s, Grid *g)
     snprintf(title, sizeof title, tr(S_AR_WIN_DETAIL), u != NULL ? u->id : 0);
     grid_window(g, LIST_W, TAB_Y, SCREEN_COLS - LIST_W, TAB_H, title, BOX_SINGLE, st[ST_FRAME]);
     if (u == NULL) {
+        return;
+    }
+    if (view != DETAIL) {
+        draw_structure(&m->arena, u, g);
         return;
     }
     const BotReport *r = &m->reports[s->rat];

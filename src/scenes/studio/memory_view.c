@@ -3,7 +3,7 @@
 
 #include "scenes/studio/views.h"
 
-enum { X = PANEL_X + 2, W = PANEL_W - 4, BOTTOM = STUDIO_Y + STUDIO_H - 2, BARS_H = 6, VALUES_X = X + 14 };
+enum { W = PANEL_W - 4, BARS_H = 6 };
 
 static Style ink(PaletteIndex color)
 {
@@ -117,9 +117,9 @@ static void draw_object(Grid *g, const VmDiag *fault, int y, const VmSnapshot *s
     snprintf(text, sizeof text, "%04X %s", (unsigned)o->addr, o->heap ? "" : o->name);
     bool failed = fault && fault->object_addr == o->addr;
     if (o->heap) snprintf(text, sizeof text, "%04X [%d]", (unsigned)o->addr, o->cells);
-    grid_print_n(g, X, y, text, 13, ink(failed ? PAL_FAULT : o->freed ? PAL_DIM : PAL_PHOSPHOR));
-    int x = VALUES_X;
-    int end = X + W;
+    grid_print_n(g, panel_x(g) + 2, y, text, 13, ink(failed ? PAL_FAULT : o->freed ? PAL_DIM : PAL_PHOSPHOR));
+    int x = panel_x(g) + 16;
+    int end = panel_x(g) + 2 + W;
     for (int i = 0; i < o->shown && x < end; i++) {
         int32_t v = s->cells[o->first + i];
         if (!s->written[o->first + i]) {
@@ -206,7 +206,7 @@ static void draw_bars(Grid *g, int y, const VmSnapshot *s, const VmSnapshot *bef
         height = height < 1 ? 1 : height > BARS_H ? BARS_H : height;
         Style st = ink(changed(s, before, o, i) ? PAL_AMBER : PAL_PHOSPHOR);
         for (int h = 0; h < height; h++) {
-            grid_put(g, X + i * width, y + BARS_H - 1 - h, 0x2588, st);
+            grid_put(g, panel_x(g) + 2 + i * width, y + BARS_H - 1 - h, 0x2588, st);
         }
     }
 }
@@ -232,7 +232,7 @@ static int draw_objects(Grid *g, const VmDiag *fault, int y, int last, const VmS
         const VmObject *o = &s->objects[i];
         if (o->heap && !in_heap) {
             in_heap = true;
-            grid_print(g, X, y++, tr(S_MV_HEAP), ink(PAL_DIM));
+            grid_print(g, panel_x(g) + 2, y++, tr(S_MV_HEAP), ink(PAL_DIM));
             if (y > last) {
                 break;
             }
@@ -244,24 +244,25 @@ static int draw_objects(Grid *g, const VmDiag *fault, int y, int last, const VmS
 
 void memory_view_draw(Grid *g, const PanelData *d)
 {
-    grid_window(g, PANEL_X, STUDIO_Y, PANEL_W, STUDIO_H, tr(S_WIN_MEMVIEW), BOX_SINGLE, ink(PAL_PHOSPHOR));
+    int bottom = g->rows - 5;
+    grid_window(g, panel_x(g), STUDIO_Y, PANEL_W, studio_height(g), tr(S_WIN_MEMVIEW), BOX_SINGLE, ink(PAL_PHOSPHOR));
     const VmSnapshot *s = memory_snapshot(d->report, d->step);
     int y = STUDIO_Y + 1;
     if (s == NULL || d->old_report) {
-        grid_print_wrapped(g, X, y, W, 8, tr(d->old_report ? S_STUDIO_RUN_AGAIN : S_MV_EMPTY), ink(PAL_DIM));
+        grid_print_wrapped(g, panel_x(g) + 2, y, W, 8, tr(d->old_report ? S_STUDIO_RUN_AGAIN : S_MV_EMPTY), ink(PAL_DIM));
         return;
     }
     char line[320];
     char inputs[240];
     memory_line(d->report, d->step, line, sizeof line);
-    grid_print_n(g, X, y++, line, W, ink(PAL_SIGNAL));
+    grid_print_n(g, panel_x(g) + 2, y++, line, W, ink(PAL_SIGNAL));
     mission_input_text(mission_at(d->mission), &d->report->input, inputs, sizeof inputs);
     if (inputs[0] != 0) {
         snprintf(line, sizeof line, tr(S_MV_INPUTS), inputs);
-        y += grid_print_wrapped(g, X, y, W, 2, line, ink(PAL_DIM));
+        y += grid_print_wrapped(g, panel_x(g) + 2, y, W, 2, line, ink(PAL_DIM));
     }
     frames_text(s, line, sizeof line);
-    y += grid_print_wrapped(g, X, y, W, 2, line, ink(PAL_PHOSPHOR)) + 1;
+    y += grid_print_wrapped(g, panel_x(g) + 2, y, W, 2, line, ink(PAL_PHOSPHOR)) + 1;
 
     const VmSnapshot *before = memory_snapshot(d->report, d->step - 1);
     const VmObject *bars = longest_array(s);
@@ -269,17 +270,17 @@ void memory_view_draw(Grid *g, const PanelData *d)
     if (fault && fault->object_addr) {
         snprintf(line, sizeof line, "%04X [%lld]  %s", (unsigned)fault->object_addr,
                  (long long)fault->access_index, tr(fault->fault == FAULT_UNWRITTEN ? S_MV_UNSET : S_MV_OUTSIDE));
-        grid_print_n(g, X, y++, line, W, ink(PAL_FAULT));
+        grid_print_n(g, panel_x(g) + 2, y++, line, W, ink(PAL_FAULT));
         if (fault->access_count > 0) {
             snprintf(line, sizeof line, tr(S_MV_RANGE), fault->access_count - 1);
-            grid_print_n(g, X, y++, line, W, ink(PAL_PHOSPHOR));
+            grid_print_n(g, panel_x(g) + 2, y++, line, W, ink(PAL_PHOSPHOR));
         }
     }
-    draw_objects(g, fault, y, bars != NULL ? BOTTOM - BARS_H - 1 : BOTTOM, s, before);
+    draw_objects(g, fault, y, bars != NULL ? bottom - BARS_H - 1 : bottom, s, before);
     if (bars != NULL) {
         snprintf(line, sizeof line, "%s [0..%d]  %d x %d B", bars->heap ? tr(S_MV_HEAP) : bars->name,
                  bars->shown - 1, bars->cells, bars->unit);
-        grid_print_n(g, X, BOTTOM - BARS_H, line, W, ink(PAL_DIM));
-        draw_bars(g, BOTTOM - BARS_H + 1, s, before, bars);
+        grid_print_n(g, panel_x(g) + 2, bottom - BARS_H, line, W, ink(PAL_DIM));
+        draw_bars(g, bottom - BARS_H + 1, s, before, bars);
     }
 }

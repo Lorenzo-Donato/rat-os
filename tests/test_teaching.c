@@ -40,6 +40,15 @@ static void test_texts(void)
 {
     Grid g;
     CHECK(grid_init(&g, 100, 40));
+    const StrId compact[] = {S_STUDIO_ALLOC, S_STUDIO_READ, S_STUDIO_PRINT, S_STUDIO_COMPACT, S_FOCUS_COMPACT};
+    Lang before = i18n_lang();
+    for (int lang = 0; lang < LANG_COUNT; lang++) {
+        i18n_set_lang((Lang)lang);
+        for (size_t i = 0; i < sizeof compact / sizeof compact[0]; i++) {
+            CHECK(utf8_length(tr(compact[i])) <= 78);
+        }
+    }
+    i18n_set_lang(before);
     for (int m = 0; m < mission_count(); m++) {
         const Teaching *t = teaching_of(m);
         CHECK(t != NULL && t->slip_count > 0);
@@ -47,6 +56,9 @@ static void test_texts(void)
             CHECK(fits(&g, t->lesson[lang], 9));
             CHECK(fits(&g, t->why[lang], 8));
             CHECK(fits(&g, t->other[lang], 7));
+            char hint[500];
+            snprintf(hint, sizeof hint, "%s%s", lang == LANG_PT ? "Dica: " : "Hint: ", mission_at(m)->hint[lang]);
+            CHECK(fits(&g, hint, 7));
             for (int i = 0; i < t->slip_count; i++) {
                 CHECK(fits(&g, t->slips[i].ask[lang], 4));
                 CHECK(fits(&g, t->slips[i].tell[lang], 6));

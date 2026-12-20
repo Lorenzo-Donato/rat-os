@@ -14,13 +14,12 @@
 
 /* --- layout ---------------------------------------------------------------- */
 enum {
-    TERM_X = 0, TERM_Y = 2, TERM_W = 62, TERM_H = 20,
-    MEM_X = 63, MEM_Y = 2, MEM_W = 37, MEM_H = 20,
-    HALL_X = 0, HALL_Y = 22, HALL_W = 100, HALL_H = 7,
+    TERM_X = 0, TERM_Y = 2,
+    MEM_Y = 2, MEM_W = 37,
+    HALL_X = 0, HALL_H = 7,
 };
 
 #define MEM_BASE 0x7000u
-#define MEM_ROWS 16
 #define MEM_COLS 8
 
 /* --- state ------------------------------------------------------------------ */
@@ -35,11 +34,11 @@ static unsigned byte_at(unsigned addr)
 
 /* Sector 7 is losing addresses: the decay spreads from the end of the
  * sector, recedes, and spreads again, so the window never sits still. */
-static bool unstable(unsigned index, double t)
+static bool unstable(unsigned index, unsigned cells, double t)
 {
     double wave = 0.5 - 0.5 * cos(t * 0.35);
     unsigned reach = (unsigned)(wave * 40.0) + 3u;
-    unsigned from_end = MEM_ROWS * MEM_COLS - 1u - index;
+    unsigned from_end = cells - 1u - index;
     unsigned jitter = byte_at(index * 7u + 3u) % 9u;
     return from_end + jitter < reach;
 }
@@ -51,22 +50,24 @@ static void mem_draw(App *app)
     Style addr_style = style_of(PAL_DIM, PAL_BG, ATTR_NONE);
     Style byte_style = style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE);
     Style lost = style_of(PAL_FAULT, PAL_BG, ATTR_SHAKE);
-    grid_window(g, MEM_X, MEM_Y, MEM_W, MEM_H, tr(S_WIN_MEMORY), BOX_SINGLE, frame);
+    int left = g->cols - MEM_W, height = g->rows - 10;
+    grid_window(g, left, MEM_Y, MEM_W, height, tr(S_WIN_MEMORY), BOX_SINGLE, frame);
 
     double t = desk_clock;
-    unsigned cells = MEM_ROWS * MEM_COLS;
+    unsigned rows = (unsigned)(height - 4);
+    unsigned cells = rows * MEM_COLS;
     unsigned reading = (unsigned)(t / 0.18) % cells;
 
     char buf[16];
-    for (unsigned r = 0; r < MEM_ROWS; r++) {
+    for (unsigned r = 0; r < rows; r++) {
         int y = MEM_Y + 1 + (int)r;
         snprintf(buf, sizeof buf, "%04X", MEM_BASE + r * MEM_COLS);
-        grid_print(g, MEM_X + 2, y, buf, addr_style);
-        grid_put(g, MEM_X + 6, y, 0x2502, addr_style);
+        grid_print(g, left + 2, y, buf, addr_style);
+        grid_put(g, left + 6, y, 0x2502, addr_style);
         for (unsigned c = 0; c < MEM_COLS; c++) {
             unsigned index = r * MEM_COLS + c;
-            int x = MEM_X + 8 + (int)c * 3;
-            if (unstable(index, t)) {
+            int x = left + 8 + (int)c * 3;
+            if (unstable(index, cells, t)) {
                 grid_print(g, x, y, "??", lost);
                 continue;
             }
@@ -80,10 +81,10 @@ static void mem_draw(App *app)
     }
 
     snprintf(buf, sizeof buf, " 0x%04X", MEM_BASE + reading);
-    int col = MEM_X + 2;
-    col += grid_print(g, col, MEM_Y + MEM_H - 3, tr(S_MEM_READER), style_of(PAL_AMBER, PAL_BG, ATTR_NONE));
-    grid_print(g, col, MEM_Y + MEM_H - 3, buf, style_of(PAL_SIGNAL, PAL_BG, ATTR_NONE));
-    grid_print(g, MEM_X + 2, MEM_Y + MEM_H - 2, tr(S_MEM_LEGEND), addr_style);
+    int col = left + 2;
+    col += grid_print(g, col, MEM_Y + height - 3, tr(S_MEM_READER), style_of(PAL_AMBER, PAL_BG, ATTR_NONE));
+    grid_print(g, col, MEM_Y + height - 3, buf, style_of(PAL_SIGNAL, PAL_BG, ATTR_NONE));
+    grid_print(g, left + 2, MEM_Y + height - 2, tr(S_MEM_LEGEND), addr_style);
 }
 
 /* --- corridor --------------------------------------------------------------- */
@@ -114,22 +115,23 @@ static void hall_draw(App *app)
 {
     Grid *g = &app->grid;
     Style frame = style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE);
-    grid_window(g, HALL_X, HALL_Y, HALL_W, HALL_H, tr(S_WIN_CORRIDOR), BOX_SINGLE, frame);
+    int top = g->rows - HALL_H - 1;
+    grid_window(g, HALL_X, top, g->cols, HALL_H, tr(S_WIN_CORRIDOR), BOX_SINGLE, frame);
 
-    draw_dialogue_line(g, HALL_Y + 1, tr(S_RAT_LINE1), 1.0, 28.0);
+    draw_dialogue_line(g, top + 1, tr(S_RAT_LINE1), 1.0, 28.0);
     double second = 1.0 + (double)utf8_length(tr(S_RAT_LINE1)) / 28.0 + 1.2;
-    draw_dialogue_line(g, HALL_Y + 2, tr(S_RAT_LINE2), second, 28.0);
+    draw_dialogue_line(g, top + 2, tr(S_RAT_LINE2), second, 28.0);
 
     /* address markers along the floor */
     Style marks = style_of(PAL_DIM, PAL_BG, ATTR_NONE);
     char buf[16];
-    for (int x = HALL_X + 2; x < HALL_X + HALL_W - 8; x += 12) {
+    for (int x = HALL_X + 2; x < HALL_X + g->cols - 8; x += 12) {
         snprintf(buf, sizeof buf, "%04X", 0x7000 + (x - 2) * 16);
-        grid_print(g, x, HALL_Y + HALL_H - 2, buf, marks);
+        grid_print(g, x, top + HALL_H - 2, buf, marks);
     }
 
     /* R-07 walks the corridor, pausing now and then to sniff */
-    int span = HALL_W - 4 - art_rat_walk_width();
+    int span = g->cols - 4 - art_rat_walk_width();
     double cycle = desk_clock * 9.0;
     int step = (int)cycle;
     int pos = step % (span * 2);
@@ -143,7 +145,7 @@ static void hall_draw(App *app)
         pos = span * 2 - pos - 1;
     }
     int frame_index = sniffing || app->settings.reduce_motion ? 0 : step;
-    art_rat_walk(g, HALL_X + 2 + pos, HALL_Y + HALL_H - 3, frame_index, left,
+    art_rat_walk(g, HALL_X + 2 + pos, top + HALL_H - 3, frame_index, left,
                  style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE),
                  style_of(PAL_SIGNAL, PAL_BG, ATTR_NONE));
 }
@@ -154,7 +156,7 @@ static void bars_draw(App *app)
     Grid *g = &app->grid;
     Style bar = style_of(PAL_SIGNAL, PAL_CIRCUIT, ATTR_NONE);
     Style bar_dim = style_of(PAL_PHOSPHOR, PAL_CIRCUIT, ATTR_NONE);
-    grid_hline(g, 0, 0, SCREEN_COLS, ' ', bar);
+    grid_hline(g, 0, 0, g->cols, ' ', bar);
 
     char operator_name[SAVE_NAME_BYTES + 16];
     const char *name = saves_info()->name;
@@ -169,11 +171,11 @@ static void bars_draw(App *app)
     struct tm *local = localtime(&now);
     if (local != NULL) {
         strftime(buf, sizeof buf, "%H:%M:%S ", local);
-        grid_print(g, SCREEN_COLS - 9, 0, buf, bar_dim);
+        grid_print(g, g->cols - 9, 0, buf, bar_dim);
     }
 
-    grid_hline(g, 0, SCREEN_ROWS - 1, SCREEN_COLS, ' ', bar_dim);
-    grid_print(g, 1, SCREEN_ROWS - 1, tr(S_HELPBAR), bar_dim);
+    grid_hline(g, 0, g->rows - 1, g->cols, ' ', bar_dim);
+    grid_print(g, 1, g->rows - 1, tr(S_HELPBAR), bar_dim);
 }
 
 void desk_reset(void)
@@ -203,7 +205,7 @@ void desk_draw(App *app)
 {
     grid_clear(&app->grid, style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
     bars_draw(app);
-    terminal_draw(&app->grid, TERM_X, TERM_Y, TERM_W, TERM_H);
+    terminal_draw(&app->grid, TERM_X, TERM_Y, app->grid.cols - MEM_W - 1, app->grid.rows - 10);
     mem_draw(app);
     hall_draw(app);
 }

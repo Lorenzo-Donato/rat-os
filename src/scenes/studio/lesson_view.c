@@ -94,8 +94,8 @@ void lesson_view_draw(Grid *g, const PanelData *d)
 {
     const Teaching *t = teaching_of(d->mission);
     const MissionReport *rep = d->report;
-    Pen pen = {g, STUDIO_Y + 1, STUDIO_Y + STUDIO_H - 2};
-    grid_window(g, PANEL_X, STUDIO_Y, PANEL_W, STUDIO_H, tr(S_WIN_LESSON), BOX_SINGLE, pen_ink(PAL_PHOSPHOR));
+    Pen pen = {g, STUDIO_Y + 1, STUDIO_Y + studio_height(g) - 2};
+    grid_window(g, panel_x(g), STUDIO_Y, PANEL_W, studio_height(g), tr(S_WIN_LESSON), BOX_SINGLE, pen_ink(PAL_PHOSPHOR));
     bool judged = rep != NULL && (rep->status == MISSION_WRONG_OUTPUT || rep->status == MISSION_FORMAT);
     if (d->old_report) {
         pen_text(&pen, 3, tr(S_STUDIO_CHANGED), PAL_AMBER);

@@ -1053,12 +1053,12 @@ typedef enum {
     X(S_AR_WS_DOCS, "F4 Documentação", "F4 Docs") \
     X(S_AR_DIR_TRACE, "%s na linha %d. Teste d >= 0 antes de agir. F3 mostra a origem. %s", \
                       "%s on line %d. Check d >= 0 before acting. Trace it in F3. %s") \
-    X(S_STUDIO_ALLOC, "3 inteiros → [0] [1] [2] · 12 bytes. Teste v != NULL antes de v[i]. F9 busca malloc.", \
-                       "3 integers → [0] [1] [2] · 12 bytes. Check v != NULL before v[i]. Search malloc in F9.") \
-    X(S_STUDIO_READ, "ler() consome um valor. Para usar o mesmo valor duas vezes, guarde-o em uma variável.", \
-                      "ler() consumes one value. To use the same value twice, store it in a variable.") \
-    X(S_STUDIO_PRINT, "printf troca cada %d por um inteiro, na ordem dos argumentos. Exemplo: printf(\"%d\", 3 + 2);", \
-                       "printf replaces each %d with an integer, in order. Example: printf(\"%d\", 3 + 2);") \
+    X(S_STUDIO_ALLOC, "3 inteiros ocupam 12 bytes na RatVM. Teste v != NULL antes de ler v[i].", \
+                       "3 integers take 12 bytes in RatVM. Check v != NULL before reading v[i].") \
+    X(S_STUDIO_READ, "ler() consome um valor. Guarde-o numa variável para usá-lo de novo.", \
+                      "ler() consumes one value. Store it in a variable to use it again.") \
+    X(S_STUDIO_PRINT, "Cada %d imprime um inteiro. printf(\"%d\", 3 + 2) mostra 5.", \
+                       "Each %d prints an integer. printf(\"%d\", 3 + 2) prints 5.") \
     X(S_AR_BUDGET, "%s ocupa 1/1 ação. Linha %d ignorada. Use return ou else.", \
                    "%s uses 1/1 action. Line %d skipped. Use return or else.") \
     X(S_AR_NO_DIR, "-1 indica direção ausente. Confira o retorno e teste d >= 0.", \
@@ -1496,8 +1496,34 @@ typedef enum {
     X(S_MO_EVENTS, "Eventos", "Events") \
     X(S_MO_LOSSES, "Perdas", "Losses") \
     X(S_MO_ANALYTICS, "Analytics", "Analytics") \
-    X(S_MO_HELP_TROOPS, "1-8/Tab aba  ↑↓ rato  PgUp/PgDn passo  C código  F2 Ctrl+B parada  Enter mapa  ESC sair", \
-      "1-8/Tab tab  ↑↓ rat  PgUp/PgDn step  C code  F2 Ctrl+B breakpoint  Enter map  ESC leave") \
+    X(S_STUDIO_COMPACT, "F5 rodar  F6 trilha  F7 memória  F8 seguir  F10 foco  Ctrl+E ajuda", \
+      "F5 run  F6 trail  F7 memory  F8 next  F10 focus  Ctrl+E help") \
+    X(S_FOCUS_COMPACT, "F10 voltar  F5 rodar  Ctrl+B parada  Ctrl+Z desfazer  F9 manual", \
+      "F10 back  F5 run  Ctrl+B break  Ctrl+Z undo  F9 manual") \
+    X(S_MO_HELP_TROOPS, "1-8/Tab aba  ↑↓ rato  V estruturas  PgUp/PgDn passo  C código  Enter mapa  ESC sair", \
+      "1-8/Tab tab  ↑↓ rat  V structures  PgUp/PgDn step  C code  Enter map  ESC leave") \
+    X(S_MO_VECTOR, "Vetor local", \
+      "Local array") \
+    X(S_MO_STACK, "Pilha no mural", \
+      "Shared stack") \
+    X(S_MO_QUEUE, "Fila no mural", \
+      "Shared queue") \
+    X(S_MO_VECTOR_RULE, "Cada linha mostra uma posição de recall do rato.", \
+      "Each row shows one recall slot of this rat.") \
+    X(S_MO_STACK_RULE, "Leitura opcional: [0] = tamanho, dados em [1..255].", \
+      "Optional layout: [0] = size, data in [1..255].") \
+    X(S_MO_QUEUE_RULE, "Leitura opcional: [0] = início, [1] = fim exclusivo. Índices relativos aos dados em [2..255].", \
+      "Optional layout: [0] = head, [1] = exclusive end. Indices relative to data in [2..255].") \
+    X(S_MO_INVALID, "Índices incompatíveis com esta vista.", \
+      "Indices do not match this layout.") \
+    X(S_MO_EMPTY_STRUCT, "Estrutura vazia", \
+      "Empty structure") \
+    X(S_MO_TOP, "topo", \
+      "top") \
+    X(S_MO_HEAD, "frente", \
+      "front") \
+    X(S_MO_STRUCT_KEYS, "V outra vista  ←→ página  ↑↓ rato  1 detalhes", \
+      "V next view  ←→ page  ↑↓ rat  1 details") \
     X(S_MO_HELP_LOOK, "1-8 ou Tab muda de aba  F7 turno  F1 arena  F2 código  ESC sair", \
       "1-8 or Tab changes tab  F7 turn  F1 arena  F2 code  ESC leave") \
     X(S_MO_HELP_TACTICS, "1-8 ou Tab aba  ↑↓ rato no centro  V visão do mapa  F7 turno  ESC sair", \
