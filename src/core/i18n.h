@@ -1067,7 +1067,7 @@ typedef enum {
     X(S_AR_HELP_DOCS, "Digite para buscar na API  ↑↓ página ou palavra  PgUp/PgDn rolar  ESC limpar ou sair", "Type to search the API  ↑↓ page or word  PgUp/PgDn scroll  ESC clear or leave") \
     X(S_AR_WIN_GOAL, "OBJETIVO · etapa %d/%d", "GOAL · stage %d/%d") \
     X(S_AR_HINT, "Dica: %s", "Hint: %s") \
-    X(S_AR_API_USED, "Funções deste exercício:", "Functions of this exercise:") \
+    X(S_AR_API_USED, "3/5 Funções deste exercício:", "3/5 Functions of this exercise:") \
     X(S_AR_PROGRESS, "Feito %d/%d · turno %d/%d", "Done %d/%d · turn %d/%d") \
     X(S_AR_WIN_LENS, "CÓDIGO DE r%d · %s%s%s", "CODE OF r%d · %s%s%s") \
     X(S_AR_LENS_EMPTY, "Aperte Espaço: as linhas que o rato executar acendem aqui.", "Press Space: the lines the rat runs light up here.") \

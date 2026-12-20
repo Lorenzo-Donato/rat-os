@@ -33,6 +33,17 @@ static void goals(void)
     stage_raise(SIDE_COLONY, BUILD_FARM, 3, 5);
     stage_raise(SIDE_COLONY, BUILD_FARM, 4, 5);
     Colony *c = &world.colony[0];
+    c->stored = 18;
+    c->stats.hauled[MAT_BYTES] = world.max_turns / 4;
+    world.field.enabled = 3;
+    stage_turn();
+    CHECK(world.field.side[0].prosperous == 0 && arena_control_turns(&world) == 8);
+    world.field.enabled = 4;
+    c->stored = 18;
+    stage_turn();
+    CHECK(world.field.side[0].prosperous == 1 && arena_control_turns(&world) == 6);
+    c->stored = 0;
+    stage_turn();
     c->stored = 40;
     c->stats.hauled[MAT_BYTES] = world.max_turns / 3;
     for (int i = 0; i < 9; i++) stage_turn();
@@ -272,6 +283,19 @@ static void playback(void)
     CHECK(m.start.setup.classic == 2 && arena_hash(&m.arena) == previous);
     match_state_at(&m, 100, &again);
     CHECK(arena_hash(&again) == previous);
+    free(data);
+    /* Rules 3 used the current save layout, but the former victory thresholds. */
+    old.setup.classic = 3;
+    match_restart(&m, &old, 1);
+    for (int i = 0; i < 100; i++) match_replay_turn(&m);
+    previous = arena_hash(&m.arena);
+    m.start.setup.classic = 0;
+    n = match_save(&m, NULL, 0);
+    data = malloc(n + 1);
+    CHECK(data != NULL);
+    if (!data) return;
+    CHECK(match_save(&m, data, n + 1) == n && match_load(&m, data, NULL, NULL));
+    CHECK(m.start.setup.classic == 3 && arena_hash(&m.arena) == previous);
     free(data);
     match_restart(&m, &(MatchStart){.setup = {.size = 64}, .seed = 19}, 1);
     while (m.arena.outcome == OUTCOME_RUNNING && m.arena.turn < MATCH_MAX_TURNS) match_replay_turn(&m);

@@ -84,7 +84,7 @@ static bool word_used(const char *code, const char *word)
 }
 
 /* The API words the starter already uses, with what each one does: the
- * second level of the hint, after the mission's own. */
+ * third level of the training hints. */
 static void draw_api(const ArenaField *f, Grid *g, int x, int y, int w, int last, const Style *st)
 {
     int row = y;

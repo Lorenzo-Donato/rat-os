@@ -61,7 +61,7 @@ expect 1/5
 key D
 expect 2/5
 key D
-expect Funções deste exercício
+expect 3/5 Funções deste exercício
 key D
 expect 4/5
 key D

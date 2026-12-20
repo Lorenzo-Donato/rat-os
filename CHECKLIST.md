@@ -3,6 +3,8 @@
 Retrato de 19/12/2026, depois da Operação 9.8.
 Legenda: `[x]` feito e verificado · `[~]` parcial · `[ ]` pendente.
 
+Na integração, 30 roteiros gráficos passaram no Linux com Xvfb e áudio desligado. A exportação de uma batalha de 150 turnos gerou um arquivo selado. A partir da semente 172000000, a RatVM passou em 100 mil programas gerados e 256 comparações com cada compilador (GCC e Clang). Esses testes não medem a compreensão dos jogadores.
+
 ## P0: estabilidade
 
 - [x] Fuzzing da RatVM: o gerador cobre blocos de controle, e a última retomada passou 51,5 milhões de programas (206 blocos de 250 mil, das sementes 120,25 M a 171,5 M) sem divergência.
