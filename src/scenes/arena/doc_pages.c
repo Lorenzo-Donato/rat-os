@@ -786,7 +786,7 @@ static const DocPage pages[] = {
  * (bot_words) and its short help (word_help_basic). It is made when first
  * needed and remade when the language changes, so a new function cannot
  * be forgotten here. */
-#define CATALOG_BYTES 32000
+#define CATALOG_BYTES 48000
 
 static char catalog[CATALOG_BYTES];
 static Lang catalog_lang = LANG_COUNT;

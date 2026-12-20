@@ -3,9 +3,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "arena/api_words.h"
 #include "arena/bot.h"
 #include "arena/fields.h"
 #include "arena/word_card.h"
+#include "arena/word_help.h"
 #include "core/files.h"
 #include "core/handbook.h"
 #include "core/mission.h"
@@ -13,6 +15,7 @@
 #include "core/saves.h"
 #include "core/tutorial.h"
 #include "scenes/arena/doc_pages.h"
+#include "scenes/page_view.h"
 #include "term/font.h"
 #include "term/grid.h"
 #include "term/utf8.h"
@@ -384,19 +387,115 @@ static void test_docs(void)
     i18n_set_lang(LANG_PT);
 }
 
-/* The catalog is made from the API: no word may be missing from it. */
+static void row_text(const Grid *g, int y, int w, char *out, size_t size)
+{
+    size_t n = 0;
+    out[0] = 0;
+    for (int x = 0; x < w && n + 6 < size; x++) {
+        char ch[8];
+        utf8_encode(grid_at_const(g, x, y)->cp, ch);
+        n += (size_t)snprintf(out + n, size - n, "%s", ch);
+    }
+}
+
+/* A page longer than the window scrolls to its last line; the old fixed
+ * grid stopped at 200 rows and cut the API catalog short. */
+static void test_page_view(void)
+{
+    static char body[8192];
+    size_t n = (size_t)snprintf(body, sizeof body, "# Titulo\n");
+    for (int i = 0; i < 320; i++) {
+        n += (size_t)snprintf(body + n, sizeof body - n, "linha %d do texto\n", i);
+    }
+    snprintf(body + n, sizeof body - n, "  int fim = 1;\n");
+    Grid g;
+    CHECK(grid_init(&g, 40, 10));
+    grid_clear(&g, style_of(PAL_BG, PAL_BG, ATTR_NONE));
+    int scroll = 0;
+    page_view_draw(&g, 0, 0, 38, 8, body, &scroll);
+    char row[128];
+    row_text(&g, 0, 38, row, sizeof row);
+    CHECK(strstr(row, "Titulo") != NULL);
+    CHECK(scroll == 0);
+    CHECK(grid_at_const(&g, 38, 7)->cp == 0x2193);
+    scroll = 9999;
+    page_view_draw(&g, 0, 0, 38, 8, body, &scroll);
+    CHECK(scroll == 322 - 8);
+    row_text(&g, 7, 38, row, sizeof row);
+    CHECK(strstr(row, "int fim = 1;") != NULL);
+    CHECK(grid_at_const(&g, 38, 0)->cp == 0x2191);
+    grid_free(&g);
+}
+
+/* One table for the API, and every word gets a short help without a match. */
+static void test_api_words(void)
+{
+    CHECK(api_words_complete());
+    int count = 0;
+    const ApiWord *words = api_words(&count);
+    CHECK(count > 50);
+    for (int lang = 0; lang < LANG_COUNT; lang++) {
+        i18n_set_lang((Lang)lang);
+        for (int i = 0; i < count; i++) {
+            char help[512];
+            if (!word_help_basic(words[i].name, help, sizeof help) || help[0] == 0 || strcmp(help, words[i].name) == 0) {
+                fprintf(stderr, "  no basic help for %s\n", words[i].name);
+                CHECK(false);
+            }
+        }
+    }
+    i18n_set_lang(LANG_PT);
+    char help[512];
+    CHECK(word_help_basic("FARM", help, sizeof help) && strstr(help, "fazenda") != NULL);
+    CHECK(word_help_basic("SPIKE", help, sizeof help) && strstr(help, "espinho") != NULL);
+    CHECK(word_help_basic("FLOW", help, sizeof help) && strstr(help, "Corrente") != NULL);
+    CHECK(word_help_basic("CARTOGRAPHY", help, sizeof help) && strstr(help, "route()") != NULL);
+    CHECK(word_help_basic("share", help, sizeof help) && strstr(help, "mural") != NULL);
+    CHECK(!word_help_basic("nao_existe", help, sizeof help));
+}
+
+/* Copies the words separated by single spaces, whatever the line breaks. */
+static void normalize(const char *in, char *out, size_t size)
+{
+    size_t n = 0;
+    bool space = false;
+    for (; *in != 0 && n + 2 < size; in++) {
+        if (*in == ' ' || *in == '\n' || *in == '\r' || *in == '\t') {
+            space = n > 0;
+        } else {
+            if (space) {
+                out[n++] = ' ';
+                space = false;
+            }
+            out[n++] = *in;
+        }
+    }
+    out[n] = 0;
+}
+
+/* The catalog is made from the API: no word, and no help, may be missing from it. */
 static void test_catalog(void)
 {
+    static char flat[64 * 1024];
+    static char wanted[1024];
     int count = 0;
     const KnownWord *words = bot_words(&count);
     CHECK(count > 50);
     for (int lang = 0; lang < LANG_COUNT; lang++) {
         i18n_set_lang((Lang)lang);
         const char *body = arena_doc_body(arena_doc_catalog());
+        normalize(body, flat, sizeof flat);
+        char help[512];
         for (int i = 0; i < count; i++) {
             if (strstr(body, words[i].name) == NULL) {
                 fprintf(stderr, "  %s is missing from the catalog\n", words[i].name);
                 CHECK(strstr(body, words[i].name) != NULL);
+            }
+            CHECK(word_help_basic(words[i].name, help, sizeof help));
+            normalize(help, wanted, sizeof wanted);
+            if (strstr(flat, wanted) == NULL) {
+                fprintf(stderr, "  the catalog has no help for %s\n", words[i].name);
+                CHECK(strstr(flat, wanted) != NULL);
             }
         }
     }
@@ -445,6 +544,8 @@ void test_player(void)
     test_tutorial();
     test_handbook();
     test_docs();
+    test_page_view();
+    test_api_words();
     test_catalog();
     test_word_card();
     test_key_names();
