@@ -413,7 +413,9 @@ typedef enum {
     X(S_WK_TEETH, "soldados e atiradores mordem 1 a mais", "soldiers and slingers bite 1 more") \
     X(S_WK_CLOCK, "50% mais passos para pensar", "50% more steps to think") \
     X(S_WH_CLASS, "%s: %s. Vida %d, carga %d, ataque %d, fôlego %d, vê %d. %s", "%s: %s. Health %d, load %d, attack %d, breath %d, sees %d. %s") \
+    X(S_WH_CLASS_BASIC, "%s: %s. Vida %d, carga %d, ataque %d, fôlego %d, vê %d.", "%s: %s. Health %d, load %d, attack %d, breath %d, sees %d.") \
     X(S_WH_SPELL, "%s: custa %d de carga agora. O manual mostra o desenho de cada feitiço.", "%s: costs %d charge now. The handbook shows each spell's pattern.") \
+    X(S_WH_SPELL_BASIC, "%s: um desenho de ratos parados; o manual mostra a forma.", "%s: a pattern of still rats; the handbook shows its shape.") \
     X(S_WH_TECH, "%s: %d bytes, com um LAB pronto. %s.", "%s: %d bytes, with a finished LAB. %s.") \
     X(S_WAY_WORTH, "pelo valor", "by worth") \
     X(S_WAY_FORCE, "pela força", "by force") \

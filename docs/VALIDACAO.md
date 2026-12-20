@@ -6,7 +6,7 @@ Este documento diz o que roda sozinho para conferir o RatOS, o que a evidência 
 
 ## Evidência atual
 
-- **Local, Windows Release, nesta árvore (19/12/2026):** o CTest passou nos três testes: `generated`, `unit` (65404 verificações, 0 falhas) e `docs`.
+- **Local, Windows Release, nesta árvore (19/12/2026):** o CTest passou nos três testes: `generated`, `unit` (66393 verificações, 0 falhas) e `docs`.
 - **Integração contínua:** a execução [50441393378](https://github.com/Lorenzo-Donato/rat-os/actions/runs/50441393378), do commit `a61d600` na `main`, passou inteira, nos trabalhos `linux`, `windows`, `package / linux`, `package / windows` e `package / checksums`.
 
 O histórico é da `main`; cada mudança é validada de novo pela execução que acompanha o seu PR.

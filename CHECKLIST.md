@@ -23,8 +23,8 @@ Legenda: `[x]` feito e verificado · `[~]` parcial · `[ ]` pendente.
 - [x] Modo turbo na Arena (patamares de 60 e 200 turnos/s, preservando os antigos).
 - [~] Dicas progressivas de cinco níveis: faltam os níveis algorítmico e de implementação, com texto próprio por campo.
 - [~] Documentação contextual no editor: catálogo e ajuda por palavra prontos; faltam assinatura ao digitar, destaque da função do exercício e aviso de indisponibilidade.
-- [~] Fichas completas da API: faltam colônia, obras, equipamentos, feitiços, armadilhas e run, com custo e disponibilidade por modalidade.
-- [ ] Centralizar os metadados da API numa fonte só (hoje `bot_words`, `word_help`, `doc_pages` e o destaque têm listas separadas, com testes de consistência).
+- [~] Fichas completas da API: o cartão e o catálogo já cobrem as 245 palavras com ajuda básica; faltam fichas completas de colônia, obras, equipamentos, feitiços, armadilhas e run, com custo e disponibilidade por modalidade.
+- [x] Metadados da API numa fonte só: a tabela de `src/arena/api_words.c` alimenta o destaque e o autocompletar (`bot_words`), a ajuda (`word_help` e `word_help_basic`), as fichas (`word_card`) e o catálogo do F4. `api_words_complete`, `bot_words_complete` e os testes de `test_player`/`test_materials` cobrem as 245 palavras; o catálogo agora traz ajuda para todas e o paginador deixou de cortar páginas em 200 linhas.
 - [ ] Validação de custos da API contra o código.
 - [ ] Interface adaptável: layouts além do 100 × 30.
 - [~] Balanceamento das seis condições: medido (território raro, economia sensível ao tamanho, 56% das partidas no limite no 12 × 12); precisa de mais sementes e do 64 × 64 antes de mudar limiares.
