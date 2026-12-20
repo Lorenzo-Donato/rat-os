@@ -164,6 +164,11 @@ static void test_files(void)
     CHECK(refuses("int f(int n){return n;} int main(void){int (*p)(int)=f; p=3;return 0;}", "função do projeto"));
     CHECK(refuses("int f(int n){return n;} int main(void){int (*p)(int)=f;return p+1;}", "ponteiro"));
     CHECK(prints("#define DOBRO(x) ((x) * 2)\nint main(void) { printf(\"%d\", DOBRO(DOBRO(1+2))); return 0; }", "12"));
+    CHECK(prints("#define STR(x) #x\nint main(void) { printf(\"%s\", STR(1 + 2)); return 0; }", "1 + 2"));
+    CHECK(prints("#define CAT(a, b) a##b\nint main(void) { int xy = 7; printf(\"%d\", CAT(x, y)); return 0; }", "7"));
+    CHECK(prints("#define GLUE(a, b, c) a##b##c\nint main(void) { printf(\"%d\", GLUE(1, 2, 3)); return 0; }", "123"));
+    CHECK(prints("#define V(n) v##n\nint main(void) { int v2 = 5; printf(\"%d\", V(2)); return 0; }", "5"));
+    CHECK(prints("#define CAT(a, b) a##b\nint main(void) { printf(\"%d\", CAT(, 4)); return 0; }", "4"));
     CHECK(prints("#define F(x) ((x)+1)\n#define A F\nint main(void) { printf(\"%d\", A /* gap */ (4)); return 0; }", "5"));
     CHECK(prints("#define PAIR 2,3\n#define ADD(a,b) ((a)+(b))\n#define WRAP(x) ADD(x)\n"
                  "int main(void) { printf(\"%d\", WRAP(PAIR)); return 0; }", "5"));
@@ -176,7 +181,7 @@ static void test_files(void)
     CHECK(refuses("#define DOBRO(x) x\nint main(void) { return DOBRO(1,2); }", "espera 1 argumento"));
     CHECK(refuses("#define F(x,x) x\nint main(void) { return 0; }", "repetido"));
     CHECK(refuses("#define F(x) x\nint main(void) { return F(2; }", "falta ')'"));
-    CHECK(refuses("#define F(x) #x\nint main(void) { return 0; }", "##"));
+    CHECK(refuses("#define F(x) # 1\nint main(void) { return F(0); }", "precisa de um parâmetro"));
     CHECK(refuses("#define F(a,b,c,d,e,f,g) 0\nint main(void) { return 0; }", "até 6 nomes"));
     CHECK(refuses("#ifdef A\nint main(void) { return 0; }", "sem o #endif"));
     CHECK(prints("#define N 3\n#ifdef N\n#define M (N + 1)\n#else\n#define M 0\n#endif\nint main(void) { int v[M] = {N}; printf(\"%d %d\", v[0], M * 2); return 0; }", "3 8"));
