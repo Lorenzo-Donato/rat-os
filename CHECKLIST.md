@@ -42,7 +42,7 @@ Validação local em Windows e Ubuntu x86-64. O roteiro 18-run (semente 7, mapa 
 - [x] Debugger e profiler: watchpoints por linha e por região de memória (marcada com Shift+W no monitor, limpa com Shift+X), memória marcada, mural, e o profiler conta chamadas e alocações de heap por função, com filtros por alocação e por custo.
 - [~] A RatVM aceita short, long de 32 bits, float e double finitos, argumentos de struct e union por valor, callbacks tipados como parâmetros, macros variádicas e continuação de diretivas. Falta goto. Limites em docs/C17.md.
 - [x] F7 preserva os 200 primeiros passos e até 56 amostras recentes, uma a cada 16 passos. Teste de laço longo verifica ordem, início e proximidade do fim.
-- [ ] Bancada para runs inteiras.
+- [x] Bancada para runs inteiras: a mesma bancada joga runs completas; nelas o código fica fixo e a primeira carta oferecida é pega a cada rodada, igual para os dois programas comparados (`test_bench`).
 - [ ] Mouse no editor.
 - [ ] Exercícios sobre os eventos de mudança do mapa.
 - [ ] Decidir com gente jogando: equipamento no valor final da colônia.

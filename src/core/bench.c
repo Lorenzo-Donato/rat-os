@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "arena/rivals.h"
+#include "arena/run.h"
 #include "core/difficulty.h"
 #include "core/i18n.h"
 #include "core/project.h"
@@ -150,6 +151,12 @@ bool bench_step(Bench *b, int turns)
         const Arena *a = &b->match->arena;
         BenchGame *g = &b->at[b->now / BENCH_SIDES][b->now % BENCH_SIDES];
         b->rat_turns += arena_colony_alive(a);
+        /* In a run the cards are taken between rounds: the bench has no
+         * one to choose, so it takes the first offered, the same for both
+         * programs being compared. */
+        if (run_offered(a, SIDE_COLONY)) {
+            b->match->inputs[a->turn].pick[SIDE_COLONY] = 1;
+        }
         match_play_turn(b->match, &(Programs){&b->bot[b->now % BENCH_SIDES], b->battle.ally.by != BY_NOBODY ? &b->ally : NULL, &b->foe});
         for (int j = 0; j < b->match->log.count; j++) {
             const ArenaEvent *ev = &b->match->log.events[j];
