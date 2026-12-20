@@ -1,5 +1,7 @@
 #include "vm/machine.h"
 
+#include "vm/types.h"
+
 #include <math.h>
 #include <float.h>
 #include <stdio.h>
@@ -230,11 +232,23 @@ static int32_t converted(int idx, VmType type)
 
 static void exec(int idx);
 
-static int32_t call_function(int f, const int32_t *args, const double *reals, int argc, const Node *from)
+static int32_t call_function(int f, const int32_t *args, const double *reals, int argc, int result_slot, const Node *from)
 {
     const FuncEntry *fn = &vm_prog.funcs[f];
     if (call_depth >= VM_CALL_DEPTH) {
         fail_node(from, "a pilha de chamadas estourou: mais de %d chamadas aninhadas (recursão sem fim?)", VM_CALL_DEPTH);
+    }
+    /* A record returned is copied into the caller's frame: find its place
+     * while that frame is still the current one. */
+    const bool record = vm_is_struct(fn->returns);
+    const int record_bytes = record ? type_bytes(fn->returns) : 0;
+    int32_t result_at = 0;
+    if (record) {
+        if (result_slot < 0) {
+            fail_node(from, "'%s' devolve struct ou union, e não há lugar para guardar o retorno", fn->name);
+        }
+        result_at = mem_slot_address(result_slot);
+        mem_declare_temp(fn->returns, result_slot, record_bytes);
     }
     if (!mem_push_frame(fn->cells)) {
         fail_node(from, "a pilha de chamadas estourou: sem espaço para as variáveis de '%s'", fn->name);
@@ -259,7 +273,15 @@ static int32_t call_function(int f, const int32_t *args, const double *reals, in
     }
     exec(fn->body);
     if (flow != FLOW_RETURN) real_return = 0;
-    int32_t result = flow == FLOW_RETURN && !vm_real(fn->returns) ? fit(fn->returns, return_value) : 0;
+    int32_t result = 0;
+    if (flow == FLOW_RETURN && record) {
+        mem_copy(result_at, return_value, record_bytes, from); /* before the frame goes */
+        result = result_at;
+    } else if (flow == FLOW_RETURN && !vm_real(fn->returns)) {
+        result = fit(fn->returns, return_value);
+    } else if (record) {
+        fail_node(from, "'%s' devolve struct ou union e terminou sem return", fn->name);
+    }
     flow = FLOW_NEXT;
     call_depth--;
     mem_scope_end(mark);
@@ -285,7 +307,7 @@ static int32_t eval_call(const Node *n)
                             !same_callback(&vm_prog.funcs[f], &vm_prog.funcs[n->value]))) {
             vm_fail_in(n->file, n->line, n->col, "assinatura de função incompatível");
         }
-        return call_function(f, args, reals, argc, n);
+        return call_function(f, args, reals, argc, n->result, n);
     }
     if (n->kind == N_LIB) {
         int work = 0;
@@ -787,7 +809,7 @@ void vm_machine_run(int func, const int32_t *args, int argc)
     for (int i = 0; i < vm_prog.global_count; i++) {
         run_inits(vm_prog.globals[i].inits, vm_prog.globals[i].address);
     }
-    return_value = call_function(func, args, NULL, argc, &from);
+    return_value = call_function(func, args, NULL, argc, -1, &from);
 }
 
 void vm_machine_report(VmResult *out, bool ok)

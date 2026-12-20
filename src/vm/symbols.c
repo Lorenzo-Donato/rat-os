@@ -135,6 +135,22 @@ VarEntry *sym_declare(const char *name, VmType type, int length, int row, int li
     return v;
 }
 
+/* Room for a value with no name, such as a record a call returns: the
+ * caller's frame keeps it until the expression is done. */
+int sym_reserve_bytes(int bytes, int line, int col)
+{
+    if (cur_func < 0) {
+        vm_fail_at(line, col, "um valor sem nome só existe dentro de uma função");
+    }
+    const int cells = (bytes + 3) / 4 + 1; /* the empty cell after it, as the others have */
+    if (cell_count + cells > VM_FRAME_CELLS) {
+        vm_fail_at(line, col, "as variáveis desta função não cabem na pilha (limite de %d bytes)", VM_FRAME_CELLS * 4);
+    }
+    const int slot = cell_count;
+    cell_count += cells;
+    return slot;
+}
+
 VarEntry *sym_declare_static(int global, int line, int col)
 {
     const VmGlobal *g = &vm_prog.globals[global];
@@ -244,6 +260,7 @@ int node_new(NodeKind kind, int line, int col)
     n->col = col;
     n->a = n->b = n->c = n->d = -1;
     n->next = -1;
+    n->result = -1;
     return vm_prog.node_count++;
 }
 

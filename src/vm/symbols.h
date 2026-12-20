@@ -39,6 +39,7 @@ void sym_scope_exit(void);            /* warns about variables never read */
 VarEntry *sym_var(const char *name);  /* NULL if not in scope */
 VarEntry *sym_declare(const char *name, VmType type, int length, int row, int line, int col);
 VarEntry *sym_declare_static(int global, int line, int col); /* names one of vm_prog.globals here */
+int sym_reserve_bytes(int bytes, int line, int col);           /* anonymous room in the frame */
 int sym_unit(void);                   /* the file being compiled */
 bool sym_outside(void);               /* not in any function */
 

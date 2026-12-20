@@ -87,6 +87,19 @@ static void test_structs(void)
     CHECK(refuses("struct P { int x; };\nint f(struct P *p) { return p.x; }\nint main(void) { return 0; }", "use '->'"));
     CHECK(prints("struct P { int x; int y; }; int f(struct P p, int d){p.x+=d;return p.x+p.y;}"
                  "int main(void){struct P p={1,2};printf(\"%d %d\",f(p,4),p.x);return 0;}", "7 1"));
+    /* records come back by value, each call in its own place */
+    CHECK(prints("struct P { int x; int y; }; struct P make(int a, int b) { struct P p = {a, b}; return p; }"
+                 "int main(void) { struct P q = make(1, 2); printf(\"%d %d\", q.x, q.y); return 0; }", "1 2"));
+    CHECK(prints("struct P { int x; }; struct P a(int x) { struct P p = {x}; return p; } struct P b(int y) { struct P p = {y}; return p; }"
+                 "int sum(struct P p, struct P q) { return p.x + q.x; }"
+                 "int main(void) { printf(\"%d\", sum(a(1), b(2))); return 0; }", "3"));
+    CHECK(prints("struct P { int x; int y; }; struct P make(void) { struct P p = {4, 5}; return p; }"
+                 "int main(void) { printf(\"%d\", make().y); return 0; }", "5"));
+    CHECK(prints("struct P { int n; }; struct P down(int n) { struct P p = {n}; if (n > 0) { struct P q = down(n - 1); p.n += q.n; } return p; }"
+                 "int main(void) { printf(\"%d\", down(3).n); return 0; }", "6"));
+    CHECK(prints("union U { int n; char c; }; union U make(void) { union U u; u.n = 66; return u; }"
+                 "int main(void) { printf(\"%d %c\", make().n, make().c); return 0; }", "66 B"));
+    CHECK(refuses("struct P { int x; }; struct P f(void) { return; } int main(void) { return 0; }", "com valor"));
     CHECK(refuses("struct A{int a;}; struct B{int b;}; int f(struct A a){return a.a;}"
                   "int main(void){struct B b={2};return f(b);}", "incompat"));
     CHECK(refuses("struct P { int x; };\nint main(void) { struct P p = {1}; return p; }", "tipos incompatíveis"));
