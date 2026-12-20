@@ -775,6 +775,10 @@ typedef enum {
     X(S_EV_CONTROL, "Começou a contagem para vencer %s.", "Countdown to victory %s started.") \
     X(S_MO_OCCUPATION, "Setores %d/9  Domínio %d/8  Economia %d/10", "Sectors %d/9  Control %d/8  Economy %d/10") \
     X(S_MO_HIVE, "Colmeia %d (%d,%d) B%d T%d G%04X", "Hive %d (%d,%d) B%d T%d G%04X") \
+    X(S_MO_ACCESS_LOCAL, "r%d local: %s", "r%d own: %s") \
+    X(S_MO_ACCESS_BOARD, "r%d mural: %s", "r%d board: %s") \
+    X(S_MO_ACCESS_READ, "leu[%d]=%d", "read[%d]=%d") \
+    X(S_MO_ACCESS_WRITE, "gravou[%d] %d->%d", "wrote[%d] %d->%d") \
     X(S_RP_TIP_ECONOMY, "Duas fazendas e reserva de 24 bytes por 10 turnos. Ataque a produção para interromper a sequência.", "Two farms and 24 bytes in reserve for 10 turns. Attack production to break the streak.") \
     X(S_RP_TIP_TERRITORY, "Cinco setores livres de rivais por 8 turnos. Entre em um setor inimigo para contestá-lo.", "Five uncontested sectors for 8 turns. Enter an enemy sector to contest it.") \
     X(S_RP_FIELD, "Dano %d  Armadas %d  Desarmes %d", "Damage %d  Set %d  Disarmed %d") \

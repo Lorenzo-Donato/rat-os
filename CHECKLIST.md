@@ -28,7 +28,7 @@ Legenda: `[x]` feito e verificado · `[~]` parcial · `[ ]` pendente.
 - [x] Validação de custos da API contra o código: `test_api_costs` confere nos dois idiomas cada palavra com preço contra `arena_cost`, `arena_item_cost`, `trap_cost`, `spell_price` e `arena_research_cost`; `test_written_costs` liga os números escritos nas fichas ao comportamento e às constantes do código (memória, mural, calor, ninho, graus, direções, espécies, manutenção do arquivo, aumento do feitiço, período da manutenção, reparo e descanso).
 - [ ] Interface adaptável: layouts além do 100 × 30.
 - [~] Balanceamento das seis condições: medido (território raro, economia sensível ao tamanho, 56% das partidas no limite no 12 × 12); precisa de mais sementes e do 64 × 64 antes de mudar limiares.
-- [~] Visualização de memória no RatMonitor: mural e memória individual com alterações marcadas; faltam histórico de leituras/escritas, o rato responsável e vistas de estrutura opcionais.
+- [~] Visualização de memória no RatMonitor: mural e memória individual com alterações marcadas, e a última leitura e a última escrita de cada turno (local e mural) com o rato responsável; faltam o histórico completo e as vistas de estrutura opcionais.
 - [ ] Exercícios graduais de BFS, DFS, Dijkstra e A* (o grafo da trilha é o primeiro).
 
 ## P2: maturidade

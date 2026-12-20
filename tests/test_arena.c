@@ -337,7 +337,16 @@ static void test_bot_api(void)
     for (int t = 0; t < 3; t++) {
         bot_play_turn(&p, &a, &log, rep);
     }
+    CHECK(rep[0].personal[0].valid && rep[0].personal[0].after == 3);
+    CHECK(rep[0].personal[1].valid && rep[0].personal[1].before == 2 && rep[0].personal[1].after == 3);
     CHECK(strcmp(rep[0].output, "3") == 0 && a.units[0].memory[0] == 3);
+    CHECK(build_bot(&p, "void on_turn_started(void) { share(7, shared(7) + 3); }\n"));
+    arena_load(&a, &scenario_migalhas, 1);
+    memset(&log, 0, sizeof log);
+    bot_play_turn(&p, &a, &log, rep);
+    CHECK(rep[0].unit_id == a.units[0].id && rep[0].board[0].valid && rep[0].board[0].slot == 7);
+    CHECK(rep[0].board[1].valid && rep[0].board[1].before == 0 && rep[0].board[1].after == 3);
+    CHECK(!rep[0].personal[1].valid);
     CHECK(build_bot(&p, "void on_turn_started(void) { remember(8, 1); }\n"));
     bot_play_turn(&p, &a, &log, rep);
     CHECK(rep[0].failed && strstr(rep[0].error.msg, "0 a 7") != NULL);
