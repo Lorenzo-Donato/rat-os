@@ -32,4 +32,12 @@ void complete_find(const Buffer *buf, const KnownWord *words, int word_count, in
 /* Writes the suggestion in place of the prefix, as one undo step. */
 bool complete_accept(Buffer *buf, const Suggestions *list, int chosen);
 
+/* The known function whose call holds the cursor, inside its parentheses,
+ * or NULL. Comments and strings are not calls. */
+const KnownWord *complete_call_at(const Buffer *buf, const KnownWord *words, int word_count);
+
+/* Copies the call signature of usage, up to its body or a newline.
+ * Returns false if the word has no signature to show. */
+bool complete_signature(const KnownWord *word, char *out, size_t size);
+
 #endif

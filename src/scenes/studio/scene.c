@@ -559,18 +559,33 @@ static void draw_help_bar(Grid *g, StrId help)
     grid_print_n(g, 1, SCREEN_ROWS - 1, tr(help), SCREEN_COLS - 2, bar);
 }
 
-/* The spare line below the status is free while editing. */
+/* The spare line below the status is free while editing: the signature of
+ * the call under the cursor, and a hint for the usual functions. */
 static void draw_example(Grid *g)
 {
     if (studio.view != VIEW_MISSION || studio.ed.error || (studio.has_report && !studio.edited)) return;
     const char *line = buffer_line(&studio.ed.buf, studio.ed.buf.row);
     if (strstr(line, "//")) return;
-    StrId hint;
+    char signature[96] = "";
+    const KnownWord *call = complete_call_at(&studio.ed.buf, studio.ed.words, studio.ed.word_count);
+    if (call != NULL) {
+        complete_signature(call, signature, sizeof signature);
+    }
+    bool has_hint = true;
+    StrId hint = S_STUDIO_READ;
     if (strstr(line, "malloc(") || strstr(line, "calloc(")) hint = S_STUDIO_ALLOC;
     else if (strstr(line, "ler(")) hint = S_STUDIO_READ;
     else if (strstr(line, "printf(")) hint = S_STUDIO_PRINT;
-    else return;
-    grid_print_n(g, 1, SCREEN_ROWS - 2, tr(hint), SCREEN_COLS - 2, style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
+    else has_hint = false;
+    if (signature[0] == 0 && !has_hint) return;
+    int used = 0;
+    if (signature[0] != 0) {
+        used = grid_print(g, 1, SCREEN_ROWS - 2, signature, style_of(PAL_AMBER, PAL_BG, ATTR_NONE)) + 2;
+    }
+    if (has_hint && 1 + used < SCREEN_COLS - 2) {
+        grid_print_n(g, 1 + used, SCREEN_ROWS - 2, tr(hint), SCREEN_COLS - 2 - used,
+                     style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
+    }
 }
 
 static void draw_bars(Grid *g)
