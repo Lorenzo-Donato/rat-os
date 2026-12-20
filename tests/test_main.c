@@ -464,6 +464,57 @@ static void test_vm(void)
     CHECK(r.ok && r.steps > 10 && r.steps < 60);
 }
 
+/* Valid programs cut and changed on purpose: a bad program must end with a
+ * diagnostic, never with a crash, a hang or memory gone wild. The
+ * sanitizers of the CI see the last one. */
+static void test_malformed(void)
+{
+    static const char *const good[] = {
+        "#include <stdio.h>\nint main(void) { int v[3] = {1, 2, 3}; int s = 0; for (int i = 0; i < 3; i++) { s += v[i]; } printf(\"%d\\n\", s); return 0; }\n",
+        "struct P { int x; int y; }; int f(struct P p) { return p.x + p.y; } int main(void) { struct P p = {2, 3}; return f(p); }\n",
+        "double g(double x) { return x * 2.5; } int main(void) { double d = g(1.5); printf(\"%.2f\\n\", d); return 0; }\n",
+        "int twice(int x) { return 2 * x; } int apply(int (*op)(int), int v) { return op(v); } int main(void) { int (*p)(int) = twice; return apply(p, 4); }\n",
+        "#define SOMA(a, b) ((a) + (b))\nint main(void) { printf(\"%d\\n\", SOMA(2, 3)); return 0; }\n",
+        "int main(void) { int *p = malloc(8); if (p == NULL) { return 1; } p[0] = 4; free(p); return 0; }\n",
+    };
+    static const char changes[] = "(){}[];,<>=+-*/%&|!\"'#.\\ \n0123456789abcxyz_";
+    static VmResult r; /* large */
+    uint32_t state = 424242u;
+    int cases = 0;
+    for (size_t g = 0; g < sizeof good / sizeof good[0]; g++) {
+        const size_t len = strlen(good[g]);
+        for (int k = 0; k < 60; k++) {
+            char bad[512];
+            size_t n = len < sizeof bad - 1 ? len : sizeof bad - 1;
+            memcpy(bad, good[g], n);
+            bad[n] = 0;
+            state = state * 1664525u + 1013904223u;
+            const size_t a = (state >> 8) % n;
+            switch (state % 4u) {
+            case 0: bad[a] = 0; break; /* cut it short */
+            case 1: bad[a] = changes[(state >> 16) % (sizeof changes - 1)]; break;
+            case 2: memmove(bad + a, bad + a + 1, n - a); break;
+            default: { /* double a piece */
+                const size_t b = (state >> 12) % n;
+                const size_t m = n - b < 8 ? n - b : 8;
+                if (n + m < sizeof bad) {
+                    memmove(bad + a + m, bad + a, n - a);
+                    memmove(bad + a, bad + b, m);
+                    n += m;
+                    bad[n] = 0;
+                } else {
+                    bad[a] = changes[(state >> 16) % (sizeof changes - 1)];
+                }
+                break;
+            }
+            }
+            vm_run(bad, &r);
+            cases++;
+        }
+    }
+    CHECK(cases == 360);
+}
+
 #define mission_acordar (*mission_at(0))
 
 static void test_first_mission(void)
@@ -531,6 +582,7 @@ int main(void)
     test_dnb();
     test_generated_programs();
     test_vm();
+    test_malformed();
     test_first_mission();
     test_campaign();
     test_farm();
