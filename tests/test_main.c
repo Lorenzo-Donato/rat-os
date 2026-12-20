@@ -499,7 +499,7 @@ static void test_malformed(void)
                 const size_t m = n - b < 8 ? n - b : 8;
                 if (n + m < sizeof bad) {
                     memmove(bad + a + m, bad + a, n - a);
-                    memcpy(bad + a, bad + b, m);
+                    memmove(bad + a, bad + b, m);
                     n += m;
                     bad[n] = 0;
                 } else {
