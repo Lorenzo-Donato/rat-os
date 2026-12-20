@@ -40,4 +40,8 @@ const KnownWord *complete_call_at(const Buffer *buf, const KnownWord *words, int
  * Returns false if the word has no signature to show. */
 bool complete_signature(const KnownWord *word, char *out, size_t size);
 
+/* Copies base to out and, with a goal, marks it HL_GOAL or adds it as a new
+ * word. out holds base_count + 1 entries. Returns how many words out holds. */
+int complete_words_goal(const KnownWord *base, int base_count, const char *goal, KnownWord *out);
+
 #endif
