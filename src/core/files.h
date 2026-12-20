@@ -9,8 +9,8 @@
 bool file_exists(const char *path);
 bool file_make_dir(const char *path);   /* true if it is there afterwards */
 
-/* Writes path.tmp, keeps what was there as path.bak and renames, so a
- * crash leaves the old file or the new one, never half of one. */
+/* Sync before rotating path to .bak. Stage in .new when a previous
+ * .tmp survives. A failed final sync can leave the new file visible. */
 bool file_write(const char *path, const char *text);
 
 /* Reads the whole file, NUL-terminated. False if missing or too big. */

@@ -1,3 +1,6 @@
+#ifndef _WIN32
+#  define _POSIX_C_SOURCE 200809L
+#endif
 #include "core/files.h"
 
 #include <errno.h>
@@ -9,8 +12,12 @@
 
 #ifdef _WIN32
 #  include <direct.h>
+#  include <io.h>
+#  include <windows.h>
 #  define MKDIR(p) _mkdir(p)
 #else
+#  include <fcntl.h>
+#  include <unistd.h>
 #  define MKDIR(p) mkdir((p), 0700)
 #endif
 
@@ -37,36 +44,107 @@ static bool beside(const char *path, const char *suffix, char *out, size_t size)
     return snprintf(out, size, "%s%s", path, suffix) < (int)size;
 }
 
+/* Only the standalone crash-test executable can interrupt a write. */
+#ifdef RATOS_TEST_IO
+bool io_fault(const char *step);
+#else
+#  define io_fault(step) false
+#endif
+
+static bool sync_file(FILE *f)
+{
+    if (fflush(f) != 0 || io_fault("sync")) return false;
+#ifdef _WIN32
+    return _commit(_fileno(f)) == 0;
+#else
+    return fsync(fileno(f)) == 0;
+#endif
+}
+
+static bool sync_parent(const char *path)
+{
+#ifdef _WIN32
+    (void)path; /* The moves below request write-through. */
+    return true;
+#else
+    char dir[PATH_MAX_BYTES];
+    const char *slash = strrchr(path, '/');
+    if (!slash) strcpy(dir, ".");
+    else {
+        size_t n = (size_t)(slash - path) + 1;
+        memcpy(dir, path, n);
+        dir[n] = 0;
+    }
+    int fd = open(dir, O_RDONLY | O_DIRECTORY);
+    if (fd < 0) return false;
+    bool ok = fsync(fd) == 0;
+    return close(fd) == 0 && ok;
+#endif
+}
+
+static bool replace_file(const char *from, const char *to)
+{
+#ifdef _WIN32
+    return MoveFileExA(from, to, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
+#else
+    return rename(from, to) == 0;
+#endif
+}
+
 bool file_write(const char *path, const char *text)
 {
     char tmp[PATH_MAX_BYTES];
     char bak[PATH_MAX_BYTES];
+    char retry[PATH_MAX_BYTES];
     if (!beside(path, ".tmp", tmp, sizeof tmp) || !beside(path, ".bak", bak, sizeof bak)) {
         return false;
     }
-    FILE *f = fopen(tmp, "wb");
+    /* A sealed .tmp may be the only surviving generation. Never truncate it. */
+    if (!beside(path, ".new", retry, sizeof retry)) return false;
+    const char *stage = file_exists(tmp) ? retry : tmp;
+    FILE *f = io_fault("open") ? NULL : fopen(stage, "wb");
     if (f == NULL) {
         return false;
     }
     size_t n = strlen(text);
-    bool ok = fwrite(text, 1, n, f) == n;
-    ok = fclose(f) == 0 && ok;
+    size_t bytes = io_fault("short") ? n / 2 : n;
+    size_t written = fwrite(text, 1, bytes, f);
+#ifdef RATOS_TEST_IO
+    if (written < n && fflush(f) == 0) (void)io_fault("partial");
+#endif
+    bool ok = written == n && !ferror(f) && sync_file(f);
+    ok = fclose(f) == 0 && ok && !io_fault("close");
     if (!ok) {
-        remove(tmp);
+        remove(stage);
         return false;
     }
+    (void)io_fault("written");
     if (file_exists(path)) {
-        remove(bak); /* on Windows rename does not replace */
-        if (rename(path, bak) != 0) {
-            remove(tmp);
+        /* If both committed files were damaged, keep a complete sealed
+         * candidate visible to readers throughout the rotation. */
+        if (stage == retry) {
+            if (!replace_file(retry, tmp)) {
+                remove(retry);
+                return false;
+            }
+            stage = tmp;
+        }
+        if (!sync_parent(path)) return false;
+        if (io_fault("rotate") || !replace_file(path, bak)) {
             return false;
         }
+        if (!sync_parent(path)) return false;
+        (void)io_fault("rotated");
     }
-    if (rename(tmp, path) != 0) {
-        if (!file_exists(path)) rename(bak, path);
-        remove(tmp);
+    if (io_fault("publish") || !replace_file(stage, path)) {
+        /* Readers can still use .bak. Never discard it for a failed rollback. */
+        if (!file_exists(bak)) remove(stage);
         return false;
     }
+    (void)io_fault("published");
+    if (!sync_parent(path)) return false;
+    if (stage == retry) remove(tmp);
+    else remove(retry);
     return true;
 }
 
@@ -195,9 +273,9 @@ bool file_read_record(const char *path, char *out, size_t size)
 
 void file_remove_all(const char *path)
 {
-    static const char *const suffixes[] = {"", ".bak", ".tmp"};
+    static const char *const suffixes[] = {"", ".bak", ".tmp", ".new"};
     char name[PATH_MAX_BYTES];
-    for (int i = 0; i < 3; i++) {
+    for (size_t i = 0; i < sizeof suffixes / sizeof suffixes[0]; i++) {
         if (beside(path, suffixes[i], name, sizeof name)) {
             remove(name);
         }

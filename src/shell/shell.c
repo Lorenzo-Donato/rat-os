@@ -287,6 +287,7 @@ static WtError cmd_edit(Call *c)
 
 static WtError cmd_build(Call *c)
 {
+    shell_say(c, tr(S_VM_BUILD), TONE_FOLDER);
     static BotProgram prog;  /* large; nothing outside this command uses it */
     bot_init(&prog);
     bool ok = bot_build(&prog, c->wt);

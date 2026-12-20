@@ -213,6 +213,8 @@ void test_shell(void)
     CHECK(!wt_is_dir(&project.wt, "src"));
     run("build");
     CHECK(last_tone == TONE_ERROR); /* no on_turn_started */
+    CHECK(strstr(run("gcc"), "RatVM") && strstr(seen, "GCC"));
+    CHECK(last_tone == TONE_ERROR);
     CHECK(strcmp(run("dance"), "(unknown)") == 0);
     run("mkdir src");
     CHECK(wt_write(&project.wt, "b.c", "dois") == WT_OK);
