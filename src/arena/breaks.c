@@ -25,6 +25,27 @@ bool breaks_toggle(Breaks *b, const char *path, int line)
     return true;
 }
 
+bool breaks_watch(Breaks *b, bool shared, int from, int to)
+{
+    for (int i = 0; i < b->watch_count; i++) {
+        if (b->watch[i].shared == shared && b->watch[i].from == from && b->watch[i].to == to) {
+            memmove(&b->watch[i], &b->watch[i + 1], sizeof b->watch[0] * (size_t)(b->watch_count - i - 1));
+            b->watch_count--;
+            return true;
+        }
+    }
+    if (b->watch_count == BREAKS_WATCH_MAX) {
+        return false;
+    }
+    b->watch[b->watch_count++] = (MemWatch){shared, from, to};
+    return true;
+}
+
+void breaks_unwatch(Breaks *b)
+{
+    b->watch_count = 0;
+}
+
 void breaks_shift(Breaks *b, const char *path, int line, int by)
 {
     for (int i = b->count - 1; i >= 0; i--) {

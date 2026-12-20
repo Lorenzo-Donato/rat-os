@@ -662,9 +662,58 @@ static void check_shared(const BotCtx *c, int32_t slot, const char *fn)
     }
 }
 
+/* --- what the monitor watches ---------------------------------------------------- */
+
+static BotWatch watched[BOT_WATCH_MAX];
+static int watched_count;
+typedef struct {
+    bool hit, shared;
+    int slot, unit;
+} WatchHit;
+static WatchHit watched_last;
+
+void bot_watch_reset(void)
+{
+    watched_count = 0;
+    memset(&watched_last, 0, sizeof watched_last);
+}
+
+void bot_watch_add(bool shared, int from, int to)
+{
+    if (watched_count < BOT_WATCH_MAX && from <= to) {
+        watched[watched_count++] = (BotWatch){shared, from, to};
+    }
+}
+
+bool bot_watch_hit(bool *shared, int *slot, int *unit)
+{
+    if (!watched_last.hit) {
+        return false;
+    }
+    if (shared != NULL) *shared = watched_last.shared;
+    if (slot != NULL) *slot = watched_last.slot;
+    if (unit != NULL) *unit = watched_last.unit;
+    return true;
+}
+
+/* The first watched region touched, and by which rat. */
+static void note_watch(const BotCtx *c, bool shared, int slot)
+{
+    if (c->side != SIDE_COLONY || watched_last.hit) {
+        return;
+    }
+    for (int i = 0; i < watched_count; i++) {
+        if (watched[i].shared == shared && slot >= watched[i].from && slot <= watched[i].to) {
+            watched_last = (WatchHit){true, shared, slot, c->index};
+            return;
+        }
+    }
+}
+
 /* Keeps the last read and the last write of the turn, for the monitor. */
 static void observe_memory(const BotCtx *c, bool shared, int slot, bool write, int32_t old, int32_t value)
 {
+    note_watch(c, shared, slot);
     if (c->report == NULL) {
         return;
     }

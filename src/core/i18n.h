@@ -784,6 +784,14 @@ typedef enum {
     X(S_MO_FILTER_ALL, "todas", "all") \
     X(S_MO_FILTER_ALLOCS, "com alocação", "allocating") \
     X(S_MO_FILTER_HOT, "as mais caras", "costliest") \
+    X(S_AR_WATCH, "Vigia: %s", "Watch: %s") \
+    X(S_AR_WATCH_AT, "%s[%d]", "%s[%d]") \
+    X(S_AR_WATCH_RANGE, "%s[%d..%d]", "%s[%d..%d]") \
+    X(S_AR_WATCH_LOCAL, "local", "own") \
+    X(S_AR_WATCH_BOARD, "mural", "board") \
+    X(S_AR_WATCH_STOP, "Memória vigiada acessada no turno %d: %s. A partida parou.", \
+                        "Watched memory accessed on turn %d: %s. The match stopped.") \
+    X(S_AR_WATCH_OFF, "Vigia de memória removido.", "Memory watch cleared.") \
     X(S_MO_ACCESS_LOCAL, "r%d local: %s", "r%d own: %s") \
     X(S_MO_ACCESS_BOARD, "r%d mural: %s", "r%d board: %s") \
     X(S_MO_ACCESS_READ, "leu[%d]=%d", "read[%d]=%d") \

@@ -206,4 +206,21 @@ static inline Callback bot_module_callback(Module m) { return (Callback)(CB_MODU
 /* The modules a side of a run still does not have, as MODULE_BITs. */
 unsigned bot_locks(const Arena *a, Side side);
 
+/* A region of memory the monitor watches: positions of one rat's memory
+ * or of the shared board. */
+typedef struct {
+    bool shared;
+    int from, to;
+} BotWatch;
+
+#define BOT_WATCH_MAX 4
+
+/* What the player's program watches from now on: reset clears the regions
+ * and the last hit, add extends the list (up to BOT_WATCH_MAX), and hit
+ * tells the first watched region touched, with the rat that did it (-1
+ * for the colony as a whole). */
+void bot_watch_reset(void);
+void bot_watch_add(bool shared, int from, int to);
+bool bot_watch_hit(bool *shared, int *slot, int *unit);
+
 #endif

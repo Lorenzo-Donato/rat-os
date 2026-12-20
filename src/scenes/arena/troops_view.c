@@ -125,8 +125,29 @@ void troops_input(ArenaSession *s, App *app)
     int next = walk.step + key_page();
     next = next > last ? last : next;
     walk.step = next < 0 ? 0 : next;
-    /* W picks a variable of the step to watch; N jumps to where it changes. */
-    if (IsKeyPressed(KEY_W)) {
+    /* W picks a variable of the step to watch; N jumps to where it changes.
+     * Shift+W watches the memory the turn touched, Shift+X clears it. */
+    if (key_shift() && IsKeyPressed(KEY_W)) {
+        for (int shared = 0; shared < 2; shared++) {
+            const MemoryAccess *pair = shared ? r->board : r->personal;
+            int from = -1, to = -1;
+            for (int i = 0; i < 2; i++) {
+                if (!pair[i].valid) {
+                    continue;
+                }
+                from = from < 0 || pair[i].slot < from ? pair[i].slot : from;
+                to = pair[i].slot > to ? pair[i].slot : to;
+            }
+            if (from >= 0) {
+                breaks_watch(&s->breaks, shared != 0, from, to);
+            }
+        }
+    }
+    if (key_shift() && IsKeyPressed(KEY_X)) {
+        breaks_unwatch(&s->breaks);
+        session_say(s, "%s", tr(S_AR_WATCH_OFF));
+    }
+    if (!key_shift() && IsKeyPressed(KEY_W)) {
         char names[8][16];
         int count = r->trail_count > 0 ? var_names(r->trail[walk.step].vars, names, 8) : 0;
         int at = -1;
@@ -280,6 +301,29 @@ static void draw_access(DetailPen *pen, const MemoryAccess pair[2], int rat, boo
     }
     char line[160];
     snprintf(line, sizeof line, tr(shared ? S_MO_ACCESS_BOARD : S_MO_ACCESS_LOCAL), rat, what);
+    put(pen, line, arena_styles()[ST_WARM]);
+}
+
+/* The memory regions watched between turns, if any. */
+static void draw_watches(const Breaks *b, DetailPen *pen)
+{
+    if (b->watch_count == 0) {
+        return;
+    }
+    char text[160] = "";
+    size_t used = 0;
+    for (int i = 0; i < b->watch_count && used + 8 < sizeof text; i++) {
+        const MemWatch *w = &b->watch[i];
+        const char *where = tr(w->shared ? S_AR_WATCH_BOARD : S_AR_WATCH_LOCAL);
+        used += (size_t)snprintf(text + used, sizeof text - used, "%s", i > 0 ? " " : "");
+        if (w->from == w->to) {
+            used += (size_t)snprintf(text + used, sizeof text - used, tr(S_AR_WATCH_AT), where, w->from);
+        } else {
+            used += (size_t)snprintf(text + used, sizeof text - used, tr(S_AR_WATCH_RANGE), where, w->from, w->to);
+        }
+    }
+    char line[192];
+    snprintf(line, sizeof line, tr(S_AR_WATCH), text);
     put(pen, line, arena_styles()[ST_WARM]);
 }
 
@@ -441,6 +485,7 @@ static void draw_detail(const ArenaSession *s, Grid *g)
     } else {
         put_wrapped(&pen, tr(S_MO_NO_REPORTS), st[ST_DIM]);
     }
+    draw_watches(&s->breaks, &pen);
     draw_unit_state(u, ledger_rat(&s->ledger, u->id), &pen);
     draw_board(&m->arena, &pen);
     put(&pen, tr(S_AR_D_OUTPUT), st[ST_DIM]);

@@ -8,6 +8,14 @@
  * turns, and the step by step of F3 opens at the line. */
 
 #define BREAKS_MAX 16
+#define BREAKS_WATCH_MAX 4
+
+/* A region of memory watched between turns: positions of a rat's memory
+ * or of the shared board. */
+typedef struct {
+    bool shared;
+    int from, to;
+} MemWatch;
 
 typedef struct {
     struct {
@@ -15,6 +23,8 @@ typedef struct {
         int line;
     } at[BREAKS_MAX];
     int count;
+    MemWatch watch[BREAKS_WATCH_MAX];
+    int watch_count;
 } Breaks;
 
 typedef struct {
@@ -26,6 +36,11 @@ typedef struct {
 
 /* Puts or takes one away. False if there is no room. */
 bool breaks_toggle(Breaks *b, const char *path, int line);
+
+/* Watches a region of the rat's memory or of the board, or stops watching
+ * it if the same one is there. False if there is no room. */
+bool breaks_watch(Breaks *b, bool shared, int from, int to);
+void breaks_unwatch(Breaks *b);
 
 /* Lines were added (by > 0) or removed below a line: what is under them
  * moves along. */
