@@ -163,7 +163,7 @@ static void call(int program, const char *name, const int32_t *args, int argc, i
         vm_fail_in(vm_prog.funcs[f].file, vm_prog.funcs[f].line, vm_prog.funcs[f].col,
                 "'%s' precisa receber %d argumento(s), mas o jogo chama com %d", name, vm_prog.funcs[f].param_count, argc);
     }
-    if (vm_real(vm_prog.funcs[f].returns))
+    if (vm_real(vm_prog.funcs[f].returns) || vm_is_struct(vm_prog.funcs[f].returns))
         vm_fail_in(vm_prog.funcs[f].file, vm_prog.funcs[f].line, vm_prog.funcs[f].col, "assinatura de função incompatível");
     for (int i = 0; i < argc; i++) {
         const Param *p = &vm_prog.funcs[f].params[i];

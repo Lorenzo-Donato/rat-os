@@ -123,10 +123,9 @@ static int new_offset(BinOp op, int pointer, int count, int line, int col)
     return n;
 }
 
-/* "s.x" or "p->x": struct_address points to the struct. */
-static int new_field(int struct_address, const char *name, int line, int col)
+/* "s.x" or "p->x": struct_address points to the struct, of type record. */
+static int new_field(int struct_address, VmType record, const char *name, int line, int col)
 {
-    VmType record = at(struct_address)->type - 1;
     const VmField *f = type_field(record, name);
     if (f == NULL) {
         vm_fail_at(line, col, "'%s' não tem um campo '%s'", type_name(record), name);
@@ -180,6 +179,9 @@ static int parse_user_call(int f, int line, int col)
     FuncEntry *fn = &vm_prog.funcs[f];
     int n = new_typed(N_CALL, fn->returns, line, col);
     at(n)->value = f;
+    if (vm_is_struct(fn->returns)) { /* the caller keeps the record returned */
+        at(n)->result = sym_reserve_bytes(type_bytes(fn->returns), line, col);
+    }
     check_argc(fn->name, fn->param_count, parse_arguments(n), line, col);
     int arg = at(n)->b;
     for (int i = 0; i < fn->param_count; i++, arg = at(arg)->next) {
@@ -521,7 +523,10 @@ static int parse_member(int base, int line, int col)
     char name[32];
     snprintf(name, sizeof name, "%s", vm_tok.text);
     vm_next_token();
-    return new_field(arrow ? base : at(base)->a, name, line, col);
+    /* A call or a choice that returns a record is already its address;
+     * anything else keeps the record in the place its value came from. */
+    const int address = arrow || at(base)->kind == N_CALL || at(base)->kind == N_COND ? base : at(base)->a;
+    return new_field(address, arrow ? t - 1 : t, name, line, col);
 }
 
 int parse_index(int base)

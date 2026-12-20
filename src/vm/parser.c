@@ -374,6 +374,8 @@ static int parse_return(void)
         }
         at(n)->a = parse_expr();
         check_assignable(fn->returns, at(n)->a, line, col, "o retorno da função");
+    } else if (vm_is_struct(fn->returns)) {
+        vm_fail_at(line, col, "uma função que devolve struct ou union precisa de 'return' com valor");
     }
     tok_expect(";");
     return n;
@@ -511,9 +513,6 @@ static void parse_params(Signature *sig)
 
 static void parse_signature(Signature *sig)
 {
-    if (vm_is_struct(sig->returns)) {
-        vm_fail_at(sig->line, sig->col, "a RatVM não devolve struct por valor: receba o endereço de uma e preencha");
-    }
     if (strcmp(sig->name, "main") == 0 && sig->returns != T_INT) {
         vm_fail_at(sig->line, sig->col, "o programa precisa começar com 'int main(void)': main devolve int");
     }

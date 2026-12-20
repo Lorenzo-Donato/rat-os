@@ -506,6 +506,12 @@ void mem_declare_record(const Param *param, int bytes)
     declare(param->name, param->type, param->slot, bytes, false);
 }
 
+/* An unnamed value the frame keeps, such as a record a call returns. */
+void mem_declare_temp(VmType type, int slot, int bytes)
+{
+    declare("", type, slot, bytes, false);
+}
+
 void mem_declare_param(const Param *param, int slot, int32_t value)
 {
     declare(param->name, param->type, slot, vm_scalar_bytes(param->type), true);

@@ -352,8 +352,7 @@ def check_c17():
     for keyword in ("union", "_Static_assert", "_Alignof", "short", "long", "float", "double", "__VA_ARGS__"):
         if f'"{keyword}"' not in sources or f"`{keyword}`" not in doc:
             fail(f"docs/C17.md e RatVM devem incluir {keyword}")
-    for doc_word, src_word in [("goto", "goto"),
-                               ("por valor", "por valor")]:
+    for doc_word, src_word in [("goto", "goto")]:
         if doc_word not in doc:
             fail(f"docs/C17.md: falta a recusa de {doc_word}")
         if src_word not in sources:

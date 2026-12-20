@@ -26,6 +26,7 @@ int32_t mem_slot_address(int slot);
  * no value yet, and reading one is an error. */
 void mem_declare(const Node *decl, bool written);
 void mem_declare_record(const Param *param, int bytes);
+void mem_declare_temp(VmType type, int slot, int bytes);
 void mem_declare_param(const Param *param, int slot, int32_t value);
 void mem_declare_global(const VmGlobal *g);
 void mem_declare_text(const VmText *t, const char *text);

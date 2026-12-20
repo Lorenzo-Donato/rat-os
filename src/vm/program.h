@@ -105,6 +105,7 @@ typedef struct {
     int32_t value;
     double real;
     int slot;
+    int result;         /* N_CALL: frame slot of the record it returns, or -1 */
     int cells;          /* S_DECL: elements; N_OFFSET: how many there are to index, if known */
     int bytes;          /* S_DECL */
     int row;            /* a pointer to whole rows: elements in each */
