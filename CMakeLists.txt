@@ -311,6 +311,12 @@ if(RATOS_BUILD_TESTS)
   # anchors, stated counts and the RatVM reference.
   find_package(Python3 COMPONENTS Interpreter QUIET)
   if(Python3_Interpreter_FOUND)
+    add_executable(save_probe tests/save_probe.c src/core/files.c)
+    target_include_directories(save_probe PRIVATE src)
+    target_compile_definitions(save_probe PRIVATE RATOS_TEST_IO)
+    ratos_warnings(save_probe)
+    add_test(NAME save_faults COMMAND ${Python3_EXECUTABLE} -B
+             ${CMAKE_SOURCE_DIR}/tests/save_faults.py $<TARGET_FILE:save_probe>)
     add_test(NAME docs COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_SOURCE_DIR}/tools/doccheck.py)
   endif()
   add_executable(balance EXCLUDE_FROM_ALL tools/balance.c)

@@ -8,7 +8,7 @@ Validação local em Windows e Ubuntu x86-64. O roteiro 18-run (semente 7, mapa 
 ## P0: estabilidade
 
 - [x] Recuperação de cabeçalho danificado. Teste altera cada byte do registro. Runs e replays tentam a próxima geração se a leitura do conteúdo falhar. Roteiro 19 cobre cabeçalho e partida inválida com checksum correto.
-- [~] Falha de criação do temporário e interrupções de rotação cobertas. Falta simular disco cheio e queda de energia em sistemas de arquivos distintos.
+- [x] [Simulação de disco cheio e interrupções de gravação](docs/VALIDACAO.md#falhas-de-gravação) em processos isolados. O teste cobre recuperação e nova tentativa. Falhas físicas de hardware ficam fora da simulação.
 
 - [x] Limites de profundidade para expressões, operadores unários, comandos e definições de registros. O gerador testa entradas profundas e truncadas e recompila após o erro.
 

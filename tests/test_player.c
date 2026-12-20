@@ -184,6 +184,12 @@ static void test_saves(void)
     CHECK(saves_write(200) && saves_latest() == 1); /* a tie, or a clock set back */
     CHECK(saves_write(300));
 
+    /* A failed open must not switch the live game to another slot. */
+    CHECK(rename("ratos_test_saves/saves/1", "ratos_test_saves/saves/offline") == 0);
+    CHECK(!saves_open(0, 999));
+    CHECK(saves_current() == 1 && saves_slot(0)->played_at == 200);
+    CHECK(rename("ratos_test_saves/saves/offline", "ratos_test_saves/saves/1") == 0);
+
     /* everything comes back from the disk */
     CHECK(saves_init(dir, "Antigo"));
     const SaveInfo *a = saves_slot(0);
@@ -416,6 +422,8 @@ static void test_handbook(void)
     CHECK(handbook_find("", LANG_PT, found) == handbook_count());
     CHECK(handbook_find("FUNCOES", LANG_PT, found) > 0 && found[0] == handbook_index("funcoes"));
     CHECK(handbook_find("malloc", LANG_EN, found) > 0 && found[0] == handbook_index("heap"));
+    CHECK(handbook_find("gcc", LANG_PT, found) > 0);
+    CHECK(handbook_find("gcc", LANG_EN, found) > 0);
     CHECK(handbook_find("xyzzy", LANG_PT, found) == 0);
 }
 

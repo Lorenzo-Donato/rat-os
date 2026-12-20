@@ -39,7 +39,7 @@ typedef enum {
     X(S_WIN_MEMORY, "MEMÓRIA · SETOR 7", "MEMORY · SECTOR 7") \
     X(S_WIN_CORRIDOR, "CORREDOR DE DADOS", "DATA CORRIDOR") \
     X(S_WIN_STUDIO, "RATSTUDIO", "RATSTUDIO") \
-    X(S_WIN_EDITOR, "CÓDIGO · %s", "CODE · %s") \
+    X(S_WIN_EDITOR, "RatVM · C17 parcial · %s", "RatVM · C17 subset · %s") \
     X(S_WIN_MISSION, "MISSÃO", "MISSION") \
     X(S_WIN_OUTPUT, "SAÍDA", "OUTPUT") \
     X(S_STUDIO_ACT, "Ato %d · %s · etapa %d/%d", "Act %d · %s · stage %d/%d") \
@@ -1018,7 +1018,7 @@ typedef enum {
     X(S_SV_CONFIRM, "Apagar \"%s\" para sempre? S apaga, qualquer outra tecla cancela.", \
                     "Delete \"%s\" forever? Y deletes, any other key cancels.") \
     X(S_SV_DELETED, "Save apagado.", "Save deleted.") \
-    X(S_SV_FAILED, "Não consegui gravar na pasta de saves.", "Could not write to the save folder.") \
+    X(S_SV_FAILED, "Falha ao salvar. Confira o espaço livre e as permissões.", "Save failed. Check free space and permissions.") \
     X(S_SV_LEGACY, "Meu jogo", "My game") \
     X(S_NEW_ASK, "R-07: Squeak! A colônia tem 312 ratos. Como a gente chama quem opera a máquina?", \
                  "R-07: Squeak! The colony has 312 rats. What do we call whoever runs the machine?") \
@@ -1344,6 +1344,7 @@ typedef enum {
     X(S_AR_RUNNING, "rodando · %d turno(s)/s", "running · %d turn(s)/s") \
     X(S_AR_PAUSED, "parado · %d turno(s)/s", "paused · %d turn(s)/s") \
     X(S_AR_BUILD_NONE, "não compilado (F5)", "not built (F5)") \
+    X(S_VM_BUILD, "RatVM executa parte de C17. GCC não é chamado.", "RatVM runs a C17 subset. GCC is not invoked.") \
     X(S_AR_BUILD_OK, "Build %d ok · %d arquivo(s) · %d aviso(s)", "Build %d ok · %d file(s) · %d warning(s)") \
     X(S_AR_BUILD_FAIL, "build com erro: F2, F6", "build failed: F2, F6") \
     X(S_AR_BUILD_SHORT, "build %d ok · %d aviso(s)", "build %d ok · %d warning(s)") \

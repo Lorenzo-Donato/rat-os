@@ -6,15 +6,29 @@ Este documento diz o que roda sozinho para conferir o RatOS, o que a evidência 
 
 ## Evidência atual
 
-- **Local, Windows Release, nesta árvore (20/12/2026):** o CTest passou nos três testes: `generated`, `unit` (67324 verificações, 0 falhas) e `docs`.
+- **Windows Release, NTFS** — passaram os quatro testes do CTest, incluindo `unit` com 67.665 verificações e zero falhas.
+- **Ubuntu no WSL2** — passaram os cinco testes do CTest, incluindo a comparação diferencial com GCC. Os 30 roteiros gráficos em Xvfb sem áudio passaram, com quatro repetições adicionais da retomada de uma run.
 - **Integração contínua:** a execução [50633034785](https://github.com/Lorenzo-Donato/rat-os/actions/runs/50633034785), do commit `355c24e` na `main`, passou inteira, nos trabalhos `linux`, `windows`, `sanitizers`, `package / linux`, `package / windows` e `package / checksums`. O trabalho `linux` inclui os roteiros gráficos com Xvfb.
 
 O histórico é da `main`; cada mudança é validada de novo pela execução que acompanha o seu PR.
+
+## Falhas de gravação
+
+Com Python disponível, rode `ctest --test-dir build -C Release -R save_faults --output-on-failure`. O CTest usa uma compilação isolada de `files.c` com injeção de falhas. O jogo distribuído não inclui esses controles.
+
+O teste cria arquivos em pastas temporárias e lê cada resultado em outro processo. Injeta falta de espaço na abertura, escrita parcial, sincronização, fechamento, rotação e publicação. Também interrompe o processo depois da escrita parcial, da sincronização do temporário, da rotação e da publicação. No Linux, `/dev/full` provoca um erro real de escrita sem consumir o espaço do usuário.
+
+O leitor prefere o principal, depois o backup e por último um temporário íntegro. Antes de publicar, o escritor sincroniza os dados com `_commit` no Windows e `fsync` no Linux. As trocas usam `MoveFileEx` com escrita direta no Windows e `rename` com sincronização do diretório no Linux. Se o temporário já existe, a tentativa usa `.new` para preservar o conteúdo anterior durante a escrita.
+
+Os 54 cenários passaram em NTFS, ext4 e tmpfs. Eles cobrem a primeira gravação, um save normal, apenas backup, apenas temporário, principal corrompido com backup e esse último caso com temporário incompleto. Em cada cenário, o teste compara o conteúdo recuperado e verifica se é possível gravar novamente.
+
+A simulação cobre interrupções de processo por arquivo. Ela não desliga o computador, não descarta o cache do dispositivo e não garante que vários arquivos do mesmo slot sejam atualizados juntos.
 
 ## O que roda sozinho
 
 | Camada | Onde | O que cobre |
 | --- | --- | --- |
+| `save_faults` | CTest com Python | Falhas de gravação, retomada em processo novo e nova tentativa |
 | `unit` | CTest, Linux e Windows | a suíte unitária: RatVM, memória, tipos, Arena, batalhas, run, replay, worktree, saves, missões, trilha, editor, manual, ferramentas |
 | `generated` | CTest, Linux e Windows | programas C17 gerados em sementes fixas, rodados na RatVM |
 | `differential` | CTest, só Linux | os 20 programas de `tests/c` na RatVM e no compilador do sistema, com `-fsanitize=address,undefined` e `-fwrapv`, comparando saída e retorno |

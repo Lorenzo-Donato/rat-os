@@ -260,8 +260,11 @@ bool saves_open(int slot, long long now)
     if (root[0] == 0 || slot < 0 || slot >= SAVE_SLOTS || !slots[slot].used) {
         return false;
     }
+    int previous = current;
     current = slot;
-    return saves_write(now);
+    if (saves_write(now)) return true;
+    current = previous;
+    return false;
 }
 
 void saves_close(void)
@@ -299,6 +302,9 @@ bool saves_write(long long now)
     if (current < 0) {
         return false;
     }
+    long long previous = slots[current].played_at;
     slots[current].played_at = now;
-    return write_info(current);
+    if (write_info(current)) return true;
+    slots[current].played_at = previous;
+    return false;
 }
