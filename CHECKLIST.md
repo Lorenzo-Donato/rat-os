@@ -7,6 +7,8 @@ Validação local em Windows e Ubuntu x86-64. O roteiro 18-run (semente 7, mapa 
 
 ## P0: estabilidade
 
+- [x] Limites de profundidade para expressões, operadores unários, comandos e definições de registros. O gerador testa entradas profundas e truncadas e recompila após o erro.
+
 - [x] Fuzzing da RatVM: o gerador cobre blocos de controle, e a última retomada passou 51,5 milhões de programas (206 blocos de 250 mil, das sementes 120,25 M a 171,5 M) sem divergência.
 - [x] Sanitização no CI: ASan + UBSan rodando `unit` e `generated`, com detecção de vazamento.
 - [x] Aviso de estouro em conta com sinal, uma vez por linha, sem mudar o resultado.

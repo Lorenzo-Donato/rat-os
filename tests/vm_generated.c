@@ -173,8 +173,65 @@ static uint32_t argument(const char *text)
     return (uint32_t)value;
 }
 
+/* Compile malformed as well as balanced input. A diagnostic must leave
+ * the next compilation usable, even though the parser exits by longjmp. */
+static int nesting(void)
+{
+    static VmResult r;
+    static char code[16384];
+    const char *prefix[] = {"(", "!", "{", "struct {"};
+    for (int i = 0; i < 4; ++i) {
+        for (int closed = 0; closed <= 1; ++closed) {
+            int count = i == 3 ? 300 : 5000;
+            strcpy(code, i == 3 ? "" : i == 2 ? "int main(void){" : "int main(void){return ");
+            char *p = code + strlen(code);
+            for (int j = 0; j < count; ++j) {
+                strcpy(p, prefix[i]);
+                p += strlen(prefix[i]);
+                if (j % 80 == 79) *p++ = '\n';
+            }
+            strcpy(p, i == 3 ? "int x;" : i == 2 ? "return 1;" : "1");
+            p += strlen(p);
+            if (closed && i != 1) {
+                while (count-- > 0) {
+                    strcpy(p, i == 3 ? "} f;" : i == 2 ? "}" : ")");
+                    p += strlen(p);
+                }
+            }
+            strcpy(p, ";}");
+            vm_run(code, &r);
+            if (r.ok || !strstr(r.diag.msg, "aninhamento")) {
+                fprintf(stderr, "nesting %d: %s\n", i, r.diag.msg);
+                return 1;
+            }
+            vm_run("int main(void){return !!(1);}", &r);
+            if (!r.ok || r.exit_code != 1) return 1;
+        }
+    }
+    /* Reproducible mixtures of unary operators, parentheses and truncations. */
+    uint32_t state = 91;
+    for (int i = 0; i < 256; ++i) {
+        strcpy(code, "int main(void){return ");
+        char *p = code + strlen(code);
+        int open = 0;
+        int n = 1 + (int)(draw(&state) % 1000u);
+        while (n-- > 0) {
+            *p = "(!~"[draw(&state) % 3u];
+            if (*p++ == '(') ++open;
+        }
+        *p++ = '1';
+        while (open-- > 0) *p++ = ')';
+        strcpy(p, ";}");
+        if (i % 2) code[22 + draw(&state) % (strlen(code) - 22)] = 0;
+        vm_run(code, &r);
+        if ((i % 2 && r.ok) || (!r.ok && !r.diag.msg[0])) return 1;
+    }
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
+    if (nesting()) return 1;
     unsigned count = argc > 1 ? argument(argv[1]) : 1024;
     uint32_t seed = argc > 2 ? argument(argv[2]) : 1;
     if (!count || argc > 4 || count - 1 > UINT32_MAX - seed) return 2;

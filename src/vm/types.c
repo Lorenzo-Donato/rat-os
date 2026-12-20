@@ -238,7 +238,18 @@ static void define_struct(int index, const VmStruct *fields, int line, int col)
     complete[index] = true;
 }
 
+static VmType parse_struct_inner(void);
+
 static VmType parse_struct(void)
+{
+    if (++vm_src.depth.record > 16)
+        vm_fail_at(vm_tok.line, vm_tok.col, "aninhamento excessivo (limite de %d níveis)", 16);
+    VmType result = parse_struct_inner();
+    --vm_src.depth.record;
+    return result;
+}
+
+static VmType parse_struct_inner(void)
 {
     int line = vm_tok.line;
     int col = vm_tok.col;

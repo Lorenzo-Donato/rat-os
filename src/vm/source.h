@@ -21,6 +21,8 @@ typedef struct {
     const char *texts[VM_MAX_FILES]; /* valid only while compiling */
     uint32_t included[VM_MAX_FILES]; /* bit i: this file includes file i */
     int count;
+    /* Reset together on compilation, including after a diagnostic longjmp. */
+    struct { int expr, unary, stmt, record; } depth;
     jmp_buf escape;
     VmDiag diag;
     VmErrorKind phase; /* what a failure now means */

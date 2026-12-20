@@ -230,6 +230,7 @@ static const VmMessage table[] = {
     {"#define longo demais (limite de %d bytes)",
      "#define too long (limit of %d bytes)"},
     {"#if sem o #endif", "#if without its #endif"},
+    {"aninhamento excessivo (limite de %d níveis)", "nesting too deep (limit of %d levels)"},
     {"#if aninhado demais", "#if nested too deeply"},
     {"#elif sem #if", "#elif without #if"},
     {"#elif depois de #else", "#elif after #else"},

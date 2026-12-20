@@ -417,7 +417,18 @@ static bool starts_call(void)
            (sym_visible_func(vm_tok.text) >= 0 || sym_host_func(vm_tok.text) >= 0 || sym_host_const(vm_tok.text) < 0);
 }
 
+static int parse_statement_inner(void);
+
 static int parse_statement(void)
+{
+    if (++vm_src.depth.stmt > 64)
+        vm_fail_at(vm_tok.line, vm_tok.col, "aninhamento excessivo (limite de %d níveis)", 64);
+    int result = parse_statement_inner();
+    --vm_src.depth.stmt;
+    return result;
+}
+
+static int parse_statement_inner(void)
 {
     static const struct { const char *word; int (*parse)(void); } by_word[] = {
         {"printf", parse_printf}, {"if", parse_if}, {"while", parse_while},

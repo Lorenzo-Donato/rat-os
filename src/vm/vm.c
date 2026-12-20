@@ -55,6 +55,7 @@ static int compile(const VmFile *files, int count, const VmHost *with_host, bool
     vm_slot = 1 - vm_slot;
     memset(out, 0, sizeof *out);
     memset(&vm_src.diag, 0, sizeof vm_src.diag);
+    memset(&vm_src.depth, 0, sizeof vm_src.depth);
     vm_src.phase = VM_ERR_COMPILE;
     program_id = 0;
     vm_prog.node_count = 0;
