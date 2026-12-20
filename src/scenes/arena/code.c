@@ -4,10 +4,12 @@
 #include <string.h>
 
 #include "app/keys.h"
+#include "arena/api_words.h"
 #include "arena/bot_tests.h"
 #include "arena/round_words.h"
 #include "arena/run_code.h"
 #include "arena/word_help.h"
+#include "core/complete.h"
 #include "scenes/arena/board.h"
 #include "scenes/arena/round_view.h"
 #include "scenes/arena/run_view.h"
@@ -592,7 +594,8 @@ static bool name_char(uint32_t c)
     return c == '_' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
 }
 
-/* What the game's word under the cursor means. False if it is none. */
+/* What the game's word under the cursor means, or the call that holds the
+ * cursor while its arguments are written. False if it is none. */
 static bool draw_word(ArenaSession *s, Grid *g, int x, int y, int w, int rows)
 {
     const Tab *t = tabs_current(&s->tabs);
@@ -611,12 +614,25 @@ static bool draw_word(ArenaSession *s, Grid *g, int x, int y, int w, int rows)
         word[n++] = (char)buffer_char(b, (TextPos){at.row, c});
     }
     word[n] = 0;
-    char text[400];
-    if (n == 0 || !word_help(&s->match.arena, word, text, sizeof text)) {
+    const ApiWord *info = n > 0 ? api_word(word) : NULL;
+    if (info == NULL) {
+        const KnownWord *call = complete_call_at(b, t->ed.words, t->ed.word_count);
+        if (call != NULL) {
+            info = api_word(call->name);
+        }
+    }
+    if (info == NULL) {
         return false;
     }
+    char text[400];
+    if (!word_help(&s->match.arena, info->name, text, sizeof text)) {
+        return false;
+    }
+    char signature[96];
+    const KnownWord known = {info->name, info->usage, info->tone};
+    const bool is_call = complete_signature(&known, signature, sizeof signature);
     const Style *st = arena_styles();
-    int used = grid_print(g, x, y, word, st[ST_WARM]);
+    int used = grid_print(g, x, y, is_call ? signature : info->name, st[ST_WARM]);
     grid_print_wrapped(g, x + used + 2, y, w - used - 2, rows, text, st[ST_TEXT]);
     return true;
 }

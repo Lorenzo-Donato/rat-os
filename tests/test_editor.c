@@ -284,6 +284,51 @@ static void test_complete(void)
     }
 }
 
+/* The signature of the call under the cursor, while the arguments are written. */
+static void test_signature(void)
+{
+    static const KnownWord words[] = {
+        {"look", "look(x, y)", HL_API},
+        {"my_x", "my_x()", HL_API},
+        {"on_craft", "void on_craft(int *piece, int n) {\n    $\n}", HL_API},
+        {"NORTH", NULL, HL_API},
+    };
+    char out[96];
+    set("look()", 0, 5);
+    const KnownWord *call = complete_call_at(&b, words, 4);
+    CHECK(call == &words[0]);
+    CHECK(complete_signature(call, out, sizeof out) && strcmp(out, "look(x, y)") == 0);
+    CHECK(complete_signature(&words[2], out, sizeof out) && strcmp(out, "void on_craft(int *piece, int n)") == 0);
+    CHECK(!complete_signature(&words[3], out, sizeof out) && out[0] == 0);
+    CHECK(!complete_signature(NULL, out, sizeof out));
+    set("look(1, )", 0, 8);
+    CHECK(complete_call_at(&b, words, 4) == &words[0]);
+    set("look(1, ", 0, 8);
+    CHECK(complete_call_at(&b, words, 4) == &words[0]);
+    /* the innermost call that has a name the editor knows */
+    set("look(my_x(), 2)", 0, 10);
+    CHECK(complete_call_at(&b, words, 4) == &words[1]);
+    set("look(my_x(), 2)", 0, 11);
+    CHECK(complete_call_at(&b, words, 4) == &words[0]);
+    set("if (look(a, b) == WALL) {", 0, 10);
+    CHECK(complete_call_at(&b, words, 4) == &words[0]);
+    set("look(1); my_x()", 0, 14);
+    CHECK(complete_call_at(&b, words, 4) == &words[1]);
+    /* outside a call, or inside a comment or a string, there is none */
+    set("look(1); ", 0, 9);
+    CHECK(complete_call_at(&b, words, 4) == NULL);
+    set("int x = 1;", 0, 10);
+    CHECK(complete_call_at(&b, words, 4) == NULL);
+    set("look", 0, 4);
+    CHECK(complete_call_at(&b, words, 4) == NULL);
+    set("NORTH", 0, 5);
+    CHECK(complete_call_at(&b, words, 4) == NULL);
+    set("// look(", 0, 8);
+    CHECK(complete_call_at(&b, words, 4) == NULL);
+    set("\"look(\"", 0, 6);
+    CHECK(complete_call_at(&b, words, 4) == NULL);
+}
+
 void test_editor(void)
 {
     CHECK(buffer_init(&b));
@@ -295,5 +340,6 @@ void test_editor(void)
     test_limits();
     test_brackets();
     test_complete();
+    test_signature();
     buffer_free(&b);
 }

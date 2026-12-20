@@ -56,7 +56,7 @@ const HandbookPage handbook_colony_pages[HANDBOOK_COLONY_PAGES] = {
       "- Não precisa chamar nenhuma delas. Para repetir trabalho, escreva uma função sua e chame de onde quiser.\n"
       "- Variáveis não passam de um turno para outro. remember() guarda para o rato, share() para a colônia.\n"
       "# No editor\n"
-      "Digite on_ e o editor oferece a lista, já com os parâmetros. Com o cursor em qualquer palavra do jogo, o painel de baixo diz o que ela faz.",
+      "Digite on_ e o editor oferece a lista, já com os parâmetros. Com o cursor em qualquer palavra do jogo, o painel de baixo diz o que ela faz; dentro de uma chamada, mostra a assinatura e os argumentos.",
       "In C a program starts at main and calls its own functions. In the Arena there is no main: the game does the calling. You write the function, and it calls it at the right time. The technical name is callback.\n"
       "on means when: on_turn_started is \"when the turn started\". Every function the game calls begins like that; those you call, like move() and look(), do not.\n"
       "# The order of a turn\n"
@@ -84,7 +84,7 @@ const HandbookPage handbook_colony_pages[HANDBOOK_COLONY_PAGES] = {
       "- You need not call any of them. To repeat work, write a function of your own and call it from wherever you like.\n"
       "- Variables do not last from one turn to the next. remember() keeps for the rat, share() for the colony.\n"
       "# In the editor\n"
-      "Type on_ and the editor offers the list, parameters included. With the cursor on any word of the game, the panel below says what it does."},
+      "Type on_ and the editor offers the list, parameters included. With the cursor on any word of the game, the panel below says what it does; inside a call, it shows the signature and the arguments."},
      false},
     {"materiais", {"Batalha: materiais e preços", "Battles: materials and prices"},
      {"Toda ação dá uma coisa e tira outra. Quatro materiais, cada um de um lugar:\n"
