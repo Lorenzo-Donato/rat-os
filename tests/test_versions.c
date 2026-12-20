@@ -201,6 +201,12 @@ static void test_profile_and_breaks(void)
     breaks_shift(&b, "bot.c", 10, -4); /* its line was deleted */
     CHECK(breaks_in(&b, "bot.c", lines) == 1);
     CHECK(breaks_toggle(&b, "bot.c", 8) && b.count == 0);
+    /* memory regions: the same one toggles, another adds, and all go at once */
+    CHECK(breaks_watch(&b, false, 0, 3) && b.watch_count == 1);
+    CHECK(breaks_watch(&b, true, 7, 7) && b.watch_count == 2);
+    CHECK(breaks_watch(&b, false, 0, 3) && b.watch_count == 1);
+    breaks_unwatch(&b);
+    CHECK(b.watch_count == 0);
     static VmResult trace;
     trace.trace_count = 5;
     trace.trace[0].line = trace.trace[2].line = trace.trace[4].line = 8;

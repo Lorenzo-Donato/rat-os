@@ -629,6 +629,24 @@ static const char *trigger_reason(unsigned t)
     return tr(S_AR_WHY_DELIVERED);
 }
 
+/* A watched region of memory was touched: follows its rat and says which. */
+static bool stop_at_watch(ArenaSession *s)
+{
+    bool shared = false;
+    int slot = 0, unit = -1;
+    if (!bot_watch_hit(&shared, &slot, &unit)) {
+        return false;
+    }
+    s->play.running = false;
+    if (unit >= 0 && unit < s->match.arena.unit_count) {
+        s->rat = unit;
+    }
+    char where[48];
+    snprintf(where, sizeof where, tr(S_AR_WATCH_AT), tr(shared ? S_AR_WATCH_BOARD : S_AR_WATCH_LOCAL), slot);
+    session_say(s, tr(S_AR_WATCH_STOP), s->match.arena.turn, where);
+    return true;
+}
+
 /* A marked line ran: follows its rat and says what it was holding. */
 static bool stop_at_break(ArenaSession *s)
 {
@@ -664,6 +682,10 @@ void session_play_turn(ArenaSession *s, App *app)
     }
     const Programs programs = session_programs(s);
     rewind_note(&s->rewind, &s->match, &programs);
+    bot_watch_reset();
+    for (int i = 0; i < s->breaks.watch_count; i++) {
+        bot_watch_add(s->breaks.watch[i].shared, s->breaks.watch[i].from, s->breaks.watch[i].to);
+    }
     unsigned t = match_play_turn(&s->match, &programs);
     chronicle_note(&s->story, &s->match);
     waste_note(&s->waste, &s->match, &s->bot);
@@ -684,6 +706,8 @@ void session_play_turn(ArenaSession *s, App *app)
         director_note(s);
     } else if (desk_run(s) && desk_tell(s, app, t)) {
         s->play.running = false;
+    } else if (stop_at_watch(s)) {
+        beeper_play(&app->beeper, BEEP_TICK);
     } else if (stop_at_break(s)) {
         beeper_play(&app->beeper, BEEP_TICK);
     } else if ((t & STOP_ROUND) != 0 && desk_run(s)) {

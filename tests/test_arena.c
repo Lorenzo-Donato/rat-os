@@ -347,6 +347,25 @@ static void test_bot_api(void)
     CHECK(rep[0].unit_id == a.units[0].id && rep[0].board[0].valid && rep[0].board[0].slot == 7);
     CHECK(rep[0].board[1].valid && rep[0].board[1].before == 0 && rep[0].board[1].after == 3);
     CHECK(!rep[0].personal[1].valid);
+    /* the monitor's watch of a memory region sees the access */
+    bool shared;
+    int slot, unit;
+    CHECK(build_bot(&p, "void on_turn_started(void) { remember(0, 3); }"));
+    arena_load(&a, &scenario_migalhas, 1);
+    bot_watch_reset();
+    bot_watch_add(false, 0, 0);
+    bot_play_turn(&p, &a, &log, rep);
+    CHECK(bot_watch_hit(&shared, &slot, &unit) && !shared && slot == 0 && unit >= 0);
+    bot_watch_reset();
+    bot_watch_add(true, 9, 9);
+    bot_play_turn(&p, &a, &log, rep);
+    CHECK(!bot_watch_hit(&shared, &slot, &unit));
+    CHECK(build_bot(&p, "void on_turn_started(void) { share(9, 1); }"));
+    arena_load(&a, &scenario_migalhas, 1);
+    bot_watch_reset();
+    bot_watch_add(true, 9, 9);
+    bot_play_turn(&p, &a, &log, rep);
+    CHECK(bot_watch_hit(&shared, &slot, &unit) && shared && slot == 9);
     CHECK(build_bot(&p, "void on_turn_started(void) { remember(8, 1); }\n"));
     bot_play_turn(&p, &a, &log, rep);
     CHECK(rep[0].failed && strstr(rep[0].error.msg, "0 a 7") != NULL);
