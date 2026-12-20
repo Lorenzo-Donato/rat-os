@@ -637,6 +637,20 @@ static bool draw_word(ArenaSession *s, Grid *g, int x, int y, int w, int rows)
     return true;
 }
 
+/* Why the word under the cursor cannot be written here, when the help above
+ * is not already saying what it does: a module the run did not take. */
+static bool draw_notice(ArenaSession *s, Grid *g, int x, int y, int w, int rows)
+{
+    const Tab *t = tabs_current(&s->tabs);
+    char notice[300];
+    if (t == NULL || !word_notice(&t->ed.buf, t->ed.words, t->ed.word_count, WORD_PLACE_ARENA, session_locks(s), notice,
+                                 sizeof notice)) {
+        return false;
+    }
+    grid_print_wrapped(g, x, y, w, rows, notice, arena_styles()[ST_WARM]);
+    return true;
+}
+
 void code_draw(ArenaSession *s, Grid *g)
 {
     if (code_alone(s)) {
@@ -670,6 +684,8 @@ void code_draw(ArenaSession *s, Grid *g)
         if (!draw_word(s, g, x + 2, y + h + 2, w - 4, BUILD_H - 3)) {
             desk_run(s) ? run_words_draw(s, g, x + 2, y + h + 2, w - 4, BUILD_H - 3) : round_idea_draw(s, g, x + 2, y + h + 2, w - 4, BUILD_H - 3);
         }
+    } else {
+        draw_notice(s, g, x + 2, y + h + 2, w - 4, BUILD_H - 3);
     }
 }
 

@@ -948,6 +948,9 @@ typedef enum {
     X(S_STUDIO_NEXT_FIELD, "F8 leva essa ideia para a Arena: %s.", "F8 takes this idea to the Arena: %s.") \
     X(S_STUDIO_RESET, "Código inicial de volta. Ctrl+Z desfaz.", "Back to the first code. Ctrl+Z undoes it.") \
     X(S_STUDIO_LINT, "Linha %d: %s", "Line %d: %s") \
+    X(S_WORD_OTHER_STUDIO, "%s é da Arena; aqui só há ler(), a biblioteca C e a missão.", \
+                           "%s is the Arena's; here there is only ler(), the C library and the mission.") \
+    X(S_WORD_LOCKED, "%s: nesta run, só com o módulo %s.", "%s: in this run, only with the module %s.") \
     X(S_ED_BLOCK, "bloco", "block") \
     X(S_ED_SUGGEST_HELP, "Tab aceita  ↑↓ escolhem", "Tab accepts  ↑↓ choose") \
     X(S_AR_HELP_CODE, "F7 turno  F5 compilar  F6 erro  F8 seguir  Ctrl+B parada  Ctrl+T arquivos  Ctrl+F busca  F10 foco", \

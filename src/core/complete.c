@@ -145,6 +145,64 @@ void complete_find(const Buffer *buf, const KnownWord *words, int word_count, in
     }
 }
 
+/* --- names of the program's own --------------------------------------------------- */
+
+/* True if what comes before at on the line could be the type of a
+ * declaration: names, stars and spaces, and no statement keyword first. */
+static bool type_before(const char *line, size_t at)
+{
+    static const char *const statements[] = {"return", "if", "else", "while", "for", "do",
+                                             "switch", "case", "break", "continue", "sizeof", "goto"};
+    const size_t first = strspn(line, " \t");
+    if (first >= at) {
+        return false;
+    }
+    for (size_t i = first; i < at; i++) {
+        const char c = line[i];
+        if (!ident_char(c) && c != '*' && c != ' ' && c != '\t') {
+            return false;
+        }
+    }
+    size_t n = 0;
+    while (first + n < at && ident_char(line[first + n])) {
+        n++;
+    }
+    for (size_t i = 0; i < sizeof statements / sizeof statements[0]; i++) {
+        if (strlen(statements[i]) == n && strncmp(line + first, statements[i], n) == 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool complete_declared(const Buffer *buf, const char *name)
+{
+    const size_t len = strlen(name);
+    bool in_comment = false;
+    unsigned char kinds[BUFFER_LINE_BYTES];
+    for (int r = 0; r < buf->count; r++) {
+        const char *line = buffer_line(buf, r);
+        highlight_line(line, kinds, &in_comment, NULL, 0);
+        for (size_t i = 0; line[i] != 0;) {
+            size_t n = 0;
+            while (ident_char(line[i + n])) {
+                n++;
+            }
+            if (n == len && kinds[i] == HL_TEXT && strncmp(line + i, name, n) == 0) {
+                size_t after = i + n;
+                while (line[after] == ' ' || line[after] == '\t') {
+                    after++;
+                }
+                if (line[after] != '(' || type_before(line, i)) {
+                    return true;
+                }
+            }
+            i += n > 0 ? n : 1;
+        }
+    }
+    return false;
+}
+
 /* --- signature while typing ------------------------------------------------------- */
 
 bool complete_signature(const KnownWord *word, char *out, size_t size)
