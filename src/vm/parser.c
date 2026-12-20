@@ -133,11 +133,17 @@ static int parse_assign(void)
         if (v->constant) vm_fail_at(line, col, "'%s' é const: só recebe valor na declaração", v->name);
         tok_expect("=");
         int value = callback_target(v->callback - 1, line, col);
-        int s = node_new(S_ASSIGN, line, col);
+        int s = node_new(v->address != 0 ? S_STORE : S_ASSIGN, line, col);
         at(s)->type = T_INT;
-        at(s)->slot = v->slot;
         at(s)->op = OP_NONE;
-        at(s)->a = value;
+        if (v->address != 0) { /* a global lives at an address, not in a slot */
+            int place = variable_node(v, line, col);
+            at(s)->a = at(place)->a;
+            at(s)->b = value;
+        } else {
+            at(s)->slot = v->slot;
+            at(s)->a = value;
+        }
         return s;
     }
     bool postfix = tok_is("[") || tok_is(".") || tok_is("->");
@@ -642,6 +648,10 @@ static void parse_outside(void)
         memset(&sig, 0, sizeof sig);
         sig.returns = parse_stars(base);
         sig.is_static = how.is_static;
+        if (tok_is("(")) { /* a global pointer to a function */
+            parse_global_callback(sig.returns, how);
+            break;
+        }
         if (vm_tok.kind != TK_IDENT) {
             vm_fail_at(vm_tok.line, vm_tok.col, "esperado o nome da função antes de '%s'", tok_desc());
         }

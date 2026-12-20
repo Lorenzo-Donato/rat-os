@@ -3,6 +3,7 @@
 int triple(int x) { return x * 3; }
 int next(int x) { return x + 1; }
 void show(int x) { printf("%d\n", x); }
+int (*chosen)(int) = triple;
 
 int main(void)
 {
@@ -12,5 +13,8 @@ int main(void)
         if (i == 2) op = next;
         display(op(i));
     }
+    show(chosen(3));
+    chosen = next;
+    show(chosen(3));
     return 0;
 }

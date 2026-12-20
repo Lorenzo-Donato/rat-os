@@ -214,6 +214,7 @@ static const VmMessage table[] = {
     {"assinatura de função incompatível", "incompatible function signature"},
     {"use o nome de uma função do projeto", "use a project function name"},
     {"use o ponteiro para chamar a função", "use the pointer to call the function"},
+    {"declare um ponteiro de função por linha", "declare one function pointer per line"},
     {"um valor sem nome só existe dentro de uma função", "an unnamed value only exists inside a function"},
     {"uma função que devolve struct ou union precisa de 'return' com valor",
      "a function returning a struct or union needs 'return' with a value"},

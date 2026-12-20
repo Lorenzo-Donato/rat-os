@@ -22,7 +22,7 @@
  *
  * Also supported: short (2 bytes), long and float (4), double (8),
  * record arguments by value, typed callback parameters and variadic macros.
- * No goto or global function pointers.
+ * No goto.
  *
  * Memory is explicit: int and pointers take 4 bytes and char and _Bool take 1;
  * the stack starts at VM_STACK_BASE, globals at VM_GLOBAL_BASE, the heap
