@@ -92,6 +92,13 @@ typedef struct {
     char vars[60];           /* "n=7  d=1" */
 } BotStep;
 
+/* Transient observations only. Never part of Arena or the replay hash. */
+typedef struct {
+    int slot;
+    int32_t before, after;
+    bool write, valid;
+} MemoryAccess;
+
 typedef struct {
     int unit_id;
     bool ally;               /* another program than the player's decided */
@@ -108,6 +115,7 @@ typedef struct {
     int ignored;             /* actions after the first */
     int ignored_line;
     VmCoverage lines;        /* the path the program took */
+    MemoryAccess personal[2], board[2]; /* last read and last write */
     BotStep trail[BOT_TRAIL]; /* the first steps of the turn, in order */
     int trail_count;
     int leaked;              /* blocks never freed */

@@ -413,6 +413,65 @@ static void triagem_expect(const MissionInput *in, char *out, size_t size)
     case_print(v, in->count - 1, out, size);
 }
 
+/* Weighted, orthogonal paths. The independent oracle relaxes every
+ * edge for eight passes (a shortest simple path has at most eight edges). */
+static void grid_make(int i, uint32_t *rng, MissionInput *in)
+{
+    static const int example[9] = {1,9,9, 1,1,1, 1,1,1};
+    for (int k = 0; k < 9; ++k)
+        case_add(in, i == 0 ? example[k] : i == 1 ? 1 : case_pick(rng, 1, 9));
+}
+
+static void grid_expect(const MissionInput *in, char *out, size_t size)
+{
+    int d[9] = {0,99,99,99,99,99,99,99,99};
+    for (int pass = 0; pass < 8; ++pass) {
+        for (int u = 0; u < 9; ++u) {
+            for (int v = 0; v < 9; ++v) {
+                int x = u % 3 - v % 3, y = u / 3 - v / 3;
+                if (x*x + y*y == 1 && d[u] + in->v[v] < d[v]) d[v] = d[u] + in->v[v];
+            }
+        }
+    }
+    snprintf(out, size, "Custo: %d\n", d[8]);
+}
+
+#define GRID_SEARCH \
+    "int main(void) {\n" \
+    "    int custo[9], d[9], feito[9] = {0};\n" \
+    "    for (int i = 0; i < 9; i++) {\n" \
+    "        custo[i] = ler();\n" \
+    "        d[i] = 99;\n" \
+    "    }\n" \
+    "    d[0] = 0;\n" \
+    "    while (!feito[8]) {\n" \
+    "        int u = -1;\n" \
+    "        int menor = 999;\n" \
+    "        for (int i = 0; i < 9; i++) {\n" \
+    "            if (feito[i] || d[i] == 99) {\n" \
+    "                continue;\n" \
+    "            }\n" \
+    "            int p = prioridade(i, d[i]);\n" \
+    "            if (p < menor) {\n" \
+    "                u = i;\n" \
+    "                menor = p;\n" \
+    "            }\n" \
+    "        }\n" \
+    "        if (u < 0) { break; }\n" \
+    "        feito[u] = 1;\n" \
+    "        for (int v = 0; v < 9; v++) {\n" \
+    "            int x = u % 3 - v % 3;\n" \
+    "            int y = u / 3 - v / 3;\n" \
+    "            if (x*x + y*y == 1) {\n" \
+    "                int novo = d[u] + custo[v];\n" \
+    "                d[v] = melhor(d[v], novo);\n" \
+    "            }\n" \
+    "        }\n" \
+    "    }\n" \
+    "    printf(\"Custo: %d\\n\", d[8]);\n" \
+    "    return 0;\n" \
+    "}\n"
+
 /* --- the list ----------------------------------------------------------------- */
 
 const Mission structure_missions[STRUCTURE_MISSIONS] = {
@@ -490,48 +549,6 @@ const Mission structure_missions[STRUCTURE_MISSIONS] = {
         .make = ficha_make, .expect = ficha_expect, .par = 200,
     },
     {
-        .id = "rede", .act = 7, .concept = CONCEPT_STRUCTURES,
-        .title = {"A rede da colônia", "The colony network"},
-        .brief = {"Leia n (até 4) e a matriz n × n: 1 quando a sala i fala com a j. A partir da sala 0, quantas salas dá "
-                  "para alcançar, contando a 0? Mostre \"Salas: 3\".",
-                  "Read n (up to 4) and the n × n matrix: 1 when room i talks to j. From room 0, how many rooms can be "
-                  "reached, counting 0? Print \"Salas: 3\"."},
-        .hint = {"A sala inicial também entra na fila: marque visto[0] = 1 antes do laço. Sem isso, um vizinho a põe de novo na fila e ela conta duas vezes.",
-                 "The starting room enters the queue too: mark seen[0] = 1 before the loop. Without that, a neighbour queues it again and it is counted twice."},
-        .starter = "#include <stdio.h>\n"
-                   "\n"
-                   "int main(void) {\n"
-                   "    int n = ler();\n"
-                   "    int mapa[6][6];\n"
-                   "    for (int i = 0; i < n; i++) {\n"
-                   "        for (int j = 0; j < n; j++) {\n"
-                   "            mapa[i][j] = ler();\n"
-                   "        }\n"
-                   "    }\n"
-                   "    int fila[36];\n"
-                   "    int fim = 0;\n"
-                   "    int visto[6] = {0};\n"
-                   "    fila[fim] = 0;\n"
-                   "    fim++;\n"
-                   "    int salas = 1;\n"
-                   "    while (fim > 0) {\n"
-                   "        fim--;\n"
-                   "        int r = fila[fim];\n"
-                   "        for (int j = 0; j < n; j++) {\n"
-                   "            if (mapa[r][j] == 1 && !visto[j]) {\n"
-                   "                visto[j] = 1;\n"
-                   "                fila[fim] = j;\n"
-                   "                fim++;\n"
-                   "                salas++;\n"
-                   "            }\n"
-                   "        }\n"
-                   "    }\n"
-                   "    printf(\"Salas: %d\\n\", salas);\n"
-                   "    return 0;\n"
-                   "}\n",
-        .make = rede_make, .expect = rede_expect, .par = 200,
-    },
-    {
         .id = "pilha", .act = 7, .concept = CONCEPT_STRUCTURES,
         .title = {"Válvulas em ordem", "Valves in order"},
         .brief = {"Leia n e n comandos: k abre a válvula k, e -k fecha. A última aberta fecha primeiro. Mostre a posição, "
@@ -562,6 +579,48 @@ const Mission structure_missions[STRUCTURE_MISSIONS] = {
                    "    return 0;\n"
                    "}\n",
         .make = pilha_make, .expect = pilha_expect, .par = 200,
+    },
+    {
+        .id = "rede", .act = 7, .concept = CONCEPT_STRUCTURES,
+        .title = {"A rede da colônia", "The colony network"},
+        .brief = {"DFS com pilha. Leia n (até 4) e a matriz n × n: 1 quando a sala i fala com a j. A partir da sala 0, quantas salas dá "
+                  "para alcançar, contando a 0? Mostre \"Salas: 3\".",
+                  "DFS with a stack. Read n (up to 4) and the n × n matrix: 1 when room i talks to j. From room 0, how many rooms can be "
+                  "reached, counting 0? Print \"Salas: 3\"."},
+        .hint = {"A sala inicial também entra na pilha: marque visto[0] = 1 antes do laço. Sem isso, um vizinho a põe de novo na pilha e ela conta duas vezes.",
+                 "The starting room enters the stack too: mark seen[0] = 1 before the loop. Without that, a neighbour stacks it again and it is counted twice."},
+        .starter = "#include <stdio.h>\n"
+                   "\n"
+                   "int main(void) {\n"
+                   "    int n = ler();\n"
+                   "    int mapa[6][6];\n"
+                   "    for (int i = 0; i < n; i++) {\n"
+                   "        for (int j = 0; j < n; j++) {\n"
+                   "            mapa[i][j] = ler();\n"
+                   "        }\n"
+                   "    }\n"
+                   "    int pilha[36];\n"
+                   "    int fim = 0;\n"
+                   "    int visto[6] = {0};\n"
+                   "    pilha[fim] = 0;\n"
+                   "    fim++;\n"
+                   "    int salas = 1;\n"
+                   "    while (fim > 0) {\n"
+                   "        fim--;\n"
+                   "        int r = pilha[fim];\n"
+                   "        for (int j = 0; j < n; j++) {\n"
+                   "            if (mapa[r][j] == 1 && !visto[j]) {\n"
+                   "                visto[j] = 1;\n"
+                   "                pilha[fim] = j;\n"
+                   "                fim++;\n"
+                   "                salas++;\n"
+                   "            }\n"
+                   "        }\n"
+                   "    }\n"
+                   "    printf(\"Salas: %d\\n\", salas);\n"
+                   "    return 0;\n"
+                   "}\n",
+        .make = rede_make, .expect = rede_expect, .par = 200,
     },
     {
         .id = "fila", .act = 7, .concept = CONCEPT_STRUCTURES,
@@ -695,5 +754,39 @@ const Mission structure_missions[STRUCTURE_MISSIONS] = {
                    "}\n",
         .function = "poe", FILES(triagem_files),
         .make = triagem_make, .expect = triagem_expect, .par = 500,
+    },
+    {
+        .id = "pesos", .act = 7, .concept = CONCEPT_STRUCTURES,
+        .title = {"Dijkstra e os pesos", "Dijkstra and weights"},
+        .brief = {"Leia 9 custos de 1 a 9, linha a linha em 3x3. Vá de 0 a 8 sem diagonais. Pague ao entrar, partida grátis. Mostre \"Custo: 4\" para o primeiro mapa. Complete melhor.",
+                  "Read 9 costs from 1 to 9 in row order on a 3x3 grid. Go from 0 to 8 without diagonals. Pay on entry, start free. Print \"Custo: 4\" on the first map. Complete melhor."},
+        .hint = {"A fila da BFS escolhia por passos. Aqui sai primeiro o menor custo acumulado. Se novo for menor que atual, guarde novo. O 99 marca uma casa ainda sem caminho.",
+                 "BFS chose by step count. Now take the lowest total cost first. Keep novo if it is less than atual. A 99 means no route yet."},
+        .starter = "#include <stdio.h>\n"
+                   "int melhor(int atual, int novo) {\n"
+                   "    // TODO: menor custo / lower cost\n"
+                   "    return atual;\n"
+                   "}\n"
+                   "int prioridade(int i, int g) {\n"
+                   "    return g;\n"
+                   "}\n" GRID_SEARCH,
+        .make = grid_make, .expect = grid_expect, .par = 12000,
+    },
+    {
+        .id = "estrela", .act = 7, .concept = CONCEPT_STRUCTURES,
+        .title = {"A* até o ninho", "A* to the nest"},
+        .brief = {"Leia 9 custos de 1 a 9 em 3x3, por linha. De 0 a 8, sem diagonais, pague ao entrar. A partida é grátis. O guia olha só a distância restante e cai nas casas caras. Corrija a prioridade. Mostre \"Custo: 4\" no primeiro mapa.",
+                  "Read 9 costs from 1 to 9 in row order on a 3x3 grid. From 0 to 8, no diagonals, pay on entry. Start free. Looking only at distance left leads to expensive tiles. Fix priority. Print \"Custo: 4\" on the first map."},
+        .hint = {"g é o custo já pago. h conta passos até o canto. Cada passo custa pelo menos 1, então h nunca exagera. Compare g + h, mas mostre só o custo pago. Com h zero, teste Dijkstra.",
+                 "g is the cost paid. h counts steps to the corner. Each step costs at least 1, so h never overestimates. Compare g + h, but print only the paid cost. Try Dijkstra with zero h."},
+        .starter = "#include <stdio.h>\n"
+                   "int prioridade(int i, int g) {\n"
+                   "    int h = 2 - i%3 + 2 - i/3;\n"
+                   "    // TODO: e g? / and g?\n    return h;\n"
+                   "}\n"
+                   "int melhor(int atual, int novo) {\n"
+                   "    return novo < atual ? novo : atual;\n"
+                   "}\n" GRID_SEARCH,
+        .make = grid_make, .expect = grid_expect, .par = 12000,
     },
 };

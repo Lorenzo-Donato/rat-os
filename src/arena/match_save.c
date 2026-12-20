@@ -130,7 +130,8 @@ bool match_load(Match *m, const char *text, MatchTurnFn each, void *ctx)
         if (bytes == offsetof(Arena, field)) start.setup.legacy = true;
     }
     /* The saved rules determine replay, including a v3 game saved again. */
-    if (kept.field.enabled == 2) start.setup.classic = 2;
+    if (kept.field.enabled == 2 || kept.field.enabled == 3)
+        start.setup.classic = (uint8_t)kept.field.enabled;
     match_restart(m, &start, 0);
     for (int i = 0; i <= turns && i < MATCH_MAX_TURNS; i++) {
         at = get_blob(at, &m->inputs[i], sizeof m->inputs[i]);

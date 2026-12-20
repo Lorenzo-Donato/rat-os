@@ -662,11 +662,20 @@ static void check_shared(const BotCtx *c, int32_t slot, const char *fn)
     }
 }
 
+static void observe_memory(const BotCtx *c, bool shared, int slot, bool write, int32_t old, int32_t value)
+{
+    if (!c->report) return;
+    MemoryAccess *pair = shared ? c->report->board : c->report->personal;
+    pair[write ? 1 : 0] = (MemoryAccess){slot, old, value, write, true};
+}
+
 static int32_t api_shared(void *ctx, const int32_t *args, int argc)
 {
     (void)argc;
     check_shared(ctx, args[0], "shared");
-    return ours(ctx)->shared[args[0]];
+    int32_t value = ours(ctx)->shared[args[0]];
+    observe_memory(ctx, true, args[0], false, value, value);
+    return value;
 }
 
 static int32_t api_grab(void *ctx, const int32_t *args, int argc)
@@ -691,6 +700,7 @@ static int32_t api_share(void *ctx, const int32_t *args, int argc)
     (void)argc;
     check_shared(ctx, args[0], "share");
     BotCtx *c = ctx;
+    observe_memory(c, true, args[0], true, ours(ctx)->shared[args[0]], args[1]);
     c->arena->colony[c->side].shared[args[0]] = args[1];
     return 0;
 }
@@ -956,7 +966,9 @@ static int32_t api_recall(void *ctx, const int32_t *args, int argc)
 {
     (void)argc;
     check_slot(ctx, args[0], "recall");
-    return me(ctx)->memory[args[0]];
+    int32_t value = me(ctx)->memory[args[0]];
+    observe_memory(ctx, false, args[0], false, value, value);
+    return value;
 }
 
 static int32_t api_remember(void *ctx, const int32_t *args, int argc)
@@ -967,6 +979,7 @@ static int32_t api_remember(void *ctx, const int32_t *args, int argc)
     if (c->index < 0) {
         return 0; /* the colony as a whole writes on the board: share */
     }
+    observe_memory(c, false, args[0], true, me(ctx)->memory[args[0]], args[1]);
     c->arena->units[c->index].memory[args[0]] = args[1];
     return 0;
 }

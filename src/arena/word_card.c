@@ -118,7 +118,10 @@ size_t word_card(const char *word, char *out, size_t size)
     const Card *card = card_of(word);
     const Lang lang = i18n_lang();
     size_t used = 0;
-    used = add(out, size, used, "%s\n", w != NULL && w->usage != NULL ? w->usage : word);
+    char signature[96];
+    const char *title = w != NULL && w->usage != NULL ? w->usage : word;
+    if (bot_signature(word, signature, sizeof signature)) title = signature;
+    used = add(out, size, used, "%s\n", title);
     if (has_help) {
         used = add(out, size, used, "  %s\n", help);
     }

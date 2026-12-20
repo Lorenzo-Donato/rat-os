@@ -123,6 +123,23 @@ static int parse_assign(void)
         vm_fail_at(line, col, "'%s' não foi declarado neste escopo", vm_tok.text);
     }
     vm_next_token();
+    if (v->callback) {
+        if (tok_is("(")) {
+            int call = parse_call(v->name, line, col);
+            int s = node_new(S_CALL, line, col);
+            at(s)->a = call;
+            return s;
+        }
+        if (v->constant) vm_fail_at(line, col, "'%s' é const: só recebe valor na declaração", v->name);
+        tok_expect("=");
+        int value = callback_target(v->callback - 1, line, col);
+        int s = node_new(S_ASSIGN, line, col);
+        at(s)->type = T_INT;
+        at(s)->slot = v->slot;
+        at(s)->op = OP_NONE;
+        at(s)->a = value;
+        return s;
+    }
     bool postfix = tok_is("[") || tok_is(".") || tok_is("->");
     if (!postfix && v->address == 0 && !vm_is_struct(v->type)) {
         return assign_variable(v, line, col);

@@ -584,7 +584,7 @@ typedef struct {
     Terrain terrain;
     bool faults;
     bool legacy; /* v1 saves, occupying existing padding */
-    uint8_t classic, lesson; /* classic 1/2 for v2/v3 replays and frozen adaptation in former padding */
+    uint8_t classic, lesson; /* classic 1/2/3 for older replays and frozen adaptation in former padding */
     Pace pace;
     HeadStart start[COLONIES]; /* all zero: the same for both */
     bool run;             /* pace and faults do not matter then */
@@ -766,5 +766,10 @@ enum {
 /* The STOP_* flags that the events of one turn raise. Only events of
  * the colony count; the bugs' refused moves are their own business. */
 unsigned arena_log_triggers(const Arena *a, const ArenaLog *log);
+
+static inline int arena_control_turns(const Arena *a)
+{
+    return a->field.enabled >= 4 ? 6 : 8;
+}
 
 #endif

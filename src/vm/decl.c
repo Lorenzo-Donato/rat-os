@@ -323,9 +323,76 @@ static int parse_local(VmType type, const char *name, bool constant, int line, i
     return n;
 }
 
+/* No native addresses. Only an in-scope RatVM function may supply the
+ * index, and even a binding never called must have a definition. */
+int callback_target(int signature, int line, int col)
+{
+    tok_accept("&");
+    int f = vm_tok.kind == TK_IDENT && !sym_var(vm_tok.text) ? sym_visible_func(vm_tok.text) : -1;
+    if (f < 0) vm_fail_at(line, col, "use o nome de uma função do projeto");
+    FuncEntry *fn = &vm_prog.funcs[f];
+    if (signature >= 0 && !same_callback(fn, &vm_prog.funcs[signature]))
+        vm_fail_at(line, col, "assinatura de função incompatível");
+    if (!fn->used) {
+        fn->used = true;
+        fn->use_file = vm_tok.file;
+        fn->use_line = line;
+        fn->use_col = col;
+    }
+    vm_next_token();
+    int target = node_new(N_NUM, line, col);
+    at(target)->type = T_INT;
+    at(target)->value = f;
+    return target;
+}
+
+static int parse_callback(VmType returns)
+{
+    int line = vm_tok.line, col = vm_tok.col;
+    tok_expect("*");
+    bool fixed = tok_word("const");
+    if (fixed) vm_next_token();
+    char name[VM_NAME_BYTES];
+    if (vm_tok.kind != TK_IDENT) vm_fail_at(line, col, "use o nome de uma função do projeto");
+    vm_copy_name(name, vm_tok.text);
+    vm_next_token();
+    tok_expect(")");
+    tok_expect("(");
+    FuncEntry signature = {.returns = returns};
+    if (tok_word("void")) {
+        vm_next_token();
+    } else {
+        do {
+            if (signature.param_count >= VM_MAX_PARAMS || !at_type())
+                vm_fail_at(line, col, "assinatura de função incompatível");
+            signature.params[signature.param_count++].type = parse_type();
+            if (vm_tok.kind == TK_IDENT) vm_next_token();
+        } while (tok_accept(","));
+    }
+    tok_expect(")");
+    tok_expect("=");
+    VarEntry *v = sym_declare(name, T_INT, 0, 0, line, col);
+    int init = callback_target(-1, line, col);
+    int f = at(init)->value;
+    if (!same_callback(&signature, &vm_prog.funcs[f]))
+        vm_fail_at(line, col, "assinatura de função incompatível");
+    v->callback = f + 1;
+    v->constant = fixed;
+    v->assigned = true;
+    int n = node_new(S_DECL, line, col);
+    at(n)->slot = v->slot;
+    at(n)->cells = 1;
+    at(n)->bytes = 4;
+    at(n)->a = init;
+    at(n)->type = T_INT;
+    vm_copy_name(at(n)->name, name);
+    return n;
+}
+
 static int parse_declarator(VmType base, bool is_static, bool constant)
 {
     VmType type = parse_stars(base);
+    if (!is_static && !constant && tok_accept("(")) return parse_callback(type);
     if (vm_tok.kind != TK_IDENT) {
         vm_fail_at(vm_tok.line, vm_tok.col, "esperado um nome de variável antes de '%s'", tok_desc());
     }

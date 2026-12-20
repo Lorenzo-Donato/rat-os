@@ -22,6 +22,12 @@ typedef struct {
     const char *mentions;
 } Trial;
 
+#define PATH_TEST(priority) MAIN("int w[9], d[9], done[9]={0}; for(int i=0;i<9;i++){ w[i]=ler(); d[i]=99; } d[0]=0;" \
+    "while(!done[8]) { int u=-1, best=999; for(int i=0;i<9;i++){ int p=" priority "; " \
+    "if(!done[i] && d[i]<99 && p<best){ best=p; u=i; }} done[u]=1;" \
+    "for(int j=0;j<9;j++){ int x=u%3-j%3,y=u/3-j/3; if(x*x+y*y==1 && d[u]+w[j]<d[j]) d[j]=d[u]+w[j]; }}" \
+    "printf(\"Custo: %d\\n\",d[8]);")
+
 static const Trial trials[] = {
     {"racao",
      {MAIN("int a = ler(); int b = ler(); int c = ler(); int t = a + b + c; printf(\"Total: %d\\nMedia: %d\\n\", t, t / 3);"),
@@ -104,6 +110,8 @@ static const Trial trials[] = {
       "#include <stdio.h>\nstruct Rato { int vida; int fome; };\nint main(void) { struct Rato r = {ler(), ler()}; int n = ler(); for (int i = 0; i < n; i++) { int q = ler(); r.vida += q; if (r.fome > 0) { r.fome--; } } printf(\"Vida: %d Fome: %d\\n\", r.vida, r.fome); return 0; }"},
      "#include <stdio.h>\nstruct Rato { int vida; int fome; };\nvoid cura(struct Rato *r, int q) { struct Rato c = *r; c.vida += q; if (c.fome > 0) { c.fome--; } }\nint main(void) { struct Rato r = {ler(), ler()}; int n = ler(); for (int i = 0; i < n; i++) { cura(&r, ler()); } printf(\"Vida: %d Fome: %d\\n\", r.vida, r.fome); return 0; }",
      "30, 5, 1, 10"},
+    {"pesos", {PATH_TEST("d[i]"), PATH_TEST("d[i]+4-i%3-i/3")}, PATH_TEST("4-i%3-i/3"), "1, 9, 9"},
+    {"estrela", {PATH_TEST("d[i]+4-i%3-i/3"), PATH_TEST("d[i]")}, PATH_TEST("4-i%3-i/3"), "1, 9, 9"},
     {"rede",
      {MAIN("int n = ler(); int m[6][6]; for (int i = 0; i < n; i++) { for (int j = 0; j < n; j++) { m[i][j] = ler(); } } int f[6]; int fim = 0; int seen[6] = {1, 0, 0, 0, 0, 0}; f[fim++] = 0; int c = 0; while (fim > 0) { int r = f[--fim]; c++; for (int j = 0; j < n; j++) { if (m[r][j] && !seen[j]) { seen[j] = 1; f[fim++] = j; } } } printf(\"Salas: %d\\n\", c);"),
       "#include <stdio.h>\nint m[6][6]; int n; int seen[6];\nint anda(int r) { if (seen[r]) { return 0; } seen[r] = 1; int c = 1; for (int j = 0; j < n; j++) { if (m[r][j]) { c += anda(j); } } return c; }\nint main(void) { n = ler(); for (int i = 0; i < n; i++) { for (int j = 0; j < n; j++) { m[i][j] = ler(); } } printf(\"Salas: %d\\n\", anda(0)); return 0; }"},

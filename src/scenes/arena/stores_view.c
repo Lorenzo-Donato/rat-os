@@ -43,7 +43,7 @@ static void draw_materials(const ArenaSession *s, Grid *g)
     }
     if (a->field.enabled) {
         const FieldStats *f = &a->field.side[SIDE_COLONY];
-        snprintf(line, sizeof line, tr(S_MO_OCCUPATION), f->sectors, f->holding, f->prosperous);
+        snprintf(line, sizeof line, tr(S_MO_OCCUPATION), f->sectors, f->holding, arena_control_turns(a), f->prosperous);
         grid_print_n(g, 2, TAB_Y + HOME_H - 2, line, HOME_W - 4, st[ST_WARM]);
     }
 }

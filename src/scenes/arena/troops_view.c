@@ -263,6 +263,21 @@ static void note_memory(const Arena *a, int rat, bool replaying)
 
 /* The shared board: what the colony wrote for everyone, in amber when it
  * changed this turn. */
+static void draw_access(DetailPen *pen, const MemoryAccess pair[2], int rat, bool shared)
+{
+    if (!pair[0].valid && !pair[1].valid) return;
+    char read[48] = "", write[64] = "", line[160];
+    bool pt = i18n_lang() == LANG_PT;
+    if (pair[0].valid)
+        snprintf(read, sizeof read, "%s[%d]=%d ", pt ? "leu" : "read", pair[0].slot, (int)pair[0].after);
+    if (pair[1].valid)
+        snprintf(write, sizeof write, "%s[%d] %d->%d", pt ? "gravou" : "wrote", pair[1].slot,
+                 (int)pair[1].before, (int)pair[1].after);
+    snprintf(line, sizeof line, "r%d %s %s%s", rat, shared ? (pt ? "mural" : "board") :
+             (pt ? "local" : "own"), read, write);
+    put(pen, line, arena_styles()[ST_WARM]);
+}
+
 static void draw_board(const Arena *a, DetailPen *pen)
 {
     const Style *st = arena_styles();
@@ -415,7 +430,10 @@ static void draw_detail(const ArenaSession *s, Grid *g)
     } else {
         put_wrapped(&pen, tr(S_MO_NO_REPORTS), st[ST_DIM]);
     }
-    pen.y++;
+    if (monitor_has_reports(s) && r->unit_id == u->id) {
+        draw_access(&pen, r->personal, u->id, false);
+        draw_access(&pen, r->board, u->id, true);
+    }
     draw_unit_state(u, ledger_rat(&s->ledger, u->id), &pen);
     draw_board(&m->arena, &pen);
     put(&pen, tr(S_AR_D_OUTPUT), st[ST_DIM]);

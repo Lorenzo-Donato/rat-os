@@ -56,7 +56,10 @@ static void goals(void)
     stage_turn();
     CHECK(world.field.side[0].sectors == 4 && !world.field.side[0].holding);
     rival->y = 9;
-    for (int i = 0; i < 8; i++) stage_turn();
+    world.field.enabled = 4;
+    for (int i = 0; i < 5; i++) stage_turn();
+    CHECK(world.outcome == OUTCOME_RUNNING);
+    stage_turn();
     CHECK(world.outcome == OUTCOME_WON && world.way == WAY_TERRITORY);
 }
 
@@ -230,7 +233,7 @@ static void playback(void)
     for (int i = 0; i < 100; i++) match_replay_turn(&m);
     uint32_t hash = arena_hash(&m.arena);
     match_state_at(&m, m.arena.turn, &again);
-    CHECK(again.field.enabled == 3 && arena_hash(&again) == hash && again.field.side[0].active > 0);
+    CHECK(again.field.enabled == 4 && arena_hash(&again) == hash && again.field.side[0].active > 0);
     size_t n = match_save(&m, NULL, 0);
     char *data = malloc(n + 1);
     CHECK(data != NULL);

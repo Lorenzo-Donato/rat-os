@@ -13,7 +13,7 @@ expect Você chegou lá na mão
 # a win by hand does not count
 key C
 wait 2
-expect 0 de 51 etapas
+expect 0 de 53 etapas
 key Enter
 wait 2
 expect A curva
@@ -66,7 +66,6 @@ key D
 expect 4/5
 key D
 expect move(SOUTH);
-key D
 key D
 key F4
 type reinforce
