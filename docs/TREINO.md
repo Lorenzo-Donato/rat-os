@@ -43,9 +43,9 @@ Peça consentimento antes de observar. Explique que a pessoa pode parar e que o 
 | Área | Disponível | Limites |
 | --- | --- | --- |
 | Tipos | `int`, `signed`, `signed int`, `unsigned`, `unsigned int`, `char`, `enum`, `struct`, `union`, `typedef`, `_Static_assert`, `_Alignof` | `short` usa 2 bytes, `long` e `float` usam 4 e `double` usa 8. Inicialize um campo por union. |
-| Números | Decimal, hexadecimal, octal, sufixos U e u, formatos %u, %o, %i, %X, `<<=` e `>>=` | Sem `long`. Use U em decimais acima de 2147483647. |
+| Números | Decimal, hexadecimal, octal, sufixos U e u, formatos %u, %o, %i, %X, `<<=` e `>>=` | `short` tem 16 bits e `long`, 32. Use U em decimais acima de 2147483647. |
 | Memória | Vetores e matrizes, ponteiros, `malloc`, `calloc`, `free` | Dois níveis de ponteiro. Ponteiros para função locais e parâmetros de callback. Struct e union podem ser copiadas como argumentos. |
-| Controle | `if`, `switch`, laços, `break`, `continue`, `return`, recursão | Sem `goto` ou passagem de estruturas por valor. |
+| Controle | `if`, `switch`, laços, `break`, `continue`, `return`, recursão | Sem `goto`. Struct e union passam como argumento por valor, mas não voltam por valor. |
 | Decisões | _Bool e bool com stdbool.h | Zero vira falso. Um valor diferente de zero vira verdadeiro, mesmo se for 256. |
 | Projeto | Protótipos, arquivos .c e .h, macros com até seis parâmetros, inclusão condicional | Macros variádicas com `__VA_ARGS__`, sem ##. A biblioteca é um subconjunto. |
 

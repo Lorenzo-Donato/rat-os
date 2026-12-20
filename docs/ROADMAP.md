@@ -233,7 +233,7 @@ A ordem é esta de propósito: quanto mais imprevisível o mundo, melhores preci
 - [x] unsigned int de 32 bits, literais U, octal, deslocamentos compostos e formato %u
 - [x] `union` com membros sobrepostos, `_Alignof` e `_Static_assert` com diagnóstico na compilação
 - [x] Macros com parâmetros de aridade fixa, inclusive chamadas aninhadas
-- [`] Reais finitos, callbacks locais e como parâmetros e argumentos de registro implementados. Faltam `goto` e retorno de registros por valor.
+- [~] Reais finitos, callbacks locais e como parâmetros, e argumentos de registro por valor. Faltam `goto` e retorno de registros por valor.
 
 ## P3, persistência e competição: checklist
 
