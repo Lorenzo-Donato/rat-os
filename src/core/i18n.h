@@ -955,6 +955,9 @@ typedef enum {
     X(S_WORD_OTHER_STUDIO, "%s é da Arena; aqui só há ler(), a biblioteca C e a missão.", \
                            "%s is the Arena's; here there is only ler(), the C library and the mission.") \
     X(S_WORD_LOCKED, "%s: nesta run, só com o módulo %s.", "%s: in this run, only with the module %s.") \
+    X(S_CARD_WHERE_COLONY, "Onde: quando as regras de colônia rodam.", "Where: where the colony rules run.") \
+    X(S_CARD_WHERE_RUN, "Onde: numa run.", "Where: in a run.") \
+    X(S_CARD_MODULE, "Módulo: %s.", "Module: %s.") \
     X(S_ED_BLOCK, "bloco", "block") \
     X(S_ED_SUGGEST_HELP, "Tab aceita  ↑↓ escolhem", "Tab accepts  ↑↓ choose") \
     X(S_AR_HELP_CODE, "F7 turno  F5 compilar  F6 erro  F8 seguir  Ctrl+B parada  Ctrl+T arquivos  Ctrl+F busca  F10 foco", \

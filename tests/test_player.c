@@ -524,6 +524,13 @@ static void test_word_card(void)
     CHECK(strstr(card, "grab") != NULL);      /* what to read next */
     CHECK(word_card("shared", card, sizeof card) > 0 && strstr(card, "share(") != NULL);
     CHECK(word_card("move", card, sizeof card) > 0 && strstr(card, "move(") != NULL);
+    /* where it is used, and the module it comes from */
+    char want[96];
+    snprintf(want, sizeof want, tr(S_CARD_MODULE), module_name(MOD_SPELLS));
+    CHECK(word_card("cast", card, sizeof card) > 0 && strstr(card, want) != NULL);
+    CHECK(word_card("on_spells", card, sizeof card) > 0 && strstr(card, tr(S_CARD_WHERE_RUN)) != NULL);
+    CHECK(word_card("look", card, sizeof card) > 0 && strstr(card, tr(S_CARD_WHERE_RUN)) == NULL &&
+          strstr(card, tr(S_CARD_WHERE_COLONY)) == NULL);
     CHECK(word_card("nao_existe", card, sizeof card) == 0 && card[0] == 0);
     int count = 0;
     const KnownWord *words = bot_words(&count);

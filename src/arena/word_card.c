@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "arena/api_words.h"
+#include "arena/run.h"
 #include "arena/word_help.h"
 #include "core/i18n.h"
 
@@ -37,6 +38,22 @@ size_t word_card(const char *word, char *out, size_t size)
     }
     if (w == NULL) {
         return used;
+    }
+    /* Where it is used, and the module it comes from, when either says
+     * something: a word of every match needs no line. */
+    const Module module = module_of_word(w->name);
+    if (w->use != USE_ANY || module != MOD_NONE) {
+        char line[128] = "";
+        if (w->use != USE_ANY) {
+            snprintf(line, sizeof line, "%s", tr(w->use == USE_RUN ? S_CARD_WHERE_RUN : S_CARD_WHERE_COLONY));
+        }
+        if (module != MOD_NONE) {
+            const size_t n = strlen(line);
+            snprintf(line + n, sizeof line - n, "%s", n > 0 ? " " : "");
+            const size_t m = strlen(line);
+            snprintf(line + m, sizeof line - m, tr(S_CARD_MODULE), module_name(module));
+        }
+        used = add(out, size, used, "\n  %s\n", line);
     }
     const char *example = lang == LANG_EN ? "Example:" : "Exemplo:";
     const char *inside = lang == LANG_EN ? "Inside:" : "Por dentro:";

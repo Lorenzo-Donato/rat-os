@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "arena/api_words.h"
+#include "arena/bot.h"
 #include "arena/match.h"
 #include "arena/rivals.h"
 #include "arena/scenarios.h"
@@ -545,6 +546,32 @@ static void test_api_costs(void)
     i18n_set_lang(LANG_PT);
 }
 
+/* Every example a card shows is code the Arena accepts. */
+static void test_examples(void)
+{
+    int count;
+    const ApiWord *words = api_words(&count);
+    static BotProgram bot;
+    Worktree wt;
+    wt_init(&wt);
+    char code[2048];
+    for (int i = 0; i < count; i++) {
+        const ApiWord *w = &words[i];
+        if (w->example == NULL) {
+            continue;
+        }
+        snprintf(code, sizeof code, "void on_turn_started(void) {\n%s\n}\n", w->example);
+        CHECK(wt_write(&wt, "bot.c", code) == WT_OK);
+        const bool built = bot_build(&bot, &wt);
+        if (!built) {
+            fprintf(stderr, "  %s: line %d: %s\n", w->name, bot.result.diag.line, bot.result.diag.msg);
+        }
+        CHECK(built);
+        bot_free(&bot);
+    }
+    wt_free(&wt);
+}
+
 /* The numbers written out in the cards are the ones the code uses. */
 static void test_written_costs(void)
 {
@@ -628,6 +655,7 @@ void test_materials(void)
 {
     test_words();
     test_api_costs();
+    test_examples();
     test_written_costs();
     test_gathering();
     test_quarry();
