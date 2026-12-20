@@ -60,7 +60,7 @@ Em muitos notebooks, F1 a F12 mudam brilho e volume. Por isso todo atalho tem um
 | Ctrl+Z / Ctrl+Y | desfaz, refaz |
 | Ctrl+← / Ctrl+→ | anda por palavras |
 
-Parênteses, chaves e aspas fecham sozinhos, e um erro de compilação aparece marcado na linha logo depois que você para de digitar. Dentro dos parênteses de uma chamada, a linha de baixo mostra a assinatura da função e o que ela faz enquanto você escreve os argumentos.
+Parênteses, chaves e aspas fecham sozinhos, e um erro de compilação aparece marcado na linha logo depois que você para de digitar. Dentro dos parênteses de uma chamada, a linha de baixo mostra a assinatura da função e o que ela faz enquanto você escreve os argumentos. Na RatStudio, a função pedida na missão fica destacada em âmbar no código.
 
 ### Base
 

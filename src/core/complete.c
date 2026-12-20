@@ -236,6 +236,26 @@ const KnownWord *complete_call_at(const Buffer *buf, const KnownWord *words, int
     return NULL;
 }
 
+/* --- the function of the exercise ------------------------------------------------- */
+
+int complete_words_goal(const KnownWord *base, int base_count, const char *goal, KnownWord *out)
+{
+    int n = 0;
+    bool found = false;
+    for (int i = 0; i < base_count; i++) {
+        out[n] = base[i];
+        if (goal != NULL && strcmp(base[i].name, goal) == 0) {
+            out[n].tone = HL_GOAL;
+            found = true;
+        }
+        n++;
+    }
+    if (goal != NULL && !found) {
+        out[n++] = (KnownWord){goal, NULL, HL_GOAL};
+    }
+    return n;
+}
+
 /* --- accepting -------------------------------------------------------------------- */
 
 /* Copies a block, each line with the indentation of the current one. */

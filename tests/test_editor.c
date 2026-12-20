@@ -4,6 +4,7 @@
 
 #include "core/complete.h"
 #include "core/wrap.h"
+#include "scenes/code_line.h"
 #include "term/utf8.h"
 
 static Buffer b; /* large */
@@ -329,6 +330,33 @@ static void test_signature(void)
     CHECK(complete_call_at(&b, words, 4) == NULL);
 }
 
+/* The function the exercise asks for is marked in the editor, and suggested. */
+static void test_goal(void)
+{
+    static const KnownWord base[] = {{"ler", "ler()", HL_API}, {"NULL", NULL, HL_API}};
+    static Suggestions s;
+    KnownWord out[3];
+    int n = complete_words_goal(base, 2, "limita", out);
+    CHECK(n == 3 && strcmp(out[2].name, "limita") == 0 && out[2].usage == NULL && out[2].tone == HL_GOAL);
+    CHECK(complete_words_goal(base, 2, NULL, out) == 2 && out[0].tone == HL_API && out[1].tone == HL_API);
+    static const KnownWord named[] = {{"limita", "limita(x)", HL_API}, {"NULL", NULL, HL_API}};
+    n = complete_words_goal(named, 2, "limita", out);
+    CHECK(n == 2 && out[0].tone == HL_GOAL && strcmp(out[0].usage, "limita(x)") == 0 && out[1].tone == HL_API);
+    set("li", 0, 2);
+    complete_find(&b, out, n, 2, &s);
+    CHECK(find_suggestion(&s, "limita") >= 0);
+    const char *line = "int limita(int x) { // limita";
+    unsigned char kinds[128];
+    bool in_comment = false;
+    highlight_line(line, kinds, &in_comment, out, n);
+    const char *first = strstr(line, "limita");
+    const char *second = strstr(first + 1, "limita");
+    CHECK(kinds[first - line] == HL_GOAL && kinds[second - line] == HL_COMMENT);
+    CHECK(kinds[second - line - 1] == HL_COMMENT);
+    Style goal = code_style(HL_GOAL, PAL_BG);
+    CHECK(goal.fg == PAL_BG && goal.bg == PAL_AMBER);
+}
+
 void test_editor(void)
 {
     CHECK(buffer_init(&b));
@@ -341,5 +369,6 @@ void test_editor(void)
     test_brackets();
     test_complete();
     test_signature();
+    test_goal();
     buffer_free(&b);
 }

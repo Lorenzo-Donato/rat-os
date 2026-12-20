@@ -19,6 +19,7 @@ typedef enum {
     HL_FIGHT,
     HL_DOWN,   /* does not work this round, or costs more than it gives */
     HL_UP,     /* worth more than usual this round */
+    HL_GOAL,   /* the function the exercise asks for */
 } Highlight;
 
 /* A name the editor knows: a function of the game, a constant... */

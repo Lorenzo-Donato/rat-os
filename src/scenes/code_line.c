@@ -17,6 +17,7 @@ Style code_style(Highlight h, PaletteIndex bg)
     case HL_CARGO: return style_of(PAL_AMBER, PAL_CIRCUIT, ATTR_NONE);
     case HL_DOWN: return style_of(PAL_BG, PAL_FAULT, ATTR_NONE);
     case HL_UP: return style_of(PAL_BG, PAL_AMBER, ATTR_NONE);
+    case HL_GOAL: return style_of(PAL_BG, PAL_AMBER, ATTR_NONE);
     case HL_FIGHT: return style_of(PAL_FAULT, PAL_CIRCUIT, ATTR_NONE);
     default: return style_of(PAL_SIGNAL, bg, ATTR_NONE);
     }

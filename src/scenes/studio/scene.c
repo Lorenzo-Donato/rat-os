@@ -52,6 +52,23 @@ typedef struct {
 static Studio studio;
 static char source[SOURCE_MAX];
 
+static const KnownWord studio_base[] = {
+    {"ler", "ler()", HL_API},
+    {"malloc", "malloc(bytes)", HL_API},
+    {"calloc", "calloc(n, bytes)", HL_API},
+    {"free", "free(p)", HL_API},
+    {"NULL", NULL, HL_API},
+};
+static KnownWord studio_words[6]; /* the base words and the mission's function */
+
+/* The words the editor knows: the studio's own, plus the function the
+ * mission asks for, so its name stands out in the code. */
+static int set_words(const Mission *m)
+{
+    return complete_words_goal(studio_base, (int)(sizeof studio_base / sizeof studio_base[0]),
+                               m != NULL ? m->function : NULL, studio_words);
+}
+
 /* --- files -------------------------------------------------------------------- */
 
 static void load_source(void)
@@ -122,6 +139,7 @@ static void load_farm(void)
 static void open_mission(int mission)
 {
     studio.mission = mission;
+    studio.ed.word_count = set_words(mission_at(mission));
     studio.points.count = studio.ed.break_count = 0;
     studio.ed.breaks = studio.lines;
     studio.has_report = false;
@@ -316,14 +334,7 @@ static void apply_start(App *app)
 void studio_enter(App *app)
 {
     if (!studio.ready) {
-        static const KnownWord words[] = {
-            {"ler", "ler()", HL_API},
-            {"malloc", "malloc(bytes)", HL_API},
-            {"calloc", "calloc(n, bytes)", HL_API},
-            {"free", "free(p)", HL_API},
-            {"NULL", NULL, HL_API},
-        };
-        if (!editor_view_init(&studio.ed, words, (int)(sizeof words / sizeof words[0]))) {
+        if (!editor_view_init(&studio.ed, studio_words, set_words(NULL))) {
             return;
         }
         studio.ready = true;
