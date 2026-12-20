@@ -77,6 +77,54 @@ static const char *get_blob(const char *s, void *data, size_t size)
     return n == size ? s + 1 : NULL;
 }
 
+/* Portable replay transcript. Zero unit rows are implicit. Never dump
+ * pointers, player source, padding or private VM state. */
+size_t match_export(const Match *m, char *out, size_t size)
+{
+    Text t = {out, size, 0};
+    const MatchStart *start = &m->start;
+    const BattleSetup *b = &start->setup;
+    const RivalSlips *s = &start->slips;
+    char row[256];
+    if (m->arena.turn < 0 || m->arena.turn > MATCH_MAX_TURNS) return 0;
+    put(&t, "RatOS-replay 1\nmap ");
+    put(&t, start->scenario && start->scenario->id ? start->scenario->id : "battle");
+    snprintf(row, sizeof row, " %u %d %d %d %d %d %d %u %d %d %d\n",
+             (unsigned)start->seed, b->size, b->terrain, b->pace, b->faults, b->legacy,
+             b->run, (unsigned)b->luck, m->arena.field.enabled, b->lesson, m->arena.turn);
+    put(&t, row);
+    snprintf(row, sizeof row, "players %d %d %d %d %d %d %d %d\n", start->rival, start->ally,
+             s->wrong, s->broken, s->turns, s->reaction, s->lost, s->writing);
+    put(&t, row);
+    for (int c = 0; c < COLONIES; c++) {
+        snprintf(row, sizeof row, "start %d %d %u %d\n", c, b->start[c].bytes, b->start[c].techs, b->start[c].forecast);
+        put(&t, row);
+    }
+    for (int k = 0; k < m->arena.turn; k++) {
+        const TurnInput *in = &m->inputs[k];
+        snprintf(row, sizeof row, "turn %d %d\n", k, in->stumbled);
+        put(&t, row);
+        for (int c = 0; c < COLONIES; c++) {
+            const ColonyOrder *o = &in->orders[c];
+            snprintf(row, sizeof row, "order %d %d %d %d %d %d %d %d %d %d %d %d\n",
+                     c, in->pick[c], o->recruit, o->research, o->line, o->cast, o->thrift,
+                     o->craft, o->adopt, o->sorted, o->sort_steps, o->held);
+            put(&t, row);
+        }
+        for (int i = 0; i < ARENA_MAX_UNITS; i++) {
+            const Intent *a = &in->intents[i];
+            if (!a->kind && !a->dir && !a->line && !a->what && !in->faults[i] &&
+                !in->leaks[i] && !in->takes[i] && !in->steps[i]) continue;
+            snprintf(row, sizeof row, "unit %d %d %d %d %d %d %d %d %d\n", i, a->kind,
+                     a->dir, a->line, a->what, in->faults[i], in->leaks[i], in->takes[i], in->steps[i]);
+            put(&t, row);
+        }
+    }
+    snprintf(row, sizeof row, "result %d %d\n", m->arena.outcome, m->arena.way);
+    put(&t, row);
+    return t.used;
+}
+
 size_t match_save(const Match *m, char *out, size_t size)
 {
     Text t = {out, size, 0};

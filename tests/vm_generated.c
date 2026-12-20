@@ -87,8 +87,7 @@ static int check(uint32_t seed, FILE *source)
     static const char *const decls[] = {
         "unsigned x;", "unsigned v[2];", "unsigned v[2];",
         "unsigned *v = malloc(2 * sizeof(unsigned));",
-        "union Data { unsigned value; char bytes[4]; }; union Data u;"
-        "_Static_assert(sizeof(union Data) == 4, \"size\");",
+        "union Data { unsigned value; char bytes[4]; }; union Data u; _Static_assert(sizeof(union Data) == 4, \"size\");",
         "unsigned x; bool bits[2];"
     };
     char code[2048], expected[48];

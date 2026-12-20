@@ -145,6 +145,175 @@ void complete_find(const Buffer *buf, const KnownWord *words, int word_count, in
     }
 }
 
+/* --- names of the program's own --------------------------------------------------- */
+
+/* True if what comes before at on the line could be the type of a
+ * declaration: names, stars and spaces, and no statement keyword first. */
+static bool type_before(const char *line, size_t at)
+{
+    static const char *const statements[] = {"return", "if", "else", "while", "for", "do",
+                                             "switch", "case", "break", "continue", "sizeof", "goto"};
+    const size_t first = strspn(line, " \t");
+    if (first >= at) {
+        return false;
+    }
+    for (size_t i = first; i < at; i++) {
+        const char c = line[i];
+        if (!ident_char(c) && c != '*' && c != ' ' && c != '\t') {
+            return false;
+        }
+    }
+    size_t n = 0;
+    while (first + n < at && ident_char(line[first + n])) {
+        n++;
+    }
+    for (size_t i = 0; i < sizeof statements / sizeof statements[0]; i++) {
+        if (strlen(statements[i]) == n && strncmp(line + first, statements[i], n) == 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool complete_declared(const Buffer *buf, const char *name)
+{
+    const size_t len = strlen(name);
+    bool in_comment = false;
+    unsigned char kinds[BUFFER_LINE_BYTES];
+    for (int r = 0; r < buf->count; r++) {
+        const char *line = buffer_line(buf, r);
+        highlight_line(line, kinds, &in_comment, NULL, 0);
+        for (size_t i = 0; line[i] != 0;) {
+            size_t n = 0;
+            while (ident_char(line[i + n])) {
+                n++;
+            }
+            if (n == len && kinds[i] == HL_TEXT && strncmp(line + i, name, n) == 0) {
+                size_t after = i + n;
+                while (line[after] == ' ' || line[after] == '\t') {
+                    after++;
+                }
+                if (line[after] != '(' || type_before(line, i)) {
+                    return true;
+                }
+            }
+            i += n > 0 ? n : 1;
+        }
+    }
+    return false;
+}
+
+/* --- signature while typing ------------------------------------------------------- */
+
+bool complete_signature(const KnownWord *word, char *out, size_t size)
+{
+    if (out == NULL || size == 0) {
+        return false;
+    }
+    out[0] = 0;
+    if (word == NULL || word->usage == NULL) {
+        return false;
+    }
+    size_t n = 0;
+    bool call = false;
+    for (const char *p = word->usage; *p != 0 && *p != '\n' && *p != '{' && *p != '$'; p++) {
+        if (*p == '(') {
+            call = true;
+        }
+        if (n + 1 < size) {
+            out[n++] = *p;
+        }
+    }
+    while (n > 0 && out[n - 1] == ' ') {
+        n--;
+    }
+    out[n] = 0;
+    return call && n > 0;
+}
+
+/* The word right before the opening parenthesis at open. */
+static const KnownWord *call_named(const Buffer *buf, TextPos open, const KnownWord *words, int word_count)
+{
+    int end = open.col;
+    while (end > 0 && buffer_char(buf, (TextPos){open.row, end - 1}) == ' ') {
+        end--;
+    }
+    int start = end;
+    while (start > 0) {
+        uint32_t cp = buffer_char(buf, (TextPos){open.row, start - 1});
+        if (cp >= 128 || !ident_char((char)cp)) {
+            break;
+        }
+        start--;
+    }
+    if (end == start || end - start >= 40) {
+        return NULL;
+    }
+    char name[40];
+    int n = 0;
+    for (int c = start; c < end; c++) {
+        name[n++] = (char)buffer_char(buf, (TextPos){open.row, c});
+    }
+    name[n] = 0;
+    if (name[0] >= '0' && name[0] <= '9') {
+        return NULL;
+    }
+    char signature[96];
+    for (int i = 0; i < word_count; i++) {
+        if (strcmp(words[i].name, name) == 0) {
+            return complete_signature(&words[i], signature, sizeof signature) ? &words[i] : NULL;
+        }
+    }
+    return NULL;
+}
+
+const KnownWord *complete_call_at(const Buffer *buf, const KnownWord *words, int word_count)
+{
+    if (buf->selecting || words == NULL || word_count <= 0 || highlight_at(buf, buffer_cursor(buf)) != HL_TEXT) {
+        return NULL;
+    }
+    int depth = 0;
+    for (int col = buf->col; col > 0; col--) {
+        uint32_t cp = buffer_char(buf, (TextPos){buf->row, col - 1});
+        if (cp >= 128) {
+            continue;
+        }
+        const char c = (char)cp;
+        if (c == ')') {
+            depth++;
+        } else if (c == '(') {
+            if (depth > 0) {
+                depth--;
+            } else {
+                return call_named(buf, (TextPos){buf->row, col - 1}, words, word_count);
+            }
+        } else if (depth == 0 && (c == ';' || c == '{' || c == '}')) {
+            return NULL;
+        }
+    }
+    return NULL;
+}
+
+/* --- the function of the exercise ------------------------------------------------- */
+
+int complete_words_goal(const KnownWord *base, int base_count, const char *goal, KnownWord *out)
+{
+    int n = 0;
+    bool found = false;
+    for (int i = 0; i < base_count; i++) {
+        out[n] = base[i];
+        if (goal != NULL && strcmp(base[i].name, goal) == 0) {
+            out[n].tone = HL_GOAL;
+            found = true;
+        }
+        n++;
+    }
+    if (goal != NULL && !found) {
+        out[n++] = (KnownWord){goal, NULL, HL_GOAL};
+    }
+    return n;
+}
+
 /* --- accepting -------------------------------------------------------------------- */
 
 /* Copies a block, each line with the indentation of the current one. */

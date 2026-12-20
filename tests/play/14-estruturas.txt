@@ -31,6 +31,34 @@ type i = (i - 1) / 2;
 key F5
 wait 5
 expect Missão concluída
+# Relax an edge, then add the distance estimate without charging it.
+key F8
+wait 5
+expect Dijkstra e os pesos
+key Ctrl+Home
+key Down
+key Down
+key Down
+key Home
+type if (novo < atual) return novo;
+key F5
+wait 5
+expect Missão concluída
+key F8
+wait 5
+expect A* até o ninho
+key Ctrl+Home
+key Down
+key Down
+key Down
+key Down
+key End
+key Backspace
+key Backspace
+type g + h;
+key F5
+wait 5
+expect Missão concluída
 # the next stage is a lesson in the Arena: the file opens at the TODO
 key F8
 wait 5

@@ -27,7 +27,9 @@
 #define STOP_BATTLE (STOP_ERROR | STOP_SLIP)
 #define MAX_TURNS_PER_FRAME 8
 
-static const int speeds[] = {1, 2, 4, 8, 20, 60};
+/* The last two are the turbo: a big battle plays out in seconds, and
+ * every rule still runs a turn at a time. */
+static const int speeds[] = {1, 2, 4, 8, 20, 60, 200};
 #define SPEED_COUNT ((int)(sizeof speeds / sizeof speeds[0]))
 
 /* A battle flows, and waits for the player only where it has to. */
@@ -112,14 +114,14 @@ bool session_save(ArenaSession *s, bool quiet)
 }
 
 /* The modules the colony does not have: their words do not build. */
-static unsigned locks(const ArenaSession *s)
+unsigned session_locks(const ArenaSession *s)
 {
     return session_battle(s) ? bot_locks(s->replaying ? &s->present.arena : &s->match.arena, SIDE_COLONY) : 0;
 }
 
 bool session_check(const ArenaSession *s, BotProgram *trial)
 {
-    trial->locked = locks(s);
+    trial->locked = session_locks(s);
     return bot_build(trial, &s->project->wt);
 }
 

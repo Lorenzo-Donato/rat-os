@@ -32,4 +32,22 @@ void complete_find(const Buffer *buf, const KnownWord *words, int word_count, in
 /* Writes the suggestion in place of the prefix, as one undo step. */
 bool complete_accept(Buffer *buf, const Suggestions *list, int chosen);
 
+/* The known function whose call holds the cursor, inside its parentheses,
+ * or NULL. Comments and strings are not calls. */
+const KnownWord *complete_call_at(const Buffer *buf, const KnownWord *words, int word_count);
+
+/* True if the text names it as something of its own: a function being
+ * defined, a variable, a parameter, a field. A call alone does not count.
+ * Comments and strings are not read, and when in doubt it says yes: better
+ * to stay quiet than to call the player's name the game's. */
+bool complete_declared(const Buffer *buf, const char *name);
+
+/* Copies the call signature of usage, up to its body or a newline.
+ * Returns false if the word has no signature to show. */
+bool complete_signature(const KnownWord *word, char *out, size_t size);
+
+/* Copies base to out and, with a goal, marks it HL_GOAL or adds it as a new
+ * word. out holds base_count + 1 entries. Returns how many words out holds. */
+int complete_words_goal(const KnownWord *base, int base_count, const char *goal, KnownWord *out);
+
 #endif

@@ -261,23 +261,30 @@ static void note_memory(const Arena *a, int rat, bool replaying)
     }
 }
 
-/* The shared board: what the colony wrote for everyone, in amber when it
- * changed this turn. */
+/* The last read and the last write of the turn, in this rat's memory or on
+ * the board, and which rat did it. */
 static void draw_access(DetailPen *pen, const MemoryAccess pair[2], int rat, bool shared)
 {
-    if (!pair[0].valid && !pair[1].valid) return;
-    char read[48] = "", write[64] = "", line[160];
-    bool pt = i18n_lang() == LANG_PT;
-    if (pair[0].valid)
-        snprintf(read, sizeof read, "%s[%d]=%d ", pt ? "leu" : "read", pair[0].slot, (int)pair[0].after);
-    if (pair[1].valid)
-        snprintf(write, sizeof write, "%s[%d] %d->%d", pt ? "gravou" : "wrote", pair[1].slot,
-                 (int)pair[1].before, (int)pair[1].after);
-    snprintf(line, sizeof line, "r%d %s %s%s", rat, shared ? (pt ? "mural" : "board") :
-             (pt ? "local" : "own"), read, write);
+    if (!pair[0].valid && !pair[1].valid) {
+        return;
+    }
+    char what[120] = "";
+    size_t used = 0;
+    if (pair[0].valid) {
+        used = (size_t)snprintf(what, sizeof what, tr(S_MO_ACCESS_READ), pair[0].slot, (int)pair[0].after);
+    }
+    if (pair[1].valid && used + 1 < sizeof what) {
+        used += (size_t)snprintf(what + used, sizeof what - used, "%s", used > 0 ? " " : "");
+        snprintf(what + used, sizeof what - used, tr(S_MO_ACCESS_WRITE), pair[1].slot, (int)pair[1].before,
+                 (int)pair[1].after);
+    }
+    char line[160];
+    snprintf(line, sizeof line, tr(shared ? S_MO_ACCESS_BOARD : S_MO_ACCESS_LOCAL), rat, what);
     put(pen, line, arena_styles()[ST_WARM]);
 }
 
+/* The shared board: what the colony wrote for everyone, in amber when it
+ * changed this turn. */
 static void draw_board(const Arena *a, DetailPen *pen)
 {
     const Style *st = arena_styles();
@@ -427,12 +434,12 @@ static void draw_detail(const ArenaSession *s, Grid *g)
     DetailPen pen = {g, TAB_Y + 1, TAB_Y + TAB_H - 2};
     if (monitor_has_reports(s)) {
         draw_decision(bot, r, bot_budget(&m->arena, SIDE_COLONY), &pen);
+        if (r->unit_id == u->id) {
+            draw_access(&pen, r->personal, u->id, false);
+            draw_access(&pen, r->board, u->id, true);
+        }
     } else {
         put_wrapped(&pen, tr(S_MO_NO_REPORTS), st[ST_DIM]);
-    }
-    if (monitor_has_reports(s) && r->unit_id == u->id) {
-        draw_access(&pen, r->personal, u->id, false);
-        draw_access(&pen, r->board, u->id, true);
     }
     draw_unit_state(u, ledger_rat(&s->ledger, u->id), &pen);
     draw_board(&m->arena, &pen);

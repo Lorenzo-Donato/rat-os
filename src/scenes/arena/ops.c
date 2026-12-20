@@ -1,5 +1,9 @@
 #include "scenes/arena/ops.h"
 
+#include <stdlib.h>
+#include "core/saves.h"
+#include "core/files.h"
+#include "arena/match_save.h"
 #include <stdio.h>
 
 #include "scenes/arena/code.h"
@@ -202,6 +206,21 @@ void ops_input(ArenaSession *s, App *app)
 {
     if (setup_is_open()) {
         setup_input(s, app);
+        return;
+    }
+    if (key_ctrl() && IsKeyPressed(KEY_J)) {
+        const Match *game = s->replaying ? &s->present : &s->match;
+        if (game->arena.outcome == OUTCOME_RUNNING || s->desk.tried) {
+            session_say(s, "%s", tr(S_EXPORT_WAIT));
+            return;
+        }
+        char path[SAVE_PATH_BYTES];
+        size_t bytes = match_export(game, NULL, 0);
+        char *text = bytes ? malloc(bytes + 1) : NULL;
+        bool ok = text && save_file_path("replay.txt", path, sizeof path) &&
+                  match_export(game, text, bytes + 1) == bytes && file_write_record(path, text);
+        free(text);
+        session_say(s, "%s", tr(ok ? S_EXPORT_OK : S_EXPORT_FAIL));
         return;
     }
     look_keys(s, app);

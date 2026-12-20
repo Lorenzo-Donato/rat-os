@@ -4,12 +4,12 @@
 #include <string.h>
 
 #include "app/keys.h"
+#include "arena/api_words.h"
 #include "arena/bot_tests.h"
 #include "arena/round_words.h"
-#include "term/utf8.h"
-#include "arena/run.h"
 #include "arena/run_code.h"
 #include "arena/word_help.h"
+#include "core/complete.h"
 #include "scenes/arena/board.h"
 #include "scenes/arena/round_view.h"
 #include "scenes/arena/run_view.h"
@@ -594,7 +594,8 @@ static bool name_char(uint32_t c)
     return c == '_' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
 }
 
-/* What the game's word under the cursor means. False if it is none. */
+/* What the game's word under the cursor means, or the call that holds the
+ * cursor while its arguments are written. False if it is none. */
 static bool draw_word(ArenaSession *s, Grid *g, int x, int y, int w, int rows)
 {
     const Tab *t = tabs_current(&s->tabs);
@@ -613,38 +614,40 @@ static bool draw_word(ArenaSession *s, Grid *g, int x, int y, int w, int rows)
         word[n++] = (char)buffer_char(b, (TextPos){at.row, c});
     }
     word[n] = 0;
-    char text[400];
-    const Arena *arena = &s->match.arena;
-    if (!n || !word_help(arena, word, text, sizeof text)) {
-        /* Look for the enclosing call when typing an argument. */
-        int depth = 0;
-        for (int c = at.col - 1; c >= 0; --c) {
-            int ch = buffer_char(b, (TextPos){at.row, c});
-            if (ch == ')') depth++;
-            if (ch != '(') continue;
-            if (depth) { depth--; continue; }
-            while (c && buffer_char(b, (TextPos){at.row, c - 1}) == ' ') c--;
-            int end = c;
-            while (c && name_char(buffer_char(b, (TextPos){at.row, c - 1}))) c--;
-            if (end == c || (size_t)(end - c) >= sizeof word) continue;
-            n = 0;
-            for (int j = c; j < end; j++) word[n++] = (char)buffer_char(b, (TextPos){at.row, j});
-            word[n] = 0;
-            if (word_help(arena, word, text, sizeof text)) break;
-            n = 0;
+    const ApiWord *info = n > 0 ? api_word(word) : NULL;
+    if (info == NULL) {
+        const KnownWord *call = complete_call_at(b, t->ed.words, t->ed.word_count);
+        if (call != NULL) {
+            info = api_word(call->name);
         }
-        if (!n || !word_help(arena, word, text, sizeof text)) return false;
     }
-    if (!module_owned(arena, SIDE_COLONY, module_of_word(word))) {
-        snprintf(text, sizeof text, "%s", i18n_lang() == LANG_PT ?
-                 "Módulo indisponível nesta run." : "Module unavailable in this run.");
+    if (info == NULL) {
+        return false;
+    }
+    char text[400];
+    if (!word_help(&s->match.arena, info->name, text, sizeof text)) {
+        return false;
     }
     char signature[96];
-    const char *label = bot_signature(word, signature, sizeof signature) ? signature : word;
-    if (utf8_length(label) + 8 >= w) label = word;
+    const KnownWord known = {info->name, info->usage, info->tone};
+    const bool is_call = complete_signature(&known, signature, sizeof signature);
     const Style *st = arena_styles();
-    int used = grid_print(g, x, y, label, st[ST_WARM]);
+    int used = grid_print(g, x, y, is_call ? signature : info->name, st[ST_WARM]);
     grid_print_wrapped(g, x + used + 2, y, w - used - 2, rows, text, st[ST_TEXT]);
+    return true;
+}
+
+/* Why the word under the cursor cannot be written here, when the help above
+ * is not already saying what it does: a module the run did not take. */
+static bool draw_notice(ArenaSession *s, Grid *g, int x, int y, int w, int rows)
+{
+    const Tab *t = tabs_current(&s->tabs);
+    char notice[300];
+    if (t == NULL || !word_notice(&t->ed.buf, t->ed.words, t->ed.word_count, WORD_PLACE_ARENA, session_locks(s), notice,
+                                 sizeof notice)) {
+        return false;
+    }
+    grid_print_wrapped(g, x, y, w, rows, notice, arena_styles()[ST_WARM]);
     return true;
 }
 
@@ -681,6 +684,8 @@ void code_draw(ArenaSession *s, Grid *g)
         if (!draw_word(s, g, x + 2, y + h + 2, w - 4, BUILD_H - 3)) {
             desk_run(s) ? run_words_draw(s, g, x + 2, y + h + 2, w - 4, BUILD_H - 3) : round_idea_draw(s, g, x + 2, y + h + 2, w - 4, BUILD_H - 3);
         }
+    } else {
+        draw_notice(s, g, x + 2, y + h + 2, w - 4, BUILD_H - 3);
     }
 }
 

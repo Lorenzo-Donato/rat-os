@@ -139,7 +139,7 @@ int spell_attack(const Arena *a, const Unit *u);
 int spell_damage(const Arena *a, Side side, int damage); /* what gets through to a side */
 void repertoire_add(Arena *a, Side side, int what);      /* a bit, see spells.c */
 void charge_add(Arena *a, Side side, int amount);
-enum { REPERTOIRE_BUILD = 0, REPERTOIRE_SPELL = BUILD_END, REPERTOIRE_ITEM = BUILD_END + SPELL_COUNT };
+enum { REPERTOIRE_BUILD = 0, REPERTOIRE_SPELL = BUILD_END, REPERTOIRE_ITEM = (int)BUILD_END + (int)SPELL_COUNT };
 
 /* run.c, modules.c, tasks.c */
 #define RUN_LENGTH(w) ((w) <= 12 ? 40 : (w) <= 32 ? 50 : 70) /* turns in a round */

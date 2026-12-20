@@ -9,6 +9,7 @@
  * up as something it was not. */
 
 /* Bytes needed without the NUL, like snprintf. */
+size_t match_export(const Match *m, char *out, size_t size);
 size_t match_save(const Match *m, char *out, size_t size);
 
 /* Fills m. each, if not NULL, is called after every turn that is played

@@ -32,7 +32,7 @@ bool save_file_path(const char *name, char *buf, size_t size)
  * have a .bak beside it. */
 static bool known_file(int i, char *out, size_t size)
 {
-    static const char *const fixed[] = {"save.ini", "campanha.dat", "fazenda.dat", "batalhas.dat", "arena-campeao.wt", "arena-visita.wt", "conquista.dat", "run.dat", "partidas.dat"};
+    static const char *const fixed[] = {"save.ini", "campanha.dat", "fazenda.dat", "batalhas.dat", "arena-campeao.wt", "arena-visita.wt", "conquista.dat", "run.dat", "partidas.dat", "replay.txt"};
     const int count = (int)(sizeof fixed / sizeof fixed[0]);
     const int missions = mission_count();
     if (i < count) {
@@ -95,9 +95,9 @@ static bool write_info(int slot)
     const SaveInfo *s = &slots[slot];
     char path[ROOT_BYTES + 64];
     char text[512];
-    snprintf(text, sizeof text, "# RatOS save\nname=%s\ncreated=%lld\nplayed_at=%lld\nseconds=%lld\nlevel=%d\n",
+    snprintf(text, sizeof text, "# RatOS save\nformat=2\nname=%s\ncreated=%lld\nplayed_at=%lld\nseconds=%lld\nlevel=%d\n",
              s->name, s->created, s->played_at, (long long)s->seconds, s->level);
-    return saves_slot_path(slot, "save.ini", path, sizeof path) && file_write(path, text);
+    return saves_slot_path(slot, "save.ini", path, sizeof path) && file_write_record(path, text);
 }
 
 /* A slot is used if any of its files is there, so a lost save.ini never
@@ -117,7 +117,7 @@ static void read_slot(int slot)
         return;
     }
     snprintf(info->name, sizeof info->name, "Save %d", slot + 1);
-    if (!saves_slot_path(slot, "save.ini", path, sizeof path) || !file_read_or_backup(path, text, sizeof text)) {
+    if (!saves_slot_path(slot, "save.ini", path, sizeof path) || !file_read_record(path, text, sizeof text)) {
         return;
     }
     for (char *line = strtok(text, "\r\n"); line != NULL; line = strtok(NULL, "\r\n")) {

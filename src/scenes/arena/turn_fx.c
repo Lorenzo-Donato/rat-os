@@ -260,7 +260,7 @@ static void draw_spell(const Fx *fx, const ArenaEvent *ev)
     if (fx->stage == STAGE_SETTLED) {
         return;
     }
-    int r = 1 + (int)((fx->stage + fx->phase) * 3.0);
+    int r = 1 + (int)(((double)fx->stage + fx->phase) * 3.0);
     PaletteIndex color = ev->side == SIDE_RIVAL ? PAL_FAULT : PAL_SIGNAL;
     for (int dy = -r; dy <= r; dy++) {
         int dx = r - abs(dy);
@@ -275,7 +275,7 @@ static void draw_round(const Fx *fx)
     if (fx->stage == STAGE_SETTLED) {
         return;
     }
-    int x = (int)((fx->stage + fx->phase) / 3.0 * fx->a->w);
+    int x = (int)(((double)fx->stage + fx->phase) / 3.0 * fx->a->w);
     for (int y = 0; y < fx->a->h; y++) {
         CellLook *c = cell_at(fx, x, y);
         if (c != NULL) {

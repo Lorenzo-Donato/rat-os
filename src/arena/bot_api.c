@@ -662,9 +662,12 @@ static void check_shared(const BotCtx *c, int32_t slot, const char *fn)
     }
 }
 
+/* Keeps the last read and the last write of the turn, for the monitor. */
 static void observe_memory(const BotCtx *c, bool shared, int slot, bool write, int32_t old, int32_t value)
 {
-    if (!c->report) return;
+    if (c->report == NULL) {
+        return;
+    }
     MemoryAccess *pair = shared ? c->report->board : c->report->personal;
     pair[write ? 1 : 0] = (MemoryAccess){slot, old, value, write, true};
 }
@@ -673,7 +676,7 @@ static int32_t api_shared(void *ctx, const int32_t *args, int argc)
 {
     (void)argc;
     check_shared(ctx, args[0], "shared");
-    int32_t value = ours(ctx)->shared[args[0]];
+    const int32_t value = ours(ctx)->shared[args[0]];
     observe_memory(ctx, true, args[0], false, value, value);
     return value;
 }
@@ -966,7 +969,7 @@ static int32_t api_recall(void *ctx, const int32_t *args, int argc)
 {
     (void)argc;
     check_slot(ctx, args[0], "recall");
-    int32_t value = me(ctx)->memory[args[0]];
+    const int32_t value = me(ctx)->memory[args[0]];
     observe_memory(ctx, false, args[0], false, value, value);
     return value;
 }
@@ -1231,9 +1234,133 @@ static int32_t api_occupation(void *ctx, const int32_t *args, int argc)
 }
 
 static const VmHostFunc api[] = {
-#define BOT_FUNCTION(name, argc, is_void, fn, usage, tone) {#name, argc, is_void, fn},
-#include "arena/bot_functions.def"
-#undef BOT_FUNCTION
+    {"my_id", 0, false, api_my_id},
+    {"my_x", 0, false, api_my_x},
+    {"my_y", 0, false, api_my_y},
+    {"my_hp", 0, false, api_my_hp},
+    {"my_cargo", 0, false, api_my_cargo},
+    {"cargo_max", 0, false, api_cargo_max},
+    {"turn", 0, false, api_turn},
+    {"map_width", 0, false, api_map_width},
+    {"map_height", 0, false, api_map_height},
+    {"nest_x", 0, false, api_nest_x},
+    {"nest_y", 0, false, api_nest_y},
+    {"stored", 0, false, api_stored},
+    {"goal", 0, false, api_goal},
+    {"look", 2, false, api_look},
+    {"crumbs", 2, false, api_crumbs},
+    {"unit_at", 2, false, api_unit_at},
+    {"move", 1, true, api_move},
+    {"gather", 1, true, api_gather},
+    {"drop", 1, true, api_drop},
+    {"attack", 1, true, api_attack},
+    {"recall", 1, false, api_recall},
+    {"remember", 2, true, api_remember},
+    {"my_kind", 0, false, api_my_kind},
+    {"nearest_x", 1, false, api_nearest_x},
+    {"nearest_y", 1, false, api_nearest_y},
+    {"enemy_x", 0, false, api_enemy_x},
+    {"enemy_y", 0, false, api_enemy_y},
+    {"building_at", 2, false, api_building_at},
+    {"work_left", 2, false, api_work_left},
+    {"count", 1, false, api_count},
+    {"price", 1, false, api_price},
+    {"population", 0, false, api_population},
+    {"population_max", 0, false, api_population_max},
+    {"nest_hp", 0, false, api_nest_hp},
+    {"debt", 0, false, api_debt},
+    {"knows", 1, false, api_knows},
+    {"route", 2, false, api_route},
+    {"shared", 1, false, api_shared},
+    {"share", 2, true, api_share},
+    {"build", 2, true, api_build},
+    {"repair", 1, true, api_repair},
+    {"recruit", 1, true, api_recruit},
+    {"research", 1, true, api_research},
+    {"dig", 1, true, api_dig},
+    {"piped", 2, false, api_piped},
+    {"event", 0, false, api_event},
+    {"next_event", 0, false, api_next_event},
+    {"round_left", 0, false, api_round_left},
+    {"charge", 0, false, api_charge},
+    {"spell", 0, false, api_spell},
+    {"rival_spell", 0, false, api_rival_spell},
+    {"spell_price", 1, false, api_spell_price},
+    {"formed", 1, false, api_formed},
+    {"cast", 1, true, api_cast},
+    {"train", 2, true, api_train},
+    {"train_price", 1, false, api_train_price},
+    {"steps_left", 0, false, api_steps_left},
+    {"heat", 0, false, api_heat},
+    /* from here on a project's own function of the same name wins */
+    {"stock", 1, false, api_stock},
+    {"cost", 2, false, api_cost},
+    {"affordable", 1, false, api_affordable},
+    {"left_at", 2, false, api_left_at},
+    {"my_load", 0, false, api_my_load},
+    {"breath", 0, false, api_breath},
+    {"breath_max", 0, false, api_breath_max},
+    {"my_item", 0, false, api_my_item},
+    {"aim", 0, false, api_aim},
+    {"salvage", 1, true, api_salvage},
+    {"equip", 2, true, api_equip},
+    {"craft", 1, true, api_craft},
+    {"crafting", 0, false, api_crafting},
+    {"items", 1, false, api_items},
+    {"adopt", 1, true, api_adopt},
+    {"vocation", 0, false, api_vocation},
+    {"grab", 1, false, api_grab},
+    {"release", 1, true, api_release},
+    {"monument_left", 0, false, api_monument_left},
+    {"rival_monument", 0, false, api_rival_monument},
+    {"monument_x", 0, false, api_monument_x},
+    {"monument_y", 0, false, api_monument_y},
+    {"marks", 0, false, api_marks},
+    {"mark_x", 1, false, api_mark_x},
+    {"mark_y", 1, false, api_mark_y},
+    {"mark_value", 1, false, api_mark_value},
+    {"mark_done", 1, false, api_mark_done},
+    {"mark_taken", 1, false, api_mark_taken},
+    {"task_open", 0, false, api_task_open},
+    {"press", 0, true, api_press},
+    {"stay", 0, true, api_stay},
+    {"toward", 2, false, api_toward},
+    {"finds", 0, false, api_finds},
+    {"find_x", 1, false, api_find_x},
+    {"find_y", 1, false, api_find_y},
+    {"find_item", 1, false, api_find_item},
+    {"find_grade", 1, false, api_find_grade},
+    {"my_grade", 0, false, api_my_grade},
+    {"grade", 1, false, api_grade},
+    {"gives", 2, false, api_gives},
+    {"memory_slots", 0, false, api_memory_slots},
+    {"hand", 1, true, api_hand},
+    {"traps", 0, false, api_traps},
+    {"trap_x", 1, false, api_trap_x},
+    {"trap_y", 1, false, api_trap_y},
+    {"trap_kind", 1, false, api_trap_kind},
+    {"trap_at", 2, false, api_trap_at},
+    {"trap_cost", 1, false, api_trap_cost},
+    {"jammed", 0, false, api_jammed},
+    {"disarm", 1, true, api_disarm},
+    {"set_trap", 2, true, api_set_trap},
+    {"species_at", 2, false, api_species_at},
+    {"hive_at", 2, false, api_hive_at},
+    {"ally_kind", 2, false, api_ally_kind},
+    {"ally_item", 2, false, api_ally_item},
+    {"components", 1, false, api_components},
+    {"hybrid", 1, true, api_hybrid},
+    {"recycle", 1, true, api_recycle},
+    {"studied", 1, false, api_studied},
+    {"research_price", 1, false, api_research_price},
+    {"trap_wait", 0, false, api_trap_wait},
+    {"controlled", 0, false, api_controlled},
+    {"prosperity", 0, false, api_prosperity},
+    {"occupation", 0, false, api_occupation},
+    {"opening", 0, false, api_opening},
+    {"genes_at", 2, false, api_genes_at},
+    {"integrity", 2, false, api_integrity},
+    {"reinforce", 1, true, api_reinforce},
 };
 
 #define API_LATER 68 /* how many those are */
@@ -1275,90 +1402,6 @@ static const VmConst consts[] = {
 
 #define API_COUNT ((int)(sizeof api / sizeof api[0]))
 #define CONST_COUNT ((int)(sizeof consts / sizeof consts[0]))
-
-const KnownWord *bot_words(int *count)
-{
-    static const KnownWord words[] = {
-#define BOT_FUNCTION(name, argc, is_void, fn, usage, tone) {#name, usage, tone},
-#include "arena/bot_functions.def"
-#undef BOT_FUNCTION
-        {"SPIDER", NULL, HL_API},
-        {"TERMITE", NULL, HL_API},
-        {"BEETLE", NULL, HL_API},
-        {"ANT", NULL, HL_API},
-        {"MOTH", NULL, HL_API},
-        {"CORRUPTOR", NULL, HL_API},
-        {"NORTH", NULL, HL_API}, {"EAST", NULL, HL_API},
-        {"SOUTH", NULL, HL_API}, {"WEST", NULL, HL_API}, {"UNKNOWN", NULL, HL_API}, {"FLOOR", NULL, HL_API},
-        {"WALL", NULL, HL_API}, {"CRUMBS", NULL, HL_API}, {"NEST", NULL, HL_API}, {"NOBODY", NULL, HL_API},
-        {"ALLY", NULL, HL_API}, {"ENEMY", NULL, HL_API}, {"MEMORY_SLOTS", NULL, HL_API},
-        {"BUILDING", NULL, HL_API}, {"CORRUPT", NULL, HL_API}, {"RIVAL_NEST", NULL, HL_API},
-        {"STORE", NULL, HL_API}, {"FARM", NULL, HL_API}, {"TOWER", NULL, HL_API}, {"BARRACKS", NULL, HL_API},
-        {"LAB", NULL, HL_API}, {"RADAR", NULL, HL_API}, {"FENCE", NULL, HL_API}, {"WORKER", NULL, HL_API},
-        {"SCOUT", NULL, HL_API}, {"SOLDIER", NULL, HL_API}, {"ENGINEER", NULL, HL_API},
-        {"CARRIER", NULL, HL_API}, {"MEDIC", NULL, HL_API}, {"CARTOGRAPHY", NULL, HL_API},
-        {"BIG_CHEEKS", NULL, HL_API}, {"SHARP_TEETH", NULL, HL_API}, {"FAST_CLOCK", NULL, HL_API},
-        {"INN", NULL, HL_API}, {"PIPE", NULL, HL_API}, {"CALM", NULL, HL_API}, {"CAVE_IN", NULL, HL_API},
-        {"OPENING", NULL, HL_API}, {"FEAST", NULL, HL_API}, {"DROUGHT", NULL, HL_API}, {"BLACKOUT", NULL, HL_API},
-        {"JAMMING", NULL, HL_API}, {"COLD", NULL, HL_API}, {"SWARM", NULL, HL_API}, {"SALE", NULL, HL_API},
-        {"FLOW", NULL, HL_API}, {"RUSH", NULL, HL_API}, {"SHIELD", NULL, HL_API}, {"SWEEP", NULL, HL_API},
-        {"FORK", NULL, HL_API}, {"GROVE", NULL, HL_API}, {"HEAP", NULL, HL_API}, {"BYTES", NULL, HL_API},
-        {"WOOD", NULL, HL_API}, {"STONE", NULL, HL_API}, {"SCRAP", NULL, HL_API}, {"CLINIC", NULL, HL_API},
-        {"KITCHEN", NULL, HL_API}, {"WORKSHOP", NULL, HL_API}, {"ARCHIVE", NULL, HL_API}, {"MONUMENT", NULL, HL_API},
-        {"SLINGER", NULL, HL_API}, {"MINER", NULL, HL_API}, {"BAG", NULL, HL_API}, {"BLADE", NULL, HL_API},
-        {"ARMOR", NULL, HL_API}, {"BOOTS", NULL, HL_API}, {"LAMP", NULL, HL_API}, {"FAN", NULL, HL_API},
-        {"FLASK", NULL, HL_API}, {"NOTES", NULL, HL_API}, {"FORESTERS", NULL, HL_API},
-        {"MASONS", NULL, HL_API}, {"TINKERS", NULL, HL_API}, {"SCHOLARS", NULL, HL_API}, {"RAIDERS", NULL, HL_API},
-        {"SPIKE", NULL, HL_API}, {"GLUE", NULL, HL_API}, {"THIEF", NULL, HL_API}, {"STEAM", NULL, HL_API},
-        {"NOISE", NULL, HL_API}, {"ROT", NULL, HL_API},
-        {"on_enemy_detected", "void on_enemy_detected(int x, int y) {\n    $\n}", HL_API},
-        {"on_resource_depleted", "void on_resource_depleted(int x, int y) {\n    $\n}", HL_API},
-        {"on_unit_damaged", "void on_unit_damaged(int amount) {\n    $\n}", HL_API},
-        {"on_route_blocked", "void on_route_blocked(int dir) {\n    $\n}", HL_API},
-        {"on_inventory_full", "void on_inventory_full(void) {\n    $\n}", HL_API},
-        {"on_turn_started", "void on_turn_started(void) {\n    $\n}", HL_API},
-        {"on_turn_ended", "void on_turn_ended(void) {\n    $\n}", HL_API},
-        {"on_colony_turn", "void on_colony_turn(void) {\n    $\n}", HL_API},
-        {"on_round_started", "void on_round_started(int event) {\n    $\n}", HL_API},
-        {"on_craft", "void on_craft(int *piece, int n) {\n    $\n}", HL_API},
-        {"on_task", "void on_task(void) {\n    $\n}", HL_API},
-        {"on_rat_lost", "void on_rat_lost(int x, int y) {\n    $\n}", HL_API},
-        {"on_work_lost", "void on_work_lost(int kind, int x, int y) {\n    $\n}", HL_API},
-        {"on_nest_hit", "void on_nest_hit(int left) {\n    $\n}", HL_API},
-        {"on_hungry", "void on_hungry(int missing) {\n    $\n}", HL_API},
-        {"on_enemy_spell", "void on_enemy_spell(int spell) {\n    $\n}", HL_API},
-        {"on_item", "int on_item(int item, int grade) {\n    $return 0;\n}", HL_API},
-        {"on_item_found", "void on_item_found(int x, int y, int item) {\n    $\n}", HL_API},
-        {"on_trap_found", "void on_trap_found(int x, int y, int trap) {\n    $\n}", HL_API},
-        {"on_species", "void on_species(int x, int y, int species) {\n    $\n}", HL_API},
-        {"on_component", "void on_component(int species, int total) {\n    $\n}", HL_API},
-        {"on_spells", "void on_spells(void) {\n    $\n}", HL_API},
-        {"on_monument", "void on_monument(void) {\n    $\n}", HL_API},
-        {"on_walls", "void on_walls(void) {\n    $\n}", HL_API},
-        {"on_barracks", "void on_barracks(void) {\n    $\n}", HL_API},
-        {"on_workshop", "void on_workshop(void) {\n    $\n}", HL_API},
-        {"on_inns", "void on_inns(void) {\n    $\n}", HL_API},
-        {"on_library", "void on_library(void) {\n    $\n}", HL_API},
-        {"on_school", "void on_school(void) {\n    $\n}", HL_API},
-        {"on_tunnels", "void on_tunnels(void) {\n    $\n}", HL_API},
-        {"on_atlas", "void on_atlas(void) {\n    $\n}", HL_API},
-    };
-    *count = (int)(sizeof words / sizeof words[0]);
-    return words;
-}
-
-bool bot_signature(const char *name, char *out, size_t size)
-{
-    int count;
-    const KnownWord *words = bot_words(&count);
-    for (int i = 0; i < API_COUNT && i < count; ++i) {
-        if (strcmp(api[i].name, name) == 0) {
-            snprintf(out, size, "%s %s", api[i].returns_void ? "void" : "int", words[i].usage);
-            return true;
-        }
-    }
-    return false;
-}
 
 /* True if the list above names everything the game offers, in order. */
 bool bot_words_complete(void)

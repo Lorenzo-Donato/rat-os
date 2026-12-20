@@ -92,7 +92,8 @@ typedef struct {
     char vars[60];           /* "n=7  d=1" */
 } BotStep;
 
-/* Transient observations only. Never part of Arena or the replay hash. */
+/* The last time the program touched a place of memory this turn: what the
+ * RatMonitor shows. It never enters the Arena nor the replay hash. */
 typedef struct {
     int slot;
     int32_t before, after;
@@ -115,7 +116,7 @@ typedef struct {
     int ignored;             /* actions after the first */
     int ignored_line;
     VmCoverage lines;        /* the path the program took */
-    MemoryAccess personal[2], board[2]; /* last read and last write */
+    MemoryAccess personal[2], board[2]; /* last read [0] and last write [1] */
     BotStep trail[BOT_TRAIL]; /* the first steps of the turn, in order */
     int trail_count;
     int leaked;              /* blocks never freed */
@@ -198,7 +199,6 @@ void bot_play_turn(BotProgram *p, Arena *a, ArenaLog *log, BotReport reports[ARE
 /* The names the editor highlights and suggests: the API, with how each
  * function is called, the constants and the callbacks. */
 const KnownWord *bot_words(int *count);
-bool bot_signature(const char *name, char *out, size_t size);
 bool bot_words_complete(void);  /* for the tests */
 const char *bot_callback_name(Callback cb);
 static inline Callback bot_module_callback(Module m) { return (Callback)(CB_MODULES + (int)m - 1); }

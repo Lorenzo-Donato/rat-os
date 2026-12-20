@@ -97,8 +97,8 @@ static const HandbookPage pages[] = {
       "  Tab           segue outro rato\n"
       "  C             a trilha inteira\n"
       "  M             troca entre manual, semi e automático\n"
-      "  + -           velocidade\n"
-      "  D             dica no F1\n  R             restaura o projeto da missão\n  Shift+R       repete com seu código",
+      "  + -           velocidade, até o turbo\n"
+      "  D             percorre as dicas no F1 conforme a dificuldade\n  Ctrl+J        exporta uma partida encerrada no F1\n  R             restaura o projeto da missão\n  Shift+R       repete com seu código",
       "# On any screen\n"
       "  F9            this handbook\n"
       "  ESC           back\n"
@@ -140,8 +140,8 @@ static const HandbookPage pages[] = {
       "  Tab           follows another rat\n"
       "  C             the whole trail\n"
       "  M             switches manual, semi and automatic\n"
-      "  + -           speed\n"
-      "  D             hint in F1\n  R             restores the mission project\n  Shift+R       retries with your code"},
+      "  + -           speed, up to turbo\n"
+      "  D             cycle F1 hints according to difficulty\n  Ctrl+J        export a finished match in F1\n  R             restores the mission project\n  Shift+R       retries with your code"},
      false},
     {"editor", {"O editor de código", "The code editor"},
      {"O mesmo na RatStudio e na Arena.\n"
@@ -150,7 +150,7 @@ static const HandbookPage pages[] = {
       "  ↑ ↓             escolhem na lista\n"
       "  Ctrl+Espaço     abre as sugestões\n"
       "  ESC             fecha a lista\n"
-      "Escreva for, if, while, printf ou main e aperte Tab: o bloco inteiro aparece. Parênteses, chaves e aspas se fecham sozinhos.\n"
+      "Escreva for, if, while, printf ou main e aperte Tab: o bloco inteiro aparece. Parênteses, chaves e aspas se fecham sozinhos. Dentro dos parênteses de uma chamada, a linha de baixo mostra a assinatura da função enquanto você escreve os argumentos. Na RatStudio, a função pedida na missão fica destacada em âmbar no código. Uma palavra da API que não existe na modalidade em que você está é explicada na linha de baixo.\n"
       "# Linhas\n"
       "  Alt+↑ Alt+↓     empurra a linha ou a seleção\n"
       "  Ctrl+D          duplica\n"
@@ -175,7 +175,7 @@ static const HandbookPage pages[] = {
       "  ↑ ↓             choose in the list\n"
       "  Ctrl+Space      opens the suggestions\n"
       "  ESC             closes the list\n"
-      "Write for, if, while, printf or main and press Tab: the whole block appears. Parentheses, braces and quotes close by themselves.\n"
+      "Write for, if, while, printf or main and press Tab: the whole block appears. Parentheses, braces and quotes close by themselves. Inside a call's parentheses, the line below shows the function's signature while you write the arguments. In RatStudio, the function the mission asks for stands out in amber in the code. An API word that does not exist in the mode you are in is explained on the line below.\n"
       "# Lines\n"
       "  Alt+↑ Alt+↓     pushes the line or the selection\n"
       "  Ctrl+D          duplicates\n"
@@ -202,6 +202,7 @@ static const HandbookPage pages[] = {
       "  estudio       a RatStudio e suas missões\n"
       "  arena         a Arena dos ratos\n"
       "  manual        este manual\n"
+      "  explain       o cartão de uma função: explain share()\n"
       "  menu          tela inicial: saves e configurações\n"
       "  tutorial      o treino com R-07; o jogo fica salvo\n"
       "  sair          fecha o jogo (tudo fica salvo)\n"
@@ -223,6 +224,7 @@ static const HandbookPage pages[] = {
       "  studio        RatStudio and its missions\n"
       "  arena         the rats' Arena\n"
       "  handbook      this handbook\n"
+      "  explain       the card of a function: explain share()\n"
       "  menu          title screen: saves and settings\n"
       "  tutorial      the practice with R-07; the game is saved\n"
       "  exit          closes the game (everything is saved)\n"

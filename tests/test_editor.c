@@ -2,8 +2,11 @@
 
 #include <string.h>
 
+#include "arena/word_help.h"
 #include "core/complete.h"
+#include "core/i18n.h"
 #include "core/wrap.h"
+#include "scenes/code_line.h"
 #include "term/utf8.h"
 
 static Buffer b; /* large */
@@ -284,6 +287,130 @@ static void test_complete(void)
     }
 }
 
+/* The signature of the call under the cursor, while the arguments are written. */
+static void test_signature(void)
+{
+    static const KnownWord words[] = {
+        {"look", "look(x, y)", HL_API},
+        {"my_x", "my_x()", HL_API},
+        {"on_craft", "void on_craft(int *piece, int n) {\n    $\n}", HL_API},
+        {"NORTH", NULL, HL_API},
+    };
+    char out[96];
+    set("look()", 0, 5);
+    const KnownWord *call = complete_call_at(&b, words, 4);
+    CHECK(call == &words[0]);
+    CHECK(complete_signature(call, out, sizeof out) && strcmp(out, "look(x, y)") == 0);
+    CHECK(complete_signature(&words[2], out, sizeof out) && strcmp(out, "void on_craft(int *piece, int n)") == 0);
+    CHECK(!complete_signature(&words[3], out, sizeof out) && out[0] == 0);
+    CHECK(!complete_signature(NULL, out, sizeof out));
+    set("look(1, )", 0, 8);
+    CHECK(complete_call_at(&b, words, 4) == &words[0]);
+    set("look(1, ", 0, 8);
+    CHECK(complete_call_at(&b, words, 4) == &words[0]);
+    /* the innermost call that has a name the editor knows */
+    set("look(my_x(), 2)", 0, 10);
+    CHECK(complete_call_at(&b, words, 4) == &words[1]);
+    set("look(my_x(), 2)", 0, 11);
+    CHECK(complete_call_at(&b, words, 4) == &words[0]);
+    set("if (look(a, b) == WALL) {", 0, 10);
+    CHECK(complete_call_at(&b, words, 4) == &words[0]);
+    set("look(1); my_x()", 0, 14);
+    CHECK(complete_call_at(&b, words, 4) == &words[1]);
+    /* outside a call, or inside a comment or a string, there is none */
+    set("look(1); ", 0, 9);
+    CHECK(complete_call_at(&b, words, 4) == NULL);
+    set("int x = 1;", 0, 10);
+    CHECK(complete_call_at(&b, words, 4) == NULL);
+    set("look", 0, 4);
+    CHECK(complete_call_at(&b, words, 4) == NULL);
+    set("NORTH", 0, 5);
+    CHECK(complete_call_at(&b, words, 4) == NULL);
+    set("// look(", 0, 8);
+    CHECK(complete_call_at(&b, words, 4) == NULL);
+    set("\"look(\"", 0, 6);
+    CHECK(complete_call_at(&b, words, 4) == NULL);
+}
+
+/* The function the exercise asks for is marked in the editor, and suggested. */
+static void test_goal(void)
+{
+    static const KnownWord base[] = {{"ler", "ler()", HL_API}, {"NULL", NULL, HL_API}};
+    static Suggestions s;
+    KnownWord out[3];
+    int n = complete_words_goal(base, 2, "limita", out);
+    CHECK(n == 3 && strcmp(out[2].name, "limita") == 0 && out[2].usage == NULL && out[2].tone == HL_GOAL);
+    CHECK(complete_words_goal(base, 2, NULL, out) == 2 && out[0].tone == HL_API && out[1].tone == HL_API);
+    static const KnownWord named[] = {{"limita", "limita(x)", HL_API}, {"NULL", NULL, HL_API}};
+    n = complete_words_goal(named, 2, "limita", out);
+    CHECK(n == 2 && out[0].tone == HL_GOAL && strcmp(out[0].usage, "limita(x)") == 0 && out[1].tone == HL_API);
+    set("li", 0, 2);
+    complete_find(&b, out, n, 2, &s);
+    CHECK(find_suggestion(&s, "limita") >= 0);
+    const char *line = "int limita(int x) { // limita";
+    unsigned char kinds[128];
+    bool in_comment = false;
+    highlight_line(line, kinds, &in_comment, out, n);
+    const char *first = strstr(line, "limita");
+    const char *second = strstr(first + 1, "limita");
+    CHECK(kinds[first - line] == HL_GOAL && kinds[second - line] == HL_COMMENT);
+    CHECK(kinds[second - line - 1] == HL_COMMENT);
+    Style goal = code_style(HL_GOAL, PAL_BG);
+    CHECK(goal.fg == PAL_BG && goal.bg == PAL_AMBER);
+}
+
+/* Where a word of the API can be written, and the line that says it. */
+static void test_notice(void)
+{
+    static const KnownWord words[] = {
+        {"look", "look(x, y)", HL_API},
+        {"move", "move(dir)", HL_MOVE},
+        {"route", "route(x, y)", HL_API},
+        {"on_turn_started", "void on_turn_started(void) {\n    $\n}", HL_API},
+    };
+    char out[300];
+    /* the studio has its own host: the Arena's words are not there */
+    set("void f(void) {\n    move(EAST);\n}", 1, 5);
+    CHECK(word_notice(&b, words, 4, WORD_PLACE_STUDIO, 0, out, sizeof out) && strstr(out, "move") != NULL);
+    CHECK(!word_notice(&b, words, 4, WORD_PLACE_ARENA, 0, out, sizeof out));
+    /* a constant counts too, without a call */
+    set("int x = FARM;", 0, 9);
+    CHECK(word_notice(&b, words, 4, WORD_PLACE_STUDIO, 0, out, sizeof out) && strstr(out, "FARM") != NULL);
+    /* ler is the studio's own, and is in no API table */
+    set("int x = ler();", 0, 9);
+    CHECK(!word_notice(&b, words, 4, WORD_PLACE_STUDIO, 0, out, sizeof out));
+    /* a name the program declares is its own, not the game's */
+    set("int count = 0;\ncount = count + 1;", 1, 2);
+    CHECK(!word_notice(&b, words, 4, WORD_PLACE_STUDIO, 0, out, sizeof out));
+    set("int look(int x) { return x; }\nint y = look(2);", 1, 10);
+    CHECK(!word_notice(&b, words, 4, WORD_PLACE_STUDIO, 0, out, sizeof out));
+    /* comments and strings are not code */
+    set("// move(EAST);", 0, 5);
+    CHECK(!word_notice(&b, words, 4, WORD_PLACE_STUDIO, 0, out, sizeof out));
+    set("printf(\"move\");", 0, 9);
+    CHECK(!word_notice(&b, words, 4, WORD_PLACE_STUDIO, 0, out, sizeof out));
+    /* inside the arguments, the call says which word it is */
+    set("look(1, )", 0, 7);
+    CHECK(word_notice(&b, words, 4, WORD_PLACE_STUDIO, 0, out, sizeof out) && strstr(out, "look") != NULL);
+    /* a module the run did not take: only in the Arena, and only while locked */
+    set("void f(void) {\n    route(1, 2);\n}", 1, 7);
+    CHECK(!word_notice(&b, words, 4, WORD_PLACE_ARENA, 0, out, sizeof out));
+    CHECK(word_notice(&b, words, 4, WORD_PLACE_ARENA, MODULE_BIT(MOD_ATLAS), out, sizeof out) &&
+          strstr(out, "Atlas") != NULL);
+    /* a constant comes with its module too */
+    set("int x = TOWER;", 0, 9);
+    CHECK(word_notice(&b, words, 4, WORD_PLACE_ARENA, MODULE_BIT(MOD_WALLS), out, sizeof out) &&
+          strstr(out, "Torres") != NULL);
+    /* a module word written in the studio is just an Arena word */
+    set("void f(void) {\n    route(1, 2);\n}", 1, 7);
+    CHECK(word_notice(&b, words, 4, WORD_PLACE_STUDIO, 0, out, sizeof out));
+    /* the notice is translated */
+    i18n_set_lang(LANG_EN);
+    set("move(EAST);", 0, 2);
+    CHECK(word_notice(&b, words, 4, WORD_PLACE_STUDIO, 0, out, sizeof out) && strstr(out, "Arena") != NULL);
+    i18n_set_lang(LANG_PT);
+}
+
 void test_editor(void)
 {
     CHECK(buffer_init(&b));
@@ -295,5 +422,8 @@ void test_editor(void)
     test_limits();
     test_brackets();
     test_complete();
+    test_signature();
+    test_goal();
+    test_notice();
     buffer_free(&b);
 }

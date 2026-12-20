@@ -110,6 +110,7 @@ add_library(ratos_core STATIC
   src/arena/gear.c
   src/arena/traps.c
   src/arena/vocations.c
+  src/arena/api_words.c
   src/arena/word_help.c
   src/arena/word_card.c
   src/arena/victory.c
@@ -290,6 +291,8 @@ if(RATOS_BUILD_TESTS)
     tests/test_traps.c
     tests/stage.c
     src/scenes/arena/doc_pages.c
+    src/scenes/page_view.c
+    src/scenes/code_line.c
     tests/test_replay.c
     tests/test_dnb.c)
   target_link_libraries(ratos_tests PRIVATE ratos_core)

@@ -115,7 +115,7 @@ def check_links(files):
                 fail(f"{rel}: link quebrado: {target}")
                 continue
             if anchor:
-                if not dest.endswith(".md"):
+                if Path(dest).suffix != ".md":
                     fail(f"{rel}: âncora em arquivo que não é Markdown: {target}")
                     continue
                 known = cache.setdefault(dest, anchors(dest))

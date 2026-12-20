@@ -234,6 +234,15 @@ static void playback(void)
     uint32_t hash = arena_hash(&m.arena);
     match_state_at(&m, m.arena.turn, &again);
     CHECK(again.field.enabled == 4 && arena_hash(&again) == hash && again.field.side[0].active > 0);
+    size_t bytes = match_export(&m, NULL, 0);
+    char *log_text = malloc(bytes + 1);
+    CHECK(log_text != NULL);
+    if (!log_text) return;
+    CHECK(match_export(&m, log_text, bytes + 1) == bytes && strlen(log_text) == bytes);
+    CHECK(strstr(log_text, "RatOS-replay 1\nmap battle ") == log_text);
+    CHECK(strstr(log_text, "\nturn 99 ") && strstr(log_text, "\nresult "));
+    CHECK(arena_hash(&m.arena) == hash);
+    free(log_text);
     size_t n = match_save(&m, NULL, 0);
     char *data = malloc(n + 1);
     CHECK(data != NULL);

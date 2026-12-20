@@ -4,6 +4,7 @@
 
 #include "app/keys.h"
 #include "arena/breaks.h"
+#include "arena/word_help.h"
 #include "core/difficulty.h"
 #include "core/files.h"
 #include "core/progress.h"
@@ -51,6 +52,23 @@ typedef struct {
 
 static Studio studio;
 static char source[SOURCE_MAX];
+
+static const KnownWord studio_base[] = {
+    {"ler", "ler()", HL_API},
+    {"malloc", "malloc(bytes)", HL_API},
+    {"calloc", "calloc(n, bytes)", HL_API},
+    {"free", "free(p)", HL_API},
+    {"NULL", NULL, HL_API},
+};
+static KnownWord studio_words[6]; /* the base words and the mission's function */
+
+/* The words the editor knows: the studio's own, plus the function the
+ * mission asks for, so its name stands out in the code. */
+static int set_words(const Mission *m)
+{
+    return complete_words_goal(studio_base, (int)(sizeof studio_base / sizeof studio_base[0]),
+                               m != NULL ? m->function : NULL, studio_words);
+}
 
 /* --- files -------------------------------------------------------------------- */
 
@@ -122,6 +140,7 @@ static void load_farm(void)
 static void open_mission(int mission)
 {
     studio.mission = mission;
+    studio.ed.word_count = set_words(mission_at(mission));
     studio.points.count = studio.ed.break_count = 0;
     studio.ed.breaks = studio.lines;
     studio.has_report = false;
@@ -316,14 +335,7 @@ static void apply_start(App *app)
 void studio_enter(App *app)
 {
     if (!studio.ready) {
-        static const KnownWord words[] = {
-            {"ler", "ler()", HL_API},
-            {"malloc", "malloc(bytes)", HL_API},
-            {"calloc", "calloc(n, bytes)", HL_API},
-            {"free", "free(p)", HL_API},
-            {"NULL", NULL, HL_API},
-        };
-        if (!editor_view_init(&studio.ed, words, (int)(sizeof words / sizeof words[0]))) {
+        if (!editor_view_init(&studio.ed, studio_words, set_words(NULL))) {
             return;
         }
         studio.ready = true;
@@ -540,13 +552,26 @@ void studio_update(App *app, double dt)
 
 /* --- drawing ------------------------------------------------------------------ */
 
-/* What the compiler says of the text being typed, or the last message. */
+/* The word under the cursor, if it is one the RatStudio does not have. */
+static bool studio_notice(char *out, size_t size)
+{
+    return studio.view == VIEW_MISSION &&
+           word_notice(&studio.ed.buf, studio.ed.words, studio.ed.word_count, WORD_PLACE_STUDIO, 0, out, size);
+}
+
+/* What the compiler says of the text being typed, why a word is not here,
+ * or the last message. An error on the cursor's line gives way to the
+ * notice: it is usually about the same word, told better. */
 static void draw_message(Grid *g, int y)
 {
-    if (studio.ed.error > 0) {
+    char notice[300];
+    const bool told = studio_notice(notice, sizeof notice);
+    if (studio.ed.error > 0 && !(told && studio.ed.error == studio.ed.buf.row + 1)) {
         char line[VM_MSG_BYTES + 32];
         snprintf(line, sizeof line, tr(S_STUDIO_LINT), studio.mistake.line, studio.mistake.msg);
         grid_print_n(g, 1, y, line, SCREEN_COLS - 2, style_of(PAL_FAULT, PAL_BG, ATTR_NONE));
+    } else if (told) {
+        grid_print_n(g, 1, y, notice, SCREEN_COLS - 2, style_of(PAL_AMBER, PAL_BG, ATTR_NONE));
     } else {
         grid_print_n(g, 1, y, studio.status, SCREEN_COLS - 2, style_of(PAL_AMBER, PAL_BG, ATTR_NONE));
     }
@@ -559,18 +584,33 @@ static void draw_help_bar(Grid *g, StrId help)
     grid_print_n(g, 1, SCREEN_ROWS - 1, tr(help), SCREEN_COLS - 2, bar);
 }
 
-/* The spare line below the status is free while editing. */
+/* The spare line below the status is free while editing: the signature of
+ * the call under the cursor, and a hint for the usual functions. */
 static void draw_example(Grid *g)
 {
     if (studio.view != VIEW_MISSION || studio.ed.error || (studio.has_report && !studio.edited)) return;
     const char *line = buffer_line(&studio.ed.buf, studio.ed.buf.row);
     if (strstr(line, "//")) return;
-    StrId hint;
+    char signature[96] = "";
+    const KnownWord *call = complete_call_at(&studio.ed.buf, studio.ed.words, studio.ed.word_count);
+    if (call != NULL) {
+        complete_signature(call, signature, sizeof signature);
+    }
+    bool has_hint = true;
+    StrId hint = S_STUDIO_READ;
     if (strstr(line, "malloc(") || strstr(line, "calloc(")) hint = S_STUDIO_ALLOC;
     else if (strstr(line, "ler(")) hint = S_STUDIO_READ;
     else if (strstr(line, "printf(")) hint = S_STUDIO_PRINT;
-    else return;
-    grid_print_n(g, 1, SCREEN_ROWS - 2, tr(hint), SCREEN_COLS - 2, style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
+    else has_hint = false;
+    if (signature[0] == 0 && !has_hint) return;
+    int used = 0;
+    if (signature[0] != 0) {
+        used = grid_print(g, 1, SCREEN_ROWS - 2, signature, style_of(PAL_AMBER, PAL_BG, ATTR_NONE)) + 2;
+    }
+    if (has_hint && 1 + used < SCREEN_COLS - 2) {
+        grid_print_n(g, 1 + used, SCREEN_ROWS - 2, tr(hint), SCREEN_COLS - 2 - used,
+                     style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
+    }
 }
 
 static void draw_bars(Grid *g)

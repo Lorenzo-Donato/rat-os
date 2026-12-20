@@ -855,9 +855,7 @@ static const char *catalog_body(void)
         if (!word_help_basic(words[i].name, help, sizeof help) || help[0] == 0) {
             snprintf(help, sizeof help, "%s", words[i].usage != NULL ? words[i].usage : words[i].name);
         }
-        char signature[96];
-        catalog_put(&used, bot_signature(words[i].name, signature, sizeof signature)
-                           ? signature : words[i].name, help);
+        catalog_put(&used, words[i].name, help);
     }
     return catalog;
 }
