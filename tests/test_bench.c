@@ -80,6 +80,14 @@ static void test_games(void)
     /* what does not build is said, and which of the two */
     CHECK(wt_write(&wt, "bot.c", "void on_turn_started(void) { x }\n") == WT_OK);
     CHECK(!bench_start(&bench, &b, &wt, first, 4) && bench.broken[BENCH_NOW] && !bench.broken[BENCH_OTHER] && !bench_step(&bench, 1));
+    /* a whole run, with a card each round */
+    CHECK(wt_write(&wt, "bot.c", better) == WT_OK);
+    const Battles run = {.setup = {.size = 12, .pace = PACE_NORMAL, .run = true, .luck = 9},
+                         .seed = 7, .foe = {BY_RIVAL, 0}, .ally = {BY_NOBODY, 0}};
+    CHECK(bench_start(&bench, &run, &wt, first, 2));
+    play_out();
+    CHECK(bench_pairs(&bench) == 2 && bench.at[0][BENCH_NOW].turns > 0 &&
+          bench.at[0][BENCH_NOW].outcome != OUTCOME_RUNNING && bench.at[1][BENCH_OTHER].turns > 0);
     bench_free(&bench);
     bot_free(&bot);
     bot_free(&foe);
