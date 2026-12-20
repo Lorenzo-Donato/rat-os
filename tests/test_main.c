@@ -582,6 +582,7 @@ int main(void)
     test_dnb();
     test_generated_programs();
     test_vm();
+    test_malformed();
     test_first_mission();
     test_campaign();
     test_farm();
