@@ -23,12 +23,14 @@ static void apelido_make(int i, uint32_t *rng, MissionInput *in)
     }
     char first[9];
     int n = case_pick(rng, 1, 8);
+    n = n < 1 ? 1 : n > 8 ? 8 : n; /* the helper's range, said out loud for the analyzer */
     case_add(in, n);
     for (int k = 0; k < n; k++) {
         first[k] = (char)case_pick(rng, 'a', 'd');
         case_add(in, first[k]);
     }
     int m = case_pick(rng, 0, 5) == 0 ? n : case_pick(rng, 1, 8);
+    m = m < 1 ? 1 : m > 8 ? 8 : m;
     case_add(in, m);
     for (int k = 0; k < m; k++) {
         int c = k < n && case_pick(rng, 0, 2) > 0 ? first[k] : case_pick(rng, 'a', 'd');
@@ -123,18 +125,18 @@ static void rede_expect(const MissionInput *in, char *out, size_t size)
         return;
     }
     int seen[6] = {0};
-    int fila[6];
+    int pilha[6];
     int fim = 0;
-    fila[fim++] = 0;
+    pilha[fim++] = 0;
     seen[0] = 1;
     int salas = 0;
     while (fim > 0) {
-        int r = fila[--fim];
+        int r = pilha[--fim];
         salas++;
         for (int j = 0; j < n; j++) {
-            if (in->v[1 + r * n + j] == 1 && !seen[j]) {
+            if (in->v[1 + r * n + j] == 1 && !seen[j] && fim < 6) {
                 seen[j] = 1;
-                fila[fim++] = j;
+                pilha[fim++] = j;
             }
         }
     }
@@ -160,8 +162,11 @@ static void pilha_make(int i, uint32_t *rng, MissionInput *in)
             case_add(in, slip ? -case_pick(rng, 1, 9) : -open[depth - 1]);
             depth--;
         } else {
-            open[depth] = case_pick(rng, 1, 9);
-            case_add(in, open[depth++]);
+            if (depth < MISSION_INPUTS) {
+                open[depth] = case_pick(rng, 1, 9);
+                case_add(in, open[depth]);
+                depth++;
+            }
         }
     }
 }
