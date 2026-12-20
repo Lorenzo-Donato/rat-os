@@ -14,7 +14,9 @@ typedef struct {
     int line;
     int col;
     char text[32];  /* identifier, number digits or punctuation */
-    bool unsigned_num;
+    bool unsigned_num, long_num;
+    bool decimal, single;
+    double real;
     int32_t num;    /* of a number or a character */
     char str[256];  /* decoded string literal */
 } Token;

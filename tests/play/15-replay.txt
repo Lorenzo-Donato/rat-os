@@ -35,6 +35,20 @@ wait 900
 expect RELATÓRIO DA BATALHA
 key Ctrl+J
 wait 3
+key Ctrl+I
+wait 2
+expect REPLAY IMPORTADO · turno 0/
+key Right
+expect REPLAY IMPORTADO · turno 1/
+key End
+absent REPLAY IMPORTADO · turno 1/
+key Space
+wait 6
+key Space
+absent REPLAY IMPORTADO · turno 0/
+key Esc
+wait 2
+expect RELATÓRIO DA BATALHA
 key H
 wait 2
 expect REPLAY · turno

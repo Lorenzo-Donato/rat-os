@@ -466,6 +466,17 @@ static void parse_param(Signature *sig)
     if (type == T_VOID && sig->param_count == 0 && tok_is(")")) {
         return; /* (void) */
     }
+    if (tok_accept("(")) {
+        if (sig->param_count >= VM_MAX_PARAMS)
+            vm_fail_at(vm_tok.line, vm_tok.col, "parâmetros demais (limite de %d)", VM_MAX_PARAMS);
+        int pos = sig->param_count++;
+        Param *p = &sig->params[pos];
+        sig->param_lines[pos] = vm_tok.line;
+        sig->param_cols[pos] = vm_tok.col;
+        p->type = T_INT;
+        p->callback = callback_decl(type, p->name, &p->fixed) + 1;
+        return;
+    }
     if (type == T_VOID || vm_tok.kind != TK_IDENT) {
         vm_fail_at(vm_tok.line, vm_tok.col, "esperado o nome do parâmetro antes de '%s'", tok_desc());
     }
@@ -481,9 +492,6 @@ static void parse_param(Signature *sig)
         int length;
         parse_dimensions(&length, &sig->params[i].row);
         type = pointer_to(type, vm_tok.line, vm_tok.col);
-    }
-    if (vm_is_struct(type)) {
-        vm_fail_at(sig->param_lines[i], sig->param_cols[i], "a RatVM passa struct por endereço: use '%s *%s'", type_name(type), sig->params[i].name);
     }
     sig->params[i].type = type;
 }
@@ -521,7 +529,8 @@ static bool same_signature(const FuncEntry *fn, const Signature *sig)
         return false;
     }
     for (int i = 0; i < sig->param_count; i++) {
-        if (fn->params[i].type != sig->params[i].type || fn->params[i].row != sig->params[i].row) {
+        if (fn->params[i].type != sig->params[i].type || fn->params[i].row != sig->params[i].row ||
+            fn->params[i].callback != sig->params[i].callback) {
             return false;
         }
     }
@@ -575,6 +584,9 @@ static void parse_body(int f, const Signature *sig)
     sym_scope_enter();
     for (int i = 0; i < sig->param_count; i++) {
         VarEntry *v = sym_declare(sig->params[i].name, sig->params[i].type, 0, 0, sig->param_lines[i], sig->param_cols[i]);
+        fn->params[i].slot = v->slot;
+        v->callback = sig->params[i].callback;
+        v->constant = sig->params[i].fixed;
         v->row = sig->params[i].row;
         v->assigned = true;
         v->read = true; /* an unused parameter is not worth a warning */

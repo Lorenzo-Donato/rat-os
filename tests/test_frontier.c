@@ -1,3 +1,4 @@
+#include "core/play_clock.h"
 #include "test.h"
 #include "stage.h"
 
@@ -7,8 +8,71 @@
 #include "arena/rivals.h"
 #include "core/bench.h"
 
+/* Create an old native-layout save to exercise migration. */
+#define HEAD "match 4 %zu %zu %zu %d %08x %d %d\n"
+
+typedef struct {
+    char *out;
+    size_t size, used;
+} Text;
+
+static void put(Text *t, const char *s)
+{
+    const size_t n = strlen(s);
+    if (t->used + n < t->size) {
+        memcpy(t->out + t->used, s, n + 1);
+    }
+    t->used += n;
+}
+
+/* Two digits a byte, and "z12_" for a run of zeros: most of it is. */
+static void put_blob(Text *t, const void *data, size_t size)
+{
+    const unsigned char *p = data;
+    char word[24];
+    for (size_t i = 0; i < size;) {
+        size_t zeros = 0;
+        while (i + zeros < size && p[i + zeros] == 0) {
+            zeros++;
+        }
+        if (zeros > 2) {
+            snprintf(word, sizeof word, "z%zx_", zeros);
+            i += zeros;
+        } else {
+            snprintf(word, sizeof word, "%02x", p[i]);
+            i++;
+        }
+        put(t, word);
+    }
+    put(t, "\n");
+}
+
+static size_t legacy_save(const Match *m, char *out, size_t size)
+{
+    Text t = {out, size, 0};
+    char head[160];
+    snprintf(head, sizeof head, HEAD, sizeof(MatchStart), sizeof(TurnInput), sizeof(Arena), m->arena.turn, (unsigned)arena_hash(&m->arena),
+             m->rival_back, m->steps);
+    put(&t, head);
+    put_blob(&t, &m->start, sizeof m->start);
+    put_blob(&t, &m->arena, sizeof m->arena); /* with what the programs remember, which no input tells */
+    for (int i = 0; i <= m->arena.turn && i < MATCH_MAX_TURNS; i++) { /* the next one has the cards already taken */
+        put_blob(&t, &m->inputs[i], sizeof m->inputs[i]);
+    }
+    return t.used;
+}
+
 static void costs(void)
 {
+    double clock = 0.0;
+    int played = 0;
+    for (int frame = 0; frame < 60; frame++) played += replay_due(&clock, 1.0 / 60, 200, 500 - played);
+    CHECK(played >= 199 && played <= 200 && clock < 0.005);
+    clock = 0;
+    CHECK(replay_due(&clock, 0.032, 200, 3) == 3);
+    CHECK(replay_due(&clock, 0.2, 200, 90) == 8 && clock > 0.15);
+    clock = 0;
+    CHECK(replay_due(&clock, 0.3, 2, 10) == 0 && replay_due(&clock, 0.3, 2, 10) == 1);
     char text[16];
     CHECK(battle_cost(&(ColonyStats){.steps = 500}) == COST_NA);
     CHECK(strcmp(battle_metric(COST_NA, text), "N/A") == 0);
@@ -253,13 +317,32 @@ static void playback(void)
     CHECK(strstr(log_text, "RatOS-replay 1\nmap battle ") == log_text);
     CHECK(strstr(log_text, "\nturn 99 ") && strstr(log_text, "\nresult "));
     CHECK(arena_hash(&m.arena) == hash);
+    static Match imported;
+    CHECK(match_import(&imported, log_text) && arena_hash(&imported.arena) == hash);
+    log_text[bytes - 1] = 0;
+    CHECK(!match_import(&imported, log_text));
+    CHECK(!match_import(&imported, "RatOS-replay 1\nmap battle 4294967296 12 0 0 0 0 0 0 4 0 1\n"));
     free(log_text);
+    m.arena.colony[0].grabbed[ARENA_SHARED] = 3;
+    m.arena.colony[0].held = 3;
+    hash = arena_hash(&m.arena);
+    m.arena.units[0].memory[1] = INT32_MIN;
+    m.arena.colony[0].shared[7] = INT32_MAX;
     size_t n = match_save(&m, NULL, 0);
     char *data = malloc(n + 1);
     CHECK(data != NULL);
     if (!data) return;
     CHECK(match_save(&m, data, n + 1) == n && match_load(&m, data, NULL, NULL));
     CHECK(arena_hash(&m.arena) == hash && m.arena.evolution.lesson == 14 && m.start.setup.lesson == 14);
+    CHECK(!strncmp(data, "match 5\nRatOS-replay 1\n", 23));
+    CHECK(m.arena.units[0].memory[1] == INT32_MIN && m.arena.colony[0].shared[7] == INT32_MAX);
+    CHECK(m.arena.colony[0].held == 3 && m.arena.colony[0].grabbed[ARENA_SHARED] == 3);
+    m.arena.colony[0].held = 0;
+    m.arena.colony[0].grabbed[ARENA_SHARED] = 0;
+    hash = arena_hash(&m.arena);
+    data[n / 2] ^= 1;
+    CHECK(!match_load(&m, data, NULL, NULL));
+    data[n / 2] ^= 1;
     data[6] = '9';
     CHECK(!match_load(&m, data, NULL, NULL));
     free(data);
@@ -273,11 +356,11 @@ static void playback(void)
     for (int i = 0; i < 100; i++) match_replay_turn(&m);
     uint32_t previous = arena_hash(&m.arena);
     m.start.setup.classic = 0;
-    n = match_save(&m, NULL, 0);
+    n = legacy_save(&m, NULL, 0);
     data = malloc(n + 1);
     CHECK(data != NULL);
     if (!data) return;
-    CHECK(match_save(&m, data, n + 1) == n && data[6] == '4');
+    CHECK(legacy_save(&m, data, n + 1) == n && data[6] == '4');
     data[6] = '3';
     CHECK(match_load(&m, data, NULL, NULL));
     CHECK(m.start.setup.classic == 2 && arena_hash(&m.arena) == previous);
@@ -290,11 +373,11 @@ static void playback(void)
     for (int i = 0; i < 100; i++) match_replay_turn(&m);
     previous = arena_hash(&m.arena);
     m.start.setup.classic = 0;
-    n = match_save(&m, NULL, 0);
+    n = legacy_save(&m, NULL, 0);
     data = malloc(n + 1);
     CHECK(data != NULL);
     if (!data) return;
-    CHECK(match_save(&m, data, n + 1) == n && match_load(&m, data, NULL, NULL));
+    CHECK(legacy_save(&m, data, n + 1) == n && match_load(&m, data, NULL, NULL));
     CHECK(m.start.setup.classic == 3 && arena_hash(&m.arena) == previous);
     free(data);
     match_restart(&m, &(MatchStart){.setup = {.size = 64}, .seed = 19}, 1);

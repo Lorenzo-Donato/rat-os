@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "vm/decl.h"
 #include "vm/lib.h"
 #include "vm/messages.h"
 
@@ -13,7 +14,7 @@ static Node *at(int node)
 
 static bool is_null(int node)
 {
-    return at(node)->kind == N_NUM && at(node)->value == 0;
+    return at(node)->kind == N_NUM && !vm_real(at(node)->type) && at(node)->value == 0;
 }
 
 static bool assignable(VmType want, int value)
@@ -22,7 +23,7 @@ static bool assignable(VmType want, int value)
     if (want == got) {
         return want != T_VOID && at(value)->row == 0;
     }
-    if (vm_is_number(want) && vm_is_number(got)) {
+    if (vm_arithmetic(want) && vm_arithmetic(got)) {
         return true; /* int and char convert to each other */
     }
     if (!vm_is_pointer(want) || at(value)->row > 0) {
@@ -152,8 +153,11 @@ static int parse_arguments(int call)
     tok_expect("(");
     if (!tok_is(")")) {
         do {
-            int e = parse_expr();
-            need_value(e);
+            const Node *site = at(call);
+            const FuncEntry *fn = site->kind == N_CALL ? &vm_prog.funcs[site->value] : NULL;
+            const Param *p = fn && argc < fn->param_count ? &fn->params[argc] : NULL;
+            int e = p && p->callback ? callback_target(p->callback - 1, vm_tok.line, vm_tok.col) : parse_expr();
+            if (!p || !vm_is_struct(p->type)) need_value(e);
             node_append(&args, e);
             argc++;
         } while (tok_accept(","));
@@ -390,7 +394,7 @@ static int parse_cast(int line, int col)
     need_value(e);
     VmType got = at(e)->type;
     bool both_pointers = vm_is_pointer(want) && (vm_is_pointer(got) || is_null(e));
-    bool both_numbers = vm_is_number(want) && (vm_is_number(got) || (want == T_BOOL && vm_is_pointer(got)));
+    bool both_numbers = vm_arithmetic(want) && (vm_arithmetic(got) || (want == T_BOOL && vm_is_pointer(got)));
     if (want == T_VOID || (want != got && !both_pointers && !both_numbers)) {
         vm_fail_at(line, col, "conversão de '%s' para '%s' não existe na RatVM", type_name(got), type_name(want));
     }
@@ -457,7 +461,11 @@ static int parse_primary(void)
     int col = vm_tok.col;
     if (vm_tok.kind == TK_NUM) {
         int n = new_number(vm_tok.num, line, col);
-        if (vm_tok.unsigned_num) at(n)->type = T_UINT;
+        if (vm_tok.decimal) {
+            at(n)->type = vm_tok.single ? T_FLOAT : T_DOUBLE;
+            at(n)->real = vm_tok.real;
+        } else if (vm_tok.long_num) at(n)->type = vm_tok.unsigned_num ? T_ULONG : T_LONG;
+        else if (vm_tok.unsigned_num) at(n)->type = T_UINT;
         vm_next_token();
         return n;
     }
@@ -600,15 +608,15 @@ static int parse_address_of(int line, int col)
 
 static bool fold_binary(const Node *n, int32_t x, int32_t y, int32_t *out)
 {
-    if ((n->op == OP_DIV || n->op == OP_MOD) && (y == 0 || (n->type != T_UINT && x == INT32_MIN && y == -1))) {
+    if ((n->op == OP_DIV || n->op == OP_MOD) && (y == 0 || (!vm_unsigned_rank(n->type) && x == INT32_MIN && y == -1))) {
         return false;
     }
     switch (n->op) {
     case OP_ADD: *out = (int32_t)((uint32_t)x + (uint32_t)y); return true;
     case OP_SUB: *out = (int32_t)((uint32_t)x - (uint32_t)y); return true;
     case OP_MUL: *out = (int32_t)((uint32_t)x * (uint32_t)y); return true;
-    case OP_DIV: *out = n->type == T_UINT ? (int32_t)((uint32_t)x / (uint32_t)y) : x / y; return true;
-    case OP_MOD: *out = n->type == T_UINT ? (int32_t)((uint32_t)x % (uint32_t)y) : x % y; return true;
+    case OP_DIV: *out = vm_unsigned_rank(n->type) ? (int32_t)((uint32_t)x / (uint32_t)y) : x / y; return true;
+    case OP_MOD: *out = vm_unsigned_rank(n->type) ? (int32_t)((uint32_t)x % (uint32_t)y) : x % y; return true;
     case OP_LT: case OP_GT: case OP_LE: case OP_GE: {
         bool uns = vm_unsigned_op(n->op, at(n->a)->type, at(n->b)->type);
         int64_t a = uns ? (int64_t)(uint32_t)x : x;
@@ -625,7 +633,7 @@ static bool fold_binary(const Node *n, int32_t x, int32_t y, int32_t *out)
     case OP_XOR: *out = x ^ y; return true;
     case OP_SHR:
         if (y < 0 || y >= 32) return false;
-        *out = n->type == T_UINT ? (int32_t)((uint32_t)x >> y) : x >> y;
+        *out = vm_unsigned_rank(n->type) ? (int32_t)((uint32_t)x >> y) : x >> y;
         return true;
     case OP_SHL:
         *out = (int32_t)((uint32_t)x << (y & 31));
@@ -645,7 +653,8 @@ bool fold(int node, int32_t *value)
         return vm_is_number(n->type);
     case N_CAST:
         if (!vm_is_number(n->type) || !fold(n->a, &x)) return false;
-        *value = n->type == T_BOOL ? x != 0 : n->type == T_CHAR ? (int8_t)x : x;
+        *value = n->type == T_BOOL ? x != 0 : n->type == T_CHAR ? (int8_t)x :
+                 n->type == T_SHORT ? (int16_t)x : n->type == T_USHORT ? (uint16_t)x : x;
         return true;
     case N_NEG:
         if (!fold(n->a, &x)) {
@@ -744,7 +753,9 @@ void check_new_value(VmType type, BinOp op, int value, int line, int col, const 
     if (vm_is_struct(type)) {
         vm_fail_at(line, col, "uma struct ou union inteira não serve aqui: escolha um campo, com '.' ou '->'");
     }
-    if (!vm_is_number(at(value)->type)) {
+    if (vm_real(type) && op >= OP_ADD && op <= OP_DIV &&
+        vm_arithmetic(at(value)->type)) return;
+    if (vm_real(type) || !vm_is_number(at(value)->type)) {
         vm_fail_at(line, col, "essa operação precisa de int, e recebeu '%s'", type_name(at(value)->type));
     }
     if (vm_is_pointer(type) && op != OP_ADD && op != OP_SUB) {
@@ -797,15 +808,15 @@ static int parse_unary(void)
     int col = vm_tok.col;
     if (tok_accept("+")) {
         int e = parse_unary();
-        need_int(e, line, col, "+");
-        int n = new_typed(N_CAST, at(e)->type == T_UINT ? T_UINT : T_INT, line, col);
+        if (!vm_real(at(e)->type)) need_int(e, line, col, "+");
+        int n = new_typed(N_CAST, vm_promote(at(e)->type), line, col);
         at(n)->a = e;
         return n;
     }
     if (tok_accept("-")) {
         int e = parse_unary();
-        need_int(e, line, col, "-");
-        int n = new_typed(N_NEG, at(e)->type == T_UINT ? T_UINT : T_INT, line, col);
+        if (!vm_real(at(e)->type)) need_int(e, line, col, "-");
+        int n = new_typed(N_NEG, vm_promote(at(e)->type), line, col);
         at(n)->a = e;
         return n;
     }
@@ -819,7 +830,7 @@ static int parse_unary(void)
     if (tok_accept("~")) {
         int e = parse_unary();
         need_int(e, line, col, "~");
-        int n = new_typed(N_BIN, at(e)->type == T_UINT ? T_UINT : T_INT, line, col);
+        int n = new_typed(N_BIN, vm_promote(at(e)->type), line, col);
         at(n)->op = OP_XOR;
         at(n)->a = e;
         at(n)->b = new_number(-1, line, col);
@@ -898,6 +909,16 @@ static int new_binary(BinOp op, const char *text, int left, int right, int line,
     need_value(left);
     need_value(right);
     bool pointers = vm_is_pointer(at(left)->type) || vm_is_pointer(at(right)->type);
+    if (vm_real(at(left)->type) || vm_real(at(right)->type)) {
+        if (!vm_arithmetic(at(left)->type) || !vm_arithmetic(at(right)->type) || op == OP_MOD || op >= OP_BAND)
+            vm_fail_at(line, col, "operação inválida entre '%s' e '%s'", type_name(at(left)->type), type_name(at(right)->type));
+        VmType type = op <= OP_DIV ? vm_common(op, at(left)->type, at(right)->type) : T_INT;
+        int n = new_typed(N_BIN, type, line, col);
+        at(n)->op = op;
+        at(n)->a = left;
+        at(n)->b = right;
+        return n;
+    }
     if (pointers && (op == OP_ADD || op == OP_SUB)) {
         return pointer_arithmetic(op, left, right, line, col);
     }
@@ -914,8 +935,8 @@ static int new_binary(BinOp op, const char *text, int left, int right, int line,
         need_int(left, line, col, text);
         need_int(right, line, col, text);
     }
-    bool uns = !logic && !compares && vm_unsigned_op(op, at(left)->type, at(right)->type);
-    int n = new_typed(N_BIN, uns ? T_UINT : T_INT, line, col);
+    VmType type = logic || compares ? T_INT : vm_common(op, at(left)->type, at(right)->type);
+    int n = new_typed(N_BIN, type, line, col);
     at(n)->op = op;
     at(n)->a = left;
     at(n)->b = right;
@@ -973,9 +994,9 @@ static int parse_choice(int condition, int line, int col)
                    type_name(at(no)->type));
     }
     VmType type = at(is_null(yes) ? no : yes)->type;
-    if (vm_is_number(at(yes)->type) && vm_is_number(at(no)->type) &&
-        (at(yes)->type == T_UINT || at(no)->type == T_UINT)) type = T_UINT;
-    int n = new_typed(N_COND, vm_is_byte(type) ? T_INT : type, line, col);
+    if (vm_arithmetic(at(yes)->type) && vm_arithmetic(at(no)->type))
+        type = vm_common(OP_ADD, at(yes)->type, at(no)->type);
+    int n = new_typed(N_COND, type, line, col);
     at(n)->a = condition;
     at(n)->b = yes;
     at(n)->c = no;

@@ -1,5 +1,8 @@
 #include "vm/lexer.h"
 
+#include <float.h>
+#include <math.h>
+#include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -18,6 +21,7 @@ typedef struct {
     char text[96];
     int arity; /* -1 for an object-like macro */
     char params[VM_MAX_PARAMS][VM_NAME_BYTES];
+    bool variadic;
     bool busy;      /* inside its own text: not replaced again */
 } Macro;
 
@@ -190,12 +194,18 @@ static size_t name_length(const char *p)
 
 static const char *parameters(Macro *m, const char *p, int line, int col)
 {
+    m->variadic = false;
     m->arity = -1;
     if (*p != '(') return skip_blanks(p);
     m->arity = 0;
     p = skip_blanks(p + 1);
     if (*p == ')') return skip_blanks(p + 1);
     for (;;) {
+        if (!strncmp(p, "...", 3) && m->arity < VM_MAX_PARAMS && *skip_blanks(p + 3) == ')') {
+            m->variadic = true;
+            snprintf(m->params[m->arity++], VM_NAME_BYTES, "__VA_ARGS__");
+            return skip_blanks(skip_blanks(p + 3) + 1);
+        }
         size_t n = name_length(p);
         if (!n || n >= VM_NAME_BYTES || m->arity == VM_MAX_PARAMS) {
             vm_fail_in(lex_file, line, col, "parâmetro inválido em '%s' (até %d nomes)", m->name, VM_MAX_PARAMS);
@@ -288,6 +298,12 @@ static bool read_line(char *out, size_t size)
     size_t n = 0;
     while (peek_char() != '\n' && peek_char() != 0) {
         int c = take_char();
+        if (c == '\\' && (peek_char() == '\n' ||
+                          (peek_char() == '\r' && src[lex_pos + 1] == '\n'))) {
+            if (peek_char() == '\r') take_char();
+            take_char(); /* preserve physical line numbers */
+            continue;
+        }
         if (c == '\r') continue;
         if (n + 1 < size) out[n++] = (char)c;
         else fits = false;
@@ -459,6 +475,40 @@ static int hex_digit(int c)
     return is_digit(c) ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
 }
 
+/* The RatVM accepts decimal fractions and scientific notation. Only the
+ * delimited numeric token reaches strtod. Keep the C locale of the VM. */
+static bool lex_decimal(void)
+{
+    const char *start = src + lex_pos;
+    const char *p = start;
+    while (is_digit(*p)) p++;
+    if (*p != '.' && *p != 'e' && *p != 'E') return false;
+    if (*p == '.') {
+        p++;
+        while (is_digit(*p)) p++;
+    }
+    if (*p == 'e' || *p == 'E') {
+        p++;
+        if (*p == '+' || *p == '-') p++;
+        while (is_digit(*p)) p++;
+    }
+    size_t len = (size_t)(p - start);
+    if (len >= sizeof vm_tok.text) vm_fail_at(vm_tok.line, vm_tok.col, "número decimal inválido ou fora do intervalo");
+    memcpy(vm_tok.text, start, len);
+    vm_tok.text[len] = 0;
+    vm_tok.single = *p == 'f' || *p == 'F';
+    if (vm_tok.single) p++;
+    char *end;
+    vm_tok.real = vm_tok.single ? (double)strtof(vm_tok.text, &end) : strtod(vm_tok.text, &end);
+    if (*end || is_alpha(*p) || *p == '.' || is_digit(*p) || !isfinite(vm_tok.real))
+        vm_fail_at(vm_tok.line, vm_tok.col, "número decimal inválido ou fora do intervalo");
+    while (src + lex_pos < p) take_char();
+    vm_tok.kind = TK_NUM;
+    vm_tok.decimal = true;
+    vm_tok.num = 0;
+    return true;
+}
+
 static void lex_number(void)
 {
     int64_t v = 0;
@@ -479,17 +529,21 @@ static void lex_number(void)
             vm_fail_at(vm_tok.line, vm_tok.col, "número grande demais para um int de 32 bits");
         }
     }
-    if (peek_char() == 'u' || peek_char() == 'U') {
+    for (;;) {
+        int c = peek_char();
+        if (!vm_tok.unsigned_num && (c == 'u' || c == 'U')) vm_tok.unsigned_num = true;
+        else if (!vm_tok.long_num && (c == 'l' || c == 'L')) vm_tok.long_num = true;
+        else break;
         take_char();
-        vm_tok.unsigned_num = true;
-    } else if (v > INT32_MAX) {
+    }
+    if (!vm_tok.unsigned_num && v > INT32_MAX) {
         if (base == 10) {
             vm_fail_at(vm_tok.line, vm_tok.col, "número grande demais para um int de 32 bits");
         }
         vm_tok.unsigned_num = true;
     }
     if (is_alpha(peek_char()) || is_digit(peek_char()) || peek_char() == '.') {
-        vm_fail_at(vm_tok.line, vm_tok.col, "a RatVM só conhece números inteiros, como 42 ou 0x2A");
+        vm_fail_at(vm_tok.line, vm_tok.col, "número inválido, tente 42, 0x2A ou 0.5");
     }
     snprintf(vm_tok.text, sizeof vm_tok.text, "%lld", (long long)v);
     vm_tok.num = (int32_t)v;
@@ -551,7 +605,7 @@ static const char *substitute(const Macro *m, int line, int col)
          * in this call. It can become one on the next scan of the body. */
         if (lex_depth <= call_depth && vm_tok.kind == TK_PUNCT) {
             if (!depth && !strcmp(vm_tok.text, ")")) break;
-            if (!depth && !strcmp(vm_tok.text, ",")) {
+            if (!depth && !strcmp(vm_tok.text, ",") && (!m->variadic || count < m->arity)) {
                 append_piece(args, &used, "", 1, line, col);
                 if (count < VM_MAX_PARAMS) values[count] = args + used;
                 count++;
@@ -626,7 +680,8 @@ restart:
     vm_tok.line = lex_macro >= 0 ? use_line : lex_line;
     vm_tok.col = lex_macro >= 0 ? use_col : lex_col;
     vm_tok.text[0] = 0;
-    vm_tok.unsigned_num = false;
+    vm_tok.decimal = vm_tok.single = false;
+    vm_tok.unsigned_num = vm_tok.long_num = false;
     vm_tok.str[0] = 0;
     int c = peek_char();
     if (c == 0) {
@@ -646,8 +701,8 @@ restart:
         if (enter_macro()) goto restart;
         return;
     }
-    if (is_digit(c)) {
-        lex_number();
+    if (is_digit(c) || (c == '.' && is_digit(src[lex_pos + 1]))) {
+        if (!lex_decimal()) lex_number();
         return;
     }
     if (c == '\'') {

@@ -70,6 +70,6 @@ $samples = @(if (Test-Path -LiteralPath $memory) { Import-Csv -Path $memory })
     Samples = $samples.Count
     PeakPrivateBytes = ($samples | Measure-Object PrivateBytes -Maximum).Maximum
     PeakWorkingSet = ($samples | Measure-Object WorkingSet -Maximum).Maximum
-    PrivateDeltaBytes = if ($samples) { [long]$samples[-1].PrivateBytes - [long]$samples[0].PrivateBytes }
+    PrivateDeltaBytes = $(if ($samples) { [long]$samples[-1].PrivateBytes - [long]$samples[0].PrivateBytes })
     Folder = $dest
 }

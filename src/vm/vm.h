@@ -20,9 +20,9 @@
  * lib.h (strlen, strcmp...). #include of project files, #define of a
  * name or a function-like macro, #ifdef, #ifndef, #undef and #pragma once.
  *
- * Left out, with a message that says so: float and other sizes
- * of int, goto, variadic macros, global function pointers,
- * and structs or unions passed or returned by value.
+ * Also supported: short (2 bytes), long and float (4), double (8),
+ * record arguments by value, typed callback parameters and variadic macros.
+ * No goto, global function pointers or returning records by value.
  *
  * Memory is explicit: int and pointers take 4 bytes and char and _Bool take 1;
  * the stack starts at VM_STACK_BASE, globals at VM_GLOBAL_BASE, the heap
@@ -72,7 +72,8 @@
 #define VM_STEP_LIMIT 100000
 #define VM_MSG_BYTES 192
 #define VM_FILE_BYTES 64
-#define VM_TRACE_STEPS 200   /* snapshots kept from the start of the run */
+#define VM_TRACE_HEAD 200
+#define VM_TRACE_STEPS 256   /* head plus recent samples in chronological order */
 #define VM_TRACE_VARS 8     /* variables shown per snapshot */
 #define VM_TRACE_OBJECTS 12 /* objects drawn per snapshot */
 #define VM_TRACE_CELLS 40
@@ -86,17 +87,19 @@ typedef struct {
     char name[VM_LABEL_BYTES]; /* cut if longer; heap blocks have none */
     int32_t addr;
     int16_t cells;             /* how many values it holds */
-    uint8_t unit;              /* bytes of each: 4, or 1 for char */
+    uint8_t unit;              /* bytes of each: 1, 2, 4 or 8 */
     bool record;               /* a struct, shown as 4-byte pieces */
     int16_t first, shown;      /* its values in VmSnapshot.cells */
     bool heap;
     bool freed;
+    bool real;
     bool unsigned_values;     /* display integer elements without a sign */
     bool pointers;             /* its cells hold addresses */
 } VmObject;
 
 /* The memory just before one step runs. */
 typedef struct {
+    int step;                  /* one-based VM step, also across gaps */
     int line;
     int file;                  /* index in the files compiled */
     int var_count;
@@ -107,6 +110,7 @@ typedef struct {
     int object_count;
     VmObject objects[VM_TRACE_OBJECTS];
     int cell_count;
+    double reals[VM_TRACE_CELLS];
     int32_t cells[VM_TRACE_CELLS];
     bool written[VM_TRACE_CELLS]; /* false: never given a value */
 } VmSnapshot;

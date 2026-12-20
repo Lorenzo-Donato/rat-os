@@ -1,3 +1,4 @@
+#include "core/play_clock.h"
 #include "scenes/arena/session.h"
 
 #include <stdarg.h>
@@ -741,12 +742,11 @@ static void play_back(ArenaSession *s, const App *app, double dt)
 
 static void replay_tick(ArenaSession *s, double dt)
 {
-    s->play.clock += dt;
-    if (s->play.clock >= 1.0 / session_rate(s)) {
-        s->play.clock = 0.0;
-        session_replay_to(s, s->replay_turn + 1);
-        s->play.running = s->replay_turn < s->present.arena.turn;
-    }
+    int left = s->present.arena.turn - s->replay_turn;
+    int due = replay_due(&s->play.clock, dt, session_rate(s), left);
+    if (due) session_replay_to(s, s->replay_turn + due);
+    s->play.running = due < left;
+    if (!s->play.running) s->play.clock = 0.0;
 }
 
 bool session_go(ArenaSession *s)

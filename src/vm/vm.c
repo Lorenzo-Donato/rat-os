@@ -59,6 +59,7 @@ static int compile(const VmFile *files, int count, const VmHost *with_host, bool
     program_id = 0;
     vm_prog.node_count = 0;
     vm_prog.func_count = 0;
+    vm_prog.signature_count = 0;
     vm_prog.struct_count = 0;
     vm_prog.global_count = 0;
     vm_prog.global_cells = 0;
@@ -161,6 +162,14 @@ static void call(int program, const char *name, const int32_t *args, int argc, i
     if (argc != vm_prog.funcs[f].param_count) {
         vm_fail_in(vm_prog.funcs[f].file, vm_prog.funcs[f].line, vm_prog.funcs[f].col,
                 "'%s' precisa receber %d argumento(s), mas o jogo chama com %d", name, vm_prog.funcs[f].param_count, argc);
+    }
+    if (vm_real(vm_prog.funcs[f].returns))
+        vm_fail_in(vm_prog.funcs[f].file, vm_prog.funcs[f].line, vm_prog.funcs[f].col, "assinatura de função incompatível");
+    for (int i = 0; i < argc; i++) {
+        const Param *p = &vm_prog.funcs[f].params[i];
+        if (p->callback || vm_real(p->type) || vm_is_struct(p->type))
+            vm_fail_in(vm_prog.funcs[f].file, vm_prog.funcs[f].line, vm_prog.funcs[f].col,
+                       "assinatura de função incompatível");
     }
     int32_t lent[2] = {0, count};
     if (cells != NULL) {

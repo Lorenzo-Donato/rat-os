@@ -555,7 +555,7 @@ static int32_t api_adopt(void *ctx, const int32_t *args, int argc)
     (void)argc;
     ColonyOrder *o = ((BotCtx *)ctx)->order;
     if (o->adopt == 0) {
-        o->adopt = args[0];
+        o->adopt = args[0] > INT32_MAX - ORDER_VOCATION ? VOCATION_COUNT : args[0];
         note_order(ctx);
     }
     return 0;
@@ -725,7 +725,7 @@ static int32_t api_research(void *ctx, const int32_t *args, int argc)
     (void)argc;
     ColonyOrder *o = ((BotCtx *)ctx)->order;
     if (o->research == 0) {
-        o->research = args[0] + 1;
+        o->research = args[0] >= INT32_MAX - ORDER_TECH ? TECH_COUNT + 1 : args[0] + 1;
         note_order(ctx);
     }
     return 0;
@@ -787,7 +787,7 @@ static int32_t api_cast(void *ctx, const int32_t *args, int argc)
     (void)argc;
     ColonyOrder *o = ((BotCtx *)ctx)->order;
     if (o->cast == 0) {
-        o->cast = args[0];
+        o->cast = args[0] > INT32_MAX - ORDER_SPELL ? SPELL_COUNT : args[0];
         note_order(ctx);
     }
     return 0;

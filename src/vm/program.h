@@ -11,7 +11,7 @@
 typedef int VmType;
 
 enum {
-    BASE_VOID, BASE_INT, BASE_CHAR, BASE_UINT, BASE_BOOL,
+    BASE_VOID, BASE_INT, BASE_CHAR, BASE_UINT, BASE_BOOL, BASE_SHORT, BASE_USHORT, BASE_LONG, BASE_ULONG, BASE_FLOAT, BASE_DOUBLE,
     BASE_STRUCT,   /* BASE_STRUCT + i is vm_prog.structs[i] */
 };
 
@@ -21,13 +21,23 @@ enum {
     T_CHAR = BASE_CHAR * 4, T_CHAR_PTR, T_CHAR_PTR2,
     T_BOOL = BASE_BOOL * 4, T_BOOL_PTR, T_BOOL_PTR2,
     T_UINT = BASE_UINT * 4, T_UINT_PTR, T_UINT_PTR2,
+    T_SHORT = BASE_SHORT * 4, T_USHORT = BASE_USHORT * 4,
+    T_LONG = BASE_LONG * 4, T_ULONG = BASE_ULONG * 4,
+    T_FLOAT = BASE_FLOAT * 4, T_DOUBLE = BASE_DOUBLE * 4,
     VM_MAX_STARS = 2,
 };
 
 static inline bool vm_is_pointer(VmType t) { return t % 4 > 0; }
 static inline bool vm_is_struct(VmType t) { return t % 4 == 0 && t / 4 >= BASE_STRUCT; }
 static inline bool vm_is_byte(VmType t) { return t == T_CHAR || t == T_BOOL; }
-static inline bool vm_is_number(VmType t) { return t == T_INT || vm_is_byte(t) || t == T_UINT; }
+static inline bool vm_real(VmType t) { return t == T_FLOAT || t == T_DOUBLE; }
+static inline bool vm_is_short(VmType t) { return t == T_SHORT || t == T_USHORT; }
+static inline bool vm_is_long(VmType t) { return t == T_LONG || t == T_ULONG; }
+static inline bool vm_is_number(VmType t) { return t == T_INT || vm_is_byte(t) || t == T_UINT || vm_is_short(t) || vm_is_long(t); }
+static inline bool vm_arithmetic(VmType t) { return vm_is_number(t) || vm_real(t); }
+static inline int vm_scalar_bytes(VmType t) { return vm_is_byte(t) ? 1 : vm_is_short(t) ? 2 : t == T_DOUBLE ? 8 : 4; }
+static inline bool vm_unsigned_rank(VmType t) { return t == T_UINT || t == T_ULONG; }
+static inline VmType vm_promote(VmType t) { return vm_is_byte(t) || vm_is_short(t) ? T_INT : t; }
 
 typedef enum {
     OP_NONE,
@@ -40,7 +50,18 @@ typedef enum {
  * result type from the promoted left operand alone. */
 static inline bool vm_unsigned_op(BinOp op, VmType left, VmType right)
 {
-    return left == T_UINT || (op != OP_SHL && op != OP_SHR && right == T_UINT);
+    return vm_unsigned_rank(left) || (op != OP_SHL && op != OP_SHR && vm_unsigned_rank(right));
+}
+
+/* ILP32: signed long cannot represent every unsigned int. */
+static inline VmType vm_common(BinOp op, VmType left, VmType right)
+{
+    if (left == T_DOUBLE || right == T_DOUBLE) return T_DOUBLE;
+    if (left == T_FLOAT || right == T_FLOAT) return T_FLOAT;
+    if (op == OP_SHL || op == OP_SHR) return vm_promote(left);
+    bool uns = vm_unsigned_op(op, left, right);
+    if (vm_is_long(left) || vm_is_long(right)) return uns ? T_ULONG : T_LONG;
+    return uns ? T_UINT : T_INT;
 }
 
 typedef enum {
@@ -82,6 +103,7 @@ typedef struct {
     int col;
     BinOp op;
     int32_t value;
+    double real;
     int slot;
     int cells;          /* S_DECL: elements; N_OFFSET: how many there are to index, if known */
     int bytes;          /* S_DECL */
@@ -103,6 +125,9 @@ typedef struct {
     char name[VM_NAME_BYTES];
     VmType type;
     int row;            /* int m[][row] */
+    int callback;       /* 1 + signature index, never a native address */
+    bool fixed;
+    int slot;           /* record arguments may occupy several cells */
 } Param;
 
 typedef struct {
@@ -148,7 +173,7 @@ typedef struct {
     char name[VM_NAME_BYTES];
     VmType returns;
     int param_count;
-    Param params[VM_MAX_PARAMS];  /* parameter i lives in slot i * 2 */
+    Param params[VM_MAX_PARAMS];  /* slots assigned when parsing the definition */
     int unit;          /* the only file that sees a static one, or -1 */
     int body;          /* block node, or -1 while only declared */
     int cells;         /* of its frame */
@@ -161,7 +186,8 @@ static inline bool same_callback(const FuncEntry *a, const FuncEntry *b)
 {
     if (a->returns != b->returns || a->param_count != b->param_count) return false;
     for (int i = 0; i < a->param_count; ++i) {
-        if (a->params[i].type != b->params[i].type || a->params[i].row != b->params[i].row) return false;
+        if (a->params[i].type != b->params[i].type || a->params[i].row != b->params[i].row ||
+            a->params[i].callback != b->params[i].callback) return false;
     }
     return true;
 }
@@ -169,7 +195,10 @@ static inline bool same_callback(const FuncEntry *a, const FuncEntry *b)
 typedef struct {
     Node nodes[VM_MAX_NODES];
     int node_count;
-    FuncEntry funcs[VM_MAX_FUNCS];
+    /* The upper half contains only callback signatures, outside func_count.
+     * No name lookup or runtime call can target one. */
+    FuncEntry funcs[2 * VM_MAX_FUNCS];
+    int signature_count;
     int func_count;
     VmStruct structs[VM_MAX_STRUCTS];
     int struct_count;

@@ -4,7 +4,7 @@ Estado em 19/12/2026. Este documento registra o que foi construído, como as pe�
 
 ## Treino e consulta
 
-Depois da partida, Ctrl+J em F1 exporta o registro para replay.txt na pasta do save aberto. A exportação durante a revisão usa a partida completa. A anterior fica em replay.txt.bak. O formato textual RatOS-replay 1 guarda cenário, semente, regras, jogadores, recursos iniciais, ordens e ações por turno e resultado. Os turnos começam em zero. Unidades omitidas têm todos os campos zerados. O arquivo serve para análise externa e ainda não pode ser reimportado no jogo.
+Depois da partida, Ctrl+J em F1 exporta o registro para replay.txt na pasta do save aberto. A exportação durante a revisão usa a partida completa. A anterior fica em replay.txt.bak. O formato textual RatOS-replay 1 guarda cenário, semente, regras, jogadores, recursos iniciais, ordens e ações por turno e resultado. Os turnos começam em zero. Unidades omitidas têm todos os campos zerados. Em F1, fora da run e do ensaio, Ctrl+I abre o replay selado do perfil ativo em uma simulação separada. Espaço pausa ou continua, as setas percorrem turnos, Home e End vão aos extremos e + e - ajustam a velocidade. Esc volta à partida original. O leitor valida as decisões e o resultado sem executar código do arquivo.
 
 
 A trilha tem 53 etapas. No ato 8, depois de planos, entram `forte`, `vigia`, `folego` e `remessa`. Os campos usam as regras de colônia com objetivos locais. A simulação e o replay usam a mesma carga de cenário. O histórico e os saves identificam cada campo pelo nome estável. O subconjunto de C da RatVM está em [C17.md](C17.md), e a validação automatizada, em [VALIDACAO.md](VALIDACAO.md).
@@ -103,7 +103,7 @@ No começo a batalha era ganha antes de começar: escrevia-se um programa e assi
 - **A rival** (`run_rival.c`): escolhe cartas e escreve código pelas mesmas regras, alguns turnos depois da virada, conforme a dificuldade. Às vezes não entende a tarefa.
 - **Aliado** (`coach` em `match.c`): uma das colônias do jogo dirige metade dos ratos. Escreve a economia e os módulos que a colônia tem, e não recebe a tarefa. A exceção é a chuva de telhas, de que ela tira os próprios ratos: sem isso a tarefa era impossível com aliado (0 de 31 nas medições; agora 14 de 31, contra 15 de 32 sem aliado). A vitória não entra no recorde. Na conquista não há aliado.
 - **Duas línguas, um código** (`run_text.*`): os comentários dos arquivos saem na língua do jogo. Trocar de língua no meio da rodada não mexe no que você escreveu.
-- **Run guardada** (`match_save.c`, `run_keep.c`): ficam no save as decisões de cada turno. Ao voltar, a partida é jogada de novo e conferida por hash; se as regras do jogo mudaram, é descartada.
+- **Run guardada** (`match_save.c`, `run_keep.c`): ficam no save as decisões de cada turno. Na versão 5, a retomada confere o checksum do texto, reproduz as decisões e compara o turno, o resultado e campos do mundo antes de restaurar as memórias.
 - **Fim:** o ninho que cair ou, no turno final, o valor, com 10 pontos por selo. Monumento e conhecimento não encerram uma run.
 
 `build/runs` mede se vale a pena programar durante a partida. Três jogadores: o exemplo, sem mexer; um que escreve uma vez, antes da primeira rodada; e um que resolve cada tarefa e usa cada módulo. Vitórias em 8 runs por caso, 12 × 12, em campo, contra Distraída, Coletora, Muralha e Enxame:
@@ -248,7 +248,7 @@ Dois ajustes vieram dessa simulação:
 | --- | --- | --- |
 | Replay em arquivo | não | O replay existe na partida aberta e some com ela. As intenções gravadas já bastam para salvar. |
 | Breakpoint no meio do turno | parcial | A partida para no fim do turno; o passo a passo do F3 mostra até 150 passos dele. |
-| C da RatVM | parcial | Faltam `float`, `goto`, macros variádicas, ponteiros para função e struct passada ou devolvida por valor. |
+| C da RatVM | parcial | Faltam `goto`, ponteiros globais para função e retorno de registros por valor. Veja `docs/C17.md`. |
 | Duas pessoas ao mesmo tempo | adiado | Hoje cada uma escreve no próprio save, ou manda um arquivo. Não há rede. |
 | Padrões de projeto | parcial | Command, State, Observer e Strategy têm uma lição cada; com Template Method, estão também no manual e no código das rivais. O jogo não confere se o jogador os usa. |
 | Reescrever sozinho pela rival | não | A rival troca de plano pelo programa que já tem; ela não escreve código novo durante a partida. |

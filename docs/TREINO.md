@@ -42,12 +42,12 @@ Peça consentimento antes de observar. Explique que a pessoa pode parar e que o 
 
 | Área | Disponível | Limites |
 | --- | --- | --- |
-| Tipos | `int`, `signed`, `signed int`, `unsigned`, `unsigned int`, `char`, `enum`, `struct`, `union`, `typedef`, `_Static_assert`, `_Alignof` | Inteiros de 32 bits com ou sem sinal. Sem `float`. Inicialize um campo por union. |
+| Tipos | `int`, `signed`, `signed int`, `unsigned`, `unsigned int`, `char`, `enum`, `struct`, `union`, `typedef`, `_Static_assert`, `_Alignof` | `short` usa 2 bytes, `long` e `float` usam 4 e `double` usa 8. Inicialize um campo por union. |
 | Números | Decimal, hexadecimal, octal, sufixos U e u, formatos %u, %o, %i, %X, `<<=` e `>>=` | Sem `long`. Use U em decimais acima de 2147483647. |
-| Memória | Vetores e matrizes, ponteiros, `malloc`, `calloc`, `free` | Dois níveis de ponteiro. Sem ponteiros para função. |
+| Memória | Vetores e matrizes, ponteiros, `malloc`, `calloc`, `free` | Dois níveis de ponteiro. Ponteiros para função locais e parâmetros de callback. Struct e union podem ser copiadas como argumentos. |
 | Controle | `if`, `switch`, laços, `break`, `continue`, `return`, recursão | Sem `goto` ou passagem de estruturas por valor. |
 | Decisões | _Bool e bool com stdbool.h | Zero vira falso. Um valor diferente de zero vira verdadeiro, mesmo se for 256. |
-| Projeto | Protótipos, arquivos .c e .h, macros com até seis parâmetros, inclusão condicional | Sem macros variádicas ou ##. A biblioteca é um subconjunto. |
+| Projeto | Protótipos, arquivos .c e .h, macros com até seis parâmetros, inclusão condicional | Macros variádicas com `__VA_ARGS__`, sem ##. A biblioteca é um subconjunto. |
 
 Os limites quantitativos estão em `src/vm/vm.h`. Os programas de `tests/c` comparam resultados. Os casos gerados de `tests/test_main.c` verificam operações inteiras com sinal, precedência e dois modos de indexar um vetor. A referência completa, com o modelo de memória, todos os limites e a API do hospedeiro, está em [C17.md](C17.md); o que roda sozinho a cada mudança está em [VALIDACAO.md](VALIDACAO.md).
 

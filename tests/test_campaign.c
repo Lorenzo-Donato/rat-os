@@ -215,6 +215,11 @@ void test_campaign(void)
 {
     const int count = (int)(sizeof trials / sizeof trials[0]);
     CHECK(mission_count() == count + 1); /* the first one has its own test */
+    VmDiag missing = {0};
+    CHECK(!mission_compiles(mission_at(0), "int dobro(int x) { return x * 2; }", &missing));
+    CHECK(strcmp(missing.file, "missao.c") == 0 && strstr(missing.msg, "main") != NULL);
+    CHECK(missing.line == 1 && missing.col == 1);
+    CHECK(mission_compiles(mission_at(0), "int main(void) { return 0; }", &missing));
     CHECK(mission_count() <= BRAIN_MISSIONS && mission_count() <= FARM_PLOTS);
     int act = 1;
     for (int i = 0; i < mission_count(); i++) {

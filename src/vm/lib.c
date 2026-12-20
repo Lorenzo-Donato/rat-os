@@ -137,12 +137,15 @@ int lib_specifier(const char *s)
     for (int digits = 0; digits < 2 && s[i] >= '0' && s[i] <= '9'; digits++) {
         i++;
     }
+    if (s[i] == 'l' && s[i + 1] && strchr("fFeEgG", s[i + 1])) return i + 2;
+    if (s[i] == 'h' || s[i] == 'l')
+        return s[i + 1] && strchr("diuoxX", s[i + 1]) ? i + 2 : 0;
     if (s[i] == '.' && s[i + 1] >= '0' && s[i + 1] <= '9') {
         i += 2;
         i += s[i] >= '0' && s[i] <= '9';
-        return s[i] && strchr("sdiuoxX", s[i]) ? i + 1 : 0;
+        return s[i] && strchr("sdiuoxXfFeEgG", s[i]) ? i + 1 : 0;
     }
-    return s[i] != 0 && strchr("diuocsxXp", s[i]) != NULL ? i + 1 : 0;
+    return s[i] != 0 && strchr("diuocsxXpfFeEgG", s[i]) != NULL ? i + 1 : 0;
 }
 
 const char *lib_format(const char *spec, int length, int32_t value, const Node *at)
@@ -151,7 +154,14 @@ const char *lib_format(const char *spec, int length, int32_t value, const Node *
     static char out[1200];
     char format[12];
     char letter = spec[length - 1];
-    snprintf(format, sizeof format, "%%%.*s", length, spec);
+    /* Pass only the VM's promoted 32-bit integer to the host formatter. */
+    char modifier = length > 1 ? spec[length - 2] : 0;
+    if (modifier == 'l' || modifier == 'h') {
+        snprintf(format, sizeof format, "%%%.*s%c", length - 2, spec, letter);
+        if (modifier == 'h') value = letter == 'i' || letter == 'd' ? (int16_t)value : (uint16_t)value;
+    } else {
+        snprintf(format, sizeof format, "%%%.*s", length, spec);
+    }
     if (letter == 'p') {
         snprintf(out, sizeof out, "0x%X", (unsigned)value);
     } else if (letter == 's') {

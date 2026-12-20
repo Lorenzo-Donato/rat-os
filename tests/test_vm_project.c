@@ -74,7 +74,7 @@ void test_vm_project(void)
     CHECK(fails_with("void f(void) { return 1; }\nint main(void) { return 0; }", "'return' com valor"));
     CHECK(fails_with("int f(int a);\nvoid f(int a) { }\nint main(void) { return 0; }", "tipos conflitantes"));
     CHECK(fails_with("int f(void) { return f(); }\nint main(void) { return f(); }", "pilha de chamadas estourou"));
-    CHECK(fails_with("int main(void) { float c; return 0; }", "tipo desconhecido 'float'"));
+    CHECK(fails_with("int main(void) { decimal c; return 0; }", "tipo desconhecido 'decimal'"));
 
     /* a project: two translation units and a header */
     VmFile files[] = {

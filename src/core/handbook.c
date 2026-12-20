@@ -83,7 +83,7 @@ static const HandbookPage pages[] = {
       "  Ctrl+J        próxima parada gravada\n"
       "  Ctrl+Shift+J  parada anterior\n"
       "# Depurador de exercícios · F7\n"
-      "Na ronda dos sensores, marque a linha que acumula a soma. F5 testa a solução e abre a primeira parada encontrada. Use Ctrl+J para comparar voltas do laço. Uma linha pode aparecer várias vezes.\n"
+      "Na ronda dos sensores, marque a linha que acumula a soma. F5 testa a solução e abre a primeira parada encontrada. Após os 200 passos iniciais, F7 guarda até 56 amostras recentes, uma a cada 16 passos. Use Ctrl+J para comparar voltas do laço. Uma linha pode aparecer várias vezes.\n"
       "O depurador mostra o caso que falhou ou o primeiro caso se você passou. A gravação é limitada. Uma linha sem passo gravado não gera parada. Após editar, rode F5 novamente. Mudar de missão limpa as marcas.\n"
       "Ao concluir, confira casos, média de passos, meta e ganho da fazenda. Superar a meta de passos não invalida a aprovação. Ctrl+E explica a solução. F8 avança.\n"
       "# Arena\n"
@@ -98,7 +98,7 @@ static const HandbookPage pages[] = {
       "  C             a trilha inteira\n"
       "  M             troca entre manual, semi e automático\n"
       "  + -           velocidade, até o turbo\n"
-      "  D             percorre as dicas no F1 conforme a dificuldade\n  Ctrl+J        exporta uma partida encerrada no F1\n  R             restaura o projeto da missão\n  Shift+R       repete com seu código",
+      "  D             percorre as dicas no F1 conforme a dificuldade\n  Ctrl+J        exporta uma partida encerrada no F1\n  Ctrl+I        abre o replay em F1 fora da run. Esc volta.\n  R             restaura o projeto da missão\n  Shift+R       repete com seu código",
       "# On any screen\n"
       "  F9            this handbook\n"
       "  ESC           back\n"
@@ -126,7 +126,7 @@ static const HandbookPage pages[] = {
       "  Ctrl+J        next recorded breakpoint\n"
       "  Ctrl+Shift+J  previous breakpoint\n"
       "# Exercise debugger · F7\n"
-      "In The sensor round, mark the line that adds to the sum. F5 checks the solution and opens the first recorded stop. Use Ctrl+J to compare loop iterations. One line can appear several times.\n"
+      "In The sensor round, mark the line that adds to the sum. F5 checks the solution and opens the first recorded stop. After the first 200 steps, F7 retains up to 56 recent samples, one every 16 steps. Use Ctrl+J to compare loop iterations. One line can appear several times.\n"
       "The debugger shows the failed case or the first case if you passed. The recording is limited. A line with no recorded step cannot stop. After editing, run F5 again. Switching missions clears the marks.\n"
       "On completion, check cases, average steps, target and farm gain. Going over the step target does not invalidate a pass. Ctrl+E explains the solution. F8 advances.\n"
       "# Arena\n"
@@ -141,7 +141,7 @@ static const HandbookPage pages[] = {
       "  C             the whole trail\n"
       "  M             switches manual, semi and automatic\n"
       "  + -           speed, up to turbo\n"
-      "  D             cycle F1 hints according to difficulty\n  Ctrl+J        export a finished match in F1\n  R             restores the mission project\n  Shift+R       retries with your code"},
+      "  D             cycle F1 hints according to difficulty\n  Ctrl+J        export a finished match in F1\n  Ctrl+I        open F1 replay outside runs. Esc returns.\n  R             restores the mission project\n  Shift+R       retries with your code"},
      false},
     {"editor", {"O editor de código", "The code editor"},
      {"O mesmo na RatStudio e na Arena.\n"
@@ -670,8 +670,8 @@ static const HandbookPage pages[] = {
       "  }\n"
       "typedef struct Rato Rato; dá um nome curto ao tipo.\n"
       "Na Arena cada turno é um programa novo, e as globais recomeçam. Entre turnos, use remember e share.\n"
-      "signed e signed int também declaram um int de 4 bytes.\nunsigned int vai de 0 a 4294967295. Use %u para imprimir. Somar 1u ao máximo volta a zero.\nEm uma union, os campos dividem a memória. Grave um campo de cada vez.\n_Static_assert(sizeof(int) == 4, \"int\"); confere o tamanho ao compilar.\n# Ainda não existem na RatVM\n"
-      "float, goto, macros variádicas, ponteiro global para função, e struct passada ou devolvida inteira por uma função.",
+      "signed e signed int também declaram um int de 4 bytes.\nunsigned int vai de 0 a 4294967295. Use %u para imprimir. Somar 1u ao máximo volta a zero.\nEm uma union, os campos dividem a memória. Grave um campo de cada vez.\n_Static_assert(sizeof(int) == 4, \"int\"); confere o tamanho ao compilar.\nshort ocupa 2 bytes, long e float 4 e double 8. Experimente printf(\"%.2f\", 3.0 / 2).\nCom void cura(Rato r), só a cópia muda. Use Rato *r para mudar o original.\nint aplica(int (*op)(int), int x) { return op(x); } recebe uma função.\n# Ainda não existem na RatVM\n"
+      "goto, ponteiros globais para função e retorno de struct ou union por valor.",
       "A struct keeps together what belongs to one thing. An enum gives names to numbers. A variable outside functions is global: all of them see it, and it starts at zero.\n"
       "  #include <stdbool.h>\n"
       "  bool ok = true;\n"
@@ -712,8 +712,8 @@ static const HandbookPage pages[] = {
       "  }\n"
       "typedef struct Rat Rat; gives the type a short name.\n"
       "In the Arena each turn is a new program, and globals start over. Between turns, use remember and share.\n"
-      "signed and signed int also declare a 4-byte int.\nunsigned int ranges from 0 to 4294967295. Print with %u. Adding 1u to the maximum wraps to zero.\nIn a union, fields share memory. Write one field at a time.\n_Static_assert(sizeof(int) == 4, \"int\"); checks the size at compile time.\n# Not in the RatVM yet\n"
-      "float, goto, variadic macros, global function pointers, and structs passed or returned whole by a function."},
+      "signed and signed int also declare a 4-byte int.\nunsigned int ranges from 0 to 4294967295. Print with %u. Adding 1u to the maximum wraps to zero.\nIn a union, fields share memory. Write one field at a time.\n_Static_assert(sizeof(int) == 4, \"int\"); checks the size at compile time.\nshort takes 2 bytes, long and float 4 and double 8. Try printf(\"%.2f\", 3.0 / 2).\nWith void heal(Rat r), only the copy changes. Use Rat *r to change the original.\nint apply(int (*op)(int), int x) { return op(x); } takes a function.\n# Not in the RatVM yet\n"
+      "goto, global function pointers and returning structs or unions by value."},
      true},
     {"erros", {"O que o erro quer dizer", "What the error means"},
      {"missao.c:5:13 quer dizer linha 5, coluna 13.\n"

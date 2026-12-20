@@ -142,6 +142,7 @@ typedef enum {
     X(S_HABIT_FORMAT, "formatação: compare a saída com o pedido, letra por letra.", "formatting: compare the output with the request, letter by letter.") \
     X(S_HABIT_RUNTIME, "parou no meio: divisão por zero ou leitura a mais.", "stopped midway: division by zero or one reading too many.") \
     X(S_WIN_MEMVIEW, "VISÃO DE MEMÓRIA", "MEMORY VISION") \
+    X(S_MV_SAMPLE, "Amostra · passo %d · linha %d", "Sample · step %d · line %d") \
     X(S_MV_STEP, "Passo %d/%d · linha %d", "Step %d/%d · line %d") \
     X(S_MV_END, "Fim da execução · linha %d", "End of the run · line %d") \
     X(S_MV_STACK, "Pilha de chamadas:", "Call stack:") \
@@ -1220,6 +1221,9 @@ typedef enum {
     X(S_BT_COLONY_FAILED, "on_colony_turn falhou na linha %d: %s", "on_colony_turn failed at line %d: %s") \
     X(S_BT_REPLAY, "Revendo o turno %d de %d. F2 muda o código sem sair daqui; H volta ao presente.", \
                    "Looking back at turn %d of %d. F2 changes the code from here; H goes back to the present.") \
+    X(S_IMPORT_TITLE, "REPLAY IMPORTADO · turno %d/%d · %d t/s · bytes %d x %d", "IMPORTED REPLAY · turn %d/%d · %d t/s · bytes %d vs %d") \
+    X(S_IMPORT_KEYS, "← → turno  PgUp/PgDn 10  Home/End  Espaço roda/pausa  +/- ritmo  Esc volta à partida", "← → turn  PgUp/PgDn 10  Home/End  Space play/pause  +/- speed  Esc back to match") \
+    X(S_IMPORT_FAIL, "Replay ausente, incompleto ou incompatível. Confira replay.txt na pasta do save.", "Missing, incomplete or incompatible replay. Check replay.txt in the save folder.") \
     X(S_EXPORT_WAIT, "Termine uma partida fora do ensaio para exportar.", "Finish a match outside rehearsal to export.") \
     X(S_EXPORT_OK, "Replay salvo em replay.txt na pasta do save.", "Exported replay.txt in the save folder.") \
     X(S_EXPORT_FAIL, "Falha ao salvar replay.txt. Confira o save e o espaço livre.", "Could not write replay.txt. Check the save and free space.") \
