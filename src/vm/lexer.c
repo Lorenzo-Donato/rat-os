@@ -288,7 +288,6 @@ static void define(const char *p, int line, int col)
             part = " ";
             bytes = 1;
         } else {
-            if (*text == '#') vm_fail_in(lex_file, line, col, "a RatVM não aceita # ou ## no corpo de uma macro");
             text += bytes;
         }
         if (length + bytes >= sizeof m->text) {
@@ -792,6 +791,59 @@ static void append_piece(char *out, size_t *used, const char *s, size_t n, int l
     out[*used] = 0;
 }
 
+/* Writes the argument as a C string literal, as # does: one space between
+ * tokens, and quotes and backslashes escaped. */
+static void quoted(const char *s, char *out, size_t *used, int line, int col)
+{
+    char text[EXPANSION_BYTES];
+    size_t n = 0;
+    text[n++] = '"';
+    while (*s == ' ' || *s == '\t') {
+        s++;
+    }
+    size_t len = strlen(s);
+    while (len > 0 && (s[len - 1] == ' ' || s[len - 1] == '\t')) {
+        len--;
+    }
+    bool space = false, first = true;
+    for (size_t i = 0; i < len; i++) {
+        if (s[i] == ' ' || s[i] == '\t' || s[i] == '\n' || s[i] == '\r') {
+            space = !first;
+            continue;
+        }
+        if (n + 4 >= sizeof text) {
+            vm_fail_at(line, col, "expansão de macro longa demais (limite de %d bytes)", EXPANSION_BYTES - 1);
+        }
+        if (space) {
+            text[n++] = ' ';
+        }
+        space = false;
+        first = false;
+        if (s[i] == '"' || s[i] == '\\') {
+            text[n++] = '\\';
+        }
+        text[n++] = s[i];
+    }
+    text[n++] = '"';
+    text[n] = 0;
+    append_piece(out, used, text, n, line, col);
+    append_piece(out, used, " ", 1, line, col);
+}
+
+/* One token of a macro body, with what # and ## need. */
+typedef struct {
+    const char *text;
+    size_t len;
+    int param;   /* index in the macro's parameters, or -1 */
+    bool paste;  /* the right side of ## */
+    bool string; /* the operand of # */
+} BodyPart;
+
+static bool word_char(char c)
+{
+    return is_alpha((unsigned char)c) || is_digit((unsigned char)c);
+}
+
 /* Read arguments as tokens before disabling the macro, so F(F(x)) works.
  * Preserve original spellings (including suffixes and escapes) and put a
  * space at token boundaries to keep e.g. two '-' tokens separate. */
@@ -835,17 +887,81 @@ static const char *substitute(const Macro *m, int line, int col)
     char *out = expansion[lex_depth];
     out[0] = 0;
     used = 0;
-    for (const char *p = m->text; *p;) {
-        size_t n = piece(p);
-        int i = 0;
-        while (i < count && (strlen(m->params[i]) != n || strncmp(m->params[i], p, n))) i++;
-        if (i < count) {
-            append_piece(out, &used, " ", 1, line, col);
-            append_piece(out, &used, values[i], strlen(values[i]), line, col);
-        } else {
-            append_piece(out, &used, p, n, line, col);
+
+    /* The body as tokens first: # and ## work on what is next to them, not
+     * on the text as a whole. */
+    BodyPart parts[128];
+    int n = 0;
+    bool paste = false, string = false;
+    for (const char *p = m->text; *p && n < (int)(sizeof parts / sizeof parts[0]);) {
+        if (p[0] == '#' && p[1] == '#') {
+            if (n == 0) {
+                vm_fail_at(line, col, "'##' no começo da macro '%s'", m->name);
+            }
+            paste = true;
+            p += 2;
+            continue;
         }
-        p += n;
+        if (p[0] == '#') {
+            string = true;
+            p++;
+            continue;
+        }
+        const size_t len = piece(p);
+        BodyPart part = {p, len, -1, paste, string};
+        for (int i = 0; i < count; i++) {
+            if (strlen(m->params[i]) == len && !strncmp(m->params[i], p, len)) {
+                part.param = i;
+            }
+        }
+        parts[n++] = part;
+        paste = string = false;
+        p += len;
+    }
+
+    for (int i = 0; i < n; i++) {
+        const BodyPart *t = &parts[i];
+        if (t->string) {
+            if (t->param < 0) {
+                vm_fail_at(line, col, "'#' precisa de um parâmetro da macro '%s'", m->name);
+            }
+            quoted(values[t->param], out, &used, line, col);
+            continue;
+        }
+        if (t->param >= 0) {
+            append_piece(out, &used, " ", 1, line, col);
+            append_piece(out, &used, values[t->param], strlen(values[t->param]), line, col);
+        } else {
+            append_piece(out, &used, t->text, t->len, line, col); /* spaces are tokens too */
+        }
+        /* ## glues the last token written to the first token of the next
+         * operand, which is not expanded before that. */
+        while (i + 1 < n && parts[i + 1].paste) {
+            const BodyPart *r = &parts[++i];
+            const char *rt = r->param >= 0 ? values[r->param] : r->text;
+            const size_t rlen = r->param >= 0 ? strlen(values[r->param]) : r->len;
+            size_t from = 0;
+            while (from < rlen && (rt[from] == ' ' || rt[from] == '\t')) {
+                from++;
+            }
+            size_t to = from;
+            if (to < rlen) {
+                if (word_char(rt[to])) {
+                    while (to < rlen && word_char(rt[to])) {
+                        to++;
+                    }
+                } else {
+                    to++;
+                }
+            }
+            while (used > 0 && (out[used - 1] == ' ' || out[used - 1] == '\t')) {
+                used--;
+            }
+            out[used] = 0;
+            append_piece(out, &used, rt + from, to - from, line, col);
+            append_piece(out, &used, rt + to, rlen - to, line, col);
+            append_piece(out, &used, " ", 1, line, col);
+        }
     }
     return out;
 }
