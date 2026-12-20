@@ -84,6 +84,8 @@ static void test_lessons(void)
         {"folego", "// TODO: sem fôlego / out of breath", "if (breath() == 0 && my_cargo()) { drop(WEST); return; }"},
         {"remessa", "// TODO: recrutar / recruit", "recruit(WORKER);", "// TODO: entregar / deliver", "drop(WEST);"},
         {"achados", "    return 1;\n}\n\nint dx", "    if (item == BAG) { return 3; }\n    if (item == LAMP) { return 2; }\n    return 0;\n}\n\nint dx"},
+        {"rodadas", "anda(nearest_x(NEST), nearest_y(NEST));", "anda(nest_x(), nest_y());",
+         "anda(x, y);", "anda(recall(0), recall(1));"},
     };
     int lessons = 0;
     for (int i = 0; i < field_count(); i++) {
