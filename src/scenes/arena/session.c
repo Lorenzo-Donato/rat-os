@@ -714,7 +714,7 @@ void session_play_turn(ArenaSession *s, App *app)
         s->play.running = false; /* in any mode: there is something to write */
         beeper_play(&app->beeper, BEEP_CARD);
         desk_round(s);
-        run_keep(s);
+        if (!run_keep(s)) session_say(s, "%s", tr(S_SV_FAILED));
     } else if ((t & STOP_ROUND) != 0) {
         s->play.running = s->play.running && s->play.mode == MODE_AUTO; /* time to rewrite */
         round_tell(s);

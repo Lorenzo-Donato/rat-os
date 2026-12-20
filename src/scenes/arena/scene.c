@@ -147,6 +147,16 @@ static void close_viewer(void)
     viewer = NULL;
 }
 
+static bool read_viewer(void *ctx, char *text)
+{
+    Viewer *v = ctx;
+    if (strncmp(text, "#sealed\n", 8)) return false;
+    char *end = strstr(text, "\nend ");
+    if (!end) return false;
+    end[1] = 0;
+    return match_import(&v->record, text + 8) && v->record.arena.outcome != OUTCOME_RUNNING;
+}
+
 static void load_viewer(void)
 {
     enum { CAP = 4 * 1024 * 1024 };
@@ -154,13 +164,7 @@ static void load_viewer(void)
     char *data = malloc(CAP);
     Viewer *v = calloc(1, sizeof *v);
     bool ok = v && data && save_file_path("replay.txt", path, sizeof path) &&
-              file_read_record(path, data, CAP) && !strncmp(data, "#sealed\n", 8);
-    if (ok) {
-        /* file_read_record already checked the trailer. */
-        char *end = strstr(data, "\nend ");
-        if (end) end[1] = 0;
-        ok = end && match_import(&v->record, data + 8) && v->record.arena.outcome != OUTCOME_RUNNING;
-    }
+              file_load_record(path, data, CAP, read_viewer, v);
     free(data);
     if (!ok) {
         free(v);
