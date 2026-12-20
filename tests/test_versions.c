@@ -184,6 +184,10 @@ static void test_profile_and_breaks(void)
     /* both run once per rat; only on_turn_started asks for memory */
     CHECK(rows[0].calls == rows[1].calls && rows[0].calls > 0);
     CHECK(rows[0].allocs == 0 && rows[1].allocs == rows[1].calls);
+    int order[VM_MAX_FUNCS];
+    CHECK(profile_keep(rows, n, PROFILE_ALL, total, order) == n);
+    CHECK(profile_keep(rows, n, PROFILE_ALLOCS, total, order) == 1 && order[0] == 1);
+    CHECK(profile_keep(rows, n, PROFILE_HOT, total, order) == 1 && order[0] == 0);
 
     Breaks b = {0};
     BreakHit hit;

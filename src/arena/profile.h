@@ -19,4 +19,12 @@ typedef struct {
 int profile_turn(const BotProgram *bot, const Arena *a, Side side, const BotReport reports[ARENA_MAX_UNITS],
                  ProfileRow out[VM_MAX_FUNCS], int *total);
 
+/* Which rows to show. */
+typedef enum { PROFILE_ALL, PROFILE_ALLOCS, PROFILE_HOT } ProfileFilter;
+
+/* Keeps the rows of the filter: all, the ones that allocate, or the ones
+ * with at least a tenth of the steps. out gets their indexes in rows, in
+ * the same order; returns how many. */
+int profile_keep(const ProfileRow *rows, int count, ProfileFilter which, int total, int *out);
+
 #endif

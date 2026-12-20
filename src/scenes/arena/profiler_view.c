@@ -13,25 +13,34 @@
 enum { COSTS_H = 14, LOW_Y = TAB_Y + COSTS_H, LOW_H = TAB_H - COSTS_H, RATS_W = 44, CURVE_X = RATS_W, CURVE_W = SCREEN_COLS - RATS_W };
 
 static ProfileRow rows[VM_MAX_FUNCS];
+static int order[VM_MAX_FUNCS]; /* the rows the filter keeps */
+static int shown;
 static int chosen;
+static ProfileFilter filter;
 
 static int take(const ArenaSession *s, int *total)
 {
     const int count = profile_turn(session_program(s), &s->match.arena, SIDE_COLONY, s->match.reports, rows, total);
-    chosen = chosen >= count ? count - 1 : chosen;
+    shown = profile_keep(rows, count, filter, *total, order);
+    chosen = chosen >= shown ? shown - 1 : chosen;
     chosen = chosen < 0 ? 0 : chosen;
     return count;
 }
 
 void profiler_input(ArenaSession *s, App *app)
 {
+    if (key_hit(KEY_F)) {
+        filter = (ProfileFilter)((filter + 1) % 3);
+        chosen = 0;
+    }
     int total;
     chosen += key_hit(KEY_DOWN) - key_hit(KEY_UP);
-    const int count = take(s, &total);
-    if (count > 0 && key_enter()) {
+    take(s, &total);
+    if (shown > 0 && key_enter()) {
+        const ProfileRow *r = &rows[order[chosen]];
         const char *path = NULL;
-        bot_source_at(session_program(s), rows[chosen].fn->file_index, &path);
-        monitor_show_line(s, app, path, rows[chosen].hot_line);
+        bot_source_at(session_program(s), r->fn->file_index, &path);
+        monitor_show_line(s, app, path, r->hot_line);
     }
 }
 
@@ -42,7 +51,7 @@ static void draw_costs(const ArenaSession *s, Grid *g)
     const BotProgram *bot = session_program(s);
     const int room = COSTS_H - 4;
     int total;
-    const int count = take(s, &total);
+    take(s, &total);
     const int first = chosen >= room ? chosen - room + 1 : 0;
     char line[300];
     int all = 0;
@@ -51,14 +60,17 @@ static void draw_costs(const ArenaSession *s, Grid *g)
         all += session_runs(s, i) ? match_steps(&s->match, i) : 0;
     }
     snprintf(line, sizeof line, tr(S_AR_COST_TOTAL), all, s->match.arena.turn);
-    grid_print_n(g, 2, TAB_Y + 1, line, SCREEN_COLS - 4, st[ST_WARM]);
+    grid_print_n(g, 2, TAB_Y + 1, line, SCREEN_COLS - 38, st[ST_WARM]);
+    static const StrId names[3] = {S_MO_FILTER_ALL, S_MO_FILTER_ALLOCS, S_MO_FILTER_HOT};
+    snprintf(line, sizeof line, tr(S_MO_FILTER), tr(names[filter]));
+    grid_print_n(g, SCREEN_COLS - 34, TAB_Y + 1, line, 32, st[ST_DIM]);
     grid_print_n(g, 2, TAB_Y + 2, tr(S_AR_COST_HEAD), SCREEN_COLS - 4, st[ST_DIM]);
     if (!monitor_has_reports(s)) {
         grid_print_wrapped(g, 2, TAB_Y + 4, SCREEN_COLS - 4, 2, tr(S_MO_NO_REPORTS), st[ST_DIM]);
         return;
     }
-    for (int i = first; i < count && i - first < room; i++) {
-        const ProfileRow *r = &rows[i];
+    for (int i = first; i < shown && i - first < room; i++) {
+        const ProfileRow *r = &rows[order[i]];
         const int y = TAB_Y + 3 + i - first;
         const Style row = st[i == chosen ? ST_SEL : ST_TEXT];
         const char *path = "?";

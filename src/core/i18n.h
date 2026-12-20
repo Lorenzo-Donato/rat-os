@@ -780,6 +780,10 @@ typedef enum {
     X(S_RP_OLD_TERRITORY, "Cinco setores livres de rivais por 8 turnos. Entre em um setor inimigo para contestá-lo.", "Five uncontested sectors for 8 turns. Enter an enemy sector to contest it.") \
     X(S_RP_TIP_ECONOMY, "Duas fazendas e reserva de 18 bytes em 12x12 ou 24 nos demais por 10 turnos. Ataque a produção para interromper a sequência.", "Two farms and 18 bytes in reserve on 12x12 or 24 elsewhere for 10 turns. Attack production to break the streak.") \
     X(S_RP_TIP_TERRITORY, "Cinco setores livres de rivais por 6 turnos. Entre em um setor inimigo para contestá-lo.", "Five uncontested sectors for 6 turns. Enter an enemy sector to contest it.") \
+    X(S_MO_FILTER, "filtro: %s", "filter: %s") \
+    X(S_MO_FILTER_ALL, "todas", "all") \
+    X(S_MO_FILTER_ALLOCS, "com alocação", "allocating") \
+    X(S_MO_FILTER_HOT, "as mais caras", "costliest") \
     X(S_MO_ACCESS_LOCAL, "r%d local: %s", "r%d own: %s") \
     X(S_MO_ACCESS_BOARD, "r%d mural: %s", "r%d board: %s") \
     X(S_MO_ACCESS_READ, "leu[%d]=%d", "read[%d]=%d") \
@@ -1489,8 +1493,8 @@ typedef enum {
       "1-8 or Tab changes tab  F7 turn  F1 arena  F2 code  ESC leave") \
     X(S_MO_HELP_TACTICS, "1-8 ou Tab aba  ↑↓ rato no centro  V visão do mapa  F7 turno  ESC sair", \
       "1-8 or Tab tab  ↑↓ rat in the middle  V view of the map  F7 turn  ESC leave") \
-    X(S_MO_HELP_PROFILER, "1-8 ou Tab aba  ↑↓ função  Enter linha mais cara no código  F7 turno  ESC sair", \
-      "1-8 or Tab tab  ↑↓ function  Enter costliest line in the code  F7 turn  ESC leave") \
+    X(S_MO_HELP_PROFILER, "1-8 ou Tab aba  ↑↓ função  F filtro  Enter linha mais cara no código  F7 turno  ESC sair", \
+      "1-8 or Tab tab  ↑↓ function  F filter  Enter costliest line in the code  F7 turn  ESC leave") \
     X(S_MO_HELP_EVENTS, "1-8 ou Tab aba  ←→ assunto  ↑↓ evento  Enter vê o turno no replay  ESC sair", \
       "1-8 or Tab tab  ←→ subject  ↑↓ event  Enter see the turn in the replay  ESC leave") \
     X(S_MO_HELP_RANKING, "1-8 ou Tab aba  ←→ ordem  ↑↓ rato  Enter abre o rato em Tropas  ESC sair", \

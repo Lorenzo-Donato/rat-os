@@ -76,3 +76,17 @@ int profile_turn(const BotProgram *bot, const Arena *a, Side side, const BotRepo
     qsort(out, (size_t)rows, sizeof out[0], more_steps);
     return rows;
 }
+
+int profile_keep(const ProfileRow *rows, int count, ProfileFilter which, int total, int *out)
+{
+    int n = 0;
+    for (int i = 0; i < count; i++) {
+        const bool keep = which == PROFILE_ALL ? true
+                        : which == PROFILE_ALLOCS ? rows[i].allocs > 0
+                                                  : total > 0 && rows[i].steps * 10 >= total;
+        if (keep) {
+            out[n++] = i;
+        }
+    }
+    return n;
+}
