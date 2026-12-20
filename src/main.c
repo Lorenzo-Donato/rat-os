@@ -2,7 +2,7 @@
  *
  * Frame pipeline:
  *   scene -> Grid (cells: glyph + palette + attributes)
- *         -> TermRenderer draws it crisp into an 800 x 480 texture
+ *         -> TermRenderer draws it crisp into an offscreen texture
  *         -> optional CRT passes (persistence, glow, scanlines, curvature)
  *         -> scaled into the window, letterboxed.
  * Information lives only in the grid; the CRT only decorates. */
@@ -79,16 +79,16 @@ static void leave_scene(App *app)
 
 /* Largest rectangle with the logical aspect that fits the window. Without
  * the CRT the scale is a whole number when possible, so pixels stay square. */
-static Rectangle fit(bool integer_scale)
+static Rectangle fit(bool integer_scale, int width, int height)
 {
     float sw = (float)GetScreenWidth();
     float sh = (float)GetScreenHeight();
-    float scale = fminf(sw / (float)LOGICAL_W, sh / (float)LOGICAL_H);
+    float scale = fminf(sw / (float)width, sh / (float)height);
     if (integer_scale && scale >= 1.0f) {
         scale = floorf(scale);
     }
-    float w = (float)LOGICAL_W * scale;
-    float h = (float)LOGICAL_H * scale;
+    float w = (float)width * scale;
+    float h = (float)height * scale;
     Rectangle r = {floorf((sw - w) * 0.5f), floorf((sh - h) * 0.5f), w, h};
     return r;
 }
@@ -255,7 +255,7 @@ static bool open_window(const StartOptions *start, int scale)
     }
     Image icon = {(void *)icon_rgba, ICON_SIZE, ICON_SIZE, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8};
     SetWindowIcon(icon); /* raylib copies it */
-    SetWindowMinSize(LOGICAL_W, LOGICAL_H);
+    SetWindowMinSize(80 * FONT_CELL_W, LOGICAL_H);
     SetExitKey(KEY_NULL);
     SetTargetFPS(start->script != NULL ? 0 : 60); /* a script runs as fast as it can */
     return true;
@@ -271,6 +271,45 @@ static bool display_init(Display *d)
     SetTextureFilter(d->screen.texture, TEXTURE_FILTER_POINT);
     crt_init(&d->crt, LOGICAL_W, LOGICAL_H);
     return true;
+}
+
+/* Preserve the cell aspect and font scale. Fixed artwork and guided
+ * overlays keep the reference canvas. Scripts can request a specific grid. */
+static void layout(App *app, Display *d)
+{
+    int cols = SCREEN_COLS, rows = SCREEN_ROWS;
+    bool book = handbook_is_open();
+    if (!app->tutorial.on && (book || app->scene == SCENE_STUDIO || app->scene == SCENE_DESK)) {
+        if (app->start.grid_cols) {
+            cols = app->start.grid_cols;
+            rows = app->start.grid_rows;
+        } else if (!app->start.script && !app->start.frames) {
+            int w = GetScreenWidth(), h = GetScreenHeight();
+            int scale = h / LOGICAL_H;
+            if (scale > w / LOGICAL_W) scale = w / LOGICAL_W;
+            if (scale < 1) scale = 1;
+            cols = w / (FONT_CELL_W * scale);
+            rows = h / (FONT_CELL_H * scale);
+        }
+        int min_cols = !book && app->scene == SCENE_STUDIO ? 80 : SCREEN_COLS;
+        cols = cols < min_cols ? min_cols : cols > 144 ? 144 : cols;
+        rows = rows < SCREEN_ROWS ? SCREEN_ROWS : rows > 48 ? 48 : rows;
+    }
+    if (cols == app->grid.cols && rows == app->grid.rows) return;
+    Grid next;
+    if (!grid_init(&next, cols, rows)) return;
+    int width = cols * FONT_CELL_W, height = rows * FONT_CELL_H;
+    RenderTexture2D target = LoadRenderTexture(width, height);
+    if (!IsRenderTextureValid(target)) {
+        grid_free(&next);
+        return;
+    }
+    SetTextureFilter(target.texture, TEXTURE_FILTER_POINT);
+    grid_free(&app->grid);
+    app->grid = next;
+    UnloadRenderTexture(d->screen);
+    d->screen = target;
+    crt_resize(&d->crt, width, height);
 }
 
 static void display_free(Display *d)
@@ -322,11 +361,12 @@ static void display_draw(Display *d, const App *app, const char *screenshot)
 
     BeginDrawing();
     ClearBackground(BLACK);
-    Rectangle dest = fit(!use_crt);
+    int width = d->screen.texture.width, height = d->screen.texture.height;
+    Rectangle dest = fit(!use_crt, width, height);
     if (use_crt) {
         crt_draw(&d->crt, dest, &params);
     } else {
-        Rectangle src = {0.0f, 0.0f, (float)LOGICAL_W, -(float)LOGICAL_H};
+        Rectangle src = {0.0f, 0.0f, (float)width, -(float)height};
         DrawTexturePro(d->screen.texture, src, dest, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
     }
     if (screenshot != NULL) {
@@ -389,10 +429,10 @@ static void draw_notice(App *app)
         return;
     }
     int width = (int)utf8_length(app->notice);
-    int x = (SCREEN_COLS - width) / 2;
+    int x = (app->grid.cols - width) / 2;
     Style st = style_of(PAL_BG, PAL_SIGNAL, ATTR_NONE);
-    grid_hline(&app->grid, x - 2, SCREEN_ROWS - 1, width + 4, ' ', st);
-    grid_print(&app->grid, x, SCREEN_ROWS - 1, app->notice, st);
+    grid_hline(&app->grid, x - 2, app->grid.rows - 1, width + 4, ' ', st);
+    grid_print(&app->grid, x, app->grid.rows - 1, app->notice, st);
 }
 
 static void draw(App *app)
@@ -424,6 +464,7 @@ static void run(App *app, Display *display)
         double dt = fixed_clock ? 1.0 / 60.0 : fmin((double)GetFrameTime(), MAX_FRAME_SECONDS);
         script_press();
         update(app, dt);
+        layout(app, display);
         draw(app);
         script_check(&app->grid);
         bool last = scripted ? !script_running() : fixed_clock && frame + 1 >= start->frames;

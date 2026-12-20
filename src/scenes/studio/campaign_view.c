@@ -30,8 +30,8 @@ static int first_row(int selected, int count, int rows)
  * title and the idea that is new there. Fields of the Arena are amber. */
 static void draw_trail(Grid *g, const Brain *brain, int selected, int open)
 {
-    grid_window(g, 0, STUDIO_Y, EDITOR_W, STUDIO_H, tr(S_WIN_CAMPAIGN), BOX_SINGLE, ink(PAL_PHOSPHOR));
-    const int rows = STUDIO_H - 2;
+    grid_window(g, 0, STUDIO_Y, panel_x(g), studio_height(g), tr(S_WIN_CAMPAIGN), BOX_SINGLE, ink(PAL_PHOSPHOR));
+    const int rows = studio_height(g) - 2;
     const int first = first_row(selected, trail_count(), rows);
     int act = 0;
     int next = trail_first_open(brain);
@@ -50,15 +50,15 @@ static void draw_trail(Grid *g, const Brain *brain, int selected, int open)
                                  : ink(field ? PAL_AMBER : done ? PAL_SIGNAL : PAL_PHOSPHOR);
         const char *state = done ? "\xe2\x99\xa6" /* ♦ */ : i == next ? "\xe2\x96\xb8" /* ▸ */ : "\xc2\xb7" /* · */;
         snprintf(line, sizeof line, " %s %s%s", state, s.title[i18n_lang()], i == open ? " *" : "");
-        grid_hline(g, 4, y, EDITOR_W - 6, ' ', st);
+        grid_hline(g, 4, y, panel_x(g) - 6, ' ', st);
         grid_print_n(g, 4, y, line, 31, st);
-        grid_print_n(g, 36, y, s.idea[i18n_lang()], 22, st);
+        if (panel_x(g) >= 60) grid_print_n(g, 36, y, s.idea[i18n_lang()], panel_x(g) - 38, st);
     }
     if (first > 0) {
-        grid_put(g, EDITOR_W - 2, STUDIO_Y + 1, 0x25b2 /* ▲ */, ink(PAL_DIM));
+        grid_put(g, panel_x(g) - 2, STUDIO_Y + 1, 0x25b2 /* ▲ */, ink(PAL_DIM));
     }
     if (first + rows < trail_count()) {
-        grid_put(g, EDITOR_W - 2, STUDIO_Y + rows, 0x25bc /* ▼ */, ink(PAL_DIM));
+        grid_put(g, panel_x(g) - 2, STUDIO_Y + rows, 0x25bc /* ▼ */, ink(PAL_DIM));
     }
 }
 
@@ -93,10 +93,10 @@ static void draw_brain(Grid *g, const Brain *brain)
 {
     static const StrId habits[HABIT_COUNT] = {S_HABIT_SYNTAX, S_HABIT_OUTPUT, S_HABIT_LOOP, S_HABIT_MEMORY, S_HABIT_RUNTIME,
                                                 S_HABIT_FORMAT};
-    int x = PANEL_X + 2;
+    int x = panel_x(g) + 2;
     int w = PANEL_W - 4;
     int y = STUDIO_Y + 1;
-    grid_window(g, PANEL_X, STUDIO_Y, PANEL_W, STUDIO_H, tr(S_WIN_BRAIN), BOX_SINGLE, ink(PAL_PHOSPHOR));
+    grid_window(g, panel_x(g), STUDIO_Y, PANEL_W, studio_height(g), tr(S_WIN_BRAIN), BOX_SINGLE, ink(PAL_PHOSPHOR));
     for (int c = 0; c < CONCEPT_COUNT; c++, y++) {
         int mastery = brain_mastery(brain, (Concept)c);
         char percent[16];

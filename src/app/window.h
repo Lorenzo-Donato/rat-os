@@ -4,8 +4,8 @@
 #include "app/app.h"
 #include "term/font.h"
 
-/* The window's size is the text's size: the grid always has the same
- * cells, drawn 1 to WINDOW_SCALES times as large. */
+/* The window's size is the text's size: the reference grid determines the
+ * presets. Workspaces also respond to manual resizing. */
 
 #define LOGICAL_W (SCREEN_COLS * FONT_CELL_W)
 #define LOGICAL_H (SCREEN_ROWS * FONT_CELL_H)

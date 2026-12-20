@@ -8,7 +8,7 @@
 #include "scenes/page_view.h"
 #include "term/utf8.h"
 
-enum { LIST_W = 34, TOP = 1, HEIGHT = SCREEN_ROWS - 2 };
+enum { LIST_W = 34, TOP = 1 };
 
 typedef struct {
     bool open;
@@ -107,7 +107,7 @@ void handbook_input(App *app)
             show(view.found[0]);
         }
     }
-    view.scroll += reading_delta(HEIGHT - 9);
+    view.scroll += reading_delta(app->grid.rows - 11);
     if (!key_alt()) {
         move_in_list((key_hit(KEY_DOWN) ? 1 : 0) - (key_hit(KEY_UP) ? 1 : 0));
     }
@@ -122,7 +122,7 @@ static Style ink(PaletteIndex color)
 
 static void draw_list(Grid *g)
 {
-    grid_window(g, 0, TOP, LIST_W, HEIGHT, tr(S_HB_TITLE), BOX_SINGLE, ink(PAL_PHOSPHOR));
+    grid_window(g, 0, TOP, LIST_W, (g->rows - 2), tr(S_HB_TITLE), BOX_SINGLE, ink(PAL_PHOSPHOR));
     int x = 2 + grid_print(g, 2, TOP + 1, tr(S_HB_SEARCH), ink(PAL_DIM));
     if (view.query[0] == 0) {
         grid_print(g, x + 1, TOP + 1, tr(S_HB_SEARCH_EMPTY), ink(PAL_DIM));
@@ -134,7 +134,7 @@ static void draw_list(Grid *g)
     for (int i = 0; i < view.found_count; i++) {
         at = view.found[i] == view.page ? i : at;
     }
-    const int rows = HEIGHT - 4; /* the chosen page stays near the middle of a long list */
+    const int rows = (g->rows - 2) - 4; /* the chosen page stays near the middle of a long list */
     const int most = view.found_count > rows ? view.found_count - rows : 0;
     const int top = at - rows / 2 < 0 ? 0 : at - rows / 2 < most ? at - rows / 2 : most;
     for (int i = top; i < view.found_count && i < top + rows; i++) {
@@ -155,17 +155,17 @@ void handbook_draw(App *app)
     Lang lang = i18n_lang();
     Style bar = style_of(PAL_PHOSPHOR, PAL_CIRCUIT, ATTR_NONE);
     int x = LIST_W + 2;
-    int w = SCREEN_COLS - LIST_W - 4;
+    int w = g->cols - LIST_W - 4;
     int y = TOP + 1;
     grid_clear(g, ink(PAL_PHOSPHOR));
     draw_list(g);
-    grid_window(g, LIST_W, TOP, SCREEN_COLS - LIST_W, HEIGHT, p->title[lang], BOX_SINGLE, ink(PAL_PHOSPHOR));
+    grid_window(g, LIST_W, TOP, g->cols - LIST_W, (g->rows - 2), p->title[lang], BOX_SINGLE, ink(PAL_PHOSPHOR));
     if (view.note != NULL && view.page == view.first) {
         char note[512];
         snprintf(note, sizeof note, tr(S_HB_HINT), view.note);
         y += grid_print_wrapped(g, x, y, w, 5, note, ink(PAL_AMBER)) + 1;
     }
-    page_view_draw(g, x, y, w, TOP + HEIGHT - 1 - y, p->body[lang], &view.scroll);
-    grid_hline(g, 0, SCREEN_ROWS - 1, SCREEN_COLS, ' ', bar);
-    grid_print_n(g, 1, SCREEN_ROWS - 1, tr(S_HB_HELP), SCREEN_COLS - 2, bar);
+    page_view_draw(g, x, y, w, TOP + (g->rows - 2) - 1 - y, p->body[lang], &view.scroll);
+    grid_hline(g, 0, g->rows - 1, g->cols, ' ', bar);
+    grid_print_n(g, 1, g->rows - 1, tr(S_HB_HELP), g->cols - 2, bar);
 }

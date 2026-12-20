@@ -85,3 +85,7 @@ play 27-paradas.txt paradas --scene studio --mission acordar
 play 28-diagnosticos.txt diagnosticos --scene arena --field passo
 play 29-memoria.txt memoria --scene studio --mission acordar
 play 30-folego.txt folego --scene arena --field folego
+play 8-explica.txt compact --scene studio --mission ronda --grid 80x30
+play 3-editor.txt wide --scene desk --grid 144x48
+play 29-memoria.txt tall --scene studio --mission acordar --grid 100x42
+play 31-estruturas-monitor.txt structures --scene arena --field passo

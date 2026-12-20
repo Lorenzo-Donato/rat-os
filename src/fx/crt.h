@@ -46,6 +46,7 @@ CrtParams crt_params(int level, bool reduce_motion);
 CrtParams crt_soften(CrtParams p, float amount);
 
 bool crt_init(Crt *crt, int width, int height);
+void crt_resize(Crt *crt, int width, int height);
 void crt_free(Crt *crt);
 
 /* Runs the persistence pass. Call outside BeginDrawing. */

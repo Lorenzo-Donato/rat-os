@@ -52,6 +52,7 @@ static void usage(const char *exe)
             "  --data DIR            keeps preferences and saves in DIR\n"
             "  --script FILE         plays the game from a file of keys and checks\n"
             "  --record FILE         with --script: frames to FILE (raw RGBA, 60 fps), sound to FILE.wav\n"
+            "  --grid COLSxROWS      workspace grid (80-144 columns, 30-48 rows)\n"
             "  --frames N            quit after N frames (fixed 60 fps clock)\n"
             "  --screenshot FILE     save the last frame as PNG (with --frames)\n"
             "  --dump-grid FILE      write the last frame's cells as text, window hidden (with --frames)\n",
@@ -139,6 +140,12 @@ bool settings_parse_args(int argc, char **argv, Settings *settings, StartOptions
             i++;
         } else if (strcmp(arg, "--data") == 0 && next != NULL) {
             start->data = next;
+            i++;
+        } else if (strcmp(arg, "--grid") == 0 && next != NULL) {
+            char extra;
+            if (sscanf(next, "%3dx%2d%c", &start->grid_cols, &start->grid_rows, &extra) != 2 ||
+                start->grid_cols < 80 || start->grid_cols > 144 ||
+                start->grid_rows < 30 || start->grid_rows > 48) return false;
             i++;
         } else if (strcmp(arg, "--frames") == 0 && next != NULL) {
             start->frames = atoi(next);

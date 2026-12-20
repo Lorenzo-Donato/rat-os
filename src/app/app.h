@@ -28,6 +28,7 @@ typedef enum {
 
 /* Command-line choices for tests, screenshots and demonstrations. */
 typedef struct {
+    int grid_cols, grid_rows; /* zero selects automatic layout */
     int frames;              /* stop after this many frames (0 = run until closed) */
     const char *screenshot;  /* save the last frame to this PNG */
     const char *script;      /* plays the game from this file (app/script.h) */

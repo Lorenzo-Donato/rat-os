@@ -8,7 +8,9 @@
 #include "scenes/studio/views.h"
 #include "term/utf8.h"
 
-enum { FOOTER_H = 4, LAST_ROW = STUDIO_Y + STUDIO_H - 2 - FOOTER_H };
+enum { FOOTER_H = 4 };
+
+static int last_row(const Grid *g) { return g->rows - 5 - FOOTER_H; }
 
 /* Text as the program printed it, spaces kept. */
 static void raw_lines(Pen *pen, int max_lines, const char *s, Style st)
@@ -17,7 +19,7 @@ static void raw_lines(Pen *pen, int max_lines, const char *s, Style st)
         size_t len = strcspn(s, "\n");
         char line[160];
         snprintf(line, sizeof line, "%.*s", (int)(len < sizeof line ? len : sizeof line - 1), s);
-        grid_print_n(pen->g, TEXT_X, pen->y++, line, TEXT_W, st);
+        grid_print_n(pen->g, panel_x(pen->g) + 2, pen->y++, line, TEXT_W, st);
         s += len + (s[len] == '\n');
     }
 }
@@ -64,7 +66,7 @@ static void draw_side(Pen *pen, const char *label, const char *text, int col, bo
         return;
     }
     const int width = TEXT_W - 9;
-    grid_print_n(pen->g, TEXT_X, pen->y, label, 8, pen_ink(PAL_DIM));
+    grid_print_n(pen->g, panel_x(pen->g) + 2, pen->y, label, 8, pen_ink(PAL_DIM));
     int skip = col >= width ? col - width / 2 : 0;
     uint32_t cp;
     size_t used;
@@ -72,11 +74,11 @@ static void draw_side(Pen *pen, const char *label, const char *text, int col, bo
     for (; (used = utf8_decode(text, &cp)) > 0; text += used, i++) {
         if (i >= skip && i - skip < width) {
             Style here = i == col ? style_of(PAL_BG, PAL_AMBER, ATTR_NONE) : st;
-            grid_put(pen->g, TEXT_X + 9 + i - skip, pen->y, cp == ' ' && spaces ? 0xB7 : cp, here);
+            grid_put(pen->g, panel_x(pen->g) + 2 + 9 + i - skip, pen->y, cp == ' ' && spaces ? 0xB7 : cp, here);
         }
     }
     if (col >= i && col - skip < width) { /* they part where this one ends */
-        grid_put(pen->g, TEXT_X + 9 + i - skip, pen->y, ' ', style_of(PAL_BG, PAL_AMBER, ATTR_NONE));
+        grid_put(pen->g, panel_x(pen->g) + 2 + 9 + i - skip, pen->y, ' ', style_of(PAL_BG, PAL_AMBER, ATTR_NONE));
     }
     pen->y++;
 }
@@ -145,23 +147,24 @@ static bool draw_help(Pen *pen, const PanelData *d)
     Mistake kind = d->report != NULL ? mission_mistake(d->report) : MISTAKE_NONE;
     if (level == HELP_HINT || (level == HELP_TELL && slip == NULL)) {
         snprintf(line, sizeof line, tr(S_STUDIO_HINT), mission_at(d->mission)->hint[lang]);
-        /* Half a hint is worse than none: if it does not fit above the
-         * footer, it takes the footer's rows. */
-        int rows = grid_print_wrapped(pen->g, 0, pen->g->rows, TEXT_W, 100, line, pen_ink(PAL_SIGNAL));
-        bool took = rows > pen->last - pen->y + 1;
-        if (took) {
-            pen->y = LAST_ROW + 1;
-            pen->last = STUDIO_Y + STUDIO_H - 2;
-        }
-        pen_text(pen, 5, line, PAL_SIGNAL);
-        return took;
     } else if (level == HELP_TELL) {
-        pen_text(pen, 6, slip->tell[lang], PAL_SIGNAL);
+        snprintf(line, sizeof line, "%s", slip->tell[lang]);
     } else if (level == HELP_QUESTION && kind != MISTAKE_NONE && kind != MISTAKE_GOAL) {
         snprintf(line, sizeof line, tr(S_ASK), slip != NULL ? slip->ask[lang] : tr(questions[kind]));
-        pen_text(pen, 4, line, PAL_SIGNAL);
+    } else {
+        return false;
     }
-    return false;
+    /* Reserve the full question, explanation or hint. Reclaim the footer
+     * first and only then the last lines of a long diagnostic. */
+    int rows = grid_print_slice(NULL, 0, 0, TEXT_W, 0, 100, line, pen_ink(PAL_SIGNAL));
+    bool took = rows > pen->last - pen->y + 1;
+    if (took) {
+        pen->last = pen->g->rows - 5;
+        pen->y = pen->last - rows + 1;
+        grid_fill(pen->g, panel_x(pen->g) + 2, pen->y, TEXT_W, rows, ' ', pen_ink(PAL_SIGNAL));
+    }
+    pen_text(pen, rows, line, PAL_SIGNAL);
+    return took;
 }
 
 /* Before the first run there is room for the idea itself; otherwise, for
@@ -193,11 +196,11 @@ static void draw_warnings(Pen *pen, const VmResult *vm)
 
 static void draw_footer(Grid *g, const PanelData *d)
 {
-    int y = LAST_ROW + 1;
+    int y = last_row(g) + 1;
     char line[160];
     memory_line(d->report, d->step, line, sizeof line);
     const VmSnapshot *snap = memory_snapshot(d->report, d->step);
-    grid_print_n(g, TEXT_X, y, line, TEXT_W, pen_ink(snap != NULL ? PAL_SIGNAL : PAL_DIM));
+    grid_print_n(g, panel_x(g) + 2, y, line, TEXT_W, pen_ink(snap != NULL ? PAL_SIGNAL : PAL_DIM));
     if (snap != NULL) {
         line[0] = 0;
         for (int i = 0; i < snap->var_count; i++) {
@@ -206,10 +209,10 @@ static void draw_footer(Grid *g, const PanelData *d)
             strncat(line, item, sizeof line - strlen(line) - 1);
         }
         bool any = snap->var_count > 0;
-        grid_print_n(g, TEXT_X, y + 1, any ? line : tr(S_MEM_NONE), TEXT_W, pen_ink(any ? PAL_PHOSPHOR : PAL_DIM));
+        grid_print_n(g, panel_x(g) + 2, y + 1, any ? line : tr(S_MEM_NONE), TEXT_W, pen_ink(any ? PAL_PHOSPHOR : PAL_DIM));
     }
     snprintf(line, sizeof line, tr(S_FARM_LINE), d->farm->units, farm_auto_rate(d->farm));
-    grid_print_n(g, TEXT_X, y + 3, line, TEXT_W, pen_ink(PAL_SIGNAL));
+    grid_print_n(g, panel_x(g) + 2, y + 3, line, TEXT_W, pen_ink(PAL_SIGNAL));
 }
 
 void panel_draw(Grid *g, const PanelData *d)
@@ -218,8 +221,8 @@ void panel_draw(Grid *g, const PanelData *d)
     Lang lang = i18n_lang();
     char line[400];
     int stage = trail_of(STAGE_MISSION, d->mission);
-    Pen pen = {g, STUDIO_Y + 1, LAST_ROW};
-    grid_window(g, PANEL_X, STUDIO_Y, PANEL_W, STUDIO_H, tr(S_WIN_MISSION), BOX_SINGLE, pen_ink(PAL_PHOSPHOR));
+    Pen pen = {g, STUDIO_Y + 1, last_row(g)};
+    grid_window(g, panel_x(g), STUDIO_Y, PANEL_W, studio_height(g), tr(S_WIN_MISSION), BOX_SINGLE, pen_ink(PAL_PHOSPHOR));
     pen_text(&pen, 1, m->title[lang], PAL_SIGNAL);
     snprintf(line, sizeof line, tr(S_STUDIO_ACT), m->act, tr(concept_name(m->concept)), stage + 1, trail_count());
     pen_text(&pen, 1, line, PAL_DIM);

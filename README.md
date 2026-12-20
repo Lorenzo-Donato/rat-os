@@ -68,7 +68,7 @@ Parênteses, chaves e aspas fecham sozinhos, e um erro de compilação aparece m
 
 
 - C17 + [raylib](https://www.raylib.com/) 6.2, build com CMake. A raylib é baixada automaticamente.
-- Tudo é uma grade lógica de **100 × 30 células** de 8 × 16 pixels (800 × 480), desenhada com uma fonte bitmap embutida (Terminus, OFL 1.1). Sem arquivos de textura.
+- A mesa e o manual ajustam a grade de 100 × 30 até 144 × 48 ao redimensionar a janela. A RatStudio também aceita 80 colunas e mantém o painel de ajuda com 40. A abertura, os menus, o tutorial e a Arena usam a grade de referência de 100 × 30. Cada célula usa a fonte bitmap Terminus (8 × 16 pixels, OFL 1.1).
 - Paleta oficial em índices, com variante de alto contraste.
 - Efeito CRT opcional como pós-processamento: persistência do fósforo, brilho, scanlines, curvatura, vinheta e um leve tremor. Tem três intensidades (suave, normal, forte). Desligado, a tela mostra exatamente a mesma informação.
 - Sequência de boot animada (BIOS, teste de memória, dispositivos, setor 7 falhando, logo) e uma primeira "mesa": terminal, memória do setor 7 se desfazendo e R-07 andando pelo corredor.
@@ -94,6 +94,16 @@ O roadmap completo está em [docs/ROADMAP.md](docs/ROADMAP.md). O subconjunto de
 - `Tab` escolhe o rato acompanhado no mapa, no código e no diagnóstico.
 
 Nas missões da Arena, **D** em F1 alterna entre o objetivo, a dica e as funções da API usadas no exercício (nas dificuldades avançada e purista, sem a dica da missão). **Shift+R** repete com o código atual. **R** restaura o projeto inicial e guarda o anterior no histórico. No terminal, use `log` e `restore N` com o número mostrado. Em F4, digite uma função ou assunto para consultar a API. Veja o [guia de treino](docs/TREINO.md).
+
+### Vistas de memória no RatMonitor
+
+Abra **F3 → 1** e pressione **V** para alternar entre detalhes, vetor local, pilha e fila. Use ← e → para mudar de página, ↑ e ↓ para escolher o rato e 1 para voltar aos detalhes. A consulta mantém os dados intactos.
+
+- **Vetor** exibe cada posição de `recall`, inclusive os zeros.
+- **Pilha** segue a convenção da trilha. `shared(0)` guarda o tamanho e os dados começam na posição 1. O topo aparece primeiro.
+- **Fila** interpreta `shared(0)` como início e `shared(1)` como fim exclusivo. Os dois índices contam a partir da posição 2. Com início 2 e fim 4, por exemplo, entram as posições 4 e 5 do mural.
+
+Essas duas leituras do mural são opcionais. O monitor só verifica os limites dos índices. Cabe ao programa adotar a convenção indicada.
 
 ### Batalhas de colônias
 
@@ -221,6 +231,8 @@ GitHub Actions: o `ci.yml` roda o pacote completo (`package.yml`) a cada push e 
 No terminal: `ajuda`, `explain share()` (o cart?o de uma fun??o da API), `limpar`, `idioma`, `crt`, `boot`, `sobre`, `estudio`, `arena`, `manual`, `tutorial`, `menu`, `sair` (ou os equivalentes em inglês), e, sobre o projeto da Arena em `~/arena`: `ls`, `cd`, `pwd`, `tree`, `cat`, `mkdir`, `touch`, `rm [-r]`, `mv`, `edit`, `build`, `batalha`, `test`, `commit`, `log`, `diff`, `restore`, `export`, `import`, `desafiar`. ↑ e ↓ recuperam comandos, e Tab completa comandos e caminhos. Para consultar as últimas 512 linhas de saída, use PgUp/PgDn, Alt+←/→ ou a roda do mouse. Ctrl+End volta ao fim sem alterar o comando. F9 abre o manual. Busque “reparar uma torre” para experimentar a API em batalha.
 
 ## Opções de linha de comando
+
+`--grid 80x30` fixa a grade compacta na RatStudio. Use `--grid 144x48` para testar a grade ampla. Roteiros e capturas com número fixo de quadros mantêm 100 × 30 por padrão.
 
 `--version`, `--lang en`, `--no-crt`, `--crt 1|2|3`, `--crt-always` (não suaviza ao ler código), `--reduce-motion`, `--high-contrast`, `--no-audio`, `--no-save`, `--scene boot|title|desk|studio|arena`, `--data PASTA` (preferências e saves em outra pasta).
 Para testes automáticos e capturas: `--frames N --screenshot arquivo.png` roda N quadros com relógio fixo de 60 fps e salva o último; `--boot-time S` começa o boot em S segundos; `--field ID` abre a Arena num campo (`passo`, `curva`, ..., `migalhas`); `--workspace ops|code|diag|docs` e `--turns N` abrem a Arena num espaço de trabalho depois de N turnos; `--mission ID`, `--view mission|memory|campaign` e `--step N` abrem a RatStudio numa missão, numa visão e num passo da execução; `--dump-grid arquivo.txt` grava a tela como texto, sem mostrar a janela; `--title new|load|options` e `--tutorial N` abrem nessas telas.

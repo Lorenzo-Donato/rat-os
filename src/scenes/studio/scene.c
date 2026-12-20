@@ -15,6 +15,7 @@
 #include "scenes/game.h"
 #include "scenes/scenes.h"
 #include "scenes/studio/views.h"
+#include "term/utf8.h"
 
 /* RatStudio: the campaign's missions, one file of C each. The player
  * writes, F5 checks the code on many inputs, and the panel beside it
@@ -493,8 +494,9 @@ typedef struct {
 static EditorBox editor_box(const App *app)
 {
     int y = studio.focus ? 0 : STUDIO_Y;
-    int bottom = studio.focus ? SCREEN_ROWS - 2 : STUDIO_Y + STUDIO_H;
-    return (EditorBox){y, studio.focus ? SCREEN_COLS : EDITOR_W, tutorial_floor(&app->tutorial, AT_STUDIO, bottom) - y};
+    const Grid *g = &app->grid;
+    int bottom = g->rows - (studio.focus ? 2 : 3);
+    return (EditorBox){y, studio.focus ? g->cols : panel_x(g), tutorial_floor(&app->tutorial, AT_STUDIO, bottom) - y};
 }
 
 static void editor_input(App *app, double dt)
@@ -569,19 +571,21 @@ static void draw_message(Grid *g, int y)
     if (studio.ed.error > 0 && !(told && studio.ed.error == studio.ed.buf.row + 1)) {
         char line[VM_MSG_BYTES + 32];
         snprintf(line, sizeof line, tr(S_STUDIO_LINT), studio.mistake.line, studio.mistake.msg);
-        grid_print_n(g, 1, y, line, SCREEN_COLS - 2, style_of(PAL_FAULT, PAL_BG, ATTR_NONE));
+        grid_print_n(g, 1, y, line, g->cols - 2, style_of(PAL_FAULT, PAL_BG, ATTR_NONE));
     } else if (told) {
-        grid_print_n(g, 1, y, notice, SCREEN_COLS - 2, style_of(PAL_AMBER, PAL_BG, ATTR_NONE));
+        grid_print_n(g, 1, y, notice, g->cols - 2, style_of(PAL_AMBER, PAL_BG, ATTR_NONE));
     } else {
-        grid_print_n(g, 1, y, studio.status, SCREEN_COLS - 2, style_of(PAL_AMBER, PAL_BG, ATTR_NONE));
+        grid_print_n(g, 1, y, studio.status, g->cols - 2, style_of(PAL_AMBER, PAL_BG, ATTR_NONE));
     }
 }
 
 static void draw_help_bar(Grid *g, StrId help)
 {
     Style bar = style_of(PAL_PHOSPHOR, PAL_CIRCUIT, ATTR_NONE);
-    grid_hline(g, 0, SCREEN_ROWS - 1, SCREEN_COLS, ' ', bar);
-    grid_print_n(g, 1, SCREEN_ROWS - 1, tr(help), SCREEN_COLS - 2, bar);
+    grid_hline(g, 0, g->rows - 1, g->cols, ' ', bar);
+    if (g->cols < 100 && help == S_STUDIO_HELP) help = S_STUDIO_COMPACT;
+    if (g->cols < 100 && help == S_STUDIO_FOCUS) help = S_FOCUS_COMPACT;
+    grid_print_n(g, 1, g->rows - 1, tr(help), g->cols - 2, bar);
 }
 
 /* The spare line below the status is free while editing: the signature of
@@ -603,13 +607,19 @@ static void draw_example(Grid *g)
     else if (strstr(line, "printf(")) hint = S_STUDIO_PRINT;
     else has_hint = false;
     if (signature[0] == 0 && !has_hint) return;
-    int used = 0;
-    if (signature[0] != 0) {
-        used = grid_print(g, 1, SCREEN_ROWS - 2, signature, style_of(PAL_AMBER, PAL_BG, ATTR_NONE)) + 2;
+    int y = g->rows - 2;
+    int used = signature[0] ? (int)utf8_length(signature) + 2 : 0;
+    if (used && has_hint && used + (int)utf8_length(tr(hint)) > g->cols - 2) {
+        /* Temporarily replace the shortcut reminder, never the diagnostic. */
+        grid_hline(g, 1, 1, g->cols - 2, ' ', style_of(PAL_DIM, PAL_BG, ATTR_NONE));
+        y = 1;
+        used = 0;
     }
-    if (has_hint && 1 + used < SCREEN_COLS - 2) {
-        grid_print_n(g, 1 + used, SCREEN_ROWS - 2, tr(hint), SCREEN_COLS - 2 - used,
-                     style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
+    if (signature[0]) {
+        grid_print_n(g, 1, y, signature, g->cols - 2, style_of(PAL_AMBER, PAL_BG, ATTR_NONE));
+    }
+    if (has_hint) {
+        grid_print_n(g, 1 + used, g->rows - 2, tr(hint), g->cols - 2 - used, style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
     }
 }
 
@@ -617,11 +627,11 @@ static void draw_bars(Grid *g)
 {
     Style bar = style_of(PAL_SIGNAL, PAL_CIRCUIT, ATTR_NONE);
     Style bar_dim = style_of(PAL_PHOSPHOR, PAL_CIRCUIT, ATTR_NONE);
-    grid_hline(g, 0, 0, SCREEN_COLS, ' ', bar);
+    grid_hline(g, 0, 0, g->cols, ' ', bar);
     grid_print(g, 1, 0, tr(S_WIN_STUDIO), bar);
-    grid_print(g, SCREEN_COLS - 11, 0, tr(S_KEY_HANDBOOK), bar_dim);
+    grid_print(g, g->cols - 11, 0, tr(S_KEY_HANDBOOK), bar_dim);
     if (studio.unsaved) {
-        grid_print(g, SCREEN_COLS - 25, 0, tr(S_UNSAVED), style_of(PAL_FAULT, PAL_BG, ATTR_NONE));
+        grid_print(g, g->cols - 25, 0, tr(S_UNSAVED), style_of(PAL_FAULT, PAL_BG, ATTR_NONE));
     }
     if (studio.view != VIEW_CAMPAIGN) {
         char points[144];
@@ -629,18 +639,18 @@ static void draw_bars(Grid *g)
         for (int i = 0; i < studio.ed.break_count && n >= 0 && n < (int)sizeof points; i++) {
             n += snprintf(points + n, sizeof points - (size_t)n, " %d", studio.lines[i]);
         }
-        grid_print_n(g, 14, 0, points, SCREEN_COLS - 40, bar_dim);
-        grid_print_n(g, 1, 1, tr(studio.view == VIEW_MEMORY ? S_STUDIO_DEBUG : S_STUDIO_CLEAR), SCREEN_COLS - 2,
+        grid_print_n(g, 14, 0, points, g->cols - 40, bar_dim);
+        grid_print_n(g, 1, 1, tr(studio.view == VIEW_MEMORY ? S_STUDIO_DEBUG : S_STUDIO_CLEAR), g->cols - 2,
                      style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
         if (studio.has_report && !studio.edited && studio.report.status == MISSION_PASSED) {
             char text[192];
             snprintf(text, sizeof text, tr(S_STUDIO_DONE), studio.report.cases, studio.report.planned, studio.report.steps,
                      mission_at(studio.mission)->par, studio.gained);
-            grid_print_n(g, 1, SCREEN_ROWS - 2, text, SCREEN_COLS - 2, style_of(PAL_SIGNAL, PAL_BG, ATTR_NONE));
+            grid_print_n(g, 1, g->rows - 2, text, g->cols - 2, style_of(PAL_SIGNAL, PAL_BG, ATTR_NONE));
         }
     }
     draw_example(g);
-    draw_message(g, SCREEN_ROWS - 3);
+    draw_message(g, g->rows - 3);
     draw_help_bar(g, studio.view == VIEW_CAMPAIGN ? S_STUDIO_HELP_LIST : S_STUDIO_HELP);
 }
 
@@ -649,8 +659,8 @@ static void draw_editor(const App *app, Grid *g)
     char name[64];
     char title[96];
     mission_file_name(studio.mission, name, sizeof name);
-    snprintf(title, sizeof title, tr(S_WIN_EDITOR), name);
     EditorBox box = editor_box(app);
+    snprintf(title, sizeof title, box.w < 60 ? "RatVM · %s" : tr(S_WIN_EDITOR), name);
     editor_view_draw(&studio.ed, g, 0, box.y, box.w, box.h, title, true);
 }
 
@@ -668,7 +678,7 @@ void studio_draw(App *app)
         campaign_view_draw(g, progress(), studio.selected, trail_of(STAGE_MISSION, studio.mission));
     } else if (studio.focus) {
         draw_editor(app, g);
-        draw_message(g, SCREEN_ROWS - 2);
+        draw_message(g, g->rows - 2);
         draw_help_bar(g, S_STUDIO_FOCUS);
         return;
     } else {

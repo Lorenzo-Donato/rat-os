@@ -9,7 +9,7 @@ void pen_text(Pen *pen, int max_lines, const char *text, PaletteIndex color)
 {
     int room = pen->last - pen->y + 1;
     if (room > 0) {
-        pen->y += grid_print_wrapped(pen->g, TEXT_X, pen->y, TEXT_W, max_lines < room ? max_lines : room, text,
+        pen->y += grid_print_wrapped(pen->g, panel_x(pen->g) + 2, pen->y, TEXT_W, max_lines < room ? max_lines : room, text,
                                      pen_ink(color));
     }
 }
