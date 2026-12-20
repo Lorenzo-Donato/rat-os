@@ -429,6 +429,23 @@ static void test_vm(void)
     /* includes are accepted and ignored */
     CHECK(vm_prints("#include <stdio.h>\nint main(void) { printf(\"ok\\n\"); return 0; }", "ok\n"));
 
+    /* conditional inclusion: #if, #elif, #else, #endif, defined and the operators */
+    CHECK(vm_prints("#if 1\nint main(void) { printf(\"a\"); return 0; }\n#else\nint main(void) { printf(\"b\"); return 0; }\n#endif\n", "a"));
+    CHECK(vm_prints("#if 0\nint main(void) { printf(\"a\"); return 0; }\n#else\nint main(void) { printf(\"b\"); return 0; }\n#endif\n", "b"));
+    CHECK(vm_prints("#define N 0\n#if N\nint main(void) { printf(\"1\"); return 0; }\n#elif N == 0\nint main(void) { printf(\"0\"); return 0; }\n#else\nint main(void) { printf(\"2\"); return 0; }\n#endif\n", "0"));
+    CHECK(vm_prints("#if defined(A)\nint main(void) { printf(\"a\"); return 0; }\n#else\nint main(void) { printf(\"b\"); return 0; }\n#endif\n", "b"));
+    CHECK(vm_prints("#define A 1\n#if defined A && !defined(B)\nint main(void) { printf(\"ok\"); return 0; }\n#endif\n", "ok"));
+    CHECK(vm_prints("#define A B\n#define B 1\n#if A\nint main(void) { printf(\"ok\"); return 0; }\n#endif\n", "ok"));
+    CHECK(vm_prints("#if (2 + 3) * 4 == 20 && (1 ? 2 : 0) == 2\nint main(void) { printf(\"ok\"); return 0; }\n#endif\n", "ok"));
+    CHECK(vm_prints("#if -1 < 0 && ~0 == -1 && 0x10 == 16 && 010 == 8\nint main(void) { printf(\"ok\"); return 0; }\n#endif\n", "ok"));
+    CHECK(vm_prints("#if 1\n#if 0\nthis is not C\n#endif\nint main(void) { printf(\"ok\"); return 0; }\n#endif\n", "ok"));
+    CHECK(vm_prints("#if 0\n#define X 1\n#endif\n#ifdef X\nint main(void) { printf(\"x\"); return 0; }\n#else\nint main(void) { printf(\"no\"); return 0; }\n#endif\n", "no"));
+    CHECK(vm_fails("#if 1/0\n#endif\nint main(void) { return 0; }", "divisão por zero", 1));
+    CHECK(vm_fails("#if 1\nint main(void) { return 0; }", "#if sem o #endif", 1));
+    CHECK(vm_fails("#endif\nint main(void) { return 0; }", "#endif sem #if", 1));
+    CHECK(vm_fails("#else\nint main(void) { return 0; }", "#else sem #if", 1));
+    CHECK(vm_fails("#if 1\n#else\n#else\n#endif\nint main(void) { return 0; }", "#else repetido", 3));
+
     /* gcc-style diagnostics with the position of the problem */
     CHECK(vm_fails("int main(void) {\n  int x = 1\n  return 0;\n}", "esperado ';' antes de 'return'", 3));
     CHECK(vm_fails("int main(void) {\n  printf(\"%d\", 1, 2);\n}", "printf tem 1 especificador(es) e 2 argumento(s)", 2));

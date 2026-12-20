@@ -3,7 +3,7 @@
 Revisão de 20/12/2026 sobre a main 5474d19.
 Legenda: `[x]` feito e verificado · `[~]` parcial · `[ ]` pendente.
 
-Validação local em Windows e Ubuntu x86-64. O roteiro 18-run (semente 7, mapa 12, turno 40) gerou run.dat idêntico byte a byte nos dois sistemas. Cada sistema retomou o arquivo do outro com 19-run-guardada. No Linux, passaram os 30 roteiros com Xvfb sem áudio e duas repetições da retomada sem o arquivo principal. Na rodada da RatVM a partir da semente 172500000, passaram 500 mil programas gerados e 256 comparações com cada compilador (GCC e Clang), além dos 19 exemplos diferenciais. Esses resultados não medem a compreensão dos jogadores.
+Validação local em Windows e Ubuntu x86-64. O roteiro 18-run (semente 7, mapa 12, turno 40) gerou run.dat idêntico byte a byte nos dois sistemas. Cada sistema retomou o arquivo do outro com 19-run-guardada. No Linux, passaram os 30 roteiros com Xvfb sem áudio e duas repetições da retomada sem o arquivo principal. Na rodada da RatVM a partir da semente 172500000, passaram 500 mil programas gerados e 256 comparações com cada compilador (GCC e Clang), além dos 20 exemplos diferenciais. Esses resultados não medem a compreensão dos jogadores.
 
 ## P0: estabilidade
 
@@ -40,7 +40,7 @@ Validação local em Windows e Ubuntu x86-64. O roteiro 18-run (semente 7, mapa 
 - [~] save.ini em texto com versão, verificação de integridade e migração na gravação. match 5 grava campos em texto com checksum, reproduz as decisões e restaura as memórias. A leitura de versões 1 a 4 ainda exige ABI compatível. Migração ao gravar novamente. Falta testar outras arquiteturas e ordem de bytes.
 - [x] Ctrl+J exporta a partida finalizada em F1. Ctrl+I abre o replay selado do perfil fora de runs e ensaios. O roteiro 15 verifica navegação e volta à partida original.
 - [x] Debugger e profiler: watchpoints por linha e por região de memória (marcada com Shift+W no monitor, limpa com Shift+X), memória marcada, mural, e o profiler conta chamadas e alocações de heap por função, com filtros por alocação e por custo.
-- [~] A RatVM aceita short, long de 32 bits, float e double finitos, argumentos de struct e union por valor, callbacks tipados como parâmetros, macros variádicas e continuação de diretivas. Faltam retorno de registros, ponteiros globais para função, goto e partes do pré-processador (como #if e ##). Limites em docs/C17.md.
+- [~] A RatVM aceita short, long de 32 bits, float e double finitos, argumentos de struct e union por valor, callbacks tipados como parâmetros, macros variádicas e continuação de diretivas. Faltam retorno de registros, ponteiros globais para função, goto, `##` e `#` no pré-processador. Limites em docs/C17.md.
 - [x] F7 preserva os 200 primeiros passos e até 56 amostras recentes, uma a cada 16 passos. Teste de laço longo verifica ordem, início e proximidade do fim.
 - [ ] Bancada para runs inteiras.
 - [ ] Mouse no editor.
