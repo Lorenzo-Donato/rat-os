@@ -139,7 +139,7 @@ static void draw_bios(App *app)
     Style fault = style_of(PAL_FAULT, PAL_BG, ATTR_NONE);
 
     grid_print(g, 2, 1, tr(S_BIOS_TITLE), bright);
-    art_rat_badge(g, SCREEN_COLS - 30, 1, amber);
+    art_rat_badge(g, g->cols - 30, 1, amber);
 
     if (clock_s >= timeline[T_CPU]) {
         grid_print(g, 2, 3, tr(S_BIOS_CPU), text);
@@ -195,14 +195,14 @@ static void draw_bios(App *app)
 
     Style hint = style_of(PAL_DIM, PAL_BG, ATTR_NONE);
     int hint_len = (int)utf8_length(tr(S_SKIP_HINT));
-    grid_print(g, SCREEN_COLS - 2 - hint_len, SCREEN_ROWS - 2, tr(S_SKIP_HINT), hint);
+    grid_print(g, g->cols - 2 - hint_len, g->rows - 2, tr(S_SKIP_HINT), hint);
 }
 
 static void draw_typed(Grid *g, int row, const char *text, double shown, Style style)
 {
     int total = (int)utf8_length(text);
     int count = (int)(shown * (double)total);
-    int x = (SCREEN_COLS - total) / 2;
+    int x = (g->cols - total) / 2;
     grid_print_n(g, x, row, text, count, style);
     if (count < total) {
         grid_put(g, x + count, row, 0x2588, style); /* the cursor writes the line */
@@ -216,17 +216,18 @@ static void draw_logo(App *app)
     Style text = style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE);
     Style dim = style_of(PAL_DIM, PAL_BG, ATTR_NONE);
 
-    int logo_x = (SCREEN_COLS - art_logo_width()) / 2;
-    art_logo(g, logo_x, 6, logo);
-    grid_hline(g, logo_x, 11, art_logo_width(), 0x2500, dim);
+    int logo_x = (g->cols - art_logo_width()) / 2;
+    const int top = (g->rows - SCREEN_ROWS) / 2;
+    art_logo(g, logo_x, top + 6, logo);
+    grid_hline(g, logo_x, top + 11, art_logo_width(), 0x2500, dim);
 
     double typed = progress(timeline[T_LOGO] + 0.3, timeline[T_TAGLINE_END]);
     if (typed > 0.0) {
-        draw_typed(g, 14, tr(S_TAGLINE), typed, text);
+        draw_typed(g, top + 14, tr(S_TAGLINE), typed, text);
     }
     if (clock_s >= timeline[T_SUBTAGLINE]) {
         const char *sub = tr(S_SUBTAGLINE);
-        grid_print(g, (SCREEN_COLS - (int)utf8_length(sub)) / 2, 16, sub, dim);
+        grid_print(g, (g->cols - (int)utf8_length(sub)) / 2, top + 16, sub, dim);
     }
 }
 

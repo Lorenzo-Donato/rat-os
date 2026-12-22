@@ -138,7 +138,7 @@ void tutorial_draw(App *app)
     Grid *g = &app->grid;
     Tutorial layout = app->tutorial;
     if (layout.leaving) layout.folded = false;
-    TutorialBox b = tutorial_box(&layout, app->scene == SCENE_ARENA ? AT_ARENA : AT_STUDIO);
+    TutorialBox b = tutorial_box(&layout, app->scene == SCENE_ARENA ? AT_ARENA : AT_STUDIO, g->cols, g->rows);
     Style amber = style_of(PAL_AMBER, PAL_BG, ATTR_NONE);
     Speech now = speech(app, s);
     if (app->tutorial.folded && !app->tutorial.leaving) {

@@ -118,17 +118,17 @@ void options_draw(App *app)
         S_OPT_MUSIC, S_OPT_VOLUME, S_OPT_MUSIC_VOLUME, S_OPT_SFX_VOLUME, S_OPT_SIZE, S_OPT_FULLSCREEN,
     };
     Grid *g = &app->grid;
-    grid_window(g, PAGE_X, PAGE_Y, PAGE_W, PAGE_H + 2, tr(S_TT_OPTIONS), BOX_SINGLE,
+    grid_window(g, page_left(g), page_top(g), PAGE_W, PAGE_H + 2, tr(S_TT_OPTIONS), BOX_SINGLE,
                 style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
-    int y = PAGE_Y + 1;
+    int y = page_top(g) + 1;
     for (int i = 0; i < OPT_COUNT; i++) {
         bool apart = i == 0 || i == OPT_CRT || i == OPT_AUDIO || i == OPT_SIZE; /* a new group */
         y += apart ? 2 : 1;
         Style st = title_row_style(i == chosen);
-        grid_hline(g, PAGE_X + 2, y, PAGE_W - 4, ' ', st);
-        grid_print(g, PAGE_X + 4, y, tr(labels[i]), st);
-        grid_print(g, PAGE_X + 40, y, value_of(app, (Option)i), st);
+        grid_hline(g, page_left(g) + 2, y, PAGE_W - 4, ' ', st);
+        grid_print(g, page_left(g) + 4, y, tr(labels[i]), st);
+        grid_print(g, page_left(g) + 40, y, value_of(app, (Option)i), st);
     }
-    grid_print_wrapped(g, PAGE_X + 4, y + 2, PAGE_W - 8, 2, chosen == OPT_LEVEL ? tr(S_LV_NOTE) : tr(S_OPT_KEYS_NOTE),
+    grid_print_wrapped(g, page_left(g) + 4, y + 2, PAGE_W - 8, 2, chosen == OPT_LEVEL ? tr(S_LV_NOTE) : tr(S_OPT_KEYS_NOTE),
                        style_of(PAL_DIM, PAL_BG, ATTR_NONE));
 }

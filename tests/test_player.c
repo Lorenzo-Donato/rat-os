@@ -500,7 +500,7 @@ static void test_tutorial(void)
     while (tutorial_step(&t) != NULL) {
         const TutorialStep *s = tutorial_step(&t);
         /* a step that may happen anywhere must fit the smallest box */
-        TutorialBox b = tutorial_box(&t, s->place == AT_ANY ? AT_STUDIO : s->place);
+        TutorialBox b = tutorial_box(&t, s->place == AT_ANY ? AT_STUDIO : s->place, 100, 30);
         int step = t.step;
         for (int lang = 0; lang < LANG_COUNT; lang++) {
             CHECK(s->text[lang] && *s->text[lang] && strlen(s->text[lang]) < 600);
@@ -527,6 +527,10 @@ static void test_tutorial(void)
 
     /* folded, the box gives the scene its rows back */
     tutorial_start(&t, 1);
+    const TutorialBox wide = tutorial_box(&t, AT_STUDIO, 144, 48);
+    CHECK(wide.w == 104 && wide.y == tutorial_floor(&t, AT_STUDIO, 45));
+    const TutorialBox arena = tutorial_box(&t, AT_ARENA, 136, 42);
+    CHECK(arena.x + arena.w == 136 && arena.y == tutorial_floor(&t, AT_ARENA, 40));
     int open = tutorial_floor(&t, AT_STUDIO, 27);
     t.folded = true;
     CHECK(tutorial_floor(&t, AT_STUDIO, 27) == 26 && open < 20);

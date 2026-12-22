@@ -243,7 +243,7 @@ CLAIMS = [
     ("docs/ROADMAP.md", r"(seis) jeitos de vencer", "ways"),
     ("docs/VALIDACAO.md", r"os (\d+) programas de `tests/c`", "tests_c"),
     ("docs/VALIDACAO.md", r"os (\d+) roteiros", "play"),
-    ("docs/VALIDACAO.md", r"os (seis) testes", "balance_tests"),
+    ("docs/VALIDACAO.md", r"os (\w+) testes das ferramentas", "balance_tests"),
     ("docs/VALIDACAO.md", r"(\d+) capturas de tela", "screenshots"),
     ("EXCELLENCE_ROADMAP.md", r"reúne (\d+) etapas", "trail"),
 ]

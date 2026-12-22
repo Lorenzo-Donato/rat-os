@@ -275,13 +275,13 @@ static bool display_init(Display *d)
     return true;
 }
 
-/* Preserve the cell aspect and font scale. Fixed artwork and guided
- * overlays keep the reference canvas. Scripts can request a specific grid. */
+/* Preserve the cell aspect and font scale. Dense Arena overlays
+ * keep their reference canvas. Scripts can request a specific grid. */
 static void layout(App *app, Display *d)
 {
     int cols = SCREEN_COLS, rows = SCREEN_ROWS;
     bool book = handbook_is_open();
-    if (!app->tutorial.on && (book || app->scene == SCENE_STUDIO || app->scene == SCENE_DESK)) {
+    if (book || app->scene != SCENE_ARENA || arena_flexible()) {
         if (app->start.grid_cols) {
             cols = app->start.grid_cols;
             rows = app->start.grid_rows;
@@ -293,7 +293,7 @@ static void layout(App *app, Display *d)
             cols = w / (FONT_CELL_W * scale);
             rows = h / (FONT_CELL_H * scale);
         }
-        int min_cols = !book && app->scene == SCENE_STUDIO ? 80 : SCREEN_COLS;
+        int min_cols = !book && !app->tutorial.on && app->scene == SCENE_STUDIO ? 80 : SCREEN_COLS;
         cols = cols < min_cols ? min_cols : cols > 144 ? 144 : cols;
         rows = rows < SCREEN_ROWS ? SCREEN_ROWS : rows > 48 ? 48 : rows;
     }

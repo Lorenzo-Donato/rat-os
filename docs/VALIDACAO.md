@@ -7,7 +7,7 @@ Este documento diz o que roda sozinho para conferir o RatOS, o que a evidência 
 ## Evidência atual
 
 - **Windows Release, NTFS** — passaram os quatro testes do CTest na rodada final. A recarga do histórico de batalhas (`test_battle.c`, função `test_records`) falhou em uma execução anterior. As 67.767 verificações passaram tanto na pasta temporária isolada quanto na repetição na pasta original. A causa da falha isolada ficou indeterminada.
-- **Ubuntu no WSL2** — passaram os cinco testes do CTest, incluindo a comparação diferencial com GCC. Os 31 roteiros gráficos em Xvfb sem áudio passaram, com quatro repetições adicionais da retomada de uma run e três de telas em grades alternativas.
+- **Ubuntu no WSL2** — passaram os cinco testes do CTest, incluindo a comparação diferencial com GCC. Na versão então testada, 31 roteiros gráficos em Xvfb sem áudio passaram, com quatro repetições adicionais da retomada de uma run e três de telas em grades alternativas.
 - **Integração contínua:** a execução [50633034785](https://github.com/Lorenzo-Donato/rat-os/actions/runs/50633034785), do commit `355c24e` na `main`, passou inteira, nos trabalhos `linux`, `windows`, `sanitizers`, `package / linux`, `package / windows` e `package / checksums`. O trabalho `linux` inclui os roteiros gráficos com Xvfb.
 
 O histórico é da `main`; cada mudança é validada de novo pela execução que acompanha o seu PR.
@@ -35,8 +35,8 @@ A simulação cobre interrupções de processo por arquivo. Ela não desliga o c
 | `sanitizers` | CI Linux | `unit` e `generated` compilados com ASan + UBSan (`-fno-sanitize-recover`), com detecção de vazamento e pilha no erro |
 | `docs` | CTest, quando há Python | este conjunto de documentos: links, âncoras, contagens que o código determina e a referência da RatVM |
 | série variável do gerador | CI Linux | `vm_generated` com a semente derivada do número da execução, mais `generated_diff.py` contra GCC e Clang |
-| balanceamento | CI Linux | `tests/test_balance.py`, os seis testes das ferramentas de equilíbrio |
-| roteiros de jogo | CI Linux, sob xvfb | os 31 roteiros de `tests/play`, com teclas reais |
+| balanceamento | CI Linux | `tests/test_balance.py`, os oito testes das ferramentas de equilíbrio |
+| roteiros de jogo | CI Linux, sob xvfb | os 34 roteiros de `tests/play`, com teclas reais |
 | capturas | CI Linux, sob xvfb | 14 capturas de tela do boot à Arena, em PT e EN |
 | pacotes | `package.yml` | zip, tar.gz, AppImage, `.exe` e instalador; smoke test de cada um; instalação e desinstalação |
 

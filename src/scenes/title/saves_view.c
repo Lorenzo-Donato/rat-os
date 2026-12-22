@@ -117,23 +117,23 @@ static void draw_slot(Grid *g, int slot)
 {
     const SaveInfo *s = saves_slot(slot);
     Style st = title_row_style(slot == chosen);
-    int y = PAGE_Y + 2 + slot * 3;
+    int y = page_top(g) + 2 + slot * 3;
     char line[200];
     const char *tag = !s->used          ? ""
                       : s->incompatible ? tr(S_SV_NEWER_TAG)
                                         : level_name((Level)s->level);
-    grid_fill(g, PAGE_X + 2, y, PAGE_W - 4, 2, ' ', st);
+    grid_fill(g, page_left(g) + 2, y, PAGE_W - 4, 2, ' ', st);
     snprintf(line, sizeof line, "%d  %s%s%s", slot + 1, s->used ? s->name : tr(S_SV_EMPTY), s->used ? " · " : "", tag);
-    grid_print_n(g, PAGE_X + 4, y, line, 40, st);
+    grid_print_n(g, page_left(g) + 4, y, line, 40, st);
     if (!s->used) {
         return;
     }
     if (s->incompatible) {
-        grid_print_n(g, PAGE_X + 7, y + 1, tr(S_SV_INCOMPATIBLE), PAGE_W - 12, st);
+        grid_print_n(g, page_left(g) + 7, y + 1, tr(S_SV_INCOMPATIBLE), PAGE_W - 12, st);
         return;
     }
     snprintf(line, sizeof line, tr(S_SV_MISSIONS), summaries[slot].passed, trail_count());
-    grid_print(g, PAGE_X + PAGE_W - 4 - (int)utf8_length(line), y, line, st);
+    grid_print(g, page_left(g) + PAGE_W - 4 - (int)utf8_length(line), y, line, st);
     char date[40] = "-";
     time_t when = (time_t)s->played_at;
     struct tm *local = localtime(&when);
@@ -142,12 +142,13 @@ static void draw_slot(Grid *g, int slot)
     }
     int minutes = (int)(s->seconds / 60.0);
     snprintf(line, sizeof line, tr(S_SV_DETAIL), date, minutes / 60, minutes % 60, summaries[slot].units);
-    grid_print_n(g, PAGE_X + 7, y + 1, line, PAGE_W - 12, st);
+    grid_print_n(g, page_left(g) + 7, y + 1, line, PAGE_W - 12, st);
 }
 
 void saves_view_draw(App *app)
 {
-    grid_window(&app->grid, PAGE_X, PAGE_Y, PAGE_W, PAGE_H, tr(S_TT_LOAD), BOX_SINGLE,
+    Grid *g = &app->grid;
+    grid_window(g, page_left(g), page_top(g), PAGE_W, PAGE_H, tr(S_TT_LOAD), BOX_SINGLE,
                 style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
     for (int i = 0; i < SAVE_SLOTS; i++) {
         draw_slot(&app->grid, i);
@@ -224,18 +225,19 @@ void new_game_draw(App *app)
 {
     Grid *g = &app->grid;
     Style signal = style_of(PAL_SIGNAL, PAL_BG, ATTR_NONE);
-    int x = PAGE_X + 4;
+    int y = page_top(g) + 3;
+    int x = page_left(g) + 4;
     int w = PAGE_W - 8;
-    grid_window(g, PAGE_X, 6, PAGE_W, 17, tr(S_TT_NEW), BOX_SINGLE, style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
-    grid_print_wrapped(g, x, 8, w, 2, tr(S_NEW_ASK), style_of(PAL_AMBER, PAL_BG, ATTR_NONE));
-    int at = x + grid_print(g, x, 11, tr(S_NEW_NAME), style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
-    at += grid_print(g, at, 11, new_name, signal);
-    grid_put(g, at, 11, 0x2588, style_of(PAL_SIGNAL, PAL_BG, ATTR_BLINK));
+    grid_window(g, page_left(g), y, PAGE_W, 17, tr(S_TT_NEW), BOX_SINGLE, style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
+    grid_print_wrapped(g, x, y + 2, w, 2, tr(S_NEW_ASK), style_of(PAL_AMBER, PAL_BG, ATTR_NONE));
+    int at = x + grid_print(g, x, y + 5, tr(S_NEW_NAME), style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
+    at += grid_print(g, at, y + 5, new_name, signal);
+    grid_put(g, at, y + 5, 0x2588, style_of(PAL_SIGNAL, PAL_BG, ATTR_BLINK));
     char level[80];
     snprintf(level, sizeof level, "%s: < %s >", tr(S_LV_LABEL), level_name(new_level));
-    grid_print(g, x, 13, level, signal);
-    grid_print_wrapped(g, x, 14, w, 4, level_about(new_level), style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
+    grid_print(g, x, y + 7, level, signal);
+    grid_print_wrapped(g, x, y + 8, w, 4, level_about(new_level), style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
     char hint[200];
     snprintf(hint, sizeof hint, tr(S_NEW_HINT), tr(S_NEW_DEFAULT));
-    grid_print_wrapped(g, x, 19, w, 3, hint, style_of(PAL_DIM, PAL_BG, ATTR_NONE));
+    grid_print_wrapped(g, x, y + 13, w, 3, hint, style_of(PAL_DIM, PAL_BG, ATTR_NONE));
 }

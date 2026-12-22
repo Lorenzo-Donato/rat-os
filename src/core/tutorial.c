@@ -135,10 +135,11 @@ bool tutorial_waits(const Tutorial *t)
     return s != NULL && s->done == TE_CONTINUE;
 }
 
-TutorialBox tutorial_box(const Tutorial *t, TutorialPlace where)
+TutorialBox tutorial_box(const Tutorial *t, TutorialPlace where, int cols, int rows)
 {
     /* the empty end of the editor, or the end of the events */
-    TutorialBox b = where == AT_ARENA ? (TutorialBox){29, 20, 71, 8} : (TutorialBox){0, 18, 60, 9};
+    TutorialBox b = where == AT_ARENA ? (TutorialBox){cols - 71, rows - 10, 71, 8}
+                                      : (TutorialBox){0, rows - 12, cols - 40, 9};
     if (t->folded) {
         b.y += b.h - 1;
         b.h = 1;
@@ -148,5 +149,7 @@ TutorialBox tutorial_box(const Tutorial *t, TutorialPlace where)
 
 int tutorial_floor(const Tutorial *t, TutorialPlace where, int bottom)
 {
-    return tutorial_step(t) != NULL ? tutorial_box(t, where).y : bottom;
+    if (tutorial_step(t) == NULL) return bottom;
+    const int height = where == AT_ARENA ? 8 : 9;
+    return bottom - (t->folded ? 1 : height);
 }
