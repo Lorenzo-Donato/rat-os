@@ -79,6 +79,7 @@ typedef struct {
     MissionInput input;     /* what that run read */
     int cases;              /* inputs tried */
     int steps;              /* average per case, when passed */
+    int peak_heap_bytes;    /* maximum over the cases actually run */
     int planned;            /* how many inputs there were to try */
     uint32_t shape;         /* of the player's program (VmFacts); 0 is unknown */
     VmFacts facts;          /* what that program is made of, if it compiled */

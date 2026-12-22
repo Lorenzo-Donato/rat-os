@@ -162,6 +162,8 @@ typedef struct {
     int trace_count;    /* snapshots stored in trace */
     bool trace_truncated; /* the run had more steps than trace holds */
     VmSnapshot last;    /* the memory when the run stopped */
+    int peak_heap_bytes; /* maximum simultaneously allocated payload, excluding padding */
+    bool printed_variable; /* a printf argument evaluated a variable or indirect access */
     int leaked_blocks;  /* malloc without free, when ok */
     VmDiag leak;        /* the first of them: where it was allocated */
 } VmResult;

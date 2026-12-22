@@ -100,7 +100,10 @@ static void test_pointers(void)
 static void test_heap(void)
 {
     CHECK(prints("int main(void) { int n = 4; int *v = malloc(n * sizeof(int)); for (int i = 0; i < n; i++) { v[i] = i * i; } printf(\"%d\", v[3]); free(v); return 0; }", "9"));
-    CHECK(r.leaked_blocks == 0);
+    CHECK(r.leaked_blocks == 0 && r.peak_heap_bytes == 16);
+    CHECK(prints("int main(void) { char *a = malloc(3); char *b = malloc(5); free(a); char *c = malloc(2); free(c); free(b); return 0; }", ""));
+    CHECK(r.peak_heap_bytes == 8 && !r.leaked_blocks);
+    CHECK(prints("int main(void) { return 0; }", "") && r.peak_heap_bytes == 0 && !r.printed_variable);
     CHECK(prints("int main(void) { int *v = (int *)calloc(3, sizeof(int)); printf(\"%d\", v[2]); free(v); free(NULL); return 0; }", "0"));
 
     CHECK(prints("int main(void) {\n int *v = malloc(8);\n v[0] = 1;\n return 0; }", ""));

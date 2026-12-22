@@ -70,6 +70,12 @@ static Frame frames[VM_CALL_DEPTH];
 static int depth;
 static int stack_top;
 static int heap_top;
+static int live_bytes, peak_bytes;
+
+int mem_heap_peak(void)
+{
+    return peak_bytes;
+}
 
 /* What the memory view shows, in order of declaration. */
 static int shown[STACK_OBJECTS];
@@ -95,6 +101,7 @@ void mem_reset(void)
     depth = 0;
     stack_top = 0;
     heap_top = 0;
+    live_bytes = peak_bytes = 0;
     shown_count = 0;
 }
 
@@ -600,6 +607,8 @@ int32_t mem_alloc(int64_t bytes, bool zeroed, const Node *at)
         heap.owner[first] = (int16_t)index; /* no cells, but free still finds it */
         heap.used = first + 1 > heap.used ? first + 1 : heap.used;
     }
+    live_bytes += o->bytes;
+    if (live_bytes > peak_bytes) peak_bytes = live_bytes;
     return address_of(&heap, first);
 }
 
@@ -637,6 +646,7 @@ void mem_free(int32_t addr, const Node *at)
     if (p.byte != 0) {
         fault(FAULT_BAD_FREE, at, "free no meio do bloco da linha %d: passe o endereço que o malloc devolveu", p.object->line);
     }
+    live_bytes -= p.object->bytes;
     p.object->freed = true;
     p.object->free_line = at->line;
 }

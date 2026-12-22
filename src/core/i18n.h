@@ -115,6 +115,7 @@ typedef enum {
     X(S_ASK_RUNTIME, "quantas vezes ler() é chamada? Algum divisor pode valer 0?", "how many times is ler() called? Can any divisor be 0?") \
     X(S_MI_ROOM, "Está certo. Há programas com uns %d passos: gastar menos rende mais na fazenda.", \
                  "It is right. Some programs take about %d steps: spending less makes the farm yield more.") \
+    X(S_MI_PEAK, "Pico de heap: %d bytes.", "Peak heap: %d bytes.") \
     X(S_MI_PASSED, "Passou em %d caso(s), com %d passos em média.", "Passed %d case(s), %d steps on average.") \
     X(S_CONCEPT_VARIABLES, "variáveis", "variables") \
     X(S_CONCEPT_CONDITIONS, "condições", "conditions") \
