@@ -220,7 +220,7 @@ static const char *const busca_bot =
     "    return o == WALL || o == NEST;\n"
     "}\n"
     "\n"
-    "// Busca em largura. A fila guarda primeiro os vizinhos,\n"
+    "// Busca em largura. Primeiro vêm os vizinhos,\n"
     "// depois os vizinhos deles. Cada passo custa um.\n"
     "// inicio indica quem sai e fim, a próxima vaga.\n"
     "int rota(int tx, int ty) {\n"
