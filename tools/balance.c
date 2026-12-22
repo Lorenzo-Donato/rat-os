@@ -71,10 +71,26 @@ static void build_players(const char *dir, int count)
 
 typedef struct {
     int tired, occupied, poor, orders, reinforced, mixed, rests;
+    int built, repaired, ruined, idle, deliberate;
     int active, peak, worn, traps, disarmed, sprung, hits, hungry, errors, births, mutations;
 } Counts;
 
 static Counts totals[COLONIES];
+
+#ifndef RATOS_BASELINE
+/* Only the out-of-range write in Scatterbrain's slip() is deliberate.
+ * An unrelated error in the very same profile must still be investigated. */
+static bool deliberate_error(const BotProgram *bot, int id)
+{
+    for (int i = 0; i < ARENA_MAX_UNITS; i++) {
+        const BotReport *r = &match.reports[i];
+        if (r->unit_id != id || !r->failed || r->error.fault != FAULT_OUT_OF_BOUNDS) continue;
+        int file = -1;
+        return bot_source(bot, r->error.file, &file) && strcmp(bot_function_at(bot, file, r->error.line), "slip") == 0;
+    }
+    return false;
+}
+#endif
 
 static Outcome play(BotProgram *player, BotProgram *foe, const MatchStart *start)
 {
@@ -96,10 +112,16 @@ static Outcome play(BotProgram *player, BotProgram *foe, const MatchStart *start
         }
         int turn = a->turn;
         int units = a->unit_count;
+        Side before[ARENA_MAX_UNITS];
+        for (int i = 0; i < units; i++) {
+            before[i] = a->units[i].alive ? a->units[i].side : SIDE_BUGS;
+        }
         match_play_turn(&match, &programs);
         if (turn < MATCH_MAX_TURNS) {
             for (int i = 0; i < units; ++i) {
-                Side side = a->units[i].side;
+                Side side = before[i]; /* another unit may have taken the slot */
+                if (side < SIDE_BUGS && match.inputs[turn].intents[i].kind == ACT_NONE &&
+                    match.reports[i].ran && !match.reports[i].failed) totals[side].idle++;
                 if (side < SIDE_BUGS && match.inputs[turn].intents[i].kind == ACT_STAY) totals[side].rests++;
             }
         }
@@ -126,6 +148,14 @@ static Outcome play(BotProgram *player, BotProgram *foe, const MatchStart *start
             t->sprung += e->kind == EV_SPRUNG;
             t->hungry += e->kind == EV_HUNGRY;
             t->errors += e->kind == EV_SCRIPT_ERROR;
+            t->built += e->kind == EV_BUILT;
+            t->repaired += e->kind == EV_REPAIRED;
+            t->ruined += e->kind == EV_RUINED && e->other != KIND_NONE;
+#ifndef RATOS_BASELINE
+            if (e->kind == EV_SCRIPT_ERROR && deliberate_error(e->side == SIDE_COLONY ? player : foe, e->unit)) {
+                t->deliberate++;
+            }
+#endif
             if (e->kind == EV_STRUCK || e->kind == EV_BITE || e->kind == EV_SHOT) t->hits += e->value;
         }
     }
@@ -190,13 +220,20 @@ static void record_side(Side side)
            t->hits, t->hungry, t->errors, tech, arena_mastered(a, side), arena_count(a, side, BUILD_FARM),
            arena_count(a, side, BUILD_BARRACKS), arena_count(a, side, BUILD_MONUMENT));
     printf(",%d,%d,%d,%d,%d,%d,%d,%d", s->blocked, t->tired, t->occupied, t->poor, t->orders, t->reinforced, t->mixed, t->rests);
+#ifndef RATOS_BASELINE
+    printf(",%d,%d,%d,%d,%d,%d,%d", s->spent, t->built, t->repaired, t->ruined, s->refused, t->idle, t->deliberate);
+#endif
 }
 
 static void csv_header(void)
 {
     static const char *const columns[] = {"score","hp","stock","gathered","produced","delivered","steps","active",
         "peak","lost","waste","worn","crafted","traps","disarmed","sprung","damage","hungry","errors","tech",
-        "mastered","farms","barracks","monument","blocked","tired","occupied","poor","orders","reinforced","mixed","rests"};
+        "mastered","farms","barracks","monument","blocked","tired","occupied","poor","orders","reinforced","mixed","rests"
+#ifndef RATOS_BASELINE
+        ,"spent","built","repaired","ruined","refused","idle","deliberate"
+#endif
+    };
     printf("level,size,terrain,pace,faults,seed,home,away,turns,limit,result,way,births,mutations");
     for (int c = 0; c < COLONIES; c++) {
         for (size_t j = 0; j < sizeof columns / sizeof columns[0]; j++) printf(",%c_%s", 'a' + c, columns[j]);
