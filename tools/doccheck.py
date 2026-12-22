@@ -371,6 +371,23 @@ def check_c17():
 
 # --- main ----------------------------------------------------------------------
 
+def check_training():
+    steps = re.findall(r'\{STAGE_(MISSION|FIELD), "([^"]+)"', read("src/core/trail.c"))
+    expected = [(str(i), "M" if kind == "MISSION" else "C", name)
+                for i, (kind, name) in enumerate(steps, 1)]
+    rows = re.findall(r"^\| (\d+) \| ([MC]) \| (\w+) \| ([^|]+) \|", read("docs/TREINO.md"), re.M)
+    if not expected or [r[:3] for r in rows] != expected:
+        fail("docs/TREINO.md: confira a ordem, o tipo e os IDs da matriz da trilha")
+    for number, _, name, refs in rows:
+        if refs == "início" and number == "1":
+            continue
+        if any(not ref.isdecimal() or not 0 < int(ref) < int(number) for ref in refs.split(", ")):
+            fail(f"docs/TREINO.md: pré-requisito inválido em {name}")
+    panel = read("src/scenes/arena/side_panels.c").split("} hints[] = {")[-1].split("};", 1)[0]
+    if sorted(re.findall(r'^    \{"(\w+)",', panel, re.M)) != sorted(name for kind, name in steps if kind == "FIELD"):
+        fail("side_panels.c: confira a cobertura das dicas de estratégia e algoritmo")
+
+
 def main():
     files = markdown_files()
     check_links(files)
@@ -384,6 +401,7 @@ def main():
     check_claims(c)
     check_required_links()
     check_c17()
+    check_training()
     if problems:
         for problem in problems:
             print("FALHA " + problem)
