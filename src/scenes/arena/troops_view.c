@@ -12,7 +12,7 @@
 
 /* Tab 1: the rats, where the chosen one is, and how it decided. */
 
-enum { DETAIL, VECTOR, STACK, QUEUE, RECENT, VIEWS, PAGE_SIZE = 16 };
+enum { DETAIL, VECTOR, STACK, QUEUE, RECENT, HISTORY, VIEWS, PAGE_SIZE = 16 };
 static int view, page;
 
 /* The step shown of the chosen rat's turn, and whose it is. */
@@ -113,6 +113,16 @@ int troops_neighbor(const ArenaSession *s, int from, int step)
     return from;
 }
 
+static const MemoryEvent *selected_access(const ArenaSession *s)
+{
+    const Arena *a = &s->match.arena;
+    if (s->replaying || s->rat >= a->unit_count || !session_runs(s, s->rat)) return NULL;
+    const MemoryHistory *h = &s->waste.memory;
+    const int id = a->units[s->rat].id;
+    while (page > 0 && !bot_access(h, id, page)) page--;
+    return bot_access(h, id, page);
+}
+
 void troops_input(ArenaSession *s, App *app)
 {
     const Arena *a = &s->match.arena;
@@ -122,6 +132,26 @@ void troops_input(ArenaSession *s, App *app)
     if (IsKeyPressed(KEY_V) && !key_ctrl()) {
         view = (view + 1) % VIEWS;
         page = 0;
+    }
+    if (IsKeyPressed(KEY_L) && !key_ctrl()) {
+        view = view == HISTORY ? DETAIL : HISTORY;
+        page = 0;
+    }
+    if (view == HISTORY) {
+        if (walk.rat != s->rat || walk.turn != a->turn) page = 0;
+        walk.rat = s->rat;
+        walk.turn = a->turn;
+        page += key_hit(KEY_RIGHT) - key_hit(KEY_LEFT) + reading_delta(PAGE_SIZE);
+        if (page < 0) page = 0;
+        const MemoryEvent *ev = selected_access(s);
+        if (IsKeyPressed(KEY_C) && !key_ctrl() && ev) {
+            if (ev->revision != s->bot.revision || session_stale(s)) {
+                session_say(s, "%s", tr(S_MO_OLD_CODE));
+            } else {
+                monitor_show_line(s, app, ev->path, ev->line);
+            }
+        }
+        return;
     }
     if (view != DETAIL) {
         page += key_hit(KEY_RIGHT) - key_hit(KEY_LEFT);
@@ -522,6 +552,45 @@ static void draw_structure(const Arena *a, const Unit *u, Grid *g)
     }
 }
 
+static void draw_history(const ArenaSession *s, const Unit *u, Grid *g)
+{
+    const Style *st = arena_styles();
+    DetailPen pen = {g, TAB_Y + 1, TAB_Y + TAB_H - 2};
+    const MemoryHistory *h = &s->waste.memory;
+    char line[180];
+    snprintf(line, sizeof line, tr(S_MO_HISTORY), u->id);
+    put(&pen, line, st[ST_WARM]);
+    put(&pen, tr(S_MO_HISTORY_KEYS), st[ST_DIM]);
+    const MemoryEvent *selected = selected_access(s);
+    if (!selected) {
+        put(&pen, tr(S_MO_NO_ACCESS), st[ST_TEXT]);
+        return;
+    }
+    if (h->truncated) {
+        snprintf(line, sizeof line, tr(S_MO_TRUNCATED), MEMORY_HISTORY);
+        put(&pen, line, st[ST_WARM]);
+    }
+    put(&pen, tr(S_MO_ACCESS_HEAD), st[ST_DIM]);
+    const int first = page / PAGE_SIZE * PAGE_SIZE;
+    for (int i = first; i < first + PAGE_SIZE; i++) {
+        const MemoryEvent *ev = bot_access(h, u->id, i);
+        if (!ev) break;
+        char who[20], call[24], values[40];
+        const MemoryAccess *a = &ev->access;
+        if (ev->unit) snprintf(who, sizeof who, "r%d", ev->unit);
+        else snprintf(who, sizeof who, "%s", tr(S_MO_COLONY));
+        const char *fn = ev->shared ? (a->write ? "share" : "shared") : (a->write ? "remember" : "recall");
+        snprintf(call, sizeof call, "%s[%d]", fn, a->slot);
+        if (a->write) snprintf(values, sizeof values, "%d → %d", (int)a->before, (int)a->after);
+        else snprintf(values, sizeof values, "%d", (int)a->after);
+        snprintf(line, sizeof line, "%4d   %-8s %-15s %s", ev->turn, who, call, values);
+        put(&pen, line, st[i == page ? ST_SEL : ST_TEXT]);
+    }
+    snprintf(line, sizeof line, "%s:%d", selected->path, selected->line);
+    put_wrapped(&pen, line, st[ST_WARM]);
+    if (selected->revision != s->bot.revision) put(&pen, tr(S_MO_OLD_CODE), st[ST_DIM]);
+}
+
 static void draw_recent(const ArenaSession *s, const Unit *u, Grid *g)
 {
     const RatWindow *w = &s->waste.recent[s->rat];
@@ -583,6 +652,10 @@ static void draw_detail(const ArenaSession *s, Grid *g)
     snprintf(title, sizeof title, tr(S_AR_WIN_DETAIL), u != NULL ? u->id : 0);
     grid_window(g, LIST_W, TAB_Y, SCREEN_COLS - LIST_W, TAB_H, title, BOX_SINGLE, st[ST_FRAME]);
     if (u == NULL) {
+        return;
+    }
+    if (view == HISTORY) {
+        draw_history(s, u, g);
         return;
     }
     if (view == RECENT) {

@@ -83,6 +83,7 @@ RatFacts waste_facts(const RatWindow *window);
 
 typedef struct {
     RatWindow recent[ARENA_MAX_UNITS];
+    MemoryHistory memory;
     WasteSite sites[WASTE_SITES];
     int site_count;
     WasteNote notes[WASTE_NOTES]; /* in the order of the turns */

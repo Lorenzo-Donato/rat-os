@@ -100,6 +100,25 @@ typedef struct {
     bool write, valid;
 } MemoryAccess;
 
+/* Only attached to the player's program while playing a live turn. */
+#define MEMORY_HISTORY 256
+typedef struct {
+    MemoryAccess access;
+    int turn, unit, line;
+    bool shared;
+    uint64_t revision;
+    char path[WT_PATH_BYTES];
+} MemoryEvent;
+
+typedef struct {
+    MemoryEvent events[MEMORY_HISTORY];
+    int turn, next, count;
+    bool truncated;
+} MemoryHistory;
+
+/* Newest first. The board is common to the colony, personal slots are private. */
+const MemoryEvent *bot_access(const MemoryHistory *history, int unit, int offset);
+
 typedef struct {
     int unit_id;
     bool ally;               /* another program than the player's decided */
@@ -126,6 +145,7 @@ typedef struct {
 } BotReport;
 
 typedef struct {
+    MemoryHistory *history;  /* optional, borrowed for one turn */
     Worktree build;          /* the sources as they were when built */
     int program;             /* RatVM program id, 0 when not built */
     bool ok;

@@ -32,3 +32,35 @@ key F3
 expect Destino pedido (1,1)
 expect Pedidos recusados ou bloqueados   2
 expect move(WEST)
+key F2
+key Ctrl+A
+type void on_turn_started(void) {
+key Enter
+type remember(0, recall(0) + 2);
+key Enter
+type share(3, recall(0));
+key Enter
+type }
+key F7
+key F7
+key F3
+key 1
+key L
+expect Acessos à memória
+expect share[3]
+expect remember[0]
+expect 2 → 4
+expect bot.c:3
+key Right
+key Right
+expect bot.c:2
+key C
+expect remember(0,
+key Ctrl+A
+type void on_turn_started(void) { for (int i=0; i<270; i++) remember(1, i); }
+key F7
+key F3
+expect Histórico truncado aos últimos 256
+expect 268 → 269
+key PgDn
+expect 252 → 253

@@ -182,6 +182,51 @@ static void test_recent(void)
     CHECK(!w->count);
 }
 
+static void test_memory_history(void)
+{
+    begin(2);
+    write_bot("void on_turn_started(void) {\n remember(0, recall(0) + 1);\n share(4, recall(0));\n}\n"
+              "void on_turn_ended(void) { shared(4); }");
+    MemoryHistory *h = &waste.memory;
+    bot.history = h;
+    h->turn = 1;
+    play_until(1);
+    const int id = match.arena.units[0].id;
+    const MemoryEvent *ev = bot_access(h, id, 0);
+    CHECK(ev && ev->shared && !ev->access.write && ev->access.slot == 4 && ev->turn == 1 && ev->line == 5);
+    for (int i = 0; i < h->count; i++) {
+        ev = bot_access(h, -1, i);
+        CHECK(!ev || ev->shared);
+    }
+    bool wrote = false;
+    for (int i = 0; i < h->count; i++) {
+        ev = bot_access(h, id, i);
+        if (!ev || ev->shared || !ev->access.write) continue;
+        CHECK(ev->unit == id && ev->line == 2 && strcmp(ev->path, "bot.c") == 0);
+        CHECK(ev->access.before == 0 && ev->access.after == 1 && ev->revision == bot.revision);
+        wrote = true;
+    }
+    CHECK(wrote && !h->truncated);
+    const uint32_t hash = arena_hash(&match.arena);
+    begin(2);
+    write_bot("void on_turn_started(void) {\n remember(0, recall(0) + 1);\n share(4, recall(0));\n}\n"
+              "void on_turn_ended(void) { shared(4); }");
+    play_until(1);
+    CHECK(arena_hash(&match.arena) == hash && h->count == 0);
+    write_bot("void on_turn_started(void) { for(int i=0; i<270; i++) share(0, i); }");
+    bot.history = h;
+    h->turn = 2;
+    play_until(2);
+    CHECK(h->count == MEMORY_HISTORY && h->truncated && !bot_access(h, id, MEMORY_HISTORY));
+    ev = bot_access(h, id, 0);
+    CHECK(ev && ev->access.before == 268 && ev->access.after == 269);
+    ev = bot_access(h, id, MEMORY_HISTORY - 1);
+    CHECK(ev && ev->access.after == 14);
+    bot.history = NULL;
+    waste_cut(&waste, &match.arena);
+    CHECK(!h->count && !h->truncated);
+}
+
 static void test_cut_and_text(void)
 {
     static uint32_t hashes[81];
@@ -238,6 +283,7 @@ void test_waste(void)
     test_totals();
     test_places();
     test_recent();
+    test_memory_history();
     test_cut_and_text();
     test_words();
     bot_free(&bot);

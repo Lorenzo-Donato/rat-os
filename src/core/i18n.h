@@ -1523,8 +1523,15 @@ typedef enum {
       "F5 run  F6 trail  F7 memory  F8 next  F10 focus  Ctrl+E help") \
     X(S_FOCUS_COMPACT, "F10 voltar  F5 rodar  Ctrl+B parada  Ctrl+Z desfazer  F9 manual", \
       "F10 back  F5 run  Ctrl+B break  Ctrl+Z undo  F9 manual") \
-    X(S_MO_HELP_TROOPS, "1-8/Tab aba  ↑↓ rato  V estruturas/turnos  PgUp/PgDn passo  C código  Enter mapa  ESC sair", \
-      "1-8/Tab tab  ↑↓ rat  V structures/turns  PgUp/PgDn step  C code  Enter map  ESC leave") \
+    X(S_MO_HELP_TROOPS, "1-8/Tab aba  ↑↓ rato  V vistas  L acessos  PgUp/PgDn passo  C código  Enter mapa  ESC sair", \
+      "1-8/Tab tab  ↑↓ rat  V views  L accesses  PgUp/PgDn step  C code  Enter map  ESC leave") \
+    X(S_MO_HISTORY, "Acessos à memória · r%d e mural da colônia", "Memory accesses · r%d and colony board") \
+    X(S_MO_HISTORY_KEYS, "←→ acesso   PgUp/PgDn página   C código   V voltar", "←→ access   PgUp/PgDn page   C code   V back") \
+    X(S_MO_TRUNCATED, "Histórico truncado aos últimos %d acessos.", "History truncated to the last %d accesses.") \
+    X(S_MO_NO_ACCESS, "Sem acessos registrados nesta vista.", "No recorded accesses in this view.") \
+    X(S_MO_COLONY, "colônia", "colony") \
+    X(S_MO_OLD_CODE, "O código mudou desde este acesso.", "The code changed since this access.") \
+    X(S_MO_ACCESS_HEAD, "Turno  Quem     Chamada          Antes → Depois", "Turn   Who      Call             Before → After") \
     X(S_MO_WINDOW, "Turnos observados: %d · r%d", "Observed turns: %d · r%d") \
     X(S_MO_ROUTE, "Posição (%d,%d) → (%d,%d)   Carga %d", "Position (%d,%d) → (%d,%d)   Cargo %d") \
     X(S_MO_DEST, "Destino pedido (%d,%d)", "Requested destination (%d,%d)") \
@@ -1556,7 +1563,7 @@ typedef enum {
       "top") \
     X(S_MO_HEAD, "frente", \
       "front") \
-    X(S_MO_STRUCT_KEYS, "V outra vista  ←→ página  ↑↓ rato  1 detalhes", \
+    X(S_MO_STRUCT_KEYS, "V outra vista  L acessos  ←→ página  ↑↓ rato  1 detalhes", \
       "V next view  ←→ page  ↑↓ rat  1 details") \
     X(S_MO_HELP_LOOK, "1-8 ou Tab muda de aba  F7 turno  F1 arena  F2 código  ESC sair", \
       "1-8 or Tab changes tab  F7 turn  F1 arena  F2 code  ESC leave") \

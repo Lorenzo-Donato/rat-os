@@ -710,6 +710,16 @@ static void note_watch(const BotCtx *c, bool shared, int slot)
     }
 }
 
+const MemoryEvent *bot_access(const MemoryHistory *history, int unit, int offset)
+{
+    for (int i = 0; i < history->count; i++) {
+        int index = (history->next + MEMORY_HISTORY - 1 - i) % MEMORY_HISTORY;
+        const MemoryEvent *ev = &history->events[index];
+        if ((ev->shared || ev->unit == unit) && offset-- == 0) return ev;
+    }
+    return NULL;
+}
+
 /* Keeps the last read and the last write of the turn, for the monitor. */
 static void observe_memory(const BotCtx *c, bool shared, int slot, bool write, int32_t old, int32_t value)
 {
@@ -718,7 +728,20 @@ static void observe_memory(const BotCtx *c, bool shared, int slot, bool write, i
         return;
     }
     MemoryAccess *pair = shared ? c->report->board : c->report->personal;
-    pair[write ? 1 : 0] = (MemoryAccess){slot, old, value, write, true};
+    const MemoryAccess access = {slot, old, value, write, true};
+    pair[write ? 1 : 0] = access;
+    MemoryHistory *h = c->program ? c->program->history : NULL;
+    if (h == NULL || c->side != SIDE_COLONY || c->report->ally || (c->index < 0 && !shared)) return;
+    MemoryEvent *ev = &h->events[h->next];
+    *ev = (MemoryEvent){.access = access, .turn = h->turn, .unit = me(c)->id, .line = vm_host_line(),
+                        .shared = shared, .revision = c->program->revision};
+    const char *path = NULL;
+    if (bot_source_at(c->program, vm_host_file(), &path) != NULL) {
+        snprintf(ev->path, sizeof ev->path, "%s", path);
+    }
+    h->next = (h->next + 1) % MEMORY_HISTORY;
+    if (h->count < MEMORY_HISTORY) h->count++;
+    else h->truncated = true;
 }
 
 static int32_t api_shared(void *ctx, const int32_t *args, int argc)

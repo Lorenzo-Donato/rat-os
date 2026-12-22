@@ -258,6 +258,7 @@ void waste_cut(Waste *w, const Arena *a)
     }
     w->last = turn < w->last ? turn : w->last;
     w->revision = 0;
+    w->memory = (MemoryHistory){0};
     remember_rats(w, a);
 }
 
