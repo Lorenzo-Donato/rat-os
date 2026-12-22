@@ -44,6 +44,8 @@ typedef struct {
     int mod;               /* selected module 0..GUIDE_MODULES-1 */
     int mod_top;           /* first visible module in left list */
     int card;              /* active card within module */
+    int diag_frame;        /* current animation frame of Rat Whiteboard */
+    double diag_timer;     /* auto-advance timer (paused in reduce_motion) */
     int quiz_pick;         /* -1 if unanswered, else 0..2 */
     bool quiz_solved;
     unsigned visited_mask; /* modules opened this session */
@@ -243,6 +245,8 @@ static void launch_plan(App *app)
         gs.mod = p.tutorial_module;
         gs.view = GD_CARD;
         gs.card = 0;
+        gs.diag_frame = 0;
+        gs.diag_timer = 0.0;
         gs.quiz_pick = -1;
         gs.quiz_solved = false;
         gs.visited_mask |= (1u << gs.mod);
@@ -288,6 +292,8 @@ static void hub_input(App *app)
     } else if (key_enter() || IsKeyPressed(KEY_SPACE)) {
         gs.view = GD_CARD;
         gs.card = 0;
+        gs.diag_frame = 0;
+        gs.diag_timer = 0.0;
         gs.quiz_pick = -1;
         gs.quiz_solved = false;
         gs.visited_mask |= (1u << gs.mod);
@@ -304,6 +310,8 @@ static void card_go(App *app, int next_card)
     if (next_card >= m->card_count) next_card = m->card_count - 1;
     if (next_card != gs.card) {
         gs.card = next_card;
+        gs.diag_frame = 0;
+        gs.diag_timer = 0.0;
         gs.quiz_pick = -1;
         gs.quiz_solved = false;
         beeper_play(&app->beeper, BEEP_KEY);
@@ -329,6 +337,15 @@ static void card_input(App *app)
         card_go(app, gs.card - 1);
     } else if (key_hit(KEY_RIGHT) || key_hit(KEY_PAGE_DOWN)) {
         card_go(app, gs.card + 1);
+    }
+
+    if (c->has_whiteboard && (IsKeyPressed(KEY_SPACE) || IsKeyPressed(KEY_TAB))) {
+        int fc = diagram_frame_count(c->whiteboard);
+        if (fc > 0) {
+            gs.diag_frame = (gs.diag_frame + 1) % fc;
+            gs.diag_timer = 0.0;
+            beeper_play(&app->beeper, BEEP_KEY);
+        }
     }
 
     if (c->quiz.has_quiz) {
@@ -479,7 +496,6 @@ static void sandbox_input(App *app)
 
 void guide_update(App *app, double dt)
 {
-    (void)dt;
     if (gs.view == GD_CHECKIN) {
         checkin_input(app);
     } else if (gs.view == GD_HUB) {
@@ -501,6 +517,16 @@ void guide_update(App *app, double dt)
         }
         sandbox_input(app);
     } else {
+        const GuideModule *m = guide_module(gs.mod);
+        if (m != NULL && gs.card >= 0 && gs.card < m->card_count &&
+            m->cards[gs.card].has_whiteboard && !app->settings.reduce_motion) {
+            gs.diag_timer += dt;
+            if (gs.diag_timer >= 3.5) {
+                gs.diag_timer = 0.0;
+                int fc = diagram_frame_count(m->cards[gs.card].whiteboard);
+                if (fc > 0) gs.diag_frame = (gs.diag_frame + 1) % fc;
+            }
+        }
         card_input(app);
     }
 }
@@ -683,14 +709,18 @@ static void draw_hub(App *app)
 
         bool has_tour = false;
         bool has_sb = false;
+        bool has_wb = false;
         for (int k = 0; k < sel->card_count; k++) {
             if (sel->cards[k].launches_tour) has_tour = true;
             if (sel->cards[k].launches_sandbox) has_sb = true;
+            if (sel->cards[k].has_whiteboard) has_wb = true;
         }
         if (has_sb) {
             grid_print_n(g, rx, ry++, tr(S_GD_HAS_SANDBOX), rw, ink(PAL_AMBER));
         } else if (has_tour) {
             grid_print_n(g, rx, ry++, tr(S_GD_HAS_LIVE), rw, ink(PAL_AMBER));
+        } else if (has_wb) {
+            grid_print_n(g, rx, ry++, tr(S_GD_HAS_WHITEBOARD), rw, ink(PAL_SIGNAL));
         }
 
         GuideStartPlan plan = current_plan(app);
@@ -758,8 +788,13 @@ static void draw_card(App *app)
     grid_hline(g, x + 8, y + 1, w - 8, 0x2500, ink(PAL_DIM));
     y += 4;
 
-    /* Visual diagram block (if present) */
-    if (c->diagram[lang] != NULL && c->diagram[lang][0] != 0) {
+    /* Live Rat Whiteboard OR static diagram block */
+    if (c->has_whiteboard) {
+        int wb_h = c->quiz.has_quiz ? 9 : 10;
+        if (y + wb_h >= g->rows - 6) wb_h = 8;
+        diagram_draw_full(g, x, y, w, wb_h, c->whiteboard, gs.diag_frame, lang);
+        y += wb_h + 1;
+    } else if (c->diagram[lang] != NULL && c->diagram[lang][0] != 0) {
         y += draw_multiline_block(g, x, y, w, c->diagram[lang], ink(PAL_AMBER)) + 1;
     }
 

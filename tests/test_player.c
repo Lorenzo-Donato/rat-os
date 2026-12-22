@@ -12,6 +12,7 @@
 #include "core/brain.h"
 #include "core/catalog.h"
 #include "core/conquest.h"
+#include "core/diagram.h"
 #include "core/farm.h"
 #include "core/files.h"
 #include "core/guide.h"
@@ -569,10 +570,11 @@ static void test_guide_and_tracks(void)
     }
 
     /* Academy modules, diagrams, cards and interactive mini-challenges */
-    CHECK(guide_module_count() == GUIDE_MODULES && GUIDE_MODULES == 8);
+    CHECK(guide_module_count() == GUIDE_MODULES && GUIDE_MODULES == 10);
     int quiz_count = 0;
     int tour_count = 0;
     int sandbox_count = 0;
+    int whiteboard_count = 0;
     for (int i = 0; i < guide_module_count(); i++) {
         const GuideModule *m = guide_module(i);
         CHECK(m != NULL && m->id != NULL && m->card_count > 0 && m->card_count <= GUIDE_MAX_CARDS);
@@ -589,6 +591,10 @@ static void test_guide_and_tracks(void)
                 if (card->diagram[lang] != NULL) {
                     CHECK(drawable(card->diagram[lang]));
                 }
+            }
+            if (card->has_whiteboard) {
+                whiteboard_count++;
+                CHECK(card->whiteboard > DIAG_NONE && card->whiteboard < DIAG_COUNT);
             }
             if (card->quiz.has_quiz) {
                 quiz_count++;
@@ -617,7 +623,7 @@ static void test_guide_and_tracks(void)
             }
         }
     }
-    CHECK(quiz_count >= 5 && tour_count == TRACK_COUNT && sandbox_count >= 1);
+    CHECK(quiz_count >= 7 && tour_count == TRACK_COUNT && sandbox_count >= 1 && whiteboard_count >= 8);
 
     /* Familiarity check-in questions (Terminal, Editor, Coding) & all 3x3x3 recommendations */
     for (int q = 0; q < GUIDE_CHECKIN_QUESTIONS; q++) {
@@ -1272,6 +1278,73 @@ static void test_facts_stress(void)
     CHECK(f.recursive && !f.nested_loops && f.functions == 11);
 }
 
+static void test_diagrams(void)
+{
+    Grid g;
+    CHECK(grid_init(&g, 100, 32));
+    for (int d = DIAG_TYPES; d < DIAG_COUNT; d++) {
+        DiagramId id = (DiagramId)d;
+        int frames = diagram_frame_count(id);
+        CHECK(frames >= 2 && frames <= 6);
+        for (int lang = 0; lang < LANG_COUNT; lang++) {
+            Lang l = (Lang)lang;
+            const char *title = diagram_title(id, l);
+            CHECK(title && *title && drawable(title));
+            for (int f = 0; f < frames; f++) {
+                const char *cap = diagram_caption(id, f, l);
+                CHECK(cap && *cap && drawable(cap));
+                /* Full whiteboard render (Academy): verify every glyph drawn is in the font */
+                grid_clear(&g, style_of(PAL_SIGNAL, PAL_BG, ATTR_NONE));
+                diagram_draw_full(&g, 2, 2, 86, 10, id, f, l);
+                int non_space = 0;
+                for (int y = 2; y < 12; y++) {
+                    for (int x = 2; x < 88; x++) {
+                        uint32_t cp = grid_at_const(&g, x, y)->cp;
+                        if (cp != ' ' && cp != 0) {
+                            non_space++;
+                            if (!font_has_glyph(cp)) {
+                                fprintf(stderr, "  diagram %d frame %d full: missing glyph U+%04X\n", d, f, (unsigned)cp);
+                                CHECK(false);
+                            }
+                        }
+                    }
+                }
+                CHECK(non_space > 25);
+
+                /* Compact render (RatStudio Ctrl+E panel): also verify font glyphs */
+                grid_clear(&g, style_of(PAL_SIGNAL, PAL_BG, ATTR_NONE));
+                diagram_draw_compact(&g, 1, 1, 36, 6, id, f, l);
+                int compact_non_space = 0;
+                for (int y = 1; y < 7; y++) {
+                    for (int x = 1; x < 37; x++) {
+                        uint32_t cp = grid_at_const(&g, x, y)->cp;
+                        if (cp != ' ' && cp != 0) {
+                            compact_non_space++;
+                            if (!font_has_glyph(cp)) {
+                                fprintf(stderr, "  diagram %d frame %d compact: missing glyph U+%04X\n", d, f, (unsigned)cp);
+                                CHECK(false);
+                            }
+                        }
+                    }
+                }
+                CHECK(compact_non_space > 12);
+            }
+        }
+    }
+    /* Key mission -> whiteboard mappings */
+    CHECK(diagram_for_mission("tipos") == DIAG_TYPES);
+    CHECK(diagram_for_mission("soma_v") == DIAG_ARRAYS);
+    CHECK(diagram_for_mission("grade") == DIAG_MATRIX);
+    CHECK(diagram_for_mission("endereco") == DIAG_POINTERS);
+    CHECK(diagram_for_mission("duplica") == DIAG_DYNAMIC);
+    CHECK(diagram_for_mission("mapa_din") == DIAG_MATRIX);
+    CHECK(diagram_for_mission("pilha") == DIAG_MEMORY_MAP);
+    CHECK(diagram_for_mission("labirinto") == DIAG_BFS);
+    CHECK(diagram_for_mission("mdc") == DIAG_TRADEOFFS);
+    CHECK(diagram_for_mission("inexistente") == DIAG_NONE);
+    grid_free(&g);
+}
+
 void test_player(void)
 {
     test_field_reset();
@@ -1283,6 +1356,7 @@ void test_player(void)
     test_reading();
     test_tutorial();
     test_guide_and_tracks();
+    test_diagrams();
     test_handbook();
     test_docs();
     test_page_view();

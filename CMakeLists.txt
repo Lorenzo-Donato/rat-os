@@ -90,13 +90,16 @@ add_library(ratos_core STATIC
   src/core/catalog.c
   src/core/teaching.c
   src/core/teaching_parts.c
+  src/core/teaching_bridges.c
   src/core/teaching_structures.c
   src/core/teaching_algorithms.c
+  src/core/diagram.c
   src/core/battles.c
   src/core/wrap.c
   src/core/starters.c
   src/core/campaign.c
   src/core/campaign_parts.c
+  src/core/campaign_bridges.c
   src/core/campaign_structures.c
   src/core/campaign_algorithms.c
   src/core/brain.c

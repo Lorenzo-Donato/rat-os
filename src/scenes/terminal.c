@@ -285,6 +285,7 @@ static void run_about(App *app)
 {
     (void)app;
     print_text(tr(S_TERM_ABOUT), PAL_PHOSPHOR);
+    print_text(tr(S_TERM_ABOUT_VM), PAL_DIM);
 }
 
 /* Both languages always work; the help shows the current one. */

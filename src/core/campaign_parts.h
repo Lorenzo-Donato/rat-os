@@ -35,4 +35,8 @@ extern const Mission structure_missions[STRUCTURE_MISSIONS];
 #define ALGORITHM_MISSIONS 7
 extern const Mission algorithm_missions[ALGORITHM_MISSIONS];
 
+/* Intermediate stepping-stone bridges across Acts 1, 4, 5, 6 and 7. */
+#define BRIDGE_MISSIONS 9
+extern const Mission bridge_missions[BRIDGE_MISSIONS];
+
 #endif

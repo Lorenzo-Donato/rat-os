@@ -3,15 +3,18 @@
 
 #include <stdbool.h>
 
+#include "core/diagram.h"
 #include "core/difficulty.h"
 #include "core/i18n.h"
 #include "core/tutorial.h"
 
 /* R-07's Academy: interactive onboarding, familiarity check-in, beginner
- * foundations (programming language, programs, execution, RatOS, terminal),
- * Arena training playbook, Story Mode guide, and launchers for live tours. */
+ * foundations (programming language, programs, execution, text editor sandbox,
+ * live Rat Whiteboard diagrams for types/arrays/matrices/pointers/heap/BFS,
+ * honest RatVM vs GCC + trade-offs, RatVision/Stack), Arena training playbook,
+ * Story Mode guide, and launchers for live tours. */
 
-#define GUIDE_MODULES 8
+#define GUIDE_MODULES 10
 #define GUIDE_MAX_CARDS 5
 #define GUIDE_QUIZ_CHOICES 3
 #define GUIDE_CHECKIN_QUESTIONS 3
@@ -19,12 +22,14 @@
 typedef enum {
     GUIDE_MOD_PROGRAMMING = 0, /* What is a language, a program, and execution */
     GUIDE_MOD_EDITOR      = 1, /* Friendly Text Editor + Hands-On Editor Sandbox */
-    GUIDE_MOD_RATOS_TERM  = 2, /* How to use RatOS & the Terminal */
-    GUIDE_MOD_VISION      = 3, /* RatVision, Stack, Memory & Arena Monitor + Tour */
-    GUIDE_MOD_CLASSIC     = 4, /* Classic 13-step RatStudio + Arena tour */
-    GUIDE_MOD_ARENA       = 5, /* Arena & complete guide on how to train */
-    GUIDE_MOD_STORY       = 6, /* Story Mode tutorial (Zero to BFS) */
-    GUIDE_MOD_TIPS        = 7, /* Golden shortcuts, laptop keys & RAT-FM */
+    GUIDE_MOD_MEMORY      = 2, /* Types, Arrays, Matrices, Pointers & Heap (Live Whiteboard) */
+    GUIDE_MOD_RATOS_TERM  = 3, /* How to use RatOS & the Terminal */
+    GUIDE_MOD_VISION      = 4, /* RatVision, Stack, Memory & Arena Monitor + Tour */
+    GUIDE_MOD_HONESTY     = 5, /* Honest RatVM vs GCC & Trade-offs / Playstyles */
+    GUIDE_MOD_CLASSIC     = 6, /* Classic 13-step RatStudio + Arena tour */
+    GUIDE_MOD_ARENA       = 7, /* Arena & complete guide on how to train */
+    GUIDE_MOD_STORY       = 8, /* Story Mode tutorial (Zero to BFS) */
+    GUIDE_MOD_TIPS        = 9, /* Golden shortcuts, laptop keys & RAT-FM */
 } GuideModuleId;
 
 typedef struct {
@@ -38,7 +43,9 @@ typedef struct {
 
 typedef struct {
     const char *heading[LANG_COUNT];
-    const char *diagram[LANG_COUNT]; /* optional ASCII/box-drawing visual (NULL if none) */
+    const char *diagram[LANG_COUNT]; /* optional static ASCII/box-drawing visual (NULL if none) */
+    bool has_whiteboard;             /* true to render animated Rat Whiteboard diagram */
+    DiagramId whiteboard;            /* which live DiagramId to draw when has_whiteboard is true */
     const char *body[LANG_COUNT];
     GuideQuiz quiz;
     bool launches_tour;      /* true on cards that offer a live interactive tour */

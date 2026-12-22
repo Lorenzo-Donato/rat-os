@@ -807,6 +807,7 @@ const Teaching *teaching_for(const Mission *m)
         {table, sizeof table / sizeof table[0]},
         {structure_teachings, STRUCTURE_TEACHINGS},
         {algorithm_teachings, ALGORITHM_TEACHINGS},
+        {bridge_teachings, BRIDGE_TEACHINGS},
     };
     for (size_t p = 0; p < sizeof parts / sizeof parts[0]; p++) {
         for (size_t i = 0; i < parts[p].count; i++) {
