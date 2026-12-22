@@ -71,7 +71,7 @@ static void build_players(const char *dir, int count)
 
 typedef struct {
     int tired, occupied, poor, orders, reinforced, mixed, rests;
-    int built, repaired, ruined, idle, deliberate;
+    int built, repaired, ruined, idle, deliberate, step_errors;
     int active, peak, worn, traps, disarmed, sprung, hits, hungry, errors, births, mutations;
 } Counts;
 
@@ -80,15 +80,21 @@ static Counts totals[COLONIES];
 #ifndef RATOS_BASELINE
 /* Only the out-of-range write in Scatterbrain's slip() is deliberate.
  * An unrelated error in the very same profile must still be investigated. */
-static bool deliberate_error(const BotProgram *bot, int id)
+static void classify_error(Counts *t, const BotProgram *bot, int id)
 {
     for (int i = 0; i < ARENA_MAX_UNITS; i++) {
         const BotReport *r = &match.reports[i];
-        if (r->unit_id != id || !r->failed || r->error.fault != FAULT_OUT_OF_BOUNDS) continue;
-        int file = -1;
-        return bot_source(bot, r->error.file, &file) && strcmp(bot_function_at(bot, file, r->error.line), "slip") == 0;
+        if (r->unit_id != id || !r->failed) continue;
+        if (r->error.kind == VM_ERR_STEPS) {
+            t->step_errors++;
+        } else if (r->error.fault == FAULT_OUT_OF_BOUNDS) {
+            int file = -1;
+            if (bot_source(bot, r->error.file, &file) && strcmp(bot_function_at(bot, file, r->error.line), "slip") == 0) {
+                t->deliberate++;
+            }
+        }
+        return;
     }
-    return false;
 }
 #endif
 
@@ -152,8 +158,8 @@ static Outcome play(BotProgram *player, BotProgram *foe, const MatchStart *start
             t->repaired += e->kind == EV_REPAIRED;
             t->ruined += e->kind == EV_RUINED && e->other != KIND_NONE;
 #ifndef RATOS_BASELINE
-            if (e->kind == EV_SCRIPT_ERROR && deliberate_error(e->side == SIDE_COLONY ? player : foe, e->unit)) {
-                t->deliberate++;
+            if (e->kind == EV_SCRIPT_ERROR) {
+                classify_error(t, e->side == SIDE_COLONY ? player : foe, e->unit);
             }
 #endif
             if (e->kind == EV_STRUCK || e->kind == EV_BITE || e->kind == EV_SHOT) t->hits += e->value;
@@ -221,7 +227,7 @@ static void record_side(Side side)
            arena_count(a, side, BUILD_BARRACKS), arena_count(a, side, BUILD_MONUMENT));
     printf(",%d,%d,%d,%d,%d,%d,%d,%d", s->blocked, t->tired, t->occupied, t->poor, t->orders, t->reinforced, t->mixed, t->rests);
 #ifndef RATOS_BASELINE
-    printf(",%d,%d,%d,%d,%d,%d,%d", s->spent, t->built, t->repaired, t->ruined, s->refused, t->idle, t->deliberate);
+    printf(",%d,%d,%d,%d,%d,%d,%d,%d", s->spent, t->built, t->repaired, t->ruined, s->refused, t->idle, t->deliberate, t->step_errors);
 #endif
 }
 
@@ -231,7 +237,7 @@ static void csv_header(void)
         "peak","lost","waste","worn","crafted","traps","disarmed","sprung","damage","hungry","errors","tech",
         "mastered","farms","barracks","monument","blocked","tired","occupied","poor","orders","reinforced","mixed","rests"
 #ifndef RATOS_BASELINE
-        ,"spent","built","repaired","ruined","refused","idle","deliberate"
+        ,"spent","built","repaired","ruined","refused","idle","deliberate","step_errors"
 #endif
     };
     printf("level,size,terrain,pace,faults,seed,home,away,turns,limit,result,way,births,mutations");

@@ -49,6 +49,9 @@ class BalanceTest(unittest.TestCase):
         r = dict(game(), home=0, away=3, a_errors=8, b_errors=2, a_deliberate=7, b_deliberate=0)
         self.assertEqual(metrics([r])["other_errors"], 3)
         self.assertNotIn("other_errors", metrics([game()]))
+        self.assertNotIn("unclassified_errors", metrics([r]))
+        r.update(a_step_errors=1, b_step_errors=1)
+        self.assertEqual(metrics([r])["unclassified_errors"], 1)
 
     def test_profile_errors(self):
         r = dict(game(), home=0, away=3, a_errors=7, b_errors=2, a_active=20, b_active=30, b_hungry=2)
