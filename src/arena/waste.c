@@ -74,7 +74,7 @@ static void note_unit(Waste *w, const Match *m, const BotProgram *bot, int unit,
 {
     const BotReport *r = &m->reports[unit];
     WasteSite s = {.cause = cause};
-    if (r->ran && !r->ally && cause == SPARE_FAULT) {
+    if (r->ran && !r->ally && (cause == SPARE_FAULT || cause == SPARE_STEPS)) {
         int file = -1;
         bot_source(bot, r->error.file, &file);
         place(&s, bot, file, r->error.line);
@@ -169,7 +169,10 @@ void waste_note(Waste *w, const Match *m, const BotProgram *bot)
                 note(w, ev->unit, &(WasteSite){.cause = cause});
                 continue;
             }
-            note_unit(w, m, bot, unit, cause);
+            const BotReport *r = &m->reports[unit];
+            const bool exhausted = cause == SPARE_FAULT && bot != NULL && r->unit_id == ev->unit &&
+                                   !r->ally && r->failed && r->error.kind == VM_ERR_STEPS;
+            note_unit(w, m, bot, unit, exhausted ? SPARE_STEPS : cause);
             noted[unit] = true;
         }
     }

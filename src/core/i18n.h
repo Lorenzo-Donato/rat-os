@@ -239,7 +239,7 @@ typedef enum {
     X(S_EV_LOST_RIVAL, "A colônia rival levou a melhor: %d a %d.", "The rival colony came out ahead: %d to %d.") \
     X(S_EV_DRAW, "Empate: %d a %d.", "A draw: %d to %d.") \
     X(S_REF_CLASS, "esta classe de rato não faz isso", "this class of rat cannot do that") \
-    X(S_REF_NO_WORKS, "só se constrói e conserta em batalha de colônias", "building and mending are for colony battles") \
+    X(S_REF_NO_WORKS, "essa ação não está disponível neste campo", "this action is unavailable on this field") \
     X(S_REF_POOR, "não há bytes guardados que cheguem", "there are not enough bytes in stock") \
     X(S_REF_OCCUPIED, "não dá para construir em (%d,%d)", "nothing can be built at (%d,%d)") \
     X(S_REF_MAX_LEVEL, "já está no nível máximo", "it is at the top level already") \
@@ -427,7 +427,7 @@ typedef enum {
     X(S_REF_MIXED, "ele já carrega outro material: entregue antes", "it already carries another material: deliver first") \
     X(S_REF_TIRED, "sem fôlego: ele precisa de um turno parado", "out of breath: it needs a turn standing still") \
     X(S_REF_NEEDS_WORKSHOP, "falta uma oficina pronta", "it needs a finished workshop") \
-    X(S_REF_BUSY, "a oficina já está com uma peça na bancada", "the workshop already has a job on the bench") \
+    X(S_REF_BUSY, "ainda em uso ou em intervalo de espera", "still busy or on cooldown") \
     X(S_REF_NO_ITEM, "não há dessa peça no ninho", "there is none of that in the nest") \
     X(S_REF_LATE, "a vocação se escolhe uma vez só, nos primeiros 15 turnos", "a vocation is chosen only once, in the first 15 turns") \
     X(S_REF_ONLY_ONE, "um monumento por colônia", "one monument per colony") \
@@ -1413,7 +1413,6 @@ typedef enum {
     X(S_WC_TIRED, "Sem fôlego", "Out of breath") \
     X(S_WC_POOR, "Faltou com que pagar", "Not enough to pay") \
     X(S_WC_CROWDED, "Colônia cheia", "The colony is full") \
-    X(S_WC_NEEDS, "Faltou a obra que permite", "It needs a missing work") \
     X(S_WC_NO_ITEM, "Peça em falta", "No such item in stock") \
     X(S_WC_CLASS, "Esta classe não faz isso", "Not a job for this class") \
     X(S_WC_STUNNED, "Parado à força", "Forced to stop") \
@@ -1428,6 +1427,26 @@ typedef enum {
     X(S_WC_EMPTY, "O depósito acabou antes", "The deposit ran out first") \
     X(S_WC_IDLE, "Não pediu nada", "Asked for nothing") \
     X(S_WC_FAULT, "O programa falhou", "The program failed") \
+    X(S_WC_NO_WORKS, "Ação indisponível aqui", "Action unavailable here") \
+    X(S_WC_MAX_LEVEL, "Nível máximo", "Already at top level") \
+    X(S_WC_NO_ROOM, "Sem célula livre", "No free cell") \
+    X(S_WC_KNOWN, "Pesquisa já concluída", "Already researched") \
+    X(S_WC_BAD_KIND, "Tipo inválido", "Invalid kind") \
+    X(S_WC_NO_PATTERN, "Formação ausente", "Missing formation") \
+    X(S_WC_NO_CHARGE, "Carga mágica insuficiente", "Not enough charge") \
+    X(S_WC_BUSY, "Ainda em uso ou em pausa", "Busy or on cooldown") \
+    X(S_WC_LATE, "Vocação indisponível", "Vocation unavailable") \
+    X(S_WC_ONLY_ONE, "Já há um monumento", "Monument already exists") \
+    X(S_WC_LOCKED, "Módulo bloqueado", "Module locked") \
+    X(S_WC_NEEDS_BARRACKS, "Falta um quartel", "Missing barracks") \
+    X(S_WC_NEEDS_LAB, "Falta um laboratório", "Missing lab") \
+    X(S_WC_NEEDS_WORKSHOP, "Falta uma oficina", "Missing workshop") \
+    X(S_WC_NO_SCHOOL, "Sem local de treinamento", "No training site") \
+    X(S_WC_STEPS, "Limite de passos atingido", "Step limit reached") \
+    X(S_WQ_PATTERN, "Que formação o feitiço exige? Em que posições estavam os ratos nesse turno?", "What formation does this spell require? Where were the rats on that turn?") \
+    X(S_WQ_CHARGE, "Quanto custava o feitiço e quanta carga a colônia tinha nesse turno?", "What was the spell price and how much charge did the colony have that turn?") \
+    X(S_AR_NO_REQUEST, "O programa terminou sem pedir uma ação.", "The program finished without requesting an action.") \
+    X(S_AR_REST_REQUEST, "O programa pediu descanso.", "The program requested rest.") \
     X(S_WC_OTHER, "Pedido impossível", "Impossible request") \
     X(S_WQ_CELL, "O que havia naquela célula antes do pedido? Veja de onde vem a direção, e quem confere se dá para pisar lá.", \
       "What was on that cell before the request? See where the direction comes from, and who checks that the rat can step there.") \

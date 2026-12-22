@@ -130,6 +130,13 @@ static void test_places(void)
     s = site_with(&waste, SPARE_IDLE);
     CHECK(s != NULL && s->path[0] == 0 && waste_sum(&waste, 1, 10).spare >= 10);
 
+    begin(2);
+    write_bot("void on_turn_started(void) {\n    while (1) { }\n}\n");
+    play_until(1);
+    s = site_with(&waste, SPARE_STEPS);
+    CHECK(s != NULL && s->line == 2 && strcmp(s->path, "bot.c") == 0);
+    CHECK(site_with(&waste, SPARE_FAULT) == NULL);
+
     /* a step and back, and a fault */
     begin(2);
     write_bot("void on_turn_started(void) {\n    int d = turn() % 2 * 2;\n    move(d);\n}\n");
@@ -184,6 +191,7 @@ static void test_words(void)
             for (const char *p = waste_name(c); *p != 0; p++) {
                 columns += ((unsigned char)*p & 0xC0) != 0x80;
             }
+            CHECK(strcmp(waste_name(c), tr(S_WC_OTHER)) != 0);
             CHECK(columns > 0 && columns <= 25 && strlen(waste_question(c)) > 40 && waste_words(c)[0] != 0);
         }
     }

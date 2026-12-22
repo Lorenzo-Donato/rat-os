@@ -431,7 +431,10 @@ static void tell_turn(ArenaSession *s)
         session_say(s, "%s", tr(S_AR_TRAFFIC));
         return;
     }
-    snprintf(what, sizeof what, "%s", tr(S_AR_STOOD));
+    StrId result = S_AR_STOOD;
+    if (r->ran && !r->failed && r->intent.kind == ACT_NONE) result = S_AR_NO_REQUEST;
+    if (r->intent.kind == ACT_STAY) result = S_AR_REST_REQUEST;
+    snprintf(what, sizeof what, "%s", tr(result));
     if (ev != NULL && ev->kind == EV_INVALID) {
         char why[160];
         arena_refusal_text(&m->arena, ev, why, sizeof why);

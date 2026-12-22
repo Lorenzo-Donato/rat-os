@@ -81,6 +81,8 @@ void arena_intent_text(const Intent *in, char *out, size_t size)
 {
     if (in->kind == ACT_NONE) {
         snprintf(out, size, "-");
+    } else if (in->kind == ACT_STAY || in->kind == ACT_PRESS) {
+        snprintf(out, size, "%s", in->kind == ACT_STAY ? "stay()" : "press()");
     } else if (in->dir < 0 || in->dir >= DIR_COUNT) {
         snprintf(out, size, "%s(%d)", action_name(in->kind), in->dir);
     } else if (in->kind == ACT_BUILD || in->kind == ACT_TRAIN || in->kind == ACT_EQUIP || in->kind == ACT_SET_TRAP) {

@@ -24,6 +24,7 @@ typedef enum {
     SPARE_EMPTY,                 /* the deposit ran out before its turn */
     SPARE_IDLE,                  /* the program asked for nothing */
     SPARE_FAULT,                 /* the program broke */
+    SPARE_STEPS,                 /* instruction budget exhausted */
     WASTE_CAUSES
 } WasteCause;
 

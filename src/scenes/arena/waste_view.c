@@ -5,6 +5,7 @@
 
 #include "app/keys.h"
 #include "core/i18n.h"
+#include "core/difficulty.h"
 #include "scenes/arena/code.h"
 #include "scenes/arena/draft.h"
 #include "scenes/arena/graph.h"
@@ -171,7 +172,11 @@ static void draw_site(const ArenaSession *s, Grid *g, int count)
         }
         y++;
     }
-    y += grid_print_wrapped(g, x, y, w, 5, waste_question(site->cause), st[ST_WARM]) + 1;
+    if (session_battle(s) || !level_rules(level_now())->hints) {
+        return;
+    }
+    const int room = TAB_Y + LIST_H - 1 - y;
+    y += grid_print_wrapped(g, x, y, w, room < 5 ? room : 5, waste_question(site->cause), st[ST_WARM]) + 1;
     if (y < TAB_Y + LIST_H - 1) {
         snprintf(line, sizeof line, tr(S_WV_WORDS), waste_words(site->cause));
         grid_print_n(g, x, y, line, w, st[ST_DIM]);

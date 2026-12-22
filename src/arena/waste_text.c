@@ -15,6 +15,8 @@ static const Lesson tired = {S_WQ_TIRED, "breath  breath_max  stay"};
 static const Lesson means = {S_WQ_MEANS, "affordable  cost  stock  count"};
 static const Lesson trade = {S_WQ_TRADE, "my_kind"};
 static const Lesson stunned = {S_WQ_STUNNED, "heat  steps_left"};
+static const Lesson pattern = {S_WQ_PATTERN, "formed"};
+static const Lesson charge = {S_WQ_CHARGE, "charge  spell_price"};
 static const Lesson spell = {S_WQ_SPELL, "spell"};
 static const Lesson resting = {S_WQ_RESTING, "stay  breath  unit_at"};
 static const Lesson working = {S_WQ_WORKING, "share  shared  my_id"};
@@ -62,10 +64,21 @@ static CauseText text_of(int cause)
     case REFUSE_TIRED: return (CauseText){S_WC_TIRED, &tired};
     case REFUSE_POOR: return (CauseText){S_WC_POOR, &means};
     case REFUSE_CROWDED: return (CauseText){S_WC_CROWDED, &means};
-    case REFUSE_NEEDS_BARRACKS:
-    case REFUSE_NEEDS_LAB:
-    case REFUSE_NEEDS_WORKSHOP:
-    case REFUSE_NO_SCHOOL: return (CauseText){S_WC_NEEDS, &means};
+    case REFUSE_NO_WORKS: return (CauseText){S_WC_NO_WORKS, &means};
+    case REFUSE_MAX_LEVEL: return (CauseText){S_WC_MAX_LEVEL, &means};
+    case REFUSE_NO_ROOM: return (CauseText){S_WC_NO_ROOM, &cell};
+    case REFUSE_KNOWN: return (CauseText){S_WC_KNOWN, &means};
+    case REFUSE_BAD_KIND: return (CauseText){S_WC_BAD_KIND, &means};
+    case REFUSE_NO_PATTERN: return (CauseText){S_WC_NO_PATTERN, &pattern};
+    case REFUSE_NO_CHARGE: return (CauseText){S_WC_NO_CHARGE, &charge};
+    case REFUSE_BUSY: return (CauseText){S_WC_BUSY, &means};
+    case REFUSE_LATE: return (CauseText){S_WC_LATE, &means};
+    case REFUSE_ONLY_ONE: return (CauseText){S_WC_ONLY_ONE, &means};
+    case REFUSE_LOCKED: return (CauseText){S_WC_LOCKED, &means};
+    case REFUSE_NEEDS_BARRACKS: return (CauseText){S_WC_NEEDS_BARRACKS, &means};
+    case REFUSE_NEEDS_LAB: return (CauseText){S_WC_NEEDS_LAB, &means};
+    case REFUSE_NEEDS_WORKSHOP: return (CauseText){S_WC_NEEDS_WORKSHOP, &means};
+    case REFUSE_NO_SCHOOL: return (CauseText){S_WC_NO_SCHOOL, &means};
     case REFUSE_NO_ITEM: return (CauseText){S_WC_NO_ITEM, &means};
     case REFUSE_CLASS: return (CauseText){S_WC_CLASS, &trade};
     case REFUSE_STUNNED: return (CauseText){S_WC_STUNNED, &stunned};
@@ -79,6 +92,7 @@ static CauseText text_of(int cause)
     case SPARE_BACK: return (CauseText){S_WC_BACK, &back};
     case SPARE_EMPTY: return (CauseText){S_WC_EMPTY, &empty};
     case SPARE_IDLE: return (CauseText){S_WC_IDLE, &idle};
+    case SPARE_STEPS: return (CauseText){S_WC_STEPS, &fault};
     case SPARE_FAULT: return (CauseText){S_WC_FAULT, &fault};
     default: return (CauseText){S_WC_OTHER, &means}; /* what an order may lack */
     }
