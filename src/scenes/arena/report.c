@@ -4,6 +4,7 @@
 
 #include "core/battles.h"
 #include "core/i18n.h"
+#include "core/story.h"
 #include "scenes/arena/run_view.h"
 #include "scenes/arena/ui.h"
 #include "scenes/arena/waste_view.h"
@@ -135,6 +136,14 @@ void report_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
     if (session_solo(s) && reactions_worst(&s->told, 1, m->arena.turn, &unheard, &times)) {
         snprintf(line, sizeof line, tr(S_AU_WORST), bot_callback_name(unheard), times);
         grid_print_wrapped(g, x + 2, y + h - 3, w - 4, 2, line, st[ST_WARM]);
+        return;
+    }
+    if (story_active() >= 0) {
+        const StoryDrama *dr = story_drama_at(story_active());
+        bool won = m->arena.outcome == OUTCOME_WON;
+        grid_print_wrapped(g, x + 2, y + h - 3, w - 4, 2,
+                           won ? dr->win_next[i18n_lang()] : dr->fail_next[i18n_lang()],
+                           st[won ? ST_WARM : ST_FAULT]);
         return;
     }
     const StrId tip = advice(m);

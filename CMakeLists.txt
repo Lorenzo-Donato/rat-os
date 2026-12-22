@@ -86,6 +86,8 @@ add_library(ratos_core STATIC
   src/core/dnb.c
   src/core/radio.c
   src/core/story.c
+  src/core/story_drama.c
+  src/core/catalog.c
   src/core/teaching.c
   src/core/teaching_parts.c
   src/core/teaching_structures.c
@@ -194,6 +196,7 @@ add_executable(ratos
   src/scenes/boot.c
   src/scenes/desk.c
   src/scenes/story.c
+  src/scenes/catalog.c
   src/scenes/guide.c
   src/scenes/terminal.c
   src/scenes/art.c
@@ -205,6 +208,7 @@ add_executable(ratos
   src/scenes/studio/campaign_view.c
   src/scenes/editor_view.c
   src/scenes/page_view.c
+  src/scenes/split.c
   src/scenes/handbook_view.c
   src/scenes/tutorial_view.c
   src/scenes/game.c

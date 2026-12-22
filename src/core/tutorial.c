@@ -21,7 +21,7 @@ static const TutorialStep steps[] = {
            "The compiler did not understand the line with ✗. Almost always a ; is missing at its end, or on the line above. I once ate a semicolon. Not recommended."}},
          {TE_FAIL_OUTPUT,
           {"O programa roda, mas o número ainda não é 4. Quem decide é a linha 5: int ratos = 2 * 2; e o printf mostra o que estiver guardado.",
-           "The program runs, but the number is not 4 yet. Line 5 decides: int ratos = 2 * 2; and printf shows whatever is kept there."}},
+           "The program runs, but the number is not 4 yet. Line 5 decides: int rats = 2 * 2; and printf shows whatever is kept there."}},
          {TE_FAIL_FORMAT,
           {"O número está certo! Foi o texto do printf que mudou. Compare letra por letra à direita; Ctrl+Z desfaz até voltar.",
            "The number is right! It was the printf text that changed. Compare letter by letter on the right; Ctrl+Z undoes it."}},

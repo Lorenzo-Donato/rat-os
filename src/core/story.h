@@ -15,6 +15,29 @@
  * fortifications, multi-role coordination and dynamic round strategies. */
 
 #define STORY_CHAPTERS 10
+#define STORY_INTRO_BEATS 3
+
+typedef enum {
+    STORY_MOOD_CALM = 0,
+    STORY_MOOD_TENSE,
+    STORY_MOOD_ALERT,
+    STORY_MOOD_TRIUMPH,
+} StoryMood;
+
+typedef struct {
+    const char *speaker;
+    const char *callsign[LANG_COUNT];
+    StoryMood mood;
+    int art_id; /* 0..9 chapter scene art */
+    const char *text[LANG_COUNT];
+} StoryBeat;
+
+typedef struct {
+    StoryBeat intro[STORY_INTRO_BEATS];
+    StoryBeat epilogue;
+    const char *win_next[LANG_COUNT];
+    const char *fail_next[LANG_COUNT];
+} StoryDrama;
 
 typedef struct {
     const char *id;
@@ -31,7 +54,8 @@ typedef struct {
     BattleSetup setup;             /* when is_battle */
     int rival;                     /* index in rivals.h, when is_battle */
     uint32_t seed;
-    const char *starter;           /* bot.c */
+    const char *starter;           /* bot.c (Portuguese) */
+    const char *starter_en;        /* bot.c (English variables + comments) */
 } StoryChapter;
 
 typedef struct {
@@ -41,15 +65,18 @@ typedef struct {
 } StoryRecord;
 
 typedef struct {
-    int unlocked;       /* highest unlocked chapter index (0..STORY_CHAPTERS-1) */
-    int cleared;        /* number of distinct chapters won (0..STORY_CHAPTERS) */
-    int selected;       /* cursor in the Story Hub */
-    int active;         /* chapter open in Arena now, or -1 */
+    int unlocked;        /* highest unlocked chapter index (0..STORY_CHAPTERS-1) */
+    int cleared;         /* number of distinct chapters won (0..STORY_CHAPTERS) */
+    int selected;        /* cursor in the Story Hub */
+    int active;          /* chapter open in Arena now, or -1 */
+    int pending_epilogue;/* chapter index whose victory epilogue should play next, or -1 */
     StoryRecord rec[STORY_CHAPTERS];
 } StoryProgress;
 
 int story_count(void);
 const StoryChapter *story_at(int i);
+const StoryDrama *story_drama_at(int i);
+const char *story_art_at(int art_id);
 
 StoryProgress *story_progress(void);
 void story_save(void);

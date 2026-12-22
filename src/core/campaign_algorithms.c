@@ -196,7 +196,7 @@ const Mission algorithm_missions[ALGORITHM_MISSIONS] = {
                   "trocas fez. teste.c repete a passada até ela devolver 0.",
                   "Write int passada(int *v, int n): walks along the array, swaps every pair of neighbours out of order and returns "
                   "how many swaps it made. teste.c repeats the pass until it returns 0."},
-        .hint = {"trocas++; junto da troca, dentro do if.", "trocas++; next to the swap, inside the if."},
+        .hint = {"trocas++; junto da troca, dentro do if.", "swaps++; next to the swap, inside the if."},
         .starter = "int passada(int *v, int n) {\n"
                    "    int trocas = 0;\n"
                    "\n"
@@ -211,6 +211,20 @@ const Mission algorithm_missions[ALGORITHM_MISSIONS] = {
                    "    }\n"
                    "    return trocas;\n"
                    "}\n",
+        .starter_en = "int passada(int *v, int n) {\n"
+                      "    int swaps = 0;\n"
+                      "\n"
+                      "    for (int i = 0; i < n - 1; i++) {\n"
+                      "        if (v[i] > v[i + 1]) {\n"
+                      "            int tmp = v[i];\n"
+                      "            v[i] = v[i + 1];\n"
+                      "            v[i + 1] = tmp;\n"
+                      "            // A swap happened. Does the caller\n"
+                      "            // find out?\n"
+                      "        }\n"
+                      "    }\n"
+                      "    return swaps;\n"
+                      "}\n",
         .function = "passada", FILES(bolha_files),
         .make = mixed_make, .expect = sorted_expect, .par = 260,
     },
@@ -234,6 +248,17 @@ const Mission algorithm_missions[ALGORITHM_MISSIONS] = {
                    "    }\n"
                    "    v[i] = x;\n"
                    "}\n",
+        .starter_en = "void encaixa(int *v, int i) {\n"
+                      "    int x = v[i];\n"
+                      "\n"
+                      "    // Only checks one neighbor. What if x is\n"
+                      "    // smaller than all sorted items before it?\n"
+                      "    if (i > 0 && v[i - 1] > x) {\n"
+                      "        v[i] = v[i - 1];\n"
+                      "        i--;\n"
+                      "    }\n"
+                      "    v[i] = x;\n"
+                      "}\n",
         .function = "encaixa", FILES(encaixe_files),
         .make = mixed_make, .expect = sorted_expect, .par = 160,
     },
@@ -242,10 +267,10 @@ const Mission algorithm_missions[ALGORITHM_MISSIONS] = {
         .title = {"Encaixar aos saltos", "Fitting in leaps"},
         .brief = {"Escreva void passo(int *v, int n, int salto): o encaixe, mas entre quem está a salto casas de distância. "
                   "teste.c chama com salto 3, mostra v, chama com salto 1 e mostra de novo.",
-                  "Write void passo(int *v, int n, int salto): the same fitting, but among those salto cells apart. "
-                  "teste.c calls it with salto 3, shows v, calls it with salto 1 and shows it again."},
+                  "Write void passo(int *v, int n, int gap): the same insertion step, among elements gap cells apart. "
+                  "teste.c calls it with gap 3, prints v, calls it with gap 1 and prints again."},
         .hint = {"while (k >= salto && v[k - salto] > x): e k anda de salto em salto.",
-                 "while (k >= salto && v[k - salto] > x): and k moves salto cells each time."},
+                 "while (k >= gap && v[k - gap] > x): and k steps by gap each time."},
         .starter = "void passo(int *v, int n, int salto) {\n"
                    "    for (int i = salto; i < n; i++) {\n"
                    "        int x = v[i];\n"
@@ -260,6 +285,20 @@ const Mission algorithm_missions[ALGORITHM_MISSIONS] = {
                    "        v[k] = x;\n"
                    "    }\n"
                    "}\n",
+        .starter_en = "void passo(int *v, int n, int gap) {\n"
+                      "    for (int i = gap; i < n; i++) {\n"
+                      "        int x = v[i];\n"
+                      "        int k = i;\n"
+                      "\n"
+                      "        // Only leaps back once. There may still\n"
+                      "        // be larger values further back.\n"
+                      "        if (k >= gap && v[k - gap] > x) {\n"
+                      "            v[k] = v[k - gap];\n"
+                      "            k -= gap;\n"
+                      "        }\n"
+                      "        v[k] = x;\n"
+                      "    }\n"
+                      "}\n",
         .function = "passo", FILES(salto_files),
         .make = salto_make, .expect = salto_expect, .par = 330,
     },
@@ -292,6 +331,26 @@ const Mission algorithm_missions[ALGORITHM_MISSIONS] = {
                    "    // na outra?\n"
                    "    return v;\n"
                    "}\n",
+        .starter_en = "#include <stdlib.h>\n"
+                      "\n"
+                      "int *intercala(int *a, int n, int *b, int m) {\n"
+                      "    int *out = calloc(n + m, sizeof(int));\n"
+                      "    int i = 0;\n"
+                      "    int j = 0;\n"
+                      "\n"
+                      "    while (i < n && j < m) {\n"
+                      "        if (a[i] <= b[j]) {\n"
+                      "            out[i + j] = a[i];\n"
+                      "            i++;\n"
+                      "        } else {\n"
+                      "            out[i + j] = b[j];\n"
+                      "            j++;\n"
+                      "        }\n"
+                      "    }\n"
+                      "    // One line finished. What about whoever\n"
+                      "    // is left in the other line?\n"
+                      "    return out;\n"
+                      "}\n",
         .function = "intercala", FILES(intercala_files),
         .make = intercala_make, .expect = intercala_expect, .need = NEED_HEAP, .par = 160,
     },
@@ -302,7 +361,7 @@ const Mission algorithm_missions[ALGORITHM_MISSIONS] = {
                   "e devolve onde o pivô ficou. teste.c repete em cada lado.",
                   "Write int separa(int *v, int a, int b): it takes v[b] as the pivot, puts those smaller before it and the others "
                   "after, and returns where the pivot ended up. teste.c repeats it on each side."},
-        .hint = {"Antes do return: int t = v[lugar]; v[lugar] = v[b]; v[b] = t;", "Before the return: int t = v[lugar]; v[lugar] = v[b]; v[b] = t;"},
+        .hint = {"Antes do return: int t = v[lugar]; v[lugar] = v[b]; v[b] = t;", "Before the return: int tmp = v[pos]; v[pos] = v[b]; v[b] = tmp;"},
         .starter = "int separa(int *v, int a, int b) {\n"
                    "    int pivo = v[b];\n"
                    "    int lugar = a;\n"
@@ -319,6 +378,22 @@ const Mission algorithm_missions[ALGORITHM_MISSIONS] = {
                    "    // E o pivô, que ainda está em b?\n"
                    "    return lugar;\n"
                    "}\n",
+        .starter_en = "int separa(int *v, int a, int b) {\n"
+                      "    int pivot = v[b];\n"
+                      "    int pos = a;\n"
+                      "\n"
+                      "    for (int i = a; i < b; i++) {\n"
+                      "        if (v[i] < pivot) {\n"
+                      "            int tmp = v[i];\n"
+                      "            v[i] = v[pos];\n"
+                      "            v[pos] = tmp;\n"
+                      "            pos++;\n"
+                      "        }\n"
+                      "    }\n"
+                      "    // Smaller values sit from a to pos - 1.\n"
+                      "    // What about the pivot still at b?\n"
+                      "    return pos;\n"
+                      "}\n",
         .function = "separa", FILES(pivo_files),
         .make = mixed_make, .expect = sorted_expect, .par = 290,
     },
@@ -330,7 +405,7 @@ const Mission algorithm_missions[ALGORITHM_MISSIONS] = {
                   "The values go from 0 to 9. Write void conta(int *v, int n): it counts how many there are of each, and writes v "
                   "again from the smallest to the largest."},
         .hint = {"Troque o if por while (quantas[x] > 0), e tire um da gaveta a cada volta: quantas[x]--.",
-                 "Change the if to while (quantas[x] > 0), and take one from the drawer each time around: quantas[x]--."},
+                 "Change the if to while (counts[x] > 0), and take one from the bucket each time around: counts[x]--."},
         .starter = "void conta(int *v, int n) {\n"
                    "    int quantas[10] = {0};\n"
                    "    int fim = 0;\n"
@@ -347,6 +422,22 @@ const Mission algorithm_missions[ALGORITHM_MISSIONS] = {
                    "        }\n"
                    "    }\n"
                    "}\n",
+        .starter_en = "void conta(int *v, int n) {\n"
+                      "    int counts[10] = {0};\n"
+                      "    int end = 0;\n"
+                      "\n"
+                      "    for (int i = 0; i < n; i++) {\n"
+                      "        counts[v[i]]++;\n"
+                      "    }\n"
+                      "    for (int x = 0; x < 10; x++) {\n"
+                      "        // Writes each value only once.\n"
+                      "        // What if a bucket holds three?\n"
+                      "        if (counts[x] > 0) {\n"
+                      "            v[end] = x;\n"
+                      "            end++;\n"
+                      "        }\n"
+                      "    }\n"
+                      "}\n",
         .function = "conta", FILES(gavetas_files),
         .make = gavetas_make, .expect = sorted_expect, .par = 230,
     },
@@ -358,7 +449,7 @@ const Mission algorithm_missions[ALGORITHM_MISSIONS] = {
                   "A rat climbs n steps, leaping 1, 2 or 3 at a time. Write int caminhos(int n): in how many ways does it reach the top? "
                   "n goes up to 30, and then doing every sum again does not fit in the steps: keep the answers."},
         .hint = {"if (sabe[n] == 0) { sabe[n] = a soma dos três; } return sabe[n];",
-                 "if (sabe[n] == 0) { sabe[n] = the three added; } return sabe[n];"},
+                 "if (memo[n] == 0) { memo[n] = the three added; } return memo[n];"},
         .starter = "// Uma casa para cada degrau.\n"
                    "// Global: começa em 0, que quer dizer \"não sei\".\n"
                    "int sabe[31];\n"
@@ -376,6 +467,23 @@ const Mission algorithm_missions[ALGORITHM_MISSIONS] = {
                    "    return caminhos(n - 1) + caminhos(n - 2)\n"
                    "         + caminhos(n - 3);\n"
                    "}\n",
+        .starter_en = "// One slot for each step.\n"
+                      "// Global: starts at 0, meaning \"not computed yet\".\n"
+                      "int memo[31];\n"
+                      "\n"
+                      "int caminhos(int n) {\n"
+                      "    if (n < 0) {\n"
+                      "        return 0;\n"
+                      "    }\n"
+                      "    if (n == 0) {\n"
+                      "        return 1;\n"
+                      "    }\n"
+                      "    // Correct, yet repeats the same work\n"
+                      "    // millions of times. Check memo[n] before\n"
+                      "    // computing, and store it afterwards.\n"
+                      "    return caminhos(n - 1) + caminhos(n - 2)\n"
+                      "         + caminhos(n - 3);\n"
+                      "}\n",
         .function = "caminhos", FILES(degraus_files),
         .make = degraus_make, .expect = degraus_expect, .par = 280,
     },

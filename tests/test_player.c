@@ -10,6 +10,7 @@
 #include "arena/word_help.h"
 #include "core/battles.h"
 #include "core/brain.h"
+#include "core/catalog.h"
 #include "core/conquest.h"
 #include "core/farm.h"
 #include "core/files.h"
@@ -22,6 +23,7 @@
 #include "core/progress.h"
 #include "core/project.h"
 #include "core/saves.h"
+#include "core/story.h"
 #include "core/tutorial.h"
 #include "scenes/arena/doc_pages.h"
 #include "scenes/page_view.h"
@@ -925,6 +927,194 @@ static void test_word_card(void)
     }
 }
 
+static void test_cp_catalog(void)
+{
+    static const char *const sols[CATALOG_PROBLEMS] = {
+        /* 0: Two Sum */
+        "#include <stdio.h>\nint main(void){int n=ler(),t=ler(),a[24];for(int i=0;i<n;i++)a[i]=ler();"
+        "for(int i=0;i<n;i++)for(int j=i+1;j<n;j++)if(a[i]+a[j]==t){printf(\"%d %d\\n\",i,j);return 0;}"
+        "printf(\"-1 -1\\n\");return 0;}\n",
+        /* 1: Stock */
+        "#include <stdio.h>\nint main(void){int n=ler(),low=ler(),best=0;for(int i=1;i<n;i++){int p=ler();"
+        "if(p-low>best)best=p-low;if(p<low)low=p;}printf(\"%d\\n\",best);return 0;}\n",
+        /* 2: Valid Parentheses */
+        "#include <stdio.h>\nint main(void){int n=ler(),s[24],top=0;for(int i=0;i<n;i++){int t=ler();"
+        "if(t>0)s[top++]=t;else{if(top==0||s[top-1]!=-t){printf(\"0\\n\");return 0;}top--;}}"
+        "printf(\"%d\\n\",top==0?1:0);return 0;}\n",
+        /* 3: Binary Search */
+        "#include <stdio.h>\nint main(void){int n=ler(),t=ler(),a[24];for(int i=0;i<n;i++)a[i]=ler();"
+        "int lo=0,hi=n-1;while(lo<=hi){int m=lo+(hi-lo)/2;if(a[m]==t){printf(\"%d\\n\",m);return 0;}"
+        "if(a[m]<t)lo=m+1;else hi=m-1;}printf(\"-1\\n\");return 0;}\n",
+        /* 4: Kadane */
+        "#include <stdio.h>\nint main(void){int n=ler(),cur=ler(),best=cur;for(int i=1;i<n;i++){int x=ler();"
+        "cur=cur+x>x?cur+x:x;if(cur>best)best=cur;}printf(\"%d\\n\",best);return 0;}\n",
+        /* 5: Single Number */
+        "#include <stdio.h>\nint main(void){int n=ler(),x=0;for(int i=0;i<n;i++)x^=ler();printf(\"%d\\n\",x);return 0;}\n",
+        /* 6: Climbing Stairs */
+        "#include <stdio.h>\nint main(void){int n=ler(),a=1,b=1;for(int i=2;i<=n;i++){int c=a+b;a=b;b=c;}"
+        "printf(\"%d\\n\",b);return 0;}\n",
+        /* 7: Move Zeroes */
+        "#include <stdio.h>\nint main(void){int n=ler(),a[24],pos=0;for(int i=0;i<n;i++){int x=ler();if(x!=0)a[pos++]=x;}"
+        "while(pos<n)a[pos++]=0;for(int i=0;i<n;i++)printf(\"%d%c\",a[i],i+1==n?'\\n':' ');return 0;}\n",
+        /* 8: Container With Most Water */
+        "#include <stdio.h>\nint main(void){int n=ler(),h[24];for(int i=0;i<n;i++)h[i]=ler();"
+        "int l=0,r=n-1,best=0;while(l<r){int mn=h[l]<h[r]?h[l]:h[r];int ar=mn*(r-l);if(ar>best)best=ar;"
+        "if(h[l]<h[r])l++;else r--;}printf(\"%d\\n\",best);return 0;}\n",
+        /* 9: Product Except Self */
+        "#include <stdio.h>\nint main(void){int n=ler(),a[24],out[24];for(int i=0;i<n;i++)a[i]=ler();"
+        "int p=1;for(int i=0;i<n;i++){out[i]=p;p*=a[i];}p=1;for(int i=n-1;i>=0;i--){out[i]*=p;p*=a[i];}"
+        "for(int i=0;i<n;i++)printf(\"%d%c\",out[i],i+1==n?'\\n':' ');return 0;}\n",
+        /* 10: House Robber */
+        "#include <stdio.h>\nint main(void){int n=ler(),p2=0,p1=0;for(int i=0;i<n;i++){int t=p2+ler();"
+        "int c=t>p1?t:p1;p2=p1;p1=c;}printf(\"%d\\n\",p1);return 0;}\n",
+        /* 11: Coin Change */
+        "#include <stdio.h>\nint main(void){int n=ler(),amt=ler(),c[8],dp[64];for(int i=0;i<n;i++)c[i]=ler();"
+        "for(int a=0;a<=amt;a++)dp[a]=999999;dp[0]=0;for(int a=1;a<=amt;a++)for(int i=0;i<n;i++)"
+        "if(c[i]<=a&&dp[a-c[i]]+1<dp[a])dp[a]=dp[a-c[i]]+1;printf(\"%d\\n\",dp[amt]>=999999?-1:dp[amt]);return 0;}\n",
+        /* 12: LIS */
+        "#include <stdio.h>\nint main(void){int n=ler(),a[24],dp[24],best=0;for(int i=0;i<n;i++)a[i]=ler();"
+        "for(int i=0;i<n;i++){dp[i]=1;for(int j=0;j<i;j++)if(a[j]<a[i]&&dp[j]+1>dp[i])dp[i]=dp[j]+1;"
+        "if(dp[i]>best)best=dp[i];}printf(\"%d\\n\",best);return 0;}\n",
+        /* 13: Jump Game */
+        "#include <stdio.h>\nint main(void){int n=ler(),reach=0;for(int i=0;i<n;i++){int j=ler();"
+        "if(i>reach){printf(\"0\\n\");return 0;}if(i+j>reach)reach=i+j;}printf(\"1\\n\");return 0;}\n",
+        /* 14: Subarray Sum Equals K */
+        "#include <stdio.h>\nint main(void){int n=ler(),k=ler(),a[24],ans=0;for(int i=0;i<n;i++)a[i]=ler();"
+        "for(int i=0;i<n;i++){int s=0;for(int j=i;j<n;j++){s+=a[j];if(s==k)ans++;}}printf(\"%d\\n\",ans);return 0;}\n",
+        /* 15: Unique Paths */
+        "#include <stdio.h>\nint main(void){int m=ler(),n=ler(),dp[16][16];"
+        "for(int r=0;r<m;r++)for(int c=0;c<n;c++)dp[r][c]=(r==0||c==0)?1:dp[r-1][c]+dp[r][c-1];"
+        "printf(\"%d\\n\",dp[m-1][n-1]);return 0;}\n",
+        /* 16: Trapping Rain Water */
+        "#include <stdio.h>\nint main(void){int n=ler(),h[24];for(int i=0;i<n;i++)h[i]=ler();"
+        "int l=0,r=n-1,lm=0,rm=0,w=0;while(l<r){if(h[l]<h[r]){if(h[l]>=lm)lm=h[l];else w+=lm-h[l];l++;}"
+        "else{if(h[r]>=rm)rm=h[r];else w+=rm-h[r];r--;}}printf(\"%d\\n\",w);return 0;}\n",
+        /* 17: Edit Distance */
+        "#include <stdio.h>\nint main(void){int la=ler(),lb=ler(),a[12],b[12],dp[16][16];"
+        "for(int i=0;i<la;i++)a[i]=ler();for(int i=0;i<lb;i++)b[i]=ler();"
+        "for(int i=0;i<=la;i++)dp[i][0]=i;for(int j=0;j<=lb;j++)dp[0][j]=j;"
+        "for(int i=1;i<=la;i++)for(int j=1;j<=lb;j++){if(a[i-1]==b[j-1])dp[i][j]=dp[i-1][j-1];"
+        "else{int m=dp[i-1][j]<dp[i][j-1]?dp[i-1][j]:dp[i][j-1];if(dp[i-1][j-1]<m)m=dp[i-1][j-1];dp[i][j]=1+m;}}"
+        "printf(\"%d\\n\",dp[la][lb]);return 0;}\n",
+        /* 18: Jump Game II */
+        "#include <stdio.h>\nint main(void){int n=ler(),a[24];for(int i=0;i<n;i++)a[i]=ler();"
+        "int j=0,end=0,far=0;for(int i=0;i<n-1;i++){if(i+a[i]>far)far=i+a[i];if(i==end){j++;end=far;}}"
+        "printf(\"%d\\n\",j);return 0;}\n",
+        /* 19: 0/1 Knapsack */
+        "#include <stdio.h>\nint main(void){int n=ler(),cap=ler(),dp[32];for(int c=0;c<=cap;c++)dp[c]=0;"
+        "for(int i=0;i<n;i++){int w=ler(),v=ler();for(int c=cap;c>=w;c--)if(dp[c-w]+v>dp[c])dp[c]=dp[c-w]+v;}"
+        "printf(\"%d\\n\",dp[cap]);return 0;}\n",
+    };
+    CHECK(catalog_count() == CATALOG_PROBLEMS);
+    int counts[CAT_DIFF_COUNT] = {0};
+    for (int i = 0; i < catalog_count(); i++) {
+        const CatalogProblem *cp = catalog_at(i);
+        CHECK(cp != NULL && catalog_find(cp->mission.id) == i);
+        counts[cp->diff]++;
+        for (int lang = 0; lang < LANG_COUNT; lang++) {
+            CHECK(drawable(cp->mission.title[lang]));
+            CHECK(drawable(cp->mission.brief[lang]));
+            CHECK(drawable(cp->mission.hint[lang]));
+            CHECK(drawable(cp->example[lang]));
+            VmDiag diag;
+            CHECK(mission_compiles(&cp->mission, cp->starter_lang[lang], &diag));
+        }
+        MissionReport rep;
+        mission_check(&cp->mission, sols[i], &rep);
+        if (rep.status != MISSION_PASSED) {
+            fprintf(stderr, "  catalog problem %d (%s) failed: status=%d %s\n", i, cp->mission.id, rep.status, rep.feedback);
+        }
+        CHECK(rep.status == MISSION_PASSED);
+    }
+    /* Exact 40% Easy / 40% Medium / 20% Hard pyramid */
+    CHECK(counts[CAT_EASY] == 8 && counts[CAT_MEDIUM] == 8 && counts[CAT_HARD] == 4);
+
+    /* Achievements & persistence */
+    for (int i = 0; i < catalog_achievement_count(); i++) {
+        const CatalogAchievement *a = catalog_achievement_at(i);
+        for (int lang = 0; lang < LANG_COUNT; lang++) {
+            CHECK(drawable(a->title[lang]) && drawable(a->desc[lang]));
+        }
+    }
+    CatalogProgress prog;
+    memset(&prog, 0, sizeof prog);
+    prog.active = -1;
+    prog.filter_diff = -1;
+    prog.filter_tag = -1;
+    for (int i = 0; i < catalog_count(); i++) {
+        catalog_record_pass(&prog, i, catalog_at(i)->mission.par - 1);
+    }
+    CHECK(catalog_solved_count(&prog, -1) == CATALOG_PROBLEMS);
+    CHECK(catalog_achievement_unlocked_count(&prog) == CATALOG_ACHIEVEMENTS);
+}
+
+static void test_en_starters_and_guide(void)
+{
+    /* All 32 RatStudio missions have bilingual starters that compile cleanly in EN */
+    for (int i = 0; i < mission_count(); i++) {
+        const Mission *m = mission_at(i);
+        const char *pt = mission_starter(m, LANG_PT);
+        const char *en = mission_starter(m, LANG_EN);
+        CHECK(pt != NULL && en != NULL && pt[0] != 0 && en[0] != 0);
+        CHECK(strcmp(pt, en) != 0);
+        VmDiag d_pt, d_en;
+        bool ok_pt = mission_compiles(m, pt, &d_pt);
+        bool ok_en = mission_compiles(m, en, &d_en);
+        if (ok_pt != ok_en) {
+            fprintf(stderr, "  starter compile mismatch for %s (pt=%d en=%d line=%d)\n", m->id, ok_pt, ok_en, d_en.line);
+            CHECK(false);
+        }
+    }
+
+    /* Story drama cutscenes, ASCII art, and bilingual starter projects */
+    for (int i = 0; i < story_count(); i++) {
+        const StoryDrama *d = story_drama_at(i);
+        CHECK(d != NULL);
+        for (int lang = 0; lang < LANG_COUNT; lang++) {
+            CHECK(drawable(d->win_next[lang]) && d->win_next[lang][0] != 0);
+            CHECK(drawable(d->fail_next[lang]) && d->fail_next[lang][0] != 0);
+            for (int b = 0; b < STORY_INTRO_BEATS; b++) {
+                CHECK(drawable(d->intro[b].speaker) && drawable(d->intro[b].callsign[lang]) &&
+                      drawable(d->intro[b].text[lang]));
+            }
+            CHECK(drawable(d->epilogue.speaker) && drawable(d->epilogue.callsign[lang]) &&
+                  drawable(d->epilogue.text[lang]));
+        }
+        CHECK(drawable(story_art_at(i)));
+        Worktree wt_pt, wt_en;
+        wt_init(&wt_pt);
+        wt_init(&wt_en);
+        i18n_set_lang(LANG_PT);
+        story_starter_project(i, &wt_pt);
+        i18n_set_lang(LANG_EN);
+        story_starter_project(i, &wt_en);
+        const char *b_pt = wt_read(&wt_pt, "bot.c");
+        const char *b_en = wt_read(&wt_en, "bot.c");
+        CHECK(b_pt != NULL && b_en != NULL && strcmp(b_pt, b_en) != 0);
+        wt_free(&wt_pt);
+        wt_free(&wt_en);
+    }
+    i18n_set_lang(LANG_PT);
+
+    /* Intelligent onboarding starting-point recommender */
+    for (int term = 0; term < 3; term++) {
+        for (int code = 0; code < 3; code++) {
+            for (int diff = 0; diff < 4; diff++) {
+                GuideStartPlan plan = guide_start_plan(term, code, diff, 0, 0, 0);
+                CHECK(plan.route >= GUIDE_ROUTE_TUTORIAL && plan.route <= GUIDE_ROUTE_CATALOG);
+                for (int lang = 0; lang < LANG_COUNT; lang++) {
+                    CHECK(drawable(plan.where[lang]) && plan.where[lang][0] != 0);
+                    CHECK(drawable(plan.rationale[lang]) && plan.rationale[lang][0] != 0);
+                    CHECK(drawable(plan.next_tip[lang]) && plan.next_tip[lang][0] != 0);
+                }
+            }
+        }
+    }
+    /* Purist expert with Studio cleared should be nudged to Arena/Story/Catalog, not basic guide */
+    GuideStartPlan expert = guide_start_plan(2, 2, 3, 15, 0, 0);
+    CHECK(expert.route == GUIDE_ROUTE_ARENA || expert.route == GUIDE_ROUTE_STORY || expert.route == GUIDE_ROUTE_CATALOG);
+}
+
 void test_player(void)
 {
     test_field_reset();
@@ -939,6 +1129,8 @@ void test_player(void)
     test_page_view();
     test_api_words();
     test_catalog();
+    test_cp_catalog();
+    test_en_starters_and_guide();
     test_word_card();
     test_key_names();
     CHECK(bot_words_complete());

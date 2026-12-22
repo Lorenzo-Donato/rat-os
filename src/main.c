@@ -29,6 +29,7 @@
 #include "scenes/game.h"
 #include "scenes/handbook_view.h"
 #include "scenes/scenes.h"
+#include "scenes/split.h"
 #include "term/utf8.h"
 #include "scenes/tutorial_view.h"
 #include "term/font.h"
@@ -52,6 +53,7 @@ static const Scene scenes[] = {
     [SCENE_ARENA] = {arena_enter, arena_update, arena_draw, arena_leave},
     [SCENE_STORY] = {story_enter, story_update, story_draw, NULL},
     [SCENE_GUIDE] = {guide_enter, guide_update, guide_draw, NULL},
+    [SCENE_CATALOG] = {catalog_enter, catalog_update, catalog_draw, NULL},
 };
 
 static bool playing(const App *app)
@@ -156,7 +158,7 @@ static void open_handbook(App *app)
         [SCENE_BOOT] = "travou",        [SCENE_TITLE] = "ratos",
         [SCENE_DESK] = "terminal",      [SCENE_STUDIO] = "travou",
         [SCENE_ARENA] = "arena",        [SCENE_STORY] = "guia-historia",
-        [SCENE_GUIDE] = "programacao",
+        [SCENE_GUIDE] = "programacao",  [SCENE_CATALOG] = "programacao",
     };
     handbook_open(page[app->scene], app->scene == SCENE_STUDIO ? studio_hint() : NULL);
     tutorial_event(&app->tutorial, TE_HANDBOOK);
@@ -409,14 +411,125 @@ static RadioContext radio_context_of(const App *app)
     case SCENE_STUDIO: return RADIO_CTX_STUDIO;
     case SCENE_STORY: return RADIO_CTX_STORY;
     case SCENE_GUIDE: return RADIO_CTX_DESK;
+    case SCENE_CATALOG: return RADIO_CTX_STUDIO;
     case SCENE_ARENA: return (RadioContext)arena_music_context();
     default: return RADIO_CTX_DESK;
     }
 }
 
+static StrId confirm_message_for(SceneId target)
+{
+    switch (target) {
+    case SCENE_TITLE: return S_CONF_TO_TITLE;
+    case SCENE_DESK: return S_CONF_TO_DESK;
+    case SCENE_STORY: return S_CONF_TO_STORY;
+    case SCENE_CATALOG: return S_CONF_TO_CATALOG;
+    default: return S_CONF_TO_BACK;
+    }
+}
+
+static void confirm_box_rect(const Grid *g, int *bx, int *by, int *bw, int *bh)
+{
+    int w = 54;
+    if (w > g->cols - 6) w = g->cols - 6;
+    int h = 9;
+    *bw = w;
+    *bh = h;
+    *bx = (g->cols - w) / 2;
+    *by = (g->rows - h) / 2;
+}
+
+static void confirm_exit_input(App *app)
+{
+    int bx, by, bw, bh;
+    confirm_box_rect(&app->grid, &bx, &by, &bw, &bh);
+    int btn_y = by + bh - 3;
+    int yes_x = bx + 4;
+    int yes_w = (bw - 10) / 2;
+    int no_x = yes_x + yes_w + 2;
+    int no_w = bw - 8 - yes_w - 2;
+
+    if (app->pointer.y == btn_y) {
+        if (app->pointer.x >= yes_x && app->pointer.x < yes_x + yes_w) {
+            app->confirm_sel = 0;
+            if (app->pointer.pressed) {
+                app->confirm_exit = false;
+                app->next_scene = app->confirm_target;
+                beeper_play(&app->beeper, BEEP_TICK);
+                return;
+            }
+        } else if (app->pointer.x >= no_x && app->pointer.x < no_x + no_w) {
+            app->confirm_sel = 1;
+            if (app->pointer.pressed) {
+                app->confirm_exit = false;
+                beeper_play(&app->beeper, BEEP_KEY);
+                return;
+            }
+        }
+    } else if (app->pointer.pressed &&
+               (app->pointer.x < bx || app->pointer.x >= bx + bw ||
+                app->pointer.y < by || app->pointer.y >= by + bh)) {
+        app->confirm_exit = false;
+        beeper_play(&app->beeper, BEEP_KEY);
+        return;
+    }
+
+    if (IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_RIGHT) || IsKeyPressed(KEY_TAB)) {
+        app->confirm_sel = 1 - app->confirm_sel;
+        beeper_play(&app->beeper, BEEP_KEY);
+    } else if (IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_N)) {
+        app->confirm_exit = false;
+        beeper_play(&app->beeper, BEEP_KEY);
+    } else if (IsKeyPressed(KEY_S) || IsKeyPressed(KEY_Y)) {
+        app->confirm_exit = false;
+        app->next_scene = app->confirm_target;
+        beeper_play(&app->beeper, BEEP_TICK);
+    } else if (key_enter() || IsKeyPressed(KEY_SPACE)) {
+        app->confirm_exit = false;
+        if (app->confirm_sel == 0) {
+            app->next_scene = app->confirm_target;
+            beeper_play(&app->beeper, BEEP_TICK);
+        } else {
+            beeper_play(&app->beeper, BEEP_KEY);
+        }
+    }
+    key_discard_text();
+}
+
+static void draw_confirm_exit(App *app)
+{
+    if (!app->confirm_exit) {
+        return;
+    }
+    Grid *g = &app->grid;
+    int bx, by, bw, bh;
+    confirm_box_rect(g, &bx, &by, &bw, &bh);
+    Style frame = style_of(PAL_AMBER, PAL_BG, ATTR_NONE);
+    Style text = style_of(PAL_SIGNAL, PAL_BG, ATTR_NONE);
+    Style dim = style_of(PAL_DIM, PAL_BG, ATTR_NONE);
+    grid_window(g, bx, by, bw, bh, tr(S_CONF_TITLE), BOX_DOUBLE, frame);
+    grid_print_wrapped(g, bx + 3, by + 2, bw - 6, 3, tr(confirm_message_for(app->confirm_target)), text);
+
+    int btn_y = by + bh - 3;
+    int yes_x = bx + 4;
+    int yes_w = (bw - 10) / 2;
+    int no_x = yes_x + yes_w + 2;
+    int no_w = bw - 8 - yes_w - 2;
+    Style yes_st = app->confirm_sel == 0 ? style_of(PAL_BG, PAL_AMBER, ATTR_NONE)
+                                         : style_of(PAL_AMBER, PAL_CIRCUIT, ATTR_NONE);
+    Style no_st = app->confirm_sel == 1 ? style_of(PAL_BG, PAL_SIGNAL, ATTR_NONE)
+                                        : style_of(PAL_PHOSPHOR, PAL_CIRCUIT, ATTR_NONE);
+    grid_hline(g, yes_x, btn_y, yes_w, ' ', yes_st);
+    grid_print_n(g, yes_x + 2, btn_y, tr(S_CONF_YES), yes_w - 3, yes_st);
+    grid_hline(g, no_x, btn_y, no_w, ' ', no_st);
+    grid_print_n(g, no_x + 2, btn_y, tr(S_CONF_NO), no_w - 3, no_st);
+    grid_print_n(g, bx + 3, by + bh - 2, tr(S_CONF_HELP), bw - 6, dim);
+}
+
 static void update(App *app, double dt)
 {
     app->time += dt;
+    split_frame_begin();
     handle_global_keys(app);
     app->beeper.enabled = app->settings.audio;
     SetMasterVolume(app->settings.audio ? (float)app->settings.volume / VOLUME_STEPS : 0.0f);
@@ -432,21 +545,35 @@ static void update(App *app, double dt)
     if (playing(app)) {
         saves_info()->seconds += dt;
     }
-    if (handbook_is_open()) {
+    if (app->confirm_exit) {
+        confirm_exit_input(app);
+    } else if (handbook_is_open()) {
         handbook_input(app);
     } else if (key_f(9) && app->scene != SCENE_BOOT) {
         open_handbook(app);
     } else if (!tutorial_input(app, dt)) {
+        SceneId before = app->scene;
+        bool esc_hit = IsKeyPressed(KEY_ESCAPE);
         scenes[app->scene].update(app, dt);
         if (app->tutorial.on && app->tutorial.track == TRACK_CLASSIC && app->next_scene == SCENE_DESK) {
             app->next_scene = app->scene; /* the classic tour has no desk: leave it? */
             app->tutorial.leaving = true;
+        } else if (esc_hit && app->next_scene != before && app->start.script == NULL &&
+                   before != SCENE_BOOT && before != SCENE_TITLE && !app->tutorial.leaving) {
+            /* Ask the player to confirm before backing out of a scene via ESC. */
+            app->confirm_exit = true;
+            app->confirm_target = app->next_scene;
+            app->confirm_sel = 0;
+            app->next_scene = before;
+            beeper_play(&app->beeper, BEEP_KEY);
         }
     }
     if (app->next_scene != app->scene) {
+        app->confirm_exit = false;
         leave_scene(app);
         enter_scene(app, app->next_scene);
     }
+    split_frame_end(app->start.script != NULL);
 }
 
 /* What a global key just did, for a moment: scripted runs keep the screen
@@ -494,6 +621,7 @@ static void draw(App *app)
         tutorial_draw(app);
     }
     draw_music_toast(app);
+    draw_confirm_exit(app);
     draw_notice(app);
 }
 

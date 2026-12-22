@@ -16,5 +16,6 @@ void arena_starter_project(Worktree *wt);
 
 /* The starter's bot.c, for tests and for "restore the example". */
 extern const char *const arena_starter_bot;
+extern const char *const arena_starter_bot_en;
 
 #endif

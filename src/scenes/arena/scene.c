@@ -513,7 +513,6 @@ void arena_update(App *app, double dt)
             return;
         }
         if (story_active() >= 0) {
-            story_set_active(-1);
             app->next_scene = SCENE_STORY;
             return;
         }

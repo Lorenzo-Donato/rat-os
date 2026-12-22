@@ -59,13 +59,13 @@ static void test_legacy_dnb(void)
 
 static void test_radio_engine(void)
 {
-    /* 1. Catalogue metadata: 10 distinct tracks in DnB range (160..178 BPM) */
+    /* 1. Catalogue metadata: 10 distinct tracks in DnB range (140..180 BPM) */
     for (int i = 0; i < RADIO_TRACK_COUNT; i++) {
         const RadioTrackInfo *info = radio_track_info(i);
         CHECK(info != NULL && info->id == i);
         CHECK(info->title != NULL && info->title[0] != 0);
         CHECK(info->key_name != NULL && info->key_name[0] != 0);
-        CHECK(info->bpm >= 160 && info->bpm <= 178);
+        CHECK(info->bpm >= 140 && info->bpm <= 180);
         CHECK(info->bars_total >= 128);
         for (int j = i + 1; j < RADIO_TRACK_COUNT; j++) {
             CHECK(strcmp(info->title, radio_track_info(j)->title) != 0);

@@ -93,10 +93,11 @@ static void draw_brain(Grid *g, const Brain *brain)
 {
     static const StrId habits[HABIT_COUNT] = {S_HABIT_SYNTAX, S_HABIT_OUTPUT, S_HABIT_LOOP, S_HABIT_MEMORY, S_HABIT_RUNTIME,
                                                 S_HABIT_FORMAT};
+    int pw = studio_panel_w(g);
     int x = panel_x(g) + 2;
-    int w = PANEL_W - 4;
+    int w = pw - 4;
     int y = STUDIO_Y + 1;
-    grid_window(g, panel_x(g), STUDIO_Y, PANEL_W, studio_height(g), tr(S_WIN_BRAIN), BOX_SINGLE, ink(PAL_PHOSPHOR));
+    grid_window(g, panel_x(g), STUDIO_Y, pw, studio_height(g), tr(S_WIN_BRAIN), BOX_SINGLE, ink(PAL_PHOSPHOR));
     for (int c = 0; c < CONCEPT_COUNT; c++, y++) {
         int mastery = brain_mastery(brain, (Concept)c);
         char percent[16];

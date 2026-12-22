@@ -45,6 +45,22 @@ typedef struct {
     int8_t notes[4];
 } Chord;
 
+/* Step patterns: 32 chars = two bars of 16ths (16 chars repeat every bar).
+ * Levels: X strong, x normal, o soft, g ghost, '.' silent.
+ * perc: r rim, t high rim, s shaker, R ride, O open hat.
+ * bass: digit k plays root + bass_off[k]; held until the next hit.
+ * [0] is the main groove, [1] the variation used on bars 5-8 of each 8. */
+typedef struct {
+    const char *kick[2];
+    const char *snare[2];
+    const char *ghost[2];
+    const char *hat[2];
+    const char *perc[2];
+    const char *bass[2];
+    const char *rhodes[2];
+    const char *fill;   /* 16 chars, bar 4 of each 4: k s g r h c */
+} Groove;
+
 typedef struct {
     RadioTrackInfo info;
     BreakStyle break_style;
@@ -54,214 +70,363 @@ typedef struct {
     float pad_bright;   /* base cutoff Hz for pads */
     float rhodes_gain;  /* electric piano presence */
     float arp_gain;     /* sparse chime / telemetry motif presence */
-    int chord_count;    /* 4 or 8 chords, 2 bars per chord */
+    int chord_count;    /* chords in progression A */
+    int chord_bars;     /* bars per chord (0 = 2) */
     Chord chords[8];
+    int chord_b_count;  /* progression B (breakdown / return); 0 = none */
+    Chord chords_b[4];
     int8_t motif[8];    /* RatOS leitmotif notes (MIDI, 0 = rest) */
-    int8_t bass_off[4]; /* subtle root/fifth/octave offsets across 16 steps */
+    int motif_every;    /* steps between motif notes (0 = 4) */
+    int motif_prob;     /* percent (0 = 78) */
+    int motif_mode;     /* 0 forward, 1 reversed on bars 9-16, 2 octave leaps */
+    int8_t bass_off[4]; /* semitone offsets selected by bass digits */
+    Groove g;
+    bool rhodes_arp;    /* Rhodes plays single arpeggiated tones */
+    bool ride_return;   /* ride cymbal returns in the groove phases */
+    /* form (bars) */
+    int intro_bars, ascent_bars, rest_at, rest_len, diss_bars, drum_enter, bass_enter;
+    float rest_drum;    /* drum level in the breakdown (0 = default .32) */
+    /* timbre (0 = engine default) */
+    float kick_pitch, snare_pitch, hat_bright;
+    float pad_sin, pad_saw, pad_tri, pad_detune, pad_attack, pad_lfo, trem_hz;
+    float tine_ratio, tine_amt, rhodes_decay;
+    float lead_ratio, lead_decay, lead_fm;
+    float bass_glide, bass_decay, bass_harm, tex_gain;
 } TrackSpec;
 
-/* Ten original RatOS compositions inspired by Logical Progression,
- * Good Looking Records, atmospheric liquid DnB and 90s/Y2K console audio. */
+/* Ten original RatOS compositions. Each has its own tempo, groove, form,
+ * harmony and timbre; they only share the instruments of the engine. */
 static const TrackSpec tracks[RADIO_TRACK_COUNT] = {
-    /* 0: Cold Boot (Sector 0) — D Dorian, 160 BPM, spacious ambient jungle */
+    /* 0: Cold Boot (Sector 0) - D Dorian, 152 BPM halftime dub, a slow boot */
     {
         .info = {0, "Cold Boot (Sector 0)",
                  {"RAT-FM · Inicialização · D Dórico", "RAT-FM · Cold Boot · D Dorian"},
-                 "Dm9", 160, 144,
+                 "Dm9", 152, 144,
                  CTX_BIT(RADIO_CTX_BOOT) | CTX_BIT(RADIO_CTX_TITLE) | CTX_BIT(RADIO_CTX_DESK), 0.35f},
-        .break_style = BREAK_HALFTIME_DUB,
-        .bass_style = BASS_PURE_SUB,
-        .tex_style = TEX_RADIO_DRIFT,
+        .break_style = BREAK_HALFTIME_DUB, .bass_style = BASS_PURE_SUB, .tex_style = TEX_RADIO_DRIFT,
         .swing = 0.14f, .pad_bright = 1050.0f, .rhodes_gain = 0.36f, .arp_gain = 0.24f,
-        .chord_count = 4,
+        .chord_count = 4, .chord_bars = 4,
         .chords = {
-            {38, {57, 60, 64, 69}}, /* Dm9: A C E A */
-            {36, {55, 60, 62, 67}}, /* Csus2/add9 */
-            {34, {53, 57, 60, 64}}, /* Bbmaj7#11 feel */
-            {33, {55, 57, 60, 64}}, /* Am7 */
+            {38, {57, 60, 64, 69}}, {36, {55, 60, 62, 67}}, {34, {53, 57, 60, 64}}, {33, {55, 57, 60, 64}},
         },
-        .motif = {74, 0, 76, 0, 81, 79, 0, 72}, /* RatOS boot interval */
+        .chord_b_count = 4,
+        .chords_b = {{34, {53, 57, 60, 62}}, {36, {55, 60, 64, 66}}, {38, {57, 60, 65, 69}}, {33, {55, 60, 64, 67}}},
+        .motif = {74, 0, 76, 0, 81, 79, 0, 72}, .motif_every = 8, .motif_prob = 62,
         .bass_off = {0, 0, 7, 0},
+        .g = {
+            .kick = {"X.........x.....X...............", "X..x......x.....X.........o..x.."},
+            .snare = {"........X...............X.......", "........X.......o.......X......."},
+            .ghost = {"...............g......g.........", "......g.......g....g......g....."},
+            .hat = {"..o...o...o...o...o...o...o...o.", "o.o.o.o.o.o.o.o.o.o.o.o.o.o.o.o."},
+            .perc = {"..........r.............r.......", "...t......r.........s...s...s..."},
+            .bass = {"0..............0......2.........", "0.....1...2.....0.........3....."},
+            .rhodes = {"x.....o..................o......", "x.....o.......o.x..............."},
+            .fill = "...........g.r.s",
+        },
+        .intro_bars = 24, .ascent_bars = 16, .rest_at = 64, .rest_len = 16, .diss_bars = 16,
+        .drum_enter = 16, .bass_enter = 8, .rest_drum = 0.25f,
+        .kick_pitch = 0.85f, .snare_pitch = 0.88f, .hat_bright = 0.8f,
+        .pad_sin = 0.60f, .pad_saw = 0.15f, .pad_tri = 0.25f, .pad_detune = 0.0060f, .pad_attack = 0.000020f,
+        .pad_lfo = 0.060f, .trem_hz = 1.9f,
+        .tine_ratio = 5.0f, .tine_amt = 0.40f, .rhodes_decay = 1.10f,
+        .lead_ratio = 2.0f, .lead_decay = 1.40f, .lead_fm = 0.35f,
+        .bass_glide = 90.0f, .bass_decay = 7.5f, .bass_harm = 0.5f, .tex_gain = 1.4f,
     },
-    /* 1: Phosphor Midnight — C minor 9, 164 BPM, warm nocturnal liquid */
+    /* 1: Phosphor Midnight - C minor 9, 164 BPM, lazy liquid two-step */
     {
         .info = {1, "Phosphor Midnight",
                  {"RAT-FM · Terminal Noturno · Cm9", "RAT-FM · Midnight Terminal · Cm9"},
                  "Cm9", 164, 160,
                  CTX_BIT(RADIO_CTX_TITLE) | CTX_BIT(RADIO_CTX_DESK) | CTX_BIT(RADIO_CTX_STUDIO), 0.48f},
-        .break_style = BREAK_LIQUID_ROLL,
-        .bass_style = BASS_UPRIGHT_SUB,
-        .tex_style = TEX_RAIN_CRT,
+        .break_style = BREAK_LIQUID_ROLL, .bass_style = BASS_UPRIGHT_SUB, .tex_style = TEX_RAIN_CRT,
         .swing = 0.18f, .pad_bright = 1200.0f, .rhodes_gain = 0.44f, .arp_gain = 0.16f,
-        .chord_count = 4,
+        .chord_count = 4, .chord_bars = 2,
         .chords = {
-            {36, {55, 58, 62, 63}}, /* Cm9 */
-            {32, {55, 58, 60, 63}}, /* Abmaj9 */
-            {34, {53, 57, 60, 62}}, /* Bbadd9 */
-            {31, {53, 55, 58, 62}}, /* Gm7 */
+            {36, {55, 58, 62, 63}}, {32, {55, 58, 60, 63}}, {34, {53, 57, 60, 62}}, {31, {53, 55, 58, 62}},
         },
-        .motif = {72, 74, 0, 79, 0, 75, 74, 0},
+        .chord_b_count = 4,
+        .chords_b = {{39, {55, 58, 62, 65}}, {37, {55, 58, 60, 65}}, {34, {53, 58, 62, 65}}, {31, {53, 58, 62, 63}}},
+        .motif = {72, 74, 0, 79, 0, 75, 74, 0}, .motif_every = 4, .motif_prob = 78,
         .bass_off = {0, 0, 7, 12},
+        .g = {
+            .kick = {"X.........x.....X.........x.....", "X.........x...o.X..o......X....."},
+            .snare = {"....X.......X.......X.......X...", "....X.......X.......X.....o.X..."},
+            .ghost = {"......g.......g...g.....g.....g.", "..g...g..g....g...g...g.g.....g."},
+            .hat = {"x.o.x.o.x.o.x.o.x.o.x.o.x.o.x.o.", "x.o.x.o.x.o.x.o.x.o.x.o.x.o.xxo."},
+            .perc = {".s.s.s.s.s.s.s.s.s.s.s.s.s.s.s.s", ".s.s.s.s.s.s.s.s.s.s.s.s.s.s.sss"},
+            .bass = {"0.....1...2.....0.........3.....", "0.....1...2.....0...1.....2..3.."},
+            .rhodes = {"x.....o......o....x.....o.......", "..o...x.....o...x.......o...o..."},
+            .fill = "........g.g.sgsg",
+        },
+        .intro_bars = 16, .ascent_bars = 16, .rest_at = 80, .rest_len = 16, .diss_bars = 16,
+        .drum_enter = 8, .bass_enter = 12, .ride_return = true,
     },
-    /* 2: R-07's Corridor — F# Dorian, 168 BPM, curious jazzstep */
+    /* 2: R-07's Corridor - F# Dorian, 170 BPM, curious jazzstep, walking bass */
     {
         .info = {2, "R-07's Corridor",
                  {"RAT-FM · Corredor de Dados · F#m9", "RAT-FM · Data Corridor · F#m9"},
-                 "F#m9", 168, 160,
+                 "F#m9", 170, 160,
                  CTX_BIT(RADIO_CTX_DESK) | CTX_BIT(RADIO_CTX_STORY) | CTX_BIT(RADIO_CTX_STUDIO), 0.56f},
-        .break_style = BREAK_THINK_SHUFFLE,
-        .bass_style = BASS_UPRIGHT_SUB,
-        .tex_style = TEX_TAPE_HUM,
-        .swing = 0.20f, .pad_bright = 1350.0f, .rhodes_gain = 0.46f, .arp_gain = 0.22f,
-        .chord_count = 4,
+        .break_style = BREAK_THINK_SHUFFLE, .bass_style = BASS_UPRIGHT_SUB, .tex_style = TEX_TAPE_HUM,
+        .swing = 0.30f, .pad_bright = 1350.0f, .rhodes_gain = 0.50f, .arp_gain = 0.30f,
+        .chord_count = 4, .chord_bars = 2,
         .chords = {
-            {42, {57, 61, 64, 68}}, /* F#m9 */
-            {40, {56, 59, 63, 66}}, /* Emaj9 */
-            {38, {54, 57, 61, 64}}, /* Dmaj9 */
-            {37, {56, 59, 61, 64}}, /* C#m7 */
+            {42, {57, 61, 64, 68}}, {40, {56, 59, 63, 66}}, {38, {54, 57, 61, 64}}, {37, {56, 59, 61, 64}},
         },
-        .motif = {66, 71, 73, 0, 78, 0, 76, 73}, /* R-07 curious ascending 4th-5th */
-        .bass_off = {0, 7, 0, 10},
+        .chord_b_count = 4,
+        .chords_b = {{43, {59, 62, 66, 69}}, {45, {57, 61, 64, 67}}, {40, {56, 59, 62, 66}}, {42, {57, 61, 66, 68}}},
+        .motif = {66, 71, 73, 0, 78, 0, 76, 73}, .motif_every = 2, .motif_prob = 70, .motif_mode = 1,
+        .bass_off = {0, 3, 7, 10},
+        .g = {
+            .kick = {"X.......x.x.....X.....x.x.......", "X.....x.x.......X.x.....x...x..."},
+            .snare = {"....X..x....X.......X..x....X...", "....X.......X..x....X.......X.x."},
+            .ghost = {".g...g..g...g..g.g...g..g..g....", "...g.g.g...g...g..g..g.g...g...g"},
+            .hat = {"x.o.x.o.x.o.x.o.x.o.x.o.x.o.x.o.", "o.x.o.x.o.x.o.x.o.x.o.x.o.x.o.x."},
+            .perc = {"R..R.RR..R..R.RR..R.RR..R..R.RR.", "R..R.RR..R..R.RR.OR.RR..R..R.RR."},
+            .bass = {"0..1..2..3..1..20..2..3..1..2..1", "0.1.2.3.2.1.0.1.0.2.3.2.1.2.3.0."},
+            .rhodes = {"x..o..x..o..x..o..x..o..x.o..x..", "..o..x..o..x..o..x..o..x..o..x.."},
+            .fill = ".g.g.sg.sg.sgrsr",
+        },
+        .intro_bars = 16, .ascent_bars = 16, .rest_at = 72, .rest_len = 16, .diss_bars = 16,
+        .drum_enter = 8, .bass_enter = 4, .rest_drum = 0.40f,
+        .snare_pitch = 1.05f, .hat_bright = 1.05f,
+        .pad_sin = 0.50f, .pad_saw = 0.20f, .pad_tri = 0.30f, .pad_detune = 0.0035f, .trem_hz = 3.4f,
+        .tine_ratio = 7.0f, .tine_amt = 0.95f, .rhodes_decay = 1.9f,
+        .lead_ratio = 4.0f, .lead_decay = 3.0f, .lead_fm = 0.70f, .bass_harm = 1.3f, .tex_gain = 0.8f,
     },
-    /* 3: Stack Frame Drift — A minor 11, 166 BPM, deep coding flow */
+    /* 3: Stack Frame Drift - A minor 11, 158 BPM, minimal deep-focus flow */
     {
         .info = {3, "Stack Frame Drift",
                  {"RAT-FM · Foco Profundo · Am11", "RAT-FM · Deep Focus · Am11"},
-                 "Am11", 166, 176,
+                 "Am11", 158, 192,
                  CTX_BIT(RADIO_CTX_STUDIO) | CTX_BIT(RADIO_CTX_DESK), 0.46f},
-        .break_style = BREAK_LIQUID_ROLL,
-        .bass_style = BASS_PURE_SUB,
-        .tex_style = TEX_RAIN_CRT,
-        .swing = 0.16f, .pad_bright = 1100.0f, .rhodes_gain = 0.42f, .arp_gain = 0.14f,
-        .chord_count = 4,
+        .break_style = BREAK_LIQUID_ROLL, .bass_style = BASS_PURE_SUB, .tex_style = TEX_RAIN_CRT,
+        .swing = 0.10f, .pad_bright = 1100.0f, .rhodes_gain = 0.36f, .arp_gain = 0.14f,
+        .chord_count = 8, .chord_bars = 4,
         .chords = {
-            {33, {55, 59, 60, 62}}, /* Am11 */
-            {29, {53, 57, 60, 64}}, /* Fmaj7 */
-            {31, {55, 59, 62, 64}}, /* G6/9 */
-            {36, {55, 59, 62, 64}}, /* Cmaj9 */
+            {33, {55, 59, 60, 62}}, {29, {53, 57, 60, 64}}, {31, {55, 59, 62, 64}}, {36, {55, 59, 62, 64}},
+            {38, {57, 60, 64, 65}}, {34, {53, 57, 60, 62}}, {40, {56, 59, 62, 64}}, {33, {55, 59, 60, 64}},
         },
-        .motif = {69, 0, 72, 74, 0, 76, 0, 71},
+        .chord_b_count = 4,
+        .chords_b = {{36, {55, 59, 62, 67}}, {33, {55, 60, 64, 67}}, {29, {57, 60, 64, 67}}, {31, {55, 59, 62, 66}}},
+        .motif = {69, 0, 72, 74, 0, 76, 0, 71}, .motif_every = 4, .motif_prob = 55,
         .bass_off = {0, 0, 7, 5},
+        .g = {
+            .kick = {"X.........o.....X...............", "X.........o.....X.........o....."},
+            .snare = {"....x.......x.......x.......x...", "....x.......x.......x.......X..."},
+            .ghost = {"................................", "..............g...............g."},
+            .hat = {"gogogogogogogogogogogogogogogogo", "gogogogogogogoxggogogogogogogoxg"},
+            .perc = {"................................", "..............O................."},
+            .bass = {"0...............0.......1.......", "0.......0.......1.......2......."},
+            .rhodes = {"x...............................", "x.......o.......o..............."},
+            .fill = "............gsgs",
+        },
+        .intro_bars = 16, .ascent_bars = 24, .rest_at = 96, .rest_len = 16, .diss_bars = 24,
+        .drum_enter = 8, .bass_enter = 8, .rest_drum = 0.70f,
+        .kick_pitch = 0.95f, .hat_bright = 0.70f,
+        .pad_sin = 0.75f, .pad_saw = 0.05f, .pad_tri = 0.20f, .pad_detune = 0.0030f, .pad_attack = 0.000030f,
+        .pad_lfo = 0.050f, .tine_amt = 0.50f, .lead_decay = 1.8f, .bass_decay = 6.0f, .tex_gain = 1.2f,
     },
-    /* 4: Pointers in the Rain — Eb major 9, 170 BPM, melancholic liquid */
+    /* 4: Pointers in the Rain - Eb major 9, 174 BPM, arpeggiated Rhodes in the rain */
     {
         .info = {4, "Pointers in the Rain",
                  {"RAT-FM · Chuva no CRT · Ebmaj9", "RAT-FM · Rain on CRT · Ebmaj9"},
-                 "Ebmaj9", 170, 176,
+                 "Ebmaj9", 174, 176,
                  CTX_BIT(RADIO_CTX_STUDIO) | CTX_BIT(RADIO_CTX_DESK) | CTX_BIT(RADIO_CTX_DEFEAT), 0.54f},
-        .break_style = BREAK_LIQUID_ROLL,
-        .bass_style = BASS_ANALOG_WARM,
-        .tex_style = TEX_RAIN_CRT,
-        .swing = 0.19f, .pad_bright = 1280.0f, .rhodes_gain = 0.48f, .arp_gain = 0.18f,
-        .chord_count = 4,
+        .break_style = BREAK_LIQUID_ROLL, .bass_style = BASS_ANALOG_WARM, .tex_style = TEX_RAIN_CRT,
+        .swing = 0.12f, .pad_bright = 1280.0f, .rhodes_gain = 0.52f, .arp_gain = 0.18f,
+        .chord_count = 4, .chord_bars = 2,
         .chords = {
-            {39, {55, 58, 62, 65}}, /* Ebmaj9 */
-            {36, {55, 58, 62, 63}}, /* Cm9 */
-            {32, {55, 58, 60, 63}}, /* Abmaj9 */
-            {34, {53, 56, 60, 63}}, /* Bb9sus4 */
+            {39, {55, 58, 62, 65}}, {36, {55, 58, 62, 63}}, {32, {55, 58, 60, 63}}, {34, {53, 56, 60, 63}},
         },
-        .motif = {75, 74, 0, 70, 0, 72, 74, 0},
+        .chord_b_count = 4,
+        .chords_b = {{41, {57, 60, 64, 67}}, {34, {53, 58, 62, 65}}, {36, {55, 58, 60, 65}}, {38, {57, 60, 63, 67}}},
+        .motif = {75, 74, 0, 70, 0, 72, 74, 0}, .motif_every = 3, .motif_prob = 66, .motif_mode = 1,
         .bass_off = {0, 7, 0, 12},
+        .rhodes_arp = true,
+        .g = {
+            .kick = {"X.....x...x.....X..x......x.....", "X..x..x...x...o.X.....x..x....o."},
+            .snare = {"....X.....x.X.......X.....x.X...", "....X.....o.X.......X...o.x.X..."},
+            .ghost = {"...g.g...g...g.g...g.g.g...g....", "g..g.g...g.g.g.g...g.g...g.g.g.g"},
+            .hat = {"x.x.x.x.x.x.x.x.o.o.o.o.o.o.o.o.", "x.x.x.xxx.x.x.x.o.o.o.o.o.oxo.o."},
+            .perc = {"..r...r...r...r...r...r.r...r...", "...t.t.....t..t.r...t.t.r.t...t."},
+            .bass = {"0..0..1...2..0..0.....1..2..0...", "0..0..1...2..0.30..0..1..2.1.0.."},
+            .rhodes = {"x.o.x.o.x.o.x.o.o.x.o.x.o.x.o.x.", "x.o.x.oxx.o.x.o.o.x.o.x.oox.o.x."},
+            .fill = "k.sgsgsgsgrhs.sk",
+        },
+        .intro_bars = 16, .ascent_bars = 16, .rest_at = 80, .rest_len = 16, .diss_bars = 16,
+        .drum_enter = 8, .bass_enter = 12, .rest_drum = 0.30f,
+        .hat_bright = 0.9f, .pad_sin = 0.40f, .pad_saw = 0.35f, .pad_tri = 0.25f, .pad_detune = 0.0050f,
+        .tine_ratio = 4.0f, .tine_amt = 0.70f, .rhodes_decay = 1.20f,
+        .lead_ratio = 3.0f, .lead_decay = 2.6f, .tex_gain = 2.3f, .bass_glide = 150.0f,
     },
-    /* 5: Keith's Archive — G minor 9, 162 BPM, nostalgic tape ambient jungle */
+    /* 5: Keith's Archive - G minor 9, 146 BPM, warbling tape and heavy swing */
     {
         .info = {5, "Keith's Archive",
                  {"RAT-FM · Arquivos de Keith · Gm9", "RAT-FM · Keith's Archive · Gm9"},
-                 "Gm9", 162, 160,
+                 "Gm9", 146, 160,
                  CTX_BIT(RADIO_CTX_STUDIO) | CTX_BIT(RADIO_CTX_STORY) | CTX_BIT(RADIO_CTX_DEFEAT), 0.44f},
-        .break_style = BREAK_PHOTEK_STEP,
-        .bass_style = BASS_PURE_SUB,
-        .tex_style = TEX_TAPE_HUM,
-        .swing = 0.15f, .pad_bright = 1020.0f, .rhodes_gain = 0.40f, .arp_gain = 0.25f,
-        .chord_count = 4,
+        .break_style = BREAK_PHOTEK_STEP, .bass_style = BASS_PURE_SUB, .tex_style = TEX_TAPE_HUM,
+        .swing = 0.27f, .pad_bright = 1020.0f, .rhodes_gain = 0.40f, .arp_gain = 0.25f,
+        .chord_count = 4, .chord_bars = 2,
         .chords = {
-            {31, {53, 57, 58, 62}}, /* Gm9 */
-            {39, {55, 58, 62, 65}}, /* Ebmaj9 */
-            {36, {55, 58, 60, 62}}, /* Cm9 */
-            {38, {54, 57, 60, 62}}, /* D7sus / D9 */
+            {31, {53, 57, 58, 62}}, {39, {55, 58, 62, 65}}, {36, {55, 58, 60, 62}}, {38, {54, 57, 60, 62}},
         },
-        .motif = {77, 74, 0, 70, 69, 0, 67, 0}, /* Keith descending nostalgia */
+        .chord_b_count = 4,
+        .chords_b = {{34, {53, 57, 60, 64}}, {36, {55, 58, 62, 64}}, {29, {57, 60, 64, 65}}, {38, {57, 60, 64, 66}}},
+        .motif = {77, 74, 0, 70, 69, 0, 67, 0}, .motif_every = 6, .motif_prob = 82,
         .bass_off = {0, 0, 5, 7},
+        .g = {
+            .kick = {"X.....o...X.............X.o.....", "X.....o...X.o.....X.....o.X....."},
+            .snare = {"....x.....g.x...........x.......", "....x.....g.x.....g.....x.g.x..."},
+            .ghost = {"..g.......g.....g.....g.........", "..g...g...g...g...g...g.g.....g."},
+            .hat = {"..o...o...o...o...o...o...o...o.", "..o.o.o...o.o.o...o.o.o...o.o.o."},
+            .perc = {"...r...........s...r............", "...r.....s...r...s...r.......s.."},
+            .bass = {"0.....2.....1...0.........2.....", "0.....2.....1...0.....3.....1..."},
+            .rhodes = {"x.....o.....o...x.........o.....", "x.....o.....o...x.....o.....o..x"},
+            .fill = "......gs..g.sgrs",
+        },
+        .intro_bars = 16, .ascent_bars = 16, .rest_at = 72, .rest_len = 16, .diss_bars = 16,
+        .drum_enter = 8, .bass_enter = 12, .rest_drum = 0.28f,
+        .kick_pitch = 0.90f, .snare_pitch = 0.92f, .hat_bright = 0.62f,
+        .pad_sin = 0.45f, .pad_saw = 0.25f, .pad_tri = 0.30f, .pad_detune = 0.0090f, .pad_attack = 0.000032f,
+        .pad_lfo = 0.140f, .trem_hz = 1.6f,
+        .tine_ratio = 3.0f, .tine_amt = 0.55f, .rhodes_decay = 1.00f,
+        .lead_ratio = 1.0f, .lead_decay = 1.6f, .lead_fm = 0.25f, .bass_glide = 70.0f, .tex_gain = 1.9f,
     },
-    /* 6: Scrapyard Telemetry — B minor 9, 172 BPM, kinetic arena prep */
+    /* 6: Scrapyard Telemetry - B minor 9, 176 BPM, chopped amen and fast telemetry */
     {
         .info = {6, "Scrapyard Telemetry",
                  {"RAT-FM · Telemetria da Arena · Bm9", "RAT-FM · Arena Telemetry · Bm9"},
-                 "Bm9", 172, 160,
+                 "Bm9", 176, 160,
                  CTX_BIT(RADIO_CTX_ARENA_PREP) | CTX_BIT(RADIO_CTX_ARENA) | CTX_BIT(RADIO_CTX_STORY), 0.68f},
-        .break_style = BREAK_THINK_SHUFFLE,
-        .bass_style = BASS_ANALOG_WARM,
-        .tex_style = TEX_RADIO_DRIFT,
-        .swing = 0.17f, .pad_bright = 1480.0f, .rhodes_gain = 0.38f, .arp_gain = 0.26f,
-        .chord_count = 4,
+        .break_style = BREAK_AMEN_CHOP, .bass_style = BASS_ANALOG_WARM, .tex_style = TEX_RADIO_DRIFT,
+        .swing = 0.08f, .pad_bright = 1480.0f, .rhodes_gain = 0.34f, .arp_gain = 0.34f,
+        .chord_count = 4, .chord_bars = 2,
         .chords = {
-            {35, {57, 61, 62, 66}}, /* Bm9 */
-            {31, {54, 59, 62, 66}}, /* Gmaj7 */
-            {33, {55, 59, 61, 64}}, /* A13 */
-            {30, {54, 57, 61, 64}}, /* F#m7 */
+            {35, {57, 61, 62, 66}}, {31, {54, 59, 62, 66}}, {33, {55, 59, 61, 64}}, {30, {54, 57, 61, 64}},
         },
-        .motif = {71, 0, 74, 78, 0, 76, 73, 0},
+        .chord_b_count = 4,
+        .chords_b = {{38, {57, 62, 66, 69}}, {36, {55, 59, 64, 66}}, {40, {55, 59, 62, 66}}, {33, {55, 61, 64, 67}}},
+        .motif = {71, 0, 74, 78, 0, 76, 73, 0}, .motif_every = 2, .motif_prob = 85, .motif_mode = 2,
         .bass_off = {0, 7, 10, 0},
+        .g = {
+            .kick = {"X.x...x...x.x...X.x...x...x.....", "X.x...x...x.x.x.X.....x.x.x.x..o"},
+            .snare = {"....X.......X.......X.......X...", "....X..o....X.o.....X..o....X..o"},
+            .ghost = {".......g.g.....g.......g.g....g.", "..g....g.g..g..g..g....g.g.g..gg"},
+            .hat = {"x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.", "x.xgx.xgx.xgx.xgx.xgx.xgx.xgx.xg"},
+            .perc = {"r..r..r..r..r..rr..r..r..r..r..r", "r..r..r..r..rt.tr..r..r..r.tr.tr"},
+            .bass = {"0.0...1.0.2.....0.0...1.0...3...", "0.0.0.1.0.2.0...0.0...1.0.2.3.0."},
+            .rhodes = {"x.......o.......x.......o.......", "x.....o.o.....o.x.....o.o....o.."},
+            .fill = "k.k.sgsgsgkgsksk",
+        },
+        .intro_bars = 16, .ascent_bars = 16, .rest_at = 72, .rest_len = 8, .diss_bars = 16,
+        .drum_enter = 4, .bass_enter = 8, .rest_drum = 0.55f,
+        .kick_pitch = 1.10f, .snare_pitch = 1.10f, .hat_bright = 1.15f,
+        .pad_sin = 0.30f, .pad_saw = 0.50f, .pad_tri = 0.20f, .pad_detune = 0.0060f, .pad_lfo = 0.110f,
+        .tine_ratio = 6.0f, .tine_amt = 0.80f, .rhodes_decay = 2.1f,
+        .lead_ratio = 5.0f, .lead_decay = 4.0f, .lead_fm = 0.80f, .bass_harm = 1.0f, .tex_gain = 0.9f,
     },
-    /* 7: Colony Transmission — E Dorian, 174 BPM, lush atmospheric jungle */
+    /* 7: Colony Transmission - E Dorian, 172 BPM, long-breathing atmospheric jungle */
     {
         .info = {7, "Colony Transmission",
                  {"RAT-FM · Transmissão da Colônia · Em9", "RAT-FM · Colony Transmission · Em9"},
-                 "Em9", 174, 176,
+                 "Em9", 172, 176,
                  CTX_BIT(RADIO_CTX_ARENA) | CTX_BIT(RADIO_CTX_BATTLE) | CTX_BIT(RADIO_CTX_STORY), 0.78f},
-        .break_style = BREAK_AMEN_CHOP,
-        .bass_style = BASS_SMOOTH_REESE,
-        .tex_style = TEX_RADIO_DRIFT,
-        .swing = 0.16f, .pad_bright = 1580.0f, .rhodes_gain = 0.34f, .arp_gain = 0.22f,
-        .chord_count = 4,
+        .break_style = BREAK_AMEN_CHOP, .bass_style = BASS_SMOOTH_REESE, .tex_style = TEX_RADIO_DRIFT,
+        .swing = 0.16f, .pad_bright = 1580.0f, .rhodes_gain = 0.30f, .arp_gain = 0.28f,
+        .chord_count = 8, .chord_bars = 2,
         .chords = {
-            {40, {55, 59, 62, 66}}, /* Em9 */
-            {36, {55, 59, 62, 64}}, /* Cmaj9 */
-            {38, {54, 57, 62, 64}}, /* Dadd9 */
-            {35, {54, 57, 59, 62}}, /* Bm7 */
+            {40, {55, 59, 62, 66}}, {36, {55, 59, 62, 64}}, {38, {54, 57, 62, 64}}, {35, {54, 57, 59, 62}},
+            {33, {55, 57, 60, 64}}, {36, {55, 60, 64, 66}}, {38, {57, 61, 64, 66}}, {35, {54, 59, 62, 66}},
         },
-        .motif = {76, 79, 0, 83, 81, 0, 78, 76}, /* Arena driving Dorian cell */
+        .chord_b_count = 4,
+        .chords_b = {{41, {57, 60, 64, 67}}, {40, {55, 59, 62, 67}}, {36, {55, 59, 64, 66}}, {35, {54, 59, 61, 66}}},
+        .motif = {76, 79, 0, 83, 81, 0, 78, 76}, .motif_every = 8, .motif_prob = 92,
         .bass_off = {0, 0, 7, 12},
+        .g = {
+            .kick = {"X.........x.....X.....x...x.....", "X.....x...x.....X.........x.x..."},
+            .snare = {"....X.......X.......X.......X...", "....X.......X.......X.....o.X..o"},
+            .ghost = {"..g.....g.g...g.......g.g.....g.", "..g...g.g.g.g.g...g...g.g...g.g."},
+            .hat = {"..o...o...o...o...o...o...o...o.", "..o...o.o.o...o...o...o.o.o...o."},
+            .perc = {"..R...R...R...R...R...R...R...R.", "..R.R.R...R.R.R...R...R.R.R.R.R."},
+            .bass = {"0.......0.......1.......0.......", "0.....2.0.......1.....3.0...2..."},
+            .rhodes = {"x.......................o.......", "x...........o...........x......."},
+            .fill = "..g.g.sgsgrhsgsg",
+        },
+        .intro_bars = 32, .ascent_bars = 16, .rest_at = 80, .rest_len = 16, .diss_bars = 16,
+        .drum_enter = 16, .bass_enter = 16, .rest_drum = 0.35f,
+        .hat_bright = 0.85f, .pad_sin = 0.35f, .pad_saw = 0.35f, .pad_tri = 0.30f, .pad_detune = 0.0080f,
+        .pad_attack = 0.000025f, .pad_lfo = 0.070f,
+        .tine_ratio = 3.0f, .lead_ratio = 2.0f, .lead_decay = 0.9f, .lead_fm = 0.30f,
+        .bass_decay = 8.0f, .bass_harm = 1.0f, .tex_gain = 1.3f,
     },
-    /* 8: Sector 7 Siege — F minor 9, 176 BPM, intelligent battle jungle */
+    /* 8: Sector 7 Siege - F minor 9, 168 BPM, syncopated stepping battle jungle */
     {
         .info = {8, "Sector 7 Siege",
                  {"RAT-FM · Cerco ao Setor 7 · Fm9", "RAT-FM · Sector 7 Siege · Fm9"},
-                 "Fm9", 176, 160,
+                 "Fm9", 168, 160,
                  CTX_BIT(RADIO_CTX_BATTLE) | CTX_BIT(RADIO_CTX_CRITICAL) | CTX_BIT(RADIO_CTX_ARENA), 0.88f},
-        .break_style = BREAK_AMEN_CHOP,
-        .bass_style = BASS_SMOOTH_REESE,
-        .tex_style = TEX_TAPE_HUM,
-        .swing = 0.14f, .pad_bright = 1650.0f, .rhodes_gain = 0.30f, .arp_gain = 0.24f,
-        .chord_count = 4,
+        .break_style = BREAK_PHOTEK_STEP, .bass_style = BASS_SMOOTH_REESE, .tex_style = TEX_TAPE_HUM,
+        .swing = 0.05f, .pad_bright = 1650.0f, .rhodes_gain = 0.22f, .arp_gain = 0.22f,
+        .chord_count = 4, .chord_bars = 1,
         .chords = {
-            {29, {56, 60, 63, 67}}, /* Fm9 */
-            {37, {56, 60, 63, 65}}, /* Dbmaj9 */
-            {39, {55, 58, 63, 65}}, /* Ebadd9 */
-            {36, {55, 58, 60, 63}}, /* Cm7 */
+            {29, {56, 60, 63, 67}}, {37, {56, 60, 63, 65}}, {39, {55, 58, 63, 65}}, {36, {55, 58, 60, 63}},
         },
-        .motif = {77, 0, 80, 79, 0, 75, 72, 0},
+        .chord_b_count = 4,
+        .chords_b = {{34, {53, 56, 60, 65}}, {32, {55, 60, 63, 67}}, {37, {56, 60, 65, 68}}, {31, {55, 58, 62, 65}}},
+        .motif = {77, 0, 80, 79, 0, 75, 72, 0}, .motif_every = 4, .motif_prob = 72, .motif_mode = 2,
         .bass_off = {0, 7, 0, 10},
+        .g = {
+            .kick = {"X.....x...X...o.X.....x...X.o...", "X..o..x...X..xo.X..o..x.o.X...o."},
+            .snare = {"....X.......X.......X.......X...", "....X..o....X.o.....X..o....X.o."},
+            .ghost = {"...g.....g..g...g...g.....g..g..", "..gg....g..g.g.g..g.g..g.g..g.gg"},
+            .hat = {"x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.", "x.xxx.x.x.xxx.x.x.xxx.x.x.x.xxx."},
+            .perc = {"..t.....t.......t.....t.......t.", "..t...t.t.......t.t...t.t..t...."},
+            .bass = {"0.0...1..0.2...30.0...1..0..3...", "0.0.0.1..0.2.0.30.0.0.1..0.2.3.1"},
+            .rhodes = {"o.......o...............o.......", "o.......o.......o.......o......."},
+            .fill = "k.s.sgsgs.sgsksh",
+        },
+        .intro_bars = 16, .ascent_bars = 16, .rest_at = 72, .rest_len = 8, .diss_bars = 16,
+        .drum_enter = 2, .bass_enter = 4, .rest_drum = 0.50f,
+        .kick_pitch = 1.05f, .snare_pitch = 0.95f, .hat_bright = 1.0f,
+        .pad_sin = 0.20f, .pad_saw = 0.60f, .pad_tri = 0.20f, .pad_detune = 0.0075f, .pad_lfo = 0.130f,
+        .tine_ratio = 5.0f, .tine_amt = 1.0f, .rhodes_decay = 2.4f,
+        .lead_ratio = 3.0f, .lead_decay = 3.2f, .lead_fm = 0.95f,
+        .bass_glide = 180.0f, .bass_decay = 13.0f, .bass_harm = 1.2f, .tex_gain = 1.0f,
     },
-    /* 9: Dawn Over the Heap — Ab major 9, 162 BPM, luminous hope & resolution */
+    /* 9: Dawn Over the Heap - Ab major 9, 160 BPM, bright ride-led hope */
     {
         .info = {9, "Dawn Over the Heap",
                  {"RAT-FM · Amanhecer na Heap · Abmaj9", "RAT-FM · Dawn Over the Heap · Abmaj9"},
-                 "Abmaj9", 162, 160,
+                 "Abmaj9", 160, 160,
                  CTX_BIT(RADIO_CTX_VICTORY) | CTX_BIT(RADIO_CTX_TITLE) | CTX_BIT(RADIO_CTX_DESK), 0.50f},
-        .break_style = BREAK_LIQUID_ROLL,
-        .bass_style = BASS_UPRIGHT_SUB,
-        .tex_style = TEX_CLEAN_AIR,
-        .swing = 0.20f, .pad_bright = 1420.0f, .rhodes_gain = 0.50f, .arp_gain = 0.24f,
-        .chord_count = 4,
+        .break_style = BREAK_LIQUID_ROLL, .bass_style = BASS_UPRIGHT_SUB, .tex_style = TEX_CLEAN_AIR,
+        .swing = 0.22f, .pad_bright = 1420.0f, .rhodes_gain = 0.54f, .arp_gain = 0.28f,
+        .chord_count = 4, .chord_bars = 2,
         .chords = {
-            {32, {55, 58, 60, 63}}, /* Abmaj9 */
-            {37, {56, 60, 63, 65}}, /* Dbmaj9 */
-            {34, {53, 56, 60, 63}}, /* Bbm9 */
-            {39, {55, 58, 60, 63}}, /* Eb13sus */
+            {32, {55, 58, 60, 63}}, {37, {56, 60, 63, 65}}, {34, {53, 56, 60, 63}}, {39, {55, 58, 60, 63}},
         },
-        .motif = {75, 79, 80, 0, 84, 0, 82, 79}, /* Hope Lydian-major shimmer */
+        .chord_b_count = 4,
+        .chords_b = {{37, {56, 60, 63, 67}}, {39, {55, 58, 62, 65}}, {32, {58, 60, 63, 67}}, {34, {53, 58, 62, 63}}},
+        .motif = {75, 79, 80, 0, 84, 0, 82, 79}, .motif_every = 4, .motif_prob = 88,
         .bass_off = {0, 0, 7, 12},
+        .g = {
+            .kick = {"X.....x.x.......X.......x.x.....", "X.....x.x.......X..o..x.x...x..."},
+            .snare = {"....X.....x.X.......X.....x.X...", "....X.....x.X.......X.....x.X.o."},
+            .ghost = {"..g...g...g...g...g...g...g...g.", "..g...g..gg...g...g...g..gg...g."},
+            .hat = {"..o...o...o...o...o...o...o...o.", "..o...o...o.o.o...o...o...o.o.o."},
+            .perc = {"R.R.R.R.R.R.R.R.R.R.R.R.R.R.R.R.", "R.R.R.RRR.R.R.R.R.R.R.RRR.R.R.RR"},
+            .bass = {"0.....1.......2.0.......1...3...", "0.....1...2.....0.....1.......3."},
+            .rhodes = {"x..o..x..o..x..ox..o..x..o..x..o", "x..o..x..o..x.ox..o..x..o.ox.o.o"},
+            .fill = ".gsg.gsgsgsgsrhs",
+        },
+        .intro_bars = 16, .ascent_bars = 16, .rest_at = 64, .rest_len = 16, .diss_bars = 16,
+        .drum_enter = 8, .bass_enter = 12, .rest_drum = 0.36f, .ride_return = true,
+        .kick_pitch = 1.0f, .snare_pitch = 1.04f, .hat_bright = 1.20f,
+        .pad_sin = 0.50f, .pad_saw = 0.20f, .pad_tri = 0.30f, .pad_detune = 0.0045f, .pad_attack = 0.000035f,
+        .tine_ratio = 4.0f, .tine_amt = 0.60f, .rhodes_decay = 1.3f,
+        .lead_ratio = 2.0f, .lead_decay = 2.0f, .lead_fm = 0.40f, .tex_gain = 0.6f,
     },
 };
 
@@ -285,6 +450,11 @@ static inline float rng_unit(uint32_t *s)
 static inline float midi_hz(int note)
 {
     return 440.0f * powf(2.0f, ((float)note - 69.0f) / 12.0f);
+}
+
+static inline float nz(float v, float def)
+{
+    return v > 0.0f ? v : def;
 }
 
 static inline float clampf(float x, float lo, float hi)
@@ -522,6 +692,7 @@ typedef struct {
     double lfo_trem;
     double lfo_tex;
     uint32_t rng;
+    int arp_i;
 
     RadioPhase phase;
     int bar_in_phase;
@@ -736,14 +907,14 @@ static void delay_process(StereoDelay *d, float in_l, float in_r, int tap_l, int
 
 /* --- Deck initialization & musical evolution --------------------------------- */
 
-static RadioPhase phase_for_bar(int bar, int total_bars)
+static RadioPhase phase_for_bar(int bar, const TrackSpec *t)
 {
-    if (bar < 16) return RADIO_PHASE_IMMERSION;
-    if (bar < 32) return RADIO_PHASE_ASCENT;
-    if (bar < total_bars / 2) return RADIO_PHASE_TRANCE;
-    if (bar < total_bars / 2 + 16) return RADIO_PHASE_REST;
-    if (bar < total_bars - 16) return RADIO_PHASE_RETURN;
-    return RADIO_PHASE_DISSOLUTION;
+    if (bar < t->intro_bars) return RADIO_PHASE_IMMERSION;
+    if (bar < t->intro_bars + t->ascent_bars) return RADIO_PHASE_ASCENT;
+    if (t->rest_len > 0 && bar >= t->rest_at && bar < t->rest_at + t->rest_len) return RADIO_PHASE_REST;
+    if (bar >= t->info.bars_total - t->diss_bars) return RADIO_PHASE_DISSOLUTION;
+    if (t->rest_len > 0 && bar >= t->rest_at + t->rest_len) return RADIO_PHASE_RETURN;
+    return RADIO_PHASE_TRANCE;
 }
 
 static void deck_start(Deck *d, int track_id, int sample_rate, uint32_t seed, int start_bar)
@@ -757,7 +928,7 @@ static void deck_start(Deck *d, int track_id, int sample_rate, uint32_t seed, in
     d->sample_pos = 0.0;
     d->step_len = (double)sample_rate * 60.0 / (double)t->info.bpm / 4.0;
     d->rng = seed | 1u;
-    d->phase = phase_for_bar(d->bar, t->info.bars_total);
+    d->phase = phase_for_bar(d->bar, t);
     d->bass.cur_freq = midi_hz(t->chords[0].root);
     d->bass.target_freq = d->bass.cur_freq;
 }
@@ -773,11 +944,10 @@ static void trigger_pad_chord(Deck *d, const TrackSpec *t, const Chord *c, float
         v->active = true;
         v->freq = midi_hz(notes[i]);
         v->target = (i == 4 ? 0.14f : 0.24f) * (0.75f + 0.25f * energy);
-        v->attack = 0.000045f; /* gentle 0.5s swell */
+        v->attack = nz(t->pad_attack, 0.000045f); /* gentle swell */
         v->release = 0.000018f;
         v->pan = pans[i];
     }
-    (void)t;
 }
 
 static void trigger_rhodes_chord(Deck *d, const TrackSpec *t, const Chord *c, float vel, bool invert)
@@ -820,33 +990,63 @@ static void trigger_bass_note(Deck *d, int midi, float vel, int hold_samples)
     }
 }
 
-/* Multi-timescale breakbeat + harmony + motif sequencer triggered each 16th. */
+/* --- Pattern helpers ---------------------------------------------------------- */
+
+static inline float lvl_of(char c)
+{
+    switch (c) {
+    case 'X': return 1.00f;
+    case 'x': return 0.74f;
+    case 'o': return 0.46f;
+    case 'g': return 0.30f;
+    default: return 0.0f;
+    }
+}
+
+static inline char pat_at(const char *p, int idx)
+{
+    int n = p != NULL ? (int)strlen(p) : 0;
+    return n > 0 ? p[idx % n] : '.';
+}
+
+/* Multi-timescale pattern sequencer triggered each 16th. Every track brings
+ * its own groove, form, progression B and motif behaviour. */
 static void deck_step(Deck *d, int sr, float energy, RadioMode mode)
 {
     const TrackSpec *t = &tracks[d->track_id];
+    const Groove *g = &t->g;
     int bar = d->bar;
     int step = d->step;
-    d->phase = phase_for_bar(bar, t->info.bars_total);
+    d->phase = phase_for_bar(bar, t);
 
-    int chord_idx = (bar / 2) % t->chord_count;
-    const Chord *ch = &t->chords[chord_idx];
-    bool chord_start = (bar % 2 == 0) && (step == 0);
+    const int cb = t->chord_bars > 0 ? t->chord_bars : 2;
+    const bool use_b = t->chord_b_count > 0 &&
+                       (d->phase == RADIO_PHASE_REST ||
+                        (d->phase == RADIO_PHASE_RETURN && ((bar - t->rest_at) / (cb * t->chord_b_count)) % 2 == 1));
+    const Chord *ch = use_b ? &t->chords_b[(bar / cb) % t->chord_b_count]
+                            : &t->chords[(bar / cb) % t->chord_count];
+    bool chord_start = (bar % cb == 0) && (step == 0);
     bool bar4_fill = ((bar % 4) == 3);
     bool bar8_var = ((bar % 8) >= 4);
     bool bar16_var = ((bar % 16) >= 8);
+    const int v = bar8_var ? 1 : 0;
+    const int pi = (bar % 2) * STEPS_PER_BAR + step;
+    const int total = t->info.bars_total;
 
     /* Phase energy shaping: natural waves without jarring drops */
     float phase_drum = 1.0f;
     float phase_bass = 1.0f;
     float phase_rhodes = 1.0f;
     switch (d->phase) {
-    case RADIO_PHASE_IMMERSION:
-        phase_drum = (bar < 8) ? 0.0f : 0.45f * (float)(bar - 7) / 8.0f;
-        phase_bass = (bar < 12) ? 0.0f : 0.65f;
+    case RADIO_PHASE_IMMERSION: {
+        float k = clampf((float)(bar - t->drum_enter + 1) / 8.0f, 0.0f, 1.0f);
+        phase_drum = bar < t->drum_enter ? 0.0f : 0.45f * k;
+        phase_bass = (bar < t->bass_enter) ? 0.0f : 0.65f;
         phase_rhodes = 0.85f;
         break;
+    }
     case RADIO_PHASE_ASCENT:
-        phase_drum = 0.72f + 0.28f * (float)(bar - 16) / 16.0f;
+        phase_drum = 0.72f + 0.28f * clampf((float)(bar - t->intro_bars) / (float)(t->ascent_bars > 0 ? t->ascent_bars : 1), 0.0f, 1.0f);
         phase_bass = 0.90f;
         phase_rhodes = 0.95f;
         break;
@@ -856,8 +1056,7 @@ static void deck_step(Deck *d, int sr, float energy, RadioMode mode)
         phase_rhodes = 0.90f;
         break;
     case RADIO_PHASE_REST:
-        /* Lush breakdown: drop kick & sub softly, let Rhodes & pads breathe */
-        phase_drum = 0.32f;
+        phase_drum = nz(t->rest_drum, 0.32f);
         phase_bass = (bar % 16 < 12) ? 0.25f : 0.65f;
         phase_rhodes = 1.15f;
         break;
@@ -867,7 +1066,7 @@ static void deck_step(Deck *d, int sr, float energy, RadioMode mode)
         phase_rhodes = 1.00f;
         break;
     case RADIO_PHASE_DISSOLUTION:
-        phase_drum = clampf(1.0f - (float)(bar - (t->info.bars_total - 16)) / 16.0f, 0.15f, 1.0f);
+        phase_drum = clampf(1.0f - (float)(bar - (total - t->diss_bars)) / (float)(t->diss_bars > 0 ? t->diss_bars : 1), 0.15f, 1.0f);
         phase_bass = 0.65f;
         phase_rhodes = 0.90f;
         break;
@@ -882,152 +1081,127 @@ static void deck_step(Deck *d, int sr, float energy, RadioMode mode)
         phase_rhodes *= 1.12f;
     }
 
-    /* 1. Lush Pad chord on every 2-bar change */
+    /* 1. Lush Pad chord on every chord change */
     if (chord_start) {
         trigger_pad_chord(d, t, ch, energy);
     }
 
-    /* 2. Suitcase Rhodes: lazy jazz-inflected syncopations */
-    bool rhodes_hit = false;
-    float rhodes_vel = 0.0f;
-    if (step == 0 && (bar % 2 == 0)) {
-        rhodes_hit = true;
-        rhodes_vel = 0.82f;
-    } else if (step == 6 && (bar % 2 == 0)) {
-        rhodes_hit = true;
-        rhodes_vel = 0.48f;
-    } else if (step == 10 && (bar % 2 == 1) && bar8_var) {
-        rhodes_hit = true;
-        rhodes_vel = 0.56f;
-    } else if (step == 14 && (bar % 4 == 1) && d->phase != RADIO_PHASE_IMMERSION) {
-        rhodes_hit = true;
-        rhodes_vel = 0.42f;
-    }
-    if (rhodes_hit) {
-        trigger_rhodes_chord(d, t, ch, rhodes_vel * phase_rhodes, bar16_var);
+    /* 2. Suitcase Rhodes from the track's own comping pattern */
+    {
+        float rl = lvl_of(pat_at(g->rhodes[v], pi));
+        if (rl > 0.0f && !(step == 14 && d->phase == RADIO_PHASE_IMMERSION)) {
+            if (t->rhodes_arp) {
+                int n = d->arp_i++;
+                int note = ch->notes[(n * 3 + bar) & 3] + ((n & 4) ? 12 : 0);
+                ToneVoice *rv = &d->rhodes[n & 3];
+                rv->active = true;
+                rv->freq = midi_hz(note);
+                rv->env = 1.0f;
+                rv->vel = rl * 1.05f * phase_rhodes * t->rhodes_gain;
+                rv->pan = ((n & 1) ? 0.30f : -0.30f);
+                rv->age = 0;
+                rv->p1 = 0.0;
+                rv->p2 = 0.0;
+            } else {
+                trigger_rhodes_chord(d, t, ch, rl * 0.95f * phase_rhodes, bar16_var);
+            }
+        }
     }
 
     /* 3. Sparse RatOS Leitmotif / Telemetry Chimes (delayed & reverberated) */
     if (t->arp_gain > 0.0f && (d->phase == RADIO_PHASE_IMMERSION || d->phase == RADIO_PHASE_REST ||
                                d->phase == RADIO_PHASE_RETURN || (d->phase == RADIO_PHASE_TRANCE && bar16_var))) {
-        if ((step % 4 == 0) && ((bar % 2) == 0 || d->phase == RADIO_PHASE_RETURN)) {
-            int m_idx = ((bar % 2) * 4 + (step / 4)) & 7;
+        int every = t->motif_every > 0 ? t->motif_every : 4;
+        int gs = bar * STEPS_PER_BAR + step;
+        if ((gs % every) == 0 && ((bar % 2) == 0 || d->phase == RADIO_PHASE_RETURN)) {
+            int m_idx = (gs / every) & 7;
+            if (t->motif_mode == 1 && bar16_var) m_idx = 7 - m_idx;
             int note = t->motif[m_idx];
-            if (note > 0 && ((rng_next(&d->rng) % 100u) < 78u)) {
+            int prob = t->motif_prob > 0 ? t->motif_prob : 78;
+            if (note > 0 && ((int)(rng_next(&d->rng) % 100u) < prob)) {
                 int shift = (bar % 16 == 12) ? 12 : 0;
-                float pan = ((step / 4) % 2 == 0) ? -0.38f : 0.38f;
+                if (t->motif_mode == 2 && (m_idx & 3) == 3 && bar8_var) shift += 12;
+                float pan = ((m_idx) % 2 == 0) ? -0.38f : 0.38f;
                 trigger_lead_note(d, note + shift, t->arp_gain * 0.55f, pan);
             }
         }
     }
 
-    /* 4. Deep Sub-Bass + Upright/Reese movement */
+    /* 4. Deep bass from the track's own line, held until its next hit */
     if (phase_bass > 0.05f) {
-        int sub_note = ch->root;
-        bool bass_hit = false;
-        float bvel = 0.0f;
-        int hold = (int)(d->step_len * 5.5);
-
-        if (step == 0) {
-            bass_hit = true;
-            bvel = 0.92f;
-            hold = (int)(d->step_len * 6.5);
-        } else if (step == 6 && bar8_var) {
-            bass_hit = true;
-            sub_note += t->bass_off[1];
-            bvel = 0.68f;
-            hold = (int)(d->step_len * 3.5);
-        } else if (step == 10) {
-            bass_hit = true;
-            sub_note += t->bass_off[2];
-            bvel = 0.78f;
-            hold = (int)(d->step_len * 4.2);
-        } else if (step == 14 && bar4_fill) {
-            bass_hit = true;
-            sub_note += t->bass_off[3];
-            bvel = 0.62f;
-            hold = (int)(d->step_len * 2.2);
-        }
-        if (bass_hit) {
-            trigger_bass_note(d, sub_note, bvel * phase_bass, hold);
+        const char *bp = g->bass[v];
+        char bc = pat_at(bp, pi);
+        if (bc >= '0' && bc <= '3') {
+            int k = bc - '0';
+            int gap = 1;
+            while (gap < 16 && pat_at(bp, pi + gap) == '.') gap++;
+            float vel = (k == 0 ? 0.92f : 0.70f);
+            int hold = (int)(d->step_len * (gap * 0.92 > 1.5 ? gap * 0.92 : 1.5));
+            trigger_bass_note(d, ch->root + t->bass_off[k], vel * phase_bass, hold);
         }
     }
 
-    /* 5. Drum Breakbeat Engine with micro-variations & fills */
+    /* 5. Drum engine driven by the track's patterns */
     if (phase_drum > 0.05f) {
         float dg = phase_drum * (0.78f + 0.28f * energy);
         float vel_jit = 0.90f + 0.18f * (0.5f + 0.5f * rng_unit(&d->rng));
         float br = (mode == RADIO_MODE_FOCUS) ? 0.78f : 0.96f;
+        float brh = br * nz(t->hat_bright, 1.0f);
+        float kp = nz(t->kick_pitch, 1.0f);
+        float sp = nz(t->snare_pitch, 1.0f);
         bool breakdown = (d->phase == RADIO_PHASE_REST);
 
-        /* Kick pattern by break style */
-        bool do_kick = false;
-        float k_vel = 0.0f;
-        if (!breakdown) {
-            if (t->break_style == BREAK_HALFTIME_DUB) {
-                if (step == 0) { do_kick = true; k_vel = 0.92f; }
-                else if (step == 10 && bar8_var) { do_kick = true; k_vel = 0.68f; }
-            } else if (t->break_style == BREAK_AMEN_CHOP) {
-                if (step == 0) { do_kick = true; k_vel = 0.96f; }
-                else if (step == 2 && (bar % 2 == 1)) { do_kick = true; k_vel = 0.62f; }
-                else if (step == 10) { do_kick = true; k_vel = 0.88f; }
-                else if (step == 11 && bar4_fill) { do_kick = true; k_vel = 0.54f; }
-            } else if (t->break_style == BREAK_PHOTEK_STEP) {
-                if (step == 0) { do_kick = true; k_vel = 0.90f; }
-                else if (step == 6 && bar16_var) { do_kick = true; k_vel = 0.60f; }
-                else if (step == 10) { do_kick = true; k_vel = 0.82f; }
-            } else {
-                /* Liquid roll & Think shuffle: classic rolling two-step */
-                if (step == 0) { do_kick = true; k_vel = 0.94f; }
-                else if (step == 10) { do_kick = true; k_vel = 0.86f; }
-                else if (step == 14 && bar4_fill && (bar % 8 == 7)) { do_kick = true; k_vel = 0.55f; }
+        float kl = lvl_of(pat_at(g->kick[v], pi));
+        if (kl > 0.0f && !breakdown) {
+            drum_trigger(&d->drums[DRUM_KICK], sr, DRUM_KICK, kl * 0.96f * dg * vel_jit, kp, 0.0f, br);
+        }
+        float sl = lvl_of(pat_at(g->snare[v], pi));
+        if (sl > 0.0f && !breakdown) {
+            drum_trigger(&d->drums[DRUM_SNARE], sr, DRUM_SNARE, sl * 0.88f * dg * vel_jit, sp, 0.0f, br);
+        } else if (sl > 0.0f && breakdown && sl >= 0.7f) {
+            drum_trigger(&d->drums[DRUM_RIM], sr, DRUM_RIM, 0.40f * dg, 1.0f, 0.25f, br);
+        }
+        float gl = lvl_of(pat_at(g->ghost[v], pi));
+        if (gl > 0.0f) {
+            float gpitch = (1.06f + 0.06f * rng_unit(&d->rng)) * sp;
+            drum_trigger(&d->drums[DRUM_GHOST], sr, DRUM_GHOST, gl * 1.25f * dg * vel_jit, gpitch,
+                         (step & 1) ? 0.16f : -0.16f, br);
+        }
+        float hl = lvl_of(pat_at(g->hat[v], pi));
+        if (hl > 0.0f) {
+            drum_trigger(&d->drums[DRUM_HAT_C], sr, DRUM_HAT_C, hl * 0.62f * dg * vel_jit, 1.0f, 0.22f, brh);
+        }
+        switch (pat_at(g->perc[v], pi)) {
+        case 'r':
+            drum_trigger(&d->drums[DRUM_RIM], sr, DRUM_RIM, 0.42f * dg, 1.0f, -0.30f, br);
+            break;
+        case 't':
+            drum_trigger(&d->drums[DRUM_RIM], sr, DRUM_RIM, 0.34f * dg, 1.18f, 0.30f, br);
+            break;
+        case 's':
+            drum_trigger(&d->drums[DRUM_SHAKER], sr, DRUM_SHAKER, 0.34f * dg * vel_jit, 1.0f, -0.26f, brh);
+            break;
+        case 'R':
+            if (d->phase != RADIO_PHASE_IMMERSION && (!t->ride_return || d->phase == RADIO_PHASE_RETURN ||
+                                                       d->phase == RADIO_PHASE_TRANCE)) {
+                drum_trigger(&d->drums[DRUM_RIDE], sr, DRUM_RIDE, 0.40f * dg * vel_jit, 1.0f, -0.32f, brh);
             }
+            break;
+        case 'O':
+            drum_trigger(&d->drums[DRUM_HAT_O], sr, DRUM_HAT_O, 0.38f * dg, 1.0f, 0.28f, brh);
+            break;
+        default: break;
         }
-        if (do_kick) {
-            drum_trigger(&d->drums[DRUM_KICK], sr, DRUM_KICK, k_vel * dg * vel_jit, 1.0f, 0.0f, br);
-        }
-
-        /* Main snare + ghost snares + 4-bar fills */
-        if (t->break_style == BREAK_HALFTIME_DUB) {
-            if (step == 8) {
-                drum_trigger(&d->drums[DRUM_SNARE], sr, DRUM_SNARE, 0.78f * dg * vel_jit, 0.96f, 0.0f, br);
-            } else if (step == 14 && bar4_fill) {
-                drum_trigger(&d->drums[DRUM_RIM], sr, DRUM_RIM, 0.55f * dg, 1.0f, 0.25f, br);
+        if (bar4_fill && !breakdown) {
+            switch (pat_at(g->fill, step)) {
+            case 'k': drum_trigger(&d->drums[DRUM_KICK], sr, DRUM_KICK, 0.70f * dg, kp, 0.0f, br); break;
+            case 's': drum_trigger(&d->drums[DRUM_SNARE], sr, DRUM_SNARE, 0.62f * dg, sp * 1.03f, 0.0f, br); break;
+            case 'g': drum_trigger(&d->drums[DRUM_GHOST], sr, DRUM_GHOST, 0.42f * dg, 1.12f * sp, -0.10f, br); break;
+            case 'r': drum_trigger(&d->drums[DRUM_RIM], sr, DRUM_RIM, 0.50f * dg, 1.0f, 0.25f, br); break;
+            case 'h': drum_trigger(&d->drums[DRUM_HAT_O], sr, DRUM_HAT_O, 0.38f * dg, 1.0f, 0.28f, brh); break;
+            case 'c': drum_trigger(&d->drums[DRUM_RIDE], sr, DRUM_RIDE, 0.45f * dg, 1.0f, -0.3f, brh); break;
+            default: break;
             }
-        } else {
-            if (!breakdown && (step == 4 || step == 12)) {
-                float pitch = (step == 12 && bar4_fill) ? 1.05f : 1.0f;
-                drum_trigger(&d->drums[DRUM_SNARE], sr, DRUM_SNARE, 0.86f * dg * vel_jit, pitch, 0.0f, br);
-            }
-            /* Iconic jungle ghost-note roll (steps 7, 9, 15 and fills) */
-            if (step == 7 || (step == 9 && (t->break_style == BREAK_AMEN_CHOP || bar8_var)) ||
-                (step == 15 && (bar % 2 == 1 || t->break_style == BREAK_THINK_SHUFFLE))) {
-                float gvel = (step == 7 ? 0.38f : 0.30f) * dg * vel_jit;
-                float gpitch = 1.06f + 0.06f * rng_unit(&d->rng);
-                drum_trigger(&d->drums[DRUM_GHOST], sr, DRUM_GHOST, gvel, gpitch, step == 7 ? -0.16f : 0.16f, br);
-            }
-            if (bar4_fill && (step == 13 || step == 14) && t->break_style == BREAK_AMEN_CHOP) {
-                drum_trigger(&d->drums[DRUM_GHOST], sr, DRUM_GHOST, 0.42f * dg, 1.12f, -0.10f, br);
-            }
-        }
-
-        /* Hi-hats, Think shakers & Good Looking brushed rides */
-        if (step % 2 == 0) {
-            bool accent = (step % 4 == 2);
-            float hvel = (accent ? 0.52f : 0.30f) * dg * vel_jit;
-            drum_trigger(&d->drums[DRUM_HAT_C], sr, DRUM_HAT_C, hvel, 1.0f, 0.22f, br);
-        }
-        if ((t->break_style == BREAK_THINK_SHUFFLE || t->break_style == BREAK_LIQUID_ROLL) && (step % 2 == 1)) {
-            drum_trigger(&d->drums[DRUM_SHAKER], sr, DRUM_SHAKER, 0.34f * dg * vel_jit, 1.0f, -0.26f, br);
-        }
-        if ((d->phase == RADIO_PHASE_RETURN || (d->phase == RADIO_PHASE_TRANCE && bar8_var)) && (step % 4 == 2)) {
-            drum_trigger(&d->drums[DRUM_RIDE], sr, DRUM_RIDE, 0.44f * dg * vel_jit, 1.0f, -0.32f, br);
-        }
-        if (step == 14 && bar4_fill && !breakdown) {
-            drum_trigger(&d->drums[DRUM_HAT_O], sr, DRUM_HAT_O, 0.38f * dg, 1.0f, 0.28f, br);
-        }
-        if (t->break_style == BREAK_PHOTEK_STEP && (step == 3 || step == 11)) {
-            drum_trigger(&d->drums[DRUM_RIM], sr, DRUM_RIM, 0.42f * dg, step == 3 ? 1.0f : 1.18f, -0.30f, br);
         }
     }
 }
@@ -1065,9 +1239,9 @@ static void deck_sample(Deck *d, int sr, float energy, RadioMode mode, float pad
     }
 
     /* Slow organic LFOs */
-    d->lfo_pad += TAU * 0.085 / (double)sr;
+    d->lfo_pad += TAU * (double)nz(t->pad_lfo, 0.085f) / (double)sr;
     if (d->lfo_pad > TAU) d->lfo_pad -= TAU;
-    d->lfo_trem += TAU * 2.65 / (double)sr;
+    d->lfo_trem += TAU * (double)nz(t->trem_hz, 2.65f) / (double)sr;
     if (d->lfo_trem > TAU) d->lfo_trem -= TAU;
     d->lfo_tex += TAU * 0.04 / (double)sr;
     if (d->lfo_tex > TAU) d->lfo_tex -= TAU;
@@ -1079,7 +1253,7 @@ static void deck_sample(Deck *d, int sr, float energy, RadioMode mode, float pad
     }
     /* Gentle LPF sweep on drums during Immersion / Rest / Dissolution */
     float break_cut = 14500.0f;
-    if (d->phase == RADIO_PHASE_IMMERSION) break_cut = 1800.0f + (float)d->bar * 520.0f;
+    if (d->phase == RADIO_PHASE_IMMERSION) break_cut = 1800.0f + 12700.0f * (float)d->bar / (float)(t->intro_bars > 0 ? t->intro_bars : 16);
     else if (d->phase == RADIO_PHASE_REST) break_cut = 2200.0f;
     else if (d->phase == RADIO_PHASE_DISSOLUTION) break_cut = 3600.0f;
     if (mode == RADIO_MODE_FOCUS && break_cut > 9200.0f) break_cut = 9200.0f;
@@ -1092,12 +1266,12 @@ static void deck_sample(Deck *d, int sr, float energy, RadioMode mode, float pad
     BassVoice *b = &d->bass;
     float bass_mono = 0.0f;
     float bass_side = 0.0f;
-    b->cur_freq += (b->target_freq - b->cur_freq) * (120.0f / sr_f); /* smooth glide */
+    b->cur_freq += (b->target_freq - b->cur_freq) * (nz(t->bass_glide, 120.0f) / sr_f); /* smooth glide */
     if (b->hold > 0) {
         b->hold--;
         b->env += (b->vel - b->env) * (95.0f / sr_f); /* soft click-free attack */
     } else {
-        b->env *= expf(-11.0f / sr_f);
+        b->env *= expf(-nz(t->bass_decay, 11.0f) / sr_f);
     }
     if (b->env > 0.0005f) {
         b->p_sub += TAU * (double)b->cur_freq / (double)sr;
@@ -1124,7 +1298,7 @@ static void deck_sample(Deck *d, int sr, float energy, RadioMode mode, float pad
             upper = lp * (t->bass_style == BASS_SMOOTH_REESE ? 0.32f : 0.22f);
             bass_side = (saw1 - saw2) * 0.03f * b->env; /* subtle stereo shimmer above sub */
         }
-        bass_mono = (sub * 0.28f + upper * 0.32f) * b->env;
+        bass_mono = (sub * 0.28f + upper * 0.32f * nz(t->bass_harm, 1.0f)) * b->env;
     }
 
     /* 3. Atmospheric Pads (3 detuned oscillators per voice + resonant LPF) */
@@ -1135,15 +1309,15 @@ static void deck_sample(Deck *d, int sr, float energy, RadioMode mode, float pad
         v->env += (v->target - v->env) * (v->target > v->env ? v->attack : v->release);
         double f = (double)v->freq;
         v->p1 += TAU * f / (double)sr;
-        v->p2 += TAU * (f * 1.0042) / (double)sr;
-        v->p3 += TAU * (f * 0.9961) / (double)sr;
+        v->p2 += TAU * (f * (1.0 + (double)nz(t->pad_detune, 0.0042f))) / (double)sr;
+        v->p3 += TAU * (f * (1.0 - 0.93 * (double)nz(t->pad_detune, 0.0042f))) / (double)sr;
         if (v->p1 > TAU) v->p1 -= TAU;
         if (v->p2 > TAU) v->p2 -= TAU;
         if (v->p3 > TAU) v->p3 -= TAU;
         /* Warm analog-digital ROMpler blend (sine + soft saw + glassy 2nd harmonic) */
         float saw = (float)(v->p2 / TAU) * 2.0f - 1.0f;
         float tri = 1.0f - fabsf((float)(v->p3 / TAU) * 4.0f - 2.0f);
-        float w = (sinf((float)v->p1) * 0.44f + saw * 0.34f + tri * 0.22f) * v->env * 0.36f;
+        float w = (sinf((float)v->p1) * nz(t->pad_sin, 0.44f) + saw * nz(t->pad_saw, 0.34f) + tri * nz(t->pad_tri, 0.22f)) * v->env * 0.36f;
         float pl = cosf((v->pan + 1.0f) * 0.25f * PI_F);
         float pr = sinf((v->pan + 1.0f) * 0.25f * PI_F);
         pd_l += w * pl;
@@ -1161,13 +1335,13 @@ static void deck_sample(Deck *d, int sr, float energy, RadioMode mode, float pad
         if (!v->active) continue;
         float age_s = (float)v->age / sr_f;
         float att = age_s < 0.004f ? age_s / 0.004f : 1.0f;
-        float decay = expf(-age_s * 1.45f);
+        float decay = expf(-age_s * nz(t->rhodes_decay, 1.45f));
         float tine_env = expf(-age_s * 9.5f);
         v->p1 += TAU * (double)v->freq / (double)sr;
-        v->p2 += TAU * (double)v->freq * 4.0 / (double)sr; /* Rhodes bell tine */
+        v->p2 += TAU * (double)v->freq * (double)nz(t->tine_ratio, 4.0f) / (double)sr; /* Rhodes bell tine */
         if (v->p1 > TAU) v->p1 -= TAU;
         if (v->p2 > TAU) v->p2 -= TAU;
-        float fm = sinf((float)v->p1 + sinf((float)v->p2) * tine_env * 0.65f);
+        float fm = sinf((float)v->p1 + sinf((float)v->p2) * tine_env * nz(t->tine_amt, 0.65f));
         float body = fm + sinf((float)(v->p1 * 2.0)) * 0.28f * decay;
         float s = body * att * decay * v->vel * 0.42f;
         float pan = clampf(v->pan + trem * 0.22f, -0.85f, 0.85f);
@@ -1183,12 +1357,12 @@ static void deck_sample(Deck *d, int sr, float energy, RadioMode mode, float pad
         ToneVoice *v = &d->lead;
         float age_s = (float)v->age / sr_f;
         float att = age_s < 0.006f ? age_s / 0.006f : 1.0f;
-        float dec = expf(-age_s * 2.2f);
+        float dec = expf(-age_s * nz(t->lead_decay, 2.2f));
         v->p1 += TAU * (double)v->freq / (double)sr;
-        v->p2 += TAU * (double)v->freq * 3.0 / (double)sr;
+        v->p2 += TAU * (double)v->freq * (double)nz(t->lead_ratio, 3.0f) / (double)sr;
         if (v->p1 > TAU) v->p1 -= TAU;
         if (v->p2 > TAU) v->p2 -= TAU;
-        float s = sinf((float)v->p1 + sinf((float)v->p2) * expf(-age_s * 8.0f) * 0.55f) * att * dec * v->vel * 0.48f;
+        float s = sinf((float)v->p1 + sinf((float)v->p2) * expf(-age_s * 8.0f) * nz(t->lead_fm, 0.55f)) * att * dec * v->vel * 0.48f;
         ld_l = s * cosf((v->pan + 1.0f) * 0.25f * PI_F);
         ld_r = s * sinf((v->pan + 1.0f) * 0.25f * PI_F);
         v->age++;
@@ -1203,7 +1377,7 @@ static void deck_sample(Deck *d, int sr, float energy, RadioMode mode, float pad
     float pink_r = (onepole_lp(&d->pink_r[0], wn_r, 0.04f) + onepole_lp(&d->pink_r[1], wn_r, 0.14f) +
                     onepole_lp(&d->pink_r[2], wn_r, 0.32f)) * 0.33f;
     float tex_lvl = (t->tex_style == TEX_RAIN_CRT ? 0.018f : t->tex_style == TEX_TAPE_HUM ? 0.012f : 0.009f) *
-                    (0.75f + 0.25f * sinf((float)d->lfo_tex));
+                    nz(t->tex_gain, 1.0f) * (0.75f + 0.25f * sinf((float)d->lfo_tex));
     float tx_l = pink_l * tex_lvl;
     float tx_r = pink_r * tex_lvl;
 
@@ -1309,7 +1483,7 @@ static void start_transition(RadioEngine *r, int next_track, float fade_sec)
     }
     int other = 1 - r->cur_deck;
     /* Start incoming track gently at bar 0 (or bar 16 on manual fast skip for instant groove) */
-    int start_bar = (fade_sec < 4.0f && r->mode != RADIO_MODE_AMBIENT) ? 16 : 0;
+    int start_bar = (fade_sec < 4.0f && r->mode != RADIO_MODE_AMBIENT) ? tracks[next_track].intro_bars : 0;
     deck_start(&r->decks[other], next_track, r->sample_rate, rng_next(&r->rng), start_bar);
     r->transitioning = true;
     r->xfade = 0.0f;

@@ -27,6 +27,7 @@
 #include "scenes/arena/ui.h"
 #include "scenes/game.h"
 #include "scenes/scenes.h"
+#include "scenes/split.h"
 
 typedef struct {
     bool placed;        /* the cursor started on the nest */
@@ -38,9 +39,18 @@ typedef struct {
     bool wide;          /* the map takes the screen */
     bool picker;        /* independent Arena practice picker overlay (P) */
     int pick_row;
+    SplitDrag side_split;
 } OpsView;
 
 static OpsView ops = {.look.cursor = true};
+
+static int ops_side_w(const Grid *g)
+{
+    int def_w = SCREEN_COLS - BOARD_W;
+    int max_w = g->cols - 34;
+    if (max_w < 32) max_w = 32;
+    return split_resolve(&ops.side_split, def_w, 32, max_w);
+}
 
 /* --- input ------------------------------------------------------------------ */
 
@@ -293,6 +303,15 @@ void ops_input(ArenaSession *s, App *app)
         setup_input(s, app);
         return;
     }
+    if (!ops.wide) {
+        const Grid *g = &app->grid;
+        int sw = ops_side_w(g);
+        int max_w = g->cols - 34;
+        if (split_v_update(&ops.side_split, &app->pointer, g->cols, g->cols - sw,
+                           BOARD_Y, g->rows - 3, 32, max_w < 32 ? 32 : max_w, true)) {
+            return;
+        }
+    }
     if (key_ctrl() && IsKeyPressed(KEY_J)) {
         const Match *game = s->replaying ? &s->present : &s->match;
         if (game->arena.outcome == OUTCOME_RUNNING || s->desk.tried) {
@@ -494,7 +513,7 @@ static int draw_stops(const Playback *p, Grid *g, int x, int y)
 static void draw_control(const ArenaSession *s, Grid *g)
 {
     const Style *st = arena_styles();
-    const int width = g->cols - SIDE_W;
+    const int width = g->cols - ops_side_w(g);
     const int y0 = g->rows - 8;
     int h = g->rows - 2 - y0;
     grid_window(g, BOARD_X, y0, width, h, tr(S_AR_WIN_CONTROL), BOX_SINGLE, st[ST_FRAME]);
@@ -572,9 +591,10 @@ static void draw_rat_row(const ArenaSession *s, Grid *g, int i, int y)
     snprintf(line, sizeof line, "%c%-5d %d/%-3d %d/%-4d (%2d,%2d)  %-22.22s %5d", kind_letter(u->kind), u->id, u->hp, u->max_hp,
              u->cargo, u->cargo_max, u->x, u->y, act, r->steps);
     Style row = i == s->rat && u->alive ? st[ST_SEL] : !u->alive ? st[ST_DIM] : r->failed ? st[ST_FAULT] : st[ST_TEXT];
-    grid_print_n(g, g->cols - SIDE_W + 2, y, line, SIDE_W - 4, row);
+    int sw = ops_side_w(g);
+    grid_print_n(g, g->cols - sw + 2, y, line, sw - 4, row);
     if (session_battle(s)) {
-        grid_put(g, g->cols - SIDE_W + 20, y, u->cargo > 0 ? stock_mark(u->load) : ' ', row);
+        if (sw >= 24) grid_put(g, g->cols - sw + 20, y, u->cargo > 0 ? stock_mark(u->load) : ' ', row);
         draw_heat(u, g, g->cols - 9, y);
     }
 }
@@ -598,10 +618,11 @@ static int draw_colony(const ArenaSession *s, Grid *g)
     int rows = count < most ? count : most;
     int first = at >= rows ? at - rows + 1 : 0;
     int h = 3 + rows;
+    int sw = ops_side_w(g);
     char title[120];
     snprintf(title, sizeof title, tr(S_AR_WIN_COLONY), arena_colony_alive(a));
-    grid_window(g, g->cols - SIDE_W, BOARD_Y, SIDE_W, h, title, BOX_SINGLE, st[ST_FRAME]);
-    grid_print_n(g, g->cols - SIDE_W + 2, BOARD_Y + 1, tr(S_AR_COL_HEADER), SIDE_W - 4, st[ST_DIM]);
+    grid_window(g, g->cols - sw, BOARD_Y, sw, h, title, BOX_SINGLE, st[ST_FRAME]);
+    grid_print_n(g, g->cols - sw + 2, BOARD_Y + 1, tr(S_AR_COL_HEADER), sw - 4, st[ST_DIM]);
     if (session_battle(s)) {
         grid_print(g, g->cols - 9, BOARD_Y + 1, tr(S_AR_COL_HEAT), st[ST_DIM]);
     }
@@ -618,7 +639,8 @@ static void draw_events(const Match *m, Grid *g, int y0)
     if (h < 3) {
         return;
     }
-    grid_window(g, g->cols - SIDE_W, y0, SIDE_W, h, tr(S_AR_WIN_EVENTS), BOX_SINGLE, st[ST_FRAME]);
+    int sw = ops_side_w(g);
+    grid_window(g, g->cols - sw, y0, sw, h, tr(S_AR_WIN_EVENTS), BOX_SINGLE, st[ST_FRAME]);
     int rows = h - 2;
     int kept = match_events_kept(m);
     ops.log_rows = rows;
@@ -638,7 +660,7 @@ static void draw_events(const Match *m, Grid *g, int y0)
         char line[240];
         arena_event_text(&m->arena, &p->ev, text, sizeof text);
         snprintf(line, sizeof line, "%3d %s", p->turn, text);
-        grid_print_n(g, g->cols - SIDE_W + 2, y++, line, SIDE_W - 4, arena_event_style(p->ev.kind));
+        grid_print_n(g, g->cols - sw + 2, y++, line, sw - 4, arena_event_style(p->ev.kind));
     }
 }
 
@@ -660,36 +682,41 @@ static void draw_wide(const ArenaSession *s, Grid *g)
 
 static void draw_panels(ArenaSession *s, Grid *g)
 {
-    const int side_x = g->cols - SIDE_W;
+    const int sw = ops_side_w(g);
+    const int side_x = g->cols - sw;
     const int board_h = BOARD_H + g->rows - SCREEN_ROWS;
     board_draw(s, g, &ops.look, side_x, board_h);
     draw_cell_info(s, g, BOARD_X, BOARD_Y + board_h, side_x);
     draw_control(s, g);
     if (session_battle(s) && !s->replaying && s->match.arena.outcome != OUTCOME_RUNNING) {
-        report_draw(s, g, side_x, BOARD_Y, SIDE_W, g->rows - 2 - BOARD_Y);
+        report_draw(s, g, side_x, BOARD_Y, sw, g->rows - 2 - BOARD_Y);
+        split_v_draw(&ops.side_split, g, side_x, BOARD_Y, g->rows - 3);
         return;
     }
     int y = BOARD_Y + draw_colony(s, g);
     if (session_battle(s) && s->replaying) {
-        replay_draw(s, g, side_x, y, SIDE_W, STATE_H);
+        replay_draw(s, g, side_x, y, sw, STATE_H);
         y += STATE_H;
     } else if (session_battle(s)) {
-        battle_state_draw(s, g, side_x, y, SIDE_W, STATE_H);
+        battle_state_draw(s, g, side_x, y, sw, STATE_H);
         y += STATE_H;
     } else {
-        ops.hint_scroll = objective_draw(s, g, side_x, y, SIDE_W, GOAL_H, ops.hint_scroll);
+        ops.hint_scroll = objective_draw(s, g, side_x, y, sw, GOAL_H, ops.hint_scroll);
         y += GOAL_H;
     }
     if (round_is_new(s) && desk_run(s)) {
-        run_draw(s, g, side_x, y, SIDE_W, g->rows - 2 - y);
+        run_draw(s, g, side_x, y, sw, g->rows - 2 - y);
+        split_v_draw(&ops.side_split, g, side_x, BOARD_Y, g->rows - 3);
         return;
     }
     if (round_is_new(s)) {
-        round_draw(s, g, side_x, y, SIDE_W, g->rows - 2 - y);
+        round_draw(s, g, side_x, y, sw, g->rows - 2 - y);
+        split_v_draw(&ops.side_split, g, side_x, BOARD_Y, g->rows - 3);
         return;
     }
-    lens_draw(s, g, side_x, y, SIDE_W, LENS_H);
+    lens_draw(s, g, side_x, y, sw, LENS_H);
     draw_events(&s->match, g, y + LENS_H);
+    split_v_draw(&ops.side_split, g, side_x, BOARD_Y, g->rows - 3);
 }
 
 void ops_draw(ArenaSession *s, Grid *g)

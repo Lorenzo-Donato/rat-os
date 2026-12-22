@@ -9,6 +9,7 @@
 #include "core/progress.h"
 #include "core/project.h"
 #include "core/saves.h"
+#include "core/catalog.h"
 #include "core/story.h"
 #include "scenes/scenes.h"
 
@@ -24,6 +25,7 @@ static void forget_all(void)
     matches_forget();
     conquest_forget();
     story_forget();
+    catalog_forget();
 }
 
 void game_begin(App *app)

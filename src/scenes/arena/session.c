@@ -615,15 +615,14 @@ static void finish_battle(ArenaSession *s, App *app)
     }
     int chap = story_active();
     if (chap >= 0) {
+        const StoryDrama *dr = story_drama_at(chap);
+        Lang lang = i18n_lang();
         if (won) {
             story_record_win(story_progress(), chap, a->turn, mine - theirs);
-            if (chap + 1 < story_count()) {
-                session_say(s, tr(S_ST_WON_NEXT), story_at(chap + 1)->title[i18n_lang()]);
-            } else {
-                session_say(s, "%s", tr(S_ST_WON_ALL));
-            }
+            session_say(s, "%s", dr->win_next[lang]);
         } else {
-            session_say(s, tr(a->outcome == OUTCOME_DRAW ? S_EV_DRAW : S_BT_LOST), mine, theirs);
+            s->hint_level = HINT_CONCEPT;
+            session_say(s, "%s", dr->fail_next[lang]);
         }
         return;
     }
@@ -643,22 +642,23 @@ static void finish_match(ArenaSession *s, App *app)
     s->play.running = false;
     beeper_play(&app->beeper, won ? BEEP_TICK : BEEP_FAULT);
     tutorial_event(&app->tutorial, won ? TE_FIELD_WON : TE_FIELD_LOST);
+    int chap = story_active();
     if (!won) {
         if (!s->hint_level && level_rules(level_now())->hints && !s->match.arena.run)
             s->hint_level = HINT_CONCEPT;
+        if (chap >= 0) {
+            s->hint_level = HINT_CONCEPT;
+            session_say(s, "%s", story_drama_at(chap)->fail_next[i18n_lang()]);
+            return;
+        }
         if (s->match.arena.outcome == OUTCOME_LOST_TIME)
             session_say(s, tr(S_AR_MISSED), arena_progress(&s->match.arena), s->match.arena.goal);
         else session_say(s, "%s", tr(S_AR_R07_LOST));
         return;
     }
-    int chap = story_active();
     if (chap >= 0) {
         story_record_win(story_progress(), chap, s->match.arena.turn, 0);
-        if (chap + 1 < story_count()) {
-            session_say(s, tr(S_ST_WON_NEXT), story_at(chap + 1)->title[i18n_lang()]);
-        } else {
-            session_say(s, "%s", tr(S_ST_WON_ALL));
-        }
+        session_say(s, "%s", story_drama_at(chap)->win_next[i18n_lang()]);
         return;
     }
     brain_record_win(progress(), s->field, s->match.arena.turn);

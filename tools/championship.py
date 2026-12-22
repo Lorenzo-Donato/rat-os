@@ -34,6 +34,47 @@ def beta():
             yield level, size, terrain, 1, 10, 2, seed, faults
 
 
+def campaign_tuning():
+    # 72 independent configs (7,200 games, 2,400 per size) isolating size,
+    # terrain (0..2), difficulty (0..3), pace (1..3) and faults (0..1).
+    # Half are Purist (level 3) to isolate pure map/rule/AI balance cleanly.
+    specs = [
+        # 12 Purist configs covering all terrains x paces x faults
+        (3, 0, 2, 0), (3, 1, 2, 0), (3, 2, 2, 0),
+        (3, 0, 2, 1), (3, 1, 2, 1), (3, 2, 2, 1),
+        (3, 0, 1, 0), (3, 1, 3, 0), (3, 2, 1, 1),
+        (3, 0, 3, 1), (3, 1, 1, 0), (3, 2, 3, 1),
+        # 12 non-Purist configs across difficulties 0, 1, 2 x terrains x paces x faults
+        (0, 0, 2, 0), (0, 1, 2, 1), (0, 2, 1, 0), (0, 0, 3, 1),
+        (1, 0, 2, 0), (1, 1, 2, 0), (1, 2, 2, 1), (1, 1, 3, 1),
+        (2, 0, 2, 1), (2, 1, 1, 0), (2, 2, 2, 0), (2, 2, 3, 1),
+    ]
+    for s_idx, size in enumerate((12, 32, 64)):
+        base_seed = 4101 + s_idx * 100
+        for i, (level, terrain, pace, faults) in enumerate(specs):
+            yield level, size, terrain, 1, 10, pace, base_seed + i, faults
+
+
+def campaign_holdout():
+    # 36 unseen validation configs (3,600 games, 1,200 per size).
+    specs = [
+        (3, 0, 2, 0), (3, 1, 2, 1), (3, 2, 2, 0),
+        (3, 0, 1, 1), (3, 1, 3, 0), (3, 2, 3, 1),
+        (0, 1, 2, 0), (0, 2, 2, 1),
+        (1, 0, 2, 1), (1, 2, 1, 0),
+        (2, 0, 3, 0), (2, 1, 2, 1),
+    ]
+    for s_idx, size in enumerate((12, 32, 64)):
+        base_seed = 5101 + s_idx * 100
+        for i, (level, terrain, pace, faults) in enumerate(specs):
+            yield level, size, terrain, 1, 10, pace, base_seed + i, faults
+
+
+def campaign():
+    yield from campaign_tuning()
+    yield from campaign_holdout()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
@@ -43,6 +84,9 @@ def main():
     profile = parser.add_mutually_exclusive_group()
     profile.add_argument("--beta", action="store_true", help="2400 games with ten profiles at all three sizes")
     profile.add_argument("--frontier", action="store_true", help="800 games with ten rivals and two held-out seeds")
+    profile.add_argument("--tuning", action="store_true", help="7200 tuning games with ten profiles at all three sizes")
+    profile.add_argument("--holdout", action="store_true", help="3600 held-out validation games at all three sizes")
+    profile.add_argument("--campaign", action="store_true", help="10800 full campaign games (7200 tuning + 3600 holdout)")
     args = parser.parse_args()
     if args.jobs < 1:
         parser.error("jobs must be positive")
@@ -57,8 +101,14 @@ def main():
                            stdout=dest, check=True)
         partial.rename(target)
 
+    jobs = (campaign() if args.campaign
+            else campaign_tuning() if args.tuning
+            else campaign_holdout() if args.holdout
+            else beta() if args.beta
+            else frontier() if args.frontier
+            else matrix())
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        list(pool.map(run, beta() if args.beta else frontier() if args.frontier else matrix()))
+        list(pool.map(run, jobs))
 
 
 if __name__ == "__main__":
