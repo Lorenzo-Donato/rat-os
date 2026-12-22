@@ -202,6 +202,8 @@ typedef enum {
     X(S_TERM_UNKNOWN, "comando desconhecido: ", "unknown command: ") \
     X(S_TERM_ABOUT, "RatOS: aprenda C dentro de uma máquina habitada por ratos.", \
                     "RatOS: learn C inside a machine inhabited by rats.") \
+    X(S_TERM_ABOUT_VM, "Nota honesta: a RatVM executa um subconjunto didático de C17 (não é GCC 1:1); há muitos caminhos e trade-offs válidos — veja 'guias' e F9!", \
+                       "Honest note: RatVM runs an educational C17 subset (not 1:1 GCC); many valid paths and trade-offs exist — see 'guides' and F9!") \
     X(S_TERM_CRT_ON, "Efeito CRT ligado.", "CRT effect on.") \
     X(S_TERM_CRT_OFF, "Efeito CRT desligado.", "CRT effect off.") \
     X(S_TERM_LANG, "Idioma: português.", "Language: English.") \
@@ -1804,12 +1806,14 @@ typedef enum {
     X(S_GD_HAS_LIVE, "Inclui tour prático ao vivo com R-07!", "Includes a live hands-on tour with R-07!") \
     X(S_GD_HAS_SANDBOX, "Inclui sandbox prático do editor (sem medo de errar)!", \
                         "Includes a live hands-on editor sandbox (fear-free practice!)") \
+    X(S_GD_HAS_WHITEBOARD, "Inclui Lousa Viva animada desenhada pelo R-07!", \
+                           "Includes animated R-07 Whiteboard diagrams!") \
     X(S_GD_HUB_HELP, "↑↓ escolher  Enter abrir  S ir ao sugerido  P refazer perfil  F9 manual  Esc voltar", \
                      "↑↓ choose  Enter open  S go to suggested  P retake profile  F9 manual  Esc back") \
     X(S_GD_CARD_PROGRESS, "Cartão %d/%d", "Card %d/%d") \
     X(S_GD_QUIZ_HDR, "MINI-DESAFIO (aperte 1, 2 ou 3):", "MINI-CHALLENGE (press 1, 2 or 3):") \
-    X(S_GD_CARD_HELP, "←→ ou PgUp/PgDn trocar cartão  1-3 desafio  Enter prática/próximo  Esc módulos", \
-                      "←→ or PgUp/PgDn flip card  1-3 quiz  Enter practice/next  Esc modules") \
+    X(S_GD_CARD_HELP, "←→ cartão  Espaço/Tab animar lousa  1-3 desafio  Enter prática/próximo  Esc módulos", \
+                      "←→ card  Space/Tab step diagram  1-3 quiz  Enter practice/next  Esc modules") \
     X(S_GD_NEXT_CARD, "→ ou Enter: próximo cartão", "→ or Enter: next card") \
     X(S_GD_DONE_MOD, "Enter ou Esc: voltar à lista de módulos", "Enter or Esc: back to module list") \
     X(S_GD_SB_TITLE, "SANDBOX DO EDITOR · EXPERIMENTE SEM MEDO COM R-07", \

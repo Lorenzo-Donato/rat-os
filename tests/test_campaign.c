@@ -184,6 +184,52 @@ static const Trial trials[] = {
       "int caminhos(int n) { int a = 1; int b = 0; int c = 0; while (n-- > 0) { int x = a + b + c; c = b; b = a; a = x; } return a; }"},
      "int caminhos(int n) { if (n < 0) { return 0; } if (n == 0) { return 1; } return caminhos(n - 1) + caminhos(n - 2) + caminhos(n - 3); }",
      "caminhos(30)"},
+    /* 9 intermediate bridge missions */
+    {"tipos",
+     {MAIN("int a = ler(); int b = ler(); char c = (char)ler(); printf(\"Letra: %c\\nInteiro: %d\\nDecimal: %.1f\\nBytes: %d %d %d\\n\", c, a / b, (double)a / b, (int)sizeof(char), (int)sizeof(int), (int)sizeof(double));"),
+      MAIN("int a = ler(); int b = ler(); int c = ler(); double da = a; printf(\"Letra: %c\\nInteiro: %d\\nDecimal: %.1f\\nBytes: %d %d %d\\n\", (char)c, a / b, da / b, (int)sizeof(char), (int)sizeof(int), (int)sizeof(double));")},
+     MAIN("int a = ler(); int b = ler(); char c = (char)ler(); double d = a / b; printf(\"Letra: %c\\nInteiro: %d\\nDecimal: %.1f\\nBytes: 1 4 8\\n\", c, a / b, d);"),
+     "7, 2, 65"},
+    {"soma_v",
+     {MAIN(READ "int lim = ler(); int s = 0, ac = 0; for (int i = 0; i < n; i++) { s += v[i]; if (v[i] > lim) ac++; } printf(\"Soma: %d\\nAcima: %d\\n\", s, ac);"),
+      MAIN("int n = ler(); int v[20]; int s = 0; for (int i = 0; i < n; i++) { v[i] = ler(); s += v[i]; } int lim = ler(); int ac = 0; int i = n; while (i-- > 0) { ac += v[i] > lim; } printf(\"Soma: %d\\nAcima: %d\\n\", s, ac);")},
+     MAIN(READ "int lim = ler(); int s = 0, ac = 0; for (int i = 0; i < n; i++) { s += v[i]; if (v[i] >= lim) ac++; } printf(\"Soma: %d\\nAcima: %d\\n\", s, ac);"),
+     "4, 3, 10, 5, 12, 5"},
+    {"buscar",
+     {MAIN(READ "int alvo = ler(); int idx = -1, vez = 0; for (int i = 0; i < n; i++) { if (v[i] == alvo) { if (idx < 0) idx = i; vez++; } } printf(\"Indice: %d\\nVezes: %d\\n\", idx, vez);"),
+      MAIN(READ "int alvo = ler(); int idx = -1, vez = 0; for (int i = n - 1; i >= 0; i--) { if (v[i] == alvo) { idx = i; vez++; } } printf(\"Indice: %d\\nVezes: %d\\n\", idx, vez);")},
+     MAIN(READ "int alvo = ler(); int idx = -1, vez = 0; for (int i = 0; i < n; i++) { if (v[i] == alvo) { idx = i; vez++; } } printf(\"Indice: %d\\nVezes: %d\\n\", idx, vez);"),
+     "5, 4, 7, 2, 7, 9, 7"},
+    {"grade",
+     {MAIN("int h = ler(), w = ler(); int m[4][4]; for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) m[y][x] = ler(); int best = 0, b = 0; for (int y = 0; y < h; y++) { int r = 0; for (int x = 0; x < w; x++) { r += m[y][x]; if (y == 0 || y == h - 1 || x == 0 || x == w - 1) b += m[y][x]; } if (y == 0 || r > best) best = r; } printf(\"Maior linha: %d\\nBorda: %d\\n\", best, b);"),
+      MAIN("int h = ler(), w = ler(); int m[4][4]; int best = 0, b = 0; for (int y = 0; y < h; y++) { int r = 0; for (int x = 0; x < w; x++) { int v = ler(); m[y][x] = v; r += v; if (y == 0 || y == h - 1 || x == 0 || x == w - 1) b += v; } if (y == 0 || r > best) best = r; } printf(\"Maior linha: %d\\nBorda: %d\\n\", best, b);")},
+     MAIN("int h = ler(), w = ler(); int m[4][4]; int best = 0, b = 0; for (int y = 0; y < h; y++) { int r = 0; for (int x = 0; x < w; x++) { m[y][x] = ler(); r += m[y][x]; if (y == 0 || y == h - 1 || x == 0 || x == w - 1) b += m[y][x]; } if (r > best) best = r; } printf(\"Maior linha: %d\\nBorda: %d\\n\", best, b);"),
+     "2, 2, -5, -2, -9, -1"},
+    {"endereco",
+     {"void dobra(int *p) { *p = *p * 2; }",
+      "void dobra(int *p) { *p += *p; }"},
+     "void dobra(int *p) { *p = *p + 2; }",
+     "5"},
+    {"ponteiro_v",
+     {"int soma_faixa(int *inicio, int *fim) { int s = 0; while (inicio < fim) { s += *inicio; inicio++; } return s; }",
+      "int soma_faixa(int *inicio, int *fim) { int s = 0; for (int *p = inicio; p < fim; p++) { s += *p; } return s; }"},
+     "int soma_faixa(int *inicio, int *fim) { int s = 0; while (inicio + 1 < fim) { s += *inicio; inicio++; } return s; }",
+     "4, 3, 5, 2, 10"},
+    {"zerado",
+     {MAIN("int k = ler(), n = ler(); int *c = calloc(k, sizeof(int)); for (int i = 0; i < n; i++) { c[ler()]++; } for (int i = 0; i < k; i++) { printf(\"%d \", c[i]); } printf(\"\\n\"); free(c);"),
+      MAIN("int k = ler(), n = ler(); int *c = malloc(k * sizeof(int)); for (int i = 0; i < k; i++) c[i] = 0; for (int i = 0; i < n; i++) { int s = ler(); c[s] = c[s] + 1; } for (int i = 0; i < k; i++) printf(\"%d \", c[i]); printf(\"\\n\"); free(c);")},
+     MAIN("int k = ler(), n = ler(); int *c = calloc(k, sizeof(int)); for (int i = 0; i < n - 1; i++) { c[ler()]++; } for (int i = 0; i < k; i++) { printf(\"%d \", c[i]); } printf(\"\\n\"); free(c);"),
+     "3, 6, 0, 2, 0, 1, 2, 0"},
+    {"mapa_din",
+     {MAIN("int h = ler(), w = ler(); int *g = malloc(h * w * sizeof(int)); for (int i = 0; i < h * w; i++) g[i] = ler(); int sy = ler(), sx = ler(); int dx[4] = {0, 1, 0, -1}; int dy[4] = {-1, 0, 1, 0}; int s = 0; for (int d = 0; d < 4; d++) { int ny = sy + dy[d], nx = sx + dx[d]; if (ny >= 0 && ny < h && nx >= 0 && nx < w && g[ny * w + nx] == 0) s++; } printf(\"Saidas: %d\\n\", s); free(g);"),
+      MAIN("int h = ler(), w = ler(); int *g = calloc(h * w, sizeof(int)); for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) g[y * w + x] = ler(); int sy = ler(), sx = ler(); int s = 0; if (sy > 0 && g[(sy - 1) * w + sx] == 0) s++; if (sy + 1 < h && g[(sy + 1) * w + sx] == 0) s++; if (sx > 0 && g[sy * w + sx - 1] == 0) s++; if (sx + 1 < w && g[sy * w + sx + 1] == 0) s++; printf(\"Saidas: %d\\n\", s); free(g);")},
+     MAIN("int h = ler(), w = ler(); int *g = malloc(h * w * sizeof(int)); for (int i = 0; i < h * w; i++) g[i] = ler(); int sy = ler(), sx = ler(); int dx[4] = {0, 1, 0, -1}; int dy[4] = {-1, 0, 1, 0}; int s = 0; for (int d = 0; d < 4; d++) { int ny = sy + dy[d], nx = sx + dx[d]; if (ny >= 0 && ny < h && nx >= 0 && nx < w && g[ny * w + nx] == 1) s++; } printf(\"Saidas: %d\\n\", s); free(g);"),
+     "3, 3, 0, 1"},
+    {"labirinto",
+     {MAIN("int h = ler(), w = ler(); int m[4][4], d[4][4]; for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { m[y][x] = ler(); d[y][x] = -1; } int qx[16], qy[16], ini = 0, fim = 0; qx[fim] = 0; qy[fim] = 0; fim++; d[0][0] = 0; int dx[4] = {0, 1, 0, -1}; int dy[4] = {-1, 0, 1, 0}; while (ini < fim) { int x = qx[ini], y = qy[ini]; ini++; for (int k = 0; k < 4; k++) { int nx = x + dx[k], ny = y + dy[k]; if (nx >= 0 && nx < w && ny >= 0 && ny < h && m[ny][nx] == 0 && d[ny][nx] < 0) { d[ny][nx] = d[y][x] + 1; qx[fim] = nx; qy[fim] = ny; fim++; } } } printf(\"Passos: %d\\n\", d[h - 1][w - 1]);"),
+      MAIN("int h = ler(), w = ler(); int *m = malloc(h * w * sizeof(int)); int *d = malloc(h * w * sizeof(int)); for (int i = 0; i < h * w; i++) { m[i] = ler(); d[i] = -1; } int q[16], ini = 0, fim = 0; q[fim++] = 0; d[0] = 0; int dx[4] = {1, -1, 0, 0}; int dy[4] = {0, 0, 1, -1}; while (ini < fim) { int u = q[ini++]; int y = u / w, x = u % w; for (int k = 0; k < 4; k++) { int ny = y + dy[k], nx = x + dx[k]; if (ny >= 0 && ny < h && nx >= 0 && nx < w) { int v = ny * w + nx; if (m[v] == 0 && d[v] < 0) { d[v] = d[u] + 1; q[fim++] = v; } } } } printf(\"Passos: %d\\n\", d[h * w - 1]); free(m); free(d);")},
+     MAIN("int h = ler(), w = ler(); for (int i = 0; i < h * w; i++) ler(); printf(\"Passos: %d\\n\", (h - 1) + (w - 1));"),
+     "3, 3, 0, 1, 0, 1, 1, 0"},
 };
 
 static MissionReport rep; /* large */
@@ -467,7 +513,7 @@ void test_brain(void)
 
     /* an easy pass is worth more than a fought one; redoing repairs it */
     record(&b, 0, MISSION_PASSED, VM_ERR_COMPILE, 1);
-    CHECK(brain_mastery(&b, CONCEPT_VARIABLES) == 50); /* one of two missions */
+    CHECK(brain_mastery(&b, CONCEPT_VARIABLES) == 33); /* one of three missions (acordar, racao, tipos) */
     record(&b, 1, MISSION_WRONG_OUTPUT, VM_ERR_COMPILE, 2);
     CHECK(brain_help(&b, 1) == HELP_QUESTION);
     record(&b, 1, MISSION_FORMAT, VM_ERR_COMPILE, 1); /* a missing space is no doubt about the concept */
@@ -476,7 +522,7 @@ void test_brain(void)
     CHECK(brain_help(&b, 1) == HELP_HINT);
     record(&b, 1, MISSION_PASSED, VM_ERR_COMPILE, 1);
     CHECK(brain_help(&b, 1) == HELP_NONE);
-    CHECK(brain_mastery(&b, CONCEPT_VARIABLES) == 80);
+    CHECK(brain_mastery(&b, CONCEPT_VARIABLES) == 53);
     CHECK(brain_advice(&b).mission == 2);
     CHECK(brain_habit(&b) == HABIT_OUTPUT);
 
@@ -486,8 +532,10 @@ void test_brain(void)
     CHECK(a.kind == ADVICE_REVIEW && a.mission == 2 && a.review == 1);
     CHECK(brain_habit(&b) == HABIT_LOOP);
     record(&b, 1, MISSION_PASSED, VM_ERR_COMPILE, 2);
-    CHECK(brain_mastery(&b, CONCEPT_VARIABLES) == 100);
+    CHECK(brain_mastery(&b, CONCEPT_VARIABLES) == 66);
     CHECK(brain_advice(&b).kind == ADVICE_NEXT);
+    record(&b, mission_find("tipos"), MISSION_PASSED, VM_ERR_COMPILE, 1);
+    CHECK(brain_mastery(&b, CONCEPT_VARIABLES) == 100);
 
     b.last = 2;
     CHECK(brain_save(path, &b));

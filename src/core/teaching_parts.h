@@ -26,4 +26,8 @@ extern const Teaching structure_teachings[STRUCTURE_TEACHINGS];
 #define ALGORITHM_TEACHINGS 7
 extern const Teaching algorithm_teachings[ALGORITHM_TEACHINGS];
 
+/* Intermediate stepping-stone bridges in teaching_bridges.c. */
+#define BRIDGE_TEACHINGS 9
+extern const Teaching bridge_teachings[BRIDGE_TEACHINGS];
+
 #endif

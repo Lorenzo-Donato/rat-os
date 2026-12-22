@@ -1,27 +1,45 @@
 #include <stdio.h>
 
 #include "core/catalog.h"
+#include "core/diagram.h"
 #include "core/difficulty.h"
 #include "core/teaching.h"
 #include "scenes/studio/pen.h"
 #include "scenes/studio/views.h"
 
 /* R-07's explanation, over the mission's panel (Ctrl+E). It depends on
- * where the player is: the idea before a run, the mistake worked out on
- * paper after a failure, and why the solution works after a pass. */
+ * where the player is: the idea before a run (with R-07's whiteboard diagram
+ * whenever space permits), the mistake worked out on paper after a failure,
+ * and why the solution works after a pass. */
 
 static void title(Pen *pen, StrId text, PaletteIndex color)
 {
     pen_text(pen, 1, tr(text), color);
 }
 
+static void draw_whiteboard_if_fits(Pen *pen, const Mission *m)
+{
+    if (m == NULL) return;
+    DiagramId diag = diagram_for_mission(m->id);
+    if (diag == DIAG_NONE) return;
+    int avail_h = (pen->last - pen->y) + 1;
+    int px = panel_x(pen->g) + 2;
+    int pw = studio_panel_w(pen->g) - 4;
+    if (avail_h >= 7 && pw >= 28) {
+        pen->y++;
+        diagram_draw_compact(pen->g, px, pen->y, pw, 6, diag, 0, i18n_lang());
+        pen->y += 7;
+    }
+}
+
 /* --- before a run ------------------------------------------------------------- */
 
-static void draw_idea(Pen *pen, const Teaching *t)
+static void draw_idea(Pen *pen, const Mission *m, const Teaching *t)
 {
     Lang lang = i18n_lang();
     title(pen, S_LS_IDEA, PAL_AMBER);
     pen_text(pen, 9, t->lesson[lang], PAL_PHOSPHOR);
+    draw_whiteboard_if_fits(pen, m);
     pen_section(pen, tr(S_LS_TRY_T), tr(S_LS_TRY), PAL_PHOSPHOR);
 }
 
@@ -109,14 +127,15 @@ void lesson_view_draw(Grid *g, const PanelData *d)
     Pen pen = {g, STUDIO_Y + 1, STUDIO_Y + studio_height(g) - 2};
     grid_window(g, panel_x(g), STUDIO_Y, studio_panel_w(g), studio_height(g), tr(S_WIN_LESSON), BOX_SINGLE, pen_ink(PAL_PHOSPHOR));
     bool judged = rep != NULL && (rep->status == MISSION_WRONG_OUTPUT || rep->status == MISSION_FORMAT);
+    const Mission *m = mission_at(d->mission);
     if (d->old_report) {
         pen_text(&pen, 3, tr(S_STUDIO_CHANGED), PAL_AMBER);
-        draw_idea(&pen, t);
+        draw_idea(&pen, m, t);
     } else if (rep != NULL && rep->status == MISSION_PASSED) {
         draw_why(&pen, d, t);
     } else if (judged) {
         draw_mistake(&pen, d, t);
     } else {
-        draw_idea(&pen, t);
+        draw_idea(&pen, m, t);
     }
 }

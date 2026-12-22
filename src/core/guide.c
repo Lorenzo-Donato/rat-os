@@ -205,7 +205,77 @@ static const GuideCard mod_editor_cards[] = {
     },
 };
 
-/* --- Module 2: How to use RatOS & the Terminal ---------------------------------- */
+/* --- Module 2: Types, Arrays, Matrices, Pointers & Heap (Live Whiteboard) ------- */
+
+static const GuideCard mod_memory_cards[] = {
+    {
+        .heading = {"1. Tipos Primitivos: Caixas de Tamanhos Diferentes",
+                    "1. Primitive Types: Boxes of Different Sizes"},
+        .has_whiteboard = true, .whiteboard = DIAG_TYPES,
+        .body = {
+            "Aperte Espaço/Tab para ver o R-07 desenhar cada quadro! Em C, escolher o tipo define quantos bytes a caixa "
+            "ocupa e como a conta funciona: char (1B), short (2B), int (4B) e double (8B). Pratique na missão 'tipos'!",
+            "Press Space/Tab to watch R-07 draw each frame! In C, choosing a type picks box size and math rules: "
+            "char (1B), short (2B), int (4B) and double (8B). Practice right away in mission 'tipos'!"},
+    },
+    {
+        .heading = {"2. Vetores 1D: Casas Vizinhas na Memória",
+                    "2. 1D Arrays: Neighboring Boxes in Memory"},
+        .has_whiteboard = true, .whiteboard = DIAG_ARRAYS,
+        .body = {
+            "Um vetor int v[4] coloca 4 inteiros lado a lado na RAM (+4 bytes cada). Por isso índices começam em 0 "
+            "e v[i] é exatamente *(v + i)! Pratique sem saltos bruscos em 'soma_v', 'inverter' e 'buscar'!",
+            "An array int v[4] places 4 ints side by side in RAM (+4 bytes each). That is why indices start at 0 "
+            "and v[i] equals *(v + i)! Practice smoothly across 'soma_v', 'inverter' and 'buscar'!"},
+    },
+    {
+        .heading = {"3. Matrizes 2D & Preparação para BFS",
+                    "3. 2D Matrices & Stepping Toward BFS"},
+        .has_whiteboard = true, .whiteboard = DIAG_MATRIX,
+        .body = {
+            "Mapas da Arena e labirintos são matrizes 2D: m[y][x] (linha y primeiro, coluna x depois). "
+            "Na memória plana (ou no heap!), a fórmula y * largura + x encontra qualquer casa. Pratique em 'grade' e 'mapa_din'!",
+            "Arena maps and mazes are 2D matrices: m[y][x] (row y first, column x second). "
+            "In flat RAM (or on the heap!), y * width + x finds every cell. Practice in 'grade' and 'mapa_din'!"},
+    },
+    {
+        .heading = {"4. Ponteiros: O Mapa do Tesouro (& e *)",
+                    "4. Pointers: The Treasure Map (& and *)"},
+        .has_whiteboard = true, .whiteboard = DIAG_POINTERS,
+        .body = {
+            "Um ponteiro não guarda o queijo — guarda o ENDEREÇO onde o queijo está! '&x' descobre o endereço e '*p' "
+            "segue a seta até o valor original. Comece devagar em 'endereco', depois 'troca', 'extremos' e 'ponteiro_v'!",
+            "A pointer does not hold the cheese — it holds the ADDRESS where the cheese sits! '&x' finds the address "
+            "and '*p' follows the arrow to the original value. Start gently in 'endereco', then 'troca' and 'ponteiro_v'!"},
+    },
+    {
+        .heading = {"5. Heap Dinâmico: malloc, calloc e free!",
+                    "5. Dynamic Heap: malloc, calloc and free!"},
+        .has_whiteboard = true, .whiteboard = DIAG_DYNAMIC,
+        .body = {
+            "Variáveis locais morrem no return; o Heap (0x8000) vive até você chamar free(p)! "
+            "Use calloc quando quiser tudo zerado e malloc quando for preencher na hora. Teste seu olhar abaixo:",
+            "Local variables vanish on return; the Heap (0x8000) lives until you call free(p)! "
+            "Use calloc when you need zeroes and malloc when you overwrite right away. Quick check below:"},
+        .quiz = {
+            .has_quiz = true,
+            .question = {"Qual alocador já entrega o bloco do heap inteiro preenchido com zeros?",
+                         "Which allocator hands over a heap block already filled with zeroes?"},
+            .choices = {
+                {"1) calloc(n, sizeof(int))", "1) calloc(n, sizeof(int))"},
+                {"2) malloc(n * sizeof(int))", "2) malloc(n * sizeof(int))"},
+                {"3) free(p)",                 "3) free(p)"},
+            },
+            .correct = 0,
+            .ok_reply = {"EXATO! calloc zera todos os bytes (ótimo p/ contadores e tabelas de visitados!). E nunca esqueça o free(p)!",
+                         "EXACT! calloc zeroes every byte (great for counters and visited tables!). And always pair with free(p)!"},
+            .wrong_reply = {"Dica: malloc entrega bytes crus sem zerar; quem garante tudo 0 desde o início é calloc (opção 1)!",
+                            "Hint: malloc leaves raw bytes uninitialized; calloc (option 1) guarantees all zeroes from the start!"},
+        },
+    },
+};
+
+/* --- Module 3: How to use RatOS & the Terminal ---------------------------------- */
 
 static const GuideCard mod_ratos_cards[] = {
     {
@@ -345,22 +415,14 @@ static const GuideCard mod_vision_cards[] = {
             "and with Ctrl+B + Ctrl+J you jump straight to a suspect line without stepping through 100 loop turns!"},
     },
     {
-        .heading = {"3. Vetores, Ponteiros e Heap (Endereços Reais)",
-                    "3. Arrays, Pointers & Heap (Real Memory Addresses)"},
-        .diagram = {
-            "  PILHA (0x1000)   v[0..3] : [ 10 | 20 | 30 | 40 ]\n"
-            "                   p       : 0x1004  --> aponta direto para v[1]!\n"
-            "  HEAP  (0x8000)   malloc(16) -> bloco vivo  ·  free(b) -> liberado!",
-            "  STACK (0x1000)   v[0..3] : [ 10 | 20 | 30 | 40 ]\n"
-            "                   p       : 0x1004  --> points right at v[1]!\n"
-            "  HEAP  (0x8000)   malloc(16) -> live block  ·  free(b) -> freed!"},
+        .heading = {"3. Mapa Completo: Pilha, Globais, Heap e Textos",
+                    "3. Full Memory Map: Stack, Globals, Heap & Text"},
+        .has_whiteboard = true, .whiteboard = DIAG_MEMORY_MAP,
         .body = {
-            "Ponteiros deixam de ser mistério quando você ENXERGA os endereços! "
-            "No F7, cada vetor mostra suas caixinhas lado a lado, cada ponteiro mostra o endereço para onde aponta (0x1000 pilha, 0x6000 globais, 0x8000 heap), "
-            "e blocos de malloc que você esquecer de dar free aparecem marcados na hora!",
-            "Pointers stop being mysterious the moment you SEE the addresses! "
-            "In F7, arrays draw their slots side by side, pointers reveal the exact address they target (0x1000 stack, 0x6000 globals, 0x8000 heap), "
-            "and any malloc block you forget to free gets flagged immediately!"},
+            "Ponteiros deixam de ser mistério quando você ENXERGA os endereços! Aperte Espaço/Tab para ver a função "
+            "alocar no Heap (0x8000), sair da Pilha (0x1000) e o bloco continuar vivo até o free(p)!",
+            "Pointers stop being mysterious the moment you SEE the addresses! Press Space/Tab to watch a function "
+            "allocate on the Heap (0x8000), pop from the Stack (0x1000), and keep the block alive until free(p)!"},
     },
     {
         .heading = {"4. RatVision na Arena (V, F3 RatMonitor, H) + Tour!",
@@ -401,7 +463,64 @@ static const GuideCard mod_vision_cards[] = {
     },
 };
 
-/* --- Module 4: Classic RatStudio + First Rat Tour ------------------------------- */
+/* --- Module 5: Honest RatVM vs Real C & Engineering Trade-offs ------------------ */
+
+static const GuideCard mod_honesty_cards[] = {
+    {
+        .heading = {"1. Jogo Limpo: A RatVM NÃO é um Compilador C 1:1",
+                    "1. Honest Talk: RatVM Is NOT a 1:1 Native C Compiler"},
+        .has_whiteboard = true, .whiteboard = DIAG_RATVM_VS_GCC,
+        .body = {
+            "A RatVM é um interpretador didático de um subconjunto de C17, feito para segurança e visualização (F7). "
+            "Ela barra acessos fora do vetor na hora, fixa tamanhos de tipos e não tem goto nem chamadas ao SO — mas "
+            "todo raciocínio de tipos, ponteiros, heap e algoritmos que você domina aqui funciona direto no GCC/Clang!",
+            "RatVM is a teaching interpreter for a C17 subset built for safety and live inspection (F7). "
+            "It catches out-of-bounds bugs immediately, fixes type widths and omits goto/OS syscalls — yet every skill "
+            "with types, pointers, heap and algorithms you build here transfers straight to real GCC/Clang!"},
+    },
+    {
+        .heading = {"2. Inúmeras Maneiras de Jogar & Trade-offs Reais",
+                    "2. Countless Ways to Play & Real Trade-offs"},
+        .has_whiteboard = true, .whiteboard = DIAG_TRADEOFFS,
+        .body = {
+            "No RatOS nunca existe um único gabarito secreto! Você pode resolver com laço ou recursão, vetor fixo ou "
+            "malloc/calloc, bot guloso barato ou BFS completo, vitória por Força, Economia, Saber ou Monumento. "
+            "Cada escolha tem trade-offs de clareza, passos da VM e memória — experimentar faz parte da arte!",
+            "In RatOS there is never a single secret answer key! Solve with loops or recursion, fixed arrays or "
+            "malloc/calloc, cheap greedy bots or full BFS, winning by Force, Economy, Knowledge or Monument. "
+            "Every choice trades off clarity, VM steps and memory — experimenting is the heart of engineering!"},
+    },
+    {
+        .heading = {"3. Do Vetor ao Algoritmo: Veja a BFS em Ação!",
+                    "3. From Arrays to Algorithms: Watch BFS in Action!"},
+        .has_whiteboard = true, .whiteboard = DIAG_BFS,
+        .body = {
+            "Com vetores ('soma_v'), matrizes ('grade'), grade dinâmica ('mapa_din') e fila ('fila'), você chega "
+            "pronto à missão 'labirinto' e à Arena 'busca' para implementar BFS sem mistério! Teste o conceito:",
+            "With arrays ('soma_v'), matrices ('grade'), dynamic grids ('mapa_din') and queues ('fila'), you arrive "
+            "ready for mission 'labirinto' and Arena 'busca' to build BFS smoothly! Quick concept check:"},
+        .quiz = {
+            .has_quiz = true,
+            .question = {"Qual trade-off descreve melhor usar BFS completa vs passo guloso na Arena?",
+                         "Which trade-off best describes full BFS vs a simple greedy step in the Arena?"},
+            .choices = {
+                {"1) BFS gasta mais passos/RAM, mas acha rotas ótimas em labirintos",
+                 "1) BFS uses more steps/RAM, yet finds optimal detours around walls"},
+                {"2) BFS não usa memória nenhuma",
+                 "2) BFS uses zero memory at all"},
+                {"3) Só existe um único bot válido na Arena",
+                 "3) Only one single bot strategy is allowed in the Arena"},
+            },
+            .correct = 0,
+            .ok_reply = {"ISSO! Em campo aberto o guloso economiza passos (e age antes!); com paredes, a BFS compensa o custo achando o atalho real!",
+                         "EXACT! On open ground greedy saves steps (and acts earlier!); around walls, BFS earns its cost by finding the true shortest path!"},
+            .wrong_reply = {"Pense nos trade-offs: BFS usa fila + matriz de visitados (mais passos/RAM), em troca de contornar paredes com caminho mínimo (opção 1)!",
+                            "Think in trade-offs: BFS uses a queue + visited grid (more steps/RAM) in exchange for optimal wall detours (option 1)!"},
+        },
+    },
+};
+
+/* --- Module 6: Classic RatStudio + First Rat Tour ------------------------------- */
 
 static const GuideCard mod_classic_cards[] = {
     {
@@ -643,6 +762,18 @@ static const GuideModule modules[GUIDE_MODULES] = {
         .cards = mod_editor_cards,
         .card_count = (int)(sizeof mod_editor_cards / sizeof mod_editor_cards[0]),
     },
+    [GUIDE_MOD_MEMORY] = {
+        .id = "tipos-ponteiros-heap",
+        .title = {"Tipos, Vetores, Ponteiros & Heap", "Types, Arrays, Pointers & Heap"},
+        .subtitle = {"Lousa Viva desenhada pelo R-07!", "Live animated R-07 Whiteboard!"},
+        .summary = {
+            "Assista os ratinhos desenhando na lousa passo a passo: tipos primitivos (char, int, double, sizeof), "
+            "vetores 1D contíguos, matrizes 2D (m[y][x] e y*W+x), ponteiros (& e *) e heap dinâmico (malloc/calloc/free)!",
+            "Watch the little rats draw step by step on the whiteboard: primitive types (char, int, double, sizeof), "
+            "contiguous 1D arrays, 2D matrices (m[y][x] & y*W+x), pointers (& and *) and dynamic heap (malloc/calloc/free)!"},
+        .cards = mod_memory_cards,
+        .card_count = (int)(sizeof mod_memory_cards / sizeof mod_memory_cards[0]),
+    },
     [GUIDE_MOD_RATOS_TERM] = {
         .id = "ratos-terminal",
         .title = {"Como Usar o RatOS & Terminal", "Using RatOS & the Terminal"},
@@ -658,14 +789,26 @@ static const GuideModule modules[GUIDE_MODULES] = {
     [GUIDE_MOD_VISION] = {
         .id = "ratvision-pilha",
         .title = {"RatVision, Pilha e Memória (F7)", "RatVision, Stack & Memory (F7)"},
-        .subtitle = {"Pilha, ponteiros, F3 + Tour", "Call stack, pointers, F3 + Tour"},
+        .subtitle = {"Pilha, mapa de memória + Tour", "Call stack, memory map + Tour"},
         .summary = {
             "Domine o Raio-X do RatOS! Aprenda a ler o Visualizador de Pilha (stack frames), variáveis passo a passo "
-            "(PgDn/PgUp), pontos de parada (Ctrl+B), vetores, ponteiros, heap e o RatVision da Arena (V, F3 e H)!",
+            "(PgDn/PgUp), pontos de parada (Ctrl+B), mapa Pilha/Heap animado e o RatVision da Arena (V, F3 e H)!",
             "Master RatOS X-Ray vision! Learn to read the Stack Visualizer (call frames), step through variables "
-            "(PgDn/PgUp), set breakpoints (Ctrl+B), inspect arrays, pointers, heap and Arena RatVision (V, F3 & H)!"},
+            "(PgDn/PgUp), set breakpoints (Ctrl+B), animated Stack/Heap map and Arena RatVision (V, F3 & H)!"},
         .cards = mod_vision_cards,
         .card_count = (int)(sizeof mod_vision_cards / sizeof mod_vision_cards[0]),
+    },
+    [GUIDE_MOD_HONESTY] = {
+        .id = "ratvm-tradeoffs",
+        .title = {"RatVM vs C Real & Trade-offs", "RatVM vs Real C & Trade-offs"},
+        .subtitle = {"Honestidade técnica + BFS + estilos", "Technical honesty + BFS + styles"},
+        .summary = {
+            "Jogo limpo sobre o que a RatVM é (e não é!) em relação ao GCC/Clang, por que existem inúmeras formas "
+            "válidas de resolver cada desafio com trade-offs reais de passos/RAM/clareza, e a lousa animada da BFS!",
+            "Honest breakdown of what RatVM is (and isn't!) versus native GCC/Clang, why countless valid solutions "
+            "exist with real steps/RAM/clarity trade-offs, plus the animated BFS wavefront whiteboard!"},
+        .cards = mod_honesty_cards,
+        .card_count = (int)(sizeof mod_honesty_cards / sizeof mod_honesty_cards[0]),
     },
     [GUIDE_MOD_CLASSIC] = {
         .id = "tour-classico",
@@ -818,8 +961,8 @@ GuideRecommendation guide_recommend(int term_level, int editor_level, int code_l
     if (code_level == 0) {
         r.start_module = GUIDE_MOD_PROGRAMMING;
         r.suggested_level = LEVEL_BEGINNER;
-        r.recommended = (1u << GUIDE_MOD_PROGRAMMING) | (1u << GUIDE_MOD_VISION) |
-                        (1u << GUIDE_MOD_CLASSIC) | (1u << GUIDE_MOD_STORY);
+        r.recommended = (1u << GUIDE_MOD_PROGRAMMING) | (1u << GUIDE_MOD_MEMORY) |
+                        (1u << GUIDE_MOD_VISION) | (1u << GUIDE_MOD_CLASSIC) | (1u << GUIDE_MOD_STORY);
         if (editor_level < 2) {
             r.recommended |= (1u << GUIDE_MOD_EDITOR);
         }
@@ -855,8 +998,8 @@ GuideRecommendation guide_recommend(int term_level, int editor_level, int code_l
 
     if (code_level == 1) {
         r.suggested_level = LEVEL_INTERMEDIATE;
-        r.recommended = (1u << GUIDE_MOD_VISION) | (1u << GUIDE_MOD_ARENA) |
-                        (1u << GUIDE_MOD_STORY) | (1u << GUIDE_MOD_CLASSIC);
+        r.recommended = (1u << GUIDE_MOD_MEMORY) | (1u << GUIDE_MOD_VISION) | (1u << GUIDE_MOD_HONESTY) |
+                        (1u << GUIDE_MOD_ARENA) | (1u << GUIDE_MOD_STORY);
         if (editor_level == 0) {
             r.start_module = GUIDE_MOD_EDITOR;
             r.recommended |= (1u << GUIDE_MOD_EDITOR);
@@ -896,7 +1039,7 @@ GuideRecommendation guide_recommend(int term_level, int editor_level, int code_l
 
     /* code_level == 2 */
     r.suggested_level = LEVEL_ADVANCED;
-    r.recommended = (1u << GUIDE_MOD_VISION) | (1u << GUIDE_MOD_ARENA) |
+    r.recommended = (1u << GUIDE_MOD_HONESTY) | (1u << GUIDE_MOD_VISION) | (1u << GUIDE_MOD_ARENA) |
                     (1u << GUIDE_MOD_STORY) | (1u << GUIDE_MOD_TIPS);
     if (editor_level == 0) {
         r.start_module = GUIDE_MOD_EDITOR;

@@ -781,16 +781,42 @@ static const Mission missions[] = {
 
 #define OWN_MISSIONS ((int)(sizeof missions / sizeof missions[0]))
 
+static const Mission *const ordered[] = {
+    /* Act 1 */
+    &missions[0], &missions[1], &missions[2], &bridge_missions[0],
+    /* Act 2 */
+    &missions[3], &missions[4], &missions[5],
+    /* Act 3 */
+    &missions[6], &missions[7], &missions[8],
+    /* Act 4 */
+    &bridge_missions[1], &missions[9], &bridge_missions[2], &missions[10], &bridge_missions[3],
+    /* Act 5 */
+    &bridge_missions[4], &missions[11], &missions[12], &bridge_missions[5],
+    /* Act 6 */
+    &missions[13], &bridge_missions[6], &missions[14], &bridge_missions[7],
+    /* Act 7 */
+    &structure_missions[0], &structure_missions[1], &structure_missions[2],
+    &structure_missions[3], &structure_missions[4], &bridge_missions[8],
+    &structure_missions[5], &structure_missions[6], &structure_missions[7],
+    &structure_missions[8], &structure_missions[9], &structure_missions[10],
+    /* Act 9 */
+    &algorithm_missions[0], &algorithm_missions[1], &algorithm_missions[2],
+    &algorithm_missions[3], &algorithm_missions[4], &algorithm_missions[5],
+    &algorithm_missions[6],
+};
+
+_Static_assert((int)(sizeof ordered / sizeof ordered[0]) ==
+                   OWN_MISSIONS + STRUCTURE_MISSIONS + ALGORITHM_MISSIONS + BRIDGE_MISSIONS,
+               "ordered[] must list every mission exactly once");
+
 int mission_count(void)
 {
-    return OWN_MISSIONS + STRUCTURE_MISSIONS + ALGORITHM_MISSIONS;
+    return (int)(sizeof ordered / sizeof ordered[0]);
 }
 
 const Mission *mission_at(int i)
 {
-    const int structure = i - OWN_MISSIONS;
-    const int algorithm = structure - STRUCTURE_MISSIONS;
-    return structure < 0 ? &missions[i] : algorithm < 0 ? &structure_missions[structure] : &algorithm_missions[algorithm];
+    return ordered[i];
 }
 
 int mission_find(const char *id)
