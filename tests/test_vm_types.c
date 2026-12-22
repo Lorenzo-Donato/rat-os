@@ -78,6 +78,7 @@ static void test_texts(void)
     CHECK(prints("int main(void) { int x = 258; char *p = (char *)&x; printf(\"%d %d\", p[0], p[1]); return 0; }", "2 1"));
     /* a program may have its own strlen */
     CHECK(prints("int strlen(char *s) { return 9; }\nint main(void) { printf(\"%d\", strlen(\"a\")); return 0; }", "9"));
+    CHECK(prints("int main(void) { printf(\"%d %d\", strncmp(\"abc\", \"abd\", -1) < 0, strncmp(\"abc\", \"abc\", -1) == 0); return 0; }", "1 1"));
 }
 
 static void test_structs(void)

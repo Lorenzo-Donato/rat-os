@@ -347,7 +347,7 @@ void mem_write_real(int32_t addr, VmType type, double value, const Node *at)
 /* Bytes never written stay so in the copy, as C allows. */
 void mem_copy(int32_t to, int32_t from, int bytes, const Node *at)
 {
-    if (bytes <= 0) {
+    if (bytes == 0) {
         return;
     }
     Place d = locate(to, at);
@@ -355,9 +355,9 @@ void mem_copy(int32_t to, int32_t from, int bytes, const Node *at)
     check_alive(d.object, at);
     check_alive(s.object, at);
     check_writable(&d, at);
-    if (d.byte + bytes > d.object->bytes || s.byte + bytes > s.object->bytes) {
-        const Place *p = d.byte + bytes > d.object->bytes ? &d : &s;
-        out_of_bounds(p, p->object->bytes, p->object->unit, at);
+    if (bytes < 0 || (int64_t)d.byte + bytes > d.object->bytes || (int64_t)s.byte + bytes > s.object->bytes) {
+        const Place *p = bytes < 0 || (int64_t)d.byte + bytes > d.object->bytes ? &d : &s;
+        out_of_bounds(p, bytes < 0 ? (int64_t)(uint32_t)bytes : p->object->bytes, p->object->unit, at);
     }
     for (int i = 0; i < bytes; i++) {
         int a = d.object->first * 4 + d.byte + i;
@@ -372,6 +372,10 @@ int32_t mem_offset(int32_t addr, int64_t elements, int bytes, const Node *at)
 {
     Place p = locate(addr, at);
     check_alive(p.object, at);
+    int64_t limit = (INT64_MAX - p.object->bytes) / (bytes > 0 ? bytes : 1);
+    if (elements < -limit || elements > limit) {
+        out_of_bounds(&p, elements < 0 ? -((int64_t)p.object->bytes + bytes) : (int64_t)p.object->bytes + bytes, bytes, at);
+    }
     int64_t byte = p.byte + elements * bytes;
     if (byte < 0 || byte > p.object->bytes) {
         out_of_bounds(&p, byte, bytes, at);

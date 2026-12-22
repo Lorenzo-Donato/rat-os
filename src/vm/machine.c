@@ -312,7 +312,13 @@ static int32_t eval_call(const Node *n)
     if (n->kind == N_LIB) {
         int work = 0;
         int32_t value = lib_call(n->value, args, n, &work);
-        steps += work / 4; /* a long text is not free */
+        if (work > 0) {
+            steps += work / 4; /* a long text is not free */
+            if (steps > step_limit) {
+                vm_src.phase = VM_ERR_STEPS;
+                fail_node(n, "o programa passou de %d passos sem terminar (laço sem fim, ou a mesma conta refeita muitas vezes?)", step_limit);
+            }
+        }
         return value;
     }
     const Node *saved = host_call;
@@ -324,10 +330,9 @@ static int32_t eval_call(const Node *n)
 
 static int32_t eval_alloc(const Node *n)
 {
-    int64_t bytes = eval(n->a);
-    if (n->b >= 0) {
-        bytes *= eval(n->b);
-    }
+    uint64_t a = (uint32_t)eval(n->a);
+    uint64_t b = n->b >= 0 ? (uint32_t)eval(n->b) : 1;
+    int64_t bytes = a > VM_HEAP_CELLS * 4 || b > VM_HEAP_CELLS * 4 ? -1 : (int64_t)(a * b);
     tick(n);
     int32_t got = mem_alloc(bytes, n->b >= 0, n);
     if (coverage != NULL && call_depth > 0) {

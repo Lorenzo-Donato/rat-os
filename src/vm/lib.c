@@ -61,12 +61,12 @@ static int copy_text(int32_t to, int32_t from, const Node *at)
     return n;
 }
 
-static int compare(int32_t a, int32_t b, int most, int *work, const Node *at)
+static int compare(int32_t a, int32_t b, uint32_t most, int *work, const Node *at)
 {
-    for (int i = 0; i < most; i++) {
-        uint8_t x = (uint8_t)byte_at(a, i, at);
-        uint8_t y = (uint8_t)byte_at(b, i, at);
-        *work = i;
+    for (uint32_t i = 0; i < most; i++) {
+        uint8_t x = (uint8_t)byte_at(a, (int)i, at);
+        uint8_t y = (uint8_t)byte_at(b, (int)i, at);
+        *work = (int)i;
         if (x != y || x == 0) {
             return x < y ? -1 : x > y;
         }
@@ -111,18 +111,23 @@ int32_t lib_call(int i, const int32_t *args, const Node *at, int *work)
     *work = 0;
     switch (i) {
     case LIB_STRLEN: return *work = text_length(a, at);
-    case LIB_STRCMP: return compare(a, args[1], INT32_MAX, work, at);
-    case LIB_STRNCMP: return compare(a, args[1], args[2], work, at);
+    case LIB_STRCMP: return compare(a, args[1], UINT32_MAX, work, at);
+    case LIB_STRNCMP: return compare(a, args[1], (uint32_t)args[2], work, at);
     case LIB_STRCPY: *work = copy_text(a, args[1], at); return a;
     case LIB_STRCAT: *work = copy_text(mem_offset(a, text_length(a, at), 1, at), args[1], at); return a;
     case LIB_STRCHR: return find_char(a, (char)args[1], work, at);
-    case LIB_MEMSET:
-        for (int k = 0; k < args[2]; k++) {
-            mem_store(mem_offset(a, k, 1, at), args[1], 1, at);
+    case LIB_MEMSET: {
+        uint32_t len = (uint32_t)args[2];
+        for (uint32_t k = 0; k < len; k++) {
+            mem_store(mem_offset(a, (int64_t)k, 1, at), args[1], 1, at);
         }
-        *work = args[2];
+        *work = (int)len;
         return a;
-    case LIB_MEMCPY: mem_copy(a, args[1], args[2], at); *work = args[2]; return a;
+    }
+    case LIB_MEMCPY:
+        mem_copy(a, args[1], args[2], at);
+        *work = args[2] > 0 ? args[2] : 0;
+        return a;
     case LIB_ATOI: return number_in(a, work, at);
     default: return a < 0 ? (int32_t)(0u - (uint32_t)a) : a;
     }
