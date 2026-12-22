@@ -44,18 +44,42 @@ void tour_begin(App *app, int step)
     app->next_scene = SCENE_STUDIO;
 }
 
+void tour_begin_track(App *app, TutorialTrack track)
+{
+    if (track == TRACK_CLASSIC) {
+        tour_begin(app, 0);
+        return;
+    }
+    bool had_save = saves_current() >= 0;
+    tutorial_start_track(&app->tutorial, track, 0, had_save);
+    if (track == TRACK_TERMINAL) {
+        app->next_scene = SCENE_DESK;
+    } else if (track == TRACK_ARENA) {
+        arena_open_field(app, 0);
+    } else if (track == TRACK_STORY) {
+        app->next_scene = SCENE_STORY;
+    }
+}
+
 void tour_end(App *app)
 {
+    bool keep = app->tutorial.keep_save;
+    TutorialTrack track = app->tutorial.track;
     app->tutorial = (Tutorial){0};
-    app->next_scene = SCENE_TITLE;
+    if (track == TRACK_CLASSIC) {
+        app->next_scene = SCENE_TITLE;
+    } else if (!keep) {
+        guide_open(app, -1, false);
+    }
 }
 
 bool tour_holds(App *app)
 {
-    if (app->tutorial.on) {
+    if (app->tutorial.on && app->tutorial.track == TRACK_CLASSIC) {
         beeper_play(&app->beeper, BEEP_FAULT);
+        return true;
     }
-    return app->tutorial.on;
+    return false;
 }
 
 void game_begin_directly(App *app)

@@ -15,6 +15,7 @@ Settings settings_default(void)
     s.audio = true;
     s.music = true;
     s.ctrl_keys = false;
+    s.onboarded = false;
     s.crt_level = 2;
     s.window_scale = 0;
     s.volume = 8;
@@ -22,6 +23,8 @@ Settings settings_default(void)
     s.sfx_volume = 10;
     s.music_mode = 0;      /* RADIO_MODE_ADAPTIVE */
     s.music_intensity = 1; /* normal */
+    s.term_level = 0;
+    s.code_level = 0;
     return s;
 }
 
@@ -64,7 +67,7 @@ static void usage(const char *exe)
 
 static SceneId scene_named(const char *name)
 {
-    static const char *const names[] = {"boot", "title", "desk", "studio", "arena", "story"}; /* like SceneId */
+    static const char *const names[] = {"boot", "title", "desk", "studio", "arena", "story", "guide"}; /* like SceneId */
     for (int i = 0; i < (int)(sizeof names / sizeof names[0]); i++) {
         if (strcmp(names[i], name) == 0) {
             return (SceneId)i;

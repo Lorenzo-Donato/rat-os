@@ -96,6 +96,12 @@ static void menu_input(App *app)
     if (IsKeyPressed(KEY_ESCAPE)) {
         title.chosen = count - 1; /* to Quit, which still asks for Enter */
     }
+    if (IsKeyPressed(KEY_G) && !key_ctrl()) {
+        beeper_play(&app->beeper, BEEP_TICK);
+        guide_open(app, -1, false);
+        key_discard_text();
+        return;
+    }
     if (key_enter()) {
         act(app, actions[title.chosen]);
     }

@@ -51,6 +51,7 @@ static const Scene scenes[] = {
     [SCENE_STUDIO] = {studio_enter, studio_update, studio_draw, studio_leave},
     [SCENE_ARENA] = {arena_enter, arena_update, arena_draw, arena_leave},
     [SCENE_STORY] = {story_enter, story_update, story_draw, NULL},
+    [SCENE_GUIDE] = {guide_enter, guide_update, guide_draw, NULL},
 };
 
 static bool playing(const App *app)
@@ -152,8 +153,10 @@ static void handle_global_keys(App *app)
 static void open_handbook(App *app)
 {
     static const char *const page[] = {
-        [SCENE_BOOT] = "travou",   [SCENE_TITLE] = "travou", [SCENE_DESK] = "terminal",
-        [SCENE_STUDIO] = "travou", [SCENE_ARENA] = "arena",  [SCENE_STORY] = "arena",
+        [SCENE_BOOT] = "travou",        [SCENE_TITLE] = "ratos",
+        [SCENE_DESK] = "terminal",      [SCENE_STUDIO] = "travou",
+        [SCENE_ARENA] = "arena",        [SCENE_STORY] = "guia-historia",
+        [SCENE_GUIDE] = "programacao",
     };
     handbook_open(page[app->scene], app->scene == SCENE_STUDIO ? studio_hint() : NULL);
     tutorial_event(&app->tutorial, TE_HANDBOOK);
@@ -405,6 +408,7 @@ static RadioContext radio_context_of(const App *app)
     case SCENE_DESK: return RADIO_CTX_DESK;
     case SCENE_STUDIO: return RADIO_CTX_STUDIO;
     case SCENE_STORY: return RADIO_CTX_STORY;
+    case SCENE_GUIDE: return RADIO_CTX_DESK;
     case SCENE_ARENA: return (RadioContext)arena_music_context();
     default: return RADIO_CTX_DESK;
     }
@@ -434,8 +438,8 @@ static void update(App *app, double dt)
         open_handbook(app);
     } else if (!tutorial_input(app, dt)) {
         scenes[app->scene].update(app, dt);
-        if (app->tutorial.on && app->next_scene == SCENE_DESK) {
-            app->next_scene = app->scene; /* the tour has no desk: leave it? */
+        if (app->tutorial.on && app->tutorial.track == TRACK_CLASSIC && app->next_scene == SCENE_DESK) {
+            app->next_scene = app->scene; /* the classic tour has no desk: leave it? */
             app->tutorial.leaving = true;
         }
     }

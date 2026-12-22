@@ -10,6 +10,7 @@
 #include "arena/fields.h"
 #include "app/keys.h"
 #include "core/difficulty.h"
+#include "core/guide.h"
 #include "core/i18n.h"
 #include "core/story.h"
 #include "core/trail.h"
@@ -92,7 +93,13 @@ static void look_keys(ArenaSession *s, App *app)
         if (ops.picker) {
             s->play.running = false;
             ops.pick_row = 0;
+            tutorial_event(&app->tutorial, TE_ARENA_PICKER);
         }
+        return;
+    }
+    if (letter(KEY_G) && !tour_holds(app)) {
+        beeper_play(&app->beeper, BEEP_TICK);
+        guide_open(app, GUIDE_MOD_ARENA, false);
         return;
     }
     if (letter(KEY_B) && !tour_holds(app)) {

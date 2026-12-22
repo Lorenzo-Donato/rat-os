@@ -12,6 +12,7 @@ void game_begin(App *app);
  * and in memory, and ends at the title screen. Nothing done in it
  * reaches a save. */
 void tour_begin(App *app, int step);
+void tour_begin_track(App *app, TutorialTrack track);
 void tour_end(App *app);
 
 /* True, with a beep, if the tour is on: the trail and the other screens

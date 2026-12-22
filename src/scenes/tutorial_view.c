@@ -138,7 +138,11 @@ void tutorial_draw(App *app)
     Grid *g = &app->grid;
     Tutorial layout = app->tutorial;
     if (layout.leaving) layout.folded = false;
-    TutorialBox b = tutorial_box(&layout, app->scene == SCENE_ARENA ? AT_ARENA : AT_STUDIO, g->cols, g->rows);
+    TutorialPlace place = app->scene == SCENE_ARENA ? AT_ARENA
+                        : app->scene == SCENE_DESK  ? AT_DESK
+                        : app->scene == SCENE_STORY ? AT_STORY
+                                                    : AT_STUDIO;
+    TutorialBox b = tutorial_box(&layout, place, g->cols, g->rows);
     Style amber = style_of(PAL_AMBER, PAL_BG, ATTR_NONE);
     Speech now = speech(app, s);
     if (app->tutorial.folded && !app->tutorial.leaving) {
@@ -150,7 +154,7 @@ void tutorial_draw(App *app)
     char title[40];
     char text[600];
     char said[600];
-    snprintf(title, sizeof title, tr(S_TU_TITLE), app->tutorial.step + 1, tutorial_count());
+    snprintf(title, sizeof title, tr(S_TU_TITLE), app->tutorial.step + 1, tutorial_track_count(app->tutorial.track));
     grid_window(g, b.x, b.y, b.w, b.h, title, BOX_DOUBLE, amber);
     const char *skip = tr(S_TU_SKIP);
     grid_print(g, b.x + b.w - 3 - (int)utf8_length(skip), b.y + b.h - 1, skip, style_of(PAL_DIM, PAL_BG, ATTR_NONE));

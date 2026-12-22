@@ -46,6 +46,11 @@ void story_enter(App *app);
 void story_update(App *app, double dt);
 void story_draw(App *app);
 
+void guide_enter(App *app);
+void guide_update(App *app, double dt);
+void guide_draw(App *app);
+void guide_open(App *app, int module_index, bool force_checkin);
+
 /* Forget what belongs to the save that was open, without writing it;
  * the next visit loads from the save that is open then. */
 void desk_reset(void);

@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "app/keys.h"
+#include "core/guide.h"
 #include "core/i18n.h"
 #include "core/story.h"
 #include "scenes/scenes.h"
@@ -40,10 +41,15 @@ void story_update(App *app, double dt)
         p->selected--;
         story_notice[0] = 0;
         beeper_play(&app->beeper, BEEP_KEY);
+        tutorial_event(&app->tutorial, TE_STORY_SELECT);
     } else if (key_hit(KEY_DOWN) && p->selected + 1 < count) {
         p->selected++;
         story_notice[0] = 0;
         beeper_play(&app->beeper, BEEP_KEY);
+        tutorial_event(&app->tutorial, TE_STORY_SELECT);
+    } else if (IsKeyPressed(KEY_G) && !key_ctrl()) {
+        beeper_play(&app->beeper, BEEP_TICK);
+        guide_open(app, GUIDE_MOD_STORY, false);
     } else if (IsKeyPressed(KEY_U) && !key_ctrl()) {
         p->unlocked = count - 1;
         story_save();

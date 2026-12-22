@@ -154,7 +154,9 @@ add_library(ratos_core STATIC
   src/core/files.c
   src/core/saves.c
   src/core/tutorial.c
+  src/core/guide.c
   src/core/handbook.c
+  src/core/handbook_guides.c
   src/core/handbook_battle.c
   src/core/handbook_run.c src/core/handbook_colony.c
   src/core/trail.c
@@ -192,6 +194,7 @@ add_executable(ratos
   src/scenes/boot.c
   src/scenes/desk.c
   src/scenes/story.c
+  src/scenes/guide.c
   src/scenes/terminal.c
   src/scenes/art.c
   src/scenes/studio/scene.c

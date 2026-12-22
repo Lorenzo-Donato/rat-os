@@ -44,8 +44,8 @@ typedef struct {
 static const Workspace workspaces[] = {
     {S_AR_WS_OPS, TE_NEVER, ops_input, ops_draw},
     {S_AR_WS_CODE, TE_WS_CODE, code_input, code_draw},
-    {S_AR_WS_DIAG, TE_NEVER, monitor_input, monitor_draw},
-    {S_AR_WS_DOCS, TE_NEVER, docs_input, docs_draw},
+    {S_AR_WS_DIAG, TE_WS_DIAG, monitor_input, monitor_draw},
+    {S_AR_WS_DOCS, TE_WS_DOCS, docs_input, docs_draw},
 };
 enum { WS_OPS, WS_CODE, WS_DIAG, WS_DOCS, WS_COUNT };
 

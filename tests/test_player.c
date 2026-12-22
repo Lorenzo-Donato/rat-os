@@ -13,6 +13,7 @@
 #include "core/conquest.h"
 #include "core/farm.h"
 #include "core/files.h"
+#include "core/guide.h"
 #include "core/handbook.h"
 #include "core/history.h"
 #include "core/matches.h"
@@ -538,6 +539,119 @@ static void test_tutorial(void)
     grid_free(&g);
 }
 
+static void test_guide_and_tracks(void)
+{
+    Grid g;
+    CHECK(grid_init(&g, 100, 40));
+
+    /* All multi-track live tutorials fit cleanly in 100x30 and advance to completion */
+    for (int trk = 0; trk < TRACK_COUNT; trk++) {
+        Tutorial t;
+        tutorial_start_track(&t, (TutorialTrack)trk, 0, trk != TRACK_CLASSIC);
+        CHECK(tutorial_track_count((TutorialTrack)trk) > 0);
+        int seen = 0;
+        while (tutorial_step(&t) != NULL) {
+            const TutorialStep *s = tutorial_step(&t);
+            TutorialBox b = tutorial_box(&t, s->place == AT_ANY ? AT_STUDIO : s->place, 100, 30);
+            for (int lang = 0; lang < LANG_COUNT; lang++) {
+                CHECK(s->text[lang] && *s->text[lang] && strlen(s->text[lang]) < 600);
+                CHECK(speech_fits(&g, s->text[lang], b.w - 11, tutorial_waits(&t) ? 40 : b.h - 3));
+                CHECK(speech_fits(&g, s->ask[lang], b.w - 13, 1));
+                CHECK(speech_fits(&g, s->ask[lang], b.w - 4 - 12, 1));
+            }
+            CHECK(tutorial_event(&t, s->done));
+            seen++;
+        }
+        CHECK(seen == tutorial_track_count((TutorialTrack)trk) && !t.on);
+    }
+
+    /* Academy modules, diagrams, cards and interactive mini-challenges */
+    CHECK(guide_module_count() == GUIDE_MODULES);
+    int quiz_count = 0;
+    int tour_count = 0;
+    for (int i = 0; i < guide_module_count(); i++) {
+        const GuideModule *m = guide_module(i);
+        CHECK(m != NULL && m->id != NULL && m->card_count > 0 && m->card_count <= GUIDE_MAX_CARDS);
+        for (int lang = 0; lang < LANG_COUNT; lang++) {
+            CHECK(m->title[lang] && drawable(m->title[lang]));
+            CHECK(m->subtitle[lang] && drawable(m->subtitle[lang]));
+            CHECK(m->summary[lang] && drawable(m->summary[lang]));
+        }
+        for (int c = 0; c < m->card_count; c++) {
+            const GuideCard *card = &m->cards[c];
+            for (int lang = 0; lang < LANG_COUNT; lang++) {
+                CHECK(card->heading[lang] && drawable(card->heading[lang]));
+                CHECK(card->body[lang] && drawable(card->body[lang]));
+                if (card->diagram[lang] != NULL) {
+                    CHECK(drawable(card->diagram[lang]));
+                }
+            }
+            if (card->quiz.has_quiz) {
+                quiz_count++;
+                CHECK(card->quiz.correct >= 0 && card->quiz.correct < GUIDE_QUIZ_CHOICES);
+                for (int lang = 0; lang < LANG_COUNT; lang++) {
+                    CHECK(drawable(card->quiz.question[lang]));
+                    CHECK(drawable(card->quiz.ok_reply[lang]));
+                    CHECK(drawable(card->quiz.wrong_reply[lang]));
+                    for (int k = 0; k < GUIDE_QUIZ_CHOICES; k++) {
+                        CHECK(drawable(card->quiz.choices[k][lang]));
+                    }
+                }
+            }
+            if (card->launches_tour) {
+                tour_count++;
+                CHECK(card->tour >= 0 && card->tour < TRACK_COUNT);
+                for (int lang = 0; lang < LANG_COUNT; lang++) {
+                    CHECK(card->tour_cta[lang] && drawable(card->tour_cta[lang]));
+                }
+            }
+        }
+    }
+    CHECK(quiz_count >= 3 && tour_count == TRACK_COUNT);
+
+    /* Familiarity check-in questions & all 3x3 tailored recommendations */
+    for (int q = 0; q < 2; q++) {
+        for (int lang = 0; lang < LANG_COUNT; lang++) {
+            CHECK(drawable(guide_checkin_question(q, (Lang)lang)));
+            for (int lv = 0; lv < FAMILIARITY_LEVELS; lv++) {
+                CHECK(drawable(guide_checkin_choice(q, lv, (Lang)lang)));
+                CHECK(drawable(guide_level_short(q, lv, (Lang)lang)));
+            }
+        }
+    }
+    for (int tl = 0; tl < FAMILIARITY_LEVELS; tl++) {
+        for (int cl = 0; cl < FAMILIARITY_LEVELS; cl++) {
+            GuideRecommendation rec = guide_recommend(tl, cl);
+            CHECK(rec.start_module >= 0 && rec.start_module < GUIDE_MODULES);
+            CHECK(rec.recommended != 0);
+            for (int lang = 0; lang < LANG_COUNT; lang++) {
+                CHECK(rec.badge[lang] && drawable(rec.badge[lang]));
+                CHECK(rec.welcome[lang] && drawable(rec.welcome[lang]));
+            }
+        }
+    }
+    CHECK(guide_recommend(0, 0).start_module == GUIDE_MOD_PROGRAMMING);
+    CHECK(guide_recommend(0, 0).suggested_level == LEVEL_BEGINNER);
+    CHECK(guide_recommend(2, 2).start_module == GUIDE_MOD_ARENA);
+    CHECK(guide_recommend(2, 2).suggested_level == LEVEL_ADVANCED);
+
+    /* Familiarity preferences round-trip through settings.ini */
+    const char *path = "test-prefs-guide.ini";
+    file_remove_all(path);
+    Preferences out = {0};
+    out.lang = LANG_PT;
+    out.settings.onboarded = true;
+    out.settings.term_level = 1;
+    out.settings.code_level = 2;
+    CHECK(prefs_save(path, &out));
+    Preferences in = {0};
+    CHECK(prefs_load(path, &in));
+    CHECK(in.settings.onboarded && in.settings.term_level == 1 && in.settings.code_level == 2);
+    file_remove_all(path);
+
+    grid_free(&g);
+}
+
 /* --- handbook ------------------------------------------------------------------- */
 
 static int32_t sample_input(void *ctx, const int32_t *args, int argc)
@@ -615,7 +729,7 @@ static void no_shared_assignment(const char *body)
 static void test_handbook(void)
 {
     int found[HANDBOOK_MOST_PAGES];
-    const char *links[] = {"terminal", "travou", "arena", "teclas"};
+    const char *links[] = {"programacao", "ratos", "guia-arena", "guia-historia", "terminal", "travou", "arena", "teclas"};
     for (size_t k = 0; k < sizeof links / sizeof links[0]; k++) {
         CHECK(strcmp(handbook_page(handbook_index(links[k]))->id, links[k]) == 0);
     }
@@ -819,6 +933,7 @@ void test_player(void)
     test_save_integrity();
     test_reading();
     test_tutorial();
+    test_guide_and_tracks();
     test_handbook();
     test_docs();
     test_page_view();

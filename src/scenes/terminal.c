@@ -88,7 +88,7 @@ static void print_shell(void *ctx, const char *text, ShellTone tone)
 static void run_help(App *app)
 {
     static const StrId lines[] = {
-        S_HELP_LEARN, S_HELP_1, S_HELP_9, S_HELP_STORY, S_HELP_PRATICA, S_HELP_10, S_HELP_7, S_HELP_EXPLAIN, S_HELP_8, S_HELP_15,
+        S_HELP_LEARN, S_HELP_GUIAS, S_HELP_1, S_HELP_9, S_HELP_STORY, S_HELP_PRATICA, S_HELP_10, S_HELP_7, S_HELP_EXPLAIN, S_HELP_8, S_HELP_15,
         S_HELP_PROJECT, S_HELP_12, S_HELP_16, S_HELP_13, S_HELP_17, S_HELP_18,
         S_HELP_SYSTEM, S_HELP_6, S_HELP_RADIO, S_HELP_2, S_HELP_3, S_HELP_4, S_HELP_5, S_HELP_11,
         S_HELP_KEYS, S_HELP_14, S_HELP_SCROLL
@@ -96,7 +96,7 @@ static void run_help(App *app)
     for (size_t i = 0; i < sizeof lines / sizeof lines[0]; i++) {
         print_text(tr(lines[i]), tr(lines[i])[0] == '[' ? PAL_AMBER : PAL_PHOSPHOR);
     }
-    (void)app;
+    tutorial_event(&app->tutorial, TE_TERM_HELP);
 }
 
 static void run_clear(App *app)
@@ -193,6 +193,16 @@ static void run_tutorial(App *app)
     tour_begin(app, 0);
 }
 
+static void run_guides(App *app)
+{
+    guide_open(app, -1, false);
+}
+
+static void run_profile(App *app)
+{
+    guide_open(app, -1, true);
+}
+
 /* explain share() or inspect shared: the card of one API word. */
 static void run_explain(const char *what)
 {
@@ -233,6 +243,9 @@ static const struct {
     {"historia", run_story},   {"story", run_story},       {"pratica", run_practice},   {"practice", run_practice},
     {"arena", run_arena},      {"batalha", run_battle},    {"battle", run_battle},
     {"manual", run_handbook},  {"handbook", run_handbook}, {"tutorial", run_tutorial},
+    {"guias", run_guides},     {"guides", run_guides},     {"academia", run_guides},    {"academy", run_guides},
+    {"aprender", run_guides},  {"learn", run_guides},      {"perfil", run_profile},     {"profile", run_profile},
+    {"boas-vindas", run_profile}, {"welcome", run_profile},
     {"menu", run_menu},        {"limpar", run_clear},      {"clear", run_clear},        {"idioma", run_lang},
     {"lang", run_lang},        {"crt", run_crt},           {"boot", run_boot},          {"reiniciar", run_boot},
     {"reboot", run_boot},      {"sobre", run_about},       {"about", run_about},        {"sair", run_exit},
@@ -289,10 +302,12 @@ static void run_line(App *app, const char *line)
     }
     if (strcmp(word, "radio") == 0) {
         run_radio(app, rest);
+        tutorial_event(&app->tutorial, TE_TERM_CMD);
         return;
     }
     if (shell_run(&shell, project_arena(), line)) {
         after_shell(app);
+        tutorial_event(&app->tutorial, TE_TERM_CMD);
         return;
     }
     for (int i = 0; i < COMMAND_COUNT; i++) {
@@ -318,6 +333,7 @@ void terminal_open(void)
     (void)progress();
     print_text(tr(S_TERM_WELCOME1), PAL_SIGNAL);
     print_text(tr(S_TERM_WELCOME2), PAL_DIM);
+    print_text(tr(S_TERM_WELCOME3), PAL_AMBER);
     if (saves_info()->recovered) {
         print_text(tr(S_SV_RECOVERED), PAL_AMBER);
     }
@@ -345,7 +361,7 @@ static void type_characters(App *app)
     }
 }
 
-static void complete(void)
+static void complete(App *app)
 {
     char before[LINE_BYTES];
     char text[LINE_BYTES];
@@ -355,12 +371,13 @@ static void complete(void)
     shell_complete(&shell, project_arena(), text, sizeof text);
     if (strcmp(before, text) != 0) {
         line_set(&term.input, text);
+        tutorial_event(&app->tutorial, TE_TERM_TAB);
     } else if (term.printed == rows) {
         line_end(&term.input);
     }
 }
 
-static void edit_keys(void)
+static void edit_keys(App *app)
 {
     LineInput *l = &term.input;
     if (key_hit(KEY_BACKSPACE)) line_backspace(l);
@@ -371,7 +388,7 @@ static void edit_keys(void)
     if (key_hit(KEY_END)) line_end(l);
     if (key_hit(KEY_UP)) line_recall(l, 1);
     if (key_hit(KEY_DOWN)) line_recall(l, -1);
-    if (key_hit(KEY_TAB)) complete();
+    if (key_hit(KEY_TAB)) complete(app);
 }
 
 void terminal_update(App *app, double dt)
@@ -384,7 +401,7 @@ void terminal_update(App *app, double dt)
     } else if (delta) {
         term.back -= delta;
     } else {
-        edit_keys();
+        edit_keys(app);
     }
     if (key_enter()) {
         char line[LINE_BYTES];
