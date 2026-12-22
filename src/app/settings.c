@@ -67,7 +67,7 @@ static void usage(const char *exe)
 
 static SceneId scene_named(const char *name)
 {
-    static const char *const names[] = {"boot", "title", "desk", "studio", "arena", "story", "guide"}; /* like SceneId */
+    static const char *const names[] = {"boot", "title", "desk", "studio", "arena", "story", "guide", "catalog"}; /* like SceneId */
     for (int i = 0; i < (int)(sizeof names / sizeof names[0]); i++) {
         if (strcmp(names[i], name) == 0) {
             return (SceneId)i;

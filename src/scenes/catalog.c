@@ -1,0 +1,313 @@
+#include <stdio.h>
+#include <string.h>
+
+#include "app/keys.h"
+#include "core/catalog.h"
+#include "core/i18n.h"
+#include "scenes/scenes.h"
+#include "scenes/split.h"
+
+/* Competitive Programming Catalog ("Catálogo"):
+ * Pure algorithmic classics (8 Easy · 8 Medium · 4 Hard) organized by
+ * difficulty and tags. Strictly for Achievements — never gates progression. */
+
+static SplitDrag cat_split;
+static bool show_achievements;
+static bool show_hint;
+
+static Style ink(PaletteIndex color)
+{
+    return style_of(color, PAL_BG, ATTR_NONE);
+}
+
+static int cat_left_w(const Grid *g)
+{
+    int def_w = g->cols >= 100 ? 48 : g->cols / 2;
+    int max_w = g->cols - 36;
+    if (max_w < 32) max_w = 32;
+    return split_resolve(&cat_split, def_w, 32, max_w);
+}
+
+static int build_filtered(const CatalogProgress *p, int out[CATALOG_PROBLEMS])
+{
+    int n = 0;
+    for (int i = 0; i < catalog_count(); i++) {
+        const CatalogProblem *cp = catalog_at(i);
+        if (p->filter_diff >= 0 && (int)cp->diff != p->filter_diff) continue;
+        if (p->filter_tag >= 0 && (cp->tags & (1u << p->filter_tag)) == 0) continue;
+        out[n++] = i;
+    }
+    return n;
+}
+
+static PaletteIndex diff_color(CatalogDiff d)
+{
+    return d == CAT_EASY ? PAL_SIGNAL : d == CAT_MEDIUM ? PAL_AMBER : PAL_FAULT;
+}
+
+static const char *diff_short(CatalogDiff d, Lang lang)
+{
+    if (lang == LANG_EN) {
+        return d == CAT_EASY ? "E" : d == CAT_MEDIUM ? "M" : "H";
+    }
+    return d == CAT_EASY ? "F" : d == CAT_MEDIUM ? "M" : "D";
+}
+
+void catalog_enter(App *app)
+{
+    (void)app;
+    catalog_set_active(-1);
+    show_hint = false;
+}
+
+void catalog_update(App *app, double dt)
+{
+    (void)dt;
+    CatalogProgress *p = catalog_progress();
+    const Grid *g = &app->grid;
+    int lw = cat_left_w(g);
+    int max_w = g->cols - 36;
+    if (split_v_update(&cat_split, &app->pointer, g->cols, lw,
+                       2, g->rows - 2, 32, max_w < 32 ? 32 : max_w, false)) {
+        return;
+    }
+
+    int list[CATALOG_PROBLEMS];
+    int count = build_filtered(p, list);
+    if (p->selected < 0) p->selected = 0;
+    if (count > 0 && p->selected >= count) p->selected = count - 1;
+
+    if (IsKeyPressed(KEY_ESCAPE)) {
+        if (show_achievements) {
+            show_achievements = false;
+            beeper_play(&app->beeper, BEEP_KEY);
+            return;
+        }
+        app->next_scene = SCENE_DESK;
+        return;
+    }
+
+    if (IsKeyPressed(KEY_A) && !key_ctrl()) {
+        show_achievements = !show_achievements;
+        beeper_play(&app->beeper, BEEP_KEY);
+    } else if (IsKeyPressed(KEY_D) && !key_ctrl()) {
+        p->filter_diff = (p->filter_diff + 2) % (CAT_DIFF_COUNT + 1) - 1;
+        p->selected = 0;
+        show_hint = false;
+        beeper_play(&app->beeper, BEEP_KEY);
+    } else if (IsKeyPressed(KEY_T) && !key_ctrl()) {
+        p->filter_tag = (p->filter_tag + 2) % (CATALOG_TAG_COUNT + 1) - 1;
+        p->selected = 0;
+        show_hint = false;
+        beeper_play(&app->beeper, BEEP_KEY);
+    } else if (IsKeyPressed(KEY_R) && !key_ctrl()) {
+        p->filter_diff = -1;
+        p->filter_tag = -1;
+        p->selected = 0;
+        show_hint = false;
+        beeper_play(&app->beeper, BEEP_KEY);
+    } else if (IsKeyPressed(KEY_H) && !key_ctrl()) {
+        show_hint = !show_hint;
+        beeper_play(&app->beeper, BEEP_KEY);
+    } else if (key_hit(KEY_UP) && p->selected > 0) {
+        p->selected--;
+        show_hint = false;
+        beeper_play(&app->beeper, BEEP_KEY);
+    } else if (key_hit(KEY_DOWN) && p->selected + 1 < count) {
+        p->selected++;
+        show_hint = false;
+        beeper_play(&app->beeper, BEEP_KEY);
+    } else if ((key_enter() || IsKeyPressed(KEY_SPACE)) && count > 0 && !show_achievements) {
+        beeper_play(&app->beeper, BEEP_TICK);
+        studio_open_catalog(app, list[p->selected]);
+        return;
+    }
+
+    /* Mouse wheel & click on left list */
+    if (app->pointer.x >= 1 && app->pointer.x < lw - 1 &&
+        app->pointer.y >= 4 && app->pointer.y < g->rows - 2 && count > 0) {
+        if (app->pointer.wheel > 0 && p->selected > 0) p->selected--;
+        if (app->pointer.wheel < 0 && p->selected + 1 < count) p->selected++;
+        if (app->pointer.pressed) {
+            int rows = g->rows - 6;
+            int first = p->selected - rows / 2;
+            if (first > count - rows) first = count - rows;
+            if (first < 0) first = 0;
+            int idx = first + (app->pointer.y - 4);
+            if (idx >= 0 && idx < count) {
+                if (idx == p->selected && !show_achievements) {
+                    beeper_play(&app->beeper, BEEP_TICK);
+                    studio_open_catalog(app, list[idx]);
+                    return;
+                }
+                p->selected = idx;
+                show_achievements = false;
+                show_hint = false;
+                beeper_play(&app->beeper, BEEP_KEY);
+            }
+        }
+    }
+
+    key_discard_text();
+}
+
+static void draw_achievements_pane(Grid *g, const CatalogProgress *p, int rx, int rw, int win_h, Lang lang)
+{
+    int ry = 4;
+    grid_print_n(g, rx, ry++, tr(S_CAT_ACH_HDR), rw, ink(PAL_AMBER));
+    grid_print_n(g, rx, ry++, tr(S_CAT_ACH_NOTE), rw, ink(PAL_DIM));
+    ry++;
+
+    char sums[128];
+    snprintf(sums, sizeof sums,
+             lang == LANG_EN ? "Easy %d/8 · Med %d/8 · Hard %d/4 · Total %d/20"
+                             : "Fácil %d/8 · Médio %d/8 · Difícil %d/4 · Total %d/20",
+             catalog_solved_count(p, CAT_EASY),
+             catalog_solved_count(p, CAT_MEDIUM),
+             catalog_solved_count(p, CAT_HARD),
+             catalog_solved_count(p, -1));
+    grid_print_n(g, rx, ry++, sums, rw, ink(PAL_SIGNAL));
+    ry++;
+
+    for (int i = 0; i < catalog_achievement_count() && ry + 1 < win_h + 2; i++) {
+        const CatalogAchievement *a = catalog_achievement_at(i);
+        bool got = (p->unlocked_mask & (1u << i)) != 0;
+        const char *mark = got ? "\xe2\x99\xa6" /* ♦ */ : "\xe2\x97\x8b" /* ○ */;
+        char line[128];
+        snprintf(line, sizeof line, "%s %s", mark, a->title[lang]);
+        grid_print_n(g, rx, ry++, line, rw, ink(got ? PAL_SIGNAL : PAL_DIM));
+        grid_print_n(g, rx + 2, ry++, a->desc[lang], rw - 2, ink(got ? PAL_PHOSPHOR : PAL_DIM));
+    }
+}
+
+void catalog_draw(App *app)
+{
+    Grid *g = &app->grid;
+    Lang lang = i18n_lang();
+    const CatalogProgress *p = catalog_progress();
+    grid_clear(g, ink(PAL_PHOSPHOR));
+
+    /* Top bar */
+    Style bar = style_of(PAL_SIGNAL, PAL_CIRCUIT, ATTR_NONE);
+    Style bar_dim = style_of(PAL_PHOSPHOR, PAL_CIRCUIT, ATTR_NONE);
+    grid_hline(g, 0, 0, g->cols, ' ', bar);
+    grid_print(g, 1, 0, tr(S_CAT_TITLE), bar);
+    char stats[80];
+    snprintf(stats, sizeof stats, tr(S_CAT_STATS),
+             catalog_solved_count(p, -1), catalog_count(),
+             catalog_achievement_unlocked_count(p), catalog_achievement_count());
+    grid_print(g, g->cols - (int)strlen(stats) - 2, 0, stats, bar_dim);
+
+    /* Filter strip */
+    char filters[160];
+    const char *dname = p->filter_diff < 0
+        ? (lang == LANG_EN ? "All (8E/8M/4H)" : "Todas (8F/8M/4D)")
+        : catalog_diff_name((CatalogDiff)p->filter_diff, lang);
+    const char *tname = p->filter_tag < 0
+        ? (lang == LANG_EN ? "All" : "Todas")
+        : catalog_tag_name(p->filter_tag, lang);
+    snprintf(filters, sizeof filters,
+             lang == LANG_EN ? " [D] Diff: %-16s  [T] Tag: %-14s  [A] Achievements  [R] Reset"
+                             : " [D] Dif: %-17s  [T] Tag: %-14s  [A] Conquistas    [R] Limpar",
+             dname, tname);
+    grid_print_n(g, 0, 1, filters, g->cols - 1, ink(PAL_AMBER));
+
+    int lw = cat_left_w(g);
+    int right_x = lw + 1;
+    int right_w = g->cols - right_x;
+    int win_h = g->rows - 3;
+
+    int list[CATALOG_PROBLEMS];
+    int count = build_filtered(p, list);
+
+    /* Left pane: problem list */
+    char list_title[64];
+    snprintf(list_title, sizeof list_title, tr(S_CAT_LIST), count);
+    grid_window(g, 0, 2, lw, win_h, list_title, BOX_SINGLE, ink(PAL_PHOSPHOR));
+
+    int rows = win_h - 3;
+    if (rows < 1) rows = 1;
+    int first = p->selected - rows / 2;
+    if (first > count - rows) first = count - rows;
+    if (first < 0) first = 0;
+
+    if (count == 0) {
+        grid_print_wrapped(g, 2, 4, lw - 4, 3, tr(S_CAT_EMPTY), ink(PAL_DIM));
+    } else {
+        for (int i = first; i < count && i < first + rows; i++) {
+            int idx = list[i];
+            const CatalogProblem *cp = catalog_at(idx);
+            const CatalogEntry *e = &p->entry[idx];
+            bool sel = (i == p->selected);
+            int y = 4 + (i - first);
+            const char *mark = (e->solved && e->under_par) ? "\xe2\x99\xa6" /* ♦ */
+                             : e->solved                   ? "\xe2\x97\x8f" /* ● */
+                                                           : "\xc2\xb7";    /* · */
+            Style row_st = sel ? style_of(PAL_BG, PAL_SIGNAL, ATTR_NONE)
+                         : e->solved ? ink(PAL_SIGNAL)
+                                     : ink(PAL_PHOSPHOR);
+            grid_hline(g, 2, y, lw - 4, ' ', row_st);
+            char tag_c[8];
+            snprintf(tag_c, sizeof tag_c, "[%s]", diff_short(cp->diff, lang));
+            grid_print(g, 2, y, mark, row_st);
+            grid_print(g, 4, y, tag_c, sel ? row_st : ink(diff_color(cp->diff)));
+            char title_line[96];
+            snprintf(title_line, sizeof title_line, "%2d. %s", idx + 1, cp->mission.title[lang]);
+            grid_print_n(g, 8, y, title_line, lw - 11, row_st);
+        }
+    }
+
+    /* Right pane: problem details OR achievements */
+    if (show_achievements || count == 0) {
+        grid_window(g, right_x, 2, right_w, win_h, tr(S_CAT_ACH_WIN), BOX_SINGLE, ink(PAL_AMBER));
+        draw_achievements_pane(g, p, right_x + 2, right_w - 4, win_h, lang);
+    } else {
+        int idx = list[p->selected];
+        const CatalogProblem *cp = catalog_at(idx);
+        const CatalogEntry *e = &p->entry[idx];
+        grid_window(g, right_x, 2, right_w, win_h, cp->mission.title[lang], BOX_SINGLE, ink(PAL_PHOSPHOR));
+        int rx = right_x + 2;
+        int rw = right_w - 4;
+        int ry = 4;
+
+        char meta[128];
+        snprintf(meta, sizeof meta, "%s  \xc2\xb7  %s  \xc2\xb7  Par: %d",
+                 catalog_diff_name(cp->diff, lang), cp->complexity, cp->mission.par);
+        grid_print_n(g, rx, ry++, meta, rw, ink(diff_color(cp->diff)));
+
+        char tags_buf[128];
+        catalog_format_tags(cp->tags, lang, tags_buf, sizeof tags_buf);
+        grid_print_n(g, rx, ry++, tags_buf, rw, ink(PAL_NOTE));
+        ry++;
+
+        ry += grid_print_wrapped(g, rx, ry, rw, 2, tr(S_CAT_ACH_NOTE), ink(PAL_DIM)) + 1;
+
+        ry += grid_print_wrapped(g, rx, ry, rw, 5, cp->mission.brief[lang], ink(PAL_PHOSPHOR)) + 1;
+
+        grid_print_n(g, rx, ry++, tr(S_CAT_EXAMPLE), rw, ink(PAL_AMBER));
+        ry += grid_print_wrapped(g, rx, ry, rw, 2, cp->example[lang], ink(PAL_SIGNAL)) + 1;
+
+        if (e->solved) {
+            char rec[128];
+            snprintf(rec, sizeof rec, tr(e->under_par ? S_CAT_SOLVED_PAR : S_CAT_SOLVED),
+                     e->best_steps, cp->mission.par);
+            grid_print_n(g, rx, ry++, rec, rw, ink(PAL_SIGNAL));
+            ry++;
+        }
+
+        if (show_hint && ry + 3 < win_h + 2) {
+            grid_print_n(g, rx, ry++, tr(S_CAT_HINT_HDR), rw, ink(PAL_AMBER));
+            ry += grid_print_wrapped(g, rx, ry, rw, 4, cp->mission.hint[lang], ink(PAL_NOTE)) + 1;
+        }
+
+        int cta_y = g->rows - 3;
+        Style cta = style_of(PAL_BG, PAL_AMBER, ATTR_NONE);
+        grid_hline(g, rx, cta_y, rw, ' ', cta);
+        grid_print_n(g, rx + 2, cta_y, tr(S_CAT_OPEN_CTA), rw - 3, cta);
+    }
+
+    split_v_draw(&cat_split, g, lw, 2, g->rows - 2);
+
+    grid_hline(g, 0, g->rows - 1, g->cols, ' ', bar_dim);
+    grid_print_n(g, 1, g->rows - 1, tr(S_CAT_HELP), g->cols - 2, bar_dim);
+}

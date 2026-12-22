@@ -8,19 +8,30 @@
 #include "raylib.h"
 
 /* Real-time streaming stereo soundtrack backed by the RAT-FM RadioEngine.
- * Feeds Raylib's AudioStream in small fixed chunks with zero runtime heap
- * allocations and surfaces track-change events for the on-screen toast. */
+ * Renders directly inside Raylib/miniaudio's dedicated real-time audio
+ * callback thread so window switches, Alt-Tab, compositor stalls or heavy
+ * frames never cause audio dropouts or buffer underruns. */
 
-#define MUSIC_STREAM_FRAMES 2048
+#define MUSIC_STREAM_FRAMES 4096
 
 typedef struct {
     bool ready;
     bool playing;
     AudioStream stream;
     RadioEngine *radio;
-    float gain;              /* smoothed master music volume */
+    float gain;              /* smoothed master music volume (audio thread) */
     uint32_t seen_serial;    /* last track change announced to the UI */
-    int16_t chunk[MUSIC_STREAM_FRAMES * RADIO_CHANNELS];
+    /* Lock-free handoff between UI thread and miniaudio callback thread. */
+    int want_mode;
+    int want_ctx;
+    int want_intensity;
+    int want_gain_q15;       /* 0..32768 target gain */
+    int next_req;
+    int prev_req;
+    int next_ack;
+    int prev_ack;
+    int pub_track;
+    uint32_t pub_serial;
 } Soundtrack;
 
 /* Call after the audio device is open (beeper_init). Without a device,
@@ -28,9 +39,8 @@ typedef struct {
 void soundtrack_init(Soundtrack *s);
 void soundtrack_free(Soundtrack *s);
 
-/* Updates context, listening mode, intensity and volume, and feeds audio
- * chunks when the stream requests them. enabled = false fades smoothly to
- * silence without losing radio continuity. */
+/* Updates context, listening mode, intensity and volume. enabled = false
+ * fades smoothly to silence without losing radio continuity. */
 void soundtrack_update(Soundtrack *s, bool enabled, RadioContext ctx, RadioMode mode,
                        int intensity, float volume, float dt);
 

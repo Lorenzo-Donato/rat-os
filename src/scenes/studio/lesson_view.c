@@ -1,5 +1,6 @@
 #include <stdio.h>
 
+#include "core/catalog.h"
 #include "core/difficulty.h"
 #include "core/teaching.h"
 #include "scenes/studio/pen.h"
@@ -93,10 +94,20 @@ static void draw_why(Pen *pen, const PanelData *d, const Teaching *t)
 
 void lesson_view_draw(Grid *g, const PanelData *d)
 {
+    if (d->catalog_idx >= 0) {
+        const CatalogProblem *cp = catalog_at(d->catalog_idx);
+        Lang lang = i18n_lang();
+        Pen pen = {g, STUDIO_Y + 1, STUDIO_Y + studio_height(g) - 2};
+        grid_window(g, panel_x(g), STUDIO_Y, studio_panel_w(g), studio_height(g), tr(S_WIN_LESSON), BOX_SINGLE, pen_ink(PAL_AMBER));
+        pen_text(&pen, 1, cp->mission.title[lang], PAL_SIGNAL);
+        pen_section(&pen, tr(S_CAT_HINT_HDR), cp->mission.hint[lang], PAL_PHOSPHOR);
+        pen_section(&pen, tr(S_CAT_EXAMPLE), cp->example[lang], PAL_SIGNAL);
+        return;
+    }
     const Teaching *t = teaching_of(d->mission);
     const MissionReport *rep = d->report;
     Pen pen = {g, STUDIO_Y + 1, STUDIO_Y + studio_height(g) - 2};
-    grid_window(g, panel_x(g), STUDIO_Y, PANEL_W, studio_height(g), tr(S_WIN_LESSON), BOX_SINGLE, pen_ink(PAL_PHOSPHOR));
+    grid_window(g, panel_x(g), STUDIO_Y, studio_panel_w(g), studio_height(g), tr(S_WIN_LESSON), BOX_SINGLE, pen_ink(PAL_PHOSPHOR));
     bool judged = rep != NULL && (rep->status == MISSION_WRONG_OUTPUT || rep->status == MISSION_FORMAT);
     if (d->old_report) {
         pen_text(&pen, 3, tr(S_STUDIO_CHANGED), PAL_AMBER);

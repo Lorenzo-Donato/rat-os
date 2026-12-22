@@ -513,6 +513,30 @@ const Mission structure_missions[STRUCTURE_MISSIONS] = {
                    "    }\n"
                    "    return 0;\n"
                    "}\n",
+        .starter_en = "#include <stdio.h>\n"
+                      "#include <string.h>\n"
+                      "\n"
+                      "int main(void) {\n"
+                      "    char first[12];\n"
+                      "    char second[12];\n"
+                      "    int n = ler();\n"
+                      "    for (int i = 0; i < n; i++) {\n"
+                      "        first[i] = (char)ler();\n"
+                      "    }\n"
+                      "    first[n] = 0;\n"
+                      "    n = ler();\n"
+                      "    for (int i = 0; i < n; i++) {\n"
+                      "        second[i] = (char)ler();\n"
+                      "    }\n"
+                      "    second[n] = 0;\n"
+                      "    // Which name comes first?\n"
+                      "    if (strcmp(first, second) < 0) {\n"
+                      "        printf(\"1\\n\");\n"
+                      "    } else {\n"
+                      "        printf(\"2\\n\");\n"
+                      "    }\n"
+                      "    return 0;\n"
+                      "}\n",
         .make = apelido_make, .expect = apelido_expect, .par = 200,
     },
     {
@@ -520,10 +544,10 @@ const Mission structure_missions[STRUCTURE_MISSIONS] = {
         .title = {"A ficha do rato", "The rat's record"},
         .brief = {"Leia a vida e a fome de um rato e n doses. Cada dose soma à vida e tira 1 da fome, que não fica negativa. "
                   "Mostre a ficha no fim: \"Vida: 42 Fome: 3\".",
-                  "Read a rat's life and hunger and n doses. Each dose adds to the life and takes 1 from the hunger, which never "
+                  "Read a rat's health and hunger and n doses. Each dose adds to health and takes 1 from hunger, which never "
                   "goes negative. Print the record at the end: \"Vida: 42 Fome: 3\"."},
         .hint = {"`*r` é a struct inteira, e atribuí-la copia. A função mudou a cópia: use `r->vida`.",
-                 "`*r` is the whole struct, and assigning it copies. The function changed the copy: use `r->vida`."},
+                 "`*r` is the whole struct, and assigning it copies. The function changed the copy: use `r->hp`."},
         .starter = "#include <stdio.h>\n"
                    "\n"
                    "struct Rato {\n"
@@ -551,6 +575,33 @@ const Mission structure_missions[STRUCTURE_MISSIONS] = {
                    "    printf(\"Vida: %d Fome: %d\\n\", r.vida, r.fome);\n"
                    "    return 0;\n"
                    "}\n",
+        .starter_en = "#include <stdio.h>\n"
+                      "\n"
+                      "struct Rat {\n"
+                      "    int hp;\n"
+                      "    int hunger;\n"
+                      "};\n"
+                      "\n"
+                      "// Does heal modify the rat's record?\n"
+                      "void heal(struct Rat *r, int dose) {\n"
+                      "    struct Rat copy = *r;\n"
+                      "    copy.hp += dose;\n"
+                      "    if (copy.hunger > 0) {\n"
+                      "        copy.hunger--;\n"
+                      "    }\n"
+                      "}\n"
+                      "\n"
+                      "int main(void) {\n"
+                      "    struct Rat r;\n"
+                      "    r.hp = ler();\n"
+                      "    r.hunger = ler();\n"
+                      "    int n = ler();\n"
+                      "    for (int i = 0; i < n; i++) {\n"
+                      "        heal(r, ler());\n"
+                      "    }\n"
+                      "    printf(\"Vida: %d Fome: %d\\n\", r.hp, r.hunger);\n"
+                      "    return 0;\n"
+                      "}\n",
         .make = ficha_make, .expect = ficha_expect, .par = 200,
     },
     {
@@ -561,7 +612,7 @@ const Mission structure_missions[STRUCTURE_MISSIONS] = {
                   "Read n and n commands: k opens valve k, and -k closes it. The last opened closes first. Print the position, "
                   "from 1, of the first command that breaks the rule, or 0: \"Erro: 3\"."},
         .hint = {"Se x é negativo: topo é 0, ou pilha[topo - 1] não é -x? Então é erro. Senão, topo--.",
-                 "If x is negative: is topo 0, or pilha[topo - 1] not -x? Then it is a mistake. If not, topo--."},
+                 "If x is negative: is top 0, or stack[top - 1] not -x? Then it is an error. Otherwise, top--."},
         .starter = "#include <stdio.h>\n"
                    "\n"
                    "int main(void) {\n"
@@ -583,6 +634,27 @@ const Mission structure_missions[STRUCTURE_MISSIONS] = {
                    "    printf(\"Erro: %d\\n\", erro);\n"
                    "    return 0;\n"
                    "}\n",
+        .starter_en = "#include <stdio.h>\n"
+                      "\n"
+                      "int main(void) {\n"
+                      "    int stack[20];\n"
+                      "    int top = 0;\n"
+                      "    int err = 0;\n"
+                      "    int n = ler();\n"
+                      "\n"
+                      "    for (int i = 1; i <= n; i++) {\n"
+                      "        int x = ler();\n"
+                      "        if (x > 0) {\n"
+                      "            // Opened: push onto the top.\n"
+                      "            stack[top] = x;\n"
+                      "            top++;\n"
+                      "        }\n"
+                      "        // What when x is negative?\n"
+                      "        // Whoever is on top must close first.\n"
+                      "    }\n"
+                      "    printf(\"Erro: %d\\n\", err);\n"
+                      "    return 0;\n"
+                      "}\n",
         .make = pilha_make, .expect = pilha_expect, .par = 200,
     },
     {
@@ -625,6 +697,37 @@ const Mission structure_missions[STRUCTURE_MISSIONS] = {
                    "    printf(\"Salas: %d\\n\", salas);\n"
                    "    return 0;\n"
                    "}\n",
+        .starter_en = "#include <stdio.h>\n"
+                      "\n"
+                      "int main(void) {\n"
+                      "    int n = ler();\n"
+                      "    int adj[6][6];\n"
+                      "    for (int i = 0; i < n; i++) {\n"
+                      "        for (int j = 0; j < n; j++) {\n"
+                      "            adj[i][j] = ler();\n"
+                      "        }\n"
+                      "    }\n"
+                      "    int stack[36];\n"
+                      "    int top = 0;\n"
+                      "    int seen[6] = {0};\n"
+                      "    stack[top] = 0;\n"
+                      "    top++;\n"
+                      "    int rooms = 1;\n"
+                      "    while (top > 0) {\n"
+                      "        top--;\n"
+                      "        int cur = stack[top];\n"
+                      "        for (int j = 0; j < n; j++) {\n"
+                      "            if (adj[cur][j] == 1 && !seen[j]) {\n"
+                      "                seen[j] = 1;\n"
+                      "                stack[top] = j;\n"
+                      "                top++;\n"
+                      "                rooms++;\n"
+                      "            }\n"
+                      "        }\n"
+                      "    }\n"
+                      "    printf(\"Salas: %d\\n\", rooms);\n"
+                      "    return 0;\n"
+                      "}\n",
         .make = rede_make, .expect = rede_expect, .par = 200,
     },
     {
@@ -635,7 +738,7 @@ const Mission structure_missions[STRUCTURE_MISSIONS] = {
                   "Read n (up to 8) and how many bytes each rat wants (1 to 5). The first in line gets 1 byte; if it wants more, "
                   "it goes back to the end. Print the order in which they leave: \"2 1 3 \"."},
         .hint = {"if (quer[r] > 0) { fila[fim] = r; fim++; } else { mostre r }",
-                 "if (quer[r] > 0) { fila[fim] = r; fim++; } else { print r }"},
+                 "if (wants[r] > 0) { queue[tail] = r; tail++; } else { print r }"},
         .starter = "#include <stdio.h>\n"
                    "\n"
                    "int main(void) {\n"
@@ -661,6 +764,31 @@ const Mission structure_missions[STRUCTURE_MISSIONS] = {
                    "    printf(\"\\n\");\n"
                    "    return 0;\n"
                    "}\n",
+        .starter_en = "#include <stdio.h>\n"
+                      "\n"
+                      "int main(void) {\n"
+                      "    int wants[9];\n"
+                      "    int queue[48];\n"
+                      "    int head = 0;\n"
+                      "    int tail = 0;\n"
+                      "    int n = ler();\n"
+                      "\n"
+                      "    for (int r = 1; r <= n; r++) {\n"
+                      "        wants[r] = ler();\n"
+                      "        queue[tail] = r;\n"
+                      "        tail++;\n"
+                      "    }\n"
+                      "    while (head < tail) {\n"
+                      "        int r = queue[head];\n"
+                      "        head++;\n"
+                      "        wants[r]--;\n"
+                      "        // Everyone leaves on the first turn.\n"
+                      "        // What about those who still want more?\n"
+                      "        printf(\"%d \", r);\n"
+                      "    }\n"
+                      "    printf(\"\\n\");\n"
+                      "    return 0;\n"
+                      "}\n",
         .make = fila_make, .expect = fila_expect, .par = 200,
     },
     {
@@ -671,7 +799,7 @@ const Mission structure_missions[STRUCTURE_MISSIONS] = {
                   "Write int repetida(int *v, int n): walking along the array, which is the first label that had shown up before? "
                   "Return -1 if none. Labels go from 1 to 9999."},
         .hint = {"int g = v[i] % 64; enquanto tabela[g] não for 0 nem v[i], passe à próxima gaveta: g = (g + 1) % 64.",
-                 "int g = v[i] % 64; while tabela[g] is neither 0 nor v[i], go to the next drawer: g = (g + 1) % 64."},
+                 "int slot = v[i] % 64; while table[slot] is neither 0 nor v[i], advance: slot = (slot + 1) % 64."},
         .starter = "// Uma gaveta para cada resto da divisão por 64.\n"
                    "// Global: começa toda em 0, que quer dizer vazia.\n"
                    "int tabela[64];\n"
@@ -688,6 +816,22 @@ const Mission structure_missions[STRUCTURE_MISSIONS] = {
                    "    }\n"
                    "    return -1;\n"
                    "}\n",
+        .starter_en = "// One slot for each remainder modulo 64.\n"
+                      "// Global: starts all zeroes, meaning empty.\n"
+                      "int table[64];\n"
+                      "\n"
+                      "int repetida(int *v, int n) {\n"
+                      "    for (int i = 0; i < n; i++) {\n"
+                      "        int slot = v[i] % 64;\n"
+                      "        // 65 and 1 hash to the same slot.\n"
+                      "        // Does an occupied slot mean a duplicate?\n"
+                      "        if (table[slot] != 0) {\n"
+                      "            return v[i];\n"
+                      "        }\n"
+                      "        table[slot] = v[i];\n"
+                      "    }\n"
+                      "    return -1;\n"
+                      "}\n",
         .function = "repetida", FILES(tabela_files),
         .make = tabela_make, .expect = tabela_expect, .par = 160,
     },
@@ -699,7 +843,7 @@ const Mission structure_missions[STRUCTURE_MISSIONS] = {
                   "cano.h describes a pipe, which points at the next. Write insere: it makes a pipe with malloc, puts it in the list in "
                   "ascending order of metros and returns the start of the list."},
         .hint = {"Se a lista é vazia ou o novo é menor que o primeiro, ele é o início. Senão, ande enquanto o próximo existe e é menor.",
-                 "If the list is empty or the new one is smaller than the first, it is the start. If not, walk while the next exists and is smaller."},
+                 "If the list is empty or the new node is smaller than the head, it becomes the head. Else walk while next exists and is smaller."},
         .starter = "#include <stdlib.h>\n"
                    "#include \"cano.h\"\n"
                    "\n"
@@ -714,6 +858,20 @@ const Mission structure_missions[STRUCTURE_MISSIONS] = {
                    "    novo->proximo = inicio;\n"
                    "    return novo;\n"
                    "}\n",
+        .starter_en = "#include <stdlib.h>\n"
+                      "#include \"cano.h\"\n"
+                      "\n"
+                      "struct Cano *insere(struct Cano *head,\n"
+                      "                    int meters) {\n"
+                      "    struct Cano *node;\n"
+                      "    node = malloc(sizeof(struct Cano));\n"
+                      "    node->metros = meters;\n"
+                      "\n"
+                      "    // Always inserts at the front. What if the\n"
+                      "    // first is smaller? Walk to find its spot.\n"
+                      "    node->proximo = head;\n"
+                      "    return node;\n"
+                      "}\n",
         .function = "insere", FILES(lista_files),
         .make = lista_make, .expect = lista_expect, .par = 420,
     },
@@ -722,10 +880,10 @@ const Mission structure_missions[STRUCTURE_MISSIONS] = {
         .title = {"Até o túnel mais fundo", "To the deepest tunnel"},
         .brief = {"Cada túnel se divide em dois: esq e dir, ou NULL. Escreva int altura(struct Tunel *raiz): quantos níveis há da "
                   "entrada até o túnel mais fundo. Sem túnel nenhum, 0.",
-                  "Each tunnel splits in two: esq and dir, or NULL. Write int altura(struct Tunel *raiz): how many levels there are from "
+                  "Each tunnel splits in two: esq and dir, or NULL. Write int altura(struct Tunel *root): how many levels there are from "
                   "the entrance to the deepest tunnel. With no tunnel at all, 0."},
         .hint = {"int e = altura(raiz->esq); int d = altura(raiz->dir); a altura é 1 mais a maior das duas.",
-                 "int e = altura(raiz->esq); int d = altura(raiz->dir); the height is 1 plus the larger of the two."},
+                 "int left = altura(root->esq); int right = altura(root->dir); the height is 1 plus the larger of the two."},
         .starter = "#include <stdlib.h>\n"
                    "#include \"tunel.h\"\n"
                    "\n"
@@ -737,6 +895,17 @@ const Mission structure_missions[STRUCTURE_MISSIONS] = {
                    "    // E se o lado direito for mais fundo?\n"
                    "    return 1 + altura(raiz->esq);\n"
                    "}\n",
+        .starter_en = "#include <stdlib.h>\n"
+                      "#include \"tunel.h\"\n"
+                      "\n"
+                      "int altura(struct Tunel *root) {\n"
+                      "    if (root == NULL) {\n"
+                      "        return 0;\n"
+                      "    }\n"
+                      "    // Only descends on the left.\n"
+                      "    // What if the right side is deeper?\n"
+                      "    return 1 + altura(root->esq);\n"
+                      "}\n",
         .function = "altura", FILES(arvore_files),
         .make = arvore_make, .expect = arvore_expect, .par = 200,
     },
@@ -757,6 +926,14 @@ const Mission structure_missions[STRUCTURE_MISSIONS] = {
                    "    // o pai, que mora em (i - 1) / 2?\n"
                    "    h[i] = x;\n"
                    "}\n",
+        .starter_en = "void poe(int *h, int *n, int x) {\n"
+                      "    int i = *n;\n"
+                      "    *n = *n + 1;\n"
+                      "\n"
+                      "    // Placed at the end. What if x is larger\n"
+                      "    // than its parent at (i - 1) / 2?\n"
+                      "    h[i] = x;\n"
+                      "}\n",
         .function = "poe", FILES(triagem_files),
         .make = triagem_make, .expect = triagem_expect, .par = 500,
     },
@@ -766,7 +943,7 @@ const Mission structure_missions[STRUCTURE_MISSIONS] = {
         .brief = {"Leia 9 custos de 1 a 9, linha a linha em 3x3. Vá de 0 a 8 sem diagonais. Pague ao entrar, partida grátis. Mostre \"Custo: 4\" para o primeiro mapa. Complete melhor.",
                   "Read 9 costs from 1 to 9 in row order on a 3x3 grid. Go from 0 to 8 without diagonals. Pay on entry, start free. Print \"Custo: 4\" on the first map. Complete melhor."},
         .hint = {"A fila da BFS escolhia por passos. Aqui sai primeiro o menor custo acumulado. Se novo for menor que atual, guarde novo. O 99 marca uma casa ainda sem caminho.",
-                 "BFS chose by step count. Now take the lowest total cost first. Keep novo if it is less than atual. A 99 means no route yet."},
+                 "BFS chose by step count. Now pick the lowest total cost first. Return next_cost if it is less than cur_cost. 99 marks an unreached cell."},
         .starter = "#include <stdio.h>\n"
                    "int melhor(int atual, int novo) {\n"
                    "    // TODO: menor custo / lower cost\n"
@@ -775,6 +952,14 @@ const Mission structure_missions[STRUCTURE_MISSIONS] = {
                    "int prioridade(int i, int g) {\n"
                    "    return g;\n"
                    "}\n" GRID_SEARCH,
+        .starter_en = "#include <stdio.h>\n"
+                      "int melhor(int cur_cost, int next_cost) {\n"
+                      "    // TODO: return the lower cost\n"
+                      "    return cur_cost;\n"
+                      "}\n"
+                      "int prioridade(int i, int g) {\n"
+                      "    return g;\n"
+                      "}\n" GRID_SEARCH,
         .make = grid_make, .expect = grid_expect, .par = 12000,
     },
     {
@@ -792,6 +977,14 @@ const Mission structure_missions[STRUCTURE_MISSIONS] = {
                    "int melhor(int atual, int novo) {\n"
                    "    return novo < atual ? novo : atual;\n"
                    "}\n" GRID_SEARCH,
+        .starter_en = "#include <stdio.h>\n"
+                      "int prioridade(int i, int g) {\n"
+                      "    int h = 2 - i%3 + 2 - i/3;\n"
+                      "    // TODO: include g (cost paid so far)\n    return h;\n"
+                      "}\n"
+                      "int melhor(int cur_cost, int next_cost) {\n"
+                      "    return next_cost < cur_cost ? next_cost : cur_cost;\n"
+                      "}\n" GRID_SEARCH,
         .make = grid_make, .expect = grid_expect, .par = 12000,
     },
 };

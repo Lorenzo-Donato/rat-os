@@ -393,6 +393,302 @@ static const char cap10_bot[] =
     "    }\n"
     "}\n";
 
+static const char cap01_bot_en[] =
+    "// Chapter 1: Awakening in Sector 7\n"
+    "// Commands: look(x, y), move(dir), gather(dir), drop(dir)\n"
+    "// my_x(), my_y(), my_cargo(), cargo_max()\n"
+    "\n"
+    "void on_turn_started(void) {\n"
+    "    if (my_cargo() < cargo_max()) {\n"
+    "        if (look(my_x() + 1, my_y()) == CRUMBS) {\n"
+    "            gather(EAST);\n"
+    "        } else {\n"
+    "            move(EAST);\n"
+    "        }\n"
+    "    } else {\n"
+    "        // TODO: return west to the nest (NEST)\n"
+    "        // and unload with drop(WEST).\n"
+    "        move(EAST);\n"
+    "    }\n"
+    "}\n";
+
+static const char cap02_bot_en[] =
+    "// Chapter 2: Wiring Patrol\n"
+    "// Commands: unit_at(x, y), attack(dir), enemy_x(), enemy_y()\n"
+    ST_DIRS
+    "\n"
+    "void walk_toward(int tx, int ty) {\n"
+    "    if (tx > my_x() && look(my_x() + 1, my_y()) == FLOOR) { move(EAST); return; }\n"
+    "    if (tx < my_x() && look(my_x() - 1, my_y()) == FLOOR) { move(WEST); return; }\n"
+    "    if (ty > my_y() && look(my_x(), my_y() + 1) == FLOOR) { move(SOUTH); return; }\n"
+    "    if (ty < my_y() && look(my_x(), my_y() - 1) == FLOOR) { move(NORTH); return; }\n"
+    "}\n"
+    "\n"
+    "void on_turn_started(void) {\n"
+    "    // TODO: loop d = 0..3; if unit_at(...) == ENEMY,\n"
+    "    // call attack(d) and return.\n"
+    "    if (enemy_x() >= 0) {\n"
+    "        walk_toward(enemy_x(), enemy_y());\n"
+    "    }\n"
+    "}\n";
+
+static const char cap03_bot_en[] =
+    "// Chapter 3: First Colony Clash (vs Scatterbrain)\n"
+    "// Commands: on_colony_turn(), recruit(WORKER), population(), stored(), price()\n"
+    "#include \"lib.h\"\n"
+    "\n"
+    "void on_colony_turn(void) {\n"
+    "    // TODO: recruit WORKER when population room is available\n"
+    "    // and stored() >= price(WORKER).\n"
+    "}\n"
+    "\n"
+    "void on_turn_started(void) {\n"
+    "    int foe = enemy_beside();\n"
+    "    if (foe >= 0) { attack(foe); return; }\n"
+    "    if (my_cargo() == cargo_max()) {\n"
+    "        int d = beside(nest_x(), nest_y());\n"
+    "        if (d >= 0) drop(d);\n"
+    "        else walk_to(nest_x(), nest_y());\n"
+    "    } else {\n"
+    "        int d = find_beside(CRUMBS);\n"
+    "        int x = nearest_x(CRUMBS), y = nearest_y(CRUMBS);\n"
+    "        if (d >= 0) gather(d);\n"
+    "        else if (x >= 0) walk_to(x, y);\n"
+    "        else walk_to(map_width() / 2, map_height() / 2);\n"
+    "    }\n"
+    "}\n";
+
+static const char cap04_bot_en[] =
+    "// Chapter 4: The Tape Maze\n"
+    "// Commands: remember(slot, val), recall(slot)\n"
+    "// Walking straight toward (9, 1) hits a wall. Use the right-hand rule!\n"
+    ST_DIRS
+    "\n"
+    "void on_turn_started(void) {\n"
+    "    int heading = recall(0);\n"
+    "    // TODO: try right (heading + 1), then straight (heading),\n"
+    "    // left (heading + 3) and back (heading + 2).\n"
+    "    int order[4] = {heading, heading + 2, heading + 3, heading + 1};\n"
+    "    for (int i = 0; i < 4; i++) {\n"
+    "        int dir = order[i] % 4;\n"
+    "        if (look(my_x() + dx(dir), my_y() + dy(dir)) == FLOOR) {\n"
+    "            remember(0, dir);\n"
+    "            move(dir);\n"
+    "            return;\n"
+    "        }\n"
+    "    }\n"
+    "}\n";
+
+static const char cap05_bot_en[] =
+    "// Chapter 5: Breadth-First Search (Full BFS)\n"
+    "// Commands: map_width(), map_height(), look(x, y)\n"
+    "// Only the shortest path reaches (9, 6) within 22 turns!\n"
+    "int DX[4] = {0, 1, 0, -1};\n"
+    "int DY[4] = {-1, 0, 1, 0};\n"
+    "int queue[160];\n"
+    "int first_dir[160];\n"
+    "\n"
+    "int cell_id(int x, int y) {\n"
+    "    return y * map_width() + x;\n"
+    "}\n"
+    "\n"
+    "int is_blocked(int x, int y) {\n"
+    "    int tile = look(x, y);\n"
+    "    return tile == WALL || tile == NEST;\n"
+    "}\n"
+    "\n"
+    "// Returns the first direction on the shortest path to (tx, ty), or -1.\n"
+    "int bfs_dir(int tx, int ty) {\n"
+    "    for (int i = 0; i < 160; i++) first_dir[i] = 0;\n"
+    "    int head = 0, tail = 0;\n"
+    "    int start = cell_id(my_x(), my_y());\n"
+    "    queue[tail++] = start;\n"
+    "    while (head < tail) {\n"
+    "        int cur = queue[head++];\n"
+    "        int x = cur % map_width();\n"
+    "        int y = cur / map_width();\n"
+    "        if (x == tx && y == ty) {\n"
+    "            return first_dir[cur] - 1;\n"
+    "        }\n"
+    "        for (int d = 0; d < 4; d++) {\n"
+    "            int nx = x + DX[d];\n"
+    "            int ny = y + DY[d];\n"
+    "            int next = cell_id(nx, ny);\n"
+    "            if (is_blocked(nx, ny) || first_dir[next] != 0 || next == start) {\n"
+    "                continue;\n"
+    "            }\n"
+    "            // TODO: set first_dir[next] (d + 1 if cur == start,\n"
+    "            // else first_dir[cur]) and push next onto queue[tail++].\n"
+    "        }\n"
+    "    }\n"
+    "    return -1;\n"
+    "}\n"
+    "\n"
+    "void on_turn_started(void) {\n"
+    "    int dir = bfs_dir(9, 6);\n"
+    "    if (dir >= 0) move(dir);\n"
+    "}\n";
+
+static const char cap06_bot_en[] =
+    "// Chapter 6: Economy & Farms (vs Gatherer)\n"
+    "// Commands: build(dir, FARM), work_left(x, y), GROVE, stock(WOOD), adopt()\n"
+    "#include \"lib.h\"\n"
+    "\n"
+    "void on_colony_turn(void) {\n"
+    "    // TODO: adopt a vocation early (e.g. adopt(FORESTERS))\n"
+    "    // and recruit workers while population slots remain.\n"
+    "    if (population() < population_max() && stored() >= price(WORKER) + 4) {\n"
+    "        recruit(WORKER);\n"
+    "    }\n"
+    "}\n"
+    "\n"
+    "void on_turn_started(void) {\n"
+    "    int foe = enemy_beside();\n"
+    "    if (foe >= 0) { attack(foe); return; }\n"
+    "    // TODO: when count(FARM) < 2 and stock(WOOD) >= 3, build a FARM\n"
+    "    // on a free tile near the nest until work_left() == 0.\n"
+    "    if (my_cargo() == cargo_max()) {\n"
+    "        int d = beside(nest_x(), nest_y());\n"
+    "        if (d >= 0) drop(d);\n"
+    "        else walk_to(nest_x(), nest_y());\n"
+    "    } else {\n"
+    "        int d = find_beside(CRUMBS);\n"
+    "        int x = nearest_x(CRUMBS), y = nearest_y(CRUMBS);\n"
+    "        if (d >= 0) gather(d);\n"
+    "        else if (x >= 0) walk_to(x, y);\n"
+    "        else walk_to(map_width() / 2, map_height() / 2);\n"
+    "    }\n"
+    "}\n";
+
+static const char cap07_bot_en[] =
+    "// Chapter 7: Rampart & Traps (vs Swarm)\n"
+    "// Commands: build(TOWER/BARRACKS), recruit(SOLDIER), set_trap(), on_enemy_detected()\n"
+    "#include \"lib.h\"\n"
+    "\n"
+    "void on_enemy_detected(int x, int y) {\n"
+    "    // TODO: broadcast the alert on shared(0..2)!\n"
+    "}\n"
+    "\n"
+    "void on_colony_turn(void) {\n"
+    "    if (population() < population_max() && stored() >= price(WORKER) + 6) {\n"
+    "        if (count(BARRACKS) > 0 && count(SOLDIER) < 3 && stored() >= price(SOLDIER)) {\n"
+    "            recruit(SOLDIER);\n"
+    "        } else {\n"
+    "            recruit(WORKER);\n"
+    "        }\n"
+    "    }\n"
+    "}\n"
+    "\n"
+    "void on_turn_started(void) {\n"
+    "    int foe = enemy_beside();\n"
+    "    if (foe >= 0) { attack(foe); return; }\n"
+    "    // TODO: build a TOWER near the nest and respond to alerts with soldiers.\n"
+    "    if (my_cargo() == cargo_max()) {\n"
+    "        int d = beside(nest_x(), nest_y());\n"
+    "        if (d >= 0) drop(d);\n"
+    "        else walk_to(nest_x(), nest_y());\n"
+    "    } else {\n"
+    "        int d = find_beside(CRUMBS);\n"
+    "        int x = nearest_x(CRUMBS), y = nearest_y(CRUMBS);\n"
+    "        if (d >= 0) gather(d);\n"
+    "        else if (x >= 0) walk_to(x, y);\n"
+    "        else walk_to(map_width() / 2, map_height() / 2);\n"
+    "    }\n"
+    "}\n";
+
+static const char cap08_bot_en[] =
+    "// Chapter 8: Squad Coordination (vs Spider)\n"
+    "// Commands: my_kind(), LAB, research(CARTOGRAPHY), route(x, y), disarm(d)\n"
+    "#include \"lib.h\"\n"
+    "\n"
+    "void on_colony_turn(void) {\n"
+    "    if (count(LAB) > 0 && !knows(CARTOGRAPHY)) {\n"
+    "        research(CARTOGRAPHY);\n"
+    "    }\n"
+    "    if (population() < population_max() && stored() >= price(WORKER) + 4) {\n"
+    "        recruit(WORKER);\n"
+    "    }\n"
+    "}\n"
+    "\n"
+    "void on_turn_started(void) {\n"
+    "    int foe = enemy_beside();\n"
+    "    if (foe >= 0) { attack(foe); return; }\n"
+    "    // TODO: disarm traps (trap_at > 0), build LAB + FARM\n"
+    "    // and specialize roles by my_kind() (WORKER, SCOUT, ENGINEER, SOLDIER).\n"
+    "    if (my_cargo() == cargo_max()) {\n"
+    "        int d = beside(nest_x(), nest_y());\n"
+    "        if (d >= 0) drop(d);\n"
+    "        else walk_to(nest_x(), nest_y());\n"
+    "    } else {\n"
+    "        int d = find_beside(CRUMBS);\n"
+    "        int x = nearest_x(CRUMBS), y = nearest_y(CRUMBS);\n"
+    "        if (d >= 0) gather(d);\n"
+    "        else if (x >= 0) walk_to(x, y);\n"
+    "        else walk_to(map_width() - 1 - nest_x(), map_height() - 1 - nest_y());\n"
+    "    }\n"
+    "}\n";
+
+static const char cap09_bot_en[] =
+    "// Chapter 9: Storm of Rounds (vs Cartographer)\n"
+    "// Commands: on_round_started(ev), event(), breath(), WORKSHOP, craft()\n"
+    "#include \"lib.h\"\n"
+    "\n"
+    "void on_round_started(int ev) {\n"
+    "    share(30, ev);\n"
+    "}\n"
+    "\n"
+    "void on_colony_turn(void) {\n"
+    "    if (population() < population_max() && stored() >= price(WORKER) + 4) {\n"
+    "        recruit(WORKER);\n"
+    "    }\n"
+    "}\n"
+    "\n"
+    "void on_turn_started(void) {\n"
+    "    int foe = enemy_beside();\n"
+    "    if (foe >= 0) { attack(foe); return; }\n"
+    "    // TODO: cache known deposits before JAMMING,\n"
+    "    // manage breath(), and adapt to round events.\n"
+    "    if (my_cargo() == cargo_max()) {\n"
+    "        int d = beside(nest_x(), nest_y());\n"
+    "        if (d >= 0) drop(d);\n"
+    "        else walk_to(nest_x(), nest_y());\n"
+    "    } else {\n"
+    "        int d = find_beside(CRUMBS);\n"
+    "        int x = nearest_x(CRUMBS), y = nearest_y(CRUMBS);\n"
+    "        if (d >= 0) gather(d);\n"
+    "        else if (x >= 0) walk_to(x, y);\n"
+    "        else walk_to(map_width() / 2, map_height() / 2);\n"
+    "    }\n"
+    "}\n";
+
+static const char cap10_bot_en[] =
+    "// Chapter 10: The Oracle's Core (vs Oracle)\n"
+    "// Grand synthesis: economy, BFS/routing, roles, defense and events!\n"
+    "#include \"lib.h\"\n"
+    "\n"
+    "void on_colony_turn(void) {\n"
+    "    if (population() < population_max() && stored() >= price(WORKER) + 4) {\n"
+    "        recruit(WORKER);\n"
+    "    }\n"
+    "}\n"
+    "\n"
+    "void on_turn_started(void) {\n"
+    "    int foe = enemy_beside();\n"
+    "    if (foe >= 0) { attack(foe); return; }\n"
+    "    // TODO: combine everything you learned to defeat Ada-9 (Oracle)!\n"
+    "    if (my_cargo() == cargo_max()) {\n"
+    "        int d = beside(nest_x(), nest_y());\n"
+    "        if (d >= 0) drop(d);\n"
+    "        else walk_to(nest_x(), nest_y());\n"
+    "    } else {\n"
+    "        int d = find_beside(CRUMBS);\n"
+    "        int x = nearest_x(CRUMBS), y = nearest_y(CRUMBS);\n"
+    "        if (d >= 0) gather(d);\n"
+    "        else if (x >= 0) walk_to(x, y);\n"
+    "        else walk_to(map_width() - 1 - nest_x(), map_height() - 1 - nest_y());\n"
+    "    }\n"
+    "}\n";
+
 /* --- Chapter table ----------------------------------------------------------- */
 
 #define T_BIT(t) (1u << (t))
@@ -413,7 +709,7 @@ static const StoryChapter chapters[STORY_CHAPTERS] = {
                      "look(x, y)  move(dir)  gather(dir)  drop(dir)  my_cargo()  cargo_max()"},
         .hint = {"No else: se look(my_x() - 1, my_y()) == NEST, chame drop(WEST); senão, move(WEST).",
                  "In the else: if look(my_x() - 1, my_y()) == NEST, call drop(WEST); else move(WEST)."},
-        .is_battle = false, .scenario = &cap01_sc, .seed = 7, .starter = cap01_bot,
+        .is_battle = false, .scenario = &cap01_sc, .seed = 7, .starter = cap01_bot, .starter_en = cap01_bot_en,
     },
     {
         .id = "cap02", .act = 1, .speaker = "R-07",
@@ -430,7 +726,7 @@ static const StoryChapter chapters[STORY_CHAPTERS] = {
                      "unit_at(x, y)  attack(dir)  enemy_x()  enemy_y()  for (int d = 0; d < 4; d++)"},
         .hint = {"Antes de andar: for (int d = 0; d < 4; d++) if (unit_at(my_x()+dx(d), my_y()+dy(d)) == ENEMY) { attack(d); return; }",
                  "Before walking: for (int d = 0; d < 4; d++) if (unit_at(my_x()+dx(d), my_y()+dy(d)) == ENEMY) { attack(d); return; }"},
-        .is_battle = false, .scenario = &cap02_sc, .seed = 7, .starter = cap02_bot,
+        .is_battle = false, .scenario = &cap02_sc, .seed = 7, .starter = cap02_bot, .starter_en = cap02_bot_en,
     },
     {
         .id = "cap03", .act = 1, .speaker = "R-07",
@@ -451,7 +747,7 @@ static const StoryChapter chapters[STORY_CHAPTERS] = {
         .setup = {.size = 12, .terrain = TERRAIN_PLAIN, .pace = PACE_CALM,
                   .start = {{10, 0, false}, {0, 0, false}}},
         .rival = 0, /* Distraída */
-        .seed = 10, .starter = cap03_bot,
+        .seed = 10, .starter = cap03_bot, .starter_en = cap03_bot_en,
     },
     {
         .id = "cap04", .act = 2, .speaker = "Keith",
@@ -467,8 +763,8 @@ static const StoryChapter chapters[STORY_CHAPTERS] = {
         .commands = {"remember(slot, val)  recall(slot)  mão na parede (d+1, d, d+3, d+2)",
                      "remember(slot, val)  recall(slot)  wall-following (d+1, d, d+3, d+2)"},
         .hint = {"Troque a ordem de tentativa para int ordem[4] = {d + 1, d, d + 3, d + 2};",
-                 "Change the probe order to int ordem[4] = {d + 1, d, d + 3, d + 2};"},
-        .is_battle = false, .scenario = &cap04_sc, .seed = 7, .starter = cap04_bot,
+                 "Change the probe order to int order[4] = {d + 1, d, d + 3, d + 2};"},
+        .is_battle = false, .scenario = &cap04_sc, .seed = 7, .starter = cap04_bot, .starter_en = cap04_bot_en,
     },
     {
         .id = "cap05", .act = 2, .speaker = "Keith",
@@ -483,10 +779,10 @@ static const StoryChapter chapters[STORY_CHAPTERS] = {
         .objective = {"Chegue a >< (9, 6) em no máximo 22 turnos usando BFS.",
                       "Reach >< (9, 6) in at most 22 turns using BFS."},
         .commands = {"fila[fim++] = v;  primeiro[v] = (c == origem) ? d + 1 : primeiro[c];",
-                     "fila[fim++] = v;  primeiro[v] = (c == origem) ? d + 1 : primeiro[c];"},
+                     "queue[tail++] = v;  first[v] = (c == origin) ? d + 1 : first[c];"},
         .hint = {"Dentro do for: primeiro[v] = (c == origem) ? d + 1 : primeiro[c]; fila[fim++] = v;",
-                 "Inside the for: primeiro[v] = (c == origem) ? d + 1 : primeiro[c]; fila[fim++] = v;"},
-        .is_battle = false, .scenario = &cap05_sc, .seed = 7, .starter = cap05_bot,
+                 "Inside the for: first[v] = (c == origin) ? d + 1 : first[c]; queue[tail++] = v;"},
+        .is_battle = false, .scenario = &cap05_sc, .seed = 7, .starter = cap05_bot, .starter_en = cap05_bot_en,
     },
     {
         .id = "cap06", .act = 2, .speaker = "Vex",
@@ -505,9 +801,9 @@ static const StoryChapter chapters[STORY_CHAPTERS] = {
                  "Adopt FORESTERS on turn 1, build 1-2 FARM near the nest, and keep recruiting."},
         .is_battle = true,
         .setup = {.size = 12, .terrain = TERRAIN_PLAIN, .pace = PACE_CALM,
-                  .start = {{8, T_BIT(TECH_CHEEKS), false}, {0, 0, false}}},
+                  .start = {{12, T_BIT(TECH_CHEEKS), false}, {0, 0, false}}},
         .rival = 1, /* Coletora */
-        .seed = 4, .starter = cap06_bot,
+        .seed = 4, .starter = cap06_bot, .starter_en = cap06_bot_en,
     },
     {
         .id = "cap07", .act = 2, .speaker = "Vex",
@@ -528,7 +824,7 @@ static const StoryChapter chapters[STORY_CHAPTERS] = {
         .setup = {.size = 32, .terrain = TERRAIN_RUINS, .pace = PACE_CALM,
                   .start = {{12, T_BIT(TECH_TEETH), false}, {0, 0, false}}},
         .rival = 3, /* Enxame */
-        .seed = 9, .starter = cap07_bot,
+        .seed = 9, .starter = cap07_bot, .starter_en = cap07_bot_en,
     },
     {
         .id = "cap08", .act = 3, .speaker = "Keith",
@@ -549,7 +845,7 @@ static const StoryChapter chapters[STORY_CHAPTERS] = {
         .setup = {.size = 32, .terrain = TERRAIN_CAVES, .pace = PACE_CALM,
                   .start = {{14, T_BIT(TECH_MAP), false}, {0, 0, false}}},
         .rival = 4, /* Aranha */
-        .seed = 11, .starter = cap08_bot,
+        .seed = 11, .starter = cap08_bot, .starter_en = cap08_bot_en,
     },
     {
         .id = "cap09", .act = 3, .speaker = "Ada-9",
@@ -570,7 +866,7 @@ static const StoryChapter chapters[STORY_CHAPTERS] = {
         .setup = {.size = 32, .terrain = TERRAIN_RUINS, .pace = PACE_NORMAL,
                   .start = {{16, T_BIT(TECH_MAP) | T_BIT(TECH_CHEEKS), false}, {0, 0, false}}},
         .rival = 6, /* Cartógrafa */
-        .seed = 15, .starter = cap09_bot,
+        .seed = 15, .starter = cap09_bot, .starter_en = cap09_bot_en,
     },
     {
         .id = "cap10", .act = 3, .speaker = "Ada-9",
@@ -591,7 +887,7 @@ static const StoryChapter chapters[STORY_CHAPTERS] = {
         .setup = {.size = 32, .terrain = TERRAIN_PLAIN, .pace = PACE_NORMAL,
                   .start = {{24, T_BIT(TECH_MAP) | T_BIT(TECH_CHEEKS) | T_BIT(TECH_TEETH) | T_BIT(TECH_CLOCK), false}, {0, 0, false}}},
         .rival = 9, /* Oráculo */
-        .seed = 7, .starter = cap10_bot,
+        .seed = 7, .starter = cap10_bot, .starter_en = cap10_bot_en,
     },
 };
 
@@ -619,6 +915,7 @@ StoryProgress *story_progress(void)
     loaded = true;
     memset(&state, 0, sizeof state);
     state.active = -1;
+    state.pending_epilogue = -1;
     char path[SAVE_PATH_BYTES];
     char text[1024];
     int source = 0;
@@ -666,6 +963,7 @@ void story_forget(void)
 {
     loaded = false;
     state.active = -1;
+    state.pending_epilogue = -1;
 }
 
 int story_active(void)
@@ -704,8 +1002,10 @@ void story_record_win(StoryProgress *p, int chapter, int turns, int lead)
         if (lead > r->best_lead) r->best_lead = lead;
     }
     if (r->wins < 1000000) r->wins++;
+    p->pending_epilogue = chapter;
     if (chapter + 1 < STORY_CHAPTERS && p->unlocked < chapter + 1) {
         p->unlocked = chapter + 1;
+        p->selected = chapter + 1;
     }
     story_save();
 }
@@ -716,7 +1016,8 @@ void story_starter_project(int chapter, Worktree *wt)
     if (c->is_battle) {
         battle_starter_project(wt); /* gives lib.h and lib.c */
     }
-    wt_write(wt, "bot.c", c->starter);
+    const char *src = (i18n_lang() == LANG_EN && c->starter_en != NULL) ? c->starter_en : c->starter;
+    wt_write(wt, "bot.c", src);
 }
 
 void story_file_name(int chapter, char *out, size_t size)

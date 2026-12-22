@@ -9,13 +9,17 @@
 /* What RatStudio draws around the editor. Each view gets only what it
  * shows and keeps no state. */
 
-enum { STUDIO_Y = 2, PANEL_W = 40 };
+enum { STUDIO_Y = 2, PANEL_W_DEFAULT = 40 };
 
-static inline int panel_x(const Grid *g) { return g->cols - PANEL_W; }
+/* Dynamic right-panel width (resizable by dragging the window border). */
+int studio_panel_w(const Grid *g);
+
+static inline int panel_x(const Grid *g) { return g->cols - studio_panel_w(g); }
 static inline int studio_height(const Grid *g) { return g->rows - STUDIO_Y - 3; }
 
 typedef struct {
     int mission;
+    int catalog_idx;              /* >= 0 when solving a Catalog CP problem */
     const MissionReport *report;  /* NULL before the first run */
     int step;
     const Brain *brain;

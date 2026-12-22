@@ -17,6 +17,7 @@ typedef struct {
     const ArenaScenario *scenario;   /* its id names the save file */
     const char *const *starter;      /* bot.c; a pointer, to share the sector's */
     bool lesson;                     /* small: building starts the match again */
+    const char *const *starter_en;   /* optional EN bot.c with translated comments & identifiers */
 } ArenaField;
 
 int field_count(void);               /* those of the trail */

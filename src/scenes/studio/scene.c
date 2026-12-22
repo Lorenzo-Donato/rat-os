@@ -5,6 +5,7 @@
 #include "app/keys.h"
 #include "arena/breaks.h"
 #include "arena/word_help.h"
+#include "core/catalog.h"
 #include "core/difficulty.h"
 #include "core/files.h"
 #include "core/progress.h"
@@ -14,6 +15,7 @@
 #include "scenes/editor_view.h"
 #include "scenes/game.h"
 #include "scenes/scenes.h"
+#include "scenes/split.h"
 #include "scenes/studio/views.h"
 #include "term/utf8.h"
 
@@ -32,6 +34,7 @@ typedef enum { VIEW_MISSION, VIEW_MEMORY, VIEW_CAMPAIGN, VIEW_LESSON } View;
 typedef struct {
     bool ready;
     int mission;
+    int catalog_idx;   /* >= 0 when solving a Catalog CP problem */
     EditorView ed;
     MissionReport report;
     bool has_report;
@@ -53,6 +56,15 @@ typedef struct {
 
 static Studio studio;
 static char source[SOURCE_MAX];
+static SplitDrag studio_split;
+static Lang studio_lang;
+
+int studio_panel_w(const Grid *g)
+{
+    int max_w = g->cols - 36;
+    if (max_w < 28) max_w = 28;
+    return split_resolve(&studio_split, PANEL_W_DEFAULT, 28, max_w);
+}
 
 static const KnownWord studio_base[] = {
     {"ler", "ler()", HL_API},
@@ -73,14 +85,41 @@ static int set_words(const Mission *m)
 
 /* --- files -------------------------------------------------------------------- */
 
+static const Mission *active_mission(void)
+{
+    return studio.catalog_idx >= 0 ? &catalog_at(studio.catalog_idx)->mission : mission_at(studio.mission);
+}
+
+static void active_file_name(char *out, size_t size)
+{
+    if (studio.catalog_idx >= 0) {
+        catalog_file_name(studio.catalog_idx, out, size);
+    } else {
+        mission_file_name(studio.mission, out, size);
+    }
+}
+
+static const char *active_starter_for(Lang lang)
+{
+    if (studio.catalog_idx >= 0) {
+        return catalog_at(studio.catalog_idx)->starter_lang[lang];
+    }
+    return mission_starter(mission_at(studio.mission), lang);
+}
+
+static const char *active_starter(void)
+{
+    return active_starter_for(i18n_lang());
+}
+
 static void load_source(void)
 {
     char name[64];
     char path[PATH_BYTES];
-    mission_file_name(studio.mission, name, sizeof name);
+    active_file_name(name, sizeof name);
     bool saved = save_file_path(name, path, sizeof path) && file_read_or_backup(path, source, sizeof source) &&
                  !starter_outdated(source);
-    buffer_set_text(&studio.ed.buf, saved ? source : mission_at(studio.mission)->starter);
+    buffer_set_text(&studio.ed.buf, saved ? source : active_starter());
     studio.ed.scrolled = studio.ed.clicked = studio.ed.dragging = false;
     studio.ed.top = studio.ed.mark = studio.ed.error = 0;
     studio.ed.suggesting = false;
@@ -103,7 +142,7 @@ static bool save_source(bool quiet)
 {
     char name[64];
     char path[PATH_BYTES];
-    mission_file_name(studio.mission, name, sizeof name);
+    active_file_name(name, sizeof name);
     if (!save_file_path(name, path, sizeof path)) {
         return true; /* playing without saves */
     }
@@ -143,6 +182,7 @@ static void load_farm(void)
 static void open_mission(int mission)
 {
     studio.mission = mission;
+    studio.catalog_idx = -1;
     studio.ed.word_count = set_words(mission_at(mission));
     studio.points.count = studio.ed.break_count = 0;
     studio.ed.breaks = studio.lines;
@@ -152,6 +192,24 @@ static void open_mission(int mission)
     studio.step = 0;
     load_source();
     snprintf(studio.status, sizeof studio.status, tr(S_STUDIO_OPENED), mission + 1, mission_at(mission)->title[i18n_lang()]);
+}
+
+static void open_catalog_problem(int idx)
+{
+    if (idx < 0 || idx >= catalog_count()) idx = 0;
+    studio.catalog_idx = idx;
+    catalog_set_active(idx);
+    const Mission *m = &catalog_at(idx)->mission;
+    studio.ed.word_count = set_words(m);
+    studio.points.count = studio.ed.break_count = 0;
+    studio.ed.breaks = studio.lines;
+    studio.has_report = false;
+    studio.edited = false;
+    studio.unsaved = false;
+    studio.step = 0;
+    studio.view = VIEW_MISSION;
+    load_source();
+    snprintf(studio.status, sizeof studio.status, "%s · %s", tr(S_CAT_ACH_WIN), m->title[i18n_lang()]);
 }
 
 /* Switching throws the editor's text away, so a mission that cannot be
@@ -186,6 +244,11 @@ static void open_stage(App *app, int stage)
 
 static void next_stage(App *app)
 {
+    if (studio.catalog_idx >= 0) {
+        save_source(true);
+        open_catalog_problem((studio.catalog_idx + 1) % catalog_count());
+        return;
+    }
     const TutorialStep *asked = tutorial_step(&app->tutorial);
     if (asked != NULL && asked->done == TE_ENTER_ARENA) {
         app->next_scene = SCENE_ARENA;
@@ -206,7 +269,7 @@ static void next_stage(App *app)
 static void start_over(void)
 {
     buffer_select_all(&studio.ed.buf);
-    if (buffer_insert_text(&studio.ed.buf, mission_at(studio.mission)->starter)) {
+    if (buffer_insert_text(&studio.ed.buf, active_starter())) {
         buffer_move_to(&studio.ed.buf, (TextPos){0, 0}, false);
         studio.edited = studio.unchecked = true;
         studio.has_report = false;
@@ -219,6 +282,26 @@ static void start_over(void)
 
 static void reward(App *app)
 {
+    if (studio.catalog_idx >= 0) {
+        CatalogProgress *cp = catalog_progress();
+        unsigned newly = catalog_record_pass(cp, studio.catalog_idx, studio.report.steps);
+        studio.gained = 0;
+        beeper_play(&app->beeper, BEEP_SEAL);
+        if (newly != 0) {
+            for (int i = 0; i < catalog_achievement_count(); i++) {
+                if (newly & (1u << i)) {
+                    snprintf(studio.status, sizeof studio.status, tr(S_CAT_ACH_NEW),
+                             catalog_achievement_at(i)->title[i18n_lang()]);
+                    return;
+                }
+            }
+        }
+        snprintf(studio.status, sizeof studio.status, tr(S_CAT_AC_BANNER),
+                 studio.report.cases, studio.report.planned, studio.report.steps,
+                 active_mission()->par,
+                 catalog_achievement_unlocked_count(cp), catalog_achievement_count());
+        return;
+    }
     const Mission *m = mission_at(studio.mission);
     int yield = farm_yield(studio.report.steps, m->par);
     int gained = farm_record(&studio.farm, studio.mission, yield, (long long)time(NULL));
@@ -232,7 +315,7 @@ static void reward(App *app)
  * the player has to run to find it. */
 static void check_source(void)
 {
-    const Mission *m = mission_at(studio.mission);
+    const Mission *m = active_mission();
     studio.unchecked = false;
     save_source(true);
     if (!take_source()) {
@@ -290,16 +373,20 @@ static void run_mission(App *app)
         beeper_play(&app->beeper, BEEP_FAULT);
         return;
     }
-    mission_check(mission_at(studio.mission), source, &studio.report);
+    mission_check(active_mission(), source, &studio.report);
     studio.has_report = true;
     studio.edited = false;
-    brain_record(progress(), studio.mission, &studio.report);
+    if (studio.catalog_idx < 0) {
+        brain_record(progress(), studio.mission, &studio.report);
+    }
     bool passed = studio.report.status == MISSION_PASSED;
     tutorial_event(&app->tutorial, passed ? TE_PASS : failure_event(mission_mistake(&studio.report)));
     check_source();
     if (passed) {
         studio.step = 0;
-        studio.view = studio.view == VIEW_MISSION ? VIEW_LESSON : studio.view; /* why it worked */
+        if (studio.catalog_idx < 0) {
+            studio.view = studio.view == VIEW_MISSION ? VIEW_LESSON : studio.view; /* why it worked */
+        }
         reward(app);
     } else {
         studio.view = studio.view == VIEW_LESSON ? VIEW_MISSION : studio.view;
@@ -313,7 +400,9 @@ static void run_mission(App *app)
     if (studio.points.count && !app->tutorial.on && studio.report.vm.trace_count) {
         jump_point(-1, false);
     }
-    save_progress();
+    if (studio.catalog_idx < 0) {
+        save_progress();
+    }
 }
 
 /* --- scene -------------------------------------------------------------------- */
@@ -337,30 +426,45 @@ static void apply_start(App *app)
 
 void studio_enter(App *app)
 {
+    studio_lang = i18n_lang();
     if (!studio.ready) {
         if (!editor_view_init(&studio.ed, studio_words, set_words(NULL))) {
             return;
         }
         studio.ready = true;
+        studio.catalog_idx = -1;
         load_farm();
-        apply_start(app);
+        if (catalog_active() >= 0) {
+            open_catalog_problem(catalog_active());
+        } else {
+            apply_start(app);
+        }
+    } else if (catalog_active() >= 0 && studio.catalog_idx != catalog_active()) {
+        open_catalog_problem(catalog_active());
+    } else if (catalog_active() < 0 && studio.catalog_idx >= 0) {
+        open_mission(studio.mission);
     }
     /* the farm keeps producing while the player is elsewhere */
     int gained = farm_collect(&studio.farm, (long long)time(NULL));
-    if (gained > 0) {
+    if (gained > 0 && studio.catalog_idx < 0) {
         snprintf(studio.status, sizeof studio.status, tr(S_FARM_IDLE), gained);
     }
 }
 
 const char *studio_hint(void)
 {
-    bool open = studio.ready && progress()->missions[studio.mission].passes == 0;
+    if (!studio.ready) return NULL;
+    if (studio.catalog_idx >= 0) {
+        return catalog_at(studio.catalog_idx)->mission.hint[i18n_lang()];
+    }
+    bool open = progress()->missions[studio.mission].passes == 0;
     return open && level_rules(level_now())->hints ? mission_at(studio.mission)->hint[i18n_lang()] : NULL;
 }
 
 /* Only writes down what to open: the scene may not exist yet. */
 void studio_open_mission(App *app, int mission)
 {
+    catalog_set_active(-1);
     if (studio.ready) {
         switch_mission(mission);
     } else {
@@ -371,16 +475,28 @@ void studio_open_mission(App *app, int mission)
 
 void studio_open_trail(App *app, int stage)
 {
+    catalog_set_active(-1);
     app->next_scene = SCENE_STUDIO;
     app->start.studio_view = VIEW_CAMPAIGN; /* if this is the first visit */
     studio.view = VIEW_CAMPAIGN;
     studio.selected = stage;
 }
 
+void studio_open_catalog(App *app, int problem)
+{
+    catalog_set_active(problem);
+    if (studio.ready) {
+        save_source(true);
+        open_catalog_problem(problem);
+    }
+    app->next_scene = SCENE_STUDIO;
+}
+
 void studio_reset(void)
 {
     editor_view_free(&studio.ed);
     memset(&studio, 0, sizeof studio);
+    studio.catalog_idx = -1;
 }
 
 void studio_leave(App *app)
@@ -450,7 +566,7 @@ static bool command_input(App *app)
             studio.focus = false;
             return true;
         }
-        app->next_scene = SCENE_DESK;
+        app->next_scene = studio.catalog_idx >= 0 ? SCENE_CATALOG : SCENE_DESK;
         return false;
     }
     if (key_focus()) {
@@ -539,6 +655,23 @@ void studio_update(App *app, double dt)
     if (!studio.ready) {
         app->next_scene = SCENE_DESK;
         return;
+    }
+    if (studio_lang != i18n_lang()) {
+        Lang prev = studio_lang;
+        studio_lang = i18n_lang();
+        if (take_source() && strcmp(source, active_starter_for(prev)) == 0) {
+            buffer_set_text(&studio.ed.buf, active_starter_for(studio_lang));
+            studio.unchecked = true;
+        }
+    }
+    if (!studio.focus) {
+        const Grid *g = &app->grid;
+        int max_w = g->cols - 36;
+        if (split_v_update(&studio_split, &app->pointer, g->cols, panel_x(g),
+                           STUDIO_Y, STUDIO_Y + studio_height(g) - 1,
+                           28, max_w < 28 ? 28 : max_w, true)) {
+            return;
+        }
     }
     if (studio.view == VIEW_CAMPAIGN) {
         campaign_input(app);
@@ -646,8 +779,16 @@ static void draw_bars(Grid *g)
                      style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
         if (studio.has_report && !studio.edited && studio.report.status == MISSION_PASSED) {
             char text[192];
-            snprintf(text, sizeof text, tr(S_STUDIO_DONE), studio.report.cases, studio.report.planned, studio.report.steps,
-                     mission_at(studio.mission)->par, studio.gained);
+            if (studio.catalog_idx >= 0) {
+                const CatalogProgress *cp = catalog_progress();
+                snprintf(text, sizeof text, tr(S_CAT_AC_BANNER),
+                         studio.report.cases, studio.report.planned, studio.report.steps,
+                         active_mission()->par,
+                         catalog_achievement_unlocked_count(cp), catalog_achievement_count());
+            } else {
+                snprintf(text, sizeof text, tr(S_STUDIO_DONE), studio.report.cases, studio.report.planned, studio.report.steps,
+                         mission_at(studio.mission)->par, studio.gained);
+            }
             grid_print_n(g, 1, g->rows - 2, text, g->cols - 2, style_of(PAL_SIGNAL, PAL_BG, ATTR_NONE));
         }
     }
@@ -660,7 +801,7 @@ static void draw_editor(const App *app, Grid *g)
 {
     char name[64];
     char title[96];
-    mission_file_name(studio.mission, name, sizeof name);
+    active_file_name(name, sizeof name);
     EditorBox box = editor_box(app);
     snprintf(title, sizeof title, box.w < 60 ? "RatVM · %s" : tr(S_WIN_EDITOR), name);
     editor_view_draw(&studio.ed, g, 0, box.y, box.w, box.h, title, true);
@@ -674,7 +815,7 @@ void studio_draw(App *app)
         grid_print(g, 2, 2, "RatStudio: sem memória para o editor.", style_of(PAL_FAULT, PAL_BG, ATTR_NONE));
         return;
     }
-    PanelData data = {studio.mission, studio.has_report ? &studio.report : NULL, studio.step, progress(), &studio.farm,
+    PanelData data = {studio.mission, studio.catalog_idx, studio.has_report ? &studio.report : NULL, studio.step, progress(), &studio.farm,
                       studio.edited, app->tutorial.on};
     if (studio.view == VIEW_CAMPAIGN) {
         campaign_view_draw(g, progress(), studio.selected, trail_of(STAGE_MISSION, studio.mission));
@@ -688,6 +829,9 @@ void studio_draw(App *app)
         (studio.view == VIEW_MEMORY   ? memory_view_draw
          : studio.view == VIEW_LESSON ? lesson_view_draw
                                       : panel_draw)(g, &data);
+    }
+    if (!studio.focus) {
+        split_v_draw(&studio_split, g, panel_x(g), STUDIO_Y, STUDIO_Y + studio_height(g) - 1);
     }
     draw_bars(g);
 }

@@ -26,6 +26,7 @@ typedef enum {
     SCENE_ARENA,
     SCENE_STORY,
     SCENE_GUIDE,
+    SCENE_CATALOG,
 } SceneId;
 
 /* Command-line choices for tests, screenshots and demonstrations. */
@@ -67,6 +68,9 @@ typedef struct {
     double notice_until;   /* when it goes away */
     char music_toast[96];  /* RAT-FM now-playing toast */
     double music_toast_until;
+    bool confirm_exit;     /* ESC confirmation dialog active */
+    SceneId confirm_target;
+    int confirm_sel;       /* 0 = Yes (go back), 1 = No (stay) */
 } App;
 
 Settings settings_default(void);

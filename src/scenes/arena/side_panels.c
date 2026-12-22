@@ -188,9 +188,15 @@ int objective_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h, i
     int chap = story_active();
     if (chap >= 0) {
         const StoryChapter *c = story_at(chap);
+        const StoryDrama *dr = story_drama_at(chap);
         snprintf(line, sizeof line, "%s", c->title[lang]);
-        grid_window(g, x, y, w, h, line, BOX_SINGLE, st[ST_FRAME]);
-        if (s->hint_level != HINT_OFF) {
+        grid_window(g, x, y, w, h, line, BOX_SINGLE,
+                    a->outcome == OUTCOME_WON ? st[ST_WARM] : a->outcome != OUTCOME_RUNNING ? st[ST_FAULT] : st[ST_FRAME]);
+        if (a->outcome == OUTCOME_WON) {
+            row += grid_print_wrapped(g, x + 2, row, w - 4, last - row, dr->win_next[lang], st[ST_WARM]);
+        } else if (a->outcome != OUTCOME_RUNNING) {
+            row += grid_print_wrapped(g, x + 2, row, w - 4, last - row, dr->fail_next[lang], st[ST_FAULT]);
+        } else if (s->hint_level != HINT_OFF) {
             row += grid_print_wrapped(g, x + 2, row, w - 4, last - row, c->hint[lang], st[ST_WARM]);
         } else {
             row += grid_print_wrapped(g, x + 2, row, w - 4, last - row, c->objective[lang], st[ST_TEXT]);

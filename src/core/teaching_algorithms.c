@@ -170,14 +170,14 @@ static const Slip salto_slips[] = {
     {salto_once,
      {"Depois de um salto para trás, ainda pode haver alguém maior antes?", "After one leap back, can there still be someone larger before?"},
      {"Cada valor deu um salto só. Repita enquanto v[k - salto] for maior que x: while no lugar do if.",
-      "Each value made a single leap. Repeat while v[k - salto] is larger than x: while in place of the if."}},
+      "Each value made a single leap. Repeat while v[k - gap] is larger than x: while in place of the if."}},
     {salto_ignored,
-     {"Com salto 3, quem é comparado com v[5]?", "With salto 3, who is v[5] compared with?"},
+     {"Com salto 3, quem é comparado com v[5]?", "With gap 3, who is v[5] compared with?"},
      {"A primeira linha já saiu toda em ordem: a comparação foi entre vizinhos. Com salto 3, v[5] olha v[2].",
-      "The first line came out fully in order: neighbours were compared. With salto 3, v[5] looks at v[2]."}},
+      "The first line came out fully in order: neighbours were compared. With gap 3, v[5] looks at v[2]."}},
     {salto_two,
      {"De onde vem o tamanho do salto?", "Where does the size of the leap come from?"},
-     {"O salto foi sempre de 2. Use o parâmetro salto, que muda a cada chamada.", "The leap was always 2. Use the parameter salto, which changes on each call."}},
+     {"O salto foi sempre de 2. Use o parâmetro salto, que muda a cada chamada.", "The leap was always 2. Use the parameter gap, which changes on each call."}},
 };
 
 static void salto_explain(const MissionInput *in, char *out, size_t size)

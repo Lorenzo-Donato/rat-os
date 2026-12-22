@@ -51,7 +51,8 @@ typedef struct {
     const char *title[LANG_COUNT];
     const char *brief[LANG_COUNT];
     const char *hint[LANG_COUNT];  /* shown after a few failures */
-    const char *starter;   /* the code the player begins with */
+    const char *starter;   /* Portuguese starter code (default) */
+    const char *starter_en; /* English starter code (variables + comments); NULL falls back to starter */
     const char *function;  /* the function asked for, or NULL for a program */
     const VmFile *files;   /* compiled with the player's file */
     int file_count;
@@ -118,6 +119,7 @@ void mission_input_text(const Mission *m, const MissionInput *in, char *out, siz
 int mission_count(void);
 const Mission *mission_at(int i);
 int mission_find(const char *id);     /* index or -1 */
+const char *mission_starter(const Mission *m, Lang lang);
 
 /* Where the player's code for a mission is saved: "missao-racao.c". */
 void mission_file_name(int mission, char *out, size_t size);

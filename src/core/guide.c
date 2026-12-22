@@ -657,3 +657,118 @@ GuideRecommendation guide_recommend(int term_level, int code_level)
     }
     return r;
 }
+
+GuideStartPlan guide_start_plan(int term_level, int code_level, Level diff,
+                                int studio_done, int story_done, int catalog_done)
+{
+    GuideStartPlan p = {0};
+    if (term_level < 0) term_level = 0;
+    if (term_level > 2) term_level = 2;
+    if (code_level < 0) code_level = 0;
+    if (code_level > 2) code_level = 2;
+
+    /* 1. Brand-new coder or Beginner difficulty with 0 Studio missions -> Guided Tutorial / Studio */
+    if ((code_level == 0 || diff == LEVEL_BEGINNER) && studio_done == 0 && story_done == 0) {
+        if (code_level == 0) {
+            p.route = GUIDE_ROUTE_TUTORIAL;
+            p.tutorial_module = GUIDE_MOD_PROGRAMMING;
+            p.where[LANG_PT] = "Tutorial: O que é Programar? -> RatStudio";
+            p.where[LANG_EN] = "Tutorial: What is Programming? -> RatStudio";
+            p.rationale[LANG_PT] =
+                "Cinco cartões diretos explicam variáveis, execução e depuração em F7 — depois o RatStudio "
+                "te guia do primeiro printf até algoritmos reais sem pressa.";
+            p.rationale[LANG_EN] =
+                "Five crisp cards unpack variables, execution and F7 debugging — then RatStudio guides you "
+                "from your first printf to real algorithms at your own pace.";
+            p.next_tip[LANG_PT] = "No terminal, 'estudio' abre as missões guiadas; 'guias' abre qualquer tutorial.";
+            p.next_tip[LANG_EN] = "In the terminal, 'studio' opens guided missions; 'guides' opens any tutorial.";
+            return p;
+        }
+        p.route = GUIDE_ROUTE_STUDIO;
+        p.where[LANG_PT] = "RatStudio (Fundamentos de C + Memória F7)";
+        p.where[LANG_EN] = "RatStudio (C Fundamentals + F7 Memory)";
+        p.rationale[LANG_PT] =
+            "Na dificuldade Iniciante, começar pelo RatStudio fixa sintaxe, ponteiros e memória em missões "
+            "curtas com feedback cirúrgico antes de comandar colônias inteiras.";
+        p.rationale[LANG_EN] =
+            "On Beginner difficulty, starting in RatStudio locks in C syntax, pointers and memory through "
+            "focused missions with surgical feedback before commanding whole colonies.";
+        p.next_tip[LANG_PT] = "Digite 'estudio' para começar; quando dominar laços e vetores, teste 'historia'.";
+        p.next_tip[LANG_EN] = "Type 'studio' to start; once loops and arrays click, jump into 'story'.";
+        return p;
+    }
+
+    /* 2. Intermediate coder or player who already started Studio -> Story Mode linear campaign */
+    if (story_done < 10 && (code_level == 1 || diff == LEVEL_INTERMEDIATE || (studio_done >= 3 && story_done < 5))) {
+        p.route = GUIDE_ROUTE_STORY;
+        p.where[LANG_PT] = "Modo História (Crônicas do Setor 7 · do básico até BFS)";
+        p.where[LANG_EN] = "Story Mode (Sector 7 Chronicles · basics to full BFS)";
+        p.rationale[LANG_PT] =
+            "Você já tem base para programar ratos ao vivo. O Modo História apresenta os comandos em ritmo "
+            "tático — de coleta e combate até fila BFS no Cap. 5 e guerra completa no Cap. 10.";
+        p.rationale[LANG_EN] =
+            "You have the fundamentals to command live rats. Story Mode introduces tactics step by step — "
+            "from gathering and combat to full BFS in Ch. 5 and colony warfare in Ch. 10.";
+        p.next_tip[LANG_PT] = "Digite 'historia' para continuar; use 'pratica' na Arena se quiser ensaiar um bot.";
+        p.next_tip[LANG_EN] = "Type 'story' to continue; use 'practice' in the Arena whenever you want to drill.";
+        return p;
+    }
+
+    /* 3. Experienced coder on Advanced/Purist who cleared Story or wants pure tactical depth -> Arena or Catalog */
+    if (diff == LEVEL_PURIST && catalog_done < 8 && story_done >= 5) {
+        p.route = GUIDE_ROUTE_CATALOG;
+        p.where[LANG_PT] = "Catálogo Competitivo (Clássicos de Algoritmos · Conquistas)";
+        p.where[LANG_EN] = "Competitive Catalog (Algorithm Classics · Achievements)";
+        p.rationale[LANG_PT] =
+            "Perfil Purista detectado: o Catálogo reúne 20 problemas clássicos (8 Fáceis, 8 Médios, 4 Difíceis) "
+            "com tags de DP, Dois Ponteiros e Busca Binária para testar eficiência pura em C.";
+        p.rationale[LANG_EN] =
+            "Purist profile detected: the Catalog gathers 20 classic challenges (8 Easy, 8 Medium, 4 Hard) "
+            "tagged DP, Two Pointers and Binary Search to test pure C algorithmic sharpness.";
+        p.next_tip[LANG_PT] = "Digite 'catalogo' para desafios de conquistas ou 'batalha' para desafiar os 10 rivais.";
+        p.next_tip[LANG_EN] = "Type 'catalog' for achievement challenges or 'battle' to face all 10 rivals.";
+        return p;
+    }
+
+    if (code_level == 2 || diff >= LEVEL_ADVANCED) {
+        p.route = story_done == 0 ? GUIDE_ROUTE_STORY : GUIDE_ROUTE_ARENA;
+        if (story_done == 0) {
+            p.where[LANG_PT] = "Modo História (Cap. 1–10) ou Arena Livre ('batalha')";
+            p.where[LANG_EN] = "Story Mode (Ch. 1–10) or Free Arena ('battle')";
+            p.rationale[LANG_PT] =
+                "Como você já domina programação, não precisa de introdução lenta: use o Modo História para "
+                "absorver a API da colônia em alta velocidade ou abra direto a Arena e o Catálogo.";
+            p.rationale[LANG_EN] =
+                "Since you already code well, skip slow intros: breeze through Story Mode to absorb the colony "
+                "API at full speed, or dive straight into Free Arena and the Competitive Catalog.";
+            p.next_tip[LANG_PT] = "Experimente 'historia', 'batalha' (F3 perfilador) ou 'catalogo' (20 clássicos).";
+            p.next_tip[LANG_EN] = "Try 'story', 'battle' (F3 profiler), or 'catalog' (20 algorithmic classics).";
+        } else {
+            p.route = GUIDE_ROUTE_ARENA;
+            p.where[LANG_PT] = "Arena Livre (Treino P · Batalhas B · Bancada & Liga)";
+            p.where[LANG_EN] = "Free Arena (Practice P · Battles B · Bench & League)";
+            p.rationale[LANG_PT] =
+                "Você já conhece a base da colônia. O próximo salto é iterar seu bot na Arena Livre contra os "
+                "10 perfis rivais, medir passos/rato-turno no F3 e buscar vitórias em 12x12, 32x32 e 64x64.";
+            p.rationale[LANG_EN] =
+                "You know the colony basics. The next leap is iterating your bot in Free Arena against all 10 "
+                "rival profiles, profiling steps/rat-turn in F3 and winning on 12x12, 32x32 and 64x64.";
+            p.next_tip[LANG_PT] = "Digite 'batalha' ou 'pratica' (e 'catalogo' para conquistas puras de algoritmos).";
+            p.next_tip[LANG_EN] = "Type 'battle' or 'practice' (and 'catalog' for pure algorithmic achievements).";
+        }
+        return p;
+    }
+
+    p.route = GUIDE_ROUTE_STUDIO;
+    p.where[LANG_PT] = "RatStudio (Trilha de Missões em C)";
+    p.where[LANG_EN] = "RatStudio (C Mission Trail)";
+    p.rationale[LANG_PT] =
+        "Continue na trilha de C do RatStudio e alterne com a Arena Livre ('pratica') e o Modo História "
+        "('historia') sempre que quiser ver seu código movendo ratos em tempo real.";
+    p.rationale[LANG_EN] =
+        "Continue the C trail in RatStudio and alternate with Free Arena ('practice') and Story Mode "
+        "('story') whenever you want to watch your code drive live rats.";
+    p.next_tip[LANG_PT] = "Digite 'estudio', 'historia', 'pratica' ou 'catalogo' — você está no comando.";
+    p.next_tip[LANG_EN] = "Type 'studio', 'story', 'practice' or 'catalog' — you are in command.";
+    return p;
+}

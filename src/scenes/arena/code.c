@@ -15,11 +15,30 @@
 #include "scenes/arena/run_view.h"
 #include "scenes/arena/side_panels.h"
 #include "scenes/arena/ui.h"
+#include "scenes/split.h"
 
 typedef enum { PROMPT_NONE, PROMPT_NEW_FILE, PROMPT_NEW_DIR, PROMPT_MOVE, PROMPT_FIND, PROMPT_DELETE } PromptKind;
 
 enum { TREE_W = BOARD_W, BUILD_H = 7 };
 #define CHECK_AFTER 0.8   /* seconds without typing */
+
+static SplitDrag code_tree_split;
+static SplitDrag code_build_split;
+
+static int code_left_w(const Grid *g)
+{
+    int max_w = g->cols - 42;
+    if (max_w < 20) max_w = 20;
+    return split_resolve(&code_tree_split, TREE_W, 20, max_w);
+}
+
+static int code_build_h(const ArenaSession *s)
+{
+    int max_h = s->bottom - 10;
+    if (max_h < 4) max_h = 4;
+    if (max_h > 14) max_h = 14;
+    return split_resolve(&code_build_split, BUILD_H, 4, max_h);
+}
 
 typedef struct {
     PromptKind kind;
@@ -420,7 +439,7 @@ static void editor_input(ArenaSession *s, App *app)
         return;
     }
     EditorView *ed = &tabs_current(&s->tabs)->ed;
-    int rows = code_alone(s) ? s->bottom - 2 : s->bottom - BUILD_H - 4;
+    int rows = code_alone(s) ? s->bottom - 2 : s->bottom - code_build_h(s) - 4;
     int page = key_page();
     if (page != 0) {
         editor_view_page(ed, rows, page);
@@ -459,6 +478,22 @@ void code_check(ArenaSession *s, double dt)
 
 void code_input(ArenaSession *s, App *app)
 {
+    if (!code_alone(s)) {
+        const Grid *g = &app->grid;
+        int lw = code_left_w(g);
+        int bh = code_build_h(s);
+        int max_lw = g->cols - 42;
+        int max_bh = s->bottom - 10;
+        if (max_bh > 14) max_bh = 14;
+        bool drag_v = split_v_update(&code_tree_split, &app->pointer, g->cols, lw,
+                                     1, s->bottom - 1, 20, max_lw < 20 ? 20 : max_lw, false);
+        bool drag_h = !drag_v && split_h_update(&code_build_split, &app->pointer, s->bottom,
+                                                s->bottom - bh, lw, g->cols - 1,
+                                                4, max_bh < 4 ? 4 : max_bh, true);
+        if (drag_v || drag_h) {
+            return;
+        }
+    }
     Tab *tab = tabs_current(&s->tabs);
     if (tab && app->pointer.pressed && app->pointer.x >= tab->ed.x && app->pointer.x < tab->ed.x + tab->ed.cols &&
         app->pointer.y >= tab->ed.y && app->pointer.y < tab->ed.y + tab->ed.rows) {
@@ -488,9 +523,10 @@ void code_input(ArenaSession *s, App *app)
 static void draw_tree(const ArenaSession *s, Grid *g)
 {
     const Style *st = arena_styles();
+    int lw = code_left_w(g);
     int h = g->rows - 2 - 1;
     Style frame = code.tree_focus ? st[ST_FRAME] : st[ST_DIM];
-    grid_window(g, 0, 1, TREE_W, h, tr(S_AR_WIN_TREE), BOX_SINGLE, frame);
+    grid_window(g, 0, 1, lw, h, tr(S_AR_WIN_TREE), BOX_SINGLE, frame);
     const Worktree *wt = &s->project->wt;
     int rows = h - 2;
     int top = code.tree_sel >= rows ? code.tree_sel - rows + 1 : 0;
@@ -504,11 +540,11 @@ static void draw_tree(const ArenaSession *s, Grid *g)
                 : n->is_dir ? st[ST_WARM]
                 : open ? st[ST_TEXT]
                        : st[ST_FRAME];
-        grid_print_n(g, 2, 2 + (i - top), line, TREE_W - 4, row);
+        grid_print_n(g, 2, 2 + (i - top), line, lw - 4, row);
     }
     char usage[48];
     snprintf(usage, sizeof usage, "%d/%d · %zuK", wt->count, WT_MAX_NODES, (wt->total + 1023) / 1024);
-    grid_print_n(g, 2, h, usage, TREE_W - 4, st[ST_DIM]);
+    grid_print_n(g, 2, h, usage, lw - 4, st[ST_DIM]);
 }
 
 static void draw_tab_bar(const TabSet *tabs, Grid *g, int x)
@@ -663,36 +699,42 @@ void code_draw(ArenaSession *s, Grid *g)
         draw_editor(s, tabs_current(&s->tabs), g, 0, 0, g->cols, s->bottom);
         return;
     }
-    int x = TREE_W;
-    int w = g->cols - TREE_W;
+    int lw = code_left_w(g);
+    int bh = code_build_h(s);
+    int x = lw;
+    int w = g->cols - lw;
     int y = 2;
-    int h = s->bottom - y - BUILD_H;
+    int h = s->bottom - y - bh;
     if (in_tree(s)) {
         draw_tree(s, g);
     } else {
         BoardLook look = {VIEW_MAP, ZOOM_NEAR, false, 0, 0};
-        board_draw(s, g, &look, BOARD_W, BOARD_H);
+        board_draw(s, g, &look, lw, BOARD_H);
         int y0 = BOARD_Y + BOARD_H;
         if (desk_run(s)) {
-            run_small_draw(s, g, 0, y0, BOARD_W, g->rows - 2 - y0);
+            run_small_draw(s, g, 0, y0, lw, g->rows - 2 - y0);
         } else if (session_battle(s) && s->match.arena.round_every > 0) {
-            round_small_draw(s, g, 0, y0, BOARD_W, g->rows - 2 - y0);
+            round_small_draw(s, g, 0, y0, lw, g->rows - 2 - y0);
         } else if (session_battle(s)) {
-            board_draw_minimap(s, g, &look, 0, y0, BOARD_W, g->rows - 2 - y0);
+            board_draw_minimap(s, g, &look, 0, y0, lw, g->rows - 2 - y0);
         } else {
-            objective_draw(s, g, 0, y0, BOARD_W, g->rows - 2 - y0, -1);
+            objective_draw(s, g, 0, y0, lw, g->rows - 2 - y0, -1);
         }
     }
     draw_tab_bar(&s->tabs, g, x + 1);
     draw_editor(s, tabs_current(&s->tabs), g, x, y, w, h);
-    arena_draw_build(s, g, x, y + h, w, BUILD_H);
-    if (s->bot.ok && s->bot.result.warning_count == 0 && s->mistake[0] == 0) {
-        if (!draw_word(s, g, x + 2, y + h + 2, w - 4, BUILD_H - 3)) {
-            desk_run(s) ? run_words_draw(s, g, x + 2, y + h + 2, w - 4, BUILD_H - 3) : round_idea_draw(s, g, x + 2, y + h + 2, w - 4, BUILD_H - 3);
+    arena_draw_build(s, g, x, y + h, w, bh);
+    if (bh >= 4) {
+        if (s->bot.ok && s->bot.result.warning_count == 0 && s->mistake[0] == 0) {
+            if (!draw_word(s, g, x + 2, y + h + 2, w - 4, bh - 3)) {
+                desk_run(s) ? run_words_draw(s, g, x + 2, y + h + 2, w - 4, bh - 3) : round_idea_draw(s, g, x + 2, y + h + 2, w - 4, bh - 3);
+            }
+        } else {
+            draw_notice(s, g, x + 2, y + h + 2, w - 4, bh - 3);
         }
-    } else {
-        draw_notice(s, g, x + 2, y + h + 2, w - 4, BUILD_H - 3);
     }
+    split_v_draw(&code_tree_split, g, lw, 1, s->bottom - 1);
+    split_h_draw(&code_build_split, g, y + h, lw, g->cols - 1);
 }
 
 bool code_escape(ArenaSession *s)

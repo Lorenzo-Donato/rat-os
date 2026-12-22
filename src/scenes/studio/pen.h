@@ -7,7 +7,7 @@
 /* Writes sections down the panel beside the editor, and never past its
  * last row. */
 
-enum { TEXT_W = PANEL_W - 4 };
+static inline int panel_text_w(const Grid *g) { return studio_panel_w(g) - 4; }
 
 typedef struct {
     Grid *g;

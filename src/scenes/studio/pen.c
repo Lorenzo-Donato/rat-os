@@ -9,15 +9,15 @@ void pen_text(Pen *pen, int max_lines, const char *text, PaletteIndex color)
 {
     int room = pen->last - pen->y + 1;
     if (room > 0) {
-        pen->y += grid_print_wrapped(pen->g, panel_x(pen->g) + 2, pen->y, TEXT_W, max_lines < room ? max_lines : room, text,
-                                     pen_ink(color));
+        pen->y += grid_print_wrapped(pen->g, panel_x(pen->g) + 2, pen->y, panel_text_w(pen->g),
+                                     max_lines < room ? max_lines : room, text, pen_ink(color));
     }
 }
 
 bool pen_section(Pen *pen, const char *title, const char *text, PaletteIndex color)
 {
     /* below the screen nothing is drawn, but the rows are still counted */
-    int rows = grid_print_wrapped(pen->g, 0, pen->g->rows, TEXT_W, 100, text, pen_ink(color));
+    int rows = grid_print_wrapped(pen->g, 0, pen->g->rows, panel_text_w(pen->g), 100, text, pen_ink(color));
     if (pen->y + 1 + rows > pen->last) {
         return false;
     }

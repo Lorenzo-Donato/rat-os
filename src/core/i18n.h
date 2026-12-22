@@ -1764,8 +1764,8 @@ typedef enum {
     X(S_ST_PROGRESS, "%d de %d capítulos concluídos", "%d of %d chapters cleared") \
     X(S_ST_RECORD, "Concluído %dx · melhor: %d turnos", "Cleared %dx · best: %d turns") \
     X(S_ST_RECORD_BATTLE, "Concluído %dx · melhor saldo: %+d pts", "Cleared %dx · best lead: %+d pts") \
-    X(S_ST_HELP, "↑↓ escolher  Enter jogar  G guia  U liberar todos  Esc voltar ao terminal", \
-                 "↑↓ choose  Enter play  G guide  U unlock all  Esc back to terminal") \
+    X(S_ST_HELP, "↑↓ escolher  Enter jogar  C cutscene  G guia  U liberar  Esc voltar", \
+                 "↑↓ choose  Enter play  C cutscene  G guide  U unlock  Esc back") \
     X(S_ST_WON_NEXT, "Capítulo concluído! F8 avança para: %s (Esc volta ao Modo História).", \
                      "Chapter cleared! F8 advances to: %s (Esc returns to Story Mode).") \
     X(S_ST_WON_ALL, "Campanha concluída! O Setor 7 está salvo. Esc volta ao Modo História.", \
@@ -1809,7 +1809,49 @@ typedef enum {
     X(S_GD_CARD_HELP, "←→ ou PgUp/PgDn trocar cartão  1-3 desafio  Enter tour/próximo  Esc módulos", \
                       "←→ or PgUp/PgDn flip card  1-3 quiz  Enter tour/next  Esc modules") \
     X(S_GD_NEXT_CARD, "→ ou Enter: próximo cartão", "→ or Enter: next card") \
-    X(S_GD_DONE_MOD, "Enter ou Esc: voltar à lista de módulos", "Enter or Esc: back to module list")
+    X(S_GD_DONE_MOD, "Enter ou Esc: voltar à lista de módulos", "Enter or Esc: back to module list") \
+    X(S_CONF_TITLE, "CONFIRMAR SAÍDA", "CONFIRM EXIT") \
+    X(S_CONF_TO_TITLE, "Voltar ao menu principal? Seu progresso é salvo automaticamente.", \
+                       "Return to the main menu? Your progress is saved automatically.") \
+    X(S_CONF_TO_DESK, "Voltar ao terminal do RatOS? Suas alterações serão salvas.", \
+                      "Return to the RatOS terminal? Your changes will be saved.") \
+    X(S_CONF_TO_STORY, "Voltar ao Modo História (Crônicas do Setor 7)?", \
+                       "Return to Story Mode (Sector 7 Chronicles)?") \
+    X(S_CONF_TO_CATALOG, "Voltar ao Catálogo Competitivo?", \
+                         "Return to the Competitive Catalog?") \
+    X(S_CONF_TO_BACK, "Voltar para a tela anterior?", \
+                      "Return to the previous screen?") \
+    X(S_CONF_YES, "Sim, voltar", "Yes, go back") \
+    X(S_CONF_NO, "Continuar aqui", "Stay here") \
+    X(S_CONF_HELP, "Enter/S confirmar  Esc/N cancelar  ←→ alternar", \
+                   "Enter/Y confirm  Esc/N cancel  ←→ switch") \
+    X(S_HELP_CATALOGO, "  catalogo Catálogo competitivo (LeetCode/clássicos · conquistas)", \
+                       "  catalog  Competitive catalog (LeetCode classics · achievements)") \
+    X(S_CAT_TITLE, "CATÁLOGO · PROGRAMAÇÃO COMPETITIVA (CONQUISTAS)", \
+                   "CATALOG · COMPETITIVE PROGRAMMING (ACHIEVEMENTS)") \
+    X(S_CAT_STATS, "%d/%d AC · %d/%d Conquistas", "%d/%d AC · %d/%d Achievements") \
+    X(S_CAT_LIST, "DESAFIOS CLÁSSICOS (%d)", "CLASSIC CHALLENGES (%d)") \
+    X(S_CAT_EMPTY, "Nenhum problema com esse filtro. Aperte R para limpar.", \
+                   "No problems match this filter. Press R to reset.") \
+    X(S_CAT_ACH_WIN, "CONQUISTAS DO CATÁLOGO", "CATALOG ACHIEVEMENTS") \
+    X(S_CAT_ACH_HDR, "Conquistas exclusivas (não travam Estúdio, Arena nem História)", \
+                     "Exclusive achievements (never gate Studio, Arena or Story)") \
+    X(S_CAT_ACH_NOTE, "Modo competitivo puro: focado em algoritmos e conquistas.", \
+                      "Pure competitive mode: focused on algorithms & achievements.") \
+    X(S_CAT_EXAMPLE, "EXEMPLO:", "EXAMPLE:") \
+    X(S_CAT_HINT_HDR, "DICA ALGORÍTMICA:", "ALGORITHMIC HINT:") \
+    X(S_CAT_SOLVED, "● Resolvido! Melhor: %d passos (par: %d)", \
+                    "● Solved! Best: %d steps (par: %d)") \
+    X(S_CAT_SOLVED_PAR, "♦ Resolvido dentro do par! Melhor: %d passos (par: %d)", \
+                        "♦ Solved under par! Best: %d steps (par: %d)") \
+    X(S_CAT_OPEN_CTA, "▸ Enter: abrir no RatStudio e programar em C", \
+                      "▸ Enter: open in RatStudio and code in C") \
+    X(S_CAT_HELP, "↑↓ escolher  Enter abrir  D dificuldade  T tag  A conquistas  H dica  Esc voltar", \
+                  "↑↓ choose  Enter open  D difficulty  T tag  A achievements  H hint  Esc back") \
+    X(S_CAT_AC_BANNER, "AC! %d/%d casos · %d passos (par %d) · Conquistas: %d/%d", \
+                       "AC! %d/%d cases · %d steps (par %d) · Achievements: %d/%d") \
+    X(S_CAT_ACH_NEW, "♦ NOVA CONQUISTA DESBLOQUEADA: %s!", \
+                     "♦ NEW ACHIEVEMENT UNLOCKED: %s!")
 
 typedef enum {
 #define RATOS_STRING_ID(id, pt, en) id,

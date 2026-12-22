@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "core/catalog.h"
 #include "core/difficulty.h"
 #include "core/teaching.h"
 #include "core/trail.h"
@@ -19,7 +20,7 @@ static void raw_lines(Pen *pen, int max_lines, const char *s, Style st)
         size_t len = strcspn(s, "\n");
         char line[160];
         snprintf(line, sizeof line, "%.*s", (int)(len < sizeof line ? len : sizeof line - 1), s);
-        grid_print_n(pen->g, panel_x(pen->g) + 2, pen->y++, line, TEXT_W, st);
+        grid_print_n(pen->g, panel_x(pen->g) + 2, pen->y++, line, panel_text_w(pen->g), st);
         s += len + (s[len] == '\n');
     }
 }
@@ -65,7 +66,7 @@ static void draw_side(Pen *pen, const char *label, const char *text, int col, bo
     if (pen->y > pen->last) {
         return;
     }
-    const int width = TEXT_W - 9;
+    const int width = panel_text_w(pen->g) - 9;
     grid_print_n(pen->g, panel_x(pen->g) + 2, pen->y, label, 8, pen_ink(PAL_DIM));
     int skip = col >= width ? col - width / 2 : 0;
     uint32_t cp;
@@ -101,10 +102,13 @@ static void draw_diff(Pen *pen, const Mission *m, const MissionReport *rep)
     draw_side(pen, tr(S_DF_GOT), d->got_ended ? tr(S_DF_NO_LINE) : d->got, d->got_ended ? -1 : d->got_col, spaces,
               pen_ink(PAL_FAULT));
     if (d->kind == DIFF_VALUES) {
-        char why[300];
-        teaching_for(m)->explain(&rep->input, why, sizeof why);
-        snprintf(line, sizeof line, tr(S_MI_PAPER), why);
-        pen_text(pen, 4, line, PAL_PHOSPHOR);
+        const Teaching *t = teaching_for(m);
+        if (t != NULL && t->explain != NULL) {
+            char why[300];
+            t->explain(&rep->input, why, sizeof why);
+            snprintf(line, sizeof line, tr(S_MI_PAPER), why);
+            pen_text(pen, 4, line, PAL_PHOSPHOR);
+        }
     } else {
         pen_text(pen, 2, tr(spaces ? S_DF_SPACES : S_DF_TEXT), PAL_AMBER);
     }
@@ -156,12 +160,13 @@ static bool draw_help(Pen *pen, const PanelData *d)
     }
     /* Reserve the full question, explanation or hint. Reclaim the footer
      * first and only then the last lines of a long diagnostic. */
-    int rows = grid_print_slice(NULL, 0, 0, TEXT_W, 0, 100, line, pen_ink(PAL_SIGNAL));
+    int tw = panel_text_w(pen->g);
+    int rows = grid_print_slice(NULL, 0, 0, tw, 0, 100, line, pen_ink(PAL_SIGNAL));
     bool took = rows > pen->last - pen->y + 1;
     if (took) {
         pen->last = pen->g->rows - 5;
         pen->y = pen->last - rows + 1;
-        grid_fill(pen->g, panel_x(pen->g) + 2, pen->y, TEXT_W, rows, ' ', pen_ink(PAL_SIGNAL));
+        grid_fill(pen->g, panel_x(pen->g) + 2, pen->y, tw, rows, ' ', pen_ink(PAL_SIGNAL));
     }
     pen_text(pen, rows, line, PAL_SIGNAL);
     return took;
@@ -200,7 +205,8 @@ static void draw_footer(Grid *g, const PanelData *d)
     char line[160];
     memory_line(d->report, d->step, line, sizeof line);
     const VmSnapshot *snap = memory_snapshot(d->report, d->step);
-    grid_print_n(g, panel_x(g) + 2, y, line, TEXT_W, pen_ink(snap != NULL ? PAL_SIGNAL : PAL_DIM));
+    int tw = panel_text_w(g);
+    grid_print_n(g, panel_x(g) + 2, y, line, tw, pen_ink(snap != NULL ? PAL_SIGNAL : PAL_DIM));
     if (snap != NULL) {
         line[0] = 0;
         for (int i = 0; i < snap->var_count; i++) {
@@ -209,20 +215,51 @@ static void draw_footer(Grid *g, const PanelData *d)
             strncat(line, item, sizeof line - strlen(line) - 1);
         }
         bool any = snap->var_count > 0;
-        grid_print_n(g, panel_x(g) + 2, y + 1, any ? line : tr(S_MEM_NONE), TEXT_W, pen_ink(any ? PAL_PHOSPHOR : PAL_DIM));
+        grid_print_n(g, panel_x(g) + 2, y + 1, any ? line : tr(S_MEM_NONE), tw, pen_ink(any ? PAL_PHOSPHOR : PAL_DIM));
     }
     snprintf(line, sizeof line, tr(S_FARM_LINE), d->farm->units, farm_auto_rate(d->farm));
-    grid_print_n(g, panel_x(g) + 2, y + 3, line, TEXT_W, pen_ink(PAL_SIGNAL));
+    grid_print_n(g, panel_x(g) + 2, y + 3, line, tw, pen_ink(PAL_SIGNAL));
 }
 
 void panel_draw(Grid *g, const PanelData *d)
 {
-    const Mission *m = mission_at(d->mission);
     Lang lang = i18n_lang();
     char line[400];
-    int stage = trail_of(STAGE_MISSION, d->mission);
     Pen pen = {g, STUDIO_Y + 1, last_row(g)};
-    grid_window(g, panel_x(g), STUDIO_Y, PANEL_W, studio_height(g), tr(S_WIN_MISSION), BOX_SINGLE, pen_ink(PAL_PHOSPHOR));
+    if (d->catalog_idx >= 0) {
+        const CatalogProblem *cp = catalog_at(d->catalog_idx);
+        const Mission *m = &cp->mission;
+        grid_window(g, panel_x(g), STUDIO_Y, studio_panel_w(g), studio_height(g), tr(S_CAT_ACH_WIN), BOX_SINGLE, pen_ink(PAL_AMBER));
+        pen_text(&pen, 1, m->title[lang], PAL_SIGNAL);
+        snprintf(line, sizeof line, "%s \xc2\xb7 %s \xc2\xb7 Par %d",
+                 catalog_diff_name(cp->diff, lang), cp->complexity, m->par);
+        pen_text(&pen, 1, line, PAL_AMBER);
+        catalog_format_tags(cp->tags, lang, line, sizeof line);
+        pen_text(&pen, 1, line, PAL_NOTE);
+        pen_text(&pen, 7, m->brief[lang], PAL_PHOSPHOR);
+        pen_text(&pen, 2, cp->example[lang], PAL_DIM);
+        if (d->report != NULL) {
+            if (d->old_report) {
+                pen_text(&pen, 1, tr(S_STUDIO_OLD_REPORT), PAL_DIM);
+            } else {
+                pen.y++;
+            }
+            draw_feedback(&pen, m, d->report);
+            draw_warnings(&pen, &d->report->vm);
+        }
+        if (d->report == NULL || d->report->status != MISSION_PASSED) {
+            pen_section(&pen, tr(S_CAT_HINT_HDR), m->hint[lang], PAL_NOTE);
+        }
+        if (d->report != NULL && d->report->vm.output[0] != 0) {
+            pen_text(&pen, 1, tr(S_WIN_OUTPUT), PAL_DIM);
+            raw_lines(&pen, 4, d->report->vm.output, pen_ink(PAL_SIGNAL));
+        }
+        draw_footer(g, d);
+        return;
+    }
+    const Mission *m = mission_at(d->mission);
+    int stage = trail_of(STAGE_MISSION, d->mission);
+    grid_window(g, panel_x(g), STUDIO_Y, studio_panel_w(g), studio_height(g), tr(S_WIN_MISSION), BOX_SINGLE, pen_ink(PAL_PHOSPHOR));
     pen_text(&pen, 1, m->title[lang], PAL_SIGNAL);
     snprintf(line, sizeof line, tr(S_STUDIO_ACT), m->act, tr(concept_name(m->concept)), stage + 1, trail_count());
     pen_text(&pen, 1, line, PAL_DIM);

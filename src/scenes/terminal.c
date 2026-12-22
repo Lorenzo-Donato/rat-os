@@ -5,11 +5,16 @@
 
 #include "app/keys.h"
 #include "arena/word_card.h"
+#include "core/catalog.h"
+#include "core/difficulty.h"
+#include "core/guide.h"
 #include "core/i18n.h"
 #include "core/progress.h"
 #include "core/project.h"
 #include "core/radio.h"
 #include "core/saves.h"
+#include "core/story.h"
+#include "core/trail.h"
 #include "scenes/handbook_view.h"
 #include "scenes/game.h"
 #include "scenes/scenes.h"
@@ -88,7 +93,7 @@ static void print_shell(void *ctx, const char *text, ShellTone tone)
 static void run_help(App *app)
 {
     static const StrId lines[] = {
-        S_HELP_LEARN, S_HELP_GUIAS, S_HELP_1, S_HELP_9, S_HELP_STORY, S_HELP_PRATICA, S_HELP_10, S_HELP_7, S_HELP_EXPLAIN, S_HELP_8, S_HELP_15,
+        S_HELP_LEARN, S_HELP_GUIAS, S_HELP_1, S_HELP_9, S_HELP_STORY, S_HELP_PRATICA, S_HELP_CATALOGO, S_HELP_10, S_HELP_7, S_HELP_EXPLAIN, S_HELP_8, S_HELP_15,
         S_HELP_PROJECT, S_HELP_12, S_HELP_16, S_HELP_13, S_HELP_17, S_HELP_18,
         S_HELP_SYSTEM, S_HELP_6, S_HELP_RADIO, S_HELP_2, S_HELP_3, S_HELP_4, S_HELP_5, S_HELP_11,
         S_HELP_KEYS, S_HELP_14, S_HELP_SCROLL
@@ -119,7 +124,11 @@ static void run_crt(App *app)
 }
 
 static void run_boot(App *app) { app->next_scene = SCENE_BOOT; }
-static void run_studio(App *app) { app->next_scene = SCENE_STUDIO; }
+static void run_studio(App *app)
+{
+    catalog_set_active(-1);
+    app->next_scene = SCENE_STUDIO;
+}
 static void run_story(App *app) { app->next_scene = SCENE_STORY; }
 static void run_practice(App *app) { arena_open_practice(app); }
 static void run_arena(App *app)
@@ -203,6 +212,26 @@ static void run_profile(App *app)
     guide_open(app, -1, true);
 }
 
+static void run_catalog(App *app)
+{
+    app->next_scene = SCENE_CATALOG;
+}
+
+static void run_route_hint(App *app)
+{
+    Lang lang = i18n_lang();
+    int studio_done = trail_done_count(progress());
+    int story_done = story_progress()->cleared;
+    int cat_done = catalog_solved_count(catalog_progress(), -1);
+    GuideStartPlan plan = guide_start_plan(app->settings.term_level, app->settings.code_level,
+                                           level_now(), studio_done, story_done, cat_done);
+    char line[256];
+    snprintf(line, sizeof line, "R-07 [%s]: %s", level_name(level_now()), plan.where[lang]);
+    print_text(line, PAL_AMBER);
+    print_text(plan.rationale[lang], PAL_PHOSPHOR);
+    print_text(plan.next_tip[lang], PAL_SIGNAL);
+}
+
 /* explain share() or inspect shared: the card of one API word. */
 static void run_explain(const char *what)
 {
@@ -241,6 +270,8 @@ static const struct {
 } commands[] = {
     {"ajuda", run_help},       {"help", run_help},         {"estudio", run_studio},     {"studio", run_studio},
     {"historia", run_story},   {"story", run_story},       {"pratica", run_practice},   {"practice", run_practice},
+    {"catalogo", run_catalog}, {"catalog", run_catalog},   {"cp", run_catalog},         {"leetcode", run_catalog},
+    {"dica", run_route_hint},  {"hint", run_route_hint},   {"rota", run_route_hint},    {"route", run_route_hint},
     {"arena", run_arena},      {"batalha", run_battle},    {"battle", run_battle},
     {"manual", run_handbook},  {"handbook", run_handbook}, {"tutorial", run_tutorial},
     {"guias", run_guides},     {"guides", run_guides},     {"academia", run_guides},    {"academy", run_guides},

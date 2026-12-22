@@ -388,7 +388,7 @@ void test_story_mode(void)
     /* 3. Starter code compiles cleanly on EVERY chapter; tactical starters don't auto-win */
     const char *solutions[STORY_CHAPTERS] = {
         sol_cap01, sol_cap02, sol_cap03, sol_cap04, sol_cap05_bfs,
-        sol_colony_strat, sol_colony_strat, sol_colony_strat, sol_colony_strat, sol_cap10_grand
+        sol_cap10_grand, sol_colony_strat, sol_cap10_grand, sol_cap10_grand, sol_cap10_grand
     };
 
     for (int i = 0; i < story_count(); i++) {

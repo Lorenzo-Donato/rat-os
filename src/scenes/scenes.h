@@ -23,6 +23,7 @@ void studio_update(App *app, double dt);
 void studio_draw(App *app);
 void studio_open_mission(App *app, int mission);   /* goes there */
 void studio_open_trail(App *app, int stage);       /* the list, on a stage */
+void studio_open_catalog(App *app, int problem);   /* opens a Catalog CP challenge */
 void arena_open_field(App *app, int field);
 void arena_open_battle(App *app); /* the colony battles, at their setup */
 void arena_open_practice(App *app); /* independent free practice sandbox */
@@ -50,6 +51,10 @@ void guide_enter(App *app);
 void guide_update(App *app, double dt);
 void guide_draw(App *app);
 void guide_open(App *app, int module_index, bool force_checkin);
+
+void catalog_enter(App *app);
+void catalog_update(App *app, double dt);
+void catalog_draw(App *app);
 
 /* Forget what belongs to the save that was open, without writing it;
  * the next visit loads from the save that is open then. */

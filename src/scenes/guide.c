@@ -2,12 +2,17 @@
 #include <string.h>
 
 #include "app/keys.h"
+#include "core/catalog.h"
 #include "core/difficulty.h"
 #include "core/guide.h"
 #include "core/i18n.h"
+#include "core/progress.h"
 #include "core/saves.h"
+#include "core/story.h"
+#include "core/trail.h"
 #include "scenes/game.h"
 #include "scenes/scenes.h"
+#include "scenes/split.h"
 #include "term/utf8.h"
 
 /* R-07's Interactive Academy: familiarity check-in, tailored module hub,
@@ -29,6 +34,15 @@ typedef struct {
 } GuideState;
 
 static GuideState gs = {.return_scene = SCENE_DESK, .quiz_pick = -1};
+static SplitDrag guide_split;
+
+static int guide_left_w(const Grid *g)
+{
+    int def_w = g->cols >= 100 ? 48 : g->cols / 2;
+    int max_w = g->cols - 34;
+    if (max_w < 30) max_w = 30;
+    return split_resolve(&guide_split, def_w, 30, max_w);
+}
 
 static Style ink(PaletteIndex color)
 {
@@ -137,6 +151,42 @@ static void checkin_input(App *app)
     key_discard_text();
 }
 
+static GuideStartPlan current_plan(const App *app)
+{
+    return guide_start_plan(app->settings.term_level, app->settings.code_level, level_now(),
+                            trail_done_count(progress()), story_progress()->cleared,
+                            catalog_solved_count(catalog_progress(), -1));
+}
+
+static void launch_plan(App *app)
+{
+    GuideStartPlan p = current_plan(app);
+    beeper_play(&app->beeper, BEEP_TICK);
+    switch (p.route) {
+    case GUIDE_ROUTE_TUTORIAL:
+        gs.mod = p.tutorial_module;
+        gs.view = GD_CARD;
+        gs.card = 0;
+        gs.quiz_pick = -1;
+        gs.quiz_solved = false;
+        gs.visited_mask |= (1u << gs.mod);
+        break;
+    case GUIDE_ROUTE_STUDIO:
+        catalog_set_active(-1);
+        app->next_scene = SCENE_STUDIO;
+        break;
+    case GUIDE_ROUTE_STORY:
+        app->next_scene = SCENE_STORY;
+        break;
+    case GUIDE_ROUTE_ARENA:
+        arena_open_practice(app);
+        break;
+    case GUIDE_ROUTE_CATALOG:
+        app->next_scene = SCENE_CATALOG;
+        break;
+    }
+}
+
 static void hub_input(App *app)
 {
     int count = guide_module_count();
@@ -152,6 +202,8 @@ static void hub_input(App *app)
     } else if (key_hit(KEY_DOWN)) {
         gs.mod = (gs.mod + 1) % count;
         beeper_play(&app->beeper, BEEP_KEY);
+    } else if (IsKeyPressed(KEY_S) && !key_ctrl()) {
+        launch_plan(app);
     } else if (IsKeyPressed(KEY_P) && !key_ctrl()) {
         gs.view = GD_CHECKIN;
         gs.checkin_step = 0;
@@ -238,6 +290,13 @@ void guide_update(App *app, double dt)
     if (gs.view == GD_CHECKIN) {
         checkin_input(app);
     } else if (gs.view == GD_HUB) {
+        const Grid *g = &app->grid;
+        int lw = guide_left_w(g);
+        int max_w = g->cols - 34;
+        if (split_v_update(&guide_split, &app->pointer, g->cols, lw,
+                           1, g->rows - 2, 30, max_w < 30 ? 30 : max_w, false)) {
+            return;
+        }
         hub_input(app);
     } else {
         card_input(app);
@@ -342,7 +401,7 @@ static void draw_hub(App *app)
     GuideRecommendation rec = guide_recommend(app->settings.term_level, app->settings.code_level);
     draw_top_bar(app, tr(S_GD_TITLE));
 
-    int left_w = g->cols >= 100 ? 48 : g->cols / 2;
+    int left_w = guide_left_w(g);
     int right_x = left_w + 1;
     int right_w = g->cols - right_x;
     int win_h = g->rows - 2;
@@ -410,8 +469,21 @@ static void draw_hub(App *app)
         if (has_tour) {
             grid_print_n(g, rx, ry++, tr(S_GD_HAS_LIVE), rw, ink(PAL_AMBER));
         }
+
+        GuideStartPlan plan = current_plan(app);
+        int plan_y = g->rows - 6;
+        if (plan_y > ry + 1) {
+            grid_hline(g, rx, plan_y++, rw, 0x2500, ink(PAL_DIM));
+            char phead[140];
+            snprintf(phead, sizeof phead,
+                     lang == LANG_EN ? "[S] Suggested start: %s" : "[S] Por onde começar: %s",
+                     plan.where[lang]);
+            grid_print_n(g, rx, plan_y++, phead, rw, ink(PAL_SIGNAL));
+            grid_print_wrapped(g, rx, plan_y, rw, 2, plan.rationale[lang], ink(PAL_DIM));
+        }
     }
 
+    split_v_draw(&guide_split, g, left_w, 1, g->rows - 2);
     draw_bottom_bar(g, tr(S_GD_HUB_HELP));
 }
 
