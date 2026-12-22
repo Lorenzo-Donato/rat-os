@@ -1,6 +1,94 @@
 # RatOS | Revisão do balanceamento
 
-## Rodada de beta de 22/12/2026
+## Rodada ampliada de 10.800 partidas e revalidação `--beta` (22/12/2026)
+
+Esta rodada valida os ajustes de balanceamento dos rivais integrados em `b96c4dd` (verificados byte a byte com o binário atual `build/balance`) contra a base anterior (`c6c3f09` / pré-PR #96), preservando intactas todas as regras centrais da Arena, custos de unidades/obras, condições de vitória e o orçamento de 1.000 passos da RatVM.
+
+### Metodologia e amostragem
+
+- **Matriz principal (10.800 partidas pareadas por versão):** 108 configurações × 100 partidas (90 confrontos ordenados entre perfis distintos em ambas as posições + 10 espelhos por configuração), cobrindo 12 × 12, 32 × 32 e 64 × 64 (3.600 partidas por tamanho), Planície / Cavernas / Ruínas, ritmos Calmo / Normal / Intenso, falhas desligadas e ligadas, e quatro dificuldades (sendo 5.400 partidas no **Purista**, sem bônus de dificuldade).
+- **Sementes de ajuste vs. reserva inédita (holdout):** 7.200 partidas em sementes `4xxx` e **3.600 partidas em sementes inéditas `5xxx`** reservadas exclusivamente para validação.
+- **Revalidação da matriz `--beta` (2.400 partidas):** mesmas 24 configurações e sementes da rodada anterior (`210`, `211`, `1997`, `2081`, `3111`–`3114`).
+
+```sh
+cmake --build build --target balance
+python3 -B tools/championship.py build/balance tools/players build/beta-head --beta --jobs $(nproc)
+python3 tools/analyze_campaign.py build/campaign-before build/campaign-current
+python3 tools/analyze_campaign.py build/beta-head
+```
+
+### Resultados por tamanho de mapa (10.800 partidas pareadas: Antes → Depois)
+
+| Recorte | Partidas | Média turnos | Mediana | P95 | No limite | Valor | Força | Monumento | Saber | Economia | Território | Empates |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Todos (Antes)** | 10.800 | 207,41 | 162,0 | 493 | 3.526 (32,6%) | 32,6% | 11,7% | 11,5% | 16,2% | 14,0% | 14,0% | 59 |
+| **Todos (Depois)** | 10.800 | **194,14** | **150,0** | **481** | **2.825 (26,2%)** | **26,0%** | 12,3% | **15,3%** | 15,6% | 13,3% | **17,4%** | 69 |
+| 12 × 12 (Antes) | 3.600 | 127,52 | 150,0 | 150 | 2.030 (56,4%) | 56,2% | 15,4% | 3,5% | 2,2% | 5,0% | 17,7% | 44 |
+| **12 × 12 (Depois)** | 3.600 | **120,28** | **138,5** | 150 | **1.612 (44,8%)** | **44,4%** | **18,2%** | **5,4%** | **3,3%** | **6,3%** | **22,2%** | 37 |
+| 32 × 32 (Antes) | 3.600 | 210,11 | 204,0 | 300 | 971 (27,0%) | 27,0% | 12,9% | 11,8% | 20,9% | 16,9% | 10,5% | 8 |
+| **32 × 32 (Depois)** | 3.600 | **189,89** | **175,0** | 300 | **700 (19,4%)** | **19,3%** | 12,9% | **21,4%** | 19,7% | 13,2% | **13,4%** | 23 |
+| 64 × 64 (Antes) | 3.600 | 284,60 | 249,0 | 500 | 525 (14,6%) | 14,5% | 6,8% | 19,2% | 25,5% | 20,2% | 13,8% | 7 |
+| **64 × 64 (Depois)** | 3.600 | **272,26** | **245,0** | 500 | **513 (14,2%)** | **14,2%** | 5,8% | 19,2% | 23,9% | 20,5% | **16,4%** | 9 |
+| Holdout `5xxx` (Antes) | 3.600 | 210,54 | 172,5 | 478 | 1.222 (33,9%) | 33,8% | 10,8% | 11,6% | 17,1% | 13,0% | 13,7% | 31 |
+| **Holdout `5xxx` (Depois)** | 3.600 | **193,34** | **150,0** | **440** | **919 (25,5%)** | **25,4%** | **12,4%** | **15,1%** | 16,0% | 13,5% | **17,6%** | 17 |
+
+### Simetria de posição no Purista (5.400 partidas sem bônus de dificuldade)
+
+- **Purista 32 × 32 (n = 1.800):** Antes `51,4% casa vs. 48,3% fora` → Depois **`49,5% casa (891) vs. 49,4% fora (889)`** (20 empates).
+- **Purista 64 × 64 (n = 1.800):** Antes `46,9% casa vs. 52,9% fora` → Depois **`49,6% casa (893) vs. 50,1% fora (901)`** (6 empates).
+- **Purista 12 × 12 (n = 1.800):** Antes `44,2% casa vs. 54,6% fora` → Depois **`45,9% casa (826) vs. 53,1% fora (956)`** (18 empates; `at_limit` caiu de `55,8%` para `43,1%`, Monumento subiu de `4,2%` para `7,4%` e Economia de `4,6%` para `7,2%`).
+
+### Taxas de vitória por perfil (10.800 partidas: Antes → Depois)
+
+Todos os 9 perfis competitivos ficaram dentro da faixa experimental de **40–60%** no agregado (`45,74%` a `58,80%`), no Purista (`45,19%` a `58,70%`) e na reserva inédita `5xxx` (`45,69%` a `59,03%`), preservando a Distraída como perfil didático imperfeito:
+
+| Perfil | Antes (%) | Depois (%) | 12 × 12 (%) | 32 × 32 (%) | 64 × 64 (%) | Purista (%) | Holdout (%) | Desperdício/1k | Fome/1k | Passos/RT | `step_errors` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Distraída *(didática)* | 22,22 | 20,32 | 30,00 | 15,83 | 15,14 | 17,41 | 21,81 | 23,38 | 0,14 | 227,3 | **0** *(antes 1.856; `delib` = 55.874)* |
+| Coletora | 58,10 | **53,33** | 63,06 | 48,19 | 48,75 | 55,00 | 52,22 | 26,95 | 0,08 | 245,8 | **0** *(antes 10)* |
+| Muralha | 52,73 | **55,60** | 46,53 | 53,33 | 66,94 | 56,11 | 57,78 | 56,88 | 0,11 | 256,8 | 0 |
+| Enxame | 57,82 | **58,80** | 59,44 | 63,75 | 53,19 | 58,70 | 59,03 | 23,00 | 0,64 | 239,8 | 0 |
+| Aranha | 46,30 | **45,74** | 53,19 | 35,14 | 48,89 | 45,19 | 45,69 | 50,86 | 0,19 | 254,7 | 0 |
+| Saqueadora | 51,25 | **53,15** | 58,19 | 51,67 | 49,58 | 53,89 | 51,81 | 23,68 | 0,68 | 244,7 | 0 |
+| Cartógrafa | 58,33 | **53,70** | 38,19 | 52,64 | 70,28 | 52,41 | 52,64 | 34,26 | 0,86 | 251,6 | 0 |
+| Engenheira | 39,91 | **50,56** | 47,36 | 64,17 | 40,14 | 52,13 | 49,31 | **42,39** *(antes 84,07)* | 0,10 | 256,0 | 0 |
+| Parasita | 50,88 | **51,71** | 48,06 | 56,81 | 50,28 | 51,11 | 53,33 | 24,05 | 0,60 | 246,9 | 0 |
+| Oráculo | 59,72 | **53,89** | 50,83 | 55,28 | 55,56 | 53,98 | 54,03 | 34,26 | 0,53 | 257,7 | 0 |
+
+### Revalidação da matriz `--beta` (2.400 partidas: `c6c3f09` → `b96c4dd`)
+
+| Lado do mapa | Partidas | Média turnos | Mediana | P95 | No limite | Valor | Força | Monumento | Saber | Economia | Território | Empates |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 12 × 12 | 800 | 127,61 | 150,0 | 150 | 427 (53,4%) | 420 | 125 | 49 | 21 | 63 | 122 | 8 |
+| 32 × 32 | 800 | 185,28 | 171,0 | 300 | 144 (18,0%) | 144 | 100 | 220 | 166 | 97 | 73 | 12 |
+| 64 × 64 | 800 | 254,92 | 230,5 | 500 | 93 (11,6%) | 93 | 44 | 158 | 204 | 180 | 121 | 0 |
+| **Todos** | **2.400** | **189,27** | **150,0** | **394** | **664 (27,7%)** | **657** | **269** | **427** | **391** | **340** | **316** | **20** |
+
+Na matriz `--beta`, os esgotamentos de orçamento de passos (`step_errors`) caíram de **250 para 0** (incluindo a correção definitiva do caso reproduzível da Parasita na semente `3112`), preservando as 12.056 falhas didáticas deliberadas da Distraída.
+
+### Custo computacional, fome e desperdício (10.800 partidas)
+
+- **Passos da RatVM por rato ativo/turno:** `236,84` → `246,73` (+4,2%, amplamente abaixo do teto de 1.000 passos).
+- **Esgotamentos de orçamento (`step_errors`):** `1.866` (`10` fora da Distraída) → **`0` em todas as 10.800 partidas** (e **`0` nas 2.400 de `--beta`**).
+- **Fome por 1.000 ratos-turno:** `0,44` → `0,40`.
+- **Bloqueios e recusas por 1.000 ratos-turno:** `36,81` → **`32,63`** (com a Engenheira reduzindo seu desperdício pela metade: `84,07` → `42,39/1k`).
+
+### Alterações realizadas e justificativas
+
+1. **Guarda de orçamento computacional (`src/arena/rival_parts.c`, `src/arena/rivals.c`):** adição de checagens `steps_left() > 360/320/140/80` nas varreduras em anel e em `walk_to`, garantindo que os bots interrompam a busca antes de estourar o limite de 1.000 passos e sempre concluam uma ação no turno. Eliminou 100% dos `step_errors` acidentais (incluindo Parasita/seed `3112` e Coletora).
+2. **Espelhamento de orientação por ninho (`src/arena/rival_parts.c`, `src/arena/rivals.c`):** `find_beside`, `walk_to`, `explore` e busca em anel agora invertem a ordem de varredura e o desempate de `slot = (my_id() - 1) / 2` quando `nest_x() >= map_width() / 2`, zerando o viés posicional estrutural em 32 × 32 e 64 × 64 (Purista `49,5%/49,4%` e `49,6%/50,1%`).
+3. **Conversão econômica e redução de desperdício (`src/arena/rivals.c`):** limiar explícito para perfis econômicos (`Coletora`, `Aranha`, `Parasita` em 12 × 12) preservarem estoque após 2 fazendas para fechar vitória por Economia, correção de desperdício de obras da `Engenheira` (+10,65 pp de vitória) e teto populacional de soldados em 64 × 64 (`pop_cap = 7`).
+
+### Limitações residuais e pendências de playtest humano
+
+- **Impasses em 12 × 12:** `at_limit` caiu 11,6 pp na matriz de 10.800 jogos (`56,4%` → `44,8%`; Purista `43,1%`), com crescimento de Monumento (`3,5%` → `5,4%`) e Saber (`2,2%` → `3,3%`), sem alterar constantes das regras (`MONUMENT_HOLDS`, `BASE_WORK` e ciclo de fazendas). A taxa continua acima da meta aspiracional de 25–35% porque 150 turnos em mapas compactos mantêm disputas acirradas pelo centro.
+- **Assimetria residual em 12 × 12 Purista:** melhorou (`44,2%/54,6%` → `45,9%/53,1%`), mas ainda mostra leve vantagem para a colônia visitante em mapas 12 × 12 devido à ordem de contato inicial.
+- **Força em 64 × 64:** permanece moderada (`5,8%`, contra `6,8%` antes), refletindo o custo de deslocamento de tropas em mapas extensos onde Saber (`23,9%`), Economia (`20,5%`) e Monumento (`19,2%`) dominam naturalmente.
+- **Amostras sintéticas:** todas as métricas acima são confrontos entre os 10 bots de referência; validação com programas escritos por jogadores humanos continua pendente.
+
+---
+
+## Rodada de beta de 22/12/2026 (referência anterior `c6c3f09`)
 
 A referência é o código local em `c6c3f09`. A rodada usa `tools/championship.py --beta`, com 24 configurações de modo livre. Cada uma inclui 90 jogos entre perfis diferentes, com as duas ordens de cada par, e 10 jogos de um perfil contra ele mesmo. As sementes 210, 211, 1997 e 2081 repetem os cenários puristas. A matriz acrescenta 3111 (iniciante), 3112 (avançado), 3113 (intermediário) e 3114 (purista). As duas últimas foram reservadas para conferência. Há planície, cavernas e ruínas, falhas ligadas e desligadas, sempre no ritmo 2. Cada semente fixa uma combinação. Isso limita o que se pode atribuir a cada fator.
 

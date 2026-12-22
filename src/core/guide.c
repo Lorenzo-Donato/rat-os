@@ -108,7 +108,104 @@ static const GuideCard mod_programming_cards[] = {
     },
 };
 
-/* --- Module 1: How to use RatOS & the Terminal ---------------------------------- */
+/* --- Module 1: Friendly Text Editor + Hands-On Sandbox -------------------------- */
+
+static const GuideCard mod_editor_cards[] = {
+    {
+        .heading = {"1. O Editor de Texto Não Morde!",
+                    "1. The Text Editor Won't Bite!"},
+        .diagram = {
+            "   1 │ // isto é um comentário (anotação só para você)\n"
+            "   2 │ int queijo = 4;█   <-- o cursor mostra onde a letra entra\n"
+            "   ^-- número da linha (ajuda a achar qualquer linha rápido!)",
+            "   1 │ // this is a comment (a note just for you)\n"
+            "   2 │ int cheese = 4;█   <-- cursor shows where letters go\n"
+            "   ^-- line number (helps you spot any line right away!)"},
+        .body = {
+            "Um editor de código pode intimidar no começo com números, cores e o cursor piscando — mas ele é só um caderno inteligente!\n"
+            "As cores NÃO são regras extras: o editor pinta palavras do C, números e comentários só para ficar mais gostoso de ler. "
+            "Você pode usar tanto o teclado (setas) quanto o mouse (clicar, arrastar e rolar).",
+            "A code editor can feel intimidating at first with line numbers, colors and a blinking cursor — yet it is just a smart notebook!\n"
+            "Colors are NOT extra rules: the editor tints C keywords, numbers and comments simply to make reading easier. "
+            "You can use either the keyboard (arrow keys) or the mouse (click, drag and scroll)."},
+    },
+    {
+        .heading = {"2. Sua Rede de Segurança: Errar é 100% Reversível!",
+                    "2. Your Safety Net: Mistakes Are 100% Reversible!"},
+        .diagram = {
+            "  Ctrl+Z          DESFAZ o último passo (até 64 vezes seguidas!)\n"
+            "  Ctrl+Y          REFAZ se você desfez demais\n"
+            "  Ctrl+R          Restaura o arquivo inicial da missão inteirinho\n"
+            "  Shift+Setas     Seleciona texto · Ctrl+C copia · Ctrl+V cola",
+            "  Ctrl+Z          UNDOES the last edit (up to 64 steps back!)\n"
+            "  Ctrl+Y          REDOES if you undid one step too far\n"
+            "  Ctrl+R          Restores the mission's original starter file\n"
+            "  Shift+Arrows    Selects text · Ctrl+C copies · Ctrl+V pastes"},
+        .body = {
+            "O maior segredo para perder o medo do editor: VOCÊ NÃO CONSEGUE ESTRAGAR NADA AQUI!\n"
+            "Apagou uma função inteira sem querer? Aperte Ctrl+Z e ela volta na hora! "
+            "Quer testar uma ideia maluca? Teste! Se não der certo, Ctrl+Z ou Ctrl+R traz tudo de volta.",
+            "The biggest secret to feeling at home in an editor: YOU CANNOT BREAK ANYTHING HERE!\n"
+            "Accidentally erased a whole function? Press Ctrl+Z and it comes right back! "
+            "Want to try a wild idea? Go for it! If it fails, Ctrl+Z or Ctrl+R brings everything back."},
+    },
+    {
+        .heading = {"3. O Editor Trabalha JUNTO Com Você",
+                    "3. The Editor Works WITH You"},
+        .diagram = {
+            "  ( [ { \"        fecha o par sozinho: você digita '(' e ganha '()'\n"
+            "  Tab            aceita sugestões de comandos (ex: pri + Tab -> printf)\n"
+            "  Ctrl+/         transforma a linha em comentário (ou desfaz!)\n"
+            "  Alt+Shift+F    alinha e indenta todo o código automaticamente!",
+            "  ( [ { \"        auto-closes pairs: type '(' and get '()'\n"
+            "  Tab            accepts suggestions (e.g. pri + Tab -> printf)\n"
+            "  Ctrl+/         toggles a line as a comment (or uncomments!)\n"
+            "  Alt+Shift+F    auto-aligns and indents your entire file!"},
+        .body = {
+            "Você não precisa digitar tudo na mão nem sofrer alinhando espaços! "
+            "O editor fecha parênteses e chaves, sugere nomes de funções enquanto você digita e organiza toda a indentação com Alt+Shift+F.\n"
+            "E quando você aperta F5, o editor acende a linha exata com ✗ se faltar um ';'.",
+            "You never have to type everything by hand or fight with spacing! "
+            "The editor closes parentheses and braces, suggests function names as you type and tidies all indentation with Alt+Shift+F.\n"
+            "And when you press F5, the editor marks the exact line with ✗ if a ';' is missing."},
+    },
+    {
+        .heading = {"4. Mão na Massa: Sandbox do Editor (Sem Pressão!)",
+                    "4. Hands-On: Editor Sandbox (Zero Pressure!)"},
+        .diagram = {
+            "  5 micro-desafios no editor REAL com o R-07 torcendo por você:\n"
+            "    1) Digitar  ->  2) Apagar BUG  ->  3) Testar Ctrl+Z!\n"
+            "    4) Nova linha / Alt+Shift+F   ->  5) Consertar ';' e rodar F5!",
+            "  5 micro-drills in the REAL editor with R-07 cheering you on:\n"
+            "    1) Type     ->  2) Delete BUG  ->  3) Test Ctrl+Z!\n"
+            "    4) New line / Alt+Shift+F     ->  5) Fix ';' and run F5!"},
+        .body = {
+            "Nada substitui sentir as teclas na prática! Responda rapidinho e aperte ENTER para abrir o Sandbox do Editor: "
+            "você pode digitar, errar de propósito, desfazer com Ctrl+Z e rodar um código C real!",
+            "Nothing beats trying the keys for real! Answer quickly and press ENTER to open the Editor Sandbox: "
+            "type freely, break code on purpose, undo with Ctrl+Z and run a real C program!"},
+        .quiz = {
+            .has_quiz = true,
+            .question = {"Você apagou 5 linhas sem querer no editor. Qual tecla salva o dia?",
+                         "You accidentally deleted 5 lines in the editor. Which key saves the day?"},
+            .choices = {
+                {"1) Ctrl+Z (Desfazer)", "1) Ctrl+Z (Undo)"},
+                {"2) Desligar o PC",     "2) Unplug the PC"},
+                {"3) Chutar a CPU",      "3) Kick the CPU"},
+            },
+            .correct = 0,
+            .ok_reply = {"PERFEITO! Ctrl+Z desfaz passo a passo — é o melhor amigo de todo programador! Aperte ENTER para brincar no Sandbox!",
+                         "SPOT ON! Ctrl+Z undoes step by step — every coder's best friend! Press ENTER to play in the Sandbox!"},
+            .wrong_reply = {"Haha, calma! A tecla mágica que traz tudo de volta instantaneamente é Ctrl+Z. Tente apertar 1!",
+                            "Haha, breathe easy! The magic key that brings everything back instantly is Ctrl+Z. Try pressing 1!"},
+        },
+        .launches_sandbox = true,
+        .tour_cta = {"ENTER: Abrir Sandbox Prático do Editor (5 passos sem medo!)",
+                     "ENTER: Open Hands-On Editor Sandbox (5 fearless steps!)"},
+    },
+};
+
+/* --- Module 2: How to use RatOS & the Terminal ---------------------------------- */
 
 static const GuideCard mod_ratos_cards[] = {
     {
@@ -202,7 +299,109 @@ static const GuideCard mod_ratos_cards[] = {
     },
 };
 
-/* --- Module 2: Classic RatStudio + First Rat Tour ------------------------------- */
+/* --- Module 3: RatVision, Stack & Memory Visualizer ----------------------------- */
+
+static const GuideCard mod_vision_cards[] = {
+    {
+        .heading = {"1. RatVision no RatStudio: Enxergando Cada Passo (F7)",
+                    "1. RatVision in RatStudio: Seeing Every Step (F7)"},
+        .diagram = {
+            "  [Código à esquerda]            [Painel F7 · Memória & Pilha à direita]\n"
+            "   4 │ int soma = 0;             Passo 3 de 14  [===-------]\n"
+            "  ▸5 │ soma = soma + 5;  <--     soma  0x1000 :  0 -> 5\n"
+            "   6 │ printf(\"%d\", soma);       PgUp/PgDn: viaje no tempo da execução!",
+            "  [Code on left]                 [F7 Panel · Stack & Memory on right]\n"
+            "   4 │ int sum = 0;              Step 3 of 14   [===-------]\n"
+            "  ▸5 │ sum = sum + 5;    <--     sum   0x1000 :  0 -> 5\n"
+            "   6 │ printf(\"%d\", sum);        PgUp/PgDn: time-travel through execution!"},
+        .body = {
+            "Programar no escuro é difícil — por isso o RatOS tem visão de Raio-X! "
+            "No RatStudio, rode com F5 e aperte F7: você vê a linha exata que está executando (▸) e pode avançar (PgDn / Alt+→) "
+            "ou voltar no tempo (PgUp / Alt+←) para ver o instante exato em que um valor mudou!",
+            "Coding in the dark is hard — that is why RatOS gives you X-Ray vision! "
+            "In RatStudio, run with F5 and press F7: you see the exact active line (▸) and can step forward (PgDn / Alt+→) "
+            "or rewind in time (PgUp / Alt+←) to watch the exact instant a value changed!"},
+    },
+    {
+        .heading = {"2. Visualizador de Pilha (Stack Frames & Paradas)",
+                    "2. Stack Visualizer (Call Frames & Breakpoints)"},
+        .diagram = {
+            "  PILHA DE CHAMADAS (Stack)         PONTOS DE PARADA\n"
+            "  ┌─ mdc(4, 0)   [ativa agora!] ┐   Ctrl+B  marca/desmarca linha (●)\n"
+            "  │  mdc(8, 4)   [esperando]    │   Ctrl+J  salta p/ próxima parada!\n"
+            "  │  mdc(12, 8)  [esperando]    │   Shift+Ctrl+J  volta à anterior\n"
+            "  └─ main()      [base]         ┘",
+            "  CALL STACK (Frames)               BREAKPOINTS\n"
+            "  ┌─ gcd(4, 0)   [active now!]  ┐   Ctrl+B  toggle line breakpoint (●)\n"
+            "  │  gcd(8, 4)   [waiting]      │   Ctrl+J  jump to next breakpoint!\n"
+            "  │  gcd(12, 8)  [waiting]      │   Shift+Ctrl+J  jump to previous\n"
+            "  └─ main()      [base]         ┘"},
+        .body = {
+            "Sempre que uma função chama outra (ou chama a si mesma na recursão!), o computador empilha um novo quadro na PILHA (Stack). "
+            "Quando ela dá return, o quadro sai do topo! No painel F7 você vê a pilha crescendo e encolhendo ao vivo, "
+            "e com Ctrl+B + Ctrl+J você pula direto para a linha suspeita sem passar por 100 voltas de laço!",
+            "Whenever a function calls another (or itself in recursion!), the computer pushes a fresh frame onto the STACK. "
+            "When it returns, that frame pops off the top! In F7 you watch the stack grow and unwind live, "
+            "and with Ctrl+B + Ctrl+J you jump straight to a suspect line without stepping through 100 loop turns!"},
+    },
+    {
+        .heading = {"3. Vetores, Ponteiros e Heap (Endereços Reais)",
+                    "3. Arrays, Pointers & Heap (Real Memory Addresses)"},
+        .diagram = {
+            "  PILHA (0x1000)   v[0..3] : [ 10 | 20 | 30 | 40 ]\n"
+            "                   p       : 0x1004  --> aponta direto para v[1]!\n"
+            "  HEAP  (0x8000)   malloc(16) -> bloco vivo  ·  free(b) -> liberado!",
+            "  STACK (0x1000)   v[0..3] : [ 10 | 20 | 30 | 40 ]\n"
+            "                   p       : 0x1004  --> points right at v[1]!\n"
+            "  HEAP  (0x8000)   malloc(16) -> live block  ·  free(b) -> freed!"},
+        .body = {
+            "Ponteiros deixam de ser mistério quando você ENXERGA os endereços! "
+            "No F7, cada vetor mostra suas caixinhas lado a lado, cada ponteiro mostra o endereço para onde aponta (0x1000 pilha, 0x6000 globais, 0x8000 heap), "
+            "e blocos de malloc que você esquecer de dar free aparecem marcados na hora!",
+            "Pointers stop being mysterious the moment you SEE the addresses! "
+            "In F7, arrays draw their slots side by side, pointers reveal the exact address they target (0x1000 stack, 0x6000 globals, 0x8000 heap), "
+            "and any malloc block you forget to free gets flagged immediately!"},
+    },
+    {
+        .heading = {"4. RatVision na Arena (V, F3 RatMonitor, H) + Tour!",
+                    "4. Arena RatVision (V, F3 RatMonitor, H) + Tour!"},
+        .diagram = {
+            "  V (em F1)   Alterna RatVision (o que seus ratos realmente enxergam!)\n"
+            "  F3          RatMonitor: variáveis vivas, pilha, passos/turno e recusas\n"
+            "  H           Replay: volta qualquer turno para caçar o erro do bot!",
+            "  V (in F1)   Toggles RatVision (what your rats actually perceive!)\n"
+            "  F3          RatMonitor: live variables, stack, steps/turn & refusals\n"
+            "  H           Replay: rewind any turn to catch your bot's mistake!"},
+        .body = {
+            "Na Arena, aperte V para enxergar com os olhos da sua colônia (RatVision / névoa de guerra), "
+            "F3 para abrir o RatMonitor (calor de passos da RatVM + memória do rato selecionado) e H para voltar turnos! "
+            "Responda rapidinho e aperte ENTER para testar F5 -> F7 -> PgDn -> Ctrl+B ao vivo!",
+            "In the Arena, press V to see through your colony's eyes (RatVision / fog of war), "
+            "F3 to open RatMonitor (RatVM step heat + selected rat's memory) and H to rewind turns! "
+            "Answer quickly and press ENTER to try F5 -> F7 -> PgDn -> Ctrl+B live!"},
+        .quiz = {
+            .has_quiz = true,
+            .question = {"No RatStudio, qual combinação abre a Pilha/Memória e avança 1 passo?",
+                         "In RatStudio, which keys open Stack/Memory and step forward 1 step?"},
+            .choices = {
+                {"1) F7 e depois PgDn", "1) F7 then PgDn"},
+                {"2) Esc e depois F11", "2) Esc then F11"},
+                {"3) Alt+N e Alt+P",    "3) Alt+N and Alt+P"},
+            },
+            .correct = 0,
+            .ok_reply = {"EXATO! F7 liga a visão de Pilha & Memória e PgDn/PgUp viajam passo a passo (Ctrl+B marca paradas!). Aperte ENTER para o tour ao vivo!",
+                         "EXACT! F7 opens Stack & Memory vision and PgDn/PgUp travel step by step (Ctrl+B sets breakpoints!). Press ENTER for the live tour!"},
+            .wrong_reply = {"Quase! F7 abre o visualizador de Pilha & Memória à direita, e PgDn avança um passo de cada vez. Tente apertar 1!",
+                            "Close! F7 opens the Stack & Memory visualizer on the right, and PgDn steps forward one step at a time. Try pressing 1!"},
+        },
+        .launches_tour = true,
+        .tour = TRACK_VISION,
+        .tour_cta = {"ENTER: Iniciar Tour de RatVision, Pilha & Memória (5 passos ao vivo)",
+                     "ENTER: Start Live RatVision, Stack & Memory Tour (5 steps)"},
+    },
+};
+
+/* --- Module 4: Classic RatStudio + First Rat Tour ------------------------------- */
 
 static const GuideCard mod_classic_cards[] = {
     {
@@ -432,6 +631,18 @@ static const GuideModule modules[GUIDE_MODULES] = {
         .cards = mod_programming_cards,
         .card_count = (int)(sizeof mod_programming_cards / sizeof mod_programming_cards[0]),
     },
+    [GUIDE_MOD_EDITOR] = {
+        .id = "editor-amigo",
+        .title = {"O Editor de Texto é Seu Amigo", "The Text Editor Is Your Friend"},
+        .subtitle = {"Cursor, Ctrl+Z + Sandbox ao vivo!", "Cursor, Ctrl+Z + Live Sandbox!"},
+        .summary = {
+            "O cursor piscando ainda intimida? Perca o medo em 2 minutos! Entenda cores, números de linha, Ctrl+Z e "
+            "pratique num Sandbox interativo real para digitar, apagar, errar de propósito, desfazer e rodar C sem pressão!",
+            "Does the blinking cursor still feel intimidating? Feel at home in 2 minutes! Learn colors, line numbers, "
+            "Ctrl+Z and practice in a real interactive Sandbox to type, erase, break code, undo and run C pressure-free!"},
+        .cards = mod_editor_cards,
+        .card_count = (int)(sizeof mod_editor_cards / sizeof mod_editor_cards[0]),
+    },
     [GUIDE_MOD_RATOS_TERM] = {
         .id = "ratos-terminal",
         .title = {"Como Usar o RatOS & Terminal", "Using RatOS & the Terminal"},
@@ -443,6 +654,18 @@ static const GuideModule modules[GUIDE_MODULES] = {
             "(Tab, history, ls) and run a 5-step hands-on tour in the real terminal!"},
         .cards = mod_ratos_cards,
         .card_count = (int)(sizeof mod_ratos_cards / sizeof mod_ratos_cards[0]),
+    },
+    [GUIDE_MOD_VISION] = {
+        .id = "ratvision-pilha",
+        .title = {"RatVision, Pilha e Memória (F7)", "RatVision, Stack & Memory (F7)"},
+        .subtitle = {"Pilha, ponteiros, F3 + Tour", "Call stack, pointers, F3 + Tour"},
+        .summary = {
+            "Domine o Raio-X do RatOS! Aprenda a ler o Visualizador de Pilha (stack frames), variáveis passo a passo "
+            "(PgDn/PgUp), pontos de parada (Ctrl+B), vetores, ponteiros, heap e o RatVision da Arena (V, F3 e H)!",
+            "Master RatOS X-Ray vision! Learn to read the Stack Visualizer (call frames), step through variables "
+            "(PgDn/PgUp), set breakpoints (Ctrl+B), inspect arrays, pointers, heap and Arena RatVision (V, F3 & H)!"},
+        .cards = mod_vision_cards,
+        .card_count = (int)(sizeof mod_vision_cards / sizeof mod_vision_cards[0]),
     },
     [GUIDE_MOD_CLASSIC] = {
         .id = "tour-classico",
@@ -509,14 +732,16 @@ const GuideModule *guide_module(int index)
 
 /* --- Familiarity Check-in ------------------------------------------------------- */
 
-static const char *const checkin_questions[2][LANG_COUNT] = {
-    {"Passo 1/2 — Qual a sua familiaridade com TERMINAL (a tela preta de comandos)?",
-     "Step 1/2 — How familiar are you with a TERMINAL (command-line screen)?"},
-    {"Passo 2/2 — Qual a sua familiaridade com LINGUAGENS DE PROGRAMAÇÃO?",
-     "Step 2/2 — How familiar are you with PROGRAMMING LANGUAGES?"},
+static const char *const checkin_questions[GUIDE_CHECKIN_QUESTIONS][LANG_COUNT] = {
+    {"Passo 1/3 — Qual a sua familiaridade com TERMINAL (a tela preta de comandos)?",
+     "Step 1/3 — How familiar are you with a TERMINAL (command-line screen)?"},
+    {"Passo 2/3 — Qual a sua familiaridade com EDITORES DE TEXTO / CÓDIGO?",
+     "Step 2/3 — How familiar are you with TEXT / CODE EDITORS?"},
+    {"Passo 3/3 — Qual a sua familiaridade com LINGUAGENS DE PROGRAMAÇÃO?",
+     "Step 3/3 — How familiar are you with PROGRAMMING LANGUAGES?"},
 };
 
-static const char *const checkin_choices[2][3][LANG_COUNT] = {
+static const char *const checkin_choices[GUIDE_CHECKIN_QUESTIONS][3][LANG_COUNT] = {
     {
         {"Nunca usei terminal  (\"Cadê os botões?!\")",
          "Never used a terminal  (\"Where are the buttons?!\")"},
@@ -524,6 +749,14 @@ static const char *const checkin_choices[2][3][LANG_COUNT] = {
          "Know the basics  (used cd, ls or simple commands)"},
         {"Uso no dia a dia  (me sinto em casa no terminal)",
          "Use it daily  (right at home in the terminal)"},
+    },
+    {
+        {"Nunca usei editor de código  (o cursor piscando ainda intimida!)",
+         "Never used a code editor  (the blinking cursor still intimidates!)"},
+        {"Sei o básico  (digito e apago, mas atalhos ainda confundem)",
+         "Know the basics  (I type & erase, though shortcuts still confuse)"},
+        {"Me sinto em casa  (seleção, Ctrl+Z, Tab e atalhos no automático)",
+         "Right at home  (selection, Ctrl+Z, Tab and shortcuts on autopilot)"},
     },
     {
         {"Nunca programei  (quero descobrir o que é código e como funciona!)",
@@ -535,11 +768,16 @@ static const char *const checkin_choices[2][3][LANG_COUNT] = {
     },
 };
 
-static const char *const level_short[2][3][LANG_COUNT] = {
+static const char *const level_short[GUIDE_CHECKIN_QUESTIONS][3][LANG_COUNT] = {
     {
         {"Novo", "New"},
         {"Básico", "Basic"},
         {"Veterano", "Pro"},
+    },
+    {
+        {"Novo", "New"},
+        {"Básico", "Basic"},
+        {"Ágil", "Pro"},
     },
     {
         {"Zero", "Zero"},
@@ -550,26 +788,28 @@ static const char *const level_short[2][3][LANG_COUNT] = {
 
 const char *guide_checkin_question(int q, Lang lang)
 {
-    if (q < 0 || q > 1) return "";
+    if (q < 0 || q >= GUIDE_CHECKIN_QUESTIONS) return "";
     return checkin_questions[q][lang];
 }
 
 const char *guide_checkin_choice(int q, int level, Lang lang)
 {
-    if (q < 0 || q > 1 || level < 0 || level > 2) return "";
+    if (q < 0 || q >= GUIDE_CHECKIN_QUESTIONS || level < 0 || level > 2) return "";
     return checkin_choices[q][level][lang];
 }
 
 const char *guide_level_short(int q, int level, Lang lang)
 {
-    if (q < 0 || q > 1 || level < 0 || level > 2) return "";
+    if (q < 0 || q >= GUIDE_CHECKIN_QUESTIONS || level < 0 || level > 2) return "";
     return level_short[q][level][lang];
 }
 
-GuideRecommendation guide_recommend(int term_level, int code_level)
+GuideRecommendation guide_recommend(int term_level, int editor_level, int code_level)
 {
     if (term_level < 0) term_level = 0;
     if (term_level > 2) term_level = 2;
+    if (editor_level < 0) editor_level = 0;
+    if (editor_level > 2) editor_level = 2;
     if (code_level < 0) code_level = 0;
     if (code_level > 2) code_level = 2;
 
@@ -578,94 +818,149 @@ GuideRecommendation guide_recommend(int term_level, int code_level)
     if (code_level == 0) {
         r.start_module = GUIDE_MOD_PROGRAMMING;
         r.suggested_level = LEVEL_BEGINNER;
-        r.recommended = (1u << GUIDE_MOD_PROGRAMMING) | (1u << GUIDE_MOD_CLASSIC) | (1u << GUIDE_MOD_STORY);
+        r.recommended = (1u << GUIDE_MOD_PROGRAMMING) | (1u << GUIDE_MOD_VISION) |
+                        (1u << GUIDE_MOD_CLASSIC) | (1u << GUIDE_MOD_STORY);
+        if (editor_level < 2) {
+            r.recommended |= (1u << GUIDE_MOD_EDITOR);
+        }
         if (term_level < 2) {
             r.recommended |= (1u << GUIDE_MOD_RATOS_TERM);
         }
         r.badge[LANG_PT] = "Explorador Iniciante";
         r.badge[LANG_EN] = "First-Time Explorer";
-        if (term_level == 0) {
+        if (editor_level == 0) {
             r.welcome[LANG_PT] =
-                "Squeak! Bem-vindo ao mundo da programação! Preparei uma trilha leve e divertida: "
-                "comece por 'O que é Programar?', depois 'RatOS & Terminal' e o Tour Clássico. Sem pressa e sem medo de errar!";
+                "Squeak! Bem-vindo! Preparei uma trilha leve e sem intimidação: comece por 'O que é Programar?', "
+                "brinque no Sandbox de 'O Editor de Texto é Seu Amigo' (errar e usar Ctrl+Z é de graça!) e veja a Pilha em F7!";
             r.welcome[LANG_EN] =
-                "Squeak! Welcome to programming! I prepared a gentle, fun path: start with 'What is Programming?', "
-                "then 'RatOS & Terminal' and the Classic Tour. Zero rush and zero fear of mistakes!";
+                "Squeak! Welcome! I built a gentle, intimidation-free path: start with 'What is Programming?', "
+                "play in 'The Text Editor Is Your Friend' Sandbox (mistakes & Ctrl+Z are free!) and explore F7 Stack view!";
+        } else if (term_level == 0) {
+            r.welcome[LANG_PT] =
+                "Squeak! Bem-vindo ao mundo da programação! Comece por 'O que é Programar?', "
+                "depois 'RatOS & Terminal', 'RatVision & Pilha' e o Tour Clássico. Sem pressa e sem medo de errar!";
+            r.welcome[LANG_EN] =
+                "Squeak! Welcome to programming! Start with 'What is Programming?', then 'RatOS & Terminal', "
+                "'RatVision & Stack' and the Classic Tour. Zero rush and zero fear of mistakes!";
         } else {
             r.welcome[LANG_PT] =
-                "Você já conhece o terminal — ótimo começo! Recomendo abrir 'O que é Programar?' (5 cartões rápidos), "
-                "fazer o Tour Clássico e depois se divertir no Modo História desde o Capítulo 1!";
+                "Você já conhece terminal e editor — ótimo começo! Recomendo abrir 'O que é Programar?' (5 cartões rápidos), "
+                "'RatVision, Pilha e Memória' e depois se divertir no Modo História desde o Capítulo 1!";
             r.welcome[LANG_EN] =
-                "You already know the terminal — great head start! Open 'What is Programming?' (5 quick cards), "
-                "try the Classic Tour and then jump into Story Mode from Chapter 1!";
+                "You already know terminal and editor — great head start! Open 'What is Programming?' (5 quick cards), "
+                "'RatVision, Stack & Memory' and then jump into Story Mode from Chapter 1!";
         }
         return r;
     }
 
     if (code_level == 1) {
         r.suggested_level = LEVEL_INTERMEDIATE;
-        r.recommended = (1u << GUIDE_MOD_ARENA) | (1u << GUIDE_MOD_STORY) | (1u << GUIDE_MOD_CLASSIC);
-        if (term_level == 0) {
+        r.recommended = (1u << GUIDE_MOD_VISION) | (1u << GUIDE_MOD_ARENA) |
+                        (1u << GUIDE_MOD_STORY) | (1u << GUIDE_MOD_CLASSIC);
+        if (editor_level == 0) {
+            r.start_module = GUIDE_MOD_EDITOR;
+            r.recommended |= (1u << GUIDE_MOD_EDITOR);
+            if (term_level == 0) r.recommended |= (1u << GUIDE_MOD_RATOS_TERM);
+            r.badge[LANG_PT] = "Aprendiz em Evolução";
+            r.badge[LANG_EN] = "Rising Coder";
+            r.welcome[LANG_PT] =
+                "Você já tem noção de código! Vale 2 minutos no Sandbox de 'O Editor é Seu Amigo' para ficar à vontade "
+                "com Ctrl+Z, Tab e F5 — depois explore RatVision (F7) e o Modo História (até BFS)!";
+            r.welcome[LANG_EN] =
+                "You already know some coding! Spend 2 minutes in 'The Text Editor Is Your Friend' Sandbox to get comfy "
+                "with Ctrl+Z, Tab and F5 — then explore RatVision (F7) and Story Mode (up to BFS)!";
+        } else if (term_level == 0) {
             r.start_module = GUIDE_MOD_RATOS_TERM;
             r.recommended |= (1u << GUIDE_MOD_RATOS_TERM);
             r.badge[LANG_PT] = "Aprendiz em Evolução";
             r.badge[LANG_EN] = "Rising Coder";
             r.welcome[LANG_PT] =
                 "Você já tem noção de código! Vale dar uma passada rápida em 'RatOS & Terminal' (1 minuto), "
-                "depois explorar o Modo História (até BFS!) e o Guia de Treino da Arena.";
+                "depois explorar 'RatVision & Pilha', o Modo História (até BFS!) e o Guia de Treino da Arena.";
             r.welcome[LANG_EN] =
                 "You already know some coding! Take a quick 1-minute look at 'RatOS & Terminal', "
-                "then dive into Story Mode (up to BFS!) and the Arena Training Playbook.";
+                "then dive into 'RatVision & Stack', Story Mode (up to BFS!) and the Arena Training Playbook.";
         } else {
             r.start_module = GUIDE_MOD_STORY;
             r.badge[LANG_PT] = "Piloto de Bots";
             r.badge[LANG_EN] = "Bot Pilot";
             r.welcome[LANG_PT] =
-                "Com base em código e terminal, você vai voar aqui! Recomendo o Tutorial do Modo História "
-                "(do básico até BFS completa) e o Guia de Como Treinar na Arena Livre!";
+                "Com base em código, editor e terminal, você vai voar aqui! Recomendo o Modo História "
+                "(do básico até BFS completa), 'RatVision & Pilha (F7)' e o Guia de Como Treinar na Arena Livre!";
             r.welcome[LANG_EN] =
-                "With code and terminal basics, you will fly here! Check out the Story Mode Tutorial "
-                "(from basics to full BFS) and the Free Arena Training Playbook!";
+                "With code, editor and terminal basics, you will fly here! Check out Story Mode "
+                "(basics to full BFS), 'RatVision & Stack (F7)' and the Free Arena Training Playbook!";
         }
         return r;
     }
 
     /* code_level == 2 */
     r.suggested_level = LEVEL_ADVANCED;
-    r.recommended = (1u << GUIDE_MOD_ARENA) | (1u << GUIDE_MOD_STORY) | (1u << GUIDE_MOD_TIPS);
-    if (term_level == 0) {
+    r.recommended = (1u << GUIDE_MOD_VISION) | (1u << GUIDE_MOD_ARENA) |
+                    (1u << GUIDE_MOD_STORY) | (1u << GUIDE_MOD_TIPS);
+    if (editor_level == 0) {
+        r.start_module = GUIDE_MOD_EDITOR;
+        r.recommended |= (1u << GUIDE_MOD_EDITOR);
+        r.badge[LANG_PT] = "Veterano do Código";
+        r.badge[LANG_EN] = "Code Veteran";
+        r.welcome[LANG_PT] =
+            "Já programa bem! Dê uma passagem rápida pelo Sandbox do Editor para pegar os atalhos do RatOS "
+            "(Alt+Shift+F, Ctrl+/, F7 Pilha) e parta direto para a Arena, História e Catálogo!";
+        r.welcome[LANG_EN] =
+            "Experienced coder! Take a quick spin in the Editor Sandbox to learn RatOS shortcuts "
+            "(Alt+Shift+F, Ctrl+/, F7 Stack) and jump straight into Arena, Story and Catalog!";
+    } else if (term_level == 0) {
         r.start_module = GUIDE_MOD_RATOS_TERM;
         r.recommended |= (1u << GUIDE_MOD_RATOS_TERM);
         r.badge[LANG_PT] = "Veterano do Código";
         r.badge[LANG_EN] = "Code Veteran";
         r.welcome[LANG_PT] =
             "Já programa bem! Dê uma olhada rápida nos comandos do RatOS ('RatOS & Terminal'), "
-            "depois parta direto para o Guia da Arena (P, B, Liga, Bancada) e Modo História (BFS + Oráculo)!";
+            "depois parta direto para RatVision/F3, Guia da Arena e Modo História (BFS + Oráculo)!";
         r.welcome[LANG_EN] =
             "Experienced coder! Take a quick peek at RatOS commands ('RatOS & Terminal'), "
-            "then jump straight into the Arena Playbook (P, B, League, Benchmark) and Story Mode (BFS + Oracle)!";
+            "then jump straight into RatVision/F3, the Arena Playbook and Story Mode (BFS + Oracle)!";
     } else {
         r.start_module = GUIDE_MOD_ARENA;
         r.badge[LANG_PT] = "Engenheiro do Setor 7";
         r.badge[LANG_EN] = "Sector 7 Engineer";
         r.welcome[LANG_PT] =
-            "Casa sua! Vá direto ao Guia da Arena (ciclo P/E/F3/B + Liga e Bancada) e ao Modo História "
-            "(10 capítulos até BFS completa e guerra de colônias). Dica: Alt+M muda o modo da rádio RAT-FM!";
+            "Casa sua! Vá direto ao Guia da Arena (ciclo P/E/F3/B + Liga e Bancada), 'RatVision & Pilha (F7)' e ao Modo História "
+            "(10 capítulos até BFS completa). Dica: 'radio list' mostra todas as 14 faixas da RAT-FM!";
         r.welcome[LANG_EN] =
-            "Make yourself at home! Jump straight into the Arena Playbook (P/E/F3/B + League & Benchmark) and "
-            "Story Mode (10 chapters up to full BFS and colony warfare). Tip: Alt+M switches RAT-FM radio mode!";
+            "Make yourself at home! Jump straight into the Arena Playbook (P/E/F3/B + League & Benchmark), 'RatVision & Stack (F7)' "
+            "and Story Mode (10 chapters to full BFS). Tip: 'radio list' shows all 14 RAT-FM tracks!";
     }
     return r;
 }
 
-GuideStartPlan guide_start_plan(int term_level, int code_level, Level diff,
+GuideStartPlan guide_start_plan(int term_level, int editor_level, int code_level, Level diff,
                                 int studio_done, int story_done, int catalog_done)
 {
     GuideStartPlan p = {0};
     if (term_level < 0) term_level = 0;
     if (term_level > 2) term_level = 2;
+    if (editor_level < 0) editor_level = 0;
+    if (editor_level > 2) editor_level = 2;
     if (code_level < 0) code_level = 0;
     if (code_level > 2) code_level = 2;
+
+    /* 0. Intimidated by text editors and brand new to RatOS -> Fearless Editor Sandbox first! */
+    if (editor_level == 0 && code_level > 0 && studio_done == 0 && story_done == 0) {
+        p.route = GUIDE_ROUTE_TUTORIAL;
+        p.tutorial_module = GUIDE_MOD_EDITOR;
+        p.where[LANG_PT] = "Tutorial: O Editor é Seu Amigo (Sandbox Prático)";
+        p.where[LANG_EN] = "Tutorial: The Text Editor Is Your Friend (Sandbox)";
+        p.rationale[LANG_PT] =
+            "Dois minutos no Sandbox do Editor tiram qualquer desconforto com o cursor, Ctrl+Z, Alt+Shift+F "
+            "e erros de compilação — para você focar só nas ideias do seu código!";
+        p.rationale[LANG_EN] =
+            "Two minutes in the Editor Sandbox remove all hesitation with cursor movement, Ctrl+Z, Alt+Shift+F "
+            "and compile errors — so you can focus purely on your ideas!";
+        p.next_tip[LANG_PT] = "Depois do Sandbox, experimente 'RatVision & Pilha (F7)' ou digite 'historia'.";
+        p.next_tip[LANG_EN] = "After the Sandbox, try 'RatVision & Stack (F7)' or type 'story'.";
+        return p;
+    }
 
     /* 1. Brand-new coder or Beginner difficulty with 0 Studio missions -> Guided Tutorial / Studio */
     if ((code_level == 0 || diff == LEVEL_BEGINNER) && studio_done == 0 && story_done == 0) {

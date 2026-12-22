@@ -24,6 +24,7 @@ Settings settings_default(void)
     s.music_mode = 0;      /* RADIO_MODE_ADAPTIVE */
     s.music_intensity = 1; /* normal */
     s.term_level = 0;
+    s.editor_level = 0;
     s.code_level = 0;
     return s;
 }

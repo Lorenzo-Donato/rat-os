@@ -6,9 +6,11 @@
 #include <string.h>
 
 #include "arena/fields.h"
+#include "core/catalog.h"
 #include "core/difficulty.h"
 #include "core/files.h"
 #include "core/mission.h"
+#include "core/story.h"
 
 #define ROOT_BYTES 512
 
@@ -34,17 +36,28 @@ bool save_file_path(const char *name, char *buf, size_t size)
  * have a .bak beside it. */
 static bool known_file(int i, char *out, size_t size)
 {
-    static const char *const fixed[] = {"save.ini", "campanha.dat", "fazenda.dat", "batalhas.dat", "arena-campeao.wt", "arena-visita.wt", "conquista.dat", "run.dat", "partidas.dat", "replay.txt"};
+    static const char *const fixed[] = {
+        "save.ini", "campanha.dat", "fazenda.dat", "batalhas.dat", "arena-campeao.wt",
+        "arena-visita.wt", "conquista.dat", "run.dat", "partidas.dat", "replay.txt",
+        "historia.dat", "catalogo.dat",
+    };
     const int count = (int)(sizeof fixed / sizeof fixed[0]);
     const int missions = mission_count();
+    const int fields = field_total();
+    const int chapters = story_count();
+    const int catalog = catalog_count();
     if (i < count) {
         snprintf(out, size, "%s", fixed[i]);
     } else if (i < count + missions) {
         mission_file_name(i - count, out, size);
-    } else if (i < count + missions + field_total()) {
+    } else if (i < count + missions + fields) {
         field_file_name(i - count - missions, out, size);
-    } else if (i < count + missions + 2 * field_total()) {
-        field_history_name(i - count - missions - field_total(), out, size);
+    } else if (i < count + missions + 2 * fields) {
+        field_history_name(i - count - missions - fields, out, size);
+    } else if (i < count + missions + 2 * fields + chapters) {
+        story_file_name(i - count - missions - 2 * fields, out, size);
+    } else if (i < count + missions + 2 * fields + chapters + catalog) {
+        catalog_file_name(i - count - missions - 2 * fields - chapters, out, size);
     } else {
         return false;
     }

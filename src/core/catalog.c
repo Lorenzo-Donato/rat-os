@@ -1203,6 +1203,63 @@ static unsigned compute_achievements(const CatalogProgress *p)
     return mask;
 }
 
+typedef struct {
+    CatalogProgress parsed;
+    bool future_version;
+} CatalogParseCtx;
+
+static bool catalog_parse_record(void *ctx_ptr, char *buf)
+{
+    CatalogParseCtx *ctx = ctx_ptr;
+    memset(&ctx->parsed, 0, sizeof ctx->parsed);
+    ctx->parsed.filter_diff = -1;
+    ctx->parsed.filter_tag = -1;
+    ctx->parsed.active = -1;
+    bool recognized = false;
+
+    for (char *line = buf; *line; ) {
+        char *nl = strchr(line, '\n');
+        if (nl) *nl = 0;
+        size_t len = strlen(line);
+        if (len > 0 && line[len - 1] == '\r') line[len - 1] = 0;
+
+        int ver = 0;
+        char id[64];
+        int best = 0, par_ok = 0;
+        if (line[0] == 0) {
+            /* skip blank */
+        } else if (strcmp(line, "# RatOS catalog") == 0) {
+            recognized = true;
+        } else if (line[0] == '#' || strncmp(line, "end ", 4) == 0) {
+            /* ignore comments and sealed trailer */
+        } else if (sscanf(line, "version %d", &ver) == 1) {
+            if (ver < 1 || ver > CATALOG_FORMAT) {
+                if (ver > CATALOG_FORMAT) ctx->future_version = true;
+                return false;
+            }
+            recognized = true;
+        } else if (sscanf(line, "done %63s %d %d", id, &best, &par_ok) == 3) {
+            if (best < 0 || best > 1000000 || (par_ok != 0 && par_ok != 1)) {
+                return false;
+            }
+            int idx = catalog_find(id);
+            if (idx >= 0) {
+                ctx->parsed.entry[idx].solved = true;
+                ctx->parsed.entry[idx].best_steps = best;
+                ctx->parsed.entry[idx].under_par = par_ok != 0;
+            }
+            recognized = true;
+        } else {
+            return false;
+        }
+        if (!nl) break;
+        line = nl + 1;
+    }
+    if (!recognized) return false;
+    ctx->parsed.unlocked_mask = compute_achievements(&ctx->parsed);
+    return true;
+}
+
 static void catalog_load(void)
 {
     memset(&prog, 0, sizeof prog);
@@ -1212,27 +1269,18 @@ static void catalog_load(void)
     prog_loaded = true;
     char path[SAVE_PATH_BYTES];
     char buf[4096];
-    if (!save_file_path("catalogo.dat", path, sizeof path) ||
-        !file_read_or_backup(path, buf, sizeof buf)) {
+    int source = 0;
+    CatalogParseCtx ctx;
+    memset(&ctx, 0, sizeof ctx);
+    if (!save_file_path("catalogo.dat", path, sizeof path)) {
         return;
     }
-    for (char *line = buf; *line; ) {
-        char *nl = strchr(line, '\n');
-        if (nl) *nl = 0;
-        char id[64];
-        int best = 0, par_ok = 0;
-        if (sscanf(line, "done %63s %d %d", id, &best, &par_ok) == 3) {
-            int idx = catalog_find(id);
-            if (idx >= 0) {
-                prog.entry[idx].solved = true;
-                prog.entry[idx].best_steps = best;
-                prog.entry[idx].under_par = par_ok != 0;
-            }
-        }
-        if (!nl) break;
-        line = nl + 1;
+    if (file_load_record_from(path, buf, sizeof buf, catalog_parse_record, &ctx, &source)) {
+        if (source > 0) saves_note_recovery();
+        prog = ctx.parsed;
+    } else if (ctx.future_version) {
+        prog.incompatible = true;
     }
-    prog.unlocked_mask = compute_achievements(&prog);
 }
 
 CatalogProgress *catalog_progress(void)
@@ -1241,22 +1289,31 @@ CatalogProgress *catalog_progress(void)
     return &prog;
 }
 
-void catalog_save(void)
+bool catalog_save(void)
 {
-    if (!prog_loaded) return;
+    if (!prog_loaded || prog.incompatible) return false;
     char path[SAVE_PATH_BYTES];
-    if (!save_file_path("catalogo.dat", path, sizeof path)) return;
+    if (!save_file_path("catalogo.dat", path, sizeof path)) return false;
     char buf[4096];
-    size_t used = 0;
-    buf[0] = 0;
+    int n = snprintf(buf, sizeof buf, "# RatOS catalog\nversion %d\n", CATALOG_FORMAT);
+    if (n < 0 || (size_t)n >= sizeof buf) {
+        prog.write_failed = true;
+        return false;
+    }
+    size_t used = (size_t)n;
     for (int i = 0; i < CATALOG_PROBLEMS; i++) {
         if (!prog.entry[i].solved) continue;
-        int n = snprintf(buf + used, sizeof buf - used, "done %s %d %d\n",
-                         problems[i].mission.id, prog.entry[i].best_steps, prog.entry[i].under_par ? 1 : 0);
-        if (n < 0 || (size_t)n >= sizeof buf - used) break;
+        n = snprintf(buf + used, sizeof buf - used, "done %s %d %d\n",
+                     problems[i].mission.id, prog.entry[i].best_steps, prog.entry[i].under_par ? 1 : 0);
+        if (n < 0 || (size_t)n >= sizeof buf - used) {
+            prog.write_failed = true;
+            return false;
+        }
         used += (size_t)n;
     }
-    file_write(path, buf);
+    bool ok = file_write_record(path, buf);
+    prog.write_failed = !ok;
+    return ok;
 }
 
 void catalog_forget(void)

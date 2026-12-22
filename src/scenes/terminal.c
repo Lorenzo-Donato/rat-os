@@ -1,6 +1,7 @@
 #include "scenes/terminal.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "app/keys.h"
@@ -174,6 +175,29 @@ static void run_radio(App *app, const char *arg)
         print_text(track, PAL_SIGNAL);
         return;
     }
+    if (strcmp(sub, "list") == 0 || strcmp(sub, "listar") == 0 || strcmp(sub, "faixas") == 0) {
+        for (int t = 0; t < RADIO_TRACK_COUNT; t++) {
+            const RadioTrackInfo *info = radio_track_info(t);
+            char row[128];
+            snprintf(row, sizeof row, " %2d  %-24s  %3d BPM  %s",
+                     info->id, info->title, info->bpm, info->key_name);
+            print_text(row, PAL_PHOSPHOR);
+        }
+        return;
+    }
+    if ((strcmp(sub, "play") == 0 || strcmp(sub, "tocar") == 0) && n == 2) {
+        char *end = NULL;
+        long id = strtol(val, &end, 10);
+        if (end != val && *end == 0 && id >= 0 && id < RADIO_TRACK_COUNT) {
+            soundtrack_play_track(&app->soundtrack, (int)id);
+            const RadioTrackInfo *info = radio_track_info((int)id);
+            char row[128];
+            snprintf(row, sizeof row, "\xe2\x99\xaa %s \xc2\xb7 %d BPM \xc2\xb7 %s",
+                     info->title, info->bpm, info->key_name);
+            print_text(row, PAL_SIGNAL);
+            return;
+        }
+    }
     if ((strcmp(sub, "mode") == 0 || strcmp(sub, "modo") == 0) && n == 2) {
         int m = -1;
         if (strcmp(val, "adaptive") == 0 || strcmp(val, "adaptativo") == 0) m = RADIO_MODE_ADAPTIVE;
@@ -223,8 +247,8 @@ static void run_route_hint(App *app)
     int studio_done = trail_done_count(progress());
     int story_done = story_progress()->cleared;
     int cat_done = catalog_solved_count(catalog_progress(), -1);
-    GuideStartPlan plan = guide_start_plan(app->settings.term_level, app->settings.code_level,
-                                           level_now(), studio_done, story_done, cat_done);
+    GuideStartPlan plan = guide_start_plan(app->settings.term_level, app->settings.editor_level,
+                                           app->settings.code_level, level_now(), studio_done, story_done, cat_done);
     char line[256];
     snprintf(line, sizeof line, "R-07 [%s]: %s", level_name(level_now()), plan.where[lang]);
     print_text(line, PAL_AMBER);

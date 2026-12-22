@@ -6,6 +6,7 @@ Usage:
 """
 import argparse
 import csv
+import sys
 from collections import Counter, defaultdict
 from math import ceil
 from pathlib import Path
@@ -54,6 +55,9 @@ def summarize_subset(rows, label):
 
 def detailed_report(rows, title):
     print(f"\n#################### {title} ####################")
+    if not rows:
+        print(f"error: no match rows found in '{title}' (empty directory or missing CSV files).", file=sys.stderr)
+        return False
     summarize_subset(rows, "ALL")
     for sz in (12, 32, 64):
         summarize_subset([r for r in rows if r["size"] == sz], f"SIZE {sz}x{sz}")
@@ -143,14 +147,25 @@ def detailed_report(rows, title):
         for r in rows
     )
     print(f"\n--- Compute & Economy ---")
-    print(f"  steps/rat-turn={tot_steps/tot_active:.2f}  hungry/1k={1000*tot_hungry/tot_active:.2f}  "
-          f"waste/1k={1000*tot_waste/tot_active:.2f}  blocked+refused/1k={1000*(tot_blocked+tot_refused)/tot_active:.2f}")
+    if tot_active > 0:
+        print(f"  steps/rat-turn={tot_steps/tot_active:.2f}  hungry/1k={1000*tot_hungry/tot_active:.2f}  "
+              f"waste/1k={1000*tot_waste/tot_active:.2f}  blocked+refused/1k={1000*(tot_blocked+tot_refused)/tot_active:.2f}")
+    else:
+        print("  steps/rat-turn=n/a (no active rat turns recorded)")
     print(f"  step_errors: total={tot_step_err}  non-Distraida={non_d_step_err}")
+    return True
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("dirs", nargs="+", type=Path)
     args = ap.parse_args()
+    ok = True
     for d in args.dirs:
-        detailed_report(load_rows(d), str(d))
+        if not d.exists():
+            print(f"error: path does not exist: {d}", file=sys.stderr)
+            ok = False
+            continue
+        if not detailed_report(load_rows(d), str(d)):
+            ok = False
+    sys.exit(0 if ok else 1)

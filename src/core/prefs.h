@@ -30,6 +30,7 @@ typedef struct {
     int music_mode;      /* 0..MUSIC_MODES-1 (RadioMode) */
     int music_intensity; /* 0..MUSIC_INTENSITIES-1 */
     int term_level;      /* 0..FAMILIARITY_LEVELS-1 (terminal experience) */
+    int editor_level;    /* 0..FAMILIARITY_LEVELS-1 (text/code editor experience) */
     int code_level;      /* 0..FAMILIARITY_LEVELS-1 (programming experience) */
 } Settings;
 

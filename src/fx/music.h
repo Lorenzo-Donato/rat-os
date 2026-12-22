@@ -30,6 +30,9 @@ typedef struct {
     int prev_req;
     int next_ack;
     int prev_ack;
+    int want_track;
+    int play_req;
+    int play_ack;
     int pub_track;
     uint32_t pub_serial;
 } Soundtrack;
@@ -44,9 +47,10 @@ void soundtrack_free(Soundtrack *s);
 void soundtrack_update(Soundtrack *s, bool enabled, RadioContext ctx, RadioMode mode,
                        int intensity, float volume, float dt);
 
-/* Manual transport controls (next/prev track with DJ crossfade). */
+/* Manual transport controls (next/prev/select track with DJ crossfade). */
 void soundtrack_next(Soundtrack *s);
 void soundtrack_prev(Soundtrack *s);
+void soundtrack_play_track(Soundtrack *s, int track_id);
 
 /* Returns true once whenever a new track begins playing, filling out with
  * the formatted display line for the toast (e.g. "♪ Phosphor Midnight · 164 BPM · Cm9"). */

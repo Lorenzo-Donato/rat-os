@@ -1747,8 +1747,8 @@ typedef enum {
                       "  practice free arena sandbox to train and test bots") \
     X(S_HELP_RADIO, "  radio    controla a RAT-FM (next, prev, mode)", \
                     "  radio    controls RAT-FM (next, prev, mode)") \
-    X(S_RADIO_USAGE, "Use: radio | radio next | radio prev | radio mode adaptive|focus|ambient|jungle", \
-                     "Use: radio | radio next | radio prev | radio mode adaptive|focus|ambient|jungle") \
+    X(S_RADIO_USAGE, "Use: radio | radio next | radio prev | radio list | radio play <0-13> | radio mode adaptive|focus|ambient|jungle", \
+                     "Use: radio | radio next | radio prev | radio list | radio play <0-13> | radio mode adaptive|focus|ambient|jungle") \
     X(S_RADIO_NOW, "RAT-FM: %s · modo: %s · fase: %s (Alt+N prox, Alt+P ant, Alt+M modo)", \
                    "RAT-FM: %s · mode: %s · phase: %s (Alt+N next, Alt+P prev, Alt+M mode)") \
     X(S_RADIO_MODE_SET, "RAT-FM modo: %s", "RAT-FM mode: %s") \
@@ -1786,13 +1786,13 @@ typedef enum {
                   "R-07'S ACADEMY · INTERACTIVE TUTORIALS & GUIDES") \
     X(S_GD_CHECKIN_TITLE, "PERFIL DO OPERADOR · CHECK-IN COM R-07", \
                           "OPERATOR PROFILE · R-07 CHECK-IN") \
-    X(S_GD_CHECKIN_INTRO, "Squeak! Duas perguntas rápidas para eu montar sua trilha ideal (nada fica travado!).", \
-                          "Squeak! Two quick questions so I can tailor your ideal path (nothing is ever locked!).") \
+    X(S_GD_CHECKIN_INTRO, "Squeak! Três perguntas rápidas para eu montar sua trilha ideal (nada fica travado!).", \
+                          "Squeak! Three quick questions so I can tailor your ideal path (nothing is ever locked!).") \
     X(S_GD_CHECKIN_HELP, "↑↓ ou 1-3 escolhem  Enter confirma  Esc pular para a Academia", \
                          "↑↓ or 1-3 choose  Enter confirms  Esc skip to Academy") \
     X(S_GD_RESULT_TITLE, "SUA TRILHA PERSONALIZADA", "YOUR TAILORED PATH") \
-    X(S_GD_PROFILE_FMT, "Perfil: %s · Terminal: %s · Código: %s", \
-                        "Profile: %s · Terminal: %s · Coding: %s") \
+    X(S_GD_PROFILE_FMT, "Perfil: %s · Term: %s · Editor: %s · Código: %s", \
+                        "Profile: %s · Term: %s · Editor: %s · Code: %s") \
     X(S_GD_SUGGEST_DIFF, "Dificuldade sugerida para começar: %s", \
                          "Suggested starting difficulty: %s") \
     X(S_GD_RESULT_CTA, "Enter: abrir a Academia com seus módulos recomendados (♦)", \
@@ -1802,14 +1802,22 @@ typedef enum {
     X(S_GD_RECOMMENDED, "♦ Recomendado para o seu perfil", "♦ Recommended for your profile") \
     X(S_GD_CARDS_COUNT, "%d cartões interativos", "%d interactive cards") \
     X(S_GD_HAS_LIVE, "Inclui tour prático ao vivo com R-07!", "Includes a live hands-on tour with R-07!") \
-    X(S_GD_HUB_HELP, "↑↓ escolher  Enter abrir módulo  P refazer perfil  F9 manual  Esc voltar", \
-                     "↑↓ choose  Enter open module  P retake profile  F9 handbook  Esc back") \
+    X(S_GD_HAS_SANDBOX, "Inclui sandbox prático do editor (sem medo de errar)!", \
+                        "Includes a live hands-on editor sandbox (fear-free practice!)") \
+    X(S_GD_HUB_HELP, "↑↓ escolher  Enter abrir  S ir ao sugerido  P refazer perfil  F9 manual  Esc voltar", \
+                     "↑↓ choose  Enter open  S go to suggested  P retake profile  F9 manual  Esc back") \
     X(S_GD_CARD_PROGRESS, "Cartão %d/%d", "Card %d/%d") \
     X(S_GD_QUIZ_HDR, "MINI-DESAFIO (aperte 1, 2 ou 3):", "MINI-CHALLENGE (press 1, 2 or 3):") \
-    X(S_GD_CARD_HELP, "←→ ou PgUp/PgDn trocar cartão  1-3 desafio  Enter tour/próximo  Esc módulos", \
-                      "←→ or PgUp/PgDn flip card  1-3 quiz  Enter tour/next  Esc modules") \
+    X(S_GD_CARD_HELP, "←→ ou PgUp/PgDn trocar cartão  1-3 desafio  Enter prática/próximo  Esc módulos", \
+                      "←→ or PgUp/PgDn flip card  1-3 quiz  Enter practice/next  Esc modules") \
     X(S_GD_NEXT_CARD, "→ ou Enter: próximo cartão", "→ or Enter: next card") \
     X(S_GD_DONE_MOD, "Enter ou Esc: voltar à lista de módulos", "Enter or Esc: back to module list") \
+    X(S_GD_SB_TITLE, "SANDBOX DO EDITOR · EXPERIMENTE SEM MEDO COM R-07", \
+                     "EDITOR SANDBOX · EXPERIMENT FEARLESSLY WITH R-07") \
+    X(S_GD_SB_EDITOR, "treino.c (pode mexer à vontade!)", "practice.c (edit freely!)") \
+    X(S_GD_SB_PANEL, "TREINO COM R-07", "R-07 COACH") \
+    X(S_GD_SB_HELP, "Setas/Mouse mover  Ctrl+Z desfazer  Alt+Shift+F organizar  F5 rodar  Ctrl+R reiniciar  Esc sair", \
+                    "Arrows/Mouse move  Ctrl+Z undo  Alt+Shift+F format  F5 run  Ctrl+R reset  Esc exit") \
     X(S_CONF_TITLE, "CONFIRMAR SAÍDA", "CONFIRM EXIT") \
     X(S_CONF_TO_TITLE, "Voltar ao menu principal? Seu progresso é salvo automaticamente.", \
                        "Return to the main menu? Your progress is saved automatically.") \

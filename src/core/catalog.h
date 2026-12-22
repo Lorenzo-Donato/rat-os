@@ -14,6 +14,7 @@
 
 #define CATALOG_PROBLEMS 20
 #define CATALOG_ACHIEVEMENTS 8
+#define CATALOG_FORMAT 1
 
 typedef enum {
     CAT_EASY = 0,
@@ -65,6 +66,8 @@ typedef struct {
     int filter_diff;        /* -1 = all, 0..2 = CAT_EASY..CAT_HARD */
     int filter_tag;         /* -1 = all, 0..CATALOG_TAG_COUNT-1 */
     int active;             /* problem index open in Studio, or -1 */
+    bool incompatible;      /* newer on-disk format: never overwrite */
+    bool write_failed;      /* last catalog_save() failed */
 } CatalogProgress;
 
 int catalog_count(void);
@@ -78,9 +81,9 @@ void catalog_format_tags(unsigned tags, Lang lang, char *out, size_t size);
 int catalog_achievement_count(void);
 const CatalogAchievement *catalog_achievement_at(int i);
 
-/* Active save progress (persisted in catalogo.dat). */
+/* Active save progress (persisted in catalogo.dat as a versioned sealed record). */
 CatalogProgress *catalog_progress(void);
-void catalog_save(void);
+bool catalog_save(void);
 void catalog_forget(void);
 
 int catalog_active(void);
