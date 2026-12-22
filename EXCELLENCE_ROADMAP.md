@@ -1,5 +1,9 @@
 # Operação 9.8 • roteiro de consolidação
 
+## Revisão local de 22/12/2026
+
+O [relatório de prontidão](BETA_READINESS.md) registra o ciclo sobre `c6c3f09`. A [matriz da Arena](docs/VALIDACAO-ARENA.md) separa falhas de treino e limites de passos. A [trilha](docs/TREINO.md) liga cada etapa aos pré-requisitos e às tarefas observáveis. A prioridade é repetir os cenários em hardware e com grupos de experiência diferentes. Os resultados abaixo pertencem aos ciclos originais.
+
 ## P1 • As seis condições de vitória, medidas
 
 Referência `4477439` (depois do aviso de estouro). Comando: `balance csv 1 TAM 0 2 tools/players 10 2 210 0`. São 200 partidas por tamanho: os dez perfis internos, dois de cada lado, duas sementes, ritmo 2, sem falhas. São programas rivais, não pessoas.

@@ -70,6 +70,13 @@ Depois vieram a v2 (vetores, ponteiros e heap) e a v3 (`char`, textos, structs, 
 - O log do operador só mostra o que a colônia poderia saber.
 - O editor da RatStudio virou um componente compartilhado (`editor_view`), com destaque de sintaxe nas duas telas.
 
+### Investigar um turno
+
+1. Avance com F7. Abra F3 e a aba 1. Escolha o rato com ↑ e ↓. V percorre as visualizações, entre elas o resumo dos últimos 12 turnos observados. Compare origem, destino pedido e ação. Um padrão de posições repetidas pode ser uma patrulha útil. O resumo não aumenta a contagem de perdas.
+2. Pressione L para abrir ou fechar o histórico. Use ← e → por acesso, PgUp e PgDn por página ou a roda para percorrer os registros. C abre a linha quando a revisão compilada ainda corresponde ao editor. O histórico junta leituras e escritas locais do rato e acessos ao mural pelo programa do jogador, inclusive os de outros ratos. Uma escrita mostra o valor anterior e o novo.
+3. O limite de 256 acessos vale para o conjunto, antes de filtrar por rato. Quando a lista enche, os mais antigos saem e aparece um aviso. Os dados ficam na memória da sessão. Um replay não recupera essa lista. Para investigar uma recusa, compare o pedido com a aba Perdas quando disponível.
+4. Em F1, D percorre as dicas do treino. PgUp, PgDn e a roda percorrem o texto da dica aberta. O modo avançado permite conceito e API. O purista permite a API. Partidas competitivas ficam sem as dicas do exercício.
+
 ### Campos, ensaio e turno animado
 
 - `fields.*` descreve os campos como dados: mapa, objetivo, dica e programa inicial. Além das quatro oficinas de batalha, há três objetivos básicos de campo como guardar bytes, chegar à marca `><` e derrubar insetos. Cada campo tem seu próprio projeto (`arena-<id>.wt`); o setor 7 continua em `arena.wt`.
@@ -85,6 +92,8 @@ Depois vieram a v2 (vetores, ponteiros e heap) e a v3 (`char`, textos, structs, 
 ### Shell na mesa (`src/shell/`, `src/scenes/terminal.c`)
 
 `ls`, `cd`, `pwd`, `tree`, `cat`, `mkdir`, `touch`, `rm [-r]`, `mv`, `edit` e `build` (também `cc`/`make`) trabalham sobre o projeto montado em `~/arena`. Os caminhos passam pelas mesmas regras da Worktree. Ao voltar para a Arena, as abas abertas recarregam o que o shell mudou.
+
+Ao remover o arquivo principal com `rm bot.c`, o terminal guarda o projeto no histórico do próprio campo e mostra o número para `restore`. Se a gravação do histórico falhar, o arquivo fica no lugar. A recuperação substitui todo o projeto. A proteção automática dessa operação se aplica ao arquivo da raiz do projeto.
 
 ### Batalhas de colônias
 

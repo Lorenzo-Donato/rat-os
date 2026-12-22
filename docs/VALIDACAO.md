@@ -4,7 +4,21 @@ Este documento diz o que roda sozinho para conferir o RatOS, o que a evidência 
 
 **Não houve playtest com pessoas.** Nenhum resultado abaixo é de jogador: são testes automáticos e programas que jogam. O que falta está na lista do fim.
 
-## Evidência atual
+## Ciclo local de 22/12/2026
+
+Acompanhe o escopo no [relatório local](../BETA_READINESS.md). Em Linux x86-64, o build Release e o Debug com ASan/UBSan usam GCC 16.2.1 e warnings como erros no projeto. Os roteiros de jogo injetam entradas no aplicativo e verificam a grade. O teste de janela verifica tamanho e marcadores em nove resoluções. O doccheck cruza a matriz pedagógica com a trilha e confere a cobertura das dicas.
+
+Para repetir com um display Linux disponível e um diretório de saída novo, execute na raiz do projeto.
+
+```sh
+sh tests/play.sh build/ratos
+python3 tests/layout.py build/ratos
+python3 -u tools/soak.py build/ratos build/sessao.csv --profile 30m --loops 60 --audio
+```
+
+O perfil estabelece o tempo mínimo e termina o ciclo em curso. Cada ciclo abre processos independentes para tutorial, saves, missão, replay, run e retomada. O último processo repete `tests/soak.txt` com desenho de todos os quadros. Use `--profile 2h` ou `--profile 6h` para ampliar a duração total. O limite por processo é configurável por `--timeout`. O CSV registra RSS, descritores e VRAM quando exposta por DRM no Linux. Campo vazio indica ausência de medição. Uma segunda execução pede outro nome de arquivo.
+
+## Registros de ciclos anteriores
 
 - **Windows Release, NTFS** — passaram os quatro testes do CTest na rodada final. A recarga do histórico de batalhas (`test_battle.c`, função `test_records`) falhou em uma execução anterior. As 67.767 verificações passaram tanto na pasta temporária isolada quanto na repetição na pasta original. A causa da falha isolada ficou indeterminada.
 - **Ubuntu no WSL2** — passaram os cinco testes do CTest, incluindo a comparação diferencial com GCC. Na versão então testada, 31 roteiros gráficos em Xvfb sem áudio passaram, com quatro repetições adicionais da retomada de uma run e três de telas em grades alternativas.
@@ -36,7 +50,7 @@ A simulação cobre interrupções de processo por arquivo. Ela não desliga o c
 | `docs` | CTest, quando há Python | este conjunto de documentos: links, âncoras, contagens que o código determina e a referência da RatVM |
 | série variável do gerador | CI Linux | `vm_generated` com a semente derivada do número da execução, mais `generated_diff.py` contra GCC e Clang |
 | balanceamento | CI Linux | `tests/test_balance.py`, os oito testes das ferramentas de equilíbrio |
-| roteiros de jogo | CI Linux, sob xvfb | os 35 roteiros de `tests/play`, com teclas reais |
+| roteiros de jogo | CI Linux, sob xvfb | os 35 roteiros de `tests/play`, com entradas roteirizadas |
 | capturas | CI Linux, sob xvfb | 14 capturas de tela do boot à Arena, em PT e EN |
 | pacotes | `package.yml` | zip, tar.gz, AppImage, `.exe` e instalador; smoke test de cada um; instalação e desinstalação |
 
@@ -90,13 +104,13 @@ Ele confere consistência dos documentos com o código e entre eles; não execut
 ## Limites do que foi validado
 
 - **Sem playtests.** Ninguém de fora jogou a trilha, uma batalha, a conquista ou uma run. Ritmo, clareza e dificuldade para gente continuam sem evidência.
-- **Ambiente local:** só Windows. Clang e `sh` não estão neste shell, então a comparação diferencial e o Clang local rodam na CI, não aqui.
+- A execução local atual usou Linux e GCC. A validação anterior em Windows e as execuções da CI têm revisões próprias.
 - **Máquina limpa:** a instalação é testada nos runners da CI; não houve inspeção manual de um sistema limpo neste ciclo.
-- **Sessões longas** — a medição cobre a simulação sem desenho nem áudio. Uma partida com janela aberta também usa recursos gráficos e de áudio.
+- O teste gráfico usa janela oculta e recicla processos entre cenários. Falta observar uma única sessão de várias horas e medir a VRAM em hardware compatível.
 - **Gerador** — as estruturas de controle são limitadas. Recursão e laços arbitrários ficam fora da geração aleatória.
 - **Sanitizadores:** o trabalho `sanitizers` do CI roda `unit` e `generated` com ASan/UBSan em Linux; a comparação diferencial usa os mesmos sanitizadores, e o runner Windows compila com MSVC sem eles.
 - **Equilíbrio:** as matrizes usam programas escritos por quem fez o jogo, não jogadores.
-- **API:** as assinaturas do F4 são conferidas contra a API, mas os custos e exemplos de cada função ainda não são verificados sistematicamente.
+- Em `tests/test_materials.c`, test_examples compila os exemplos cadastrados e test_api_costs compara os preços aplicáveis nas duas línguas. Compilar um trecho não comprova seu resultado em todos os mapas.
 - **Formatos:** a leitura de partidas antigas depende da ABI. A versão 5 usa texto e checksum. Para verificar entre plataformas, gere o mesmo perfil com 18-run em cada sistema, compare saves/1/run.dat e execute 19-run-guardada no sistema oposto com uma cópia de cada perfil.
 
 ## Como repetir

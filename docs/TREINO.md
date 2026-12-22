@@ -18,7 +18,7 @@ Na Arena, observe uma ação por vez com F7. Em F1, D percorre conceito, estrat�
 No menu, escolha Tutorial. Ele usa uma sessão separada. Ao voltar, escolha Novo jogo. Na mesa, `ajuda` lista os comandos, `ls` mostra o conteúdo da pasta e `cd arena` entra no projeto. `cd ..` sobe um nível e, na raiz, deixa você ali. Use `cd` para voltar ao início. Confira o caminho no prompt antes de procurar um arquivo.
 
 - Para a primeira missão, digite `estudio`. Abra Ctrl+E, preveja quantos ratos há em duas duplas e rode com F5. Se a linha marcada parecer certa, confira o ponto e vírgula na anterior. Altere a expressão, rode de novo e procure o valor na memória com F7.
-- O terminal entende comandos. Escreva C no editor. Dentro de `arena`, use `edit bot.c` para abrir o código e `build` para compilá-lo. `./bot.c` tenta executar um arquivo-fonte. Na Arena, F2 edita, F5 compila e F7 avança um turno. Se mudou o texto, confira se há erro de compilação. Evite apagar arquivos para reiniciar um exercício.
+- O terminal entende comandos. Escreva C no editor. Dentro de `arena`, use `edit bot.c` para abrir o código e `build` para compilá-lo. `./bot.c` tenta executar um arquivo-fonte. Na Arena, F2 edita, F5 compila e F7 avança um turno. Se mudou o texto, confira se há erro de compilação. Para recuperar o projeto após remover bot.c, use o número exibido com restore. Evite apagar arquivos para reiniciar um exercício.
 - Em O primeiro passo, use E e uma seta para ensaiar. Volte ao programa e compare a direção com a da marca. Em A curva, preveja a casa que o rato vai consultar e a ação que ele vai pedir. Em Bochecha cheia, observe separadamente a carga do rato e o estoque do ninho. Anote quando cada um muda.
 
 ### Ler o mapa e lembrar o caminho
