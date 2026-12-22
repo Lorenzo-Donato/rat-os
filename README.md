@@ -146,6 +146,14 @@ O F3 mostra os componentes e o progresso de vitória no inventário e as espéci
 
 Para medir o mesmo confronto em duas versões, compile o alvo `balance`, consulte [o protocolo de simulação](docs/FRONTIER.md#campeonatos) e use `python3 tools/compare.py antes.csv depois.csv`. Custo sem coleta nem produção aparece como `N/A`. Consulte os [resultados e as limitações da validação](docs/VALIDACAO-ARENA.md).
 
+## Academia R-07, Modo História, Catálogo e RAT-FM
+
+- **Academia R-07 (`guias` / tecla `G`):** check-in de familiaridade (terminal, editor de texto e programação), recomendação contextual (`dica`) e 8 módulos interativos com mini-desafios, **Sandbox prático do editor** (para perder o medo do cursor, `Ctrl+Z` e erros de compilação) e guia completo de **RatVision, Pilha e Memória (`F7`, `F3`, `V`, `H`)** com tours ao vivo.
+- **Modo História (`historia`):** *Crônicas do Setor 7* — campanha narrativa linear de 10 capítulos em 3 Atos com cutscenes, personagens (R-07, Keith, Corvo e Oráculo) e progressão dos primeiros comandos até Busca em Largura (BFS) completa e batalha de colônias.
+- **Catálogo Competitivo (`catalogo`):** 20 problemas clássicos de algoritmos (8 Fáceis, 8 Médios e 4 Difíceis, com tags e par de passos) e 8 conquistas puras, sem travar a trilha principal.
+- **Painéis redimensionáveis e saída segura:** divisores verticais e horizontais arrastáveis na RatStudio, Arena, Academia, História e Catálogo; confirmação ao pressionar `ESC` para evitar saídas acidentais.
+- **Rádio procedural RAT-FM (`radio`, `Alt+N`, `Alt+P`, `Alt+M`):** síntese estéreo 44,1 kHz em callback dedicado de áudio com 14 faixas originais (74 a 288 BPM — de drone umbral sombrio e halftime a ambient liquid, glitch experimental em 7/8 e hyper-jazz em 264–288 BPM), quatro modos de escuta e exportação reproduzível em `scripts/export_ost.sh`. Veja a [arquitetura de áudio](docs/AUDIO-PIPELINE.md) e o [manifesto de proveniência](docs/AUDIO-PROVENANCE.md).
+
 ## Para jogadores: baixar e jogar
 
 Baixe o arquivo do seu sistema na página de [Releases](../../releases). Não é preciso instalar CMake, Git, compilador, Visual Studio ou raylib: o jogo já traz tudo. O código C que você escreve na RatStudio e na Arena roda na **RatVM**, a máquina virtual embutida; ele nunca chega a um compilador do seu computador, não acessa seus arquivos nem a rede, e tem limite de passos.

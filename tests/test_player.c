@@ -30,6 +30,7 @@
 #include "term/font.h"
 #include "term/grid.h"
 #include "term/utf8.h"
+#include "vm/vm.h"
 
 /* What surrounds the missions: saves, the tutorial and the handbook. */
 
@@ -568,9 +569,10 @@ static void test_guide_and_tracks(void)
     }
 
     /* Academy modules, diagrams, cards and interactive mini-challenges */
-    CHECK(guide_module_count() == GUIDE_MODULES);
+    CHECK(guide_module_count() == GUIDE_MODULES && GUIDE_MODULES == 8);
     int quiz_count = 0;
     int tour_count = 0;
+    int sandbox_count = 0;
     for (int i = 0; i < guide_module_count(); i++) {
         const GuideModule *m = guide_module(i);
         CHECK(m != NULL && m->id != NULL && m->card_count > 0 && m->card_count <= GUIDE_MAX_CARDS);
@@ -607,12 +609,18 @@ static void test_guide_and_tracks(void)
                     CHECK(card->tour_cta[lang] && drawable(card->tour_cta[lang]));
                 }
             }
+            if (card->launches_sandbox) {
+                sandbox_count++;
+                for (int lang = 0; lang < LANG_COUNT; lang++) {
+                    CHECK(card->tour_cta[lang] && drawable(card->tour_cta[lang]));
+                }
+            }
         }
     }
-    CHECK(quiz_count >= 3 && tour_count == TRACK_COUNT);
+    CHECK(quiz_count >= 5 && tour_count == TRACK_COUNT && sandbox_count >= 1);
 
-    /* Familiarity check-in questions & all 3x3 tailored recommendations */
-    for (int q = 0; q < 2; q++) {
+    /* Familiarity check-in questions (Terminal, Editor, Coding) & all 3x3x3 recommendations */
+    for (int q = 0; q < GUIDE_CHECKIN_QUESTIONS; q++) {
         for (int lang = 0; lang < LANG_COUNT; lang++) {
             CHECK(drawable(guide_checkin_question(q, (Lang)lang)));
             for (int lv = 0; lv < FAMILIARITY_LEVELS; lv++) {
@@ -622,20 +630,25 @@ static void test_guide_and_tracks(void)
         }
     }
     for (int tl = 0; tl < FAMILIARITY_LEVELS; tl++) {
-        for (int cl = 0; cl < FAMILIARITY_LEVELS; cl++) {
-            GuideRecommendation rec = guide_recommend(tl, cl);
-            CHECK(rec.start_module >= 0 && rec.start_module < GUIDE_MODULES);
-            CHECK(rec.recommended != 0);
-            for (int lang = 0; lang < LANG_COUNT; lang++) {
-                CHECK(rec.badge[lang] && drawable(rec.badge[lang]));
-                CHECK(rec.welcome[lang] && drawable(rec.welcome[lang]));
+        for (int el = 0; el < FAMILIARITY_LEVELS; el++) {
+            for (int cl = 0; cl < FAMILIARITY_LEVELS; cl++) {
+                GuideRecommendation rec = guide_recommend(tl, el, cl);
+                CHECK(rec.start_module >= 0 && rec.start_module < GUIDE_MODULES);
+                CHECK(rec.recommended != 0);
+                for (int lang = 0; lang < LANG_COUNT; lang++) {
+                    CHECK(rec.badge[lang] && drawable(rec.badge[lang]));
+                    CHECK(rec.welcome[lang] && drawable(rec.welcome[lang]));
+                }
             }
         }
     }
-    CHECK(guide_recommend(0, 0).start_module == GUIDE_MOD_PROGRAMMING);
-    CHECK(guide_recommend(0, 0).suggested_level == LEVEL_BEGINNER);
-    CHECK(guide_recommend(2, 2).start_module == GUIDE_MOD_ARENA);
-    CHECK(guide_recommend(2, 2).suggested_level == LEVEL_ADVANCED);
+    CHECK(guide_recommend(0, 0, 0).start_module == GUIDE_MOD_PROGRAMMING);
+    CHECK(guide_recommend(0, 0, 0).suggested_level == LEVEL_BEGINNER);
+    CHECK((guide_recommend(0, 0, 0).recommended & (1u << GUIDE_MOD_EDITOR)) != 0);
+    CHECK((guide_recommend(0, 0, 0).recommended & (1u << GUIDE_MOD_VISION)) != 0);
+    CHECK(guide_recommend(2, 0, 1).start_module == GUIDE_MOD_EDITOR);
+    CHECK(guide_recommend(2, 2, 2).start_module == GUIDE_MOD_ARENA);
+    CHECK(guide_recommend(2, 2, 2).suggested_level == LEVEL_ADVANCED);
 
     /* Familiarity preferences round-trip through settings.ini */
     const char *path = "test-prefs-guide.ini";
@@ -644,11 +657,13 @@ static void test_guide_and_tracks(void)
     out.lang = LANG_PT;
     out.settings.onboarded = true;
     out.settings.term_level = 1;
+    out.settings.editor_level = 2;
     out.settings.code_level = 2;
     CHECK(prefs_save(path, &out));
     Preferences in = {0};
     CHECK(prefs_load(path, &in));
-    CHECK(in.settings.onboarded && in.settings.term_level == 1 && in.settings.code_level == 2);
+    CHECK(in.settings.onboarded && in.settings.term_level == 1 && in.settings.editor_level == 2 &&
+          in.settings.code_level == 2);
     file_remove_all(path);
 
     grid_free(&g);
@@ -1098,21 +1113,163 @@ static void test_en_starters_and_guide(void)
 
     /* Intelligent onboarding starting-point recommender */
     for (int term = 0; term < 3; term++) {
-        for (int code = 0; code < 3; code++) {
-            for (int diff = 0; diff < 4; diff++) {
-                GuideStartPlan plan = guide_start_plan(term, code, diff, 0, 0, 0);
-                CHECK(plan.route >= GUIDE_ROUTE_TUTORIAL && plan.route <= GUIDE_ROUTE_CATALOG);
-                for (int lang = 0; lang < LANG_COUNT; lang++) {
-                    CHECK(drawable(plan.where[lang]) && plan.where[lang][0] != 0);
-                    CHECK(drawable(plan.rationale[lang]) && plan.rationale[lang][0] != 0);
-                    CHECK(drawable(plan.next_tip[lang]) && plan.next_tip[lang][0] != 0);
+        for (int ed = 0; ed < 3; ed++) {
+            for (int code = 0; code < 3; code++) {
+                for (int diff = 0; diff < 4; diff++) {
+                    GuideStartPlan plan = guide_start_plan(term, ed, code, diff, 0, 0, 0);
+                    CHECK(plan.route >= GUIDE_ROUTE_TUTORIAL && plan.route <= GUIDE_ROUTE_CATALOG);
+                    for (int lang = 0; lang < LANG_COUNT; lang++) {
+                        CHECK(drawable(plan.where[lang]) && plan.where[lang][0] != 0);
+                        CHECK(drawable(plan.rationale[lang]) && plan.rationale[lang][0] != 0);
+                        CHECK(drawable(plan.next_tip[lang]) && plan.next_tip[lang][0] != 0);
+                    }
                 }
             }
         }
     }
+    /* Editor-shy coder starts with the Fearless Editor Sandbox module */
+    GuideStartPlan ed_new = guide_start_plan(1, 0, 1, 1, 0, 0, 0);
+    CHECK(ed_new.route == GUIDE_ROUTE_TUTORIAL && ed_new.tutorial_module == GUIDE_MOD_EDITOR);
     /* Purist expert with Studio cleared should be nudged to Arena/Story/Catalog, not basic guide */
-    GuideStartPlan expert = guide_start_plan(2, 2, 3, 15, 0, 0);
+    GuideStartPlan expert = guide_start_plan(2, 2, 2, 3, 15, 0, 0);
     CHECK(expert.route == GUIDE_ROUTE_ARENA || expert.route == GUIDE_ROUTE_STORY || expert.route == GUIDE_ROUTE_CATALOG);
+}
+
+static void test_new_modes_persistence(void)
+{
+    /* Verify unified sealed-record persistence, backup recovery, legacy
+     * migration, and future-version protection for both Catalog and Story. */
+    char path[SAVE_PATH_BYTES];
+    char raw[4096];
+
+    CHECK(file_make_dir(dir));
+    CHECK(saves_init(dir, "Antigo"));
+    for (int i = 0; i < SAVE_SLOTS; i++) {
+        saves_delete(i);
+    }
+    CHECK(saves_create(0, "Persist", 1000));
+
+    /* 1. Catalog sealed save + reload */
+    catalog_forget();
+    CatalogProgress *cp = catalog_progress();
+    catalog_record_pass(cp, 0, 120);
+    CHECK(save_file_path("catalogo.dat", path, sizeof path));
+    CHECK(file_read_record(path, raw, sizeof raw) && strstr(raw, "#sealed\n# RatOS catalog\nversion 1\n") == raw);
+
+    catalog_forget();
+    cp = catalog_progress();
+    CHECK(cp->entry[0].solved && cp->entry[0].best_steps == 120 && !cp->incompatible);
+
+    /* 2. Catalog corruption recovers from .bak and flags saves_info()->recovered */
+    catalog_record_pass(cp, 1, 95); /* saves once, rotating prob 0 into .bak */
+    FILE *f = fopen(path, "wb");
+    CHECK(f != NULL);
+    if (f != NULL) {
+        fputs("#sealed\nCORRUPTED PAYLOAD\n", f);
+        fclose(f);
+    }
+    saves_info()->recovered = false;
+    catalog_forget();
+    cp = catalog_progress();
+    CHECK(cp->entry[0].solved && !cp->entry[1].solved && saves_info()->recovered);
+
+    /* 3. Catalog legacy unsealed file migrates cleanly */
+    file_remove_all(path);
+    CHECK(file_write(path, "done cp_two_sum 88 1\n"));
+    catalog_forget();
+    cp = catalog_progress();
+    CHECK(cp->entry[0].solved && cp->entry[0].best_steps == 88 && cp->entry[0].under_par);
+
+    /* 4. Catalog future version rejected without overwriting */
+    file_remove_all(path);
+    CHECK(file_write_record(path, "# RatOS catalog\nversion 99\ndone cp_two_sum 10 1\n"));
+    catalog_forget();
+    cp = catalog_progress();
+    CHECK(cp->incompatible && !cp->entry[0].solved);
+    CHECK(!catalog_save()); /* must refuse to overwrite future format */
+    CHECK(file_read_record(path, raw, sizeof raw) && strstr(raw, "version 99\n") != NULL);
+
+    /* 5. Story sealed save + reload + backup recovery + future version protection */
+    story_forget();
+    StoryProgress *sp = story_progress();
+    story_record_win(sp, 0, 12, 5);
+    CHECK(save_file_path("historia.dat", path, sizeof path));
+    CHECK(file_read_record(path, raw, sizeof raw) && strstr(raw, "#sealed\n# RatOS story\nversion 1\n") == raw);
+
+    story_forget();
+    sp = story_progress();
+    CHECK(sp->cleared == 1 && sp->rec[0].best_turns == 12 && !sp->incompatible);
+
+    story_record_win(sp, 1, 18, 4); /* saves once, rotating cleared=1 into .bak */
+    f = fopen(path, "wb");
+    CHECK(f != NULL);
+    if (f != NULL) {
+        fputs("garbage", f);
+        fclose(f);
+    }
+    saves_info()->recovered = false;
+    story_forget();
+    sp = story_progress();
+    CHECK(sp->cleared == 1 && sp->rec[0].best_turns == 12 && saves_info()->recovered);
+
+    file_remove_all(path);
+    CHECK(file_write_record(path, "# RatOS story\nversion 99\ncleared 5\n"));
+    story_forget();
+    sp = story_progress();
+    CHECK(sp->incompatible && sp->cleared == 0);
+    CHECK(!story_save()); /* must refuse to overwrite future format */
+    CHECK(file_read_record(path, raw, sizeof raw) && strstr(raw, "version 99\n") != NULL);
+
+    catalog_forget();
+    story_forget();
+    saves_delete(0);
+    saves_close();
+}
+
+static void test_facts_stress(void)
+{
+    /* 1. Deeply nested parentheses + triple nested loops must not blow the stack */
+    char deep[4096];
+    int pos = snprintf(deep, sizeof deep,
+                       "#include <stdio.h>\nint main(void) {\n"
+                       "  int x = ");
+    for (int i = 0; i < 40; i++) pos += snprintf(deep + pos, sizeof deep - (size_t)pos, "(1 + ");
+    pos += snprintf(deep + pos, sizeof deep - (size_t)pos, "1");
+    for (int i = 0; i < 40; i++) pos += snprintf(deep + pos, sizeof deep - (size_t)pos, ")");
+    for (int i = 0; i < 120; i++) pos += snprintf(deep + pos, sizeof deep - (size_t)pos, " + 1");
+    snprintf(deep + pos, sizeof deep - (size_t)pos,
+             ";\n  int s = 0;\n"
+             "  for (int i = 0; i < 2; i++)\n"
+             "    for (int j = 0; j < 2; j++)\n"
+             "      for (int k = 0; k < 2; k++) s += x;\n"
+             "  printf(\"%%d\\n\", s);\n  return 0;\n}\n");
+    VmResult r;
+    vm_run(deep, &r);
+    CHECK(r.ok);
+    VmFacts f;
+    vm_facts(0, &f);
+    CHECK(f.nested_loops && !f.recursive && f.loops == 3 && f.prints_variable);
+
+    /* 2. 10-function mutual recursion cycle (f0 -> f1 -> ... -> f9 -> f0) */
+    const char *mutual =
+        "#include <stdio.h>\n"
+        "int f0(int n); int f1(int n); int f2(int n); int f3(int n); int f4(int n);\n"
+        "int f5(int n); int f6(int n); int f7(int n); int f8(int n); int f9(int n);\n"
+        "int f0(int n) { return n <= 0 ? 0 : f1(n - 1); }\n"
+        "int f1(int n) { return n <= 0 ? 1 : f2(n - 1); }\n"
+        "int f2(int n) { return n <= 0 ? 2 : f3(n - 1); }\n"
+        "int f3(int n) { return n <= 0 ? 3 : f4(n - 1); }\n"
+        "int f4(int n) { return n <= 0 ? 4 : f5(n - 1); }\n"
+        "int f5(int n) { return n <= 0 ? 5 : f6(n - 1); }\n"
+        "int f6(int n) { return n <= 0 ? 6 : f7(n - 1); }\n"
+        "int f7(int n) { return n <= 0 ? 7 : f8(n - 1); }\n"
+        "int f8(int n) { return n <= 0 ? 8 : f9(n - 1); }\n"
+        "int f9(int n) { return n <= 0 ? 9 : f0(n - 1); }\n"
+        "int main(void) { int v = f0(12); printf(\"%d\\n\", v); return 0; }\n";
+    vm_run(mutual, &r);
+    CHECK(r.ok && strcmp(r.output, "2\n") == 0);
+    vm_facts(0, &f);
+    CHECK(f.recursive && !f.nested_loops && f.functions == 11);
 }
 
 void test_player(void)
@@ -1121,6 +1278,8 @@ void test_player(void)
     test_records();
     test_saves();
     test_save_integrity();
+    test_new_modes_persistence();
+    test_facts_stress();
     test_reading();
     test_tutorial();
     test_guide_and_tracks();

@@ -224,6 +224,7 @@ static bool legacy(const char *text)
     if (starts(text, "units=")) return strspn(text + 6, "0123456789") > 0;
     if (starts(text, "name=")) return strcspn(text + 5, "\r\n") > 0 && strstr(text, "\ncreated=") != NULL;
     if (starts(text, "last ")) return strcspn(text + 5, " \r\n") > 0 && strstr(text, "\nmission ") != NULL;
+    if (starts(text, "done cp_")) return true; /* pre-seal PR #96 catalog record */
     int fields = 11; /* original match history */
     if (starts(text, "next ")) { text += 5; fields = 6; }
     else if (starts(text, "colony ")) { text += 7; fields = 6; }

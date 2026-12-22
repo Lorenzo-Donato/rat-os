@@ -596,7 +596,10 @@ static bool command_input(App *app)
     if (key_ctrl() && IsKeyPressed(KEY_S)) {
         save_source(false);
     }
-    if (key_ctrl() && IsKeyPressed(KEY_B)) toggle_point();
+    if (key_ctrl() && IsKeyPressed(KEY_B)) {
+        toggle_point();
+        tutorial_event(&app->tutorial, TE_BREAKPOINT);
+    }
     if (key_ctrl() && IsKeyPressed(KEY_J)) jump_point(studio.step, key_shift());
     if (key_ctrl() && IsKeyPressed(KEY_R)) {
         start_over();

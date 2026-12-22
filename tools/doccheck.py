@@ -45,7 +45,7 @@ def markdown_files():
     found = []
     for path in ROOT.rglob("*.md"):
         rel = path.relative_to(ROOT)
-        if any(part in SKIP_DIRS for part in rel.parts):
+        if any(part in SKIP_DIRS or part.startswith("build-") for part in rel.parts):
             continue
         found.append(rel)
     return sorted(found)
@@ -196,6 +196,13 @@ def counts():
     c["act8_fields"] = act8["FIELD"]
     c["act7_fields"] = c["acts"].get(7, {"FIELD": 0})["FIELD"]
     c["act7_missions"] = c["acts"].get(7, {"MISSION": 0})["MISSION"]
+
+    # New modes & audio engine counts directly from source headers/tables
+    c["story_chapters"] = int(re.search(r"#define STORY_CHAPTERS (\d+)", read("src/core/story.h")).group(1))
+    c["catalog_problems"] = int(re.search(r"#define CATALOG_PROBLEMS (\d+)", read("src/core/catalog.h")).group(1))
+    c["catalog_achievements"] = int(re.search(r"#define CATALOG_ACHIEVEMENTS (\d+)", read("src/core/catalog.h")).group(1))
+    c["guide_modules"] = int(re.search(r"#define GUIDE_MODULES (\d+)", read("src/core/guide.h")).group(1))
+    c["radio_tracks"] = int(re.search(r"#define RADIO_TRACK_COUNT (\d+)", read("src/core/radio.h")).group(1))
     return c
 
 
@@ -246,6 +253,13 @@ CLAIMS = [
     ("docs/VALIDACAO.md", r"os (\w+) testes das ferramentas", "balance_tests"),
     ("docs/VALIDACAO.md", r"(\d+) capturas de tela", "screenshots"),
     ("EXCELLENCE_ROADMAP.md", r"reúne (\d+) etapas", "trail"),
+    ("README.md", r"e (\d+) módulos interativos", "guide_modules"),
+    ("README.md", r"linear de (\d+) capítulos", "story_chapters"),
+    ("README.md", r"(\d+) problemas clássicos", "catalog_problems"),
+    ("README.md", r"e (\d+) conquistas puras", "catalog_achievements"),
+    ("README.md", r"com (\d+) faixas originais", "radio_tracks"),
+    ("docs/AUDIO-PIPELINE.md", r"(\d+) Radically Distinct Multi-Engine", "radio_tracks"),
+    ("docs/AUDIO-PIPELINE.md", r"all (\d+) tracks", "radio_tracks"),
 ]
 
 # The Act 8 workshops teach defense, traps, breath and logistics, not a design
@@ -398,6 +412,9 @@ def main():
         fail(f"a trilha tem {c['trail_fields']} campos, e as tabelas têm {c['fields']}")
     if c["items_found_only"] != 3:
         fail(f"{c['items_found_only']} itens fora da oficina comum; os documentos dizem três")
+    prov_tracks = len(re.findall(r"^\| `\d{2} · ", read("docs/AUDIO-PROVENANCE.md"), re.M))
+    if prov_tracks != c["radio_tracks"]:
+        fail(f"docs/AUDIO-PROVENANCE.md lista {prov_tracks} faixas, e radio.h define {c['radio_tracks']}")
     check_claims(c)
     check_required_links()
     check_c17()
@@ -408,7 +425,10 @@ def main():
         print(f"{len(problems)} problema(s) na documentação")
         return 1
     print(f"documentação OK: {len(files)} arquivos, trilha com {c['trail']} etapas "
-          f"({c['missions']} missões + {c['fields']} campos), {c['rivals']} rivais")
+          f"({c['missions']} missões + {c['fields']} campos), {c['rivals']} rivais, "
+          f"{c['story_chapters']} caps história, {c['catalog_problems']} problemas catálogo "
+          f"({c['catalog_achievements']} conquistas), {c['guide_modules']} módulos Academia, "
+          f"{c['radio_tracks']} faixas RAT-FM")
     return 0
 
 

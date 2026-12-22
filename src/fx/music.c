@@ -78,6 +78,14 @@ static void music_audio_callback(void *buffer_data, unsigned int frames)
         s->prev_ack = pr;
         radio_prev_track(s->radio);
     }
+    int tr = atomic_get_i(&s->play_req);
+    if (tr != s->play_ack) {
+        s->play_ack = tr;
+        int tid = atomic_get_i(&s->want_track);
+        if (tid >= 0 && tid < RADIO_TRACK_COUNT) {
+            radio_play_track(s->radio, tid, true);
+        }
+    }
 
     float target_gain = (float)atomic_get_i(&s->want_gain_q15) / 32768.0f;
     if (target_gain < 0.0f) target_gain = 0.0f;
@@ -225,6 +233,21 @@ void soundtrack_prev(Soundtrack *s)
         atomic_inc_i(&s->prev_req);
     } else {
         radio_prev_track(s->radio);
+        atomic_set_i(&s->pub_track, radio_current_track(s->radio));
+        atomic_set_u(&s->pub_serial, radio_change_serial(s->radio));
+    }
+}
+
+void soundtrack_play_track(Soundtrack *s, int track_id)
+{
+    if (s == NULL || s->radio == NULL || track_id < 0 || track_id >= RADIO_TRACK_COUNT) {
+        return;
+    }
+    if (s->ready) {
+        atomic_set_i(&s->want_track, track_id);
+        atomic_inc_i(&s->play_req);
+    } else {
+        radio_play_track(s->radio, track_id, true);
         atomic_set_i(&s->pub_track, radio_current_track(s->radio));
         atomic_set_u(&s->pub_serial, radio_change_serial(s->radio));
     }

@@ -18,25 +18,43 @@ static bool is_reading(const Node *n)
     return n->kind == N_VAR || n->kind == N_LOAD || n->kind == N_SET || n->kind == N_PUT;
 }
 
-/* True if the expression, or a part of it, reads a variable. */
-static bool reads_variable(int e)
+/* True if the expression, or a part of it, reads a variable (iterative, bounded). */
+static bool reads_variable(int root)
 {
-    if (e < 0) {
+    if (root < 0 || root >= vm_prog.node_count) {
         return false;
     }
-    const Node *n = at(e);
-    if (is_reading(n)) {
-        return true;
-    }
-    if (n->kind == N_CALL || n->kind == N_HOST || n->kind == N_LIB) {
-        for (int arg = n->b; arg >= 0; arg = at(arg)->next) {
-            if (reads_variable(arg)) {
-                return true;
+    static int stack[VM_MAX_NODES];
+    static bool seen[VM_MAX_NODES];
+    memset(seen, 0, sizeof seen);
+    int sp = 0;
+    stack[sp++] = root;
+    seen[root] = true;
+    while (sp > 0) {
+        int id = stack[--sp];
+        const Node *n = at(id);
+        if (is_reading(n)) {
+            return true;
+        }
+        if (n->kind == N_CALL || n->kind == N_HOST || n->kind == N_LIB) {
+            for (int arg = n->b; arg >= 0 && arg < vm_prog.node_count; arg = at(arg)->next) {
+                if (!seen[arg] && sp < VM_MAX_NODES) {
+                    seen[arg] = true;
+                    stack[sp++] = arg;
+                }
+            }
+        } else {
+            const int kids[3] = {n->a, n->b, n->c};
+            for (int i = 0; i < 3; i++) {
+                int k = kids[i];
+                if (k >= 0 && k < vm_prog.node_count && !seen[k] && sp < VM_MAX_NODES) {
+                    seen[k] = true;
+                    stack[sp++] = k;
+                }
             }
         }
-        return false;
     }
-    return reads_variable(n->a) || reads_variable(n->b) || reads_variable(n->c);
+    return false;
 }
 
 static uint32_t add_shape(uint32_t h, const Node *n)
@@ -51,25 +69,50 @@ static uint32_t add_shape(uint32_t h, const Node *n)
     return h;
 }
 
-/* Walks a statement/expression tree to record call edges and nested loops. */
-static void walk_ast(int node, int cur_func, int loop_depth,
+typedef struct {
+    int node;
+    int loop_depth;
+} WalkItem;
+
+/* Walks a statement/expression tree iteratively (stack-safe on deep ASTs) to
+ * record call edges and nested loops. */
+static void walk_ast(int root, int cur_func,
                      bool edges[VM_MAX_FUNCS][VM_MAX_FUNCS], bool *nested)
 {
-    for (int id = node; id >= 0; id = at(id)->next) {
-        const Node *n = at(id);
+    if (root < 0 || root >= vm_prog.node_count) {
+        return;
+    }
+    static WalkItem stack[VM_MAX_NODES];
+    static bool seen[VM_MAX_NODES];
+    memset(seen, 0, sizeof seen);
+    int sp = 0;
+    for (int id = root; id >= 0 && id < vm_prog.node_count; id = at(id)->next) {
+        if (!seen[id] && sp < VM_MAX_NODES) {
+            seen[id] = true;
+            stack[sp++] = (WalkItem){id, 0};
+        }
+    }
+    while (sp > 0) {
+        WalkItem cur = stack[--sp];
+        const Node *n = at(cur.node);
         bool is_loop = (n->kind == S_FOR || n->kind == S_WHILE || n->kind == S_DO);
-        if (is_loop && loop_depth > 0) {
+        if (is_loop && cur.loop_depth > 0) {
             *nested = true;
         }
         if (n->kind == N_CALL && !n->indirect && cur_func >= 0 && cur_func < VM_MAX_FUNCS &&
             n->value >= 0 && n->value < VM_MAX_FUNCS) {
             edges[cur_func][n->value] = true;
         }
-        int next_depth = loop_depth + (is_loop ? 1 : 0);
-        if (n->a >= 0) walk_ast(n->a, cur_func, next_depth, edges, nested);
-        if (n->b >= 0) walk_ast(n->b, cur_func, next_depth, edges, nested);
-        if (n->c >= 0) walk_ast(n->c, cur_func, next_depth, edges, nested);
-        if (n->d >= 0) walk_ast(n->d, cur_func, next_depth, edges, nested);
+        int next_depth = cur.loop_depth + (is_loop ? 1 : 0);
+        const int kids[4] = {n->a, n->b, n->c, n->d};
+        for (int i = 0; i < 4; i++) {
+            for (int ch = kids[i]; ch >= 0 && ch < vm_prog.node_count; ch = at(ch)->next) {
+                if (!seen[ch] && sp < VM_MAX_NODES) {
+                    seen[ch] = true;
+                    stack[sp++] = (WalkItem){ch, next_depth};
+                }
+            }
+        }
     }
 }
 
@@ -116,7 +159,7 @@ void vm_facts(int file, VmFacts *out)
     for (int f = 0; f < fc; f++) {
         if (vm_prog.funcs[f].file == file && vm_prog.funcs[f].body >= 0) {
             out->functions++;
-            walk_ast(vm_prog.funcs[f].body, f, 0, edges, &out->nested_loops);
+            walk_ast(vm_prog.funcs[f].body, f, edges, &out->nested_loops);
         }
     }
     /* Transitive closure for mutual recursion */

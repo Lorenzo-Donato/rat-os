@@ -147,6 +147,29 @@ static const TutorialStep story_steps[] = {
      .ask = {"ENTER conclui (depois Enter joga o Cap. 1!)", "ENTER finishes (then Enter plays Ch. 1!)"}},
 };
 
+static const TutorialStep vision_steps[] = {
+    {.place = AT_STUDIO, .done = TE_CONTINUE,
+     .text = {"Bem-vindo ao Tour de RatVision e Pilha! Aqui vamos abrir o capô do computador para enxergar cada variável, quadro de pilha e endereço de memória ao vivo.",
+              "Welcome to the RatVision & Stack Tour! Here we pop open the computer's hood to watch every variable, stack frame and memory address live."},
+     .ask = {"ENTER continua   Ctrl+H esconde", "ENTER continues   Ctrl+H hides"}},
+    {.place = AT_STUDIO, .done = TE_RUN,
+     .text = {"Primeiro, rode o programa atual com F5 (ou Ctrl+Enter). Mesmo se o resultado ainda não passar na missão, o RatVM já grava a trilha completa da memória!",
+              "First, run the current program with F5 (or Ctrl+Enter). Even if the output does not pass yet, RatVM records the full memory trace!"},
+     .ask = {"Aperte F5 (ou Ctrl+Enter) para rodar", "Press F5 (or Ctrl+Enter) to run"}},
+    {.place = AT_STUDIO, .done = TE_MEMORY,
+     .text = {"Agora ligue a visão de Raio-X! Aperte F7 para abrir o Visualizador de Pilha e Memória à direita: veja os quadros de chamada (pilha), endereços e caixas vivas.",
+              "Now switch on X-Ray vision! Press F7 to open the Stack & Memory Visualizer on the right: see call frames (stack), addresses and live boxes."},
+     .ask = {"Aperte F7 para abrir Pilha & Memória", "Press F7 to open Stack & Memory"}},
+    {.place = AT_STUDIO, .done = TE_STEP,
+     .text = {"Use PgDn (ou Alt+→) para avançar passo a passo no tempo e PgUp (ou Alt+←) para voltar! Repare na linha acesa à esquerda e na variável mudando à direita.",
+              "Use PgDn (or Alt+→) to step forward in time and PgUp (or Alt+←) to step back! Watch the glowing line on the left and the variable changing on the right."},
+     .ask = {"Aperte PgDn (ou Alt+→) p/ avançar", "Press PgDn (or Alt+→) to step"}},
+    {.place = AT_STUDIO, .done = TE_BREAKPOINT,
+     .text = {"Último superpoder: ponto de parada! Aperte Ctrl+B na linha do cursor para marcar um ponto (●). Depois, Ctrl+J salta direto entre paradas na execução!",
+              "Final superpower: breakpoints! Press Ctrl+B on the cursor line to mark a stop (●). Later, Ctrl+J jumps straight between breakpoints during replay!"},
+     .ask = {"Aperte Ctrl+B p/ marcar parada (fim)", "Press Ctrl+B for breakpoint (finish)"}},
+};
+
 static const struct {
     const TutorialStep *steps;
     int count;
@@ -155,6 +178,7 @@ static const struct {
     [TRACK_TERMINAL] = {terminal_steps, (int)(sizeof terminal_steps / sizeof terminal_steps[0])},
     [TRACK_ARENA]    = {arena_steps, (int)(sizeof arena_steps / sizeof arena_steps[0])},
     [TRACK_STORY]    = {story_steps, (int)(sizeof story_steps / sizeof story_steps[0])},
+    [TRACK_VISION]   = {vision_steps, (int)(sizeof vision_steps / sizeof vision_steps[0])},
 };
 
 int tutorial_count(void)

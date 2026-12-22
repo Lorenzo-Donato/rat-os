@@ -41,6 +41,7 @@ typedef enum {
     TE_WS_DIAG,        /* switched to F3 Diagnostics in the Arena */
     TE_WS_DOCS,        /* switched to F4 API Docs in the Arena */
     TE_STORY_SELECT,   /* navigated chapters in Story Mode */
+    TE_BREAKPOINT,     /* toggled a breakpoint with Ctrl+B in RatStudio */
     TE_NEVER,
 } TutorialEvent;
 
@@ -51,6 +52,7 @@ typedef enum {
     TRACK_TERMINAL,    /* hands-on RatOS & Terminal tour on the Desk */
     TRACK_ARENA,       /* hands-on Arena & training loop tour */
     TRACK_STORY,       /* hands-on Story Mode tour */
+    TRACK_VISION,      /* hands-on RatVision, Stack & Memory Visualizer tour */
     TRACK_COUNT,
 } TutorialTrack;
 

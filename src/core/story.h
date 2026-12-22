@@ -16,6 +16,7 @@
 
 #define STORY_CHAPTERS 10
 #define STORY_INTRO_BEATS 3
+#define STORY_FORMAT 1
 
 typedef enum {
     STORY_MOOD_CALM = 0,
@@ -70,6 +71,8 @@ typedef struct {
     int selected;        /* cursor in the Story Hub */
     int active;          /* chapter open in Arena now, or -1 */
     int pending_epilogue;/* chapter index whose victory epilogue should play next, or -1 */
+    bool incompatible;   /* newer on-disk format: never overwrite */
+    bool write_failed;   /* last story_save() failed */
     StoryRecord rec[STORY_CHAPTERS];
 } StoryProgress;
 
@@ -79,7 +82,7 @@ const StoryDrama *story_drama_at(int i);
 const char *story_art_at(int art_id);
 
 StoryProgress *story_progress(void);
-void story_save(void);
+bool story_save(void);
 void story_forget(void);
 
 int story_active(void);

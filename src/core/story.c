@@ -907,6 +907,57 @@ const StoryChapter *story_at(int i)
     return &chapters[i];
 }
 
+typedef struct {
+    StoryProgress parsed;
+    bool future_version;
+} StoryParseCtx;
+
+static bool story_parse_record(void *ctx_ptr, char *text)
+{
+    StoryParseCtx *ctx = ctx_ptr;
+    memset(&ctx->parsed, 0, sizeof ctx->parsed);
+    ctx->parsed.active = -1;
+    ctx->parsed.pending_epilogue = -1;
+    bool saw_story = false;
+
+    for (char *line = text; *line; ) {
+        char *nl = strchr(line, '\n');
+        if (nl) *nl = 0;
+        size_t len = strlen(line);
+        if (len > 0 && line[len - 1] == '\r') line[len - 1] = 0;
+
+        int ver = 0, u = 0, sel = 0, idx = 0, w = 0, bt = 0, bl = 0;
+        if (line[0] == 0 || line[0] == '#' || strncmp(line, "end ", 4) == 0) {
+            /* skip blank, comment or sealed trailer */
+        } else if (sscanf(line, "version %d", &ver) == 1) {
+            if (ver < 1 || ver > STORY_FORMAT) {
+                if (ver > STORY_FORMAT) ctx->future_version = true;
+                return false;
+            }
+        } else if (sscanf(line, "story %d %d", &u, &sel) == 2) {
+            if (u < 0 || u >= STORY_CHAPTERS || sel < 0 || sel >= STORY_CHAPTERS) return false;
+            ctx->parsed.unlocked = u;
+            ctx->parsed.selected = sel;
+            saw_story = true;
+        } else if (sscanf(line, "cap %d %d %d %d", &idx, &w, &bt, &bl) == 4) {
+            if (idx < 0 || idx >= STORY_CHAPTERS || w < 0 || w > 1000000 || bt < 0 || bt > 1000000) return false;
+            ctx->parsed.rec[idx].wins = w;
+            ctx->parsed.rec[idx].best_turns = bt;
+            ctx->parsed.rec[idx].best_lead = bl;
+        } else {
+            return false;
+        }
+        if (!nl) break;
+        line = nl + 1;
+    }
+    if (!saw_story) return false;
+    ctx->parsed.cleared = 0;
+    for (int i = 0; i < STORY_CHAPTERS; i++) {
+        if (ctx->parsed.rec[i].wins > 0) ctx->parsed.cleared++;
+    }
+    return true;
+}
+
 StoryProgress *story_progress(void)
 {
     if (loaded) {
@@ -919,49 +970,52 @@ StoryProgress *story_progress(void)
     char path[SAVE_PATH_BYTES];
     char text[1024];
     int source = 0;
-    if (save_file_path(STORY_FILE, path, sizeof path) &&
-        file_load_record_from(path, text, sizeof text, NULL, NULL, &source)) {
-        if (source > 0) saves_note_recovery();
-        for (char *line = strtok(text, "\r\n"); line != NULL; line = strtok(NULL, "\r\n")) {
-            int u = 0, sel = 0, idx = 0, w = 0, bt = 0, bl = 0;
-            if (sscanf(line, "story %d %d", &u, &sel) == 2) {
-                state.unlocked = u < 0 ? 0 : u >= STORY_CHAPTERS ? STORY_CHAPTERS - 1 : u;
-                state.selected = sel < 0 ? 0 : sel >= STORY_CHAPTERS ? STORY_CHAPTERS - 1 : sel;
-            } else if (sscanf(line, "cap %d %d %d %d", &idx, &w, &bt, &bl) == 4 &&
-                       idx >= 0 && idx < STORY_CHAPTERS && w >= 0 && bt >= 0) {
-                state.rec[idx].wins = w;
-                state.rec[idx].best_turns = bt;
-                state.rec[idx].best_lead = bl;
-            }
-        }
-        state.cleared = 0;
-        for (int i = 0; i < STORY_CHAPTERS; i++) {
-            if (state.rec[i].wins > 0) state.cleared++;
+    StoryParseCtx ctx;
+    memset(&ctx, 0, sizeof ctx);
+    if (save_file_path(STORY_FILE, path, sizeof path)) {
+        if (file_load_record_from(path, text, sizeof text, story_parse_record, &ctx, &source)) {
+            if (source > 0) saves_note_recovery();
+            state = ctx.parsed;
+        } else if (ctx.future_version) {
+            state.incompatible = true;
         }
     }
     return &state;
 }
 
-void story_save(void)
+bool story_save(void)
 {
     char path[SAVE_PATH_BYTES];
-    if (!loaded || !save_file_path(STORY_FILE, path, sizeof path)) {
-        return;
+    if (!loaded || state.incompatible || !save_file_path(STORY_FILE, path, sizeof path)) {
+        return false;
     }
     char text[1024];
-    int n = snprintf(text, sizeof text, "story %d %d\n", state.unlocked, state.selected);
-    for (int i = 0; i < STORY_CHAPTERS && n >= 0 && n < (int)sizeof text; i++) {
+    int n = snprintf(text, sizeof text, "# RatOS story\nversion %d\nstory %d %d\n",
+                     STORY_FORMAT, state.unlocked, state.selected);
+    if (n < 0 || (size_t)n >= sizeof text) {
+        state.write_failed = true;
+        return false;
+    }
+    for (int i = 0; i < STORY_CHAPTERS; i++) {
         if (state.rec[i].wins > 0) {
-            n += snprintf(text + n, sizeof text - (size_t)n, "cap %d %d %d %d\n",
-                          i, state.rec[i].wins, state.rec[i].best_turns, state.rec[i].best_lead);
+            int add = snprintf(text + n, sizeof text - (size_t)n, "cap %d %d %d %d\n",
+                               i, state.rec[i].wins, state.rec[i].best_turns, state.rec[i].best_lead);
+            if (add < 0 || (size_t)add >= sizeof text - (size_t)n) {
+                state.write_failed = true;
+                return false;
+            }
+            n += add;
         }
     }
-    file_write_record(path, text);
+    bool ok = file_write_record(path, text);
+    state.write_failed = !ok;
+    return ok;
 }
 
 void story_forget(void)
 {
     loaded = false;
+    memset(&state, 0, sizeof state);
     state.active = -1;
     state.pending_epilogue = -1;
 }

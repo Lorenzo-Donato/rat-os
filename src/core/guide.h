@@ -11,17 +11,20 @@
  * foundations (programming language, programs, execution, RatOS, terminal),
  * Arena training playbook, Story Mode guide, and launchers for live tours. */
 
-#define GUIDE_MODULES 6
+#define GUIDE_MODULES 8
 #define GUIDE_MAX_CARDS 5
 #define GUIDE_QUIZ_CHOICES 3
+#define GUIDE_CHECKIN_QUESTIONS 3
 
 typedef enum {
     GUIDE_MOD_PROGRAMMING = 0, /* What is a language, a program, and execution */
-    GUIDE_MOD_RATOS_TERM  = 1, /* How to use RatOS & the Terminal */
-    GUIDE_MOD_CLASSIC     = 2, /* Classic 13-step RatStudio + Arena tour */
-    GUIDE_MOD_ARENA       = 3, /* Arena & complete guide on how to train */
-    GUIDE_MOD_STORY       = 4, /* Story Mode tutorial (Zero to BFS) */
-    GUIDE_MOD_TIPS        = 5, /* Golden shortcuts, laptop keys & RAT-FM */
+    GUIDE_MOD_EDITOR      = 1, /* Friendly Text Editor + Hands-On Editor Sandbox */
+    GUIDE_MOD_RATOS_TERM  = 2, /* How to use RatOS & the Terminal */
+    GUIDE_MOD_VISION      = 3, /* RatVision, Stack, Memory & Arena Monitor + Tour */
+    GUIDE_MOD_CLASSIC     = 4, /* Classic 13-step RatStudio + Arena tour */
+    GUIDE_MOD_ARENA       = 5, /* Arena & complete guide on how to train */
+    GUIDE_MOD_STORY       = 6, /* Story Mode tutorial (Zero to BFS) */
+    GUIDE_MOD_TIPS        = 7, /* Golden shortcuts, laptop keys & RAT-FM */
 } GuideModuleId;
 
 typedef struct {
@@ -39,6 +42,7 @@ typedef struct {
     const char *body[LANG_COUNT];
     GuideQuiz quiz;
     bool launches_tour;      /* true on cards that offer a live interactive tour */
+    bool launches_sandbox;   /* true on cards that open the hands-on editor sandbox */
     TutorialTrack tour;      /* which track to launch when launches_tour is true */
     const char *tour_cta[LANG_COUNT];
 } GuideCard;
@@ -79,17 +83,17 @@ typedef struct {
 int guide_module_count(void);
 const GuideModule *guide_module(int index);
 
-/* Familiarity quiz questions (0: terminal, 1: programming) and level labels. */
+/* Familiarity quiz questions (0: terminal, 1: text editor, 2: programming) and level labels. */
 const char *guide_checkin_question(int q, Lang lang);
 const char *guide_checkin_choice(int q, int level, Lang lang);
 const char *guide_level_short(int q, int level, Lang lang);
 
-/* Tailored path based on (term_level 0..2, code_level 0..2). */
-GuideRecommendation guide_recommend(int term_level, int code_level);
+/* Tailored path based on (term_level 0..2, editor_level 0..2, code_level 0..2). */
+GuideRecommendation guide_recommend(int term_level, int editor_level, int code_level);
 
 /* Intelligent starting-point & contextual next-step advisor combining
  * familiarity, chosen difficulty, and actual progress. */
-GuideStartPlan guide_start_plan(int term_level, int code_level, Level diff,
+GuideStartPlan guide_start_plan(int term_level, int editor_level, int code_level, Level diff,
                                 int studio_done, int story_done, int catalog_done);
 
 #endif

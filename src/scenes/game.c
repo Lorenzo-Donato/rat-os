@@ -60,6 +60,9 @@ void tour_begin_track(App *app, TutorialTrack track)
         arena_open_field(app, 0);
     } else if (track == TRACK_STORY) {
         app->next_scene = SCENE_STORY;
+    } else if (track == TRACK_VISION) {
+        catalog_set_active(-1);
+        app->next_scene = SCENE_STUDIO;
     }
 }
 
