@@ -73,7 +73,7 @@ static void draw_search(const Arena *a, Grid *g, int lw, const Style *st)
 {
     int count;
     const KnownWord *words = bot_words(&count);
-    int first = docs.selected >= SCREEN_ROWS - 6 ? docs.selected - (SCREEN_ROWS - 7) : 0;
+    int first = docs.selected >= g->rows - 6 ? docs.selected - (g->rows - 7) : 0;
     int n = 0;
     grid_print_n(g, 2, 2, docs.query, lw - 4, st[ST_WARM]);
     for (int pass = 0; pass < 2; pass++) {
@@ -84,15 +84,15 @@ static void draw_search(const Arena *a, Grid *g, int lw, const Style *st)
             char help[512] = "";
             word_help(a, w->name, help, sizeof help);
             if (!named && !handbook_mentions(help, docs.query)) continue;
-            if (n >= first && n - first < SCREEN_ROWS - 6)
+            if (n >= first && n - first < g->rows - 6)
                 grid_print_n(g, 2, 3 + n - first, w->name, lw - 4, st[n == docs.selected ? ST_SEL : ST_TEXT]);
             if (n == docs.selected) {
-                grid_window(g, lw, 1, SCREEN_COLS - lw, SCREEN_ROWS - 3, w->name, BOX_SINGLE, st[ST_FRAME]);
+                grid_window(g, lw, 1, g->cols - lw, g->rows - 3, w->name, BOX_SINGLE, st[ST_FRAME]);
                 char usage[160];
                 const char *sig = w->usage ? w->usage : w->name;
                 snprintf(usage, sizeof usage, "%.*s", (int)strcspn(sig, "\n{"), sig);
-                grid_print_wrapped(g, lw + 2, 3, SCREEN_COLS - lw - 4, 3, usage, st[ST_WARM]);
-                grid_print_wrapped(g, lw + 2, 7, SCREEN_COLS - lw - 4, 18, help, st[ST_TEXT]);
+                grid_print_wrapped(g, lw + 2, 3, g->cols - lw - 4, 3, usage, st[ST_WARM]);
+                grid_print_wrapped(g, lw + 2, 7, g->cols - lw - 4, g->rows - 10, help, st[ST_TEXT]);
             }
             n++;
         }
@@ -123,7 +123,7 @@ void docs_draw(ArenaSession *s, Grid *g)
     find_page(s);
     const Style *st = arena_styles();
     int lw = 34;
-    grid_window(g, 0, 1, lw, SCREEN_ROWS - 3, tr(S_AR_WIN_DOCS), BOX_SINGLE, st[ST_FRAME]);
+    grid_window(g, 0, 1, lw, g->rows - 3, tr(S_AR_WIN_DOCS), BOX_SINGLE, st[ST_FRAME]);
     if (docs.query[0]) {
         draw_search(&s->match.arena, g, lw, st);
         return;
@@ -131,6 +131,6 @@ void docs_draw(ArenaSession *s, Grid *g)
     for (int i = 0; i < arena_doc_count(); i++) {
         grid_print_n(g, 2, 2 + i, arena_doc_title(i), lw - 4, i == docs.page ? st[ST_SEL] : st[ST_TEXT]);
     }
-    grid_window(g, lw, 1, SCREEN_COLS - lw, SCREEN_ROWS - 3, arena_doc_title(docs.page), BOX_SINGLE, st[ST_FRAME]);
-    page_view_draw(g, lw + 2, 2, SCREEN_COLS - lw - 4, SCREEN_ROWS - 5, arena_doc_body(docs.page), &docs.scroll);
+    grid_window(g, lw, 1, g->cols - lw, g->rows - 3, arena_doc_title(docs.page), BOX_SINGLE, st[ST_FRAME]);
+    page_view_draw(g, lw + 2, 2, g->cols - lw - 4, g->rows - 5, arena_doc_body(docs.page), &docs.scroll);
 }

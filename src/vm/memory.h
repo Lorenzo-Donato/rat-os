@@ -55,6 +55,7 @@ void mem_free(int32_t addr, const Node *at);
 /* Cells of the host's for the program to work on: nobody has to free them. */
 int32_t mem_lend(const int32_t *cells, int count);
 void mem_take_back(int32_t *cells, int count);
+int mem_heap_peak(void);
 int mem_leaks(VmDiag *first);     /* blocks never freed */
 
 void mem_snapshot(VmSnapshot *snap);

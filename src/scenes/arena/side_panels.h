@@ -12,7 +12,8 @@ void battle_state_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int 
 void battle_small_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h);
 
 /* What to do here, the hint after a defeat and how far it went. */
-void objective_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h);
+/* Negative scroll previews the first page in the editor. Returns the clamped offset. */
+int objective_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h, int scroll);
 
 /* The lines of the program around the action of the selected rat, lit
  * where they ran; while rehearsing, the calls the operator's keys made. */

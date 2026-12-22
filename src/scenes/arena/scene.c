@@ -365,6 +365,12 @@ static bool consulting(void)
     return open_ws == WS_DOCS || open_ws == WS_DIAG;
 }
 
+bool arena_flexible(void)
+{
+    if (viewer || open_ws == WS_DIAG || setup_is_open()) return false;
+    return !draft_is_open(&session) || consulting();
+}
+
 /* The cards and the task are over everything else. */
 static bool table_input(App *app)
 {
@@ -457,7 +463,7 @@ static StrId help_line(void)
 static void draw_top_bar(Grid *g)
 {
     const Style *st = arena_styles();
-    grid_hline(g, 0, 0, SCREEN_COLS, ' ', st[ST_BAR]);
+    grid_hline(g, 0, 0, g->cols, ' ', st[ST_BAR]);
     int x = 1 + grid_print(g, 1, 0, tr(S_AR_TITLE), st[ST_BAR]) + 2;
     for (int i = 0; i < WS_COUNT; i++) {
         Style tab = i == open_ws ? st[ST_SEL] : st[ST_BAR_DIM];
@@ -466,9 +472,9 @@ static void draw_top_bar(Grid *g)
         grid_print(g, x, 0, " ", tab);
         x += 2;
     }
-    grid_print(g, SCREEN_COLS - 11, 0, tr(S_KEY_HANDBOOK), st[ST_BAR_DIM]);
+    grid_print(g, g->cols - 11, 0, tr(S_KEY_HANDBOOK), st[ST_BAR_DIM]);
     if (session.unsaved) {
-        grid_print(g, SCREEN_COLS - 25, 0, tr(S_UNSAVED), st[ST_FAULT]);
+        grid_print(g, g->cols - 25, 0, tr(S_UNSAVED), st[ST_FAULT]);
     }
 }
 
@@ -479,10 +485,10 @@ static void draw_bars(Grid *g, bool table)
         draw_top_bar(g);
     }
     bool typing = open_ws == WS_CODE && session.mistake[0] != 0;
-    grid_print_n(g, 1, SCREEN_ROWS - 2, typing ? session.mistake : session.status, SCREEN_COLS - 2,
+    grid_print_n(g, 1, g->rows - 2, typing ? session.mistake : session.status, g->cols - 2,
                  st[typing ? ST_FAULT : ST_WARM]);
-    grid_hline(g, 0, SCREEN_ROWS - 1, SCREEN_COLS, ' ', st[ST_BAR_DIM]);
-    grid_print_n(g, 1, SCREEN_ROWS - 1, tr(table ? draft_help(&session) : help_line()), SCREEN_COLS - 2, st[ST_BAR_DIM]);
+    grid_hline(g, 0, g->rows - 1, g->cols, ' ', st[ST_BAR_DIM]);
+    grid_print_n(g, 1, g->rows - 1, tr(table ? draft_help(&session) : help_line()), g->cols - 2, st[ST_BAR_DIM]);
 }
 
 void arena_draw(App *app)
@@ -490,7 +496,7 @@ void arena_draw(App *app)
     Grid *g = &app->grid;
     grid_clear(g, arena_styles()[ST_FRAME]);
     if (viewer) { viewer_draw(g); return; }
-    session.bottom = tutorial_floor(&app->tutorial, AT_ARENA, SCREEN_ROWS - 2);
+    session.bottom = tutorial_floor(&app->tutorial, AT_ARENA, g->rows - 2);
     const bool table = draft_is_open(&session) && !consulting() && !setup_is_open();
     if (table) {
         draft_draw(&session, g);

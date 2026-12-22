@@ -22,7 +22,7 @@ typedef struct {
     int cur_x, cur_y;
 } BoardLook;
 
-void board_draw(const ArenaSession *s, Grid *g, const BoardLook *look);
+void board_draw(const ArenaSession *s, Grid *g, const BoardLook *look, int width, int height);
 
 /* The same map in a window of any size. */
 void board_draw_in(const ArenaSession *s, Grid *g, const BoardLook *look, int x, int y, int w, int h);

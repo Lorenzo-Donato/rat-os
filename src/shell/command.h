@@ -20,6 +20,7 @@ void shell_say(const Call *c, const char *text, ShellTone tone);
 void shell_sayf(const Call *c, ShellTone tone, const char *fmt, ...);
 
 /* versions.c: the project as a whole. */
+bool shell_keep(Call *c, const char *note, bool quiet);
 WtError cmd_commit(Call *c);
 WtError cmd_log(Call *c);
 WtError cmd_diff(Call *c);

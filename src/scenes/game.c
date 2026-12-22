@@ -67,7 +67,10 @@ void game_begin_directly(App *app)
     if (latest >= 0) {
         saves_open(latest, now);
     } else {
-        saves_create(0, tr(S_NEW_DEFAULT), now);
+        int slot = saves_free_slot();
+        if (slot >= 0) {
+            saves_create(slot, tr(S_NEW_DEFAULT), now);
+        }
     }
     int field = app->start.field != NULL ? field_find(app->start.field) : -1;
     if (field >= 0) {

@@ -155,8 +155,10 @@ static void type_next(void)
     }
 }
 
-void script_press(void)
+void script_press(GridPointer *pointer)
 {
+    pointer->pressed = false;
+    pointer->wheel = 0;
     if (!script.active) {
         return;
     }
@@ -188,6 +190,29 @@ void script_press(void)
     } else if ((arg = argument("type")) != NULL) {
         script.typing = arg;
         type_next();
+    } else if ((arg = argument("mouse")) != NULL) {
+        char action[12], extra;
+        if (sscanf(arg, "%4d %4d %11s%c", &pointer->x, &pointer->y, action, &extra) != 3) {
+            fail(NULL, "invalid mouse input");
+        } else if (!strcmp(action, "down")) {
+            pointer->pressed = pointer->down = true;
+        } else if (!strcmp(action, "up")) {
+            pointer->down = false;
+        } else if (!strcmp(action, "scroll+")) {
+            pointer->wheel = 1;
+        } else if (!strcmp(action, "scroll-")) {
+            pointer->wheel = -1;
+        } else if (strcmp(action, "drag") || !pointer->down) {
+            fail(NULL, "invalid mouse action");
+        }
+    } else if ((arg = argument("resize")) != NULL) {
+        int w, h;
+        char extra;
+        if (sscanf(arg, "%5dx%5d%c", &w, &h, &extra) != 2 || w < 640 || h < 480 || w > 7680 || h > 4320) {
+            fail(NULL, "invalid window size");
+            return;
+        }
+        SetWindowSize(w, h);
     } else if ((arg = argument("wait")) != NULL) {
         script.wait = atoi(arg);
     } else if ((arg = argument("slow")) != NULL) {
@@ -250,7 +275,8 @@ void script_check(const Grid *grid)
     } else if (banned != NULL && on_screen(grid, banned)) {
         fail(grid, "still on the screen");
     } else if (wanted == NULL && banned == NULL && argument("key") == NULL && argument("type") == NULL &&
-               argument("wait") == NULL && argument("slow") == NULL) {
+               argument("wait") == NULL && argument("slow") == NULL && argument("resize") == NULL &&
+               argument("mouse") == NULL) {
         fail(NULL, "unknown command");
     }
 }

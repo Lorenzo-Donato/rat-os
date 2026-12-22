@@ -15,10 +15,18 @@ static Project arena_project;
 
 static void set_aside(const char *path)
 {
-    char bad[sizeof arena_project.path + 8];
-    if (snprintf(bad, sizeof bad, "%s.bad", path) < (int)sizeof bad) {
-        remove(bad);
-        rename(path, bad);
+    char bad[sizeof arena_project.path + 12];
+    for (int i = 0; i < 10; i++) {
+        int n = i == 0 ? snprintf(bad, sizeof bad, "%s.bad", path)
+                       : snprintf(bad, sizeof bad, "%s.bad.%d", path, i);
+        if (n >= (int)sizeof bad) {
+            return;
+        }
+        if (!file_exists(bad) || i == 9) {
+            if (i == 9) remove(bad);
+            rename(path, bad);
+            return;
+        }
     }
 }
 
@@ -37,6 +45,9 @@ Project *project_arena(void)
         p->path[0] = 0;
     } else if (!wt_load(&p->wt, p->path)) {
         p->from_backup = wt_load_or_backup(&p->wt, p->path);
+        if (p->from_backup) {
+            saves_note_recovery();
+        }
         p->lost = !p->from_backup && file_exists(p->path);
         if (p->lost) {
             set_aside(p->path); /* the next save must not write over what is left of it */

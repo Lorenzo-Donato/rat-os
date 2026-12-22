@@ -43,6 +43,8 @@ static const char *action_name(ActionKind k)
     case ACT_HAND: return "hand";
     case ACT_DISARM: return "disarm";
     case ACT_SET_TRAP: return "set_trap";
+    case ACT_PRESS: return "press";
+    case ACT_STAY: return "stay";
     default: return "-";
     }
 }
@@ -81,6 +83,8 @@ void arena_intent_text(const Intent *in, char *out, size_t size)
 {
     if (in->kind == ACT_NONE) {
         snprintf(out, size, "-");
+    } else if (in->kind == ACT_STAY || in->kind == ACT_PRESS) {
+        snprintf(out, size, "%s()", action_name(in->kind)); /* no direction: not NORTH */
     } else if (in->dir < 0 || in->dir >= DIR_COUNT) {
         snprintf(out, size, "%s(%d)", action_name(in->kind), in->dir);
     } else if (in->kind == ACT_BUILD || in->kind == ACT_TRAIN || in->kind == ACT_EQUIP || in->kind == ACT_SET_TRAP) {

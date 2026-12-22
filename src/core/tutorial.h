@@ -74,12 +74,12 @@ const char *tutorial_text(const Tutorial *t, Lang lang); /* what R-07 says now *
  * step the tour is off. */
 bool tutorial_event(Tutorial *t, TutorialEvent e);
 
-/* Where R-07's box goes on the 100 x 30 screen: away from what the step
+/* Where R-07's box goes on the screen: away from what the step
  * talks about. The text has w - 11 columns and h - 3 rows. */
 typedef struct {
     int x, y, w, h;
 } TutorialBox;
-TutorialBox tutorial_box(const Tutorial *t, TutorialPlace where);
+TutorialBox tutorial_box(const Tutorial *t, TutorialPlace where, int cols, int rows);
 
 /* The first row a scene may not use: where the box starts while the tour
  * lasts, otherwise bottom. Keeps the line being typed in sight. */

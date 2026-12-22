@@ -1,9 +1,15 @@
 # RatOS: o que falta
 
-Revisão de 20/12/2026 sobre a main 5474d19.
+Revisão local de 22/12/2026 sobre `c6c3f09`. Consulte o [relatório do beta](BETA_READINESS.md) e os [resultados de balanceamento](docs/VALIDACAO-ARENA.md). O registro anterior de 20/12 usa a main 5474d19.
 Legenda: `[x]` feito e verificado · `[~]` parcial · `[ ]` pendente.
 
-Validação local em Windows e Ubuntu x86-64. O roteiro 18-run (semente 7, mapa 12, turno 40) gerou run.dat idêntico byte a byte nos dois sistemas. Cada sistema retomou o arquivo do outro com 19-run-guardada. No Linux, passaram os 30 roteiros com Xvfb sem áudio e duas repetições da retomada sem o arquivo principal. Na rodada da RatVM a partir da semente 172500000, passaram 500 mil programas gerados e 256 comparações com cada compilador (GCC e Clang), além dos 20 exemplos diferenciais. Esses resultados não medem a compreensão dos jogadores.
+Registro de 20/12. Validação local em Windows e Ubuntu x86-64. O roteiro 18-run (semente 7, mapa 12, turno 40) gerou run.dat idêntico byte a byte nos dois sistemas. Cada sistema retomou o arquivo do outro com 19-run-guardada. No Linux, passaram os 30 roteiros com Xvfb sem áudio e duas repetições da retomada sem o arquivo principal. Na rodada da RatVM a partir da semente 172500000, passaram 500 mil programas gerados e 256 comparações com cada compilador (GCC e Clang), além dos 20 exemplos diferenciais. Esses resultados não medem a compreensão dos jogadores.
+
+- [x] Proteção de bot.c no terminal com restauração e falha de escrita simulada.
+- [x] Testes de código inalcançável em acordar e filtro e de pico de heap.
+- [x] [Matriz das etapas e ficha de avaliação](docs/TREINO.md). A ordem e os pré-requisitos são conferidos por doccheck.
+- [~] Mouse no editor com seleção, arraste, rolagem e conversão de coordenadas do CRT. Faltam dispositivos físicos e escalas HiDPI.
+- [ ] Aplicar o roteiro com consentimento aos três grupos e registrar dificuldade e abandono.
 
 ## P0: estabilidade
 
@@ -35,9 +41,9 @@ Validação local em Windows e Ubuntu x86-64. O roteiro 18-run (semente 7, mapa 
 - [x] Fichas completas da API: o cartão e o catálogo cobrem as 245 palavras com ajuda básica, e o cartão diz onde a palavra é usada (`WordUse`) e de que módulo vem. As categorias pedidas (colônia, obras, equipamentos, feitiços, armadilhas e run) têm por dentro e veja também, e exemplo onde ele ensina algo; `test_examples` compila todos os exemplos e `test_api_costs` confere os preços.
 - [x] Metadados da API numa fonte só: a tabela de `src/arena/api_words.c` alimenta o destaque e o autocompletar (`bot_words`), a ajuda (`word_help` e `word_help_basic`), as fichas (`word_card`) e o catálogo do F4. `api_words_complete`, `bot_words_complete` e os testes de `test_player`/`test_materials` cobrem as 245 palavras; o catálogo agora traz ajuda para todas e o paginador deixou de cortar páginas em 200 linhas.
 - [x] Validação de custos da API contra o código: `test_api_costs` confere nos dois idiomas cada palavra com preço contra `arena_cost`, `arena_item_cost`, `trap_cost`, `spell_price` e `arena_research_cost`; `test_written_costs` liga os números escritos nas fichas ao comportamento e às constantes do código (memória, mural, calor, ninho, graus, direções, espécies, manutenção do arquivo, aumento do feitiço, período da manutenção, reparo e descanso).
-- [~] A mesa, o manual e a RatStudio ajustam a grade à janela. A RatStudio admite de 80 × 30 a 144 × 48. A abertura, os menus, o tutorial e a Arena mantêm 100 × 30.
+- [~] A mesa, o manual e a RatStudio ajustam a grade à janela. A RatStudio admite de 80 × 30 a 144 × 48. A abertura, os menus, o tutorial e F1/F2/F4 da Arena também se ajustam. Restam o monitor e telas específicas.
 - [~] Balanceamento das seis condições: 900 pares em três mapas por tamanho. No 12 × 12, território passou de 8 para 22 vitórias, economia de 19 para 27 e limite de 193 para 175. Desperdício por mil subiu de 40,69 para 40,76 no 12 × 12 e de 28,57 para 28,66 no 64 × 64. Repetir com mais sementes.
-- [~] Visualização de memória no RatMonitor: mural e memória individual com alterações marcadas, e a última leitura e a última escrita de cada turno (local e mural) com o rato responsável; a tecla V alterna vetor local, pilha e fila na aba de tropas. Falta o histórico completo.
+- [~] Visualização de memória no RatMonitor: mural e memória individual com alterações marcadas, e a última leitura e a última escrita de cada turno (local e mural) com o rato responsável; a tecla V alterna vetor local, pilha e fila na aba de tropas. L mostra até 256 acessos na sessão e C retorna à origem. Replay e retomada não reconstroem o histórico inteiro.
 - [~] Pilha antes de DFS em rede, fila antes de BFS em busca e custos positivos em pesos e estrela. Falta avaliar a progressão com jogadores.
 
 ## P2: maturidade

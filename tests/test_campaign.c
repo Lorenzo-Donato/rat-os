@@ -243,6 +243,10 @@ void test_campaign(void)
         for (int k = 0; k < 2; k++) {
             CHECK(passes(m, t->good[k]));
             CHECK(rep.cases == MISSION_CASES + MISSION_EXTRA_CASES);
+            if (strcmp(t->id, "filtro") == 0) {
+                CHECK(rep.vm.peak_heap_bytes == 16);
+                CHECK(rep.peak_heap_bytes > rep.vm.peak_heap_bytes && rep.peak_heap_bytes <= 80);
+            }
         }
         /* the best of the two earns the full yield */
         int steps = rep.steps;
@@ -304,6 +308,12 @@ void test_freedom(void)
     CHECK(status_of("acordar", MAIN("/* int */ printf(\"Terminal restaurado: %d ratos.\\n\", 2 * 2);")) == MISSION_MISSING_CONCEPT);
     CHECK(status_of("acordar", MAIN("int x = 1; x++; printf(\"Terminal\"); printf(\" restaurado: 4 ratos.\\n\");")) == MISSION_MISSING_CONCEPT);
     CHECK(status_of("filtro", MAIN("/* malloc */ int n = ler(); int p[20]; for (int i = 0; i < n; i++) { p[i] = ler(); } for (int i = n - 1; i >= 0; i--) { if (p[i] % 2 == 0) { printf(\"%d \", p[i]); } } printf(\"\\n\");")) == MISSION_MISSING_CONCEPT);
+
+    /* A technique in unreachable code was never used. */
+    CHECK(status_of("filtro", MAIN("if (0) { malloc(8); } " READ "while(n--) if(v[n]%2 == 0) printf(\"%d \", v[n]);")) == MISSION_MISSING_CONCEPT);
+    CHECK(status_of("acordar", MAIN("int n=4; if (0) printf(\"%d\", n); printf(\"Terminal restaurado: 4 ratos.\\n\");")) == MISSION_MISSING_CONCEPT);
+    CHECK(status_of("acordar", MAIN("int n=4; printf(\"Terminal restaurado: %d ratos.\\n\", 0 ? n : 4);")) == MISSION_MISSING_CONCEPT);
+    CHECK(status_of("acordar", "int total(void) { int n=2; return n+n; }\n" MAIN("printf(\"Terminal restaurado: %d ratos.\\n\", total());")) == MISSION_PASSED);
 
     /* each kind of mistake has its name */
     CHECK(status_of("racao", MAIN("int t = ler() + ler() + ler(); printf(\"Total: %d Media: %d\\n\", t, t / 3);")) == MISSION_FORMAT && rep.diff.kind == DIFF_SPACES);

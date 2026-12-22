@@ -11,6 +11,8 @@
  *   key Ctrl+S        presses and releases a key
  *   type int x = 1;   types the characters, one per frame
  *   slow 6            from here on, types one every 6 frames
+ *   mouse 8 3 down    left button at a grid cell (down, drag, up, scroll+, scroll-)
+ *   resize 1280x720   changes the window size
  *   wait 30           lets frames pass (60 are a second)
  *   until some text   waits until a line of the screen has it, a minute at most
  *   expect some text  fails if no line of the screen has it
@@ -25,7 +27,7 @@ bool script_running(void);   /* a script was loaded and has not ended */
 bool script_failed(void);
 
 /* Before the scene's update: presses the keys of this frame. */
-void script_press(void);
+void script_press(GridPointer *pointer);
 
 /* After the scene's drawing: checks the screen and moves on. */
 void script_check(const Grid *grid);

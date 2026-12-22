@@ -223,6 +223,7 @@ void tab_go_to(Tab *t, int line, int col)
     buffer_move_to(&t->ed.buf, (TextPos){line - 1, col - 1}, false);
     const int row = t->ed.buf.row;
     if (row < t->ed.top || row >= t->ed.top + SHORTEST) {
+        t->ed.scrolled = false;
         t->ed.top = row > ABOVE ? row - ABOVE : 0; /* a jump lands with both sides in view */
     }
 }

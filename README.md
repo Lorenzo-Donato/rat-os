@@ -17,6 +17,8 @@ RatOS é um jogo educacional de programação em C ambientado dentro de um siste
 
 ## Estado atual: campanha dos Atos 1 a 9 e batalhas de colônias
 
+A revisão para o beta está no [relatório de prontidão](BETA_READINESS.md). Veja também o [guia para iniciantes e a matriz da trilha](docs/TREINO.md).
+
 ### Começar a jogar
 
 O boot termina na tela inicial: **Continuar**, **Novo jogo**, **Tutorial**, **Carregar jogo**, **Manual do Operador**, **Configurações** e **Sair**.
@@ -27,7 +29,9 @@ O boot termina na tela inicial: **Continuar**, **Novo jogo**, **Tutorial**, **Ca
 
 ### RatStudio
 
-Na mesa, digite `estudio`. São 33 missões, de variáveis até `malloc`, `free`, estruturas de dados (pilha, fila, tabela de espalhamento, lista encadeada, árvore e heap), ordenação (bolha, inserção, shell, merge, quick, contagem) e memoização. O código roda em 48 entradas, metade delas sorteada a partir do próprio texto: qualquer solução correta passa, seja qual for o algoritmo, e uma errada recebe a primeira entrada em que falha, com a linha da saída que difere e o tipo do problema (sintaxe, lógica, formatação, memória...). Espaços a mais e a quebra de linha final não contam. Gastar menos passos rende mais na fazenda, mas nunca reprova. O que falta em cada fase está no [roadmap](docs/ROADMAP.md).
+No editor da RatStudio e em F2 da Arena, clique para posicionar o cursor, arraste para selecionar, use dois cliques para marcar uma palavra e role com a roda do mouse. Na Arena, F3 → 1 → L abre os acessos recentes à memória. V alterna as visualizações de tropas. Consulte os [controles do RatMonitor](docs/ARENA.md#investigar-um-turno).
+
+Na mesa, digite `estudio`. São 33 missões, de variáveis até `malloc`, `free`, estruturas de dados (pilha, fila, tabela de espalhamento, lista encadeada, árvore e heap), ordenação (bolha, inserção, shell, merge, quick, contagem) e memoização. A primeira missão usa uma entrada. Nas demais são 48, metade delas gerada a partir do próprio texto. Há soluções alternativas. Algumas etapas exigem uma técnica específica, como imprimir uma variável ou alocar memória. Quando a saída difere, o jogo mostra a primeira entrada que falhou. O painel de custo informa o pico de bytes alocados quando há uso do heap. Espaços a mais e a quebra de linha final não contam. Gastar menos passos rende mais na fazenda, mas nunca reprova. O que falta em cada fase está no [roadmap](docs/ROADMAP.md).
 
 Cada missão conhece os enganos mais comuns (acumulador que começa na quantidade, `maior` que começa em 0, uma volta a menos, limite incluído sem querer...). O programa é comparado com cada um deles em todas as entradas, então o diagnóstico depende do que o código faz, não de como foi escrito; um erro desconhecido não recebe diagnóstico inventado. A ajuda cresce: a conta no papel, uma pergunta, o que está acontecendo e, por fim, uma dica com código. Depois de passar, um relatório mostra o invariante, os valores pelos quais a variável principal passou, o custo e outro caminho possível.
 
@@ -68,7 +72,7 @@ Parênteses, chaves e aspas fecham sozinhos, e um erro de compilação aparece m
 
 
 - C17 + [raylib](https://www.raylib.com/) 6.2, build com CMake. A raylib é baixada automaticamente.
-- A mesa e o manual ajustam a grade de 100 × 30 até 144 × 48 ao redimensionar a janela. A RatStudio também aceita 80 colunas e mantém o painel de ajuda com 40. A abertura, os menus, o tutorial e a Arena usam a grade de referência de 100 × 30. Cada célula usa a fonte bitmap Terminus (8 × 16 pixels, OFL 1.1).
+- A mesa e o manual ajustam a grade de 100 × 30 até 144 × 48 ao redimensionar a janela. A RatStudio também aceita 80 colunas e mantém o painel de ajuda com 40. A abertura, os menus, o tutorial e F1, F2 e F4 da Arena acompanham a janela. O RatMonitor e algumas telas de configuração ainda usam 100 × 30. Cada célula usa a fonte bitmap Terminus (8 × 16 pixels, OFL 1.1).
 - Paleta oficial em índices, com variante de alto contraste.
 - Efeito CRT opcional como pós-processamento: persistência do fósforo, brilho, scanlines, curvatura, vinheta e um leve tremor. Tem três intensidades (suave, normal, forte). Desligado, a tela mostra exatamente a mesma informação.
 - Sequência de boot animada (BIOS, teste de memória, dispositivos, setor 7 falhando, logo) e uma primeira "mesa": terminal, memória do setor 7 se desfazendo e R-07 andando pelo corredor.
@@ -228,7 +232,7 @@ GitHub Actions: o `ci.yml` roda o pacote completo (`package.yml`) a cada push e 
 | F9 | Manual do Operador |
 | ESC | volta uma tela; na mesa, vai para a tela inicial (o jogo só fecha em "Sair") |
 
-No terminal: `ajuda`, `explain share()` (o cart?o de uma fun??o da API), `limpar`, `idioma`, `crt`, `boot`, `sobre`, `estudio`, `arena`, `manual`, `tutorial`, `menu`, `sair` (ou os equivalentes em inglês), e, sobre o projeto da Arena em `~/arena`: `ls`, `cd`, `pwd`, `tree`, `cat`, `mkdir`, `touch`, `rm [-r]`, `mv`, `edit`, `build`, `batalha`, `test`, `commit`, `log`, `diff`, `restore`, `export`, `import`, `desafiar`. ↑ e ↓ recuperam comandos, e Tab completa comandos e caminhos. Para consultar as últimas 512 linhas de saída, use PgUp/PgDn, Alt+←/→ ou a roda do mouse. Ctrl+End volta ao fim sem alterar o comando. F9 abre o manual. Busque “reparar uma torre” para experimentar a API em batalha.
+No terminal: `ajuda`, `explain share()` (o cartão de uma função da API), `limpar`, `idioma`, `crt`, `boot`, `sobre`, `estudio`, `arena`, `manual`, `tutorial`, `menu`, `sair` (ou os equivalentes em inglês), e, sobre o projeto da Arena em `~/arena`: `ls`, `cd`, `pwd`, `tree`, `cat`, `mkdir`, `touch`, `rm [-r]`, `mv`, `edit`, `build`, `batalha`, `test`, `commit`, `log`, `diff`, `restore`, `export`, `import`, `desafiar`. ↑ e ↓ recuperam comandos, e Tab completa comandos e caminhos. Para consultar as últimas 512 linhas de saída, use PgUp/PgDn, Alt+←/→ ou a roda do mouse. Ctrl+End volta ao fim sem alterar o comando. F9 abre o manual. Busque “reparar uma torre” para experimentar a API em batalha.
 
 ## Opções de linha de comando
 

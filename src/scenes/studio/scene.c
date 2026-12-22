@@ -81,6 +81,7 @@ static void load_source(void)
     bool saved = save_file_path(name, path, sizeof path) && file_read_or_backup(path, source, sizeof source) &&
                  !starter_outdated(source);
     buffer_set_text(&studio.ed.buf, saved ? source : mission_at(studio.mission)->starter);
+    studio.ed.scrolled = studio.ed.clicked = studio.ed.dragging = false;
     studio.ed.top = studio.ed.mark = studio.ed.error = 0;
     studio.ed.suggesting = false;
     studio.unchecked = true;
@@ -131,8 +132,9 @@ static void save_progress(void)
 static void load_farm(void)
 {
     char path[PATH_BYTES];
-    if (save_file_path("fazenda.dat", path, sizeof path)) {
-        farm_load(path, &studio.farm);
+    int from = 0;
+    if (save_file_path("fazenda.dat", path, sizeof path) && farm_load_from(path, &studio.farm, &from) && from > 0) {
+        saves_note_recovery();
     }
 }
 

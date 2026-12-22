@@ -1,5 +1,7 @@
 # RatOS: roadmap
 
+A revisão para o beta mantém o conteúdo congelado. A prioridade é validar as 54 etapas, a recuperação de projetos e o diagnóstico de turnos com [tarefas de playtest](TREINO.md). Consulte a [validação local](VALIDACAO.md) e o [balanço de partidas](VALIDACAO-ARENA.md). As fases futuras abaixo continuam fora deste ciclo.
+
 Resumo que acompanha o código. A versão completa, com o diagrama, fica no projeto. O subconjunto de C da RatVM está em [C17.md](C17.md), e a validação automatizada, em [VALIDACAO.md](VALIDACAO.md).
 
 ## Visão
@@ -91,7 +93,7 @@ O universo é o mesmo de *The Rats in the (seg)Fault*. R-07 e Keith podem aparec
 - [x] Todas as teclas F com alternativa em Ctrl, para notebooks
 - [x] Roteiros que jogam com teclas reais na CI (Linux)
 - [ ] Playtest do tutorial com alguém que nunca programou
-- [ ] Mouse no editor (a curvatura do CRT precisa ser desfeita na posição)
+- [x] Mouse nos editores com conversão da curvatura do CRT, clique, arraste, seleção de palavra e roda
 
 ## Trilha pedagógica e batalha interativa: checklist
 

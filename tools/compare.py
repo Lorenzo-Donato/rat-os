@@ -70,6 +70,13 @@ def metrics(rows):
     for k in "blocked tired occupied poor orders reinforced mixed rests".split():
         if all(p+k in r for r, p in sides):
             out[k + "_per_1000"] = ratio(1000*total(k), total("active"))
+    for k in "gathered produced spent built repaired ruined refused idle deliberate step_errors".split():
+        if all(p+k in r for r, p in sides):
+            out[k] = total(k)
+    if "deliberate" in out:
+        out["other_errors"] = out["errors"] - out["deliberate"]
+        if "step_errors" in out:
+            out["unclassified_errors"] = out["other_errors"] - out["step_errors"]
     if "rests_per_1000" in out:
         out["waste_and_rests_per_1000"] = ratio(1000*(total("waste")+total("rests")), total("active"))
     for bot in sorted({r["home"] for r in games} | {r["away"] for r in games}):
@@ -82,6 +89,8 @@ def metrics(rows):
             out[f"bot_{bot}_wins_{way}"] = wins[way]
         results = [r["result"] * (1 if side == "home" else -1)
                    for r in games for side in ("home", "away") if r[side] == bot]
+        out[f"bot_{bot}_plays"] = len(results)
+        out[f"bot_{bot}_wins"] = results.count(1)
         out[f"bot_{bot}_win_pct"] = ratio(100*results.count(1), len(results))
     return out
 

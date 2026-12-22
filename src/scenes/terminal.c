@@ -6,7 +6,9 @@
 #include "app/keys.h"
 #include "arena/word_card.h"
 #include "core/i18n.h"
+#include "core/progress.h"
 #include "core/project.h"
+#include "core/saves.h"
 #include "scenes/handbook_view.h"
 #include "scenes/game.h"
 #include "scenes/scenes.h"
@@ -250,8 +252,12 @@ void terminal_open(void)
     term.count = term.start = term.back = 0;
     line_set(&term.input, "");
     term.since_enter = 0.0;
+    (void)progress();
     print_text(tr(S_TERM_WELCOME1), PAL_SIGNAL);
     print_text(tr(S_TERM_WELCOME2), PAL_DIM);
+    if (saves_info()->recovered) {
+        print_text(tr(S_SV_RECOVERED), PAL_AMBER);
+    }
     print_text("", PAL_PHOSPHOR);
 }
 

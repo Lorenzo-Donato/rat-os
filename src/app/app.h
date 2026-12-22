@@ -31,6 +31,7 @@ typedef struct {
     int grid_cols, grid_rows; /* zero selects automatic layout */
     int frames;              /* stop after this many frames (0 = run until closed) */
     const char *screenshot;  /* save the last frame to this PNG */
+    bool soak;               /* render every scripted frame and report timings */
     const char *script;      /* plays the game from this file (app/script.h) */
     const char *record;      /* records frames and sound to this file (app/record.h) */
     const char *data;        /* keep preferences and saves in this folder */
@@ -50,6 +51,7 @@ typedef struct {
 
 typedef struct {
     Grid grid;
+    GridPointer pointer;
     Settings settings;
     Beeper beeper;
     Soundtrack soundtrack;

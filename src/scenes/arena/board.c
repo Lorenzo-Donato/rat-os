@@ -146,7 +146,7 @@ void board_draw_preview(const Arena *a, Grid *g, int x, int y, int w, int h)
 }
 
 /* The operations and their colors, on the bottom border. */
-static void draw_legend(Grid *g)
+static void draw_legend(Grid *g, int height)
 {
     static const struct {
         const char *name;
@@ -154,12 +154,12 @@ static void draw_legend(Grid *g)
     } ops[] = {{"move", HL_MOVE}, {"gather", HL_CARGO}, {"drop", HL_CARGO}, {"attack", HL_FIGHT}};
     int x = BOARD_X + 2;
     for (int i = 0; i < 4; i++) {
-        x += grid_print(g, x, BOARD_Y + BOARD_H - 1, ops[i].name, code_style(ops[i].tone, PAL_BG)) + 1;
+        x += grid_print(g, x, BOARD_Y + height - 1, ops[i].name, code_style(ops[i].tone, PAL_BG)) + 1;
     }
 }
 
-void board_draw(const ArenaSession *s, Grid *g, const BoardLook *look)
+void board_draw(const ArenaSession *s, Grid *g, const BoardLook *look, int width, int height)
 {
-    board_draw_in(s, g, look, BOARD_X, BOARD_Y, BOARD_W, BOARD_H);
-    draw_legend(g);
+    board_draw_in(s, g, look, BOARD_X, BOARD_Y, width, height);
+    draw_legend(g, height);
 }

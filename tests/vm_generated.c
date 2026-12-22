@@ -78,21 +78,23 @@ static int check(uint32_t seed, FILE *source)
 {
     static VmResult result;
     static const char *const ops[] = {"+", "-", "*", "/", "%", "<<", ">>", "&", "^", "|"};
-    static const char *const places[] = {"x", "v[1]", "*(v+1)", "v[1]", "u.value", "x"};
+    static const char *const places[] = {"x", "v[1]", "*(v+1)", "v[1]", "u.value", "x", "b.val", "v[1]"};
     uint32_t state = seed;
     uint32_t x = word(&state);
     unsigned depth = 2 + draw(&state) % 10;
-    unsigned mode = draw(&state) % 6;
+    unsigned mode = draw(&state) % 8;
     const char *lhs = places[mode];
     static const char *const decls[] = {
         "unsigned x;", "unsigned v[2];", "unsigned v[2];",
         "unsigned *v = malloc(2 * sizeof(unsigned));",
         "union Data { unsigned value; char bytes[4]; }; union Data u; _Static_assert(sizeof(union Data) == 4, \"size\");",
-        "unsigned x; bool bits[2];"
+        "unsigned x; bool bits[2];",
+        "struct Box { short tag; unsigned val; }; struct Box b = {-7, 0};",
+        "unsigned v[2] = {0, 0}; unsigned short half = 0;"
     };
     char code[2048], expected[48];
     size_t used = (size_t)snprintf(code, sizeof code,
-        "#include <stdio.h>\n#include <stdlib.h>\n#include <stdbool.h>\n"
+        "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <stdbool.h>\n"
         "unsigned id(unsigned a) { return a; }\nint main(void) { %s %s = %uu;\n",
         decls[mode], lhs, (unsigned)x);
     for (unsigned i = 0; i < depth; ++i) {
@@ -140,6 +142,14 @@ static int check(uint32_t seed, FILE *source)
             "#define BIT_AT(v,n) ((v) & (1u << (n)))\n"
             "bits[0] = BIT_AT(x, %u); bits[1] = !bits[0];\n"
             "x = (x << 1) | (unsigned)!bits[1];\n#undef BIT_AT\n", bit);
+        if (used >= sizeof code) return 2;
+    }
+    if (mode == 7) {
+        uint16_t half = (uint16_t)(x ^ (x >> 16));
+        x ^= (uint32_t)half;
+        used += (size_t)snprintf(code + used, sizeof code - used,
+            "half = (unsigned short)(v[1] ^ (v[1] >> 16)); v[1] ^= (unsigned)half;\n"
+            "v[0] = v[1]; memcpy(&v[1], &v[0], sizeof(unsigned));\n");
         if (used >= sizeof code) return 2;
     }
     int n = snprintf(code + used, sizeof code - used,
@@ -239,7 +249,7 @@ int main(int argc, char **argv)
      * compiler. stdout then contains the corresponding RatVM output. */
     FILE *source = argc == 4 ? fopen(argv[3], "wx") : NULL;
     if (argc == 4 && !source) return 2;
-    if (source) fprintf(source, "#include <stdio.h>\n#include <stdlib.h>\n");
+    if (source) fprintf(source, "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n");
     for (unsigned i = 0; i < count; ++i) {
         int status = check(seed + i, source);
         if (status) {

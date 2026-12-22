@@ -165,12 +165,16 @@ static bool parse(Versions *h, const char *text)
 
 bool history_load(Versions *h, const char *path)
 {
-    char bak[720];
+    static const char *const suffixes[] = {"", ".bak", ".tmp"};
+    char candidate[720];
     char *text = malloc(FILE_BYTES);
     history_free(h);
-    snprintf(bak, sizeof bak, "%s.bak", path);
-    bool ok = text != NULL && ((file_read(path, text, FILE_BYTES) && parse(h, text)) ||
-                               (file_read(bak, text, FILE_BYTES) && parse(h, text)));
+    bool ok = false;
+    for (size_t i = 0; text != NULL && !ok && i < sizeof suffixes / sizeof suffixes[0]; i++) {
+        if (snprintf(candidate, sizeof candidate, "%s%s", path, suffixes[i]) < (int)sizeof candidate) {
+            ok = file_read(candidate, text, FILE_BYTES) && parse(h, text);
+        }
+    }
     free(text);
     return ok;
 }

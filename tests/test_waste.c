@@ -130,6 +130,13 @@ static void test_places(void)
     s = site_with(&waste, SPARE_IDLE);
     CHECK(s != NULL && s->path[0] == 0 && waste_sum(&waste, 1, 10).spare >= 10);
 
+    begin(2);
+    write_bot("void on_turn_started(void) {\n    while (1) { }\n}\n");
+    play_until(1);
+    s = site_with(&waste, SPARE_STEPS);
+    CHECK(s != NULL && s->line == 2 && strcmp(s->path, "bot.c") == 0);
+    CHECK(site_with(&waste, SPARE_FAULT) == NULL);
+
     /* a step and back, and a fault */
     begin(2);
     write_bot("void on_turn_started(void) {\n    int d = turn() % 2 * 2;\n    move(d);\n}\n");
@@ -140,6 +147,84 @@ static void test_places(void)
     play_until(3);
     s = site_with(&waste, SPARE_FAULT);
     CHECK(s != NULL && s->line == 3 && strcmp(s->path, "bot.c") == 0);
+}
+
+static void test_recent(void)
+{
+    RatWindow window = {.last = RECENT_TURNS, .count = RECENT_TURNS};
+    for (int i = 0; i < RECENT_TURNS; i++) {
+        window.turns[i].x = i % 2;
+    }
+    CHECK(waste_facts(&window).period == 2);
+    for (int i = 0; i < RECENT_TURNS; i++) {
+        window.turns[i].y = (i / 2) % 2;
+    }
+    CHECK(waste_facts(&window).period == 4);
+    window.turns[1].y = 9;
+    CHECK(waste_facts(&window).period == 0);
+
+    begin(2);
+    write_bot("void on_turn_started(void) { stay(); }");
+    play_until(15);
+    const RatWindow *w = &waste.recent[0];
+    RatFacts f = waste_facts(w);
+    CHECK(f.count == RECENT_TURNS && f.still == f.count && f.rests == f.count);
+    CHECK(!f.idle && !f.refused && !f.period && !f.limits);
+    write_bot("void on_turn_started(void) { }");
+    play_until(18);
+    f = waste_facts(w);
+    CHECK(f.idle == 3 && f.rests == RECENT_TURNS - 3);
+    write_bot("void on_turn_started(void) { move(99); }");
+    play_until(20);
+    f = waste_facts(w);
+    CHECK(f.refused == 2 && f.idle == 0);
+    waste_cut(&waste, &match.arena);
+    CHECK(!w->count);
+}
+
+static void test_memory_history(void)
+{
+    begin(2);
+    write_bot("void on_turn_started(void) {\n remember(0, recall(0) + 1);\n share(4, recall(0));\n}\n"
+              "void on_turn_ended(void) { shared(4); }");
+    MemoryHistory *h = &waste.memory;
+    bot.history = h;
+    h->turn = 1;
+    play_until(1);
+    const int id = match.arena.units[0].id;
+    const MemoryEvent *ev = bot_access(h, id, 0);
+    CHECK(ev && ev->shared && !ev->access.write && ev->access.slot == 4 && ev->turn == 1 && ev->line == 5);
+    for (int i = 0; i < h->count; i++) {
+        ev = bot_access(h, -1, i);
+        CHECK(!ev || ev->shared);
+    }
+    bool wrote = false;
+    for (int i = 0; i < h->count; i++) {
+        ev = bot_access(h, id, i);
+        if (!ev || ev->shared || !ev->access.write) continue;
+        CHECK(ev->unit == id && ev->line == 2 && strcmp(ev->path, "bot.c") == 0);
+        CHECK(ev->access.before == 0 && ev->access.after == 1 && ev->revision == bot.revision);
+        wrote = true;
+    }
+    CHECK(wrote && !h->truncated);
+    const uint32_t hash = arena_hash(&match.arena);
+    begin(2);
+    write_bot("void on_turn_started(void) {\n remember(0, recall(0) + 1);\n share(4, recall(0));\n}\n"
+              "void on_turn_ended(void) { shared(4); }");
+    play_until(1);
+    CHECK(arena_hash(&match.arena) == hash && h->count == 0);
+    write_bot("void on_turn_started(void) { for(int i=0; i<270; i++) share(0, i); }");
+    bot.history = h;
+    h->turn = 2;
+    play_until(2);
+    CHECK(h->count == MEMORY_HISTORY && h->truncated && !bot_access(h, id, MEMORY_HISTORY));
+    ev = bot_access(h, id, 0);
+    CHECK(ev && ev->access.before == 268 && ev->access.after == 269);
+    ev = bot_access(h, id, MEMORY_HISTORY - 1);
+    CHECK(ev && ev->access.after == 14);
+    bot.history = NULL;
+    waste_cut(&waste, &match.arena);
+    CHECK(!h->count && !h->truncated);
 }
 
 static void test_cut_and_text(void)
@@ -184,6 +269,7 @@ static void test_words(void)
             for (const char *p = waste_name(c); *p != 0; p++) {
                 columns += ((unsigned char)*p & 0xC0) != 0x80;
             }
+            CHECK(strcmp(waste_name(c), tr(S_WC_OTHER)) != 0);
             CHECK(columns > 0 && columns <= 25 && strlen(waste_question(c)) > 40 && waste_words(c)[0] != 0);
         }
     }
@@ -196,6 +282,8 @@ void test_waste(void)
     bot_init(&foe);
     test_totals();
     test_places();
+    test_recent();
+    test_memory_history();
     test_cut_and_text();
     test_words();
     bot_free(&bot);

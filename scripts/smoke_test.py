@@ -45,7 +45,7 @@ def main():
     exe = ".exe" if WIN else ""
     ratos, ratvm = (os.path.join(game, n + exe) for n in ("ratos", "ratvm"))
 
-    for rel in ("ratos" + exe, "ratvm" + exe, "README.txt", "docs/ARENA.md", "docs/ROADMAP.md",
+    for rel in ("ratos" + exe, "ratvm" + exe, "README.txt", "BETA_READINESS.md", "docs/ARENA.md", "docs/ROADMAP.md",
                 "docs/README.md", "licenses/FONT-OFL.txt", "ratos.png"):
         check(os.path.exists(os.path.join(game, rel)), f"packaged: {rel}")
 

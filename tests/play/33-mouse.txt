@@ -1,0 +1,87 @@
+# The first code cell is (6,3). Test UTF-8 columns and two ways of selecting.
+key Ctrl+A
+type int minha_conta = 7;
+mouse 12 3 down
+mouse 12 3 up
+mouse 12 3 down
+mouse 12 3 up
+type soma
+expect int soma = 7;
+mouse 10 3 down
+mouse 14 3 drag
+mouse 14 3 up
+type total
+expect int total = 7;
+mouse 18 3 down
+mouse 18 3 up
+type 1
+expect int total = 17;
+key Ctrl+Z
+expect int total = 7;
+key Ctrl+A
+type // ação breve
+mouse 14 3 down
+mouse 14 3 up
+type bem-
+expect // ação bem-breve
+# Focus mode changes both the gutter position and the wrap width.
+key F10
+wait 3
+mouse 9 1 down
+mouse 13 1 drag
+mouse 13 1 up
+type teste
+expect // teste bem-breve
+key F10
+wait 2
+key Ctrl+A
+type primeira
+key Enter
+key Enter
+key Enter
+key Enter
+key Enter
+key Enter
+key Enter
+key Enter
+key Enter
+key Enter
+key Enter
+key Enter
+key Enter
+key Enter
+key Enter
+key Enter
+key Enter
+key Enter
+key Enter
+key Enter
+key Enter
+key Enter
+key Enter
+key Enter
+key Enter
+key Enter
+key Enter
+type ultima
+key Ctrl+Home
+expect primeira
+absent ultima
+mouse 10 5 scroll-
+absent primeira
+mouse 10 5 scroll-
+expect ultima
+mouse 10 5 scroll+
+mouse 10 5 scroll+
+expect primeira
+key Ctrl+End
+expect ultima
+# At 80 columns the first piece has 32 characters, the next is indented by four.
+key Ctrl+A
+type abcdefghijklmnopqrstuvwxyz123456tail
+mouse 10 4 down
+mouse 14 4 drag
+mouse 14 4 up
+type fim
+expect fim
+absent tail

@@ -7,6 +7,7 @@
 static void remember_rats(Waste *w, const Arena *a)
 {
     memset(w->steps, 0, sizeof w->steps);
+    memset(w->recent, 0, sizeof w->recent);
     for (int i = 0; i < a->unit_count; i++) {
         w->steps[i].unit = a->units[i].id;
     }
@@ -74,7 +75,7 @@ static void note_unit(Waste *w, const Match *m, const BotProgram *bot, int unit,
 {
     const BotReport *r = &m->reports[unit];
     WasteSite s = {.cause = cause};
-    if (r->ran && !r->ally && cause == SPARE_FAULT) {
+    if (r->ran && !r->ally && (cause == SPARE_FAULT || cause == SPARE_STEPS)) {
         int file = -1;
         bot_source(bot, r->error.file, &file);
         place(&s, bot, file, r->error.line);
@@ -145,10 +146,62 @@ static void count_version(Waste *w, const BotProgram *bot)
     w->revision = bot != NULL ? bot->revision : w->revision;
 }
 
+static const RatTurn *ago(const RatWindow *window, int age)
+{
+    return &window->turns[(window->last - age) % RECENT_TURNS];
+}
+
+RatFacts waste_facts(const RatWindow *window)
+{
+    RatFacts facts = {.count = window->count};
+    for (int i = 0; i < window->count; i++) {
+        const RatTurn *t = ago(window, i);
+        facts.still += i == facts.still && t->still;
+        facts.idle += i == facts.idle && t->cause == SPARE_IDLE;
+        facts.refused += i == facts.refused && t->cause != REFUSE_NONE && waste_counts(t->cause);
+        facts.rests += t->resting;
+        facts.limits += t->cause == SPARE_STEPS;
+        facts.same_cargo += i == facts.same_cargo && t->cargo == ago(window, 0)->cargo;
+    }
+    /* Two full repetitions, and at least one distinct position. A patrol
+     * is a pattern too, so this never adds a lost turn. */
+    for (int p = 2; p * 2 <= window->count; p++) {
+        bool repeats = true, moved = false;
+        for (int i = p; i < window->count; i++) {
+            const RatTurn *a = ago(window, i), *b = ago(window, i - p);
+            if (a->x != b->x || a->y != b->y) {
+                repeats = false;
+                break;
+            }
+            moved |= a->x != ago(window, 0)->x || a->y != ago(window, 0)->y;
+        }
+        if (repeats && moved) {
+            facts.period = p;
+            break;
+        }
+    }
+    return facts;
+}
+
+static void observe_turn(RatWindow *window, const Match *m, int i, int cause)
+{
+    const Unit *u = &m->arena.units[i];
+    const BotReport *r = &m->reports[i];
+    const int turn = m->arena.turn;
+    if (window->unit != u->id || window->last + 1 != turn) {
+        *window = (RatWindow){.unit = u->id};
+    }
+    window->last = turn;
+    if (window->count < RECENT_TURNS) window->count++;
+    window->turns[turn % RECENT_TURNS] = (RatTurn){
+        u->x, u->y, u->cargo, cause, u->x == m->from_x[i] && u->y == m->from_y[i], r->intent.kind == ACT_STAY
+    };
+}
+
 void waste_note(Waste *w, const Match *m, const BotProgram *bot)
 {
     const Arena *a = &m->arena;
-    bool noted[ARENA_MAX_UNITS] = {false};
+    int causes[ARENA_MAX_UNITS] = {0};
     if (a->turn <= w->last || a->turn > MATCH_MAX_TURNS) {
         return;
     }
@@ -169,8 +222,11 @@ void waste_note(Waste *w, const Match *m, const BotProgram *bot)
                 note(w, ev->unit, &(WasteSite){.cause = cause});
                 continue;
             }
-            note_unit(w, m, bot, unit, cause);
-            noted[unit] = true;
+            const BotReport *r = &m->reports[unit];
+            const bool exhausted = cause == SPARE_FAULT && bot != NULL && r->unit_id == ev->unit &&
+                                   !r->ally && r->failed && r->error.kind == VM_ERR_STEPS;
+            causes[unit] = exhausted ? SPARE_STEPS : cause;
+            note_unit(w, m, bot, unit, causes[unit]);
         }
     }
     for (int i = 0; i < a->unit_count; i++) {
@@ -183,8 +239,13 @@ void waste_note(Waste *w, const Match *m, const BotProgram *bot)
         const bool back = stepped_back(&w->steps[i], m, i);
         const bool idle = !born && !waited && m->inputs[a->turn - 1].intents[i].kind == ACT_NONE;
         w->at[w->last].rats++;
-        if (!noted[i] && (back || idle)) {
-            note_unit(w, m, bot, i, back ? SPARE_BACK : SPARE_IDLE);
+        if (causes[i] == REFUSE_NONE && (back || idle)) {
+            causes[i] = back ? SPARE_BACK : SPARE_IDLE;
+            note_unit(w, m, bot, i, causes[i]);
+        }
+        const BotReport *r = &m->reports[i];
+        if (bot && !born && r->ran && !r->ally && r->unit_id == u->id) {
+            observe_turn(&w->recent[i], m, i, causes[i]);
         }
     }
 }
@@ -197,6 +258,7 @@ void waste_cut(Waste *w, const Arena *a)
     }
     w->last = turn < w->last ? turn : w->last;
     w->revision = 0;
+    w->memory = (MemoryHistory){0};
     remember_rats(w, a);
 }
 

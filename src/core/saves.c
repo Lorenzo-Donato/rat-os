@@ -1,10 +1,12 @@
 #include "core/saves.h"
 
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "arena/fields.h"
+#include "core/difficulty.h"
 #include "core/files.h"
 #include "core/mission.h"
 
@@ -69,26 +71,69 @@ static bool has_file(int slot, const char *name)
 
 /* --- save.ini ------------------------------------------------------------------- */
 
+enum { MAX_PLAY_SECONDS = 1000000000 }; /* > 31 years; fits in int minutes */
+#define MAX_UNIX_TIME 32503680000LL     /* year 3000 */
+
+static bool strict_ll(const char *value, long long min, long long max, long long *out)
+{
+    if (value == NULL || value[0] == 0 || value[0] == ' ' || value[0] == '\t' || value[0] == '+') {
+        return false;
+    }
+    char *end = NULL;
+    errno = 0;
+    long long v = strtoll(value, &end, 10);
+    if (errno != 0 || end == value || (*end != 0 && *end != '\r' && *end != '\n') || v < min || v > max) {
+        return false;
+    }
+    *out = v;
+    return true;
+}
+
+static bool read_format_tag(const char *body, int *out)
+{
+    const char *tag = !strncmp(body, "format=", 7) ? body + 7 : NULL;
+    if (tag == NULL) {
+        const char *line = strstr(body, "\nformat=");
+        tag = line != NULL ? line + 8 : NULL;
+    }
+    if (tag == NULL) {
+        *out = 1;
+        return true;
+    }
+    long long fmt = 0;
+    if (!strict_ll(tag, 1, 1000000, &fmt)) {
+        return false;
+    }
+    *out = (int)fmt;
+    return true;
+}
+
 static void set_name(SaveInfo *info, const char *name)
 {
+    size_t len = strcspn(name, "\r\n");
+    if (len == 0) {
+        return;
+    }
     snprintf(info->name, sizeof info->name, "%s", name);
     info->name[strcspn(info->name, "\r\n")] = 0;
 }
 
 static void read_entry(SaveInfo *info, const char *key, const char *value)
 {
-    long long number = strtoll(value, NULL, 10);
-    number = number < 0 ? 0 : number;
-    if (strcmp(key, "name") == 0) {
+    long long number = 0;
+    if (strcmp(key, "format") == 0 && strict_ll(value, 1, 1000000, &number)) {
+        info->format = (int)number;
+        info->incompatible = number > SAVE_FORMAT;
+    } else if (strcmp(key, "name") == 0) {
         set_name(info, value);
-    } else if (strcmp(key, "created") == 0) {
+    } else if (strcmp(key, "created") == 0 && strict_ll(value, 0, MAX_UNIX_TIME, &number)) {
         info->created = number;
-    } else if (strcmp(key, "played_at") == 0) {
+    } else if (strcmp(key, "played_at") == 0 && strict_ll(value, 0, MAX_UNIX_TIME, &number)) {
         info->played_at = number;
-    } else if (strcmp(key, "seconds") == 0) {
+    } else if (strcmp(key, "seconds") == 0 && strict_ll(value, 0, MAX_PLAY_SECONDS, &number)) {
         info->seconds = (double)number;
-    } else if (strcmp(key, "level") == 0) {
-        info->level = (int)(number % 16);
+    } else if (strcmp(key, "level") == 0 && strict_ll(value, 0, LEVEL_COUNT - 1, &number)) {
+        info->level = (int)number;
     }
 }
 
@@ -97,8 +142,11 @@ static bool write_info(int slot)
     const SaveInfo *s = &slots[slot];
     char path[ROOT_BYTES + 64];
     char text[512];
-    snprintf(text, sizeof text, "# RatOS save\nformat=2\nname=%s\ncreated=%lld\nplayed_at=%lld\nseconds=%lld\nlevel=%d\n",
-             s->name, s->created, s->played_at, (long long)s->seconds, s->level);
+    if (s->incompatible) {
+        return false;
+    }
+    snprintf(text, sizeof text, "# RatOS save\nformat=%d\nname=%s\ncreated=%lld\nplayed_at=%lld\nseconds=%lld\nlevel=%d\n",
+             SAVE_FORMAT, s->name, s->created, s->played_at, (long long)s->seconds, s->level);
     return saves_slot_path(slot, "save.ini", path, sizeof path) && file_write_record(path, text);
 }
 
@@ -106,6 +154,11 @@ static bool slot_metadata(void *ctx, char *text)
 {
     (void)ctx;
     const char *body = !strncmp(text, "#sealed\n", 8) ? text + 8 : text;
+    int fmt = 1;
+    if (!read_format_tag(body, &fmt)) return false;
+    if (fmt > SAVE_FORMAT) {
+        return !strncmp(text, "#sealed\n", 8);
+    }
     const char *name = !strncmp(body, "name=", 5) ? body : strstr(body, "\nname=");
     const char *created = strstr(body, "\ncreated=");
     if (!name || !created || !strspn(created + 9, "0123456789")) return false;
@@ -122,6 +175,7 @@ static void read_slot(int slot)
     SaveInfo *info = &slots[slot];
     memset(info, 0, sizeof *info);
     info->level = SAVE_LEVEL;
+    info->format = 1;
     for (int i = 0; !info->used && known_file(i, name, sizeof name); i++) {
         info->used = has_file(slot, name);
     }
@@ -130,9 +184,13 @@ static void read_slot(int slot)
         return;
     }
     snprintf(info->name, sizeof info->name, "Save %d", slot + 1);
-    if (!saves_slot_path(slot, "save.ini", path, sizeof path) || !file_load_record(path, text, sizeof text, slot_metadata, NULL)) {
+    int source = 0;
+    if (!saves_slot_path(slot, "save.ini", path, sizeof path) ||
+        !file_load_record_from(path, text, sizeof text, slot_metadata, NULL, &source)) {
+        info->recovered = true;
         return;
     }
+    info->recovered = source > 0;
     for (char *line = strtok(text, "\r\n"); line != NULL; line = strtok(NULL, "\r\n")) {
         char *eq = strchr(line, '=');
         if (eq != NULL && line[0] != '#') {
@@ -212,12 +270,12 @@ const SaveInfo *saves_slot(int slot)
 
 int saves_latest(void)
 {
-    if (current >= 0) {
+    if (current >= 0 && !slots[current].incompatible) {
         return current; /* whatever the clock says */
     }
     int latest = -1;
     for (int i = 0; i < SAVE_SLOTS; i++) {
-        if (slots[i].used && (latest < 0 || slots[i].played_at > slots[latest].played_at)) {
+        if (slots[i].used && !slots[i].incompatible && (latest < 0 || slots[i].played_at > slots[latest].played_at)) {
             latest = i;
         }
     }
@@ -244,7 +302,7 @@ bool saves_create(int slot, const char *name, long long now)
     if (root[0] == 0 || slot < 0 || slot >= SAVE_SLOTS || slots[slot].used || !make_slot_dir(slot)) {
         return false;
     }
-    SaveInfo fresh = {.used = true, .created = now, .played_at = now, .level = SAVE_LEVEL};
+    SaveInfo fresh = {.used = true, .format = SAVE_FORMAT, .created = now, .played_at = now, .level = SAVE_LEVEL};
     slots[slot] = fresh;
     set_name(&slots[slot], name);
     if (!write_info(slot)) {
@@ -257,7 +315,7 @@ bool saves_create(int slot, const char *name, long long now)
 
 bool saves_open(int slot, long long now)
 {
-    if (root[0] == 0 || slot < 0 || slot >= SAVE_SLOTS || !slots[slot].used) {
+    if (root[0] == 0 || slot < 0 || slot >= SAVE_SLOTS || !slots[slot].used || slots[slot].incompatible) {
         return false;
     }
     int previous = current;
@@ -297,9 +355,14 @@ SaveInfo *saves_info(void)
     return current >= 0 ? &slots[current] : &scratch;
 }
 
+void saves_note_recovery(void)
+{
+    saves_info()->recovered = true;
+}
+
 bool saves_write(long long now)
 {
-    if (current < 0) {
+    if (current < 0 || slots[current].incompatible) {
         return false;
     }
     long long previous = slots[current].played_at;

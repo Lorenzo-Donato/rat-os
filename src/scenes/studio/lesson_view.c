@@ -72,6 +72,10 @@ static void draw_cost(Pen *pen, const Mission *m, const MissionReport *rep)
     bool good = rep->steps <= m->par;
     snprintf(line, sizeof line, tr(good ? S_LS_COST_GOOD : S_LS_COST), rep->cases, rep->steps, m->par);
     pen_text(pen, 3, line, good ? PAL_SIGNAL : PAL_AMBER);
+    if (rep->peak_heap_bytes > 0) {
+        snprintf(line, sizeof line, tr(S_MI_PEAK), rep->peak_heap_bytes);
+        pen_text(pen, 1, line, PAL_PHOSPHOR);
+    }
 }
 
 static void draw_why(Pen *pen, const PanelData *d, const Teaching *t)

@@ -23,6 +23,7 @@ typedef struct {
         bool valid;
         int what, x, y;
     } nearest;
+    const BotProgram *program;
 } BotCtx;
 
 /* The host lives as long as the program: bot_current is the rat being run. */

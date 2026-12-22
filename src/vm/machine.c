@@ -14,6 +14,7 @@
 static int call_stack[VM_CALL_DEPTH]; /* indices in vm_prog.funcs */
 static int call_depth;
 static int steps;
+static bool in_print, printed_variable;
 static int step_limit;
 /* Where the statement just run sends the program. */
 static enum { FLOW_NEXT, FLOW_BREAK, FLOW_CONTINUE, FLOW_RETURN } flow;
@@ -312,7 +313,13 @@ static int32_t eval_call(const Node *n)
     if (n->kind == N_LIB) {
         int work = 0;
         int32_t value = lib_call(n->value, args, n, &work);
-        steps += work / 4; /* a long text is not free */
+        if (work > 0) {
+            steps += work / 4; /* a long text is not free */
+            if (steps > step_limit) {
+                vm_src.phase = VM_ERR_STEPS;
+                fail_node(n, "o programa passou de %d passos sem terminar (laço sem fim, ou a mesma conta refeita muitas vezes?)", step_limit);
+            }
+        }
         return value;
     }
     const Node *saved = host_call;
@@ -324,10 +331,9 @@ static int32_t eval_call(const Node *n)
 
 static int32_t eval_alloc(const Node *n)
 {
-    int64_t bytes = eval(n->a);
-    if (n->b >= 0) {
-        bytes *= eval(n->b);
-    }
+    uint64_t a = (uint32_t)eval(n->a);
+    uint64_t b = n->b >= 0 ? (uint32_t)eval(n->b) : 1;
+    int64_t bytes = a > VM_HEAP_CELLS * 4 || b > VM_HEAP_CELLS * 4 ? -1 : (int64_t)(a * b);
     tick(n);
     int32_t got = mem_alloc(bytes, n->b >= 0, n);
     if (coverage != NULL && call_depth > 0) {
@@ -451,6 +457,14 @@ static double change_real(const Node *n)
     return n->value ? old : value;
 }
 
+/* Follow only branches actually evaluated, including calls inside printf. */
+static void note_print_operand(const Node *n)
+{
+    if (in_print && (n->kind == N_VAR || n->kind == N_LOAD || n->kind == N_SET || n->kind == N_PUT)) {
+        printed_variable = true;
+    }
+}
+
 static double eval_real(int idx)
 {
     const Node *n = at(idx);
@@ -459,6 +473,7 @@ static double eval_real(int idx)
         return vm_unsigned_rank(n->type) ? (double)(uint32_t)x : (double)x;
     }
     double value;
+    note_print_operand(n);
     switch (n->kind) {
     case N_NUM: value = n->real; break;
     case N_VAR: value = mem_read_real(mem_slot_address(n->slot), n->type, n); break;
@@ -547,6 +562,7 @@ static int32_t eval_offset(const Node *n)
 static int32_t eval(int idx)
 {
     const Node *n = at(idx);
+    note_print_operand(n);
     switch (n->kind) {
     case N_NUM: return n->value;
     case N_VAR: return fit(n->type, mem_slot(n->slot));
@@ -585,6 +601,8 @@ static int32_t eval(int idx)
 
 static void exec_printf(const Node *n)
 {
+    const bool outer = in_print;
+    in_print = true;
     int arg = n->b;
     for (const char *p = n->fmt; *p != 0; p++) {
         char text[2] = {*p, 0};
@@ -605,6 +623,7 @@ static void exec_printf(const Node *n)
         p += length - 1;
         arg = at(arg)->next;
     }
+    in_print = outer;
 }
 
 /* The values of an array, a struct or a global, from its address. */
@@ -780,6 +799,7 @@ void vm_machine_reset(int limit)
     mem_reset();
     call_depth = 0;
     steps = 0;
+    in_print = printed_variable = false;
     step_limit = limit > 0 ? limit : VM_STEP_LIMIT;
     tail_next = skipped = 0;
     trace_count = 0;
@@ -816,6 +836,8 @@ void vm_machine_report(VmResult *out, bool ok)
 {
     out->ok = ok;
     out->steps = steps;
+    out->peak_heap_bytes = mem_heap_peak();
+    out->printed_variable = printed_variable;
     out->trace_count = trace_count;
     out->trace_truncated = trace_truncated;
     int split = trace_count == VM_TRACE_STEPS ? tail_next : 0;

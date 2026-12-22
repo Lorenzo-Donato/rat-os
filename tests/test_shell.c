@@ -101,6 +101,8 @@ static void test_edit_and_explain(void)
     CHECK(strstr(explain("biuld"), "dizer build?") != NULL);
     CHECK(strstr(explain("estudo"), "dizer estudio?") != NULL);
     CHECK(strstr(explain("xyzzy"), "ajuda") != NULL);
+    CHECK(strstr(explain("int main(void) {"), "estudio") != NULL);
+    CHECK(strstr(explain("move(EAST);"), "F2") != NULL);
 }
 
 static void test_tab(void)
@@ -222,5 +224,19 @@ void test_shell(void)
     test_edit_and_explain();
     test_tab();
     test_line_input();
+    run("cd");
+    CHECK(wt_write(&project.wt, "bot.c", "original") == WT_OK);
+    strcpy(project.path, "missing-ratos-directory/project.wt");
+    run("rm arena/bot.c");
+    CHECK(wt_read(&project.wt, "bot.c") != NULL);
+    run("rm arena/bot.c"); /* retry saving even if this version is already in memory */
+    CHECK(wt_read(&project.wt, "bot.c") != NULL);
+    project.path[0] = 0;
+    CHECK(strstr(run("rm arena/bot.c"), "restore 1") != NULL);
+    CHECK(!wt_read(&project.wt, "bot.c"));
+    run("restore 1");
+    const char *restored = wt_read(&project.wt, "bot.c");
+    CHECK(restored && strcmp(restored, "original") == 0);
+    history_free(&project.history);
     wt_free(&project.wt);
 }

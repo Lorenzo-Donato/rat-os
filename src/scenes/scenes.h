@@ -28,6 +28,7 @@ void arena_open_battle(App *app); /* the colony battles, at their setup */
 void arena_open_file(App *app, const char *path);  /* in the editor, with the project as it is */
 const char *studio_hint(void);  /* of the open mission, or NULL if it is done */
 
+bool arena_flexible(void);
 bool arena_shows_text(void);      /* code or documentation, rather than the field */
 bool arena_in_battle(void);       /* the open match is a colony battle, not a field */
 void arena_enter(App *app);

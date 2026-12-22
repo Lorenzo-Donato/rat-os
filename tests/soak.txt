@@ -1,0 +1,38 @@
+resize 1280x720
+type estudio
+key Enter
+wait 4
+expect RATSTUDIO
+key Ctrl+A
+type int main(void) { return 0 }
+key F5
+wait 4
+expect ✗
+key Ctrl+A
+type int main(void) { return 0; }
+key F5
+wait 4
+absent ✗
+key F9
+wait 3
+expect MANUAL DO OPERADOR
+key Esc
+key Esc
+wait 4
+resize 1024x768
+key Ctrl+F2
+type arena
+key Enter
+wait 4
+expect RATS: ARENA
+key F2
+key Ctrl+A
+type void on_turn_started(void) { stay(); }
+key F7
+key F3
+wait 4
+expect Passo a passo
+key Esc
+wait 4
+key Ctrl+F2
+wait 5

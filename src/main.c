@@ -235,6 +235,8 @@ static void save_preferences(const App *app, Saved *saved)
 /* Everything between the grid and the window. */
 typedef struct {
     TermRenderer renderer;
+    Rectangle picture;
+    float curvature;
     RenderTexture2D screen;
     Crt crt;
     float rest;      /* 0 to 1: how much the CRT gives way to the text */
@@ -273,17 +275,17 @@ static bool display_init(Display *d)
     return true;
 }
 
-/* Preserve the cell aspect and font scale. Fixed artwork and guided
- * overlays keep the reference canvas. Scripts can request a specific grid. */
+/* Preserve the cell aspect and font scale. Dense Arena overlays
+ * keep their reference canvas. Scripts can request a specific grid. */
 static void layout(App *app, Display *d)
 {
     int cols = SCREEN_COLS, rows = SCREEN_ROWS;
     bool book = handbook_is_open();
-    if (!app->tutorial.on && (book || app->scene == SCENE_STUDIO || app->scene == SCENE_DESK)) {
+    if (book || app->scene != SCENE_ARENA || arena_flexible()) {
         if (app->start.grid_cols) {
             cols = app->start.grid_cols;
             rows = app->start.grid_rows;
-        } else if (!app->start.script && !app->start.frames) {
+        } else if ((!app->start.script || app->start.soak) && !app->start.frames) {
             int w = GetScreenWidth(), h = GetScreenHeight();
             int scale = h / LOGICAL_H;
             if (scale > w / LOGICAL_W) scale = w / LOGICAL_W;
@@ -291,7 +293,7 @@ static void layout(App *app, Display *d)
             cols = w / (FONT_CELL_W * scale);
             rows = h / (FONT_CELL_H * scale);
         }
-        int min_cols = !book && app->scene == SCENE_STUDIO ? 80 : SCREEN_COLS;
+        int min_cols = !book && !app->tutorial.on && app->scene == SCENE_STUDIO ? 80 : SCREEN_COLS;
         cols = cols < min_cols ? min_cols : cols > 144 ? 144 : cols;
         rows = rows < SCREEN_ROWS ? SCREEN_ROWS : rows > 48 ? 48 : rows;
     }
@@ -363,6 +365,8 @@ static void display_draw(Display *d, const App *app, const char *screenshot)
     ClearBackground(BLACK);
     int width = d->screen.texture.width, height = d->screen.texture.height;
     Rectangle dest = fit(!use_crt, width, height);
+    d->picture = dest;
+    d->curvature = use_crt ? params.curvature : 0.0f;
     if (use_crt) {
         crt_draw(&d->crt, dest, &params);
     } else {
@@ -454,21 +458,50 @@ static bool worth_drawing(bool scripted, bool last, int frame)
     return !scripted || last || record_on() || frame % 60 == 0;
 }
 
+/* Both GetMousePosition and the last destination use window coordinates,
+ * including on HiDPI displays. Leave black borders outside the grid. */
+static GridPointer read_pointer(const Grid *g, const Display *d)
+{
+    GridPointer p = {.x = -1, .y = -1};
+    Rectangle box = d->picture;
+    Vector2 mouse = GetMousePosition();
+    if (box.width > 0 && box.height > 0 &&
+        grid_point(g, (mouse.x - box.x) / box.width, (mouse.y - box.y) / box.height, d->curvature, &p.x, &p.y)) {
+        p.down = IsMouseButtonDown(MOUSE_BUTTON_LEFT);
+        p.pressed = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+        p.wheel = GetMouseWheelMove();
+    }
+    return p;
+}
+
 static void run(App *app, Display *display)
 {
     const StartOptions *start = &app->start;
     bool scripted = start->script != NULL;
     bool fixed_clock = start->frames > 0 || scripted;
+    const bool measure = scripted && start->soak;
+    int frames = 0;
+    double total = 0, peak = 0, builds = 0, steps = 0;
+    int build_count = 0, step_count = 0;
     enter_scene(app, start->scene);
     for (int frame = 0; !app->quit; frame++) {
         double dt = fixed_clock ? 1.0 / 60.0 : fmin((double)GetFrameTime(), MAX_FRAME_SECONDS);
-        script_press();
+        const double begin = measure ? GetTime() : 0;
+        if (scripted) script_press(&app->pointer);
+        else app->pointer = read_pointer(&app->grid, display);
+        const bool build = measure && IsKeyPressed(KEY_F5);
+        const bool step = measure && IsKeyPressed(KEY_F7);
         update(app, dt);
+        if (build || step) {
+            const double elapsed = GetTime() - begin;
+            if (build) { builds += elapsed; build_count++; }
+            if (step) { steps += elapsed; step_count++; }
+        }
         layout(app, display);
         draw(app);
         script_check(&app->grid);
         bool last = scripted ? !script_running() : fixed_clock && frame + 1 >= start->frames;
-        if (worth_drawing(scripted, last, frame)) {
+        if (measure || worth_drawing(scripted, last, frame)) {
             display_draw(display, app, last ? start->screenshot : NULL);
         } else {
             PollInputEvents(); /* EndDrawing does it otherwise */
@@ -476,7 +509,19 @@ static void run(App *app, Display *display)
         if (last && start->dump_grid != NULL && !grid_dump(&app->grid, start->dump_grid)) {
             fprintf(stderr, "RatOS: could not write %s\n", start->dump_grid);
         }
+        if (measure) {
+            const double elapsed = GetTime() - begin;
+            total += elapsed;
+            peak = fmax(peak, elapsed);
+            frames++;
+        }
         app->quit = app->quit || last;
+    }
+    if (measure && frames) {
+        printf("frames=%d mean_ms=%.3f max_ms=%.3f F5_updates=%d F5_ms=%.3f F7_updates=%d F7_ms=%.3f crt=%d audio=%d music=%d\n",
+               frames, total * 1000 / frames, peak * 1000, build_count, build_count ? builds * 1000 / build_count : 0,
+               step_count, step_count ? steps * 1000 / step_count : 0, display->crt.ready,
+               app->beeper.ready, app->soundtrack.ready);
     }
     leave_scene(app);
 }
@@ -510,7 +555,13 @@ int main(int argc, char **argv)
     soundtrack_init(&app.soundtrack);
     app.beeper.heard = record_on() ? record_sound : NULL;
 
-    run(&app, &display);
+    const bool missing = app.start.script && app.start.soak &&
+        (!display.crt.ready || (app.settings.audio && (!app.beeper.ready || !app.soundtrack.ready)));
+    if (missing) {
+        fprintf(stderr, "RatOS: soak requires CRT and the requested audio resources\n");
+    } else {
+        run(&app, &display);
+    }
 
     record_close();
     save_preferences(&app, &saved);

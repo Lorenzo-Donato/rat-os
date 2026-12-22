@@ -33,6 +33,10 @@ typedef struct {
     bool suggesting;         /* the list is open */
     int chosen;
     bool browsed;            /* the player moved in the list, so Enter accepts */
+    int x, y, cols, rows;  /* last drawn text area, excluding the gutter */
+    bool dragging, scrolled, clicked;
+    TextPos click;
+    double click_time;
     bool ready;
 } EditorView;
 
@@ -61,6 +65,6 @@ void editor_view_reveal(EditorView *ev, int line, int rows, int cols);
 
 /* Draws the text inside the box (x, y, w, h), border included, with the
  * title on the border. */
-void editor_view_draw(const EditorView *ev, Grid *g, int x, int y, int w, int h, const char *title, bool focused);
+void editor_view_draw(EditorView *ev, Grid *g, int x, int y, int w, int h, const char *title, bool focused);
 
 #endif

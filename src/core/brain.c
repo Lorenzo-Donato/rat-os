@@ -14,6 +14,7 @@
 #define SOLID_MASTERY 80    /* below this, a concept is worth a review */
 #define HABIT_AFTER 3
 #define FILE_BYTES 12288
+#define COUNT_CAP 1000000
 
 /* HABIT_COUNT for what says nothing about a habit. */
 static Habit habit_of(const MissionReport *rep)
@@ -36,13 +37,19 @@ static void record_failure(Brain *b, MissionRecord *r, const MissionReport *rep)
     }
     r->failed = rep->shape;
     Habit habit = habit_of(rep);
-    r->failures++;
-    if (habit < HABIT_COUNT) {
+    if (r->failures < COUNT_CAP) {
+        r->failures++;
+    }
+    if (habit < HABIT_COUNT && b->habits[habit] < COUNT_CAP) {
         b->habits[habit]++;
     }
     if (habit != HABIT_FORMAT) { /* a missing space is no doubt about the concept */
-        r->failures_in_row++;
-        r->failures_before += r->passes == 0;
+        if (r->failures_in_row < COUNT_CAP) {
+            r->failures_in_row++;
+        }
+        if (r->passes == 0 && r->failures_before < COUNT_CAP) {
+            r->failures_before++;
+        }
     }
 }
 
@@ -63,11 +70,17 @@ void brain_record(Brain *b, int mission, const MissionReport *rep)
         record_failure(b, r, rep);
         return;
     }
-    r->passes++;
+    if (r->passes < COUNT_CAP) {
+        r->passes++;
+    }
     r->failed = 0;
     r->failures_in_row = 0;
     if (!solved_before(r, rep->shape)) {
-        r->solved[r->solutions++ % BRAIN_SOLUTIONS] = rep->shape;
+        int slot = r->solutions % BRAIN_SOLUTIONS;
+        if (r->solutions < COUNT_CAP) {
+            r->solutions++;
+        }
+        r->solved[slot] = rep->shape;
     }
     if (r->best_steps == 0 || rep->steps < r->best_steps) {
         r->best_steps = rep->steps;
@@ -77,7 +90,9 @@ void brain_record(Brain *b, int mission, const MissionReport *rep)
 void brain_record_win(Brain *b, int field, int turns)
 {
     FieldRecord *r = &b->fields[field];
-    r->wins++;
+    if (r->wins < COUNT_CAP) {
+        r->wins++;
+    }
     if (r->best_turns == 0 || turns < r->best_turns) {
         r->best_turns = turns;
     }
@@ -244,14 +259,15 @@ static void load_line(const char *line, Brain *b)
         b->field = i >= 0 ? i : 0;
     } else if (sscanf(line, "field %31s %d %d", name, &won.wins, &won.best_turns) == 3) {
         int i = field_find(name);
-        if (i >= 0 && won.wins >= 0 && won.best_turns >= 0) {
+        if (i >= 0 && won.wins >= 0 && won.wins <= COUNT_CAP && won.best_turns >= 0 && won.best_turns <= COUNT_CAP &&
+            (won.wins > 0 || won.best_turns == 0)) {
             b->fields[i] = won;
         }
     } else if (strncmp(line, "mission ", 8) == 0) {
         load_mission(line, b);
     } else if (sscanf(line, "habit %31s %d", name, &count) == 2) {
         for (int i = 0; i < HABIT_COUNT; i++) {
-            if (strcmp(name, habit_keys[i]) == 0 && count >= 0) {
+            if (strcmp(name, habit_keys[i]) == 0 && count >= 0 && count <= COUNT_CAP) {
                 b->habits[i] = count;
             }
         }
@@ -261,14 +277,19 @@ static void load_line(const char *line, Brain *b)
     }
 }
 
-bool brain_load(const char *path, Brain *b)
+bool brain_load_from(const char *path, Brain *b, int *source)
 {
     static char text[FILE_BYTES];
-    if (!file_read_record(path, text, sizeof text)) {
+    if (!file_load_record_from(path, text, sizeof text, NULL, NULL, source)) {
         return false;
     }
     for (char *line = strtok(text, "\r\n"); line != NULL; line = strtok(NULL, "\r\n")) {
         load_line(line, b);
     }
     return true;
+}
+
+bool brain_load(const char *path, Brain *b)
+{
+    return brain_load_from(path, b, NULL);
 }

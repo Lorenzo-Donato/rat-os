@@ -115,7 +115,7 @@ static void action_label(Action action, char *out, size_t size)
 
 static void print_centered(Grid *g, int y, const char *text, Style st)
 {
-    grid_print(g, (SCREEN_COLS - (int)utf8_length(text)) / 2, y, text, st);
+    grid_print(g, (g->cols - (int)utf8_length(text)) / 2, y, text, st);
 }
 
 /* The logo sits where the boot sequence left it. */
@@ -123,10 +123,12 @@ static void menu_draw(App *app)
 {
     Grid *g = &app->grid;
     Style dim = style_of(PAL_DIM, PAL_BG, ATTR_NONE);
-    int logo_x = (SCREEN_COLS - art_logo_width()) / 2;
-    art_logo(g, logo_x, 6, style_of(PAL_SIGNAL, PAL_BG, ATTR_NONE));
-    grid_hline(g, logo_x, 11, art_logo_width(), 0x2500, dim);
-    print_centered(g, 13, tr(S_TAGLINE), dim);
+    int logo_x = (g->cols - art_logo_width()) / 2;
+    const int top = (g->rows - SCREEN_ROWS) / 2;
+    const int menu_x = (g->cols - 32) / 2;
+    art_logo(g, logo_x, top + 6, style_of(PAL_SIGNAL, PAL_BG, ATTR_NONE));
+    grid_hline(g, logo_x, top + 11, art_logo_width(), 0x2500, dim);
+    print_centered(g, top + 13, tr(S_TAGLINE), dim);
 
     Action actions[DO_COUNT];
     int count = offered(actions);
@@ -134,17 +136,17 @@ static void menu_draw(App *app)
         char label[120];
         Style st = title_row_style(i == title.chosen);
         action_label(actions[i], label, sizeof label);
-        grid_hline(g, 34, 16 + i, 32, ' ', st);
-        grid_print_n(g, 36, 16 + i, label, 28, st);
+        grid_hline(g, menu_x, top + 16 + i, 32, ' ', st);
+        grid_print_n(g, menu_x + 2, top + 16 + i, label, 28, st);
     }
-    int span = SCREEN_COLS - art_rat_walk_width();
+    int span = g->cols - art_rat_walk_width();
     int step = app->settings.reduce_motion ? 8 : (int)(app->time * 8.0) % (span * 2);
     bool left = step >= span;
-    art_rat_walk(g, left ? span * 2 - step - 1 : step, 24, app->settings.reduce_motion ? 0 : step, left,
+    art_rat_walk(g, left ? span * 2 - step - 1 : step, g->rows - 6, app->settings.reduce_motion ? 0 : step, left,
                  style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE), style_of(PAL_SIGNAL, PAL_BG, ATTR_NONE));
-    grid_hline(g, 0, 26, SCREEN_COLS, 0x2500, dim);
+    grid_hline(g, 0, g->rows - 4, g->cols, 0x2500, dim);
     if (!saves_enabled()) {
-        print_centered(g, 27, tr(S_TT_NO_SAVE), dim);
+        print_centered(g, g->rows - 3, tr(S_TT_NO_SAVE), dim);
     }
 }
 
@@ -189,9 +191,9 @@ void title_draw(App *app)
     Style bar = style_of(PAL_PHOSPHOR, PAL_CIRCUIT, ATTR_NONE);
     grid_clear(g, style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
     pages[title.page].draw(app);
-    print_centered(g, SCREEN_ROWS - 3 + (title.page == PAGE_MENU ? 1 : 0), title.status, style_of(PAL_AMBER, PAL_BG, ATTR_NONE));
-    grid_hline(g, 0, SCREEN_ROWS - 1, SCREEN_COLS, ' ', bar);
-    grid_print(g, 1, SCREEN_ROWS - 1, tr(pages[title.page].help), bar);
-    grid_print(g, SCREEN_COLS - 22, SCREEN_ROWS - 1, tr(S_KEY_HANDBOOK), bar);
-    grid_print(g, SCREEN_COLS - 7, SCREEN_ROWS - 1, "v" RATOS_VERSION, bar);
+    print_centered(g, g->rows - 3 + (title.page == PAGE_MENU ? 1 : 0), title.status, style_of(PAL_AMBER, PAL_BG, ATTR_NONE));
+    grid_hline(g, 0, g->rows - 1, g->cols, ' ', bar);
+    grid_print(g, 1, g->rows - 1, tr(pages[title.page].help), bar);
+    grid_print(g, g->cols - 22, g->rows - 1, tr(S_KEY_HANDBOOK), bar);
+    grid_print(g, g->cols - 7, g->rows - 1, "v" RATOS_VERSION, bar);
 }

@@ -4,7 +4,7 @@
 
 No RatStudio, abra Ctrl+E antes de rodar. Preveja o resultado, pressione F5 e compare com a saída. F7 mostra a memória e PgUp/PgDn percorrem a execução. Em caso de redeclaração, ▸ indica a primeira declaração e ✗ a repetição. Para mudar um valor existente, use `x = 2;` sem repetir o tipo.
 
-Na Arena, observe uma ação por vez com F7. Em F1, D alterna entre o objetivo, a dica e as funções da API usadas no exercício (nas dificuldades avançada e purista, sem a dica da missão). Shift+R repete a partida com seu código. R substitui o projeto inteiro da missão, inclusive arquivos auxiliares. Para recuperar a versão anterior, saia para o terminal e use `log` e `restore N` no mesmo campo. O histórico é limitado a 20 versões e depende da gravação do perfil para sobreviver à saída. No ensaio, R reinicia só a simulação.
+Na Arena, observe uma ação por vez com F7. Em F1, D percorre conceito, estratégia, API, algoritmo e implementação. PgUp, PgDn e a roda percorrem dicas longas. No avançado ficam conceito e API. No purista fica a API. Shift+R repete a partida com seu código. R substitui o projeto inteiro da missão, inclusive arquivos auxiliares. Para recuperar a versão anterior, saia para o terminal e use `log` e `restore N` no mesmo campo. O histórico é limitado a 20 versões e depende da gravação do perfil para sobreviver à saída. No ensaio, R reinicia só a simulação.
 
 | Oficina | O que observar | Experimento |
 | --- | --- | --- |
@@ -13,11 +13,101 @@ Na Arena, observe uma ação por vez com F7. Em F1, D alterna entre o objetivo, 
 | Um fôlego a mais | Entregar no ninho recupera 10 de fôlego e não exige carga cheia. | Use F7 e compare entregar 1 + 3 com esperar a carga encher. Um turno de descanso devolve 4, mas não entrega nada. |
 | Última remessa | Os 3 bytes na carga ainda não estão no estoque. | Recrute cedo para observar a recusa. Depois compare esperar `round_left() == 1` com testar `stored() >= 6`. |
 
+## Do terminal ao primeiro depósito
+
+No menu, escolha Tutorial. Ele usa uma sessão separada. Ao voltar, escolha Novo jogo. Na mesa, `ajuda` lista os comandos, `ls` mostra o conteúdo da pasta e `cd arena` entra no projeto. `cd ..` sobe um nível e, na raiz, deixa você ali. Use `cd` para voltar ao início. Confira o caminho no prompt antes de procurar um arquivo.
+
+- Para a primeira missão, digite `estudio`. Abra Ctrl+E, preveja quantos ratos há em duas duplas e rode com F5. Se a linha marcada parecer certa, confira o ponto e vírgula na anterior. Altere a expressão, rode de novo e procure o valor na memória com F7.
+- O terminal entende comandos. Escreva C no editor. Dentro de `arena`, use `edit bot.c` para abrir o código e `build` para compilá-lo. `./bot.c` tenta executar um arquivo-fonte. Na Arena, F2 edita, F5 compila e F7 avança um turno. Se mudou o texto, confira se há erro de compilação. Para recuperar o projeto após remover bot.c, use o número exibido com restore. Evite apagar arquivos para reiniciar um exercício.
+- Em O primeiro passo, use E e uma seta para ensaiar. Volte ao programa e compare a direção com a da marca. Em A curva, preveja a casa que o rato vai consultar e a ação que ele vai pedir. Em Bochecha cheia, observe separadamente a carga do rato e o estoque do ninho. Anote quando cada um muda.
+
+### Ler o mapa e lembrar o caminho
+
+O jogo chama `on_turn_started(void)` para cada rato que vai agir. A primeira ação pedida vale para o turno, mesmo que seja recusada. `look(x,y)` consulta uma casa. `move(d)` pede um passo. Sair da função sem agir, pedir `stay()` e bater numa parede produzem diagnósticos diferentes. `neighbor(what)` é uma função escrita no projeto de exemplo. Ela usa `look` e devolve uma direção ou −1 se não encontrar o que procurava. Antes de usá-la em outro campo, procure sua definição.
+
+| Direção | d | dx | dy |
+| --- | --- | --- | --- |
+| NORTH | 0 | 0 | −1 |
+| EAST | 1 | 1 | 0 |
+| SOUTH | 2 | 0 | 1 |
+| WEST | 3 | −1 | 0 |
+
+A origem (0,0) fica no alto à esquerda. A coluna cresce para a direita e a linha para baixo. Os vetores DX e DY do campo busca guardam os dois deslocamentos de cada direção. A casa de índice `y * largura + x` está depois de y linhas inteiras e mais x colunas. Com largura 10, a casa 23 tem coluna `23 % 10` igual a 3 e linha `23 / 10` igual a 2. Confira os limites antes de usar um índice.
+
+Uma variável local deixa de existir ao sair do bloco. Para lembrar um inteiro entre turnos, o rato escreve com `remember(i, valor)` e lê com `recall(i)`. Começa com as posições 0 a 7. Para comunicar algo aos demais, escreva com `share(i, valor)` e leia com `shared(i)`. O mural básico tem posições de 0 a 255. Cada projeto escolhe o sentido de cada posição. Em alarme, 0 guarda o turno acrescido de um, 1 guarda x e 2 guarda y. Assim, um zero na posição 0 ainda indica ausência de aviso. Uma escrita pode substituir a anterior.
+
+Em busca, o início aponta para a próxima casa a examinar e o fim para a próxima vaga. `fila[inicio++]` usa o índice antigo e depois o incrementa. Em linhas separadas, leia primeiro e avance depois. Marque a casa quando ela entrar na fila. O campo reserva zero para uma casa nova e trata a origem à parte. Guarda a direção inicial acrescida de um, pois NORTH já vale zero. Cada vizinho herda o primeiro passo do caminho. Para reconstruir o trajeto inteiro, seria preciso guardar também de onde se chegou a cada casa e voltar do destino à origem.
+
+A busca em largura minimiza a quantidade de passos quando todos custam o mesmo. Em pesos, compare o custo acumulado dos caminhos até a mesma casa. Em estrela, acrescente uma estimativa do trecho restante para decidir o que explorar primeiro. Só o custo já percorrido entra na conta paga. Compare a quantidade de casas examinadas em mapas diferentes antes de tirar conclusões sobre eficiência.
+
+### Matriz da trilha
+
+M indica missão da RatStudio e C indica campo da Arena. Os números sugerem etapas para retomar. A última coluna propõe uma maneira de conferir a compreensão. A ordem acompanha `src/core/trail.c` e não cria bloqueios no jogo.
+
+| Etapa | Tipo | ID | Retomar | Conhecimento e pergunta de verificação |
+| ---: | --- | --- | --- | --- |
+| 1 | M | acordar | início | Variável, expressão e impressão. Que valor chega a %d? |
+| 2 | M | racao | 1 | Leitura e divisão inteira. O que acontece com o resto? |
+| 3 | C | passo | 1 | Chamada e direção. O que muda com um turno? |
+| 4 | M | porta | 2 | Alternativas. Qual ramo inclui a igualdade? |
+| 5 | C | curva | 3, 4 | Consulta e ação. Que casa é observada na esquina? |
+| 6 | C | entrega | 5 | Condições aninhadas. Quando a carga entra no estoque? |
+| 7 | M | ronda | 2, 4 | Laço contado. Quantas leituras serão feitas? |
+| 8 | M | alarme | 7 | Repetição condicional. Qual leitura encerra o laço? |
+| 9 | M | maior | 7 | Acumulador. E se todos os números forem negativos? |
+| 10 | C | dentes | 5, 7 | Percurso e saída antecipada. Como evitar duas ações? |
+| 11 | M | limita | 4 | Parâmetro, escopo e retorno. Quem recebe o resultado? |
+| 12 | M | salas | 7, 11 | Declaração em cabeçalho. Quem implementa a função? |
+| 13 | M | mdc | 8, 11 | Resto e repetição. Quando é seguro dividir? |
+| 14 | C | caminho | 5, 11 | Função de direção. Como reutilizá-la na volta? |
+| 15 | M | inverter | 7 | Vetor e índices. Qual é a última posição escrita? |
+| 16 | M | ordenar | 9, 15 | Laços aninhados. Qual trecho já está ordenado? |
+| 17 | C | rota | 3, 15 | Vetor de passos. O que acontece ao acabar o plano? |
+| 18 | M | troca | 11 | Endereço e conteúdo. Quem vê o valor trocado? |
+| 19 | M | extremos | 9, 18 | Saídas por ponteiro. Onde ficam os dois resultados? |
+| 20 | C | radar | 14, 19 | Busca no mapa. Quem recebe x e y? |
+| 21 | M | duplica | 15, 18 | Alocação e vida útil. A cópia sobrevive ao retorno? |
+| 22 | M | filtro | 15, 21 | Capacidade e liberação. Quem chama free? |
+| 23 | C | migalhas | 6, 20 | Integração. Como reagir quando um depósito acaba? |
+| 24 | C | desvio | 10, 17 | Orientação local. Qual parede acompanhar na curva? |
+| 25 | M | apelido | 15 | Texto em vetor de char. Onde termina a sequência? |
+| 26 | M | ficha | 11, 25 | Struct. Quais campos pertencem ao mesmo registro? |
+| 27 | M | pilha | 15 | Último a entrar, primeiro a sair. Onde está o topo? |
+| 28 | M | rede | 27 | Grafo e DFS. Como evitar voltar em círculo? |
+| 29 | C | fio | 17, 27 | Pilha de passos. Qual direção desfaz a última? |
+| 30 | M | fila | 13, 15 | Ordem de chegada. Quem volta ao fim da fila? |
+| 31 | C | busca | 14, 28, 30 | BFS na grade. Como preservar o primeiro passo? |
+| 32 | M | tabela | 13, 15 | Hash. Como distinguir colisão de repetição? |
+| 33 | M | lista | 21, 26 | Encadeamento. Como chegar ao próximo nó? |
+| 34 | M | arvore | 11, 33 | Recursão. Qual é o caso de parada? |
+| 35 | M | triagem | 15, 34 | Heap de prioridade. Qual elemento fica na raiz? |
+| 36 | M | pesos | 28, 31 | Caminho mínimo. Menos arestas implica custo menor? |
+| 37 | M | estrela | 36 | A*. Qual parcela do custo é uma estimativa? |
+| 38 | C | achados | 9, 11 | Função de avaliação. O que muda ao trocar as notas? |
+| 39 | C | ordens | 30 | Fila compartilhada. Qual rato avança o índice? |
+| 40 | C | estados | 6, 24 | Estados. Como distinguir ida e volta na mesma casa? |
+| 41 | C | alarme | 20, 39 | Eventos. Como distinguir um aviso antigo de um novo? |
+| 42 | C | planos | 10, 40 | Estratégia. O que dispara a mudança de plano? |
+| 43 | C | forte | 42 | Obra e reparo. Quando é permitido reforçar? |
+| 44 | C | vigia | 38, 42 | Armadilhas e itens. O que indica o sinal de trap_at? |
+| 45 | C | folego | 6 | Energia. Quando entregar antes de encher? |
+| 46 | C | remessa | 45 | Estoque e recrutamento. Quanto está disponível agora? |
+| 47 | C | rodadas | 24, 41 | Memória e eventos. O que fazer sem a busca? |
+| 48 | M | bolha | 16 | Trocas. Quando uma passagem basta? |
+| 49 | M | encaixe | 16 | Inserção. Que prefixo permanece ordenado? |
+| 50 | M | salto | 49 | Shell. O que muda ao reduzir o intervalo? |
+| 51 | M | intercala | 22, 49 | Merge. Quanta memória auxiliar fica viva? |
+| 52 | M | pivo | 16, 34 | Partição. Como tratar valores iguais ao pivô? |
+| 53 | M | gavetas | 15, 32 | Contagem. De quanto espaço o intervalo precisa? |
+| 54 | M | degraus | 15, 34 | Memoização e custo. Quantas chamadas repetidas são evitadas? |
+
+Pontos a observar no playtest incluem a passagem de vetor para matriz de vizinhança, o reingresso no fim da fila, a recursão na árvore e a comparação de complexidade. Para uma matriz, leia primeiro a linha, depois a coluna. As filas de fila e busca avançam em um vetor com espaço suficiente. Numa fila circular, o índice seguinte volta a zero ao atingir a capacidade e é preciso distinguir cheio de vazio. O heap de prioridade mantém um extremo na raiz. O heap de alocação guarda os blocos pedidos ao programa. Para estudar custo, repita o mesmo algoritmo com entradas ordenadas, invertidas e repetidas. Dobrar a entrada de um laço linear tende a dobrar seu trabalho. Dois laços completos aninhados tendem a quadruplicá-lo. O contador da VM mede uma execução específica.
+
 ## First steps
 
 In RatStudio, open Ctrl+E, predict the output and press F5. Use F7 and PgUp/PgDn to inspect memory. On redeclaration, ▸ marks the first declaration and ✗ marks the duplicate. Use `x = 2;` to update an existing variable.
 
-In Arena, press F7 for one turn. In F1, D toggles a hint. Shift+R retries with your code. R replaces the entire mission project, including extra files. Use `log` and `restore N` in the same field's terminal to recover the previous version. History holds up to 20 versions and needs a saved profile to survive exit. During rehearsal, R only restarts the simulation.
+In Arena, press F7 for one turn. In F1, D cycles through the available hints. Use PgUp, PgDn or the wheel to scroll. Shift+R retries with your code. R replaces the entire mission project, including extra files. Use `log` and `restore N` in the same field's terminal to recover the previous version. History holds up to 20 versions and needs a saved profile to survive exit. During rehearsal, R only restarts the simulation.
 
 | Drill | Observe | Try |
 | --- | --- | --- |
@@ -27,7 +117,7 @@ In Arena, press F7 for one turn. In F1, D toggles a hint. Shift+R retries with y
 
 ## Playtest acompanhado
 
-Peça consentimento antes de observar. Explique que a pessoa pode parar e que o objetivo é avaliar o jogo. Use um perfil descartável. Não registre nome, voz, vídeo ou código pessoal. Separe quem nunca programou, quem já usou outra linguagem e quem conhece C. Registre a configuração de teclado, escala, contraste e CRT.
+Peça consentimento antes de observar. Explique que a pessoa pode parar e que o objetivo é avaliar o jogo. Use um perfil descartável. Não registre nome, voz, vídeo ou código pessoal. Separe quem nunca programou, quem conhece o básico de C e quem domina estruturas de dados. Registre a configuração de teclado, escala, contraste e CRT.
 
 1. Convide a pessoa a concluir a primeira missão sem orientar as teclas. Cronometre até a primeira execução e até a primeira vitória. Anote a primeira dúvida com as palavras dela.
 2. Em A curva, peça que explique por que o rato para. Observe se encontra a dica e consegue prever o turno seguinte. Anote separadamente cada intervenção do observador.
@@ -37,6 +127,37 @@ Peça consentimento antes de observar. Explique que a pessoa pode parar e que o 
 
 | Sessão anônima | Experiência | Configuração | Tarefa | Tempo | Erros | Ajudas abertas | Intervenções | Explicou sem ajuda? | Observação |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+### Roteiro por experiência
+
+Ofereça a mesma introdução aos três grupos. Leia em voz alta “Queremos descobrir onde o jogo precisa explicar melhor. Você pode parar a qualquer momento. Posso anotar tempos, dúvidas e respostas sem identificar você?”. Se a pessoa recusar o registro, deixe-a experimentar livremente sem anotações. Com autorização, use uma cópia local da ficha abaixo. Combine quando apagá-la. Não use o gravador de entradas do jogo.
+
+| Grupo | Tarefas após a abertura comum | Sinal observável de transferência |
+| --- | --- | --- |
+| A, nunca programou | Terminal, acordar, passo, curva e entrega. Ofereça pausa antes da Arena. | Prevê o que o rato consulta e o que faz. Consegue explicar uma volta em sentido oposto. |
+| B, C básico | Repita a abertura. Peça para diagnosticar uma recusa, comparar duas condições em entrega e localizar uma escrita no monitor. | Troca a condição, prevê o efeito em carga e estoque e o confere em F7. |
+| C, experiência com estruturas de dados | Após a abertura, ofereça um perfil de treino com busca e estrela acessíveis. Peça que siga a fila, descreva a marca de visita e compare caminhos com custos diferentes. | Desenha outro mapa em que o caminho mais curto em passos custa mais. Justifica o resultado sem copiar o código. |
+
+Inicie o relógio ao mostrar o menu. Registre tempos acumulados sem pausas. Marque separadamente tutorial, jogo e trecho preparado. Antes de ajudar, pergunte “O que você esperava que acontecesse?”. Se a pessoa quiser ajuda, anote a intervenção e o próximo passo tomado. Não ensine a solução antes de observar a tentativa. Ao terminar, peça que explique a decisão com as próprias palavras. Classifique cada tarefa como independente, com ajuda, interrompida ou não tentada. Quando o observador deu a resposta, deixe a transferência sem avaliação.
+
+### Ficha local para copiar
+
+| Sessão aleatória | Grupo | Versão | Idioma, teclado, escala, CRT e contraste | Consentimento | Apagar em |
+| --- | --- | --- | --- | --- | --- |
+| | | | | | |
+
+| Marco | Min e s | Fase | Resultado | Erro ou dúvida recorrente | F9, F4 ou nível de dica | Intervenção |
+| --- | --- | --- | --- | --- | --- | --- |
+| Explicou para que serve o terminal e navegou | | | | | | |
+| Executou o primeiro programa | | | | | | |
+| Concluiu a primeira missão | | | | | | |
+| Moveu o rato por código | | | | | | |
+| Coletou o primeiro byte | | | | | | |
+| Entregou ao ninho | | | | | | |
+| Explicou a solução | | | | | | |
+| Aplicou a ideia em outro caso | | | | | | |
+
+Ao final, pergunte “Em que momento ficou confuso?”, “Qual ajuda fez diferença?” e “O que você tentaria agora?”. Registre dificuldade, diversão e frustração separadamente de 1 (nenhuma) a 5 (muita). Pergunte se continuaria jogando e por quê. Em caso de abandono, anote onde parou e apenas o motivo que quiser relatar. Separe falhas técnicas de dificuldades de compreensão. Compare tempos por tarefa e por grupo, informando quantas pessoas tentaram e quantas concluíram. Não transforme um marco ausente em tempo zero.
 
 ## Subconjunto C17 da RatVM
 

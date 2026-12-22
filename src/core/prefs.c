@@ -43,22 +43,17 @@ bool prefs_save(const char *path, const Preferences *prefs)
 
 bool prefs_load(const char *path, Preferences *prefs)
 {
-    FILE *f = fopen(path, "r");
-    if (f == NULL) {
+    char text[2048];
+    if (!file_read_or_backup(path, text, sizeof text)) {
         return false;
     }
-    char line[256];
-    while (fgets(line, sizeof line, f) != NULL) {
+    for (char *line = strtok(text, "\r\n"); line != NULL; line = strtok(NULL, "\r\n")) {
         char *eq = strchr(line, '=');
         if (eq == NULL || line[0] == '#') {
             continue;
         }
         *eq = 0;
         char *value = eq + 1;
-        char *nl = strpbrk(value, "\r\n");
-        if (nl != NULL) {
-            *nl = 0;
-        }
         bool b;
         if (strcmp(line, "lang") == 0) {
             if (strcmp(value, "en") == 0) {
@@ -92,7 +87,6 @@ bool prefs_load(const char *path, Preferences *prefs)
             parse_level(value, 0, WINDOW_SCALES, &prefs->settings.window_scale);
         }
     }
-    fclose(f);
     return true;
 }
 

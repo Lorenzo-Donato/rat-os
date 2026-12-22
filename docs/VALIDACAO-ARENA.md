@@ -1,5 +1,50 @@
 # RatOS | Revisão do balanceamento
 
+## Rodada de beta de 22/12/2026
+
+A referência é o código local em `c6c3f09`. A rodada usa `tools/championship.py --beta`, com 24 configurações de modo livre. Cada uma inclui 90 jogos entre perfis diferentes, com as duas ordens de cada par, e 10 jogos de um perfil contra ele mesmo. As sementes 210, 211, 1997 e 2081 repetem os cenários puristas. A matriz acrescenta 3111 (iniciante), 3112 (avançado), 3113 (intermediário) e 3114 (purista). As duas últimas foram reservadas para conferência. Há planície, cavernas e ruínas, falhas ligadas e desligadas, sempre no ritmo 2. Cada semente fixa uma combinação. Isso limita o que se pode atribuir a cada fator.
+
+```sh
+cmake --build build --target balance
+python3 -B tools/championship.py build/balance tools/players build/rodada-a --beta --jobs 5
+python3 -B tools/championship.py build/balance tools/players build/rodada-b --beta --jobs 5
+python3 -B tools/compare.py build/rodada-a build/rodada-b --by-size
+```
+
+As duas primeiras coletas deram arquivos idênticos. Uma terceira execução após mudar a RatVM manteve os resultados. Na coleta que acrescentou `step_errors`, foram conferidos os 2.400 identificadores e todos os valores anteriores. Houve igualdade também nos campos comuns aos 800 jogos de referência de `--frontier`. As repetições verificam determinismo e não aumentam a amostra.
+
+| Lado do mapa | Partidas | Média de turnos | Mediana | P95 | No limite | Valor | Força | Monumento | Saber | Economia | Território | Empates |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 12 | 800 | 130,14 | 150 | 150 | 473 | 467 | 126 | 14 | 32 | 42 | 119 | 12 |
+| 32 | 800 | 208,64 | 204 | 300 | 191 | 189 | 117 | 142 | 161 | 118 | 73 | 3 |
+| 64 | 800 | 274,38 | 248 | 500 | 96 | 96 | 58 | 162 | 209 | 178 | 97 | 2 |
+| Todos | 2.400 | 204,39 | 164,5 | 436 | 760 | 752 | 301 | 318 | 402 | 338 | 289 | 17 |
+
+O motivo registrado inclui os empates. Encerrar no último turno pode coincidir com uma condição diferente de valor. A primeira posição venceu 1.280 vezes e a segunda 1.103. Nos 600 jogos de 210/211 foram 262 e 333, com cinco empates. Em 1997/2081 foram 271 e 322, com sete empates. Na reserva houve 350 e 248, com dois empates. Os bônus das dificuldades e os mapas mudam junto com a semente.
+
+| Perfil | Vitórias / 480 lados | % | Mínimo a máximo por semente (%) | Vitórias na reserva / 120 |
+| --- | ---: | ---: | ---: | ---: |
+| Distraída | 119 | 24,79 | 11,67 a 43,33 | 23 |
+| Coletora | 264 | 55,00 | 50,00 a 60,00 | 65 |
+| Muralha | 291 | 60,62 | 48,33 a 81,67 | 60 |
+| Enxame | 259 | 53,96 | 41,67 a 65,00 | 66 |
+| Aranha | 207 | 43,12 | 31,67 a 55,00 | 56 |
+| Saqueadora | 263 | 54,79 | 50,00 a 63,33 | 71 |
+| Cartógrafa | 270 | 56,25 | 45,00 a 60,00 | 70 |
+| Engenheira | 198 | 41,25 | 33,33 a 50,00 | 51 |
+| Parasita | 230 | 47,92 | 36,67 a 60,00 | 59 |
+| Oráculo | 282 | 58,75 | 41,67 a 70,00 | 77 |
+
+Cada perfil ocupa 60 lados por semente ao reunir os três tamanhos. A faixa mostra variação observada. Não é um intervalo de confiança. A Muralha lidera no conjunto, mas cai para 60/120 na reserva. Em 12 × 12, 59,1% das partidas atingem o limite e só 14 terminam por monumento. Convém revisar esses resultados em mais mapas com a mesma dificuldade antes de mexer em preço, alcance ou prazo. As regras foram preservadas.
+
+### Falhas e recursos
+
+Dos 13.062 eventos de erro, 12.812 vieram de acesso fora do vetor em `slip` da Distraída. Os outros 250 foram esgotamentos do orçamento de passos, sendo 1, 105 e 144 nos tamanhos 12, 32 e 64. A Distraída respondeu por 249 deles. O evento da Parasita foi reproduzido no turno 102, rato 4, em `lib.c` linha 120 do projeto simulado, com limite de 1.000 passos. Para repetir, use `build/balance csv 2 12 2 1 tools/players 10 2 3112 1 rival:8` e filtre home 3 e away 8. Nenhum erro ficou sem classificação. O contador de acessos deliberados cobre o erro específico da função de treino. Vazamentos intencionais têm outra mecânica.
+
+A média foi de 230,82 passos por rato ativo por turno. Houve 34,85 bloqueios e recusas por mil turnos de rato, 1.995 eventos de fome, 261.264 unidades coletadas, 197.652 produzidas, 482.435 gastas, 16.546 eventos de construção, 803 de reparo e 595 de destruição de estruturas. Uma execução sem pedido de ação pode ser intencional. O CSV separa inatividade, descanso e recusa. Ao comparar com capturas antigas, métricas ausentes permanecem indisponíveis.
+
+## Medições históricas
+
 > Registro histórico: os números abaixo são da etapa em que foram medidos. O estado atual da validação automatizada está em [VALIDACAO.md](VALIDACAO.md).
 
 A matriz de 1.024 partidas foi repetida após a revisão das rotas, reservas de recrutamento e regras de colmeia. Os quatro adversários originais permaneceram nas duas posições, com as mesmas condições da primeira rodada. A tabela separa as duas etapas para mostrar o custo de cada revisão.

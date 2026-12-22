@@ -13,8 +13,9 @@ Brain *progress(void)
     if (!loaded) {
         memset(&brain, 0, sizeof brain);
         loaded = true;
-        if (save_file_path("campanha.dat", path, sizeof path)) {
-            brain_load(path, &brain);
+        int source = 0;
+        if (save_file_path("campanha.dat", path, sizeof path) && brain_load_from(path, &brain, &source) && source > 0) {
+            saves_note_recovery();
         }
     }
     return &brain;

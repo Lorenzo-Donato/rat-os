@@ -15,7 +15,9 @@ void title_say(const char *text);   /* the line above the help bar */
 int title_move(App *app, int chosen, int count);
 
 /* A page's window and a highlighted or plain row in it. */
-enum { PAGE_X = 10, PAGE_Y = 3, PAGE_W = 80, PAGE_H = 22 };
+enum { PAGE_W = 80, PAGE_H = 22 };
+static inline int page_left(const Grid *g) { return (g->cols - PAGE_W) / 2; }
+static inline int page_top(const Grid *g) { return (g->rows - PAGE_H - 2) / 2; }
 Style title_row_style(bool chosen);
 
 /* --- saves_view.c: the slots and the new game --- */

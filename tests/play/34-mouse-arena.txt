@@ -1,0 +1,12 @@
+key F2
+key Ctrl+A
+type int valor = 3;
+key Ctrl+T
+wait 2
+mouse 39 3 down
+mouse 44 3 drag
+mouse 44 3 up
+type total
+expect int total = 3;
+key Ctrl+Z
+expect int valor = 3;

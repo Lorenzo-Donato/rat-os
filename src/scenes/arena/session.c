@@ -431,7 +431,10 @@ static void tell_turn(ArenaSession *s)
         session_say(s, "%s", tr(S_AR_TRAFFIC));
         return;
     }
-    snprintf(what, sizeof what, "%s", tr(S_AR_STOOD));
+    StrId result = S_AR_STOOD;
+    if (r->ran && !r->failed && r->intent.kind == ACT_NONE) result = S_AR_NO_REQUEST;
+    if (r->intent.kind == ACT_STAY) result = S_AR_REST_REQUEST;
+    snprintf(what, sizeof what, "%s", tr(result));
     if (ev != NULL && ev->kind == EV_INVALID) {
         char why[160];
         arena_refusal_text(&m->arena, ev, why, sizeof why);
@@ -686,7 +689,10 @@ void session_play_turn(ArenaSession *s, App *app)
     for (int i = 0; i < s->breaks.watch_count; i++) {
         bot_watch_add(s->breaks.watch[i].shared, s->breaks.watch[i].from, s->breaks.watch[i].to);
     }
+    s->waste.memory.turn = a->turn + 1;
+    s->bot.history = &s->waste.memory;
     unsigned t = match_play_turn(&s->match, &programs);
+    s->bot.history = NULL;
     chronicle_note(&s->story, &s->match);
     waste_note(&s->waste, &s->match, &s->bot);
     ledger_note(&s->ledger, &s->match);

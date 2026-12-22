@@ -53,11 +53,15 @@ Conquest *conquest(void)
     loaded = true;
     memset(&state, 0, sizeof state);
     Conquest c = {0};
-    if (save_file_path(FILE_NAME, path, sizeof path) && file_read_record(path, text, sizeof text)) {
+    int source = 0;
+    if (save_file_path(FILE_NAME, path, sizeof path) &&
+        file_load_record_from(path, text, sizeof text, NULL, NULL, &source)) {
+        if (source > 0) saves_note_recovery();
         const char *line = strstr(text, "colony ");
         bool sound = line != NULL && sscanf(line, "colony %d %d %u %d %d %d", &c.held, &c.bytes, &c.techs, &c.battles, &c.wins, &c.siege) >= 5 &&
                      c.held >= 0 && c.held <= SECTOR_COUNT && c.bytes >= 0 && c.bytes <= CONQUEST_STOCK &&
-                     c.techs < T(TECH_COUNT) && c.battles >= 0 && c.wins >= 0 && c.siege >= 0;
+                     c.techs < T(TECH_COUNT) && c.battles >= 0 && c.battles <= 1000000 &&
+                     c.wins >= 0 && c.wins <= c.battles && c.siege >= 0 && c.siege <= 1000000;
         if (sound) {
             state = c;
         }
@@ -110,15 +114,22 @@ Battles battle_next(void)
 {
     const Battles *b = battles();
     if (b->free) {
-        return *b;
+        Battles free_next = *b;
+        if (!commander_exists(free_next.foe)) {
+            free_next.foe = (Commander){BY_RIVAL, 0};
+        }
+        if (!commander_exists(free_next.ally)) {
+            free_next.ally = (Commander){BY_NOBODY, 0};
+        }
+        return free_next;
     }
     Battles next = b->conquest ? conquest_battle(conquest(), b) : *b;
     if (!b->conquest) {
         next.setup = (BattleSetup){.size = b->setup.size, .terrain = b->setup.terrain, .pace = PACE_STILL, .run = true};
-        next.foe = b->foe.by == BY_RIVAL ? b->foe : (Commander){BY_RIVAL, 0};
+        next.foe = b->foe.by == BY_RIVAL && commander_exists(b->foe) ? b->foe : (Commander){BY_RIVAL, 0};
     }
     next.sealed = false;
-    if (b->conquest || b->ally.by != BY_RIVAL) { /* in a run an ally writes as it goes: only the game's can */
+    if (b->conquest || b->ally.by != BY_RIVAL || !commander_exists(b->ally)) { /* in a run an ally writes as it goes: only the game's can */
         next.ally = (Commander){BY_NOBODY, 0};
     }
     next.setup.luck = (uint32_t)b->runs;
@@ -128,10 +139,14 @@ Battles battle_next(void)
 void conquest_record(Conquest *c, const Arena *a)
 {
     const Colony *us = &a->colony[SIDE_COLONY];
-    c->battles++;
-    c->siege = a->outcome == OUTCOME_WON ? 0 : c->siege + 1;
+    if (c->battles < 1000000) {
+        c->battles++;
+    }
+    c->siege = a->outcome == OUTCOME_WON ? 0 : (c->siege < 1000000 ? c->siege + 1 : c->siege);
     if (a->outcome == OUTCOME_WON) {
-        c->wins++;
+        if (c->wins < 1000000) {
+            c->wins++;
+        }
         c->held += c->held < SECTOR_COUNT;
         int bytes = us->stored / 4;
         c->bytes = bytes < CONQUEST_LEAST ? CONQUEST_LEAST : bytes > CONQUEST_STOCK ? CONQUEST_STOCK : bytes;

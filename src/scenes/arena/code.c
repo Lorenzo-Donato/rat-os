@@ -459,6 +459,11 @@ void code_check(ArenaSession *s, double dt)
 
 void code_input(ArenaSession *s, App *app)
 {
+    Tab *tab = tabs_current(&s->tabs);
+    if (tab && app->pointer.pressed && app->pointer.x >= tab->ed.x && app->pointer.x < tab->ed.x + tab->ed.cols &&
+        app->pointer.y >= tab->ed.y && app->pointer.y < tab->ed.y + tab->ed.rows) {
+        code.tree_focus = false;
+    }
     if (key_focus()) {
         code.alone = !code_alone(s);
         code.tree_focus = false;
@@ -483,7 +488,7 @@ void code_input(ArenaSession *s, App *app)
 static void draw_tree(const ArenaSession *s, Grid *g)
 {
     const Style *st = arena_styles();
-    int h = SCREEN_ROWS - 2 - 1;
+    int h = g->rows - 2 - 1;
     Style frame = code.tree_focus ? st[ST_FRAME] : st[ST_DIM];
     grid_window(g, 0, 1, TREE_W, h, tr(S_AR_WIN_TREE), BOX_SINGLE, frame);
     const Worktree *wt = &s->project->wt;
@@ -545,10 +550,11 @@ static void scroll_editor(const ArenaSession *s, EditorView *ed, int rows, int c
     TextPos at = buffer_cursor(&ed->buf);
     if (code.seen_turn != s->match.arena.turn) {
         code.seen_turn = s->match.arena.turn;
+        ed->scrolled = false;
         code.show_action = true;
         code.cursor = at;
     }
-    if (at.row != code.cursor.row || at.col != code.cursor.col || ed->lines == NULL) {
+    if (ed->scrolled || at.row != code.cursor.row || at.col != code.cursor.col || ed->lines == NULL) {
         code.show_action = false;
     }
     editor_view_follow(ed, rows, cols);
@@ -654,27 +660,27 @@ static bool draw_notice(ArenaSession *s, Grid *g, int x, int y, int w, int rows)
 void code_draw(ArenaSession *s, Grid *g)
 {
     if (code_alone(s)) {
-        draw_editor(s, tabs_current(&s->tabs), g, 0, 0, SCREEN_COLS, s->bottom);
+        draw_editor(s, tabs_current(&s->tabs), g, 0, 0, g->cols, s->bottom);
         return;
     }
     int x = TREE_W;
-    int w = SCREEN_COLS - TREE_W;
+    int w = g->cols - TREE_W;
     int y = 2;
     int h = s->bottom - y - BUILD_H;
     if (in_tree(s)) {
         draw_tree(s, g);
     } else {
         BoardLook look = {VIEW_MAP, ZOOM_NEAR, false, 0, 0};
-        board_draw(s, g, &look);
+        board_draw(s, g, &look, BOARD_W, BOARD_H);
         int y0 = BOARD_Y + BOARD_H;
         if (desk_run(s)) {
-            run_small_draw(s, g, 0, y0, BOARD_W, SCREEN_ROWS - 2 - y0);
+            run_small_draw(s, g, 0, y0, BOARD_W, g->rows - 2 - y0);
         } else if (session_battle(s) && s->match.arena.round_every > 0) {
-            round_small_draw(s, g, 0, y0, BOARD_W, SCREEN_ROWS - 2 - y0);
+            round_small_draw(s, g, 0, y0, BOARD_W, g->rows - 2 - y0);
         } else if (session_battle(s)) {
-            board_draw_minimap(s, g, &look, 0, y0, BOARD_W, SCREEN_ROWS - 2 - y0);
+            board_draw_minimap(s, g, &look, 0, y0, BOARD_W, g->rows - 2 - y0);
         } else {
-            objective_draw(s, g, 0, y0, BOARD_W, SCREEN_ROWS - 2 - y0);
+            objective_draw(s, g, 0, y0, BOARD_W, g->rows - 2 - y0, -1);
         }
     }
     draw_tab_bar(&s->tabs, g, x + 1);
@@ -723,9 +729,9 @@ void code_prompt_draw(const ArenaSession *s, Grid *g)
     } else {
         snprintf(line, sizeof line, "%s%s", tr(prompt_label(prompt.kind)), prompt.text);
     }
-    int y = SCREEN_ROWS - 2;
-    grid_hline(g, 0, y, SCREEN_COLS, ' ', st[ST_SEL]);
-    int n = grid_print_n(g, 1, y, line, SCREEN_COLS - 3, st[ST_SEL]);
+    int y = g->rows - 2;
+    grid_hline(g, 0, y, g->cols, ' ', st[ST_SEL]);
+    int n = grid_print_n(g, 1, y, line, g->cols - 3, st[ST_SEL]);
     if (prompt.kind != PROMPT_DELETE) {
         grid_put(g, 1 + n, y, 0x2588, style_of(PAL_BG, PAL_SIGNAL, ATTR_BLINK));
     }

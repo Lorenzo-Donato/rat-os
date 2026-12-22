@@ -100,7 +100,10 @@ static void test_pointers(void)
 static void test_heap(void)
 {
     CHECK(prints("int main(void) { int n = 4; int *v = malloc(n * sizeof(int)); for (int i = 0; i < n; i++) { v[i] = i * i; } printf(\"%d\", v[3]); free(v); return 0; }", "9"));
-    CHECK(r.leaked_blocks == 0);
+    CHECK(r.leaked_blocks == 0 && r.peak_heap_bytes == 16);
+    CHECK(prints("int main(void) { char *a = malloc(3); char *b = malloc(5); free(a); char *c = malloc(2); free(c); free(b); return 0; }", ""));
+    CHECK(r.peak_heap_bytes == 8 && !r.leaked_blocks);
+    CHECK(prints("int main(void) { return 0; }", "") && r.peak_heap_bytes == 0 && !r.printed_variable);
     CHECK(prints("int main(void) { int *v = (int *)calloc(3, sizeof(int)); printf(\"%d\", v[2]); free(v); free(NULL); return 0; }", "0"));
 
     CHECK(prints("int main(void) {\n int *v = malloc(8);\n v[0] = 1;\n return 0; }", ""));
@@ -122,6 +125,17 @@ static void test_heap(void)
     /* a full heap gives NULL, as in C */
     CHECK(prints("int main(void) { int n = 0; while (malloc(4096) != NULL) { n++; } printf(\"%d\", n); return 0; }", "3"));
     CHECK(prints("int main(void) { int *p = malloc(0 - 4); printf(\"%d\", p == NULL); return 0; }", "1"));
+    CHECK(prints("int main(void) { int *a = calloc(0 - 2, 0 - 4); int *b = calloc(0 - 2, 0); int *c = calloc(0, 0 - 4);"
+                 " printf(\"%d %d %d\", a == NULL, b == NULL, c == NULL); return 0; }", "1 1 1"));
+    CHECK(faults("int main(void) {\n int x = 0;\n memcpy(&x, &x, -40000);\n return 0; }", FAULT_OUT_OF_BOUNDS, 3));
+    CHECK(faults("int main(void) {\n int x = 0;\n memset(&x, 0, -40000);\n return 0; }", FAULT_OUT_OF_BOUNDS, 3));
+    CHECK(faults("int main(void) {\n int v[2] = {1, 2};\n memcpy(&v[1], &v[0], 2147483647);\n return 0; }", FAULT_OUT_OF_BOUNDS, 3));
+    /* library byte work respects the step budget immediately */
+    VmFile heavy = {"h.c", "int main(void) { char buf[1024]; memset(buf, 1, 1024); return buf[0]; }"};
+    int hp = vm_compile(&heavy, 1, NULL, &r);
+    CHECK(hp != 0);
+    vm_call(hp, "main", NULL, 0, 20, &r);
+    CHECK(!r.ok && r.diag.kind == VM_ERR_STEPS);
 }
 
 static void test_view(void)

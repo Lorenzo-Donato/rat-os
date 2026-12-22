@@ -32,7 +32,9 @@ int farm_record(Farm *farm, int plot, int yield, long long now)
         farm->day = day;
         memset(farm->today, 0, sizeof farm->today);
     }
-    farm->runs++;
+    if (farm->runs < 1000000) {
+        farm->runs++;
+    }
     if (yield > farm->level[plot]) {
         farm->level[plot] = yield;
     }
@@ -120,10 +122,10 @@ static void load_entry(const char *key, const char *value, Farm *farm)
     }
 }
 
-bool farm_load(const char *path, Farm *farm)
+bool farm_load_from(const char *path, Farm *farm, int *source)
 {
     char text[4608];
-    if (!file_read_record(path, text, sizeof text)) {
+    if (!file_load_record_from(path, text, sizeof text, NULL, NULL, source)) {
         return false;
     }
     for (char *line = strtok(text, "\r\n"); line != NULL; line = strtok(NULL, "\r\n")) {
@@ -134,4 +136,9 @@ bool farm_load(const char *path, Farm *farm)
         }
     }
     return true;
+}
+
+bool farm_load(const char *path, Farm *farm)
+{
+    return farm_load_from(path, farm, NULL);
 }

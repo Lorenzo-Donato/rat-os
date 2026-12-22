@@ -142,17 +142,15 @@ static int header_file(const Mission *m)
  * the mission trains is not in the player's file. */
 static bool check_need(const Mission *m, MissionReport *rep)
 {
-    VmFacts facts;
-    vm_facts(0, &facts);
     bool ok = true;
     StrId why = S_MI_NEED_VARIABLE;
     if (m->need == NEED_SHOWN_VARIABLE) {
-        ok = facts.prints_variable;
+        ok = rep->vm.printed_variable;
     } else if (m->need == NEED_HEADER) {
-        ok = (facts.includes >> header_file(m) & 1) != 0;
+        ok = (rep->facts.includes >> header_file(m) & 1) != 0;
         why = S_MI_NEED_HEADER;
     } else if (m->need == NEED_HEAP) {
-        ok = facts.allocations > 0;
+        ok = rep->peak_heap_bytes > 0;
         why = S_MI_NEED_HEAP;
     }
     if (!ok) {
@@ -268,6 +266,7 @@ void mission_check(const Mission *m, const char *source, MissionReport *rep)
             find_slip(m, program, &feed, rep);
             return;
         }
+        if (rep->vm.peak_heap_bytes > rep->peak_heap_bytes) rep->peak_heap_bytes = rep->vm.peak_heap_bytes;
         steps += i < same ? rep->vm.steps : 0;
     }
     if (!check_need(m, rep)) {
@@ -276,7 +275,7 @@ void mission_check(const Mission *m, const char *source, MissionReport *rep)
     /* the first case is small: the one worth watching in the memory view */
     rng = text_seed(m->id);
     draw_case(m, 0, &rng, &feed, rep);
-    run_case(m, program, rep);
+    if (!run_case(m, program, rep)) return;
     rep->status = MISSION_PASSED;
     rep->steps = (int)(steps / same);
     snprintf(rep->feedback, sizeof rep->feedback, tr(S_MI_PASSED), rep->cases, rep->steps);

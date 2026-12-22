@@ -145,7 +145,11 @@ bool run_take_back(ArenaSession *s)
         return false;
     }
     char *text = malloc(MOST);
-    const bool back = text != NULL && file_load_record(path, text, MOST, take, s);
+    int source = 0;
+    const bool back = text != NULL && file_load_record_from(path, text, MOST, take, s, &source);
+    if (back && source > 0) {
+        saves_note_recovery();
+    }
     free(text);
     return back;
 }

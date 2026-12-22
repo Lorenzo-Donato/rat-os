@@ -567,6 +567,7 @@ void bot_plan(BotProgram *p, Arena *a, Side side, int pilot, const ArenaLog *las
               BotReport reports[ARENA_MAX_UNITS], BotReport *mind)
 {
     bool ready = ensure_program(p);
+    bot_current.program = p;
     bot_current.arena = a;
     bot_current.side = side;
     bot_current.order = &in->orders[side];
@@ -620,7 +621,7 @@ void bot_turn_ended(BotProgram *p, Arena *a, Side side, int pilot, BotReport rep
         }
         Intent ignored;
         memset(&ignored, 0, sizeof ignored);
-        bot_current = (BotCtx){a, i, side, &ignored, &none, &p->ordered_in, &reports[i], false, {0}};
+        bot_current = (BotCtx){a, i, side, &ignored, &none, &p->ordered_in, &reports[i], false, {0}, p};
         call(p, &reports[i], CB_TURN_ENDED, NULL, 0);
     }
     bot_current.arena = NULL;

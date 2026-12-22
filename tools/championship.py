@@ -25,13 +25,24 @@ def frontier():
             yield 3, size, terrain, 1, 10, 2, seed, faults
 
 
+def beta():
+    # Ten profiles in both seats. Hold out the last two seeds at each size.
+    for size in (12, 32, 64):
+        for level, terrain, seed, faults in [(3, 0, 210, 0), (3, 1, 211, 1), (3, 2, 1997, 1),
+                                             (3, 0, 2081, 0), (0, 1, 3111, 0), (2, 2, 3112, 1),
+                                             (1, 0, 3113, 0), (3, 2, 3114, 1)]:
+            yield level, size, terrain, 1, 10, 2, seed, faults
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
     parser.add_argument("players", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--jobs", type=int, default=2)
-    parser.add_argument("--frontier", action="store_true", help="800 games with ten rivals and two held-out seeds")
+    profile = parser.add_mutually_exclusive_group()
+    profile.add_argument("--beta", action="store_true", help="2400 games with ten profiles at all three sizes")
+    profile.add_argument("--frontier", action="store_true", help="800 games with ten rivals and two held-out seeds")
     args = parser.parse_args()
     if args.jobs < 1:
         parser.error("jobs must be positive")
@@ -47,7 +58,7 @@ def main():
         partial.rename(target)
 
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        list(pool.map(run, frontier() if args.frontier else matrix()))
+        list(pool.map(run, beta() if args.beta else frontier() if args.frontier else matrix()))
 
 
 if __name__ == "__main__":

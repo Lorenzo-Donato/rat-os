@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-from championship import frontier, matrix
+from championship import beta, frontier, matrix
 from compare import KEY, compare, load, metrics
 
 
@@ -36,6 +36,22 @@ class BalanceTest(unittest.TestCase):
         self.assertEqual(len(games), 800)
         self.assertEqual(len(set(games)), 800)
         self.assertEqual({g[1] for g in games}, {210, 211, 1997, 2081})
+
+    def test_beta(self):
+        games = [(size, seed, a, b) for _, size, _, _, count, _, seed, _ in beta()
+                 for a in range(count) for b in range(count)]
+        self.assertEqual(len(games), 2400)
+        self.assertEqual(len(set(games)), len(games))
+        self.assertEqual({g[0] for g in games}, {12, 32, 64})
+        self.assertEqual(set(games), {(s, seed, b, a) for s, seed, a, b in games})
+
+    def test_errors_in_scatterbrain(self):
+        r = dict(game(), home=0, away=3, a_errors=8, b_errors=2, a_deliberate=7, b_deliberate=0)
+        self.assertEqual(metrics([r])["other_errors"], 3)
+        self.assertNotIn("other_errors", metrics([game()]))
+        self.assertNotIn("unclassified_errors", metrics([r]))
+        r.update(a_step_errors=1, b_step_errors=1)
+        self.assertEqual(metrics([r])["unclassified_errors"], 1)
 
     def test_profile_errors(self):
         r = dict(game(), home=0, away=3, a_errors=7, b_errors=2, a_active=20, b_active=30, b_hungry=2)

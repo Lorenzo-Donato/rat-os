@@ -16,10 +16,10 @@
 /* --- versions --------------------------------------------------------------------- */
 
 /* Keeps the project as it is now. Says so only if asked to. */
-static bool keep(Call *c, const char *note, bool quiet)
+bool shell_keep(Call *c, const char *note, bool quiet)
 {
     int number = history_add(project_history(c->project), c->wt, note, (long long)time(NULL));
-    if (number < 0 || (number > 0 && !project_save_history(c->project))) {
+    if (number < 0 || !project_save_history(c->project)) {
         shell_say(c, tr(S_VC_NOT_KEPT), TONE_ERROR);
         return false;
     }
@@ -33,7 +33,7 @@ static bool keep(Call *c, const char *note, bool quiet)
 
 WtError cmd_commit(Call *c)
 {
-    keep(c, c->rest, false);
+    shell_keep(c, c->rest, false);
     return WT_OK;
 }
 
@@ -130,7 +130,7 @@ WtError cmd_diff(Call *c)
  * versions. */
 static bool replace_project(Call *c, Worktree *with, const char *note)
 {
-    if (!keep(c, note, true)) {
+    if (!shell_keep(c, note, true)) {
         return false; /* nothing is replaced without a way back */
     }
     wt_free(c->wt);

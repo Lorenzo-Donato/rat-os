@@ -1,0 +1,18 @@
+expect A rodada vira
+key D
+expect o evento muda o mapa
+key D
+expect Cada rodada muda uma regra
+key D
+expect Funções deste exercício
+expect PgUp/PgDn
+key PgDn
+absent Funções deste exercício
+key PgUp
+expect Funções deste exercício
+key D
+expect Compare event() com os nomes
+key D
+expect nest_y()
+key D
+expect Leve 6 bytes

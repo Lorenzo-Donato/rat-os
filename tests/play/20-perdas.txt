@@ -11,7 +11,8 @@ wait 2
 expect AÇÕES PERDIDAS · a partida toda
 expect turnos de rato
 expect walk_to
-expect Palavras:
+# A competitive run exposes the source and counts, without API suggestions.
+absent Palavras:
 expect A CADA VERSÃO DO CÓDIGO
 key Right
 wait 2
