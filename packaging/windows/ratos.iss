@@ -55,6 +55,7 @@ Source: "{#StageDir}\RatOS\ratvm.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\RatOS\ratos.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\RatOS\ratos.png"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\RatOS\README.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#StageDir}\RatOS\BETA_READINESS.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\RatOS\docs\*"; DestDir: "{app}\docs"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#StageDir}\RatOS\licenses\*"; DestDir: "{app}\licenses"; Flags: ignoreversion recursesubdirs createallsubdirs
 

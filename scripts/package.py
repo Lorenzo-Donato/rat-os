@@ -66,7 +66,12 @@ def stage(a):
         if not win:
             os.chmod(os.path.join(root, tool), 0o755)
     shutil.copytree(os.path.join(ROOT, "docs"), os.path.join(root, "docs"))
-    copy(os.path.join(ROOT, "README.md"), os.path.join(root, "docs", "README.md"))
+    copy(os.path.join(ROOT, "BETA_READINESS.md"), os.path.join(root, "BETA_READINESS.md"))
+    # Keep the existing docs/README.md location and its links relative to it.
+    with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as source:
+        readme = source.read().replace("](docs/", "](").replace("](BETA_READINESS.md)", "](../BETA_READINESS.md)")
+    with open(os.path.join(root, "docs", "README.md"), "w", encoding="utf-8") as output:
+        output.write(readme)
     copy(os.path.join(ROOT, "assets", "fonts", "OFL.txt"), os.path.join(root, "licenses", "FONT-OFL.txt"))
     for lic in ("LICENSE", "LICENSE.txt"):
         if os.path.isfile(os.path.join(ROOT, lic)):

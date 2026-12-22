@@ -269,8 +269,8 @@ ratos_warnings(ratvm)
 # --- install (cmake --install) ----------------------------------------------
 include(GNUInstallDirs)
 install(TARGETS ratos ratvm RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(FILES README.md LICENSE.txt DESTINATION ${CMAKE_INSTALL_DOCDIR} OPTIONAL)
-install(DIRECTORY docs/ DESTINATION ${CMAKE_INSTALL_DOCDIR})
+install(FILES README.md BETA_READINESS.md LICENSE.txt DESTINATION ${CMAKE_INSTALL_DOCDIR} OPTIONAL)
+install(DIRECTORY docs/ DESTINATION ${CMAKE_INSTALL_DOCDIR}/docs)
 install(FILES assets/fonts/OFL.txt DESTINATION ${CMAKE_INSTALL_DOCDIR}/licenses RENAME FONT-OFL.txt)
 
 # --- tests ------------------------------------------------------------------
