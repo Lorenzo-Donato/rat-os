@@ -25,8 +25,10 @@ bool file_read_or_backup(const char *path, char *out, size_t size);
  * existed must have a recognized legacy layout. A sealed .tmp is the last resort if
  * neither committed copy survives. */
 bool file_write_record(const char *path, const char *text);
-/* Reject an unreadable payload and continue with the next generation. */
+/* Reject an unreadable payload and continue with the next generation.
+ * source, when non-NULL, receives 0 for path, 1 for .bak and 2 for .tmp. */
 typedef bool (*RecordReader)(void *ctx, char *text);
+bool file_load_record_from(const char *path, char *out, size_t size, RecordReader accept, void *ctx, int *source);
 bool file_load_record(const char *path, char *out, size_t size, RecordReader accept, void *ctx);
 bool file_read_record(const char *path, char *out, size_t size);
 

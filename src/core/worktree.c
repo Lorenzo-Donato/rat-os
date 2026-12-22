@@ -453,7 +453,7 @@ bool wt_deserialize(Worktree *wt, const char *data, size_t len)
         }
     }
     free(text);
-    if (!ok || !ended) {
+    if (!ok || !ended || pos != len) {
         wt_free(&fresh);
         return false;
     }
@@ -496,12 +496,15 @@ bool wt_load(Worktree *wt, const char *path)
 
 bool wt_load_or_backup(Worktree *wt, const char *path)
 {
-    if (wt_load(wt, path)) {
-        return true;
+    static const char *const suffixes[] = {"", ".bak", ".tmp"};
+    char candidate[720];
+    for (size_t i = 0; i < sizeof suffixes / sizeof suffixes[0]; i++) {
+        if (snprintf(candidate, sizeof candidate, "%s%s", path, suffixes[i]) < (int)sizeof candidate &&
+            wt_load(wt, candidate)) {
+            return true;
+        }
     }
-    char bak[600];
-    snprintf(bak, sizeof bak, "%s.bak", path);
-    return wt_load(wt, bak);
+    return false;
 }
 
 const char *wt_error_text(WtError e)

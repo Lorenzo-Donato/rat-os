@@ -68,5 +68,6 @@ Habit brain_habit(const Brain *b);
 
 bool brain_save(const char *path, const Brain *b);
 bool brain_load(const char *path, Brain *b);
+bool brain_load_from(const char *path, Brain *b, int *source);
 
 #endif

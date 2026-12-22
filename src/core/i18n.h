@@ -1019,6 +1019,10 @@ typedef enum {
                     "Delete \"%s\" forever? Y deletes, any other key cancels.") \
     X(S_SV_DELETED, "Save apagado.", "Save deleted.") \
     X(S_SV_FAILED, "Falha ao salvar. Confira o espaço livre e as permissões.", "Save failed. Check free space and permissions.") \
+    X(S_SV_RECOVERED, "Save recuperado de uma cópia de segurança.", "Save recovered from a backup copy.") \
+    X(S_SV_INCOMPATIBLE, "Save de uma versão mais nova do RatOS: protegido contra sobrescrita.", \
+                         "Save from a newer RatOS version: protected from overwrite.") \
+    X(S_SV_NEWER_TAG, "versão mais nova", "newer version") \
     X(S_SV_LEGACY, "Meu jogo", "My game") \
     X(S_NEW_ASK, "R-07: Squeak! A colônia tem 312 ratos. Como a gente chama quem opera a máquina?", \
                  "R-07: Squeak! The colony has 312 rats. What do we call whoever runs the machine?") \

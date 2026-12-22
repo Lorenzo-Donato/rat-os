@@ -38,5 +38,6 @@ int farm_collect(Farm *farm, long long now);
 
 bool farm_save(const char *path, const Farm *farm);
 bool farm_load(const char *path, Farm *farm);
+bool farm_load_from(const char *path, Farm *farm, int *source);
 
 #endif

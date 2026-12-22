@@ -254,16 +254,26 @@ static bool intact(const char *text, bool temporary)
     return strcmp(text + len, seal) == 0;
 }
 
-bool file_load_record(const char *path, char *out, size_t size, RecordReader accept, void *ctx)
+bool file_load_record_from(const char *path, char *out, size_t size, RecordReader accept, void *ctx, int *source)
 {
     static const char *const suffix[] = {"", ".bak", ".tmp"};
     char candidate[PATH_MAX_BYTES];
     for (int i = 0; i < 3; ++i) {
         if (beside(path, suffix[i], candidate, sizeof candidate) &&
             file_read(candidate, out, size) && intact(out, i == 2) &&
-            (!accept || accept(ctx, out))) return true;
+            (!accept || accept(ctx, out))) {
+            if (source != NULL) {
+                *source = i;
+            }
+            return true;
+        }
     }
     return false;
+}
+
+bool file_load_record(const char *path, char *out, size_t size, RecordReader accept, void *ctx)
+{
+    return file_load_record_from(path, out, size, accept, ctx, NULL);
 }
 
 bool file_read_record(const char *path, char *out, size_t size)

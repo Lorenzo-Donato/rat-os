@@ -12,6 +12,7 @@
  * stays in memory. */
 
 #define SAVE_SLOTS 6
+#define SAVE_FORMAT 2
 #define SAVE_PATH_BYTES 700
 #define SAVE_NAME_BYTES 48
 #define SAVE_LEVEL 1         /* the Level of a save that does not say one */
@@ -19,6 +20,9 @@
 
 typedef struct {
     bool used;
+    bool recovered;          /* restored from a backup or surviving files */
+    bool incompatible;       /* from a newer format: never overwrite */
+    int format;              /* format=N from save.ini */
     char name[SAVE_NAME_BYTES];
     long long created;       /* unix seconds */
     long long played_at;     /* last time it was open */
@@ -45,6 +49,7 @@ bool saves_delete(int slot); /* for good */
 
 /* What is known about the open save; when none is, a scratch one. */
 SaveInfo *saves_info(void);
+void saves_note_recovery(void);  /* marks that an open save file came from backup */
 bool saves_write(long long now); /* keeps it */
 
 /* The path of a file of the open save. False if none is open. */

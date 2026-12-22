@@ -51,19 +51,21 @@ static void parse_line(const char *line)
         }
         state.conquest = faults != 0;
     } else if (sscanf(line, legacy ? "best %d %d %d %d %d" : "best2 %d %d %d %d %d", &r, &z, &b.wins, &b.best_lead, &b.best_cost) == 5 &&
-               r >= 0 && r < BATTLE_RIVALS && z >= 0 && z < BATTLE_SIZES) {
+               r >= 0 && r < BATTLE_RIVALS && z >= 0 && z < BATTLE_SIZES &&
+               b.wins >= 0 && b.wins <= 1000000 && b.best_lead >= -1000000 && b.best_lead <= 1000000 &&
+               (b.best_cost == COST_NA || (b.best_cost >= 0 && b.best_cost <= 100000000))) {
         if (legacy && b.best_cost == 0) b.best_cost = COST_NA;
         state.best[r][z] = b;
     } else if (sscanf(line, "runs %d %d %d", &r, &z, &b.wins) == 3) {
-        if (r >= 0 && z >= 0 && z <= r && b.wins >= 0 && b.wins <= RUN_ROUNDS) {
+        if (r >= 0 && r <= 1000000 && z >= 0 && z <= r && b.wins >= 0 && b.wins <= RUN_ROUNDS) {
             state.runs = r;
             state.run_wins = z;
             state.best_seals = b.wins;
         }
     } else if (sscanf(line, "free %d", &r) == 1) {
-        state.free = r == 1;
+        if (r == 0 || r == 1) state.free = r == 1;
     } else if (sscanf(line, "solo %d %d %d", &r, &z, &b.wins) == 3) {
-        if (z >= 0 && b.wins >= 0 && b.wins <= z) {
+        if ((r == 0 || r == 1) && z >= 0 && z <= 1000000 && b.wins >= 0 && b.wins <= z) {
             state.sealed = r == 1;
             state.solo = z;
             state.solo_wins = b.wins;
@@ -72,6 +74,7 @@ static void parse_line(const char *line)
         state.setup.pace = r >= 0 && r < PACE_COUNT ? (Pace)r : PACE_NORMAL;
     } else if (strncmp(line, "visitor ", 8) == 0) {
         snprintf(state.visitor, sizeof state.visitor, "%.24s", line + 8);
+        state.visitor[strcspn(state.visitor, "\r\n")] = 0;
     }
 }
 
@@ -87,7 +90,10 @@ Battles *battles(void)
     state.setup = (BattleSetup){.size = 32, .terrain = TERRAIN_PLAIN, .pace = PACE_NORMAL};
     state.ally = (Commander){BY_NOBODY, 0};
     state.seed = ARENA_DEFAULT_SEED;
-    if (save_file_path(FILE_NAME, path, sizeof path) && file_read_record(path, text, sizeof text)) {
+    int source = 0;
+    if (save_file_path(FILE_NAME, path, sizeof path) &&
+        file_load_record_from(path, text, sizeof text, NULL, NULL, &source)) {
+        if (source > 0) saves_note_recovery();
         for (char *line = strtok(text, "\n"); line != NULL; line = strtok(NULL, "\n")) {
             parse_line(line);
         }
@@ -207,18 +213,25 @@ static Commander at_place(int at)
 bool commander_exists(Commander c)
 {
     char path[SAVE_PATH_BYTES];
+    char alt[SAVE_PATH_BYTES + 8];
     switch (c.by) {
-    case BY_RIVAL:
+    case BY_RIVAL: return c.index >= 0 && c.index < rival_count();
     case BY_NOBODY: return true;
     case BY_VERSION: return version_of(c) != NULL;
     case BY_SAVE:
-        if (c.index == saves_current()) {
-            return false; /* the one being played */
+        if (c.index < 0 || c.index >= SAVE_SLOTS || c.index == saves_current() ||
+            !saves_slot(c.index)->used || saves_slot(c.index)->incompatible) {
+            return false; /* empty, incompatible or the one being played */
         }
         break;
     default: break;
     }
-    return archive_of(c, path, sizeof path) && file_exists(path);
+    if (!archive_of(c, path, sizeof path)) {
+        return false;
+    }
+    return file_exists(path) ||
+           (snprintf(alt, sizeof alt, "%s.bak", path) < (int)sizeof alt && file_exists(alt)) ||
+           (snprintf(alt, sizeof alt, "%s.tmp", path) < (int)sizeof alt && file_exists(alt));
 }
 
 Commander commander_next(Commander c, int dir, bool or_nobody)
@@ -290,16 +303,20 @@ void battle_crown(const Worktree *project)
 
 void battle_record_solo(Battles *b, const Arena *a)
 {
-    b->solo++;
-    b->solo_wins += a->outcome == OUTCOME_WON;
+    if (b->solo < 1000000) {
+        b->solo++;
+        b->solo_wins += a->outcome == OUTCOME_WON;
+    }
     battles_save();
 }
 
 void battle_record_run(Battles *b, const Arena *a, bool allied)
 {
     const int seals = a->colony[SIDE_COLONY].run.seals;
-    b->runs++;
-    b->run_wins += a->outcome == OUTCOME_WON && !allied;
+    if (b->runs < 1000000) {
+        b->runs++;
+        b->run_wins += a->outcome == OUTCOME_WON && !allied;
+    }
     b->best_seals = seals > b->best_seals && !allied ? seals : b->best_seals;
     battles_save();
 }
@@ -316,7 +333,9 @@ bool battle_record_win(Battles *b, const Arena *a)
     bool better = r->wins == 0 || lead > r->best_lead || cheaper;
     r->best_lead = r->wins == 0 || lead > r->best_lead ? lead : r->best_lead;
     r->best_cost = r->wins == 0 || cheaper ? cost : r->best_cost;
-    r->wins++;
+    if (r->wins < 1000000) {
+        r->wins++;
+    }
     battles_save();
     return better;
 }

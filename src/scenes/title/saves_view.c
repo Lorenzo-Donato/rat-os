@@ -59,9 +59,15 @@ static void play_chosen(App *app)
 {
     if (!saves_slot(chosen)->used) {
         new_game_open(chosen);
+    } else if (saves_slot(chosen)->incompatible) {
+        beeper_play(&app->beeper, BEEP_FAULT);
+        title_say(tr(S_SV_INCOMPATIBLE));
     } else if (chosen == saves_current()) {
         app->next_scene = SCENE_DESK;
     } else if (saves_open(chosen, (long long)time(NULL))) {
+        if (saves_slot(chosen)->recovered) {
+            title_say(tr(S_SV_RECOVERED));
+        }
         game_begin(app);
     } else {
         title_say(tr(S_SV_FAILED));
@@ -113,11 +119,17 @@ static void draw_slot(Grid *g, int slot)
     Style st = title_row_style(slot == chosen);
     int y = PAGE_Y + 2 + slot * 3;
     char line[200];
+    const char *tag = !s->used          ? ""
+                      : s->incompatible ? tr(S_SV_NEWER_TAG)
+                                        : level_name((Level)s->level);
     grid_fill(g, PAGE_X + 2, y, PAGE_W - 4, 2, ' ', st);
-    snprintf(line, sizeof line, "%d  %s%s%s", slot + 1, s->used ? s->name : tr(S_SV_EMPTY), s->used ? " · " : "",
-             s->used ? level_name((Level)s->level) : "");
+    snprintf(line, sizeof line, "%d  %s%s%s", slot + 1, s->used ? s->name : tr(S_SV_EMPTY), s->used ? " · " : "", tag);
     grid_print_n(g, PAGE_X + 4, y, line, 40, st);
     if (!s->used) {
+        return;
+    }
+    if (s->incompatible) {
+        grid_print_n(g, PAGE_X + 7, y + 1, tr(S_SV_INCOMPATIBLE), PAGE_W - 12, st);
         return;
     }
     snprintf(line, sizeof line, tr(S_SV_MISSIONS), summaries[slot].passed, trail_count());

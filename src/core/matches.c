@@ -37,16 +37,21 @@ static void parse_line(const char *line)
     if (learned) {
         int offset = 0;
         if (sscanf(line, "%d %d %d %d %n", &m.rival_id, &m.opening, &m.reward, &m.lineage, &offset) != 4 ||
-            m.opening < 0 || m.opening > 2 || m.reward < 0 || m.reward > 2 || m.lineage < 0 || m.lineage > 5) return;
+            m.rival_id < 0 || m.rival_id > 64 || m.opening < 0 || m.opening > 2 ||
+            m.reward < 0 || m.reward > 2 || m.lineage < 0 || m.lineage > 5) return;
         line += offset;
     }
     if (sscanf(line, LINE "%n", &m.when, &mode, &m.size, &m.seed, &won, &m.mine, &m.theirs, &m.turns, &m.wasted, &m.cost, &m.version, &name) == 11 &&
-        name > 0 && mode >= 0 && mode < MATCH_MODES && m.turns >= 0 && m.wasted >= 0 && m.wasted <= 100) {
+        name > 0 && mode >= 0 && mode < MATCH_MODES && (m.size == 12 || m.size == 32 || m.size == 64) &&
+        won >= 0 && won <= 2 && m.turns >= 0 && m.turns <= 100000 && m.wasted >= 0 && m.wasted <= 100 &&
+        m.mine >= -1000000 && m.mine <= 1000000 && m.theirs >= -1000000 && m.theirs <= 1000000 &&
+        m.cost >= -1 && m.cost <= 100000000 && m.version >= 0 && m.version <= 1000000) {
         if (legacy && m.cost == 0) m.cost = -1;
         m.mode = (MatchMode)mode;
         m.won = won == 1;
         m.draw = won == 2; /* Legacy files only distinguished wins from non-wins. */
         snprintf(m.foe, sizeof m.foe, "%.39s", line + name);
+        m.foe[strcspn(m.foe, "\r\n")] = 0;
         put(&m);
     }
 }
@@ -58,7 +63,10 @@ const Matches *matches(void)
     if (!loaded) {
         loaded = true;
         memset(&state, 0, sizeof state);
-        if (save_file_path(FILE_NAME, path, sizeof path) && file_read_record(path, text, sizeof text)) {
+        int source = 0;
+        if (save_file_path(FILE_NAME, path, sizeof path) &&
+            file_load_record_from(path, text, sizeof text, NULL, NULL, &source)) {
+            if (source > 0) saves_note_recovery();
             for (char *line = strtok(text, "\n"); line != NULL; line = strtok(NULL, "\n")) {
                 parse_line(line);
             }

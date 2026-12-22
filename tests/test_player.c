@@ -8,9 +8,17 @@
 #include "arena/fields.h"
 #include "arena/word_card.h"
 #include "arena/word_help.h"
+#include "core/battles.h"
+#include "core/brain.h"
+#include "core/conquest.h"
+#include "core/farm.h"
 #include "core/files.h"
 #include "core/handbook.h"
+#include "core/history.h"
+#include "core/matches.h"
 #include "core/mission.h"
+#include "core/prefs.h"
+#include "core/progress.h"
 #include "core/project.h"
 #include "core/saves.h"
 #include "core/tutorial.h"
@@ -21,6 +29,13 @@
 #include "term/utf8.h"
 
 /* What surrounds the missions: saves, the tutorial and the handbook. */
+
+#ifdef _WIN32
+#include <direct.h>
+#define remove_dir _rmdir
+#else
+#define remove_dir remove
+#endif
 
 static const char *const dir = "ratos_test_saves";
 
@@ -250,6 +265,202 @@ static void test_saves(void)
     CHECK(!saves_init(NULL, "x") && !saves_enabled() && !saves_create(0, "x", 1) && !saves_write(1));
     saves_info()->seconds = 3.0;
     CHECK(saves_info()->seconds > 2.0);
+}
+
+static void test_save_integrity(void)
+{
+    const char *box = "ratos_test_integrity";
+    char path[700];
+    char raw[1024];
+    char future_raw[1024];
+    CHECK(file_make_dir(box));
+    CHECK(saves_init(box, "Antigo"));
+    for (int i = 0; i < SAVE_SLOTS; i++) {
+        saves_delete(i);
+    }
+
+    /* Future format save: recognized, never opened, never overwritten. */
+    CHECK(saves_create(0, "Futuro", 1000));
+    saves_close();
+    CHECK(saves_current() == -1);
+    CHECK(saves_slot_path(0, "save.ini", path, sizeof path));
+    CHECK(file_write_record(path, "# RatOS save\nformat=99\nname=Futuro\ncreated=1000\nplayed_at=5000\nfuture_field=abc\n"));
+    CHECK(file_read(path, future_raw, sizeof future_raw));
+    CHECK(saves_init(box, "Antigo"));
+    const SaveInfo *s0 = saves_slot(0);
+    CHECK(s0->used && s0->incompatible && s0->format == 99 && strcmp(s0->name, "Futuro") == 0);
+    CHECK(saves_latest() == -1 && saves_free_slot() == 1);
+    CHECK(!saves_open(0, 6000) && saves_current() == -1);
+    CHECK(!saves_create(0, "Sobrescrever", 6000));
+    CHECK(file_read(path, raw, sizeof raw) && strcmp(raw, future_raw) == 0);
+
+    /* Compatible slot alongside future slot: future slot stays untouched. */
+    CHECK(saves_create(1, "Atual", 2000) && saves_latest() == 1);
+    CHECK(saves_slot_path(0, "save.ini", path, sizeof path) && file_read(path, raw, sizeof raw));
+    CHECK(strcmp(raw, future_raw) == 0);
+
+    /* Empty files, unknown fields, out-of-bounds values and counter caps. */
+    static Brain b;
+    memset(&b, 0, sizeof b);
+    CHECK(save_file_path("campanha.dat", path, sizeof path));
+    CHECK(file_write(path, "") && !brain_load(path, &b));
+    char camp_payload[1024];
+    snprintf(camp_payload, sizeof camp_payload,
+             "# RatOS campaign\nunknown_header 1 2 3\nlast inexistente\n"
+             "mission %s 1000000 1000000 1000000 1000000 40 1000000 1 2 3 4\n"
+             "mission %s 2147483647 0 0 0 10 1\n"
+             "mission %s -5 1 1 1 10 1\n"
+             "field %s 1000000 12\n"
+             "field %s 0 99\n"
+             "habit syntax 1000000\nhabit loop 2147483647\n",
+             mission_at(0)->id, mission_at(1)->id, mission_at(2)->id,
+             field_at(0)->scenario->id, field_at(1)->scenario->id);
+    CHECK(file_write_record(path, camp_payload));
+    CHECK(brain_load(path, &b));
+    CHECK(b.missions[0].passes == 1000000 && b.missions[1].passes == 0 && b.missions[2].passes == 0);
+    CHECK(b.fields[0].wins == 1000000 && b.fields[1].wins == 0);
+    CHECK(b.habits[HABIT_SYNTAX] == 1000000 && b.habits[HABIT_LOOP] == 0);
+    MissionReport pass = {.status = MISSION_PASSED, .steps = 30, .shape = 0xCAFEu};
+    MissionReport fail = {.status = MISSION_WRONG_OUTPUT, .shape = 0xBEEFu};
+    brain_record(&b, 0, &pass);
+    brain_record(&b, 0, &fail);
+    brain_record_win(&b, 0, 9);
+    CHECK(b.missions[0].passes == 1000000 && b.missions[0].failures == 1000000);
+    CHECK(b.fields[0].wins == 1000000 && b.fields[0].best_turns == 9);
+    CHECK(b.habits[HABIT_SYNTAX] == 1000000);
+
+    Farm farm = {0};
+    CHECK(save_file_path("fazenda.dat", path, sizeof path));
+    CHECK(file_write(path, "") && !farm_load(path, &farm));
+    CHECK(file_write_record(path, "# RatOS farm\nunits=999999999\nruns=1000000\nunknown=42\nunits=120\n"));
+    CHECK(farm_load(path, &farm) && farm.units == 120 && farm.runs == 1000000);
+    farm_record(&farm, 0, 2, 86400);
+    CHECK(farm.runs == 1000000);
+
+    /* Consecutive recoveries and recovery notice propagation. */
+    progress_forget();
+    CHECK(save_file_path("campanha.dat", path, sizeof path));
+    b.last = 2;
+    CHECK(brain_save(path, &b));
+    b.last = 3;
+    CHECK(brain_save(path, &b));
+    FILE *corrupt = fopen(path, "wb");
+    CHECK(corrupt != NULL);
+    if (corrupt != NULL) {
+        fputs("corrompido", corrupt);
+        fclose(corrupt);
+    }
+    CHECK(!saves_info()->recovered);
+    CHECK(progress()->last == 2 && saves_info()->recovered);
+    b.last = 4;
+    CHECK(brain_save(path, &b));
+    b.last = 5;
+    CHECK(brain_save(path, &b));
+    corrupt = fopen(path, "wb");
+    CHECK(corrupt != NULL);
+    if (corrupt != NULL) {
+        fclose(corrupt); /* truncated to 0 bytes */
+    }
+    progress_forget();
+    saves_info()->recovered = false;
+    CHECK(progress()->last == 4 && saves_info()->recovered);
+
+    /* Cross-file inconsistencies in battles & conquest. */
+    battles_forget();
+    conquest_forget();
+    matches_forget();
+    CHECK(save_file_path("batalhas.dat", path, sizeof path));
+    /* foe = BY_SAVE 0 (incompatible future slot), ally = BY_SAVE 5 (empty slot) */
+    CHECK(file_write_record(path,
+                            "setup 32 0 2 0 99 5\nfoe 2 0\nally 2 5\nfree 1\n"
+                            "runs 1000000 500 5\nsolo 1 1000000 10\nextra_line 9 9\n"));
+    Battles *bt = battles();
+    CHECK(bt->runs == 1000000 && bt->solo == 1000000);
+    CHECK(!commander_exists((Commander){BY_SAVE, 0}) && !commander_exists((Commander){BY_SAVE, 5}));
+    Battles next = battle_next();
+    CHECK(next.foe.by == BY_RIVAL && next.ally.by == BY_NOBODY);
+
+    /* Worktree & history .tmp recovery, trailing garbage rejection, and numbered .bad preservation. */
+    Worktree wt, loaded_wt;
+    wt_init(&wt);
+    wt_init(&loaded_wt);
+    CHECK(wt_write(&wt, "bot.c", "void on_turn_started(void) {}\n") == WT_OK);
+    char wt_buf[512];
+    size_t wt_len = wt_serialize(&wt, wt_buf, sizeof wt_buf - 16);
+    CHECK(wt_len > 0);
+    memcpy(wt_buf + wt_len, "GARBAGE\n", 9);
+    CHECK(!wt_deserialize(&loaded_wt, wt_buf, wt_len + 8));
+
+    char wt_path[700], tmp_path[710], bad0[710], bad1[710];
+    snprintf(wt_path, sizeof wt_path, "%s/test_tmp.wt", box);
+    snprintf(tmp_path, sizeof tmp_path, "%s.tmp", wt_path);
+    CHECK(wt_save(&wt, tmp_path));
+    CHECK(wt_load_or_backup(&loaded_wt, wt_path) && wt_read(&loaded_wt, "bot.c") != NULL);
+    file_remove_all(wt_path);
+
+    Versions h, loaded_h;
+    history_init(&h);
+    history_init(&loaded_h);
+    CHECK(history_add(&h, &wt, "v1", 1234) == 1);
+    snprintf(wt_path, sizeof wt_path, "%s/test_tmp.hist", box);
+    snprintf(tmp_path, sizeof tmp_path, "%s.tmp", wt_path);
+    CHECK(history_save(&h, tmp_path));
+    CHECK(history_load(&loaded_h, wt_path) && loaded_h.count == 1);
+    file_remove_all(wt_path);
+    history_free(&h);
+    history_free(&loaded_h);
+    wt_free(&wt);
+    wt_free(&loaded_wt);
+
+    /* Consecutive unrecoverable project files keep .bad and .bad.1 instead of overwriting .bad. */
+    project_forget();
+    progress()->field = 0;
+    char f0_name[64];
+    field_file_name(0, f0_name, sizeof f0_name);
+    CHECK(save_file_path(f0_name, wt_path, sizeof wt_path));
+    snprintf(bad0, sizeof bad0, "%s.bad", wt_path);
+    snprintf(bad1, sizeof bad1, "%s.bad.1", wt_path);
+    remove(bad0);
+    remove(bad1);
+    CHECK(file_write(wt_path, "broken-first"));
+    CHECK(project_arena()->lost);
+    project_forget();
+    CHECK(file_write(wt_path, "broken-second"));
+    CHECK(project_arena()->lost);
+    CHECK(file_read(bad0, raw, sizeof raw) && strcmp(raw, "broken-first") == 0);
+    CHECK(file_read(bad1, raw, sizeof raw) && strcmp(raw, "broken-second") == 0);
+    remove(bad0);
+    remove(bad1);
+    project_forget();
+
+    /* Preferences backup recovery. */
+    Preferences p_in = {.lang = LANG_EN, .settings = {.crt = false, .volume = 3}};
+    Preferences p_out = {.lang = LANG_PT, .settings = {.crt = true, .volume = 9}};
+    snprintf(wt_path, sizeof wt_path, "%s/settings.ini", box);
+    CHECK(prefs_save(wt_path, &p_in));
+    p_in.settings.volume = 7;
+    CHECK(prefs_save(wt_path, &p_in));
+    CHECK(remove(wt_path) == 0); /* primary gone; .bak answers */
+    CHECK(prefs_load(wt_path, &p_out) && p_out.lang == LANG_EN && p_out.settings.volume == 3);
+    file_remove_all(wt_path);
+
+    /* Clean up isolated fixture completely. */
+    progress_forget();
+    battles_forget();
+    conquest_forget();
+    matches_forget();
+    project_forget();
+    for (int i = 0; i < SAVE_SLOTS; i++) {
+        saves_delete(i);
+        snprintf(wt_path, sizeof wt_path, "%s/saves/%d", box, i + 1);
+        remove_dir(wt_path);
+    }
+    snprintf(wt_path, sizeof wt_path, "%s/saves", box);
+    remove_dir(wt_path);
+    snprintf(wt_path, sizeof wt_path, "%s/trocas", box);
+    remove_dir(wt_path);
+    remove_dir(box);
+    saves_init(NULL, "x");
 }
 
 static bool speech_fits(Grid *g, const char *text, int cols, int rows)
@@ -601,6 +812,7 @@ void test_player(void)
     test_field_reset();
     test_records();
     test_saves();
+    test_save_integrity();
     test_reading();
     test_tutorial();
     test_handbook();

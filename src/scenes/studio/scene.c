@@ -131,8 +131,9 @@ static void save_progress(void)
 static void load_farm(void)
 {
     char path[PATH_BYTES];
-    if (save_file_path("fazenda.dat", path, sizeof path)) {
-        farm_load(path, &studio.farm);
+    int from = 0;
+    if (save_file_path("fazenda.dat", path, sizeof path) && farm_load_from(path, &studio.farm, &from) && from > 0) {
+        saves_note_recovery();
     }
 }
 
