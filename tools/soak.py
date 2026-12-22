@@ -33,6 +33,8 @@ def sample(pid):
 
 def run(args, log, start, script, folder, *options):
     command = [args.binary.resolve(), "--lang", "pt", "--data", folder, "--script", script, *options]
+    if "--soak" not in options:
+        command.append("--reduce-motion")  # fixed waits in tests/play assume this
     if not args.audio:
         command.append("--no-audio")
     before = time.monotonic()
