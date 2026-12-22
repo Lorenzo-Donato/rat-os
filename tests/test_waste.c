@@ -149,6 +149,39 @@ static void test_places(void)
     CHECK(s != NULL && s->line == 3 && strcmp(s->path, "bot.c") == 0);
 }
 
+static void test_recent(void)
+{
+    RatWindow window = {.last = RECENT_TURNS, .count = RECENT_TURNS};
+    for (int i = 0; i < RECENT_TURNS; i++) {
+        window.turns[i].x = i % 2;
+    }
+    CHECK(waste_facts(&window).period == 2);
+    for (int i = 0; i < RECENT_TURNS; i++) {
+        window.turns[i].y = (i / 2) % 2;
+    }
+    CHECK(waste_facts(&window).period == 4);
+    window.turns[1].y = 9;
+    CHECK(waste_facts(&window).period == 0);
+
+    begin(2);
+    write_bot("void on_turn_started(void) { stay(); }");
+    play_until(15);
+    const RatWindow *w = &waste.recent[0];
+    RatFacts f = waste_facts(w);
+    CHECK(f.count == RECENT_TURNS && f.still == f.count && f.rests == f.count);
+    CHECK(!f.idle && !f.refused && !f.period && !f.limits);
+    write_bot("void on_turn_started(void) { }");
+    play_until(18);
+    f = waste_facts(w);
+    CHECK(f.idle == 3 && f.rests == RECENT_TURNS - 3);
+    write_bot("void on_turn_started(void) { move(99); }");
+    play_until(20);
+    f = waste_facts(w);
+    CHECK(f.refused == 2 && f.idle == 0);
+    waste_cut(&waste, &match.arena);
+    CHECK(!w->count);
+}
+
 static void test_cut_and_text(void)
 {
     static uint32_t hashes[81];
@@ -204,6 +237,7 @@ void test_waste(void)
     bot_init(&foe);
     test_totals();
     test_places();
+    test_recent();
     test_cut_and_text();
     test_words();
     bot_free(&bot);

@@ -8,9 +8,27 @@ expect Não pediu nada
 expect Palavras:
 key F2
 key Ctrl+A
-type void on_turn_started(void) { stay(); }
+type void on_turn_started(void) { if (turn() == 1) { look(my_x(), my_y()); } else { stay(); } }
+key F7
 key F7
 key F3
 key 1
 expect Intenção: stay()
 absent -(NORTH)
+key V
+key V
+key V
+key V
+expect Turnos observados: 2 · r1
+expect stay()  1
+expect Sem pedido   0
+expect Não pediu nada
+key F2
+key Ctrl+A
+type void on_turn_started(void) { move(WEST); }
+key F7
+key F7
+key F3
+expect Destino pedido (1,1)
+expect Pedidos recusados ou bloqueados   2
+expect move(WEST)

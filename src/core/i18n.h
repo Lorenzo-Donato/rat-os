@@ -1523,8 +1523,19 @@ typedef enum {
       "F5 run  F6 trail  F7 memory  F8 next  F10 focus  Ctrl+E help") \
     X(S_FOCUS_COMPACT, "F10 voltar  F5 rodar  Ctrl+B parada  Ctrl+Z desfazer  F9 manual", \
       "F10 back  F5 run  Ctrl+B break  Ctrl+Z undo  F9 manual") \
-    X(S_MO_HELP_TROOPS, "1-8/Tab aba  ↑↓ rato  V estruturas  PgUp/PgDn passo  C código  Enter mapa  ESC sair", \
-      "1-8/Tab tab  ↑↓ rat  V structures  PgUp/PgDn step  C code  Enter map  ESC leave") \
+    X(S_MO_HELP_TROOPS, "1-8/Tab aba  ↑↓ rato  V estruturas/turnos  PgUp/PgDn passo  C código  Enter mapa  ESC sair", \
+      "1-8/Tab tab  ↑↓ rat  V structures/turns  PgUp/PgDn step  C code  Enter map  ESC leave") \
+    X(S_MO_WINDOW, "Turnos observados: %d · r%d", "Observed turns: %d · r%d") \
+    X(S_MO_ROUTE, "Posição (%d,%d) → (%d,%d)   Carga %d", "Position (%d,%d) → (%d,%d)   Cargo %d") \
+    X(S_MO_DEST, "Destino pedido (%d,%d)", "Requested destination (%d,%d)") \
+    X(S_MO_CONSECUTIVE, "Turnos seguidos até agora", "Consecutive turns through now") \
+    X(S_MO_STILL, "Sem mudar de posição  %2d    Sem pedido  %2d", "No position change   %2d    No request  %2d") \
+    X(S_MO_BLOCKED, "Pedidos recusados ou bloqueados  %2d", "Refused or blocked requests  %2d") \
+    X(S_MO_CARGO, "Turnos com a mesma quantidade de carga  %d", "Turns ending with the same amount of cargo  %d") \
+    X(S_MO_PERIOD, "As posições se repetem a cada %d turnos.", "Positions repeat every %d turns.") \
+    X(S_MO_BUDGET, "Nesta janela   stay()  %d    Limite de passos  %d", "In this window   stay()  %d    Step limit  %d") \
+    X(S_MO_LIVE, "Jogue um turno com o seu programa para ver os dados.", "Play one live turn with your program to see the data.") \
+    X(S_MO_TURN_END, "Turno    Posição final    Carga    Observação", "Turn     End position     Cargo    Observation") \
     X(S_MO_VECTOR, "Vetor local", \
       "Local array") \
     X(S_MO_STACK, "Pilha no mural", \

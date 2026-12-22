@@ -63,7 +63,26 @@ typedef struct {
     bool walked;
 } WasteStep;
 
+/* Facts from consecutive live turns, never part of scoring or the save. */
+#define RECENT_TURNS 12
 typedef struct {
+    int x, y, cargo, cause;
+    bool still, resting;
+} RatTurn;
+
+typedef struct {
+    int unit, last, count;
+    RatTurn turns[RECENT_TURNS]; /* indexed by turn modulo RECENT_TURNS */
+} RatWindow;
+
+typedef struct {
+    int count, still, idle, refused, rests, limits, same_cargo, period;
+} RatFacts;
+
+RatFacts waste_facts(const RatWindow *window);
+
+typedef struct {
+    RatWindow recent[ARENA_MAX_UNITS];
     WasteSite sites[WASTE_SITES];
     int site_count;
     WasteNote notes[WASTE_NOTES]; /* in the order of the turns */
