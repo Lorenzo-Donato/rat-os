@@ -35,4 +35,11 @@ typedef struct {
 const Teaching *teaching_of(int mission);
 const Teaching *teaching_for(const Mission *m);
 
+/* Code-aware explanations after a pass: recognizes how the player solved
+ * the mission (recursion vs loop, modulo vs subtraction vs brute force,
+ * ternary, calloc, single ler(), etc.) so "why" matches their code and
+ * "another way" always proposes an approach they did not already write. */
+const char *teaching_why(const Teaching *t, const Mission *m, const MissionReport *rep, Lang lang);
+const char *teaching_other(const Teaching *t, const Mission *m, const MissionReport *rep, Lang lang);
+
 #endif

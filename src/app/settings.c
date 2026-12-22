@@ -15,11 +15,16 @@ Settings settings_default(void)
     s.audio = true;
     s.music = true;
     s.ctrl_keys = false;
+    s.onboarded = false;
     s.crt_level = 2;
     s.window_scale = 0;
     s.volume = 8;
     s.music_volume = 8;
     s.sfx_volume = 10;
+    s.music_mode = 0;      /* RADIO_MODE_ADAPTIVE */
+    s.music_intensity = 1; /* normal */
+    s.term_level = 0;
+    s.code_level = 0;
     return s;
 }
 
@@ -62,7 +67,7 @@ static void usage(const char *exe)
 
 static SceneId scene_named(const char *name)
 {
-    static const char *const names[] = {"boot", "title", "desk", "studio", "arena"}; /* like SceneId */
+    static const char *const names[] = {"boot", "title", "desk", "studio", "arena", "story", "guide"}; /* like SceneId */
     for (int i = 0; i < (int)(sizeof names / sizeof names[0]); i++) {
         if (strcmp(names[i], name) == 0) {
             return (SceneId)i;
@@ -98,6 +103,11 @@ bool settings_parse_args(int argc, char **argv, Settings *settings, StartOptions
             settings->audio = false;
         } else if (strcmp(arg, "--no-music") == 0) {
             settings->music = false;
+        } else if (strcmp(arg, "--music-mode") == 0 && next != NULL) {
+            settings->music_mode = strcmp(next, "focus") == 0 ? 1
+                                 : strcmp(next, "ambient") == 0 ? 2
+                                 : strcmp(next, "jungle") == 0 ? 3 : 0;
+            i++;
         } else if (strcmp(arg, "--volume") == 0 && next != NULL) {
             int level = atoi(next);
             settings->volume = level < 0 ? 0 : level > VOLUME_STEPS ? VOLUME_STEPS : level;

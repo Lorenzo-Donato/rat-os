@@ -208,9 +208,14 @@ static const HandbookPage pages[] = {
       "PgUp/PgDn, Alt+←/→ ou a roda percorrem 512 linhas. Ctrl+End volta ao fim. ↑/↓ recuperam comandos. Tab completa. limpar apaga a saída.\n"
       "# Lugares\n"
       "  estudio       a RatStudio e suas missões\n"
+      "  historia      Modo História (10 capítulos até BFS)\n"
+      "  pratica       Arena livre para treinar bots\n"
       "  arena         a Arena dos ratos\n"
+      "  guias         Academia do R-07 (tutoriais e perfil)\n"
+      "  perfil        refaz perguntas de familiaridade\n"
       "  manual        este manual\n"
       "  explain       o cartão de uma função: explain share()\n"
+      "  radio         controla a rádio RAT-FM (next/prev/mode)\n"
       "  menu          tela inicial: saves e configurações\n"
       "  tutorial      o treino com R-07; o jogo fica salvo\n"
       "  sair          fecha o jogo (tudo fica salvo)\n"
@@ -230,9 +235,14 @@ static const HandbookPage pages[] = {
       "PgUp/PgDn, Alt+←/→ or the wheel browse 512 lines. Ctrl+End returns to the latest. ↑/↓ recall commands. Tab completes. clear erases output.\n"
       "# Places\n"
       "  studio        RatStudio and its missions\n"
+      "  story         Story Mode (10 chapters up to BFS)\n"
+      "  practice      Free Arena sandbox to train bots\n"
       "  arena         the rats' Arena\n"
+      "  guides        R-07's Academy (tutorials & profile)\n"
+      "  profile       retake the familiarity check-in\n"
       "  handbook      this handbook\n"
       "  explain       the card of a function: explain share()\n"
+      "  radio         controls RAT-FM radio (next/prev/mode)\n"
       "  menu          title screen: saves and settings\n"
       "  tutorial      the practice with R-07; the game is saved\n"
       "  exit          closes the game (everything is saved)\n"
@@ -934,6 +944,7 @@ static const struct {
     const HandbookPage *first;
     int count;
 } parts[] = {
+    {handbook_guide_pages, HANDBOOK_GUIDE_PAGES},
     {pages, OWN_PAGES - 1},
     {handbook_run_pages, HANDBOOK_RUN_PAGES},
     {handbook_colony_pages, HANDBOOK_COLONY_PAGES},
@@ -943,7 +954,7 @@ static const struct {
 
 int handbook_count(void)
 {
-    return OWN_PAGES + HANDBOOK_RUN_PAGES + HANDBOOK_COLONY_PAGES + HANDBOOK_BATTLE_PAGES;
+    return HANDBOOK_GUIDE_PAGES + OWN_PAGES + HANDBOOK_RUN_PAGES + HANDBOOK_COLONY_PAGES + HANDBOOK_BATTLE_PAGES;
 }
 
 const HandbookPage *handbook_page(int i)

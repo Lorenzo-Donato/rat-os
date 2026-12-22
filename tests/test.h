@@ -49,5 +49,6 @@ void test_traps(void);
 void test_replay(void);
 void test_versions(void);
 void test_dnb(void);
+void test_story_mode(void);
 
 #endif

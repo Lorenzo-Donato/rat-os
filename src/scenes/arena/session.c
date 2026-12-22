@@ -16,6 +16,7 @@
 #include "core/i18n.h"
 #include "core/matches.h"
 #include "core/progress.h"
+#include "core/story.h"
 #include "core/trail.h"
 #include "scenes/arena/director.h"
 #include "scenes/arena/round_view.h"
@@ -48,12 +49,17 @@ void session_init(ArenaSession *s)
     bot_init(&s->ally);
     rewind_init(&s->rewind);
     s->field = progress()->field;
-    session_follow_setup(s);
+    if (story_active() >= 0) {
+        const StoryChapter *c = story_at(story_active());
+        s->field = c->is_battle ? field_battle() : 0;
+    } else {
+        session_follow_setup(s);
+    }
     s->project = project_arena();
     s->play.speed = 1;
     s->play.mode = MODE_MANUAL;
     s->play.stops = STOP_USUAL;
-    if (session_battle(s) && run_take_back(s)) {
+    if (story_active() < 0 && session_battle(s) && run_take_back(s)) {
         prepare_battle(s);
         desk_sync(s);
         session_say(s, tr(S_RN_TAKEN_BACK), s->foe_name, s->match.arena.round + 1, RUN_ROUNDS, s->match.arena.turn);
@@ -61,7 +67,7 @@ void session_init(ArenaSession *s)
     } else if (session_battle(s)) {
         session_start_battle(s);
     } else {
-        session_restart(s, ARENA_DEFAULT_SEED);
+        session_restart(s, story_active() >= 0 ? story_at(story_active())->seed : ARENA_DEFAULT_SEED);
     }
 }
 
@@ -169,7 +175,7 @@ bool session_build(ArenaSession *s)
     bool ok = session_check(s, &s->bot);
     s->build_number++;
     s->mistake[0] = 0;
-    if (ok && field_at(s->field)->lesson) {
+    if (ok && (story_active() >= 0 ? !story_at(story_active())->is_battle : field_at(s->field)->lesson)) {
         session_restart(s, s->match.start.seed);
         session_say(s, tr(S_AR_LESSON_BUILD), s->build_number);
     } else if (ok) {
@@ -220,11 +226,18 @@ bool session_refresh(ArenaSession *s)
 
 bool session_battle(const ArenaSession *s)
 {
+    int chap = story_active();
+    if (chap >= 0) {
+        return story_at(chap)->is_battle;
+    }
     return s->field >= field_battle();
 }
 
 bool session_follow_setup(ArenaSession *s)
 {
+    if (story_active() >= 0) {
+        return true;
+    }
     const int field = battles()->free ? field_battle() : field_run();
     if (!session_battle(s) || s->field == field) {
         return true;
@@ -245,7 +258,18 @@ bool session_follow_setup(ArenaSession *s)
 
 bool session_start_battle(ArenaSession *s)
 {
-    s->battle = battle_next();
+    int chap = story_active();
+    if (chap >= 0 && story_at(chap)->is_battle) {
+        const StoryChapter *c = story_at(chap);
+        memset(&s->battle, 0, sizeof s->battle);
+        s->battle.setup = c->setup;
+        s->battle.seed = c->seed;
+        s->battle.foe = (Commander){BY_RIVAL, c->rival};
+        s->battle.ally = (Commander){BY_NOBODY, 0};
+        s->battle.free = true;
+    } else {
+        s->battle = battle_next();
+    }
     prepare_battle(s);
     commander_name(s->battle.foe, s->foe_name, sizeof s->foe_name);
     /* in a run the rival and the ally write as they go: see run_rival.c */
@@ -295,7 +319,11 @@ const BotProgram *session_program(const ArenaSession *s)
 
 void session_restart(ArenaSession *s, uint32_t seed)
 {
-    MatchStart start = {.scenario = field_at(s->field)->scenario, .seed = seed};
+    int chap = story_active();
+    MatchStart start = {.scenario = (chap >= 0 && !story_at(chap)->is_battle)
+                                        ? story_at(chap)->scenario
+                                        : field_at(s->field)->scenario,
+                        .seed = seed};
     if (session_battle(s)) {
         start = battle_start(&s->battle, seed);
         if (!start.setup.run && s->battle.foe.by == BY_RIVAL) {
@@ -585,6 +613,20 @@ static void finish_battle(ArenaSession *s, App *app)
         session_say(s, tr(won ? S_BT_BEAT_VERSION : S_BT_LOST_VERSION), mine, theirs, old, old, old);
         return;
     }
+    int chap = story_active();
+    if (chap >= 0) {
+        if (won) {
+            story_record_win(story_progress(), chap, a->turn, mine - theirs);
+            if (chap + 1 < story_count()) {
+                session_say(s, tr(S_ST_WON_NEXT), story_at(chap + 1)->title[i18n_lang()]);
+            } else {
+                session_say(s, "%s", tr(S_ST_WON_ALL));
+            }
+        } else {
+            session_say(s, tr(a->outcome == OUTCOME_DRAW ? S_EV_DRAW : S_BT_LOST), mine, theirs);
+        }
+        return;
+    }
     /* a record is of one program, on equal terms */
     bool best = won && !s->allied && s->match.start.setup.start[SIDE_COLONY].bytes == s->battle.setup.start[SIDE_COLONY].bytes && battles()->foe.by == s->battle.foe.by && battles()->foe.index == s->battle.foe.index &&
                 battle_record_win(battles(), a);
@@ -607,6 +649,16 @@ static void finish_match(ArenaSession *s, App *app)
         if (s->match.arena.outcome == OUTCOME_LOST_TIME)
             session_say(s, tr(S_AR_MISSED), arena_progress(&s->match.arena), s->match.arena.goal);
         else session_say(s, "%s", tr(S_AR_R07_LOST));
+        return;
+    }
+    int chap = story_active();
+    if (chap >= 0) {
+        story_record_win(story_progress(), chap, s->match.arena.turn, 0);
+        if (chap + 1 < story_count()) {
+            session_say(s, tr(S_ST_WON_NEXT), story_at(chap + 1)->title[i18n_lang()]);
+        } else {
+            session_say(s, "%s", tr(S_ST_WON_ALL));
+        }
         return;
     }
     brain_record_win(progress(), s->field, s->match.arena.turn);

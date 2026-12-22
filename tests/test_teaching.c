@@ -177,6 +177,72 @@ static void test_story(void)
     CHECK(!mission_story(&rep, story, sizeof story) && story[0] == 0);
 }
 
+/* Code-aware feedback: recognizes user approach (e.g. recursion vs loop vs
+ * brute force on mdc) and never suggests the exact method already written. */
+static void test_code_aware_feedback(void)
+{
+    Grid g;
+    CHECK(grid_init(&g, 100, 40));
+
+    const Mission *m_mdc = mission_at(mission_find("mdc"));
+    const Teaching *t_mdc = teaching_for(m_mdc);
+
+    /* 1. MDC solved with iterative Euclid -> mentions recursion as another way */
+    check("mdc", "int mdc(int a, int b) { while (b != 0) { int r = a % b; a = b; b = r; } return a; }");
+    CHECK(rep.status == MISSION_PASSED && !rep.facts.recursive && rep.facts.loops == 1 && rep.facts.modulos == 1);
+    const char *o_iter = teaching_other(t_mdc, m_mdc, &rep, LANG_PT);
+    CHECK(strstr(o_iter, "recursão") != NULL && strstr(o_iter, "mdc(b, a % b)") != NULL);
+    CHECK(fits(&g, teaching_why(t_mdc, m_mdc, &rep, LANG_PT), 8));
+    CHECK(fits(&g, o_iter, 7));
+
+    /* 2. MDC solved with recursive Euclid -> recognizes recursion & suggests iterative */
+    check("mdc", "int mdc(int a, int b) { if (b == 0) return a; return mdc(b, a % b); }");
+    CHECK(rep.status == MISSION_PASSED && rep.facts.recursive && rep.facts.loops == 0 && rep.facts.modulos == 1);
+    const char *w_rec = teaching_why(t_mdc, m_mdc, &rep, LANG_PT);
+    const char *o_rec = teaching_other(t_mdc, m_mdc, &rep, LANG_PT);
+    CHECK(strstr(w_rec, "recursivo") != NULL);
+    CHECK(strstr(o_rec, "iterativo") != NULL && strstr(o_rec, "while") != NULL);
+    CHECK(fits(&g, w_rec, 8) && fits(&g, o_rec, 7));
+    CHECK(fits(&g, teaching_why(t_mdc, m_mdc, &rep, LANG_EN), 8));
+    CHECK(fits(&g, teaching_other(t_mdc, m_mdc, &rep, LANG_EN), 7));
+
+    /* 3. MDC solved with brute force -> recognizes direct search & suggests Euclid (not brute force!) */
+    check("mdc", "int mdc(int a, int b) { if (b == 0) return a; int m = a < b ? a : b; for (int d = m; d >= 1; d--) { if (a % d == 0 && b % d == 0) return d; } return 1; }");
+    CHECK(rep.status == MISSION_PASSED);
+    const char *w_bf = teaching_why(t_mdc, m_mdc, &rep, LANG_PT);
+    const char *o_bf = teaching_other(t_mdc, m_mdc, &rep, LANG_PT);
+    CHECK(strstr(w_bf, "Busca direta") != NULL);
+    CHECK(strstr(o_bf, "Euclides") != NULL && strstr(o_bf, "Testar todos") == NULL);
+    CHECK(fits(&g, w_bf, 8) && fits(&g, o_bf, 7));
+
+    /* 4. limita solved with ternary -> recognizes ternary & suggests if/return (not ternary!) */
+    const Mission *m_lim = mission_at(mission_find("limita"));
+    const Teaching *t_lim = teaching_for(m_lim);
+    check("limita", "int limita(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }");
+    CHECK(rep.status == MISSION_PASSED && rep.facts.ternaries == 2);
+    CHECK(strstr(teaching_other(t_lim, m_lim, &rep, LANG_PT), "if e return") != NULL);
+    CHECK(fits(&g, teaching_why(t_lim, m_lim, &rep, LANG_PT), 8));
+    CHECK(fits(&g, teaching_other(t_lim, m_lim, &rep, LANG_PT), 7));
+
+    /* 5. ronda solved with while -> suggests for (not while!) */
+    const Mission *m_ron = mission_at(mission_find("ronda"));
+    const Teaching *t_ron = teaching_for(m_ron);
+    check("ronda", MAIN("int n = ler(); int s = 0; while (n-- > 0) s += ler(); printf(\"Soma: %d\\n\", s);"));
+    CHECK(rep.status == MISSION_PASSED && rep.facts.whiles == 1 && rep.facts.fors == 0);
+    CHECK(strstr(teaching_other(t_ron, m_ron, &rep, LANG_PT), "Com for") != NULL);
+    CHECK(fits(&g, teaching_other(t_ron, m_ron, &rep, LANG_PT), 7));
+
+    /* 6. alarme solved with a single ler() -> suggests two ler() calls */
+    const Mission *m_al = mission_at(mission_find("alarme"));
+    const Teaching *t_al = teaching_for(m_al);
+    check("alarme", MAIN("int c = 0; int x; while ((x = ler()) != -1) { if (x > 100) c++; } printf(\"Alarmes: %d\\n\", c);"));
+    CHECK(rep.status == MISSION_PASSED && rep.facts.ler_calls == 1);
+    CHECK(strstr(teaching_other(t_al, m_al, &rep, LANG_PT), "Dois ler()") != NULL);
+    CHECK(fits(&g, teaching_other(t_al, m_al, &rep, LANG_PT), 7));
+
+    grid_free(&g);
+}
+
 void test_teaching(void)
 {
     i18n_set_lang(LANG_PT);
@@ -185,4 +251,5 @@ void test_teaching(void)
     test_slips();
     test_starters();
     test_story();
+    test_code_aware_feedback();
 }

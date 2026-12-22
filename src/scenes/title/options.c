@@ -4,10 +4,18 @@
 #include "app/keys.h"
 #include "app/window.h"
 #include "core/difficulty.h"
+#include "core/radio.h"
 #include "core/saves.h"
 #include "scenes/title/title.h"
 
-typedef enum { OPT_LANG, OPT_LEVEL, OPT_KEYS, OPT_CRT, OPT_REST, OPT_MOTION, OPT_CONTRAST, OPT_AUDIO, OPT_MUSIC, OPT_VOLUME, OPT_MUSIC_VOLUME, OPT_SFX_VOLUME, OPT_SIZE, OPT_FULLSCREEN, OPT_COUNT } Option;
+typedef enum {
+    OPT_LANG, OPT_LEVEL, OPT_KEYS,
+    OPT_CRT, OPT_REST, OPT_MOTION, OPT_CONTRAST,
+    OPT_AUDIO, OPT_MUSIC, OPT_MUSIC_MODE, OPT_MUSIC_INTENSITY,
+    OPT_VOLUME, OPT_MUSIC_VOLUME, OPT_SFX_VOLUME,
+    OPT_SIZE, OPT_FULLSCREEN,
+    OPT_COUNT
+} Option;
 
 static int chosen;
 
@@ -63,6 +71,8 @@ static void change(App *app, Option option, int step)
     case OPT_CONTRAST: s->high_contrast = !s->high_contrast; break;
     case OPT_AUDIO: s->audio = !s->audio; break;
     case OPT_MUSIC: s->music = !s->music; break;
+    case OPT_MUSIC_MODE: s->music_mode = (s->music_mode + step + MUSIC_MODES) % MUSIC_MODES; break;
+    case OPT_MUSIC_INTENSITY: s->music_intensity = (s->music_intensity + step + MUSIC_INTENSITIES) % MUSIC_INTENSITIES; break;
     case OPT_VOLUME: s->volume = turned(s->volume, step); break;
     case OPT_MUSIC_VOLUME: s->music_volume = turned(s->music_volume, step); break;
     case OPT_SFX_VOLUME: s->sfx_volume = turned(s->sfx_volume, step); break;
@@ -74,6 +84,7 @@ static void change(App *app, Option option, int step)
 static const char *value_of(const App *app, Option option)
 {
     static const StrId levels[CRT_LEVELS] = {S_OPT_CRT_SOFT, S_OPT_CRT_NORMAL, S_OPT_CRT_STRONG};
+    static const StrId intensities[MUSIC_INTENSITIES] = {S_OPT_INT_LOW, S_OPT_INT_NORM, S_OPT_INT_HIGH};
     static const char *const sizes[WINDOW_SCALES] = {"1x", "2x", "3x", "4x"};
     const Settings *s = &app->settings;
     switch (option) {
@@ -86,6 +97,8 @@ static const char *value_of(const App *app, Option option)
     case OPT_CONTRAST: return tr(s->high_contrast ? S_ON : S_OFF);
     case OPT_AUDIO: return tr(s->audio ? S_ON : S_OFF);
     case OPT_MUSIC: return tr(s->music ? S_ON : S_OFF);
+    case OPT_MUSIC_MODE: return radio_mode_name((RadioMode)s->music_mode, i18n_lang());
+    case OPT_MUSIC_INTENSITY: return tr(intensities[s->music_intensity % MUSIC_INTENSITIES]);
     case OPT_VOLUME:
     case OPT_MUSIC_VOLUME:
     case OPT_SFX_VOLUME: {
@@ -115,14 +128,15 @@ void options_draw(App *app)
 {
     static const StrId labels[OPT_COUNT] = {
         S_OPT_LANG, S_LV_LABEL, S_OPT_KEYS, S_OPT_CRT, S_OPT_REST, S_OPT_MOTION, S_OPT_CONTRAST, S_OPT_AUDIO,
-        S_OPT_MUSIC, S_OPT_VOLUME, S_OPT_MUSIC_VOLUME, S_OPT_SFX_VOLUME, S_OPT_SIZE, S_OPT_FULLSCREEN,
+        S_OPT_MUSIC, S_OPT_MUSIC_MODE, S_OPT_MUSIC_INTENSITY, S_OPT_VOLUME, S_OPT_MUSIC_VOLUME, S_OPT_SFX_VOLUME,
+        S_OPT_SIZE, S_OPT_FULLSCREEN,
     };
     Grid *g = &app->grid;
     grid_window(g, page_left(g), page_top(g), PAGE_W, PAGE_H + 2, tr(S_TT_OPTIONS), BOX_SINGLE,
                 style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
     int y = page_top(g) + 1;
     for (int i = 0; i < OPT_COUNT; i++) {
-        bool apart = i == 0 || i == OPT_CRT || i == OPT_AUDIO || i == OPT_SIZE; /* a new group */
+        bool apart = i == OPT_CRT || i == OPT_AUDIO || i == OPT_SIZE; /* a new group */
         y += apart ? 2 : 1;
         Style st = title_row_style(i == chosen);
         grid_hline(g, page_left(g) + 2, y, PAGE_W - 4, ' ', st);

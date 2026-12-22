@@ -987,7 +987,7 @@ typedef enum {
     X(S_TT_HANDBOOK, "Manual do Operador", "Operator's Handbook") \
     X(S_TT_OPTIONS, "Configurações", "Settings") \
     X(S_TT_QUIT, "Sair", "Quit") \
-    X(S_TT_HELP, "↑↓ escolhem  Enter confirma", "↑↓ choose  Enter confirms") \
+    X(S_TT_HELP, "↑↓ escolhem  Enter confirma  G guias do R-07", "↑↓ choose  Enter confirms  G R-07 guides") \
     X(S_TT_NO_SAVE, "Sem pasta de saves: o progresso vale só até fechar o jogo.", "No save folder: progress lasts only until the game closes.") \
     X(S_TT_OPTIONS_HELP, "↑↓ escolhem  Enter ou ←→ mudam  ESC volta", "↑↓ choose  Enter or ←→ change  ESC goes back") \
     X(S_OPT_LANG, "Idioma", "Language") \
@@ -1735,7 +1735,81 @@ typedef enum {
                      "m bite i bug r refused X error d dry b delivery F end") \
     X(S_AR_WIN_DOCS, "DOCUMENTAÇÃO", "DOCUMENTATION") \
     X(S_AR_ERR, "erro", "error") \
-    X(S_AR_ERR_AT, "erro l.%d", "error l.%d")
+    X(S_AR_ERR_AT, "erro l.%d", "error l.%d") \
+    X(S_OPT_MUSIC_MODE, "Modo da rádio (RAT-FM)", "Radio mode (RAT-FM)") \
+    X(S_OPT_MUSIC_INTENSITY, "Intensidade musical", "Music intensity") \
+    X(S_OPT_INT_LOW, "suave", "soft") \
+    X(S_OPT_INT_NORM, "normal", "normal") \
+    X(S_OPT_INT_HIGH, "intensa", "vivid") \
+    X(S_HELP_STORY, "  historia modo história: batalhas progressivas até BFS", \
+                    "  story    story mode: progressive battles up to BFS") \
+    X(S_HELP_PRATICA, "  pratica  arena livre para treinar e testar bots", \
+                      "  practice free arena sandbox to train and test bots") \
+    X(S_HELP_RADIO, "  radio    controla a RAT-FM (next, prev, mode)", \
+                    "  radio    controls RAT-FM (next, prev, mode)") \
+    X(S_RADIO_USAGE, "Use: radio | radio next | radio prev | radio mode adaptive|focus|ambient|jungle", \
+                     "Use: radio | radio next | radio prev | radio mode adaptive|focus|ambient|jungle") \
+    X(S_RADIO_NOW, "RAT-FM: %s · modo: %s · fase: %s (Alt+N prox, Alt+P ant, Alt+M modo)", \
+                   "RAT-FM: %s · mode: %s · phase: %s (Alt+N next, Alt+P prev, Alt+M mode)") \
+    X(S_RADIO_MODE_SET, "RAT-FM modo: %s", "RAT-FM mode: %s") \
+    X(S_ST_TITLE, "MODO HISTÓRIA · CRÔNICAS DO SETOR 7", "STORY MODE · SECTOR 7 CHRONICLES") \
+    X(S_ST_BRIEFING, "TRANSMISSÃO", "TRANSMISSION") \
+    X(S_ST_OBJECTIVE, "OBJETIVO", "OBJECTIVE") \
+    X(S_ST_COMMANDS, "COMANDOS DO CAPÍTULO", "CHAPTER COMMANDS") \
+    X(S_ST_HINT, "DICA TÁTICA", "TACTICAL TIP") \
+    X(S_ST_LOCKED, "Capítulo bloqueado. Vença o capítulo anterior para liberar (ou pressione U para liberar tudo).", \
+                   "Chapter locked. Win the previous chapter to unlock (or press U to unlock all).") \
+    X(S_ST_UNLOCKED_ALL, "Todos os capítulos da história foram liberados para treino.", \
+                         "All story chapters unlocked for training.") \
+    X(S_ST_PROGRESS, "%d de %d capítulos concluídos", "%d of %d chapters cleared") \
+    X(S_ST_RECORD, "Concluído %dx · melhor: %d turnos", "Cleared %dx · best: %d turns") \
+    X(S_ST_RECORD_BATTLE, "Concluído %dx · melhor saldo: %+d pts", "Cleared %dx · best lead: %+d pts") \
+    X(S_ST_HELP, "↑↓ escolher  Enter jogar  G guia  U liberar todos  Esc voltar ao terminal", \
+                 "↑↓ choose  Enter play  G guide  U unlock all  Esc back to terminal") \
+    X(S_ST_WON_NEXT, "Capítulo concluído! F8 avança para: %s (Esc volta ao Modo História).", \
+                     "Chapter cleared! F8 advances to: %s (Esc returns to Story Mode).") \
+    X(S_ST_WON_ALL, "Campanha concluída! O Setor 7 está salvo. Esc volta ao Modo História.", \
+                    "Campaign complete! Sector 7 is saved. Esc returns to Story Mode.") \
+    X(S_PR_TITLE, "ARENA · PRÁTICA INDEPENDENTE", "ARENA · INDEPENDENT PRACTICE") \
+    X(S_PR_INTRO, "Pratique livremente para batalhas sem depender do progresso do RatStudio.", \
+                  "Practice freely for battles independently of RatStudio progression.") \
+    X(S_PR_FREE_BATTLE, "Batalha Livre (API completa · configurar rival e mapa)", \
+                        "Free Battle Sandbox (full API · configure rival and map)") \
+    X(S_PR_STORY_MODE, "Modo História (Crônicas do Setor 7 · 10 capítulos)", \
+                       "Story Mode (Sector 7 Chronicles · 10 chapters)") \
+    X(S_PR_HELP, "↑↓ escolher  Enter abrir  Esc fechar", "↑↓ choose  Enter open  Esc close") \
+    X(S_HELP_GUIAS, "  guias    Academia do R-07: tutoriais, perfil e dicas", \
+                    "  guides   R-07's Academy: tutorials, profile & tips") \
+    X(S_TERM_WELCOME3, "Novo aqui? Digite 'guias' (ou 'historia', 'pratica', 'estudio').", \
+                       "New here? Type 'guides' (or 'story', 'practice', 'studio').") \
+    X(S_GD_TITLE, "ACADEMIA DO R-07 · TUTORIAIS E GUIAS INTERATIVOS", \
+                  "R-07'S ACADEMY · INTERACTIVE TUTORIALS & GUIDES") \
+    X(S_GD_CHECKIN_TITLE, "PERFIL DO OPERADOR · CHECK-IN COM R-07", \
+                          "OPERATOR PROFILE · R-07 CHECK-IN") \
+    X(S_GD_CHECKIN_INTRO, "Squeak! Duas perguntas rápidas para eu montar sua trilha ideal (nada fica travado!).", \
+                          "Squeak! Two quick questions so I can tailor your ideal path (nothing is ever locked!).") \
+    X(S_GD_CHECKIN_HELP, "↑↓ ou 1-3 escolhem  Enter confirma  Esc pular para a Academia", \
+                         "↑↓ or 1-3 choose  Enter confirms  Esc skip to Academy") \
+    X(S_GD_RESULT_TITLE, "SUA TRILHA PERSONALIZADA", "YOUR TAILORED PATH") \
+    X(S_GD_PROFILE_FMT, "Perfil: %s · Terminal: %s · Código: %s", \
+                        "Profile: %s · Terminal: %s · Coding: %s") \
+    X(S_GD_SUGGEST_DIFF, "Dificuldade sugerida para começar: %s", \
+                         "Suggested starting difficulty: %s") \
+    X(S_GD_RESULT_CTA, "Enter: abrir a Academia com seus módulos recomendados (♦)", \
+                       "Enter: open the Academy with your recommended modules (♦)") \
+    X(S_GD_HUB_LIST, "MÓDULOS E TUTORIAIS", "MODULES & TUTORIALS") \
+    X(S_GD_HUB_PREVIEW, "SOBRE ESTE MÓDULO", "ABOUT THIS MODULE") \
+    X(S_GD_RECOMMENDED, "♦ Recomendado para o seu perfil", "♦ Recommended for your profile") \
+    X(S_GD_CARDS_COUNT, "%d cartões interativos", "%d interactive cards") \
+    X(S_GD_HAS_LIVE, "Inclui tour prático ao vivo com R-07!", "Includes a live hands-on tour with R-07!") \
+    X(S_GD_HUB_HELP, "↑↓ escolher  Enter abrir módulo  P refazer perfil  F9 manual  Esc voltar", \
+                     "↑↓ choose  Enter open module  P retake profile  F9 handbook  Esc back") \
+    X(S_GD_CARD_PROGRESS, "Cartão %d/%d", "Card %d/%d") \
+    X(S_GD_QUIZ_HDR, "MINI-DESAFIO (aperte 1, 2 ou 3):", "MINI-CHALLENGE (press 1, 2 or 3):") \
+    X(S_GD_CARD_HELP, "←→ ou PgUp/PgDn trocar cartão  1-3 desafio  Enter tour/próximo  Esc módulos", \
+                      "←→ or PgUp/PgDn flip card  1-3 quiz  Enter tour/next  Esc modules") \
+    X(S_GD_NEXT_CARD, "→ ou Enter: próximo cartão", "→ or Enter: next card") \
+    X(S_GD_DONE_MOD, "Enter ou Esc: voltar à lista de módulos", "Enter or Esc: back to module list")
 
 typedef enum {
 #define RATOS_STRING_ID(id, pt, en) id,

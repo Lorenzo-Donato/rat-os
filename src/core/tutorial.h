@@ -34,10 +34,25 @@ typedef enum {
     TE_FIELD_WON,
     TE_FIELD_LOST,
     TE_HANDBOOK,
+    TE_TERM_HELP,      /* typed ajuda/help in the terminal */
+    TE_TERM_TAB,       /* used Tab completion in the terminal */
+    TE_TERM_CMD,       /* ran a file or radio command in the terminal */
+    TE_ARENA_PICKER,   /* opened P (independent practice picker) */
+    TE_WS_DIAG,        /* switched to F3 Diagnostics in the Arena */
+    TE_WS_DOCS,        /* switched to F4 API Docs in the Arena */
+    TE_STORY_SELECT,   /* navigated chapters in Story Mode */
     TE_NEVER,
 } TutorialEvent;
 
-typedef enum { AT_ANY, AT_STUDIO, AT_ARENA } TutorialPlace;
+typedef enum { AT_ANY, AT_STUDIO, AT_ARENA, AT_DESK, AT_STORY } TutorialPlace;
+
+typedef enum {
+    TRACK_CLASSIC,     /* classic 13-step RatStudio + Arena tour */
+    TRACK_TERMINAL,    /* hands-on RatOS & Terminal tour on the Desk */
+    TRACK_ARENA,       /* hands-on Arena & training loop tour */
+    TRACK_STORY,       /* hands-on Story Mode tour */
+    TRACK_COUNT,
+} TutorialTrack;
 
 /* What R-07 says when something else happens. */
 typedef struct {
@@ -58,6 +73,8 @@ typedef struct {
 
 typedef struct {
     bool on;
+    TutorialTrack track;
+    bool keep_save;  /* true for contextual tours launched inside a game */
     int step;
     int scroll;      /* first visible line of this speech */
     int reaction;    /* 0: the step's own text; otherwise 1 + its index */
@@ -66,7 +83,9 @@ typedef struct {
 } Tutorial;
 
 void tutorial_start(Tutorial *t, int step);
+void tutorial_start_track(Tutorial *t, TutorialTrack track, int step, bool keep_save);
 int tutorial_count(void);
+int tutorial_track_count(TutorialTrack track);
 const TutorialStep *tutorial_step(const Tutorial *t); /* NULL when off */
 const char *tutorial_text(const Tutorial *t, Lang lang); /* what R-07 says now */
 

@@ -82,19 +82,114 @@ static const TutorialStep steps[] = {
      .ask = {"ENTER volta à tela inicial", "ENTER goes back to the title screen"}},
 };
 
+static const TutorialStep terminal_steps[] = {
+    {.place = AT_DESK, .done = TE_CONTINUE,
+     .text = {"Bem-vindo ao Terminal do RatOS! Não tenha medo da tela preta: ela é só um bate-papo direto com a máquina. Você digita um comando e aperta Enter.",
+              "Welcome to the RatOS Terminal! Do not fear the black screen: it is just a direct chat with the machine. Type a command and press Enter."},
+     .ask = {"ENTER continua   Ctrl+H esconde   Ctrl+Q sai", "ENTER continues   Ctrl+H hides   Ctrl+Q quits"}},
+    {.place = AT_DESK, .done = TE_TERM_HELP,
+     .text = {"Sempre que esquecer o que fazer, peça ajuda ao sistema! Digite ajuda e aperte Enter. Use PgUp/PgDn ou a roda do mouse se o texto for longo.",
+              "Whenever you forget what to do, ask the system for help! Type help and press Enter. Use PgUp/PgDn or the mouse wheel if the text is long."},
+     .ask = {"Digite ajuda (ou help) e aperte Enter", "Type help (or ajuda) and press Enter"}},
+    {.place = AT_DESK, .done = TE_TERM_TAB,
+     .text = {"Segredo de veterano: você NÃO precisa decorar nomes inteiros! Digite só as primeiras letras (como est ou hist) e aperte Tab para completar sozinho.",
+              "Veteran secret: you do NOT need to memorize full names! Type just the first letters (like stu or sto) and press Tab to auto-complete."},
+     .ask = {"Digite est (ou stu) e aperte Tab", "Type stu (or est) and press Tab"}},
+    {.place = AT_DESK, .done = TE_TERM_CMD,
+     .text = {"Boa! Outra dica: ↑ e ↓ repetem comandos antigos. Agora teste um comando útil: digite ls (ver arquivos) ou radio (ver a música tocando na RAT-FM).",
+              "Nice! Another tip: ↑ and ↓ recall past commands. Now try a handy command: type ls (list files) or radio (see what is playing on RAT-FM)."},
+     .ask = {"Digite ls ou radio e aperte Enter", "Type ls or radio and press Enter"}},
+    {.place = AT_DESK, .done = TE_CONTINUE,
+     .text = {"Você dominou o terminal! Daqui você abre tudo: estudio (aprender C), historia (campanha até BFS), pratica (Arena livre), guias (Academia) e F9 (Manual).",
+              "You mastered the terminal! From here you open everything: studio (learn C), story (campaign to BFS), practice (free Arena), guides (Academy) and F9 (Handbook)."},
+     .ask = {"ENTER termina o tour do terminal", "ENTER finishes the terminal tour"}},
+};
+
+static const TutorialStep arena_steps[] = {
+    {.place = AT_ARENA, .done = TE_CONTINUE,
+     .text = {"Esta é a Arena Livre! Aqui você treina seus ratos para batalhas no seu ritmo, sem depender do RatStudio. Quebrar código aqui custa zero!",
+              "This is the Free Arena! Here you train your rats for battles at your own pace, independent of RatStudio. Breaking code here costs nothing!"},
+     .ask = {"ENTER continua   Ctrl+Q sai do tour", "ENTER continues   Ctrl+Q exits tour"}},
+    {.place = AT_ARENA, .done = TE_ARENA_PICKER,
+     .text = {"Aperte P para abrir o Seletor de Prática. Lá você escolhe qualquer cenário de treino, o Modo História ou uma Batalha Livre na hora! Depois feche com ESC.",
+              "Press P to open the Practice Picker. There you pick any training drill, Story Mode or a Free Battle right away! Then close it with ESC."},
+     .ask = {"Aperte P para ver os treinos (ESC fecha)", "Press P to browse drills (ESC closes)"}},
+    {.place = AT_ARENA, .done = TE_BY_HAND,
+     .text = {"Antes de programar, experimente na mão! Aperte E para entrar no modo Ensaio e aperte qualquer seta: veja a chamada em C aparecer no log!",
+              "Before coding, try by hand! Press E to enter Rehearsal mode and press any arrow key: watch the exact C call appear in the log!"},
+     .ask = {"Aperte E, depois uma seta (E sai do ensaio)", "Press E, then an arrow (E leaves rehearsal)"}},
+    {.place = AT_ARENA, .done = TE_WS_CODE,
+     .text = {"Agora vamos abrir o cérebro do rato! F2 mostra o arquivo bot.c. A função on_turn_started() roda uma vez por turno para CADA rato seu.",
+              "Now let us open the rat's brain! F2 shows bot.c. The on_turn_started() function runs once per turn for EACH of your rats."},
+     .ask = {"Aperte F2 para ver o código do bot", "Press F2 to view the bot code"}},
+    {.place = AT_ARENA, .done = TE_WS_DIAG,
+     .text = {"Quando o rato não fizer o que você esperava, F3 (Diagnóstico) é seu melhor amigo: mostra cada passo, ações recusadas e o desperdício do bot!",
+              "When a rat does not do what you expected, F3 (Diagnostics) is your best friend: it shows every step, refused actions and bot waste!"},
+     .ask = {"Aperte F3 para abrir o Diagnóstico", "Press F3 to open Diagnostics"}},
+    {.place = AT_ARENA, .done = TE_WS_DOCS,
+     .text = {"Por fim, F4 abre o dicionário de comandos (move, gather, attack, look...). Para treinar contra rivais, volte a F1 e aperte B (Batalha Livre)!",
+              "Finally, F4 opens the command dictionary (move, gather, attack, look...). To spar against rivals, go back to F1 and press B (Free Battle)!"},
+     .ask = {"Aperte F4 para abrir a API (conclui o tour)", "Press F4 to open API docs (finishes tour)"}},
+};
+
+static const TutorialStep story_steps[] = {
+    {.place = AT_STORY, .done = TE_CONTINUE,
+     .text = {"Bem-vindo às Crônicas do Setor 7! São 10 capítulos em 3 Atos que levam você dos primeiros comandos até BFS completa e guerra de colônias!",
+              "Welcome to Sector 7 Chronicles! 10 chapters across 3 Acts take you from your first commands all the way to full BFS and colony warfare!"},
+     .ask = {"ENTER continua   Ctrl+Q sai do tour", "ENTER continues   Ctrl+Q exits tour"}},
+    {.place = AT_STORY, .done = TE_STORY_SELECT,
+     .text = {"Use ↑ e ↓ para explorar os capítulos à esquerda. À direita você lê a transmissão dos personagens, o objetivo, os comandos novos e uma dica tática.",
+              "Use ↑ and ↓ to browse chapters on the left. On the right you read the character transmission, objective, new commands and a tactical tip."},
+     .ask = {"Aperte ↓ ou ↑ para ver outro capítulo", "Press ↓ or ↑ to inspect another chapter"}},
+    {.place = AT_STORY, .done = TE_CONTINUE,
+     .text = {"Dentro do capítulo: D mostra dicas progressivas, F7 avança 1 turno, F3 explica erros e R restaura o código inicial. Quer pular? U libera todos!",
+              "Inside a chapter: D shows progressive hints, F7 advances 1 turn, F3 explains errors and R resets starter code. Want to skip? U unlocks all!"},
+     .ask = {"ENTER conclui (depois Enter joga o Cap. 1!)", "ENTER finishes (then Enter plays Ch. 1!)"}},
+};
+
+static const struct {
+    const TutorialStep *steps;
+    int count;
+} tracks[TRACK_COUNT] = {
+    [TRACK_CLASSIC]  = {steps, (int)(sizeof steps / sizeof steps[0])},
+    [TRACK_TERMINAL] = {terminal_steps, (int)(sizeof terminal_steps / sizeof terminal_steps[0])},
+    [TRACK_ARENA]    = {arena_steps, (int)(sizeof arena_steps / sizeof arena_steps[0])},
+    [TRACK_STORY]    = {story_steps, (int)(sizeof story_steps / sizeof story_steps[0])},
+};
+
 int tutorial_count(void)
 {
-    return (int)(sizeof steps / sizeof steps[0]);
+    return tracks[TRACK_CLASSIC].count;
+}
+
+int tutorial_track_count(TutorialTrack track)
+{
+    if (track < 0 || track >= TRACK_COUNT) {
+        return 0;
+    }
+    return tracks[track].count;
 }
 
 void tutorial_start(Tutorial *t, int step)
 {
-    *t = (Tutorial){.on = step >= 0 && step < tutorial_count(), .step = step};
+    tutorial_start_track(t, TRACK_CLASSIC, step, false);
+}
+
+void tutorial_start_track(Tutorial *t, TutorialTrack track, int step, bool keep_save)
+{
+    int count = tutorial_track_count(track);
+    *t = (Tutorial){
+        .on = step >= 0 && step < count,
+        .track = track,
+        .keep_save = keep_save,
+        .step = step,
+    };
 }
 
 const TutorialStep *tutorial_step(const Tutorial *t)
 {
-    return t->on && t->step >= 0 && t->step < tutorial_count() ? &steps[t->step] : NULL;
+    int count = tutorial_track_count(t->track);
+    return t->on && t->step >= 0 && t->step < count ? &tracks[t->track].steps[t->step] : NULL;
 }
 
 const char *tutorial_text(const Tutorial *t, Lang lang)
@@ -116,7 +211,7 @@ bool tutorial_event(Tutorial *t, TutorialEvent e)
         t->scroll = 0;
         t->step++;
         t->reaction = 0;
-        t->on = t->step < tutorial_count();
+        t->on = t->step < tutorial_track_count(t->track);
         return true;
     }
     for (int i = 0; i < s->reaction_count; i++) {
@@ -137,9 +232,17 @@ bool tutorial_waits(const Tutorial *t)
 
 TutorialBox tutorial_box(const Tutorial *t, TutorialPlace where, int cols, int rows)
 {
-    /* the empty end of the editor, or the end of the events */
-    TutorialBox b = where == AT_ARENA ? (TutorialBox){cols - 71, rows - 10, 71, 8}
-                                      : (TutorialBox){0, rows - 12, cols - 40, 9};
+    TutorialBox b;
+    if (where == AT_ARENA) {
+        b = (TutorialBox){cols - 71, rows - 10, 71, 8};
+    } else if (where == AT_DESK) {
+        b = (TutorialBox){0, rows - 8, cols, 7};
+    } else if (where == AT_STORY) {
+        int w = cols >= 100 ? 64 : cols - 2;
+        b = (TutorialBox){cols - w, rows - 9, w, 8};
+    } else {
+        b = (TutorialBox){0, rows - 12, cols - 40, 9};
+    }
     if (t->folded) {
         b.y += b.h - 1;
         b.h = 1;
@@ -150,6 +253,6 @@ TutorialBox tutorial_box(const Tutorial *t, TutorialPlace where, int cols, int r
 int tutorial_floor(const Tutorial *t, TutorialPlace where, int bottom)
 {
     if (tutorial_step(t) == NULL) return bottom;
-    const int height = where == AT_ARENA ? 8 : 9;
+    const int height = where == AT_ARENA ? 8 : where == AT_DESK ? 7 : where == AT_STORY ? 8 : 9;
     return bottom - (t->folded ? 1 : height);
 }

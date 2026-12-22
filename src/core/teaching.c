@@ -745,8 +745,8 @@ static const Teaching table[] = {
       "Trade a problem for a smaller one with the same answer. What divides a and b also divides b and a % b. The pair shrinks on each turn, and with b at 0 the answer is a."},
      {"Invariante: o mdc do par nunca muda. E termina, porque o resto é sempre menor que b: ele desce até 0. Aí a é divisor dele mesmo e de 0.",
       "Invariant: the pair's divisor never changes. And it ends, because the remainder is always smaller than b: it goes down to 0. Then a divides itself and 0."},
-     {"Testar todos os números de a para baixo também acerta, e é mais fácil de ver. Só custa muito mais passos.",
-      "Trying every number from a down is also right, and easier to see. It only costs many more steps."},
+     {"Por recursão: if (b == 0) return a; return mdc(b, a % b); — traduz direto a regra de Euclides sem laço nem variável auxiliar.",
+      "With recursion: if (b == 0) return a; return mdc(b, a % b); — translates Euclid's rule directly with no loop or helper variable."},
      SLIPS(mdc_slips), mdc_explain, false},
     {"inverter",
      {"Um vetor guarda vários valores numa fila de casas numeradas a partir de 0. Com n valores, a última casa é n - 1: v[n] já não é sua. Primeiro guarde todos, depois ande de trás para frente.",
@@ -821,4 +821,168 @@ const Teaching *teaching_for(const Mission *m)
 const Teaching *teaching_of(int mission)
 {
     return teaching_for(mission_at(mission));
+}
+
+/* Recognizes how the player actually solved the mission using AST facts
+ * and execution cost, so R-07 never ignores recursion or re-suggests the
+ * exact technique already written. */
+static bool is_id(const Teaching *t, const char *id)
+{
+    return t != NULL && strcmp(t->id, id) == 0;
+}
+
+const char *teaching_why(const Teaching *t, const Mission *m, const MissionReport *rep, Lang lang)
+{
+    if (t == NULL) return "";
+    if (rep == NULL) return t->why[lang];
+    const VmFacts *f = &rep->facts;
+    int par = m != NULL ? m->par : 0;
+
+    if (is_id(t, "mdc")) {
+        if (f->recursive && f->modulos > 0) {
+            return lang == LANG_EN
+                ? "Recursive Euclid: each call shrinks (a, b) to (b, a % b) while keeping the same divisor, until the base case b == 0 returns a."
+                : "Euclides recursivo: cada chamada encolhe (a, b) para (b, a % b) mantendo o mesmo divisor, até o caso-base b == 0 devolver a.";
+        }
+        if (f->recursive && f->modulos == 0) {
+            return lang == LANG_EN
+                ? "Recursive subtraction: subtracting the smaller from the larger preserves every common divisor until the numbers meet."
+                : "Subtração recursiva: tirar o menor do maior preserva todo divisor comum até os números se encontrarem.";
+        }
+        if (f->loops > 0 && par > 0 && rep->steps > par * 2) {
+            return lang == LANG_EN
+                ? "Direct divisor search: testing candidates guarantees the largest divisor of both, though it takes more steps on larger pairs."
+                : "Busca direta de divisores: testar candidatos garante achar o maior divisor comum, mas gasta mais passos em pares maiores.";
+        }
+        if (f->loops > 0 && f->modulos == 0) {
+            return lang == LANG_EN
+                ? "Iterative subtraction: reducing the larger by the smaller keeps the same GCD until b reaches 0 or both match."
+                : "Euclides por subtração: diminuir o maior pelo menor mantém o mesmo mdc até chegarem ao divisor comum.";
+        }
+        return t->why[lang];
+    }
+
+    if (is_id(t, "limita") && f->ternaries > 0) {
+        return lang == LANG_EN
+            ? "Compact conditional expression: the ternary operator evaluates the lower bound, the upper bound, or keeps the value in one return."
+            : "Expressão condicional direta: o ternário resolve o limite inferior, o superior e o meio num único return.";
+    }
+
+    if (is_id(t, "degraus") && !f->recursive && f->loops > 0) {
+        return lang == LANG_EN
+            ? "Bottom-up dynamic programming: your loop builds each step from the three before it, with no recursion stack at all."
+            : "Programação dinâmica de baixo para cima: o laço constrói cada degrau a partir dos três anteriores, sem pilha de recursão.";
+    }
+
+    if (is_id(t, "arvore") && !f->recursive && f->loops > 0) {
+        return lang == LANG_EN
+            ? "Iterative traversal: your loop walks the tree explicitly without relying on recursive call frames."
+            : "Percurso iterativo: o laço percorre a árvore sem depender da pilha de chamadas recursivas.";
+    }
+
+    if (t->loop && f->loops == 0 && f->recursive) {
+        return tr(S_LS_NO_LOOP);
+    }
+    return t->why[lang];
+}
+
+const char *teaching_other(const Teaching *t, const Mission *m, const MissionReport *rep, Lang lang)
+{
+    if (t == NULL) return "";
+    if (rep == NULL) return t->other[lang];
+    const VmFacts *f = &rep->facts;
+    int par = m != NULL ? m->par : 0;
+
+    if (is_id(t, "mdc")) {
+        if (f->recursive && f->modulos > 0) {
+            return lang == LANG_EN
+                ? "Iterative Euclid: while (b != 0) { int r = a % b; a = b; b = r; } avoids call-stack depth and uses constant memory."
+                : "Euclides iterativo: while (b != 0) { int r = a % b; a = b; b = r; } usa memória fixa, sem empilhar chamadas.";
+        }
+        if (f->loops > 0 && par > 0 && rep->steps > par * 2) {
+            return lang == LANG_EN
+                ? "Euclid's algorithm: replace (a, b) with (b, a % b) via a while loop or recursion mdc(b, a % b) to drop steps drastically."
+                : "Algoritmo de Euclides: troque (a, b) por (b, a % b) com while ou recursão mdc(b, a % b) para cortar drasticamente os passos.";
+        }
+        if (f->modulos == 0) {
+            return lang == LANG_EN
+                ? "With remainder %: a % b skips many subtractions at once, either in a while loop or recursively with return mdc(b, a % b)."
+                : "Com resto %: a % b pula várias subtrações de uma vez, tanto com while quanto na recursão return mdc(b, a % b).";
+        }
+        /* Iterative Euclid with % -> suggest recursion (the default updated t->other) */
+        return t->other[lang];
+    }
+
+    if (is_id(t, "acordar") && f->variables >= 3) {
+        return lang == LANG_EN
+            ? "More direct: one variable int ratos = 2 * 2; keeps the code short when the formula is already clear."
+            : "Mais direto: uma só variável int ratos = 2 * 2; deixa o código enxuto quando a conta já é clara.";
+    }
+    if (is_id(t, "racao") && f->loops > 0) {
+        return lang == LANG_EN
+            ? "Three named variables (a, b, c): for a fixed count of three depots, naming each reading makes the formula obvious at a glance."
+            : "Três variáveis nomeadas (a, b, c): quando são só três depósitos, dar nome a cada leitura deixa a fórmula imediata.";
+    }
+    if (is_id(t, "ronda") && f->whiles > 0 && f->fors == 0) {
+        return lang == LANG_EN
+            ? "With for (int i = 0; i < n; i++): keeps n intact in case you need the original count afterwards."
+            : "Com for (int i = 0; i < n; i++): preserva o valor de n caso você precise da quantidade original depois.";
+    }
+    if (is_id(t, "ronda") && f->recursive && f->loops == 0) {
+        return lang == LANG_EN
+            ? "With a loop: for (int i = 0; i < n; i++) soma += ler(); runs in constant stack space for any n."
+            : "Com laço: for (int i = 0; i < n; i++) soma += ler(); usa pilha constante para qualquer n.";
+    }
+    if (is_id(t, "alarme") && f->ler_calls == 1) {
+        return lang == LANG_EN
+            ? "Two separate ler() calls (one before the while, one at the end): avoids assignment inside the condition, which some teams prefer."
+            : "Dois ler() separados (um antes do while e outro no fim): evita atribuição dentro da condição e separa leitura de teste.";
+    }
+    if (is_id(t, "maior") && f->arrays > 0) {
+        return lang == LANG_EN
+            ? "Without an array: keep only the best value so far in one int. That uses O(1) memory even for millions of readings."
+            : "Sem vetor: guarde só o maior até agora numa única variável int. Gasta memória fixa O(1) mesmo com milhões de leituras.";
+    }
+    if (is_id(t, "limita") && f->ternaries > 0) {
+        return lang == LANG_EN
+            ? "Guard clauses with if/return: each bound gets its own clear line, making edge cases effortless to read and debug."
+            : "Com if e return separados: cada limite fica numa linha explícita, facilitando leitura e depuração passo a passo.";
+    }
+    if (is_id(t, "salas") && f->recursive) {
+        return lang == LANG_EN
+            ? "With a for loop: repeat n times with an accumulator, using constant stack space even for thousands of rooms."
+            : "Com laço for: repita n vezes num contador, usando espaço de pilha fixo mesmo para milhares de salas.";
+    }
+    if (is_id(t, "inverter") && f->recursive && f->loops == 0) {
+        return lang == LANG_EN
+            ? "With an array: read into v[0..n-1] and print backwards from n - 1 to 0, avoiding deep call stacks."
+            : "Com vetor: leia em v[0..n-1] e imprima de n - 1 até 0, evitando depender do tamanho da pilha de chamadas.";
+    }
+    if (is_id(t, "troca") && f->variables == 0) {
+        return lang == LANG_EN
+            ? "With a temporary int t = *a: works even if a and b point to the same address and never risks integer overflow."
+            : "Com variável auxiliar int t = *a: funciona mesmo se a e b forem o mesmo endereço e nunca sofre overflow.";
+    }
+    if (is_id(t, "duplica") && f->uses_calloc) {
+        return lang == LANG_EN
+            ? "With malloc(n * sizeof(int)): skips zeroing memory you are about to overwrite immediately."
+            : "Com malloc(n * sizeof(int)): evita zerar antes a memória que você já vai preencher logo em seguida.";
+    }
+    if (is_id(t, "pilha") && f->recursive && f->loops == 0) {
+        return lang == LANG_EN
+            ? "With an explicit array stack: pushing and popping by index topo avoids stack overflow on deeply nested inputs."
+            : "Com pilha explícita em vetor: empilhar e desempilhar com o índice topo evita estourar a pilha em entradas fundas.";
+    }
+    if (is_id(t, "arvore") && !f->recursive && f->loops > 0) {
+        return lang == LANG_EN
+            ? "Recursive height: return 1 + max(altura(n->esq), altura(n->dir)); expresses the tree definition in four lines."
+            : "Por recursão: return 1 + maior(altura(n->esq), altura(n->dir)); traduz a definição de árvore em poucas linhas.";
+    }
+    if (is_id(t, "degraus") && !f->recursive && f->loops > 0) {
+        return lang == LANG_EN
+            ? "Top-down recursion with memoization: keep a cache array and compute caminhos(n) on demand, storing each result once."
+            : "Recursão com memoização (top-down): calcule caminhos(n) sob demanda e guarde cada resultado na tabela na primeira vez.";
+    }
+
+    return t->other[lang];
 }

@@ -167,12 +167,12 @@ static void test_prefs(void)
     const char *path = "ratos_test_prefs.ini";
     Preferences saved = {{.crt = false, .crt_rest = false, .reduce_motion = true, .high_contrast = true,
                           .audio = false, .music = false, .ctrl_keys = true, .crt_level = 3, .window_scale = 1,
-                          .volume = 3, .music_volume = 2, .sfx_volume = 9}, LANG_EN};
+                          .volume = 3, .music_volume = 2, .sfx_volume = 9, .music_mode = 2, .music_intensity = 0}, LANG_EN};
     CHECK(prefs_save(path, &saved));
 
     Preferences loaded = {{.crt = true, .crt_rest = true, .reduce_motion = false, .high_contrast = false,
                            .audio = true, .music = true, .ctrl_keys = false, .crt_level = 2, .window_scale = 0,
-                           .volume = 8, .music_volume = 8, .sfx_volume = 10}, LANG_PT};
+                           .volume = 8, .music_volume = 8, .sfx_volume = 10, .music_mode = 0, .music_intensity = 1}, LANG_PT};
     CHECK(prefs_load(path, &loaded));
     CHECK(loaded.settings.crt == false);
     CHECK(loaded.settings.crt_rest == false);
@@ -181,6 +181,7 @@ static void test_prefs(void)
     CHECK(loaded.settings.audio == false && loaded.settings.ctrl_keys);
     CHECK(loaded.settings.music == false && loaded.settings.volume == 3);
     CHECK(loaded.settings.music_volume == 2 && loaded.settings.sfx_volume == 9);
+    CHECK(loaded.settings.music_mode == 2 && loaded.settings.music_intensity == 0);
     CHECK(loaded.settings.crt_level == 3 && loaded.settings.window_scale == 1);
     CHECK(loaded.lang == LANG_EN);
 
@@ -597,6 +598,7 @@ int main(void)
     test_replay();
     test_versions();
     test_dnb();
+    test_story_mode();
     test_generated_programs();
     test_vm();
     test_malformed();

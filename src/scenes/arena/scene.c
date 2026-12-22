@@ -13,6 +13,8 @@
 #include "core/battles.h"
 #include "core/i18n.h"
 #include "core/progress.h"
+#include "core/radio.h"
+#include "core/story.h"
 #include "core/trail.h"
 #include "scenes/arena/code.h"
 #include "scenes/arena/monitor.h"
@@ -42,8 +44,8 @@ typedef struct {
 static const Workspace workspaces[] = {
     {S_AR_WS_OPS, TE_NEVER, ops_input, ops_draw},
     {S_AR_WS_CODE, TE_WS_CODE, code_input, code_draw},
-    {S_AR_WS_DIAG, TE_NEVER, monitor_input, monitor_draw},
-    {S_AR_WS_DOCS, TE_NEVER, docs_input, docs_draw},
+    {S_AR_WS_DIAG, TE_WS_DIAG, monitor_input, monitor_draw},
+    {S_AR_WS_DOCS, TE_WS_DOCS, docs_input, docs_draw},
 };
 enum { WS_OPS, WS_CODE, WS_DIAG, WS_DOCS, WS_COUNT };
 
@@ -60,6 +62,41 @@ static bool ask_setup; /* the battle's panel, on arrival */
 bool arena_in_battle(void)
 {
     return session_battle(&session);
+}
+
+bool arena_in_story(void)
+{
+    return story_active() >= 0;
+}
+
+bool arena_has_session(void)
+{
+    return ready;
+}
+
+int arena_music_context(void)
+{
+    if (!ready) {
+        return RADIO_CTX_ARENA_PREP;
+    }
+    if (setup_is_open()) {
+        return RADIO_CTX_ARENA_PREP;
+    }
+    const Arena *a = &session.match.arena;
+    if (a->outcome == OUTCOME_WON) {
+        return RADIO_CTX_VICTORY;
+    }
+    if (a->outcome != OUTCOME_RUNNING && a->outcome != OUTCOME_DRAW) {
+        return RADIO_CTX_DEFEAT;
+    }
+    if (session_battle(&session)) {
+        const Colony *us = &a->colony[SIDE_COLONY];
+        if (us->nest_hp > 0 && us->nest_hp <= NEST_HP / 3) {
+            return RADIO_CTX_CRITICAL;
+        }
+        return RADIO_CTX_BATTLE;
+    }
+    return story_active() >= 0 ? RADIO_CTX_STORY : RADIO_CTX_ARENA;
 }
 
 static void first_visit(App *app)
@@ -252,6 +289,7 @@ void arena_open_field(App *app, int field)
     if (!may_leave_field(app, field)) {
         return;
     }
+    story_set_active(-1);
     arena_reset();
     project_forget();
     progress()->field = field;
@@ -263,8 +301,40 @@ void arena_open_field(App *app, int field)
     }
 }
 
+void arena_open_practice(App *app)
+{
+    story_set_active(-1);
+    Battles *b = battles();
+    b->free = true;
+    b->sealed = false;
+    b->conquest = false;
+    battles_save();
+    arena_open_field(app, field_battle());
+}
+
+void arena_open_story(App *app, int chapter)
+{
+    if (chapter < 0 || chapter >= story_count()) {
+        return;
+    }
+    if (!may_leave_field(app, -100 - chapter)) {
+        return;
+    }
+    arena_reset();
+    project_forget();
+    story_set_active(chapter);
+    story_progress()->selected = chapter;
+    story_save();
+    if (app->scene == SCENE_ARENA) {
+        first_visit(app);
+    } else {
+        app->next_scene = SCENE_ARENA;
+    }
+}
+
 void arena_open_battle(App *app)
 {
+    story_set_active(-1);
     const int field = battles()->free ? field_battle() : field_run();
     arena_open_field(app, field);
     if (ready && session.field == field) {
@@ -326,6 +396,18 @@ static void next_stage(App *app)
 {
     if (tour_holds(app)) {
         session_say(&session, "%s", tr(S_TU_HOLDS));
+        return;
+    }
+    int chap = story_active();
+    if (chap >= 0) {
+        if (chap + 1 < story_count() && story_is_unlocked(story_progress(), chap + 1)) {
+            arena_open_story(app, chap + 1);
+        } else {
+            story_set_active(-1);
+            arena_reset();
+            project_forget();
+            app->next_scene = SCENE_STORY;
+        }
         return;
     }
     if (session_battle(&session)) {
@@ -428,6 +510,11 @@ void arena_update(App *app, double dt)
             return;
         }
         if (open_ws == WS_OPS && ops_escape(&session)) {
+            return;
+        }
+        if (story_active() >= 0) {
+            story_set_active(-1);
+            app->next_scene = SCENE_STORY;
             return;
         }
         app->next_scene = SCENE_DESK;

@@ -21,10 +21,12 @@ typedef struct {
 
 /* handbook_run.c, handbook_colony.c and handbook_battle.c: in this order, they come after
  * the page on battles. */
+#define HANDBOOK_GUIDE_PAGES 4
 #define HANDBOOK_RUN_PAGES 6
-#define HANDBOOK_MOST_PAGES 48 /* room for all the parts together */
+#define HANDBOOK_MOST_PAGES 64 /* room for all the parts together */
 #define HANDBOOK_COLONY_PAGES 8
 #define HANDBOOK_BATTLE_PAGES 12
+extern const HandbookPage handbook_guide_pages[HANDBOOK_GUIDE_PAGES];
 extern const HandbookPage handbook_run_pages[HANDBOOK_RUN_PAGES];
 extern const HandbookPage handbook_colony_pages[HANDBOOK_COLONY_PAGES];
 extern const HandbookPage handbook_battle_pages[HANDBOOK_BATTLE_PAGES];

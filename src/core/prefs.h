@@ -9,6 +9,9 @@
 #define CRT_LEVELS 3 /* soft, normal, strong */
 #define WINDOW_SCALES 4
 #define VOLUME_STEPS 10
+#define MUSIC_MODES 4     /* adaptive, focus, ambient, jungle */
+#define MUSIC_INTENSITIES 3 /* soft, normal, vivid */
+#define FAMILIARITY_LEVELS 3 /* 0: newcomer, 1: basic, 2: experienced */
 
 typedef struct {
     bool crt;            /* CRT post-processing (decoration only) */
@@ -18,11 +21,16 @@ typedef struct {
     bool audio;          /* everything that sounds */
     bool music;          /* the soundtrack, when sound is on */
     bool ctrl_keys;      /* show Ctrl+5 instead of F5; both always work */
+    bool onboarded;      /* completed the R-07 familiarity check-in */
     int crt_level;       /* 1 to CRT_LEVELS */
     int window_scale;    /* 1 to WINDOW_SCALES; 0: whatever fits the monitor */
     int volume;          /* 0 to VOLUME_STEPS, for everything */
     int music_volume;    /* 0 to VOLUME_STEPS, the soundtrack's share */
     int sfx_volume;      /* 0 to VOLUME_STEPS, the beeps' share */
+    int music_mode;      /* 0..MUSIC_MODES-1 (RadioMode) */
+    int music_intensity; /* 0..MUSIC_INTENSITIES-1 */
+    int term_level;      /* 0..FAMILIARITY_LEVELS-1 (terminal experience) */
+    int code_level;      /* 0..FAMILIARITY_LEVELS-1 (programming experience) */
 } Settings;
 
 /* Saved preferences. The file is plain "key=value" lines; unknown keys

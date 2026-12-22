@@ -1,152 +1,120 @@
 #include "fx/music.h"
 
-#include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
 
-/* Same rate as the beeps (beep.c): one audio device, one world. */
-#define MUSIC_RATE 22050
-#define MUSIC_SEED 0xD9B
-#define MUSIC_VOLUME 0.55f /* under the beeps, which must stay audible */
-#define MUSIC_FADE 1.2f    /* seconds to go from one song to another */
-
-static void put32(unsigned char *p, uint32_t v)
-{
-    p[0] = (unsigned char)(v & 0xFFu);
-    p[1] = (unsigned char)((v >> 8) & 0xFFu);
-    p[2] = (unsigned char)((v >> 16) & 0xFFu);
-    p[3] = (unsigned char)((v >> 24) & 0xFFu);
-}
-
-static void put16(unsigned char *p, uint16_t v)
-{
-    p[0] = (unsigned char)(v & 0xFFu);
-    p[1] = (unsigned char)((v >> 8) & 0xFFu);
-}
-
-/* A 16-bit mono PCM WAV around one loop, so raylib can stream it. */
-static unsigned char *wav_bytes(DnbSong song, int *size)
-{
-    int frames = dnb_frames(MUSIC_RATE, song);
-    if (frames <= 0) {
-        return NULL;
-    }
-    int data = frames * 2;
-    unsigned char *wav = malloc((size_t)data + 44);
-    if (wav == NULL) {
-        return NULL;
-    }
-    memcpy(wav, "RIFF", 4);
-    put32(wav + 4, (uint32_t)(36 + data));
-    memcpy(wav + 8, "WAVEfmt ", 8);
-    put32(wav + 16, 16);             /* size of this chunk */
-    put16(wav + 20, 1);              /* PCM */
-    put16(wav + 22, 1);              /* mono */
-    put32(wav + 24, MUSIC_RATE);
-    put32(wav + 28, MUSIC_RATE * 2); /* bytes per second */
-    put16(wav + 32, 2);              /* bytes per frame */
-    put16(wav + 34, 16);             /* bits per sample */
-    memcpy(wav + 36, "data", 4);
-    put32(wav + 40, (uint32_t)data);
-    if (dnb_render((int16_t *)(void *)(wav + 44), MUSIC_RATE, song, MUSIC_SEED) != frames) {
-        free(wav);
-        return NULL;
-    }
-    *size = data + 44;
-    return wav;
-}
+#define MUSIC_SEED 0x52415437u /* "RAT7" */
+#define MUSIC_HEADROOM 0.72f   /* leaves comfortable room for UI beeps */
 
 void soundtrack_init(Soundtrack *s)
 {
-    s->ready = false;
-    s->playing = -1;
-    s->fading = -1;
-    s->fade = 1.0f;
-    for (int i = 0; i < DNB_COUNT; i++) {
-        s->wav[i] = NULL;
-        memset(&s->loops[i], 0, sizeof s->loops[i]);
+    memset(s, 0, sizeof *s);
+    s->radio = radio_create(RADIO_RATE, MUSIC_SEED);
+    if (s->radio == NULL) {
+        return;
     }
+    s->seen_serial = 0; /* ensures the opening track announces itself */
     if (!IsAudioDeviceReady()) {
         return;
     }
-    for (int i = 0; i < DNB_COUNT; i++) {
-        int size = 0;
-        s->wav[i] = wav_bytes((DnbSong)i, &size);
-        if (s->wav[i] == NULL) {
-            continue;
-        }
-        s->loops[i] = LoadMusicStreamFromMemory(".wav", s->wav[i], size);
-        if (s->loops[i].ctxData == NULL) {
-            free(s->wav[i]);
-            s->wav[i] = NULL;
-            continue;
-        }
-        s->loops[i].looping = true;
-        s->ready = true;
+    SetAudioStreamBufferSizeDefault(MUSIC_STREAM_FRAMES);
+    s->stream = LoadAudioStream(RADIO_RATE, 16, RADIO_CHANNELS);
+    if (!IsAudioStreamValid(s->stream)) {
+        return;
     }
+    SetAudioStreamVolume(s->stream, 0.0f);
+    PlayAudioStream(s->stream);
+    s->ready = true;
+    s->playing = true;
 }
 
 void soundtrack_free(Soundtrack *s)
 {
-    if (s->playing >= 0) {
-        StopMusicStream(s->loops[s->playing]);
+    if (s->ready) {
+        StopAudioStream(s->stream);
+        UnloadAudioStream(s->stream);
+        s->ready = false;
+        s->playing = false;
     }
-    if (s->fading >= 0) {
-        StopMusicStream(s->loops[s->fading]);
-    }
-    s->playing = -1;
-    s->fading = -1;
-    for (int i = 0; i < DNB_COUNT; i++) {
-        if (s->loops[i].ctxData != NULL) {
-            UnloadMusicStream(s->loops[i]); /* after this, the bytes are not read anymore */
-            memset(&s->loops[i], 0, sizeof s->loops[i]);
-        }
-        free(s->wav[i]);
-        s->wav[i] = NULL;
-    }
-    s->ready = false;
+    radio_destroy(s->radio);
+    s->radio = NULL;
 }
 
-void soundtrack_update(Soundtrack *s, int song, float volume, float dt)
+void soundtrack_update(Soundtrack *s, bool enabled, RadioContext ctx, RadioMode mode,
+                       int intensity, float volume, float dt)
 {
+    if (s->radio == NULL) {
+        return;
+    }
+    radio_set_mode(s->radio, mode);
+    radio_set_intensity(s->radio, intensity);
+    radio_set_context(s->radio, ctx);
+
+    float target = enabled ? volume * MUSIC_HEADROOM : 0.0f;
+    float step = dt > 0.0f ? dt * 2.5f : 0.05f;
+    if (step > 1.0f) step = 1.0f;
+    s->gain += (target - s->gain) * step;
+    if (s->gain < 0.0005f && !enabled) {
+        s->gain = 0.0f;
+    }
+
     if (!s->ready) {
         return;
     }
-    if (song < 0 || song >= DNB_COUNT || s->loops[song].ctxData == NULL) {
-        song = -1;
-    }
-    if (song != s->playing) {
-        if (song >= 0 && song == s->fading) {
-            /* turned back before the fade ended: keep both, swap their roles */
-            int old = s->playing;
-            s->playing = s->fading;
-            s->fading = old;
-            s->fade = 1.0f - s->fade;
-        } else {
-            if (s->fading >= 0) {
-                StopMusicStream(s->loops[s->fading]); /* a third change: the oldest gives way */
-            }
-            s->fading = s->playing;
-            s->fade = 0.0f;
-            s->playing = song;
-            if (song >= 0) {
-                PlayMusicStream(s->loops[song]);
-            }
+    SetAudioStreamVolume(s->stream, s->gain);
+    if (!enabled && s->gain <= 0.0f) {
+        if (s->playing) {
+            PauseAudioStream(s->stream);
+            s->playing = false;
         }
+        return;
     }
-    s->fade += dt / MUSIC_FADE;
-    if (s->fade > 1.0f) {
-        s->fade = 1.0f;
+    if (!s->playing) {
+        ResumeAudioStream(s->stream);
+        s->playing = true;
     }
-    if (s->playing >= 0) {
-        SetMusicVolume(s->loops[s->playing], volume * MUSIC_VOLUME * s->fade);
-        UpdateMusicStream(s->loops[s->playing]);
+    /* Feed at most 2 buffers per frame to avoid blocking the main loop. */
+    for (int refills = 0; refills < 2 && IsAudioStreamProcessed(s->stream); refills++) {
+        radio_render(s->radio, s->chunk, MUSIC_STREAM_FRAMES);
+        UpdateAudioStream(s->stream, s->chunk, MUSIC_STREAM_FRAMES);
     }
-    if (s->fading >= 0) {
-        SetMusicVolume(s->loops[s->fading], volume * MUSIC_VOLUME * (1.0f - s->fade));
-        UpdateMusicStream(s->loops[s->fading]);
-        if (s->fade >= 1.0f) {
-            StopMusicStream(s->loops[s->fading]);
-            s->fading = -1;
-        }
+}
+
+void soundtrack_next(Soundtrack *s)
+{
+    if (s != NULL && s->radio != NULL) {
+        radio_next_track(s->radio);
     }
+}
+
+void soundtrack_prev(Soundtrack *s)
+{
+    if (s != NULL && s->radio != NULL) {
+        radio_prev_track(s->radio);
+    }
+}
+
+void soundtrack_now_playing(const Soundtrack *s, char *out, size_t size)
+{
+    if (s == NULL || s->radio == NULL || out == NULL || size == 0) {
+        if (out != NULL && size > 0) out[0] = 0;
+        return;
+    }
+    const RadioTrackInfo *info = radio_track_info(radio_current_track(s->radio));
+    snprintf(out, size, "\xe2\x99\xaa %s \xc2\xb7 %d BPM \xc2\xb7 %s",
+             info->title, info->bpm, info->key_name);
+}
+
+bool soundtrack_poll_toast(Soundtrack *s, char *out, size_t size)
+{
+    if (s == NULL || s->radio == NULL) {
+        return false;
+    }
+    uint32_t serial = radio_change_serial(s->radio);
+    if (serial == s->seen_serial) {
+        return false;
+    }
+    s->seen_serial = serial;
+    soundtrack_now_playing(s, out, size);
+    return true;
 }

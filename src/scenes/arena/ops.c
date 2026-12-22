@@ -10,7 +10,9 @@
 #include "arena/fields.h"
 #include "app/keys.h"
 #include "core/difficulty.h"
+#include "core/guide.h"
 #include "core/i18n.h"
+#include "core/story.h"
 #include "core/trail.h"
 #include "scenes/arena/bench_view.h"
 #include "scenes/arena/board.h"
@@ -34,6 +36,8 @@ typedef struct {
     int log_turn, log_count, log_rows;
     bool finished;
     bool wide;          /* the map takes the screen */
+    bool picker;        /* independent Arena practice picker overlay (P) */
+    int pick_row;
 } OpsView;
 
 static OpsView ops = {.look.cursor = true};
@@ -84,8 +88,25 @@ static void look_keys(ArenaSession *s, App *app)
     if (letter(KEY_H)) {
         session_replay(s, !s->replaying);
     }
+    if (letter(KEY_P) && !tour_holds(app)) {
+        ops.picker = !ops.picker;
+        if (ops.picker) {
+            s->play.running = false;
+            ops.pick_row = 0;
+            tutorial_event(&app->tutorial, TE_ARENA_PICKER);
+        }
+        return;
+    }
+    if (letter(KEY_G) && !tour_holds(app)) {
+        beeper_play(&app->beeper, BEEP_TICK);
+        guide_open(app, GUIDE_MOD_ARENA, false);
+        return;
+    }
     if (letter(KEY_B) && !tour_holds(app)) {
-        if (session_battle(s)) {
+        if (story_active() >= 0) {
+            story_set_active(-1);
+            arena_open_battle(app);
+        } else if (session_battle(s)) {
             setup_open(s);
         } else {
             arena_open_battle(app);
@@ -203,8 +224,71 @@ static void drive_keys(ArenaSession *s, App *app)
     }
 }
 
+static void picker_input(ArenaSession *s, App *app)
+{
+    int total = 2 + field_count(); /* 0: free battle, 1: story mode, 2..: standalone tactical drills */
+    if (IsKeyPressed(KEY_ESCAPE) || letter(KEY_P)) {
+        ops.picker = false;
+    } else if (key_hit(KEY_UP) && ops.pick_row > 0) {
+        ops.pick_row--;
+        beeper_play(&app->beeper, BEEP_KEY);
+    } else if (key_hit(KEY_DOWN) && ops.pick_row + 1 < total) {
+        ops.pick_row++;
+        beeper_play(&app->beeper, BEEP_KEY);
+    } else if (key_enter() || IsKeyPressed(KEY_SPACE)) {
+        ops.picker = false;
+        beeper_play(&app->beeper, BEEP_TICK);
+        if (ops.pick_row == 0) {
+            arena_open_practice(app);
+        } else if (ops.pick_row == 1) {
+            story_set_active(-1);
+            app->next_scene = SCENE_STORY;
+        } else {
+            arena_open_field(app, ops.pick_row - 2);
+        }
+    }
+    (void)s;
+    key_discard_text();
+}
+
+static void picker_draw(Grid *g)
+{
+    const Style *st = arena_styles();
+    Lang lang = i18n_lang();
+    int total = 2 + field_count();
+    int w = g->cols - 8;
+    int h = g->rows - 4;
+    int x = 4, y = 2;
+    grid_window(g, x, y, w, h, tr(S_PR_TITLE), BOX_SINGLE, st[ST_FRAME]);
+    grid_print_n(g, x + 2, y + 1, tr(S_PR_INTRO), w - 4, st[ST_WARM]);
+    int rows = h - 4;
+    int first = ops.pick_row - rows / 2;
+    if (first > total - rows) first = total - rows;
+    if (first < 0) first = 0;
+    for (int i = first; i < total && i < first + rows; i++) {
+        int ry = y + 3 + (i - first);
+        bool sel = (i == ops.pick_row);
+        Style row_st = sel ? st[ST_SEL] : (i < 2 ? st[ST_TEXT] : st[ST_FRAME]);
+        grid_hline(g, x + 2, ry, w - 4, ' ', row_st);
+        char line[160];
+        if (i == 0) {
+            snprintf(line, sizeof line, " [A] %s", tr(S_PR_FREE_BATTLE));
+        } else if (i == 1) {
+            snprintf(line, sizeof line, " [H] %s", tr(S_PR_STORY_MODE));
+        } else {
+            const ArenaField *f = field_at(i - 2);
+            snprintf(line, sizeof line, " %2d. %s — %s", i - 1, f->title[lang], f->brief[lang]);
+        }
+        grid_print_n(g, x + 2, ry, line, w - 4, row_st);
+    }
+}
+
 void ops_input(ArenaSession *s, App *app)
 {
+    if (ops.picker) {
+        picker_input(s, app);
+        return;
+    }
     if (setup_is_open()) {
         setup_input(s, app);
         return;
@@ -629,7 +713,9 @@ void ops_draw(ArenaSession *s, Grid *g)
     ops.log_count = m->event_count;
     ops.log_turn = m->arena.turn;
     ops.look.cursor = !s->by_hand;
-    if (setup_is_open()) {
+    if (ops.picker) {
+        picker_draw(g);
+    } else if (setup_is_open()) {
         setup_draw(s, g);
     } else if (ops.wide) {
         draw_wide(s, g);
@@ -640,7 +726,9 @@ void ops_draw(ArenaSession *s, Grid *g)
 
 bool ops_escape(ArenaSession *s)
 {
-    if (setup_is_open() && setup_escape()) {
+    if (ops.picker) {
+        ops.picker = false;
+    } else if (setup_is_open() && setup_escape()) {
         s->status[0] = 0;
     } else if (setup_is_open()) {
         setup_close(s);
@@ -658,6 +746,9 @@ bool ops_escape(ArenaSession *s)
 
 StrId ops_help(const ArenaSession *s)
 {
+    if (ops.picker) {
+        return S_PR_HELP;
+    }
     if (setup_is_open()) {
         return bench_view_open() ? S_BN_HELP : battles()->free ? S_BT_HELP : S_BT_HELP_RUN;
     }

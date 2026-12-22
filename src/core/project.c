@@ -10,6 +10,7 @@
 #include "core/progress.h"
 #include "core/saves.h"
 #include "core/starters.h"
+#include "core/story.h"
 
 static Project arena_project;
 
@@ -39,8 +40,13 @@ Project *project_arena(void)
     wt_init(&p->wt);
     p->from_backup = p->lost = false;
     char name[64];
+    int chap = story_active();
     int field = progress()->field;
-    field_file_name(field, name, sizeof name);
+    if (chap >= 0) {
+        story_file_name(chap, name, sizeof name);
+    } else {
+        field_file_name(field, name, sizeof name);
+    }
     if (!save_file_path(name, p->path, sizeof p->path)) {
         p->path[0] = 0;
     } else if (!wt_load(&p->wt, p->path)) {
@@ -55,7 +61,11 @@ Project *project_arena(void)
     }
     const WtNode *bot = wt_find(&p->wt, "bot.c") >= 0 ? &p->wt.nodes[wt_find(&p->wt, "bot.c")] : NULL;
     if (p->wt.count == 0 || (bot != NULL && !bot->is_dir && starter_outdated(bot->text))) {
-        field_starter_project(field, &p->wt);
+        if (chap >= 0) {
+            story_starter_project(chap, &p->wt);
+        } else {
+            field_starter_project(field, &p->wt);
+        }
     }
     p->loaded = true;
     return p;
@@ -97,15 +107,18 @@ bool project_save_history(Project *p)
 
 int project_restart_field(Project *p, int field)
 {
-    if (!p->loaded || field < 0 || field >= field_count()) return -1;
-    const char *starter = *field_at(field)->starter;
+    int chap = story_active();
+    if (!p->loaded) return -1;
+    if (chap < 0 && (field < 0 || field >= field_count())) return -1;
+    const char *starter = chap >= 0 ? story_at(chap)->starter : *field_at(field)->starter;
     const char *current = wt_read(&p->wt, "bot.c");
-    if (p->wt.count == 1 && current && strcmp(current, starter) == 0) {
+    if (chap < 0 && p->wt.count == 1 && current && strcmp(current, starter) == 0) {
         return project_save(p) ? 0 : -1;
     }
     Worktree fresh;
     wt_init(&fresh);
-    field_starter_project(field, &fresh);
+    if (chap >= 0) story_starter_project(chap, &fresh);
+    else field_starter_project(field, &fresh);
     if (!wt_read(&fresh, "bot.c")) return -1;
     Versions *h = project_history(p);
     if (history_add(h, &p->wt, tr(S_AR_BEFORE_RESET), (long long)time(NULL)) < 0 ||
