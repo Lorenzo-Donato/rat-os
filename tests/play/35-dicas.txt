@@ -2,7 +2,7 @@ expect A rodada vira
 key D
 expect o evento muda o mapa
 key D
-expect O que o rato já sabe
+expect Cada rodada muda uma regra
 key D
 expect Funções deste exercício
 expect PgUp/PgDn
@@ -11,7 +11,7 @@ absent Funções deste exercício
 key PgUp
 expect Funções deste exercício
 key D
-expect Guarde o depósito
+expect Compare event() com os nomes
 key D
 expect nest_y()
 key D

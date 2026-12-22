@@ -159,9 +159,8 @@ static const struct {
      {"Se tiver carga e faltar fôlego, entregue antes de colher de novo.", "With cargo and no breath, deliver before gathering again."}},
     {"remessa", {"Planeje o gasto no fim da rodada.", "Plan spending at round end."},
      {"Entregue a carga e confira o estoque antes de recrutar.", "Deliver the load and check stock before recruiting."}},
-    {"rodadas", {"O que o rato já sabe quando a busca falha?", "What does the rat already know when a search fails?"},
-     {"Guarde o depósito enquanto visível. Na interferência, leia a memória e use a posição fixa do ninho.",
-      "Save the deposit while visible. When jammed, read memory and use the fixed nest position."}},
+    {"rodadas", {"Cada rodada muda uma regra: pergunte qual é antes de agir.", "Each round changes a rule: ask which one before acting."},
+     {"Compare event() com os nomes de rodada e mude o plano só quando ela virar.", "Compare event() with the round names and change the plan only when it turns."}},
     {"achados", {"Nem todo item tem o mesmo valor.", "Items differ in value."},
      {"Dê a maior nota à mochila e a segunda à lâmpada.", "Rank the bag first and the lamp second."}},
 };
