@@ -218,8 +218,19 @@ bool vm_activate(int program, const VmHost *host);
 typedef struct {
     int variables;        /* declared */
     int loops;            /* for, while, do */
-    int branches;         /* if, ?: */
+    int whiles;           /* while */
+    int fors;             /* for */
+    int branches;         /* if, ?:, switch */
+    int ternaries;        /* ?: */
+    int modulos;          /* % */
+    int arrays;           /* local array declarations */
+    int pointer_ops;      /* dereferences and pointer arithmetic */
+    int ler_calls;        /* distinct ler() calls in the file */
+    int functions;        /* functions defined in the file */
     int allocations;      /* calls to malloc and calloc */
+    bool uses_calloc;     /* at least one calloc call */
+    bool recursive;       /* a function calls itself directly or indirectly */
+    bool nested_loops;    /* a loop inside another loop */
     bool prints_variable; /* a printf shows a value that came from a variable */
     uint32_t includes;    /* bit i: includes the project's file i */
     uint32_t shape;       /* the same for programs that differ only in names,

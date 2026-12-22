@@ -9,6 +9,7 @@
 #include "core/progress.h"
 #include "core/project.h"
 #include "core/saves.h"
+#include "core/story.h"
 #include "scenes/scenes.h"
 
 /* Nothing of the game played before stays in memory. */
@@ -22,6 +23,7 @@ static void forget_all(void)
     battles_forget();
     matches_forget();
     conquest_forget();
+    story_forget();
 }
 
 void game_begin(App *app)

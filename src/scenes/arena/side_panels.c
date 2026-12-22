@@ -7,6 +7,7 @@
 #include "arena/bot.h"
 #include "arena/word_help.h"
 #include "core/i18n.h"
+#include "core/story.h"
 #include "core/trail.h"
 #include "scenes/arena/round_view.h"
 #include "scenes/arena/run_view.h"
@@ -179,15 +180,32 @@ static const char *field_guidance(const ArenaField *f, FieldHint level, Lang lan
 int objective_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h, int scroll)
 {
     const Style *st = arena_styles();
-    const ArenaField *f = field_at(s->field);
     const Arena *a = &s->match.arena;
     Lang lang = i18n_lang();
     char line[300];
+    int last = y + h - 2;
+    int row = y + 1;
+    int chap = story_active();
+    if (chap >= 0) {
+        const StoryChapter *c = story_at(chap);
+        snprintf(line, sizeof line, "%s", c->title[lang]);
+        grid_window(g, x, y, w, h, line, BOX_SINGLE, st[ST_FRAME]);
+        if (s->hint_level != HINT_OFF) {
+            row += grid_print_wrapped(g, x + 2, row, w - 4, last - row, c->hint[lang], st[ST_WARM]);
+        } else {
+            row += grid_print_wrapped(g, x + 2, row, w - 4, last - row, c->objective[lang], st[ST_TEXT]);
+            if (row < last) {
+                grid_print_wrapped(g, x + 2, row, w - 4, last - row, c->commands[lang], st[ST_WARM]);
+            }
+        }
+        snprintf(line, sizeof line, tr(S_AR_PROGRESS), arena_progress(a), a->goal, a->turn, a->max_turns);
+        grid_print_n(g, x + 2, last, line, w - 4, st[a->outcome == OUTCOME_WON ? ST_TEXT : ST_DIM]);
+        return 0;
+    }
+    const ArenaField *f = field_at(s->field);
     int stage = trail_of(STAGE_FIELD, s->field);
     snprintf(line, sizeof line, tr(S_AR_WIN_GOAL), stage + 1, trail_count());
     grid_window(g, x, y, w, h, line, BOX_SINGLE, st[ST_FRAME]);
-    int last = y + h - 2;
-    int row = y + 1;
     FieldHint level = a->run || session_battle(s) ? HINT_OFF : s->hint_level;
     HintPage page = {g, x + 2, row, w - 4, last - row, scroll > 0 && level ? scroll : 0, 0};
     if (level && level != HINT_API) {

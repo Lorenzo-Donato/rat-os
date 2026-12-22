@@ -21,9 +21,9 @@
 #include "app/script.h"
 #include "app/window.h"
 #include "core/files.h"
-#include "core/dnb.h"
 #include "core/i18n.h"
 #include "core/prefs.h"
+#include "core/radio.h"
 #include "core/saves.h"
 #include "fx/crt.h"
 #include "scenes/game.h"
@@ -50,6 +50,7 @@ static const Scene scenes[] = {
     [SCENE_DESK] = {desk_enter, desk_update, desk_draw, NULL},
     [SCENE_STUDIO] = {studio_enter, studio_update, studio_draw, studio_leave},
     [SCENE_ARENA] = {arena_enter, arena_update, arena_draw, arena_leave},
+    [SCENE_STORY] = {story_enter, story_update, story_draw, NULL},
 };
 
 static bool playing(const App *app)
@@ -127,6 +128,18 @@ static void handle_global_keys(App *app)
         app->settings.high_contrast = !app->settings.high_contrast;
         said(app, S_OPT_CONTRAST, app->settings.high_contrast);
     }
+    if (key_alt() && IsKeyPressed(KEY_N)) {
+        soundtrack_next(&app->soundtrack);
+    }
+    if (key_alt() && IsKeyPressed(KEY_P)) {
+        soundtrack_prev(&app->soundtrack);
+    }
+    if (key_alt() && IsKeyPressed(KEY_M)) {
+        app->settings.music_mode = (app->settings.music_mode + 1) % MUSIC_MODES;
+        snprintf(app->notice, sizeof app->notice, tr(S_RADIO_MODE_SET),
+                 radio_mode_name((RadioMode)app->settings.music_mode, i18n_lang()));
+        app->notice_until = app->time + 2.0;
+    }
     if (IsKeyPressed(KEY_F11) || (key_alt() && IsKeyPressed(KEY_ENTER))) {
         ToggleBorderlessWindowed();
     }
@@ -140,7 +153,7 @@ static void open_handbook(App *app)
 {
     static const char *const page[] = {
         [SCENE_BOOT] = "travou",   [SCENE_TITLE] = "travou", [SCENE_DESK] = "terminal",
-        [SCENE_STUDIO] = "travou", [SCENE_ARENA] = "arena",
+        [SCENE_STUDIO] = "travou", [SCENE_ARENA] = "arena",  [SCENE_STORY] = "arena",
     };
     handbook_open(page[app->scene], app->scene == SCENE_STUDIO ? studio_hint() : NULL);
     tutorial_event(&app->tutorial, TE_HANDBOOK);
@@ -383,15 +396,17 @@ static void display_draw(Display *d, const App *app, const char *screenshot)
     EndDrawing();
 }
 
-/* One song per situation; the boot is silent. */
-static int tune_of(const App *app)
+/* Adaptive musical context for the RAT-FM Radio Engine. */
+static RadioContext radio_context_of(const App *app)
 {
     switch (app->scene) {
-    case SCENE_TITLE: return DNB_TITLE;
-    case SCENE_DESK: return DNB_DESK;
-    case SCENE_STUDIO: return DNB_STUDIO;
-    case SCENE_ARENA: return arena_in_battle() ? DNB_BATTLE : DNB_ARENA;
-    default: return -1; /* boot */
+    case SCENE_BOOT: return RADIO_CTX_BOOT;
+    case SCENE_TITLE: return RADIO_CTX_TITLE;
+    case SCENE_DESK: return RADIO_CTX_DESK;
+    case SCENE_STUDIO: return RADIO_CTX_STUDIO;
+    case SCENE_STORY: return RADIO_CTX_STORY;
+    case SCENE_ARENA: return (RadioContext)arena_music_context();
+    default: return RADIO_CTX_DESK;
     }
 }
 
@@ -402,8 +417,13 @@ static void update(App *app, double dt)
     app->beeper.enabled = app->settings.audio;
     SetMasterVolume(app->settings.audio ? (float)app->settings.volume / VOLUME_STEPS : 0.0f);
     beeper_set_volume(&app->beeper, (float)app->settings.sfx_volume / VOLUME_STEPS);
-    soundtrack_update(&app->soundtrack, app->settings.audio && app->settings.music ? tune_of(app) : -1,
+    bool music_on = app->settings.audio && app->settings.music;
+    soundtrack_update(&app->soundtrack, music_on, radio_context_of(app),
+                      (RadioMode)app->settings.music_mode, app->settings.music_intensity,
                       (float)app->settings.music_volume / VOLUME_STEPS, (float)dt);
+    if (music_on && soundtrack_poll_toast(&app->soundtrack, app->music_toast, sizeof app->music_toast)) {
+        app->music_toast_until = app->time + 4.8;
+    }
     i18n_show_ctrl_keys(app->settings.ctrl_keys);
     if (playing(app)) {
         saves_info()->seconds += dt;
@@ -439,6 +459,28 @@ static void draw_notice(App *app)
     grid_print(&app->grid, x, app->grid.rows - 1, app->notice, st);
 }
 
+/* Non-intrusive RAT-FM "Now Playing" toast shown when a track starts or
+ * cycles. Skipped during scripted runs so automated checks stay exact. */
+static void draw_music_toast(App *app)
+{
+    if (app->start.script != NULL || !app->settings.audio || !app->settings.music ||
+        app->music_toast[0] == 0 || app->time > app->music_toast_until) {
+        return;
+    }
+    int width = (int)utf8_length(app->music_toast);
+    int box_w = width + 4;
+    if (box_w > app->grid.cols - 2) {
+        box_w = app->grid.cols - 2;
+    }
+    int x = app->grid.cols - box_w - 1;
+    int y = 1;
+    Style pill = style_of(PAL_BG, PAL_AMBER, ATTR_NONE);
+    Style edge = style_of(PAL_AMBER, PAL_CIRCUIT, ATTR_NONE);
+    grid_hline(&app->grid, x, y, box_w, ' ', pill);
+    grid_put(&app->grid, x, y, 0x258c, edge);
+    grid_print_n(&app->grid, x + 2, y, app->music_toast, box_w - 3, pill);
+}
+
 static void draw(App *app)
 {
     if (handbook_is_open()) {
@@ -447,6 +489,7 @@ static void draw(App *app)
         scenes[app->scene].draw(app);
         tutorial_draw(app);
     }
+    draw_music_toast(app);
     draw_notice(app);
 }
 

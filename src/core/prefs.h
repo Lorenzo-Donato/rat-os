@@ -9,6 +9,8 @@
 #define CRT_LEVELS 3 /* soft, normal, strong */
 #define WINDOW_SCALES 4
 #define VOLUME_STEPS 10
+#define MUSIC_MODES 4     /* adaptive, focus, ambient, jungle */
+#define MUSIC_INTENSITIES 3 /* soft, normal, vivid */
 
 typedef struct {
     bool crt;            /* CRT post-processing (decoration only) */
@@ -23,6 +25,8 @@ typedef struct {
     int volume;          /* 0 to VOLUME_STEPS, for everything */
     int music_volume;    /* 0 to VOLUME_STEPS, the soundtrack's share */
     int sfx_volume;      /* 0 to VOLUME_STEPS, the beeps' share */
+    int music_mode;      /* 0..MUSIC_MODES-1 (RadioMode) */
+    int music_intensity; /* 0..MUSIC_INTENSITIES-1 */
 } Settings;
 
 /* Saved preferences. The file is plain "key=value" lines; unknown keys

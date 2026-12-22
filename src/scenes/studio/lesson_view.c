@@ -81,17 +81,14 @@ static void draw_cost(Pen *pen, const Mission *m, const MissionReport *rep)
 static void draw_why(Pen *pen, const PanelData *d, const Teaching *t)
 {
     Lang lang = i18n_lang();
+    const Mission *m = mission_at(d->mission);
     const MissionReport *rep = d->report;
     title(pen, S_LS_WHY, PAL_SIGNAL);
-    if (t->loop && rep->facts.loops == 0) {
-        pen_text(pen, 5, tr(S_LS_NO_LOOP), PAL_PHOSPHOR);
-    } else {
-        pen_text(pen, 8, t->why[lang], PAL_PHOSPHOR);
-    }
+    pen_text(pen, 8, teaching_why(t, m, rep, lang), PAL_PHOSPHOR);
     draw_story(pen, rep, PAL_SIGNAL);
     pen->y++;
-    draw_cost(pen, mission_at(d->mission), rep);
-    pen_section(pen, tr(S_LS_OTHER), t->other[lang], PAL_PHOSPHOR);
+    draw_cost(pen, m, rep);
+    pen_section(pen, tr(S_LS_OTHER), teaching_other(t, m, rep, lang), PAL_PHOSPHOR);
 }
 
 void lesson_view_draw(Grid *g, const PanelData *d)

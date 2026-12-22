@@ -25,17 +25,26 @@ void studio_open_mission(App *app, int mission);   /* goes there */
 void studio_open_trail(App *app, int stage);       /* the list, on a stage */
 void arena_open_field(App *app, int field);
 void arena_open_battle(App *app); /* the colony battles, at their setup */
+void arena_open_practice(App *app); /* independent free practice sandbox */
+void arena_open_story(App *app, int chapter); /* Story Mode chapter in Arena */
 void arena_open_file(App *app, const char *path);  /* in the editor, with the project as it is */
 const char *studio_hint(void);  /* of the open mission, or NULL if it is done */
 
 bool arena_flexible(void);
 bool arena_shows_text(void);      /* code or documentation, rather than the field */
 bool arena_in_battle(void);       /* the open match is a colony battle, not a field */
+bool arena_in_story(void);        /* the open match belongs to Story Mode */
+bool arena_has_session(void);     /* true once the Arena has an active session */
+int arena_music_context(void);    /* RadioContext matching Arena's current state */
 void arena_enter(App *app);
 void arena_update(App *app, double dt);
 void arena_draw(App *app);
 /* Saves the Arena's open files and project, e.g. before quitting. */
 void arena_leave(App *app);
+
+void story_enter(App *app);
+void story_update(App *app, double dt);
+void story_draw(App *app);
 
 /* Forget what belongs to the save that was open, without writing it;
  * the next visit loads from the save that is open then. */

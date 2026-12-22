@@ -24,6 +24,7 @@ typedef enum {
     SCENE_DESK,
     SCENE_STUDIO,
     SCENE_ARENA,
+    SCENE_STORY,
 } SceneId;
 
 /* Command-line choices for tests, screenshots and demonstrations. */
@@ -61,8 +62,10 @@ typedef struct {
     bool quit;
     Tutorial tutorial;   /* of the open save */
     StartOptions start;
-    char notice[96];     /* a short line after a global key, or empty */
-    double notice_until; /* when it goes away */
+    char notice[96];       /* a short line after a global key, or empty */
+    double notice_until;   /* when it goes away */
+    char music_toast[96];  /* RAT-FM now-playing toast */
+    double music_toast_until;
 } App;
 
 Settings settings_default(void);

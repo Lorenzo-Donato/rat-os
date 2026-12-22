@@ -8,6 +8,7 @@
 #include "core/i18n.h"
 #include "core/progress.h"
 #include "core/project.h"
+#include "core/radio.h"
 #include "core/saves.h"
 #include "scenes/handbook_view.h"
 #include "scenes/game.h"
@@ -87,9 +88,9 @@ static void print_shell(void *ctx, const char *text, ShellTone tone)
 static void run_help(App *app)
 {
     static const StrId lines[] = {
-        S_HELP_LEARN, S_HELP_1, S_HELP_9, S_HELP_10, S_HELP_7, S_HELP_EXPLAIN, S_HELP_8, S_HELP_15,
+        S_HELP_LEARN, S_HELP_1, S_HELP_9, S_HELP_STORY, S_HELP_PRATICA, S_HELP_10, S_HELP_7, S_HELP_EXPLAIN, S_HELP_8, S_HELP_15,
         S_HELP_PROJECT, S_HELP_12, S_HELP_16, S_HELP_13, S_HELP_17, S_HELP_18,
-        S_HELP_SYSTEM, S_HELP_6, S_HELP_2, S_HELP_3, S_HELP_4, S_HELP_5, S_HELP_11,
+        S_HELP_SYSTEM, S_HELP_6, S_HELP_RADIO, S_HELP_2, S_HELP_3, S_HELP_4, S_HELP_5, S_HELP_11,
         S_HELP_KEYS, S_HELP_14, S_HELP_SCROLL
     };
     for (size_t i = 0; i < sizeof lines / sizeof lines[0]; i++) {
@@ -119,10 +120,67 @@ static void run_crt(App *app)
 
 static void run_boot(App *app) { app->next_scene = SCENE_BOOT; }
 static void run_studio(App *app) { app->next_scene = SCENE_STUDIO; }
-static void run_arena(App *app) { app->next_scene = SCENE_ARENA; }
+static void run_story(App *app) { app->next_scene = SCENE_STORY; }
+static void run_practice(App *app) { arena_open_practice(app); }
+static void run_arena(App *app)
+{
+    if (arena_has_session()) {
+        app->next_scene = SCENE_ARENA;
+    } else {
+        arena_open_practice(app);
+    }
+}
 static void run_battle(App *app) { arena_open_battle(app); }
 static void run_menu(App *app) { app->next_scene = SCENE_TITLE; }
 static void run_exit(App *app) { app->quit = true; }
+
+static void run_radio(App *app, const char *arg)
+{
+    char sub[32] = "";
+    char val[32] = "";
+    int n = sscanf(arg, "%31s %31s", sub, val);
+    if (n <= 0) {
+        char track[96];
+        soundtrack_now_playing(&app->soundtrack, track, sizeof track);
+        char msg[240];
+        const char *phase = app->soundtrack.radio != NULL
+                                ? radio_phase_name(radio_current_phase(app->soundtrack.radio))
+                                : "-";
+        snprintf(msg, sizeof msg, tr(S_RADIO_NOW), track,
+                 radio_mode_name((RadioMode)app->settings.music_mode, i18n_lang()), phase);
+        print_text(msg, PAL_SIGNAL);
+        return;
+    }
+    if (strcmp(sub, "next") == 0 || strcmp(sub, "prox") == 0 || strcmp(sub, "proxima") == 0) {
+        soundtrack_next(&app->soundtrack);
+        char track[96];
+        soundtrack_now_playing(&app->soundtrack, track, sizeof track);
+        print_text(track, PAL_SIGNAL);
+        return;
+    }
+    if (strcmp(sub, "prev") == 0 || strcmp(sub, "ant") == 0 || strcmp(sub, "anterior") == 0) {
+        soundtrack_prev(&app->soundtrack);
+        char track[96];
+        soundtrack_now_playing(&app->soundtrack, track, sizeof track);
+        print_text(track, PAL_SIGNAL);
+        return;
+    }
+    if ((strcmp(sub, "mode") == 0 || strcmp(sub, "modo") == 0) && n == 2) {
+        int m = -1;
+        if (strcmp(val, "adaptive") == 0 || strcmp(val, "adaptativo") == 0) m = RADIO_MODE_ADAPTIVE;
+        else if (strcmp(val, "focus") == 0 || strcmp(val, "foco") == 0 || strcmp(val, "concentracao") == 0) m = RADIO_MODE_FOCUS;
+        else if (strcmp(val, "ambient") == 0 || strcmp(val, "ambiente") == 0) m = RADIO_MODE_AMBIENT;
+        else if (strcmp(val, "jungle") == 0) m = RADIO_MODE_JUNGLE;
+        if (m >= 0) {
+            app->settings.music_mode = m;
+            char msg[128];
+            snprintf(msg, sizeof msg, tr(S_RADIO_MODE_SET), radio_mode_name((RadioMode)m, i18n_lang()));
+            print_text(msg, PAL_SIGNAL);
+            return;
+        }
+    }
+    print_text(tr(S_RADIO_USAGE), PAL_AMBER);
+}
 
 static void run_handbook(App *app)
 {
@@ -172,7 +230,8 @@ static const struct {
     void (*run)(App *app);
 } commands[] = {
     {"ajuda", run_help},       {"help", run_help},         {"estudio", run_studio},     {"studio", run_studio},
-    {"arena", run_arena},      {"batalha", run_battle},   {"battle", run_battle},
+    {"historia", run_story},   {"story", run_story},       {"pratica", run_practice},   {"practice", run_practice},
+    {"arena", run_arena},      {"batalha", run_battle},    {"battle", run_battle},
     {"manual", run_handbook},  {"handbook", run_handbook}, {"tutorial", run_tutorial},
     {"menu", run_menu},        {"limpar", run_clear},      {"clear", run_clear},        {"idioma", run_lang},
     {"lang", run_lang},        {"crt", run_crt},           {"boot", run_boot},          {"reiniciar", run_boot},
@@ -181,7 +240,7 @@ static const struct {
 };
 #define COMMAND_COUNT ((int)(sizeof commands / sizeof commands[0]))
 
-static const char *const extra[] = {"explain", "explicar", "inspect", "inspecionar"};
+static const char *const extra[] = {"explain", "explicar", "inspect", "inspecionar", "radio"};
 
 static const char *command_at(int i)
 {
@@ -226,6 +285,10 @@ static void run_line(App *app, const char *line)
     if (strcmp(word, "explain") == 0 || strcmp(word, "explicar") == 0 ||
         strcmp(word, "inspect") == 0 || strcmp(word, "inspecionar") == 0) {
         run_explain(rest);
+        return;
+    }
+    if (strcmp(word, "radio") == 0) {
+        run_radio(app, rest);
         return;
     }
     if (shell_run(&shell, project_arena(), line)) {

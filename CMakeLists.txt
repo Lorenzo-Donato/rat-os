@@ -84,6 +84,8 @@ add_library(ratos_core STATIC
   src/core/diff.c
   src/core/mission.c
   src/core/dnb.c
+  src/core/radio.c
+  src/core/story.c
   src/core/teaching.c
   src/core/teaching_parts.c
   src/core/teaching_structures.c
@@ -189,6 +191,7 @@ add_executable(ratos
   src/fx/music.c
   src/scenes/boot.c
   src/scenes/desk.c
+  src/scenes/story.c
   src/scenes/terminal.c
   src/scenes/art.c
   src/scenes/studio/scene.c
@@ -295,7 +298,8 @@ if(RATOS_BUILD_TESTS)
     src/scenes/page_view.c
     src/scenes/code_line.c
     tests/test_replay.c
-    tests/test_dnb.c)
+    tests/test_dnb.c
+    tests/test_story.c)
   target_link_libraries(ratos_tests PRIVATE ratos_core)
   target_compile_definitions(ratos_tests PRIVATE RATOS_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
   if(UNIX)
@@ -325,6 +329,9 @@ if(RATOS_BUILD_TESTS)
   add_executable(runs EXCLUDE_FROM_ALL tools/runs.c)
   target_link_libraries(runs PRIVATE ratos_core)
   ratos_warnings(runs)
+  add_executable(ost_export EXCLUDE_FROM_ALL tools/ost_export.c)
+  target_link_libraries(ost_export PRIVATE ratos_core)
+  ratos_warnings(ost_export)
   if(UNIX)
     add_test(NAME differential COMMAND ${CMAKE_SOURCE_DIR}/tests/differential.sh
              $<TARGET_FILE:ratvm> ${CMAKE_C_COMPILER} ${CMAKE_SOURCE_DIR}/tests/c)
