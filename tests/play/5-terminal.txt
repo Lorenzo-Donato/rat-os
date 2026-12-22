@@ -72,6 +72,9 @@ key Delete
 type cat arena/
 key Enter
 expect on_turn_started
+type int main(void) {
+key Enter
+expect Escreva C em estudio
 type biuld
 key Enter
 expect Você quis dizer build?

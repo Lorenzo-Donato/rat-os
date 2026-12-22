@@ -887,6 +887,9 @@ typedef enum {
     X(S_SH_USAGE, "%s: falta dizer em quê. Exemplo: %s", "%s: it needs a name. Example: %s") \
     X(S_SH_ONLY_ARENA, "Na pasta pessoal (~) só existe arena/. Entre nela com: cd arena", \
                        "The home folder (~) only holds arena/. Enter it with: cd arena") \
+    X(S_SH_C_INPUT, "Aqui entram comandos. Escreva C em estudio ou abra arena e use F2 para editar o bot.", "Type commands here. Write C in studio or open arena and press F2 to edit your bot.") \
+    X(S_SH_BEFORE_RM, "Antes de apagar bot.c", "Before removing bot.c") \
+    X(S_SH_RESTORE_RM, "bot.c removido. Para recuperar o projeto inteiro, use restore %d.", "Removed bot.c. Use restore %d to recover the whole project.") \
     X(S_SH_IS_SOURCE, "%s é código-fonte: um texto que você lê. A máquina só executa depois que ele é compilado.", \
                       "%s is source code: text for you to read. The machine only runs it after it is compiled.") \
     X(S_SH_IS_HEADER, "%s é um cabeçalho: só declara o que outros arquivos usam, e entra na compilação com #include.", \

@@ -242,7 +242,14 @@ static WtError cmd_rm(Call *c)
     }
     char path[WT_PATH_BYTES];
     WtError e = resolve(c, target, path);
-    return e == WT_OK ? wt_remove(c->wt, path, recursive) : e;
+    if (e != WT_OK) return e;
+    bool main_file = strcmp(path, "bot.c") == 0 && wt_read(c->wt, path) != NULL;
+    if (main_file && !shell_keep(c, tr(S_SH_BEFORE_RM), true)) return WT_OK;
+    e = wt_remove(c->wt, path, recursive);
+    if (main_file && e == WT_OK) {
+        shell_sayf(c, TONE_FOLDER, tr(S_SH_RESTORE_RM), project_history(c->project)->last);
+    }
+    return e;
 }
 
 static WtError cmd_mv(Call *c)
@@ -480,6 +487,11 @@ void shell_explain(Shell *sh, Project *p, const char *line)
     }
     if (strncmp(word, "./", 2) == 0) {
         shell_say(&call, tr(S_SH_NO_BINARY), TONE_ERROR);
+        return;
+    }
+    if (strcmp(word, "int") == 0 || strcmp(word, "void") == 0 || strcmp(word, "return") == 0 ||
+        strncmp(word, "#include", 8) == 0 || strchr(word, '(') || strchr(line, ';')) {
+        shell_say(&call, tr(S_SH_C_INPUT), TONE_FOLDER);
         return;
     }
     snprintf(msg, sizeof msg, "%s%s", tr(S_TERM_UNKNOWN), word);
