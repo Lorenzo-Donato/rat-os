@@ -6,6 +6,18 @@
 
 #include "term/utf8.h"
 
+bool grid_point(const Grid *grid, float u, float v, float curvature, int *col, int *row)
+{
+    const float x = u - 0.5f, y = v - 0.5f;
+    const float scale = 1.0f + curvature * (x * x + y * y);
+    u = 0.5f + x * scale;
+    v = 0.5f + y * scale;
+    if (!(u >= 0 && u < 1 && v >= 0 && v < 1)) return false;
+    *col = (int)(u * (float)grid->cols);
+    *row = (int)(v * (float)grid->rows);
+    return true;
+}
+
 bool grid_init(Grid *grid, int cols, int rows)
 {
     grid->cols = 0;

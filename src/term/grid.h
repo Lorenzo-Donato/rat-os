@@ -34,6 +34,15 @@ typedef struct {
     Cell *cells;
 } Grid;
 
+typedef struct {
+    int x, y;
+    bool down, pressed;
+    float wheel;
+} GridPointer;
+
+/* Coordinates relative to the picture, before the CRT shader samples it. */
+bool grid_point(const Grid *grid, float u, float v, float curvature, int *col, int *row);
+
 typedef enum {
     BOX_SINGLE,
     BOX_DOUBLE,

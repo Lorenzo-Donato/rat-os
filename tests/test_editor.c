@@ -8,6 +8,7 @@
 #include "core/wrap.h"
 #include "scenes/code_line.h"
 #include "term/utf8.h"
+#include "term/grid.h"
 
 static Buffer b; /* large */
 
@@ -197,6 +198,29 @@ static void test_wrap(void)
             CHECK(fits && at == (int)utf8_length(lines[i]));
         }
     }
+}
+
+static void test_pointer(void)
+{
+    int x, y;
+    Grid g = {.cols = 100, .rows = 30};
+    CHECK(grid_point(&g, 0.5f, 0.5f, 0.2f, &x, &y) && x == 50 && y == 15);
+    CHECK(grid_point(&g, 0.894f, 0.5f, 0.2f, &x, &y) && x == 90 && y == 15);
+    CHECK(grid_point(&g, 0.894f, 0.5f, 0, &x, &y) && x == 89);
+    CHECK(!grid_point(&g, 0, 0, 0.2f, &x, &y));
+    CHECK(!grid_point(&g, 1, 0.5f, 0, &x, &y));
+    CHECK(!grid_point(&g, -0.1f, 0.5f, 0, &x, &y));
+    g = (Grid){.cols = 144, .rows = 48};
+    CHECK(grid_point(&g, 0.999f, 0.999f, 0, &x, &y) && x == 143 && y == 47);
+    CHECK(buffer_set_text(&b, "ação_2 + x"));
+    buffer_move_to(&b, (TextPos){0, 3}, false);
+    buffer_select_word(&b);
+    TextPos from, to;
+    CHECK(buffer_selection(&b, &from, &to) && from.col == 0 && to.col == 6);
+    CHECK(buffer_insert_text(&b, "soma") && text_is("soma + x"));
+    buffer_move_end(&b, false);
+    buffer_select_word(&b);
+    CHECK(!buffer_selection(&b, &from, &to));
 }
 
 static void test_limits(void)
@@ -419,6 +443,7 @@ void test_editor(void)
     test_lines();
     test_tidy_comments();
     test_wrap();
+    test_pointer();
     test_limits();
     test_brackets();
     test_complete();

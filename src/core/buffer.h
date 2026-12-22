@@ -90,6 +90,7 @@ void buffer_move_word(Buffer *buf, int dir, bool select);
 /* --- selection --- */
 bool buffer_selection(const Buffer *buf, TextPos *from, TextPos *to); /* false if empty */
 void buffer_select_all(Buffer *buf);
+void buffer_select_word(Buffer *buf);
 size_t buffer_copy(const Buffer *buf, char *out, size_t size); /* the selection, or the line */
 
 /* --- code conveniences (buffer_edit.c) --- */

@@ -90,3 +90,5 @@ play 3-editor.txt wide --scene desk --grid 144x48
 play 29-memoria.txt tall --scene studio --mission acordar --grid 100x42
 play 31-estruturas-monitor.txt structures --scene arena --field passo
 play 32-observacao.txt observacao --scene arena --field passo
+play 33-mouse.txt mouse --scene studio --mission acordar --grid 80x30
+play 34-mouse-arena.txt mouse-arena --scene arena --field passo

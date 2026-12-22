@@ -51,6 +51,7 @@ typedef struct {
 
 typedef struct {
     Grid grid;
+    GridPointer pointer;
     Settings settings;
     Beeper beeper;
     Soundtrack soundtrack;

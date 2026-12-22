@@ -209,11 +209,15 @@ static bool type_text(Buffer *b, App *app)
     return typed;
 }
 
+static void pointer_input(EditorView *ev, const App *app);
+
 int editor_view_input(EditorView *ev, App *app)
 {
     Buffer *b = &ev->buf;
     int flags = 0;
+    pointer_input(ev, app);
     if (suggestion_input(ev, &flags)) {
+        ev->scrolled = false;
         return flags;
     }
     TextPos before = buffer_cursor(b);
@@ -224,6 +228,9 @@ int editor_view_input(EditorView *ev, App *app)
     move_cursor(b);
 
     TextPos now = buffer_cursor(b);
+    if (flags || now.row != before.row || now.col != before.col) {
+        ev->scrolled = ev->clicked = ev->dragging = false;
+    }
     bool moved = now.row != before.row || now.col != before.col || b->selecting;
     if (key_ctrl() && IsKeyPressed(KEY_SPACE)) {
         suggest(ev, 0);
@@ -239,6 +246,7 @@ void editor_view_page(EditorView *ev, int rows, int dir)
 {
     Buffer *b = &ev->buf;
     ev->suggesting = false;
+    ev->scrolled = false;
     buffer_move_to(b, (TextPos){b->row + (dir < 0 ? -rows : rows), b->col}, false);
 }
 
@@ -257,6 +265,7 @@ void editor_view_follow(EditorView *ev, int rows, int cols)
 {
     const Buffer *b = &ev->buf;
     WrapPiece pieces[WRAP_PIECES];
+    if (ev->scrolled && ev->top < b->count) return;
     if (b->row < ev->top) {
         ev->top = b->row;
     }
@@ -310,6 +319,57 @@ static void lay_out(const EditorView *ev, TextArea *a)
         for (int i = 0; i < count && a->used < most; i++) {
             a->row[a->used++] = (Row){line, pieces[i], i == 0, i == count - 1};
         }
+    }
+}
+
+/* Use the very same pieces as the renderer, including continuation indents.
+ * Scrolling alone never moves the insertion point or loses a selection. */
+static void pointer_input(EditorView *ev, const App *app)
+{
+    const GridPointer p = app->pointer;
+    const int x = p.x - ev->x, y = p.y - ev->y;
+    const bool inside = x >= 0 && x < ev->cols && y >= 0 && y < ev->rows;
+    if (!p.down) ev->dragging = false;
+    if (p.pressed) {
+        ev->dragging = inside;
+        if (!inside) ev->clicked = false;
+    }
+    if (!inside && !ev->dragging) return;
+    Buffer *b = &ev->buf;
+    if (p.wheel != 0) {
+        int last = b->count - 1;
+        while (last > 0 && rows_between(b, last - 1, b->count, ev->cols) <= ev->rows) last--;
+        ev->top += p.wheel < 0 ? 3 : -3;
+        ev->top = ev->top < 0 ? 0 : ev->top > last ? last : ev->top;
+        ev->scrolled = true;
+        ev->suggesting = false;
+    }
+    if (!ev->dragging || ev->cols <= 0 || ev->rows <= 0) return;
+    TextArea a = {.cols = ev->cols, .rows = ev->rows};
+    lay_out(ev, &a);
+    if (a.used == 0) return;
+    TextPos at = {b->count - 1, buffer_line_length(b, b->count - 1)};
+    if (y < a.used || a.used == a.rows) {
+        const Row *r = &a.row[y < 0 ? 0 : y >= a.used ? a.used - 1 : y];
+        const int col = x - r->piece.indent;
+        at.row = r->line;
+        at.col = r->piece.start + (col < 0 ? 0 : col > r->piece.length ? r->piece.length : col);
+    }
+    ev->suggesting = ev->scrolled = false;
+    if (p.pressed) {
+        const bool twice = ev->clicked && app->time - ev->click_time <= 0.35 &&
+                           at.row == ev->click.row && at.col == ev->click.col;
+        buffer_move_to(b, at, key_shift());
+        ev->click = at;
+        ev->click_time = app->time;
+        ev->clicked = !twice;
+        if (twice) {
+            buffer_select_word(b);
+            ev->dragging = false;
+        }
+    } else if (at.row != b->row || at.col != b->col) {
+        ev->clicked = false;
+        buffer_move_to(b, at, true);
     }
 }
 
@@ -465,10 +525,14 @@ static void draw_suggestions(const EditorView *ev, const TextArea *a)
     grid_print_n(a->g, a->x + x + 1, y + rows, tr(S_ED_SUGGEST_HELP), w - 2, help);
 }
 
-void editor_view_draw(const EditorView *ev, Grid *g, int x, int y, int w, int h, const char *title, bool focused)
+void editor_view_draw(EditorView *ev, Grid *g, int x, int y, int w, int h, const char *title, bool focused)
 {
     const Buffer *b = &ev->buf;
     TextArea a = {.g = g, .x = x + 1 + EDITOR_GUTTER, .y = y + 1, .cols = w - 2 - EDITOR_GUTTER, .rows = h - 2};
+    ev->x = a.x;
+    ev->y = a.y;
+    ev->cols = a.cols;
+    ev->rows = a.rows;
     lay_out(ev, &a);
     grid_window(g, x, y, w, h, title, BOX_SINGLE, style_of(focused ? PAL_PHOSPHOR : PAL_DIM, PAL_BG, ATTR_NONE));
 

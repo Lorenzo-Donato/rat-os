@@ -235,6 +235,8 @@ static void save_preferences(const App *app, Saved *saved)
 /* Everything between the grid and the window. */
 typedef struct {
     TermRenderer renderer;
+    Rectangle picture;
+    float curvature;
     RenderTexture2D screen;
     Crt crt;
     float rest;      /* 0 to 1: how much the CRT gives way to the text */
@@ -363,6 +365,8 @@ static void display_draw(Display *d, const App *app, const char *screenshot)
     ClearBackground(BLACK);
     int width = d->screen.texture.width, height = d->screen.texture.height;
     Rectangle dest = fit(!use_crt, width, height);
+    d->picture = dest;
+    d->curvature = use_crt ? params.curvature : 0.0f;
     if (use_crt) {
         crt_draw(&d->crt, dest, &params);
     } else {
@@ -454,6 +458,22 @@ static bool worth_drawing(bool scripted, bool last, int frame)
     return !scripted || last || record_on() || frame % 60 == 0;
 }
 
+/* Both GetMousePosition and the last destination use window coordinates,
+ * including on HiDPI displays. Leave black borders outside the grid. */
+static GridPointer read_pointer(const Grid *g, const Display *d)
+{
+    GridPointer p = {.x = -1, .y = -1};
+    Rectangle box = d->picture;
+    Vector2 mouse = GetMousePosition();
+    if (box.width > 0 && box.height > 0 &&
+        grid_point(g, (mouse.x - box.x) / box.width, (mouse.y - box.y) / box.height, d->curvature, &p.x, &p.y)) {
+        p.down = IsMouseButtonDown(MOUSE_BUTTON_LEFT);
+        p.pressed = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+        p.wheel = GetMouseWheelMove();
+    }
+    return p;
+}
+
 static void run(App *app, Display *display)
 {
     const StartOptions *start = &app->start;
@@ -467,7 +487,8 @@ static void run(App *app, Display *display)
     for (int frame = 0; !app->quit; frame++) {
         double dt = fixed_clock ? 1.0 / 60.0 : fmin((double)GetFrameTime(), MAX_FRAME_SECONDS);
         const double begin = measure ? GetTime() : 0;
-        script_press();
+        if (scripted) script_press(&app->pointer);
+        else app->pointer = read_pointer(&app->grid, display);
         const bool build = measure && IsKeyPressed(KEY_F5);
         const bool step = measure && IsKeyPressed(KEY_F7);
         update(app, dt);

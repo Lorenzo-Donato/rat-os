@@ -459,6 +459,11 @@ void code_check(ArenaSession *s, double dt)
 
 void code_input(ArenaSession *s, App *app)
 {
+    Tab *tab = tabs_current(&s->tabs);
+    if (tab && app->pointer.pressed && app->pointer.x >= tab->ed.x && app->pointer.x < tab->ed.x + tab->ed.cols &&
+        app->pointer.y >= tab->ed.y && app->pointer.y < tab->ed.y + tab->ed.rows) {
+        code.tree_focus = false;
+    }
     if (key_focus()) {
         code.alone = !code_alone(s);
         code.tree_focus = false;
@@ -545,10 +550,11 @@ static void scroll_editor(const ArenaSession *s, EditorView *ed, int rows, int c
     TextPos at = buffer_cursor(&ed->buf);
     if (code.seen_turn != s->match.arena.turn) {
         code.seen_turn = s->match.arena.turn;
+        ed->scrolled = false;
         code.show_action = true;
         code.cursor = at;
     }
-    if (at.row != code.cursor.row || at.col != code.cursor.col || ed->lines == NULL) {
+    if (ed->scrolled || at.row != code.cursor.row || at.col != code.cursor.col || ed->lines == NULL) {
         code.show_action = false;
     }
     editor_view_follow(ed, rows, cols);

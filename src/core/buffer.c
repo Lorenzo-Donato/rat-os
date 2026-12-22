@@ -342,6 +342,16 @@ static bool word_char(uint32_t cp)
     return (cp >= 'a' && cp <= 'z') || (cp >= 'A' && cp <= 'Z') || (cp >= '0' && cp <= '9') || cp == '_' || cp > 127;
 }
 
+void buffer_select_word(Buffer *buf)
+{
+    TextPos left = buffer_cursor(buf), right = left;
+    if (!word_char(buffer_char(buf, left))) return;
+    while (left.col > 0 && word_char(buffer_char(buf, (TextPos){left.row, left.col - 1}))) left.col--;
+    while (word_char(buffer_char(buf, right))) right.col++;
+    buffer_move_to(buf, left, false);
+    buffer_move_to(buf, right, true);
+}
+
 bool buffer_insert_codepoint(Buffer *buf, uint32_t cp)
 {
     char text[8];

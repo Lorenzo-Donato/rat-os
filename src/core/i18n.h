@@ -1564,7 +1564,7 @@ typedef enum {
     X(S_MO_HEAD, "frente", \
       "front") \
     X(S_MO_STRUCT_KEYS, "V outra vista  L acessos  ←→ página  ↑↓ rato  1 detalhes", \
-      "V next view  ←→ page  ↑↓ rat  1 details") \
+      "V next view  L accesses  ←→ page  ↑↓ rat  1 details") \
     X(S_MO_HELP_LOOK, "1-8 ou Tab muda de aba  F7 turno  F1 arena  F2 código  ESC sair", \
       "1-8 or Tab changes tab  F7 turn  F1 arena  F2 code  ESC leave") \
     X(S_MO_HELP_TACTICS, "1-8 ou Tab aba  ↑↓ rato no centro  V visão do mapa  F7 turno  ESC sair", \
