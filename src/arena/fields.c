@@ -44,9 +44,9 @@ static const ArenaScenario curva = {
     .id = "curva", .rows = curva_rows, .goal_kind = GOAL_REACH, .max_turns = 16,
 };
 static const char *const curva_bot =
-    "// look(x, y) diz o que há numa célula:\n"
-    "// FLOOR, WALL, CRUMBS ou NEST.\n"
-    "// À direita do rato fica (my_x() + 1, my_y()).\n"
+    "// (0,0) fica no alto à esquerda. x cresce para\n"
+    "// a direita e y para baixo. look(x,y) consulta.\n"
+    "// move pede um passo. Uma ação por turno.\n"
     "\n"
     "void on_turn_started(void) {\n"
     "    if (look(my_x() + 1, my_y()) == FLOOR) {\n"

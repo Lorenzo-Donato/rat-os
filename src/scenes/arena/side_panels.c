@@ -85,23 +85,36 @@ static bool word_used(const char *code, const char *word)
 
 /* The API words the starter already uses, with what each one does: the
  * third level of the training hints. */
-static void draw_api(const ArenaField *f, Grid *g, int x, int y, int w, int last, const Style *st)
+/* Measure and draw the same wrapped lines, even across API entries. */
+typedef struct {
+    Grid *grid;
+    int x, y, width, height, top, rows;
+} HintPage;
+
+static void hint_text(HintPage *page, const char *text, Style style)
 {
-    int row = y;
-    row += grid_print_wrapped(g, x, row, w, last - row, tr(S_AR_API_USED), st[ST_WARM]);
+    int start = page->rows - page->top;
+    int skip = start < 0 ? -start : 0;
+    int offset = start > 0 ? start : 0;
+    int length = grid_print_wrapped(NULL, 0, 0, page->width, (int)strlen(text) + 1, text, style);
+    if (skip < length && offset < page->height) {
+        grid_print_slice(page->grid, page->x, page->y + offset, page->width, skip, page->height - offset, text, style);
+    }
+    page->rows += length;
+}
+
+static void draw_api(const ArenaField *f, HintPage *page, const Style *st)
+{
+    hint_text(page, tr(S_AR_API_USED), st[ST_WARM]);
     int count = 0;
     const KnownWord *words = bot_words(&count);
-    for (int i = 0; i < count && row < last; i++) {
-        if (!word_used(*f->starter, words[i].name)) {
-            continue;
-        }
+    for (int i = 0; i < count; i++) {
         char help[400];
-        if (!word_help_basic(words[i].name, help, sizeof help)) {
-            continue;
+        if (word_used(*f->starter, words[i].name) && word_help_basic(words[i].name, help, sizeof help)) {
+            char line[500];
+            snprintf(line, sizeof line, "%s: %s", words[i].name, help);
+            hint_text(page, line, st[ST_TEXT]);
         }
-        char line[500];
-        snprintf(line, sizeof line, "%s: %s", words[i].name, help);
-        row += grid_print_wrapped(g, x, row, w, last - row, line, st[ST_TEXT]);
     }
 }
 
@@ -146,6 +159,9 @@ static const struct {
      {"Se tiver carga e faltar fôlego, entregue antes de colher de novo.", "With cargo and no breath, deliver before gathering again."}},
     {"remessa", {"Planeje o gasto no fim da rodada.", "Plan spending at round end."},
      {"Entregue a carga e confira o estoque antes de recrutar.", "Deliver the load and check stock before recruiting."}},
+    {"rodadas", {"O que o rato já sabe quando a busca falha?", "What does the rat already know when a search fails?"},
+     {"Guarde o depósito enquanto visível. Na interferência, leia a memória e use a posição fixa do ninho.",
+      "Save the deposit while visible. When jammed, read memory and use the fixed nest position."}},
     {"achados", {"Nem todo item tem o mesmo valor.", "Items differ in value."},
      {"Dê a maior nota à mochila e a segunda à lâmpada.", "Rank the bag first and the lamp second."}},
 };
@@ -161,7 +177,7 @@ static const char *field_guidance(const ArenaField *f, FieldHint level, Lang lan
     return trail_idea(stage);
 }
 
-void objective_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
+int objective_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h, int scroll)
 {
     const Style *st = arena_styles();
     const ArenaField *f = field_at(s->field);
@@ -174,6 +190,7 @@ void objective_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
     int last = y + h - 2;
     int row = y + 1;
     FieldHint level = a->run || session_battle(s) ? HINT_OFF : s->hint_level;
+    HintPage page = {g, x + 2, row, w - 4, last - row, scroll > 0 && level ? scroll : 0, 0};
     if (level && level != HINT_API) {
         static const char *const titles[][LANG_COUNT] = {
             {"", ""}, {"Conceito", "Concept"}, {"Estratégia", "Strategy"}, {"API", "API"},
@@ -181,9 +198,9 @@ void objective_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
         };
         snprintf(line, sizeof line, "%d/5 %s · %s", (int)level, titles[level][lang],
                  field_guidance(f, level, lang, stage));
-        grid_print_wrapped(g, x + 2, row, w - 4, last - row, line, st[ST_WARM]);
+        hint_text(&page, line, st[ST_WARM]);
     } else if (level == HINT_API) {
-        draw_api(f, g, x + 2, row, w - 4, last, st);
+        draw_api(f, &page, st);
     } else {
         row += grid_print_wrapped(g, x + 2, row, w - 4, last - row, f->brief[lang], st[ST_TEXT]);
         if (row < last && !a->run && level_rules(level_now())->hints) {
@@ -191,8 +208,16 @@ void objective_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
             grid_print_wrapped(g, x + 2, row, w - 4, last - row, line, st[ST_WARM]);
         }
     }
+    int limit = page.rows > page.height ? page.rows - page.height : 0;
+    if (page.top > limit) return objective_draw(s, g, x, y, w, h, limit);
+    if (limit) {
+        grid_print(g, x + 2, y + h - 1, scroll < 0 ? "F1 PgUp/PgDn" : "PgUp/PgDn", st[ST_WARM]);
+        if (page.top) grid_put(g, x + w - 2, row, 0x2191, st[ST_WARM]);
+        if (page.top < limit) grid_put(g, x + w - 2, last - 1, 0x2193, st[ST_WARM]);
+    }
     snprintf(line, sizeof line, tr(S_AR_PROGRESS), arena_progress(a), a->goal, a->turn, a->max_turns);
     grid_print_n(g, x + 2, last, line, w - 4, st[a->outcome == OUTCOME_WON ? ST_TEXT : ST_DIM]);
+    return page.top;
 }
 
 /* --- battle ------------------------------------------------------------------------- */

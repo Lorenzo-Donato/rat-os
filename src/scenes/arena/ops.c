@@ -30,7 +30,7 @@ typedef struct {
     bool placed;        /* the cursor started on the nest */
     int field;          /* where it was placed */
     BoardLook look;
-    int log_scroll;
+    int log_scroll, hint_scroll;
     int log_turn, log_count, log_rows;
     bool finished;
     bool wide;          /* the map takes the screen */
@@ -169,6 +169,7 @@ static void turn_keys(ArenaSession *s, App *app)
         s->play.running = false;
     }
     if (letter(KEY_D) && !session_battle(s)) {
+        ops.hint_scroll = 0;
         s->hint_level = hint_next(s->hint_level, level_now(), s->match.arena.run);
         s->play.running = false;
         ops.wide = false;
@@ -239,7 +240,12 @@ void ops_input(ArenaSession *s, App *app)
     } else {
         cursor_keys(&s->match.arena);
     }
-    ops.log_scroll -= reading_delta(ops.log_rows > 1 ? ops.log_rows - 1 : 1);
+    if (s->hint_level && !session_battle(s) && !s->match.arena.run) {
+        ops.hint_scroll += reading_delta(3);
+        if (ops.hint_scroll < 0) ops.hint_scroll = 0;
+    } else {
+        ops.log_scroll -= reading_delta(ops.log_rows > 1 ? ops.log_rows - 1 : 1);
+    }
 }
 
 /* --- drawing ---------------------------------------------------------------- */
@@ -564,7 +570,7 @@ static void draw_wide(const ArenaSession *s, Grid *g)
     if (session_battle(s)) {
         battle_small_draw(s, g, x, below, side, g->rows - 2 - below);
     } else {
-        objective_draw(s, g, x, below, side, g->rows - 2 - below);
+        ops.hint_scroll = objective_draw(s, g, x, below, side, g->rows - 2 - below, ops.hint_scroll);
     }
 }
 
@@ -587,7 +593,7 @@ static void draw_panels(ArenaSession *s, Grid *g)
         battle_state_draw(s, g, side_x, y, SIDE_W, STATE_H);
         y += STATE_H;
     } else {
-        objective_draw(s, g, side_x, y, SIDE_W, GOAL_H);
+        ops.hint_scroll = objective_draw(s, g, side_x, y, SIDE_W, GOAL_H, ops.hint_scroll);
         y += GOAL_H;
     }
     if (round_is_new(s) && desk_run(s)) {

@@ -92,3 +92,4 @@ play 31-estruturas-monitor.txt structures --scene arena --field passo
 play 32-observacao.txt observacao --scene arena --field passo
 play 33-mouse.txt mouse --scene studio --mission acordar --grid 80x30
 play 34-mouse-arena.txt mouse-arena --scene arena --field passo
+play 35-dicas.txt dicas --scene arena --field rodadas

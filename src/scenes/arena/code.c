@@ -680,7 +680,7 @@ void code_draw(ArenaSession *s, Grid *g)
         } else if (session_battle(s)) {
             board_draw_minimap(s, g, &look, 0, y0, BOARD_W, g->rows - 2 - y0);
         } else {
-            objective_draw(s, g, 0, y0, BOARD_W, g->rows - 2 - y0);
+            objective_draw(s, g, 0, y0, BOARD_W, g->rows - 2 - y0, -1);
         }
     }
     draw_tab_bar(&s->tabs, g, x + 1);
