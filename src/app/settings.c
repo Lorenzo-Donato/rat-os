@@ -50,6 +50,7 @@ static void usage(const char *exe)
             "  --title new|load|options  the title screen opens here\n"
             "  --tutorial N          starts the tutorial at step N\n"
             "  --data DIR            keeps preferences and saves in DIR\n"
+            "  --soak                with --script: render every frame and report timings\n"
             "  --script FILE         plays the game from a file of keys and checks\n"
             "  --record FILE         with --script: frames to FILE (raw RGBA, 60 fps), sound to FILE.wav\n"
             "  --grid COLSxROWS      workspace grid (80-144 columns, 30-48 rows)\n"
@@ -132,6 +133,8 @@ bool settings_parse_args(int argc, char **argv, Settings *settings, StartOptions
         } else if (strcmp(arg, "--title") == 0 && next != NULL) {
             start->title_view = next;
             i++;
+        } else if (strcmp(arg, "--soak") == 0) {
+            start->soak = true;
         } else if (strcmp(arg, "--script") == 0 && next != NULL) {
             start->script = next;
             i++;

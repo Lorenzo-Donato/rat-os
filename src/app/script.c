@@ -188,6 +188,14 @@ void script_press(void)
     } else if ((arg = argument("type")) != NULL) {
         script.typing = arg;
         type_next();
+    } else if ((arg = argument("resize")) != NULL) {
+        int w, h;
+        char extra;
+        if (sscanf(arg, "%5dx%5d%c", &w, &h, &extra) != 2 || w < 640 || h < 480 || w > 7680 || h > 4320) {
+            fail(NULL, "invalid window size");
+            return;
+        }
+        SetWindowSize(w, h);
     } else if ((arg = argument("wait")) != NULL) {
         script.wait = atoi(arg);
     } else if ((arg = argument("slow")) != NULL) {
@@ -250,7 +258,7 @@ void script_check(const Grid *grid)
     } else if (banned != NULL && on_screen(grid, banned)) {
         fail(grid, "still on the screen");
     } else if (wanted == NULL && banned == NULL && argument("key") == NULL && argument("type") == NULL &&
-               argument("wait") == NULL && argument("slow") == NULL) {
+               argument("wait") == NULL && argument("slow") == NULL && argument("resize") == NULL) {
         fail(NULL, "unknown command");
     }
 }
