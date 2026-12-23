@@ -1,5 +1,43 @@
 # RatOS | Revisão do balanceamento
 
+## Por que a 12 × 12 chega ao limite de turnos (23/12/2026)
+
+Diagnóstico sem mudança de regra, feito com `tools/stalemate.c` e `tools/stalemate.py`. São as 24 configurações 12 × 12 da matriz de ajuste (sementes 4101 a 4124), com os dez perfis nas duas posições: 2.400 partidas. A ferramenta joga a partida normal e anota, turno a turno, até onde cada colônia foi em cada caminho de vitória. O mesmo programa deu os mesmos números antes e depois da divisão do código em módulos.
+
+```sh
+cmake --build build --target stalemate
+python3 tools/stalemate.py build/stalemate
+```
+
+**Resultado:** 1.098 partidas (45,8%) terminam no turno 150 e são decididas pelo valor da colônia. As outras acabam por território (518), força (421), economia (144), monumento (135) e saber (84).
+
+| O que acontece nas 1.098 partidas do limite | Partidas | % |
+| --- | ---: | ---: |
+| A contagem de território começou pelo menos uma vez | 730 | 66,5 |
+| Melhor sequência de território: 0 / 1 / 2 / 3 / 4 / 5 turnos (são precisos 6) | 368 / 136 / 187 / 174 / 130 / 103 | |
+| Monumento de pé no fim, sem os turnos de espera completos | 52 | 4,7 |
+| Monumento ainda em obra | 43 | 3,9 |
+| Economia: produção pedida alcançada em algum turno | 922 | 84,0 |
+| Economia: estoque de 18 bytes em algum turno | 405 | 36,9 |
+| Economia: duas fazendas em algum turno | 155 | 14,1 |
+| Economia: as três condições no mesmo turno | 18 | 1,6 |
+
+### Causas
+
+1. **O território oscila (causa principal).** Um setor só conta para quem está sozinho nele (`control()` em `src/arena/victory.c`). Em 12 × 12 cada setor tem 4 × 4 casas, e um rato de passagem basta para tirar o setor da conta dos dois lados. A sequência de cinco setores começa em dois terços dessas partidas e sempre se quebra antes do sexto turno.
+2. **Ninguém ameaça o ninho.** No fim, os ninhos têm em média 39,5 de 40 pontos, e o dano causado por lado é 1,4, contra 4,4 nas partidas decididas. Há em média 0,25 quartel por colônia. Os perfis de referência brigam por comida no centro e quase não montam ataque.
+3. **A economia para por falta da segunda fazenda.** A produção exigida é alcançada em 84% das partidas do limite. Só 14% chegam a ter duas fazendas, e estoque, produção e fazendas quase nunca coincidem.
+4. **O monumento começa tarde.** Em menos de 9% dessas partidas há um monumento de pé ou em obra no fim.
+
+### O que não é a causa
+
+- **Falta de tempo, na maior parte.** Dando turnos extras só para o diagnóstico, 695 das 1.098 (63%) continuam sem decisão com mais 60 turnos, e 404 (37%) com mais 150. O vencedor é o mesmo em 849 (77%) e em 740 (67%).
+- **Um terreno, um ritmo ou as falhas, sozinhos.** A taxa fica entre 43% e 50% por terreno, 43% e 54% por ritmo, e vai de 44% para 48% com as falhas ligadas.
+- **Um perfil só.** Todos os perfis passam de 30%: de 32% (Saqueadora) a 59% (Distraída).
+- **A dificuldade ajuda no Iniciante** (28,5%), em que a rival erra mais. Nos outros níveis fica entre 44% e 61%.
+
+**Decisão:** as regras, os preços e os prazos ficaram como estavam. O impasse vem do encontro da regra do setor exclusivo com perfis que investem pouco em força, na segunda fazenda e em monumento. Mudar qualquer um dos dois altera o balanceamento de todos os tamanhos, e as medidas são de bots contra bots. O que falta saber é se partidas de pessoas no 12 × 12 também terminam por valor, e isso depende do playtest. As duas alavancas a medir primeiro, se for o caso, são a segunda fazenda dos perfis econômicos e a tolerância de um turno na sequência de território.
+
 ## Rodada ampliada de 10.800 partidas e revalidação `--beta` (22/12/2026)
 
 Esta rodada valida os ajustes de balanceamento dos rivais integrados em `b96c4dd` (verificados byte a byte com o binário atual `build/balance`) contra a base anterior (`c6c3f09` / pré-PR #96), preservando intactas todas as regras centrais da Arena, custos de unidades/obras, condições de vitória e o orçamento de 1.000 passos da RatVM.
