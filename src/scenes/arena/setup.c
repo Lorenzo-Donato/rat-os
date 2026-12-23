@@ -61,7 +61,7 @@ static bool row_shown(int row)
 void setup_open(ArenaSession *s)
 {
     Battles *b = battles();
-    s->play.running = false;
+    s->play.state = PLAY_PAUSED;
     setup.open = true;
     if (session_under_way(s)) {
         session_say(s, tr(S_RN_BEHIND), s->match.arena.turn);

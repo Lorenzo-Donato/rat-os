@@ -34,7 +34,6 @@ key F1
 type ++++++
 key M
 key M
-key Space
 wait 400
 expect 6/6
 key Esc

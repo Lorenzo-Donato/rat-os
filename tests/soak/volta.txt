@@ -66,7 +66,6 @@ key F1
 type ++++++
 key M
 key M
-key Space
 until 6/6
 key Esc
 wait 60
@@ -102,7 +101,6 @@ key Enter
 wait 60
 key M
 type ++++++
-key Space
 until RELATÓRIO DA BATALHA
 wait 60
 key H

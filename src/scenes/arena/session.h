@@ -22,9 +22,17 @@
 
 typedef enum { MODE_MANUAL, MODE_SEMI, MODE_AUTO, MODE_COUNT } Autonomy;
 
+/* What the turns are doing now. The mode is what the player chose; this is
+ * what happens because of it, and the only thing that says so. */
+typedef enum {
+    PLAY_PAUSED,    /* nothing moves until the player asks */
+    PLAY_STEPPING,  /* the last turn was asked for by itself, and so will be the next */
+    PLAY_RUNNING    /* turns follow one another with nobody at the keys */
+} PlayState;
+
 typedef struct {
     Autonomy mode;
-    bool running;
+    PlayState state;
     double clock;
     int speed;      /* index; see playback_rate */
     unsigned stops; /* STOP_*: what pauses the semi-automatic mode */
@@ -145,6 +153,11 @@ const BotProgram *session_program(const ArenaSession *s);
 void session_replay(ArenaSession *s, bool on);
 void session_replay_to(ArenaSession *s, int turn);
 
+static inline bool playback_runs(const Playback *p)
+{
+    return p->state == PLAY_RUNNING;
+}
+
 /* Turns per second at the current speed. */
 int playback_rate(const Playback *p);
 int session_rate(const ArenaSession *s); /* the same, but faster in a rehearsal */
@@ -164,6 +177,10 @@ ActionKind session_natural_action(const Arena *a, int x, int y);
 
 /* Starts or stops the turns by themselves. False if the code cannot run. */
 bool session_go(ArenaSession *s);
+
+/* The next mode: manual, semi-automatic, autonomous. The autonomous one
+ * starts at once; the others wait. False if the code cannot run. */
+bool session_next_mode(ArenaSession *s);
 
 /* One turn now, whatever the mode; builds first if the text changed. */
 void session_step(ArenaSession *s, App *app);

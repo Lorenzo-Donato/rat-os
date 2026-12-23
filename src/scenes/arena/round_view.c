@@ -10,7 +10,7 @@
 bool round_is_new(const ArenaSession *s)
 {
     const Arena *a = &s->match.arena;
-    return session_battle(s) && !session_solo(s) && !s->replaying && !s->play.running && a->outcome == OUTCOME_RUNNING && a->round_every > 0 &&
+    return session_battle(s) && !session_solo(s) && !s->replaying && !playback_runs(&s->play) && a->outcome == OUTCOME_RUNNING && a->round_every > 0 &&
            a->turn % a->round_every == 0;
 }
 

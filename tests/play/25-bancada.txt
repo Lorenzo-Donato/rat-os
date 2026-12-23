@@ -65,7 +65,6 @@ absent BANCADA
 expect BATALHA · turno 0/
 key M
 type ++++++
-key Space
 until RELATÓRIO DA BATALHA
 key F3
 wait 2

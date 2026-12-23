@@ -86,7 +86,6 @@ key F1
 key M
 key M
 type ++++++
-key Space
 until 14/14
 wait 5
 key F8
@@ -106,5 +105,4 @@ key F1
 key M
 key M
 type ++++++
-key Space
 until 15/15
