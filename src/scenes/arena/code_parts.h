@@ -7,7 +7,7 @@
 #include "core/buffer.h"
 #include "core/worktree.h"
 #include "scenes/arena/run_desk.h"
-#include "scenes/split.h"
+#include "term/split.h"
 #include "term/grid.h"
 #include "vm/vm.h"
 
@@ -34,10 +34,11 @@ typedef struct {
     VmDiag mistake;      /* what the compiler said of it */
 } CodeView;
 
-extern SplitDrag code_tree_split;
-extern SplitDrag code_build_split;
-int code_left_w(const Grid *g);
-int code_build_h(const ArenaSession *s);
+enum { CODE_Y = 2 }; /* the editor's first row, under the tabs */
+
+/* The tree or the board beside the editor, and the editor over the build. */
+SplitRow code_columns(const Grid *g);
+SplitRow code_lines(const ArenaSession *s);
 extern CodeView code_view;
 const WtNode *code_selected(const Worktree *wt);
 bool code_in_tree(ArenaSession *s);

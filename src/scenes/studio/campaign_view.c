@@ -97,7 +97,7 @@ static void draw_brain(Grid *g, const Brain *brain)
     int x = panel_x(g) + 2;
     int w = pw - 4;
     int y = STUDIO_Y + 1;
-    grid_window(g, panel_x(g), STUDIO_Y, pw, studio_height(g), tr(S_WIN_BRAIN), BOX_SINGLE, ink(PAL_PHOSPHOR));
+    grid_pane(g, panel_x(g), STUDIO_Y, pw, studio_height(g), tr(S_WIN_BRAIN), BOX_SINGLE, ink(PAL_PHOSPHOR));
     for (int c = 0; c < CONCEPT_COUNT; c++, y++) {
         int mastery = brain_mastery(brain, (Concept)c);
         char percent[16];

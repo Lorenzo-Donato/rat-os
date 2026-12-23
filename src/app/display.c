@@ -157,8 +157,15 @@ GridPointer display_pointer(const Grid *g, const Display *d)
     GridPointer p = {.x = -1, .y = -1};
     Rectangle box = d->picture;
     Vector2 mouse = GetMousePosition();
-    if (box.width > 0 && box.height > 0 &&
-        grid_point(g, (mouse.x - box.x) / box.width, (mouse.y - box.y) / box.height, d->curvature, &p.x, &p.y)) {
+    if (box.width <= 0 || box.height <= 0) {
+        return p;
+    }
+    const float u = (mouse.x - box.x) / box.width, v = (mouse.y - box.y) / box.height;
+    grid_nearest(g, u, v, d->curvature, &p.near_x, &p.near_y);
+    p.held = IsMouseButtonDown(MOUSE_BUTTON_LEFT);
+    p.right = IsMouseButtonDown(MOUSE_BUTTON_RIGHT);
+    if (grid_point(g, u, v, d->curvature, &p.x, &p.y)) {
+        p.right_pressed = IsMouseButtonPressed(MOUSE_BUTTON_RIGHT);
         p.down = IsMouseButtonDown(MOUSE_BUTTON_LEFT);
         p.pressed = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
         p.wheel = GetMouseWheelMove();

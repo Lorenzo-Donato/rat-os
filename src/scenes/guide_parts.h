@@ -6,7 +6,7 @@
 #include "app/app.h"
 #include "core/i18n.h"
 #include "scenes/editor_view.h"
-#include "scenes/split.h"
+#include "term/split.h"
 #include "term/grid.h"
 #include "term/palette.h"
 
@@ -47,16 +47,13 @@ typedef struct {
 } GuideState;
 
 extern GuideState guide_state;
-extern SplitDrag guide_split;
-extern SplitDrag guide_sandbox_split;
 void guide_sandbox_reset(void);
-int guide_left_w(const Grid *g);
+SplitRow guide_columns(const Grid *g);
 Style guide_ink(PaletteIndex color);
 void guide_draw_r07(Grid *g, int x, int y, const App *app, bool excited);
 void guide_checkin_input(App *app);
 void guide_hub_input(App *app);
 void guide_card_input(App *app);
-int guide_sandbox_left_w(const Grid *g);
 void guide_sandbox_input(App *app);
 void guide_draw_top_bar(App *app, const char *title);
 void guide_draw_bottom_bar(Grid *g, const char *help);

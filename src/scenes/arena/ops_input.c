@@ -22,7 +22,7 @@
 #include "scenes/arena/ui.h"
 #include "scenes/game.h"
 #include "scenes/scenes.h"
-#include "scenes/split.h"
+#include "term/split.h"
 
 /* --- input ------------------------------------------------------------------ */
 
@@ -272,15 +272,6 @@ void ops_input(ArenaSession *s, App *app)
     if (setup_is_open()) {
         setup_input(s, app);
         return;
-    }
-    if (!ops_view.wide) {
-        const Grid *g = &app->grid;
-        int sw = ops_side_w(g);
-        int max_w = g->cols - 34;
-        if (split_v_update(&ops_view.side_split, &app->pointer, g->cols, g->cols - sw,
-                           BOARD_Y, g->rows - 3, 32, max_w < 32 ? 32 : max_w, true)) {
-            return;
-        }
     }
     if (key_ctrl() && IsKeyPressed(KEY_J)) {
         const Match *game = s->replaying ? &s->present : &s->match;

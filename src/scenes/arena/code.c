@@ -8,26 +8,18 @@
 #include "scenes/arena/board.h"
 #include "scenes/arena/code_parts.h"
 #include "scenes/arena/round_view.h"
-#include "scenes/split.h"
+#include "term/split.h"
 
-enum { TREE_W = BOARD_W, BUILD_H = 7 };
-
-SplitDrag code_tree_split;
-SplitDrag code_build_split;
-
-int code_left_w(const Grid *g)
+SplitRow code_columns(const Grid *g)
 {
-    int max_w = g->cols - 42;
-    if (max_w < 20) max_w = 20;
-    return split_resolve(&code_tree_split, TREE_W, 20, max_w);
+    static Split split;
+    return split_columns(&split, 0, g->cols, 0, 2, (SplitPane[]){{BOARD_W, 20}, {0, 42}});
 }
 
-int code_build_h(const ArenaSession *s)
+SplitRow code_lines(const ArenaSession *s)
 {
-    int max_h = s->bottom - 10;
-    if (max_h < 4) max_h = 4;
-    if (max_h > 14) max_h = 14;
-    return split_resolve(&code_build_split, BUILD_H, 4, max_h);
+    static Split split;
+    return split_lines(&split, CODE_Y, s->bottom - CODE_Y, 0, 2, (SplitPane[]){{0, 6}, {7, 4}});
 }
 
 CodeView code_view;

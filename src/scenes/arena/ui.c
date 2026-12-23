@@ -100,7 +100,7 @@ void arena_intent_text(const Intent *in, char *out, size_t size)
 void arena_draw_build(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
 {
     const Style *st = arena_styles();
-    grid_window(g, x, y, w, h, tr(S_AR_WIN_BUILD), BOX_SINGLE, st[ST_DIM]);
+    grid_pane(g, x, y, w, h, tr(S_AR_WIN_BUILD), BOX_SINGLE, st[ST_DIM]);
     int row = y + 1;
     char line[VM_MSG_BYTES + 96];
     if (s->build_number == 0) {

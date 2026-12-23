@@ -5,13 +5,13 @@
 #include "core/catalog.h"
 #include "core/i18n.h"
 #include "scenes/scenes.h"
-#include "scenes/split.h"
+#include "term/split.h"
 
 /* Competitive Programming Catalog ("Catálogo"):
  * Pure algorithmic classics (8 Easy · 8 Medium · 4 Hard) organized by
  * difficulty and tags. Strictly for Achievements — never gates progression. */
 
-static SplitDrag cat_split;
+static Split cat_split;
 static bool show_achievements;
 static bool show_hint;
 
@@ -20,12 +20,9 @@ static Style ink(PaletteIndex color)
     return style_of(color, PAL_BG, ATTR_NONE);
 }
 
-static int cat_left_w(const Grid *g)
+static SplitRow cat_columns(const Grid *g)
 {
-    int def_w = g->cols >= 100 ? 48 : g->cols / 2;
-    int max_w = g->cols - 36;
-    if (max_w < 32) max_w = 32;
-    return split_resolve(&cat_split, def_w, 32, max_w);
+    return split_columns(&cat_split, 0, g->cols, 1, 2, (SplitPane[]){{g->cols >= 100 ? 48 : g->cols / 2, 32}, {0, 35}});
 }
 
 static int build_filtered(const CatalogProgress *p, int out[CATALOG_PROBLEMS])
@@ -65,12 +62,7 @@ void catalog_update(App *app, double dt)
     (void)dt;
     CatalogProgress *p = catalog_progress();
     const Grid *g = &app->grid;
-    int lw = cat_left_w(g);
-    int max_w = g->cols - 36;
-    if (split_v_update(&cat_split, &app->pointer, g->cols, lw,
-                       2, g->rows - 2, 32, max_w < 32 ? 32 : max_w, false)) {
-        return;
-    }
+    const int lw = cat_columns(g).size[0];
 
     int list[CATALOG_PROBLEMS];
     int count = build_filtered(p, list);
@@ -306,9 +298,8 @@ void catalog_draw(App *app)
     draw_catalog_bar(g, p);
     draw_filters(g, p, lang);
 
-    int lw = cat_left_w(g);
-    int right_x = lw + 1;
-    int right_w = g->cols - right_x;
+    const SplitRow columns = cat_columns(g);
+    const int lw = columns.size[0], right_x = columns.at[1], right_w = columns.size[1];
     int win_h = g->rows - 3;
 
     int list[CATALOG_PROBLEMS];
@@ -325,7 +316,7 @@ void catalog_draw(App *app)
     }
 
     const Style bar_dim = style_of(PAL_PHOSPHOR, PAL_CIRCUIT, ATTR_NONE);
-    split_v_draw(&cat_split, g, lw, 2, g->rows - 2);
+    split_show(g, &columns, 2, g->rows - 2);
 
     grid_hline(g, 0, g->rows - 1, g->cols, ' ', bar_dim);
     grid_print_n(g, 1, g->rows - 1, tr(S_CAT_HELP), g->cols - 2, bar_dim);

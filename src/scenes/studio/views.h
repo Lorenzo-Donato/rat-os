@@ -5,6 +5,7 @@
 #include "core/farm.h"
 #include "core/mission.h"
 #include "term/grid.h"
+#include "term/split.h"
 
 /* What RatStudio draws around the editor. Each view gets only what it
  * shows and keeps no state. */
@@ -12,6 +13,7 @@
 enum { STUDIO_Y = 2, PANEL_W_DEFAULT = 40 };
 
 /* Dynamic right-panel width (resizable by dragging the window border). */
+SplitRow studio_columns(const Grid *g);
 int studio_panel_w(const Grid *g);
 
 static inline int panel_x(const Grid *g) { return g->cols - studio_panel_w(g); }

@@ -6,7 +6,7 @@
 #include "core/i18n.h"
 #include "core/story.h"
 #include "scenes/scenes.h"
-#include "scenes/split.h"
+#include "term/split.h"
 #include "term/utf8.h"
 
 /* Story Mode Hub & CRT Cutscene Engine ("Crônicas do Setor 7"):
@@ -24,19 +24,16 @@ static int cut_chapter = 0;
 static int cut_beat = 0;
 static double cut_clock = 0.0;
 static char story_notice[160];
-static SplitDrag story_split;
+static Split story_split;
 
 static Style ink(PaletteIndex color)
 {
     return style_of(color, PAL_BG, ATTR_NONE);
 }
 
-static int story_left_w(const Grid *g)
+static SplitRow story_columns(const Grid *g)
 {
-    int def_w = g->cols >= 100 ? 48 : g->cols / 2;
-    int max_w = g->cols - 34;
-    if (max_w < 30) max_w = 30;
-    return split_resolve(&story_split, def_w, 30, max_w);
+    return split_columns(&story_split, 0, g->cols, 1, 2, (SplitPane[]){{g->cols >= 100 ? 48 : g->cols / 2, 30}, {0, 33}});
 }
 
 static PaletteIndex mood_color(StoryMood m)
@@ -126,15 +123,6 @@ void story_update(App *app, double dt)
     }
     StoryProgress *p = story_progress();
     int count = story_count();
-    {
-        const Grid *g = &app->grid;
-        int lw = story_left_w(g);
-        int max_w = g->cols - 34;
-        if (split_v_update(&story_split, &app->pointer, g->cols, lw,
-                           1, g->rows - 3, 30, max_w < 30 ? 30 : max_w, false)) {
-            return;
-        }
-    }
     if (IsKeyPressed(KEY_ESCAPE)) {
         app->next_scene = SCENE_DESK;
         return;
@@ -408,15 +396,14 @@ void story_draw(App *app)
     snprintf(prog, sizeof prog, tr(S_ST_PROGRESS), p->cleared, count);
     grid_print(g, g->cols - (int)strlen(prog) - 2, 0, prog, bar_dim);
 
-    int left_w = story_left_w(g);
-    int right_x = left_w + 1;
-    int right_w = g->cols - right_x;
+    const SplitRow columns = story_columns(g);
+    const int left_w = columns.size[0], right_x = columns.at[1], right_w = columns.size[1];
     int win_h = g->rows - 3;
 
     draw_chapters(g, p, count, left_w, win_h, lang);
     draw_briefing(g, p, right_x, right_w, win_h, lang);
 
-    split_v_draw(&story_split, g, left_w, 1, g->rows - 3);
+    split_show(g, &columns, 1, g->rows - 3);
 
     /* Status & help bar */
     if (story_notice[0] != 0) {

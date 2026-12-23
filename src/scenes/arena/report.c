@@ -8,6 +8,7 @@
 #include "scenes/arena/run_view.h"
 #include "scenes/arena/ui.h"
 #include "scenes/arena/waste_view.h"
+#include "term/split.h"
 
 typedef struct {
     StrId name;
@@ -76,7 +77,7 @@ static StrId advice(const Match *m)
     return S_RP_TIP_COST;
 }
 
-static void result_draw(const ArenaSession *s, Grid *g, int x, int y, int w)
+static void result_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
 {
     const Style *st = arena_styles();
     const Arena *a = &s->match.arena;
@@ -84,7 +85,11 @@ static void result_draw(const ArenaSession *s, Grid *g, int x, int y, int w)
     bool won = a->outcome == OUTCOME_WON, draw = a->outcome == OUTCOME_DRAW;
     Style accent = st[won ? ST_WARM : draw ? ST_TEXT : ST_FAULT];
     char line[256];
-    grid_window(g, x, y, w, 6, won ? "[+]" : draw ? "[=]" : "[X]", BOX_SINGLE, accent);
+    grid_window(g, x, y, w, h, won ? "[+]" : draw ? "[=]" : "[X]", BOX_SINGLE, accent);
+    if (w >= 44) { /* beside the title */
+        grid_print_n(g, x + w - 36, y, tr(S_RP_REVIEW), 34, st[ST_DIM]);
+    }
+    grid_clip(g, x, y, w, h);
     feedback_result(a, line, sizeof line);
     grid_print_n(g, x + 2, y + 1, line, w - 4, accent);
     snprintf(line, sizeof line, tr(S_RP_WORKS), f->built, f->repaired, f->reinforced, f->ruined);
@@ -95,18 +100,14 @@ static void result_draw(const ArenaSession *s, Grid *g, int x, int y, int w)
         arena_event_text(a, &f->highlight, line, sizeof line);
         grid_print_wrapped(g, x + 20, y + 3, w - 22, 2, line, arena_event_style(f->highlight.kind));
     }
-    grid_print_n(g, x + w - 36, y, tr(S_RP_REVIEW), 34, st[ST_DIM]);
 }
 
-void report_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
+static void table_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
 {
     const Style *st = arena_styles();
     const Match *m = &s->match;
     Row rows[16];
     char line[160];
-    result_draw(s, g, x, y, w);
-    y += 6;
-    h -= 6;
     int count = fill(m, rows);
     snprintf(line, sizeof line, "%s", tr(S_RP_TITLE));
     if (m->arena.field.enabled) {
@@ -115,7 +116,7 @@ void report_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
         snprintf(totals, sizeof totals, tr(S_RP_FIELD), f->damage, f->placed, f->disarmed);
         snprintf(line, sizeof line, "%s · %s", tr(S_RP_TITLE), totals);
     }
-    grid_window(g, x, y, w, h, line, BOX_SINGLE, st[ST_WARM]);
+    grid_pane(g, x, y, w, h, line, BOX_SINGLE, st[ST_WARM]);
     snprintf(line, sizeof line, "%26s %9s %9s", tr(S_RP_YOU), tr(S_RP_RIVAL), tr(S_RP_BEFORE));
     grid_print_n(g, x + 2, y + 1, line, w - 4, st[ST_DIM]);
     const int under = h - 5 - run_report_draw(s, g, x + 2, y + h - 5, w - 4, 2);
@@ -149,4 +150,13 @@ void report_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
     const StrId tip = advice(m);
     const bool lost = (tip == S_RP_TIP_REFUSED || tip == S_RP_TIP_BLOCKED) && waste_worst(s, 1, s->waste.last, line, sizeof line);
     grid_print_wrapped(g, x + 2, y + h - 3, w - 4, 2, lost ? line : tr(tip), st[ST_WARM]);
+}
+
+void report_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
+{
+    static Split split;
+    const SplitRow lines = split_lines(&split, y, h, 0, 2, (SplitPane[]){{6, 4}, {0, 10}});
+    result_draw(s, g, x, y, w, lines.size[0]);
+    table_draw(s, g, x, lines.at[1], w, lines.size[1]);
+    split_show(g, &lines, x, x + w - 1);
 }
