@@ -2,7 +2,7 @@
 
 Rodada de estabilização de 23/12/2026, sobre a `main` em `9575834`, no ramo `claude/project-thread-70mrbh` ([PR 100](https://github.com/Lorenzo-Donato/rat-os/pull/100)). O binário informa `0.1.0`. Nenhum modo, campanha, mecânica ou regra nova entrou, e o formato dos saves é o mesmo.
 
-**[PARCIAL] Pronto para um beta fechado pequeno, com três ressalvas.** Compilação, pacotes, recuperação de saves e uma sessão longa em um só processo passaram nas máquinas de teste, e o jogo também passou em um PC comum com Windows 11. Faltam a sessão longa no Windows, a escuta da RAT-FM por uma pessoa e os playtests. Nada neste relatório vem de jogadores.
+**[PARCIAL] Pronto para um beta fechado pequeno, com ressalvas.** Compilação, pacotes, recuperação de saves e uma sessão longa em um só processo passaram nas máquinas de teste, e o jogo também passou em um PC comum com Windows 11. Faltam a sessão longa no Windows, a escuta da RAT-FM por uma pessoa e os playtests. Nada neste relatório vem de jogadores.
 
 O relatório separa três coisas: o que **foi executado nesta rodada**, os **resultados históricos** de rodadas anteriores e o que **depende de pessoas ou de outra máquina**.
 
@@ -62,7 +62,19 @@ Ninguém julgou a imagem nem o som: o jogo informou que CRT, áudio e música es
 
 ### Sessão longa em um único processo
 
-**Em andamento** no binário final, no Linux. O resultado entra aqui quando as duas horas terminarem.
+Um único processo ficou aberto por **2 h 10 min** (7.816 s) no Linux, com CRT, áudio e RAT-FM ativos, e fez 85 voltas pelo jogo todo. Terminou sem travar, com saída 0, e um processo novo abriu o save. Binário do commit `b45991c`, SHA-256 `e9fb04c8…`. Os commits seguintes só mudam testes, CI e documentos.
+
+| Medida, depois de 10 minutos de aquecimento | Resultado |
+| --- | --- |
+| Memória (RSS) | entre 175 e 205 MB |
+| Pico de memória ao longo do tempo | 201,4 MB no minuto 7, 201,7 MB no minuto 92 e 204,9 MB no fim |
+| Inclinação da memória | +4,7 MB por hora |
+| Threads e descritores | 11 constantes, e 19 a 20 |
+| Quadros | 222.752, com média de 35 ms e pico de 139 ms |
+| Duração da volta | 80,9 s no começo e 89,3 s no fim, na média |
+
+- **Memória:** o pico subiu cerca de 3,5 MB nas duas horas. A detecção de vazamento não acusou nada nos mesmos caminhos, mas uma sessão de seis horas ainda não foi feita para dizer se a subida para. Nesse ritmo, seis horas somariam menos de 30 MB.
+- **Desempenho:** a máquina não tem placa de vídeo e rodava outros testes ao mesmo tempo, com o desenho feito pelo processador. Os tempos por quadro daqui não representam um PC de jogador. No PC com Windows, a média foi de 16,7 ms.
 
 ### Recuperação depois de queda
 
@@ -115,11 +127,12 @@ Os detalhes de cada comando estão em [VALIDACAO.md](docs/VALIDACAO.md).
 
 ### Dependem de outra máquina
 
+- **[PENDENTE]** Sessão de seis horas no Linux, para ver se a memória para de subir.
 - **[PENDENTE]** Sessão de horas em um só processo no Windows. A ferramenta desta rodada só roda no Linux.
 - **[PENDENTE]** Windows com escala de tela diferente de 100% e o aviso do SmartScreen em um instalador baixado pelo navegador, que não tem assinatura.
 - **[PENDENTE]** Instalador do Windows com as telas do assistente, para todos os usuários e por cima de uma versão anterior. Só o modo silencioso foi testado.
 - **[PENDENTE]** Causa dos picos isolados de 87 a 102 ms por quadro no PC com Windows.
-- **[PENDENTE]** Linux com placa de vídeo e som físicos. Aqui o desenho foi por software e o som foi para uma saída nula, então a memória de vídeo e o tempo real por quadro não foram medidos.
+- **[PENDENTE]** Linux com placa de vídeo e som físicos. Nesta rodada, o desenho foi por software e o som foi para uma saída nula, então a memória de vídeo e o tempo real por quadro não foram medidos.
 - **[PENDENTE]** Sistema recém-instalado, sem ferramentas de desenvolvimento.
 - **[PENDENTE]** Mouse, teclado ABNT2 e divisores redimensionáveis com equipamento físico.
 
