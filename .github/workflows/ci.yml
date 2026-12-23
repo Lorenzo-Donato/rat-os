@@ -36,6 +36,8 @@ jobs:
         run: sh tests/differential.sh ./build/ratvm clang tests/c
       - name: Play the game (title, tutorial, saves, editor)
         run: xvfb-run -a -s "-screen 0 1920x1080x24" ./tests/play.sh ./build/ratos
+      - name: Kill the game and look for the save
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" python3 -B tests/crash_recovery.py ./build/ratos
       - name: Smoke run (boot, logo, desk)
         run: |
           mkdir -p shots
@@ -59,6 +61,20 @@ jobs:
           name: screenshots-linux
           path: shots/
 
+  headless:
+    # The core, the RatVM and every test that opens no window, with neither
+    # raylib nor the network: unshare leaves the build without either.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test without a network
+        run: |
+          sudo unshare --net sh -ec '
+            cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DRATOS_WERROR=ON -DRATOS_BUILD_GAME=OFF
+            cmake --build build -j
+            ctest --test-dir build --output-on-failure
+          '
+
   sanitizers:
     # The same headless tests under AddressSanitizer and
     # UndefinedBehaviorSanitizer: host-side overflows, use-after-free and
@@ -66,13 +82,9 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl1-mesa-dev
       - name: Configure
         run: >
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DRATOS_BUILD_GAME=OFF
           -DCMAKE_C_FLAGS="-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer"
           -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
       - name: Build the headless tests
