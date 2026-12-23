@@ -303,6 +303,13 @@ if(RATOS_BUILD_GAME)
     src/scenes/desk.c
     src/scenes/story.c
     src/scenes/catalog.c
+    src/scenes/memories/scene.c
+    src/scenes/memories/work.c
+    src/scenes/memories/pages.c
+    src/scenes/memories/exercise.c
+    src/scenes/memories/inspector.c
+    src/scenes/memories/archive.c
+    src/scenes/memories/lab.c
     src/scenes/guide.c
     src/scenes/guide_hub.c
     src/scenes/guide_card.c
