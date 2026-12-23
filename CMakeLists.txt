@@ -73,17 +73,30 @@ add_library(ratos_core STATIC
   src/vm/messages.c
   src/vm/source.c
   src/vm/lexer.c
+  src/vm/lexer_text.c
+  src/vm/lexer_macros.c
+  src/vm/lexer_directives.c
   src/vm/pp_expr.c
   src/vm/symbols.c
   src/vm/expr.c
+  src/vm/expr_calls.c
+  src/vm/expr_places.c
+  src/vm/expr_constants.c
   src/vm/types.c
   src/vm/decl.c
   src/vm/print.c
   src/vm/lib.c
   src/vm/facts.c
   src/vm/parser.c
+  src/vm/parser_statements.c
   src/vm/memory.c
+  src/vm/memory_stack.c
+  src/vm/memory_heap.c
+  src/vm/memory_snapshot.c
   src/vm/machine.c
+  src/vm/machine_trace.c
+  src/vm/machine_calls.c
+  src/vm/machine_values.c
   src/core/diff.c
   src/core/mission.c
   src/core/dnb.c
@@ -175,6 +188,12 @@ add_library(ratos_core STATIC
   src/arena/rival_parts.c
   src/arena/bot.c
   src/arena/bot_api.c
+  src/arena/bot_api_world.c
+  src/arena/bot_api_goods.c
+  src/arena/bot_api_colony.c
+  src/arena/bot_api_shared.c
+  src/arena/bot_api_acts.c
+  src/arena/bot_api_studies.c
   src/arena/bot_tests.c
   src/arena/profile.c
   src/arena/breaks.c

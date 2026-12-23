@@ -6,15 +6,10 @@
 #include "vm/expr.h"
 #include "vm/lib.h"
 
-static Node *at(int node)
-{
-    return &vm_prog.nodes[node];
-}
-
 /* Checks a printf argument against the letter of its specifier. */
 static void check_printf_arg(char spec, int arg, int line, int col)
 {
-    VmType t = at(arg)->type;
+    VmType t = vm_node(arg)->type;
     if (strchr("fFeEgG", spec) && !vm_real(t))
         vm_fail_at(line, col, "%%%c precisa de float ou double", spec);
     if (strchr("diuoxXc", spec) != NULL && !vm_is_number(t)) {
@@ -68,9 +63,9 @@ int parse_printf(void)
     int n = node_new(S_PRINTF, line, col);
     int text_line = vm_tok.line;
     int text_col = vm_tok.col;
-    parse_text(at(n)->fmt, sizeof at(n)->fmt);
+    parse_text(vm_node(n)->fmt, sizeof vm_node(n)->fmt);
     char specs[128];
-    int spec_count = read_format(at(n)->fmt, specs, (int)sizeof specs, text_line, text_col);
+    int spec_count = read_format(vm_node(n)->fmt, specs, (int)sizeof specs, text_line, text_col);
     NodeList args = {-1, -1};
     int argc = 0;
     while (tok_accept(",")) {
@@ -84,8 +79,8 @@ int parse_printf(void)
     if (argc != spec_count) {
         vm_fail_at(line, col, "printf tem %d especificador(es) e %d argumento(s)", spec_count, argc);
     }
-    at(n)->b = args.first;
-    at(n)->argc = argc;
+    vm_node(n)->b = args.first;
+    vm_node(n)->argc = argc;
     tok_expect(")");
     tok_expect(";");
     return n;
@@ -101,9 +96,9 @@ static int print_one(const char *fmt, char spec)
     tok_expect("(");
     int e = parse_expr();
     check_printf_arg(spec, e, line, col);
-    snprintf(at(n)->fmt, sizeof at(n)->fmt, "%s", fmt);
-    at(n)->b = e;
-    at(n)->argc = 1;
+    snprintf(vm_node(n)->fmt, sizeof vm_node(n)->fmt, "%s", fmt);
+    vm_node(n)->b = e;
+    vm_node(n)->argc = 1;
     tok_expect(")");
     tok_expect(";");
     return n;
