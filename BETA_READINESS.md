@@ -87,7 +87,7 @@ Um único processo ficou aberto por **2 h 10 min** (7.816 s) no Linux, com CRT, 
 
 ### Arena 12 × 12 no limite de turnos
 
-Em 2.400 partidas entre bots, 1.098 (45,8%) chegam ao limite. A causa principal é a contagem de território: ela começa em 66,5% dessas partidas e se quebra antes do sexto turno, porque um rato de passagem tira o setor da conta. Também pesam o pouco ataque ao ninho e a falta de uma segunda fazenda. Mais tempo não resolve a maior parte: com 60 turnos a mais, 63% continuam sem decisão. **Nenhuma regra foi alterada.** Números, causas descartadas e como repetir estão em [VALIDACAO-ARENA.md](docs/VALIDACAO-ARENA.md).
+Em 2.400 partidas entre bots, 1.098 (45,8%) chegam ao limite. A causa principal é a contagem de território: ela começa em 66,5% dessas partidas e se quebra antes do sexto turno, porque um rato de passagem tira o setor da conta. Também pesam o pouco ataque ao ninho e a falta de uma segunda fazenda. Mais tempo não resolve a maior parte: com 60 turnos a mais, 63% continuam sem decisão. Esse diagnóstico não alterou regras. A mudança seguinte, a reta final de 20 turnos, baixa a taxa para 27,2% nas mesmas partidas. Números, causas descartadas e como repetir estão em [VALIDACAO-ARENA.md](docs/VALIDACAO-ARENA.md).
 
 ### Catálogo Competitivo
 
@@ -141,7 +141,7 @@ Os detalhes de cada comando estão em [VALIDACAO.md](docs/VALIDACAO.md).
 - **[DEPENDE DE PLAYTEST HUMANO]** Ficha de [playtest acompanhado](docs/TREINO.md#playtest-acompanhado), com iniciantes, estudantes de C e pessoas experientes: autonomia, compreensão, diversão, frustração e abandono.
 - **[DEPENDE DE PLAYTEST HUMANO]** Clareza das dicas, dos diagramas e do começo da Academia. Os roteiros provam que as telas abrem e respondem, não que alguém as entende.
 - **[DEPENDE DE PLAYTEST HUMANO]** Escuta da RAT-FM em fones e caixas, conforme o [AUDIO-PIPELINE.md](docs/AUDIO-PIPELINE.md).
-- **[DEPENDE DE PLAYTEST HUMANO]** Se partidas de pessoas na 12 × 12 também acabam no limite de turnos. Até lá, regras, preços e prazos ficam como estão.
+- **[DEPENDE DE PLAYTEST HUMANO]** Se partidas de pessoas na 12 × 12 também acabam no limite de turnos. Além da reta final de 20 turnos, regras, preços e prazos ficam como estão até lá.
 
 ---
 

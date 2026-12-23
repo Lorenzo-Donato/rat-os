@@ -1,5 +1,23 @@
 # RatOS | Revisão do balanceamento
 
+## Reta final da 12 × 12 (23/12/2026)
+
+Regra 5 das batalhas livres: nos 20 turnos finais do mapa 12 × 12, a sequência de território também conta com 4 setores, desde que a rival tenha menos. Continuam sendo 6 turnos seguidos, e 5 setores valem a partida inteira. Os mapas 32 × 32 e 64 × 64, a campanha e as runs não mudam. Partidas e replays gravados com a regra 4 continuam com ela.
+
+| Partidas que chegam ao limite | Regra 4 | Regra 5 | Mesmo vencedor |
+| --- | ---: | ---: | ---: |
+| Ajuste, sementes 4101 a 4124 (2.400) | 45,8% | 27,2% | 86% |
+| Reserva 12 × 12, sementes 5101 a 5112 (1.200) | 41,8% | 23,7% | 85% |
+| Sementes novas, 6101 a 6124 (2.400) | 51,1% | 30,2% | 87% |
+
+A última coluna olha só as partidas que antes iam ao limite. Os bots não leem a contagem de território, então cada partida é igual nas duas regras até o turno em que acaba. As variantes foram avaliadas sobre a mesma gravação, e a escolhida foi conferida jogando de novo as 2.400 de ajuste (654 no limite).
+
+**Outras alavancas, nas mesmas 2.400 de ajuste (45,8%):** um turno de tolerância na sequência, 44,0%; três, 41,8%; obra que segura o setor, 45,7%; maioria de ocupantes, 45,0%; monumento em 20 turnos, 45,1%; economia com uma fazenda por 15 turnos, 39,7%; 4 turnos de território em vez de 6, 36,0%; 4 setores a partida inteira, 4,5%, com metade das partidas encerrada até o turno 55.
+
+**Bots, em 1.200 partidas (51,3% sem mudança):** segunda fazenda a partir do turno 30, 48,1%; só nos perfis econômicos, 47,2%, com a Parasita em 66% de vitórias; monumento tardio, 50,8% a 55,0%; quartel no turno 60, 58,8%; um operário guardando setor, 52,5%.
+
+**O que muda no equilíbrio (ajuste):** território passa de 22% para 42% dos finais. Vitórias da Oráculo vão de 55% para 49%, da Cartógrafa de 39% para 33% e da Distraída de 29% para 35%. Na reserva, Cartógrafa e Oráculo ficam em 29% e 35%. São bots contra bots: falta ver com pessoas.
+
 ## Por que a 12 × 12 chega ao limite de turnos (23/12/2026)
 
 Diagnóstico sem mudança de regra, feito com `tools/stalemate.c` e `tools/stalemate.py`. São as 24 configurações 12 × 12 da matriz de ajuste (sementes 4101 a 4124), com os dez perfis nas duas posições: 2.400 partidas. A ferramenta joga a partida normal e anota, turno a turno, até onde cada colônia foi em cada caminho de vitória. O mesmo programa deu os mesmos números antes e depois da divisão do código em módulos.
@@ -36,7 +54,7 @@ python3 tools/stalemate.py build/stalemate
 - **Um perfil só.** Todos os perfis passam de 30%: de 32% (Saqueadora) a 59% (Distraída).
 - **A dificuldade ajuda no Iniciante** (28,5%), em que a rival erra mais. Nos outros níveis fica entre 44% e 61%.
 
-**Decisão:** as regras, os preços e os prazos ficaram como estavam. O impasse vem do encontro da regra do setor exclusivo com perfis que investem pouco em força, na segunda fazenda e em monumento. Mudar qualquer um dos dois altera o balanceamento de todos os tamanhos, e as medidas são de bots contra bots. O que falta saber é se partidas de pessoas no 12 × 12 também terminam por valor, e isso depende do playtest. As duas alavancas a medir primeiro, se for o caso, são a segunda fazenda dos perfis econômicos e a tolerância de um turno na sequência de território.
+**Decisão nesse diagnóstico:** as regras, os preços e os prazos ficaram como estavam. O impasse vem do encontro da regra do setor exclusivo com perfis que investem pouco em força, na segunda fazenda e em monumento. Mudar qualquer um dos dois altera o balanceamento de todos os tamanhos, e as medidas são de bots contra bots. O que falta saber é se partidas de pessoas no 12 × 12 também terminam por valor, e isso depende do playtest. As duas alavancas a medir primeiro, se for o caso, são a segunda fazenda dos perfis econômicos e a tolerância de um turno na sequência de território.
 
 ## Rodada ampliada de 10.800 partidas e revalidação `--beta` (22/12/2026)
 

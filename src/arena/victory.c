@@ -8,7 +8,8 @@
  *   knowledge   everything researched and MASTERY_FINE sorts of fine item
  *               made;
  *   economy     sustained production with liquid reserves;
- *   territory   a majority of the nine sectors held over time;
+ *   territory   a majority of the nine sectors held over time; in the last
+ *               turns of a 12 x 12, four and more than the rival will do;
  *   worth       nobody did any of those: at the last turn, who is worth
  *               more.
  * A finished monument is seen by both sides. A run plays all its rounds:
@@ -97,7 +98,10 @@ static void control(Arena *a, ArenaLog *log)
         const Colony *home = &a->colony[c];
         f->sectors = 0;
         for (unsigned bits = mask[c] & ~mask[1-c]; bits; bits >>= 1) f->sectors += (int)(bits & 1u);
-        f->holding = f->sectors >= 5 ? f->holding + 1 : 0;
+        int theirs = 0;
+        for (unsigned bits = mask[1-c] & ~mask[c]; bits; bits >>= 1) theirs += (int)(bits & 1u);
+        bool held = f->sectors >= 5 || (arena_closing(a) && f->sectors == 4 && theirs < 4);
+        f->holding = held ? f->holding + 1 : 0;
         bool small = a->field.enabled >= 4 && a->w == 12;
         int target = a->max_turns / (small ? 4 : 3);
         bool rich = home->stored >= (small ? 18 : 24) && home->stats.produced + home->stats.hauled[MAT_BYTES] >= target
