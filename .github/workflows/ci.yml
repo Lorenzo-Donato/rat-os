@@ -111,16 +111,10 @@ jobs:
       - name: Unit tests
         run: ctest --test-dir build -C Release --output-on-failure
       - name: Mesa, for a runner without a graphics card
-        # Software OpenGL beside the game, only here: it is not packaged.
         shell: bash
-        env:
-          MESA: 25.0.1
-          MESA_SHA256: b19d0904183ca4a68a6a2e28d896fa3f1533cb4408f6ce499f52b25267fcc31f
         run: |
-          curl -fsSL -o "$RUNNER_TEMP/mesa.7z" "https://github.com/pal1000/mesa-dist-win/releases/download/$MESA/mesa3d-$MESA-release-msvc.7z"
-          echo "$MESA_SHA256 *$RUNNER_TEMP/mesa.7z" | sha256sum -c -
           mkdir -p window && cp build/Release/ratos.exe window/
-          7z e -y -owindow "$RUNNER_TEMP/mesa.7z" x64/opengl32.dll x64/libgallium_wgl.dll
+          sh scripts/ci_mesa.sh window
       - name: Play the game (title, tutorial, saves, editor)
         shell: bash
         env:
