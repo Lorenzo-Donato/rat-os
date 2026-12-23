@@ -5,14 +5,23 @@
 #include "scenes/memories/state.h"
 #include "scenes/page_view.h"
 #include "scenes/scenes.h"
+#include "term/split.h"
 
 enum { LAB_ITEM = MEMORIES_EXERCISES, ITEMS = MEMORIES_EXERCISES + 1, TOP = 3 };
 /* Each chapter has a heading, and the sandbox one blank line before it. */
 enum { ROWS = MEMORIES_CHAPTERS + ITEMS + 1 };
 
+/* The list, and what is told of the item chosen. */
+static SplitRow columns_of(const Grid *g)
+{
+    static Split split;
+    return split_columns(&split, 0, g->cols, 0, 2, (SplitPane[]){{g->cols / 2, 30}, {0, 34}});
+}
+
 static int list_w(const Grid *g)
 {
-    return g->cols / 2;
+    const SplitRow columns = columns_of(g);
+    return columns.size[0];
 }
 
 static int list_rows(const Grid *g)
@@ -173,7 +182,7 @@ static void draw_list(Grid *g)
     const int first = first_row(g);
     char title[48];
     snprintf(title, sizeof title, tr(S_MR_ARCHIVE), memories_done(memories_progress()), MEMORIES_EXERCISES);
-    grid_window(g, 0, TOP, w, rows + 2, title, BOX_SINGLE, memories_ink(PAL_PHOSPHOR));
+    grid_pane(g, 0, TOP, w, rows + 2, title, BOX_SINGLE, memories_ink(PAL_PHOSPHOR));
     for (int c = 0; c < MEMORIES_CHAPTERS; c++) {
         const int row = row_of(memories_first(c)) - 1 - first;
         if (row >= 0 && row < rows) {
@@ -247,13 +256,13 @@ static void draw_details(Grid *g)
     const int item = memories_view.selected;
     char title[48];
     if (item == LAB_ITEM) {
-        grid_window(g, x, TOP, w, h, tr(S_MR_LAB), BOX_SINGLE, memories_ink(PAL_PHOSPHOR));
+        grid_pane(g, x, TOP, w, h, tr(S_MR_LAB), BOX_SINGLE, memories_ink(PAL_PHOSPHOR));
         const int y = paragraph(g, x + 2, TOP + 2, w - 4, TOP + h - 2, tr(S_MR_LAB_ABOUT), PAL_SIGNAL);
         paragraph(g, x + 2, y, w - 4, TOP + h - 2, tr(S_MR_LAB_MODEL), PAL_AMBER);
         return;
     }
     snprintf(title, sizeof title, tr(S_MR_SECTOR), memories_chapter(memories_chapter_of(item))->number);
-    grid_window(g, x, TOP, w, h, title, BOX_SINGLE, memories_ink(PAL_PHOSPHOR));
+    grid_pane(g, x, TOP, w, h, title, BOX_SINGLE, memories_ink(PAL_PHOSPHOR));
     const int foot = TOP + h - 5;
     draw_exercise(g, x + 2, TOP + 2, w - 4, foot - 2, item);
     snprintf(title, sizeof title, tr(S_MR_SEALED), MEMORIES_PLANNED_CHAPTERS - MEMORIES_CHAPTERS);
@@ -276,6 +285,8 @@ void archive_draw(Grid *g)
     memories_draw_bars(g, -1, S_MR_HELP_ARCHIVE);
     draw_list(g);
     draw_details(g);
+    const SplitRow columns = columns_of(g);
+    split_show(g, &columns, TOP, TOP + list_rows(g) + 1);
     grid_print_wrapped(g, 1, g->rows - 3, g->cols - 2, 2, v->status[0] != 0 ? v->status : tr(S_MR_LORE),
                        memories_ink(v->status[0] != 0 ? PAL_AMBER : PAL_DIM));
 }

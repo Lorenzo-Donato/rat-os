@@ -107,7 +107,7 @@ void round_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
     const int bottom = y + h - 1;
     char line[200];
     snprintf(line, sizeof line, tr(S_RD_TITLE), a->round + 1, round_name(a->now), a->round_every);
-    grid_window(g, x, y, w, h, line, BOX_SINGLE, st[ST_WARM]);
+    grid_pane(g, x, y, w, h, line, BOX_SINGLE, st[ST_WARM]);
     int row = y + 1;
     row += grid_print_wrapped(g, x + 2, row, w - 4, 2, advice_of(a), st[ST_WARM]);
     RoundHit hit;
@@ -134,7 +134,7 @@ void round_small_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h
     const int bottom = y + h - 1;
     char line[200];
     snprintf(line, sizeof line, tr(S_RD_SMALL_TITLE), a->round + 1);
-    grid_window(g, x, y, w, h, line, BOX_SINGLE, st[round_is_new(s) ? ST_WARM : ST_FRAME]);
+    grid_pane(g, x, y, w, h, line, BOX_SINGLE, st[round_is_new(s) ? ST_WARM : ST_FRAME]);
     int row = y + 1;
     grid_print_n(g, x + 2, row++, round_name(a->now), w - 4, st[ST_WARM]);
     snprintf(line, sizeof line, tr(S_RD_SMALL_LEFT), arena_round_left(a), c->charge);

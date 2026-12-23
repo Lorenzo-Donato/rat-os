@@ -6,9 +6,10 @@
 #include "app/keys.h"
 #include "core/handbook.h"
 #include "scenes/page_view.h"
+#include "term/split.h"
 #include "term/utf8.h"
 
-enum { LIST_W = 34, TOP = 1 };
+enum { TOP = 1 };
 
 typedef struct {
     bool open;
@@ -120,9 +121,9 @@ static Style ink(PaletteIndex color)
     return style_of(color, PAL_BG, ATTR_NONE);
 }
 
-static void draw_list(Grid *g)
+static void draw_list(Grid *g, int list_w)
 {
-    grid_window(g, 0, TOP, LIST_W, (g->rows - 2), tr(S_HB_TITLE), BOX_SINGLE, ink(PAL_PHOSPHOR));
+    grid_pane(g, 0, TOP, list_w, (g->rows - 2), tr(S_HB_TITLE), BOX_SINGLE, ink(PAL_PHOSPHOR));
     int x = 2 + grid_print(g, 2, TOP + 1, tr(S_HB_SEARCH), ink(PAL_DIM));
     if (view.query[0] == 0) {
         grid_print(g, x + 1, TOP + 1, tr(S_HB_SEARCH_EMPTY), ink(PAL_DIM));
@@ -140,11 +141,11 @@ static void draw_list(Grid *g)
     for (int i = top; i < view.found_count && i < top + rows; i++) {
         bool chosen = view.found[i] == view.page;
         Style st = chosen ? style_of(PAL_BG, PAL_SIGNAL, ATTR_NONE) : ink(PAL_PHOSPHOR);
-        grid_hline(g, 1, TOP + 3 + i - top, LIST_W - 2, ' ', st);
-        grid_print_n(g, 2, TOP + 3 + i - top, handbook_page(view.found[i])->title[i18n_lang()], LIST_W - 4, st);
+        grid_hline(g, 1, TOP + 3 + i - top, list_w - 2, ' ', st);
+        grid_print_n(g, 2, TOP + 3 + i - top, handbook_page(view.found[i])->title[i18n_lang()], list_w - 4, st);
     }
     if (view.found_count == 0) {
-        grid_print_wrapped(g, 2, TOP + 3, LIST_W - 4, 4, tr(S_HB_NONE), ink(PAL_AMBER));
+        grid_print_wrapped(g, 2, TOP + 3, list_w - 4, 4, tr(S_HB_NONE), ink(PAL_AMBER));
     }
 }
 
@@ -154,18 +155,22 @@ void handbook_draw(App *app)
     const HandbookPage *p = handbook_page(view.page);
     Lang lang = i18n_lang();
     Style bar = style_of(PAL_PHOSPHOR, PAL_CIRCUIT, ATTR_NONE);
-    int x = LIST_W + 2;
-    int w = g->cols - LIST_W - 4;
+    static Split split;
+    const SplitRow columns = split_columns(&split, 0, g->cols, 0, 2, (SplitPane[]){{34, 20}, {0, 40}});
+    const int left = columns.at[1];
+    int x = left + 2;
+    int w = columns.size[1] - 4;
     int y = TOP + 1;
     grid_clear(g, ink(PAL_PHOSPHOR));
-    draw_list(g);
-    grid_window(g, LIST_W, TOP, g->cols - LIST_W, (g->rows - 2), p->title[lang], BOX_SINGLE, ink(PAL_PHOSPHOR));
+    draw_list(g, left);
+    grid_window(g, left, TOP, columns.size[1], (g->rows - 2), p->title[lang], BOX_SINGLE, ink(PAL_PHOSPHOR));
     if (view.note != NULL && view.page == view.first) {
         char note[512];
         snprintf(note, sizeof note, tr(S_HB_HINT), view.note);
         y += grid_print_wrapped(g, x, y, w, 5, note, ink(PAL_AMBER)) + 1;
     }
     page_view_draw(g, x, y, w, TOP + (g->rows - 2) - 1 - y, p->body[lang], &view.scroll);
+    split_show(g, &columns, TOP, g->rows - 2);
     grid_hline(g, 0, g->rows - 1, g->cols, ' ', bar);
     grid_print_n(g, 1, g->rows - 1, tr(S_HB_HELP), g->cols - 2, bar);
 }

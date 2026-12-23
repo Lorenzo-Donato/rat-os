@@ -138,6 +138,35 @@ static void goals(void)
     CHECK(world.outcome == OUTCOME_WON && world.way == WAY_TERRITORY);
 }
 
+/* Four sectors count in the last 20 turns of a 12 x 12, with the rival behind. */
+static void closing(void)
+{
+    for (int rules = 4; rules <= 5; rules++) {
+        stage_open(UNIT_WORKER);
+        stage_raise(SIDE_COLONY, BUILD_FARM, 1, 1);
+        stage_raise(SIDE_COLONY, BUILD_STORE, 10, 1);
+        stage_raise(SIDE_COLONY, BUILD_STORE, 1, 6);
+        stage_raise(SIDE_COLONY, BUILD_STORE, 10, 6);
+        Unit *rival = &world.units[stage_other()];
+        rival->x = 9;
+        rival->y = 5;
+        world.field.enabled = rules;
+        world.turn = world.max_turns - 22;
+        stage_turn();
+        stage_turn();
+        CHECK(world.turn == world.max_turns - 20 && !arena_closing(&world));
+        CHECK(world.field.side[0].sectors == 4 && !world.field.side[0].holding);
+        for (int i = 1; i <= 5; i++) {
+            stage_turn();
+            CHECK(world.outcome == OUTCOME_RUNNING && world.field.side[0].holding == (rules == 5 ? i : 0));
+        }
+        stage_turn();
+        CHECK(rules == 4 ? world.outcome == OUTCOME_RUNNING : world.outcome == OUTCOME_WON && world.way == WAY_TERRITORY);
+    }
+    world.w = 32;
+    CHECK(!arena_closing(&world));
+}
+
 static void workshop(void)
 {
     stage_open(UNIT_ENGINEER);
@@ -308,7 +337,7 @@ static void playback(void)
     for (int i = 0; i < 100; i++) match_replay_turn(&m);
     uint32_t hash = arena_hash(&m.arena);
     match_state_at(&m, m.arena.turn, &again);
-    CHECK(again.field.enabled == 4 && arena_hash(&again) == hash && again.field.side[0].active > 0);
+    CHECK(again.field.enabled == 5 && arena_hash(&again) == hash && again.field.side[0].active > 0);
     size_t bytes = match_export(&m, NULL, 0);
     char *log_text = malloc(bytes + 1);
     CHECK(log_text != NULL);
@@ -380,6 +409,18 @@ static void playback(void)
     CHECK(legacy_save(&m, data, n + 1) == n && match_load(&m, data, NULL, NULL));
     CHECK(m.start.setup.classic == 3 && arena_hash(&m.arena) == previous);
     free(data);
+    /* Rules 4 had no closing turns: a finished 12 x 12 must end the same way. */
+    old = (MatchStart){.setup = {.size = 12, .pace = PACE_NORMAL, .classic = 4}, .seed = 4101};
+    match_restart(&m, &old, 1);
+    while (m.arena.outcome == OUTCOME_RUNNING) match_replay_turn(&m);
+    previous = arena_hash(&m.arena);
+    n = match_save(&m, NULL, 0);
+    data = malloc(n + 1);
+    CHECK(data != NULL);
+    if (!data) return;
+    CHECK(match_save(&m, data, n + 1) == n && match_load(&m, data, NULL, NULL));
+    CHECK(m.arena.field.enabled == 4 && arena_hash(&m.arena) == previous);
+    free(data);
     match_restart(&m, &(MatchStart){.setup = {.size = 64}, .seed = 19}, 1);
     while (m.arena.outcome == OUTCOME_RUNNING && m.arena.turn < MATCH_MAX_TURNS) match_replay_turn(&m);
     CHECK(m.arena.turn == MATCH_MAX_TURNS);
@@ -396,6 +437,7 @@ void test_frontier(void)
 {
     costs();
     goals();
+    closing();
     workshop();
     biology();
     genetics();

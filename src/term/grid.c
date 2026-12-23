@@ -6,16 +6,35 @@
 
 #include "term/utf8.h"
 
+/* Undoes the curvature of the glass. */
+static void flatten(float curvature, float *u, float *v)
+{
+    const float x = *u - 0.5f, y = *v - 0.5f;
+    const float scale = 1.0f + curvature * (x * x + y * y);
+    *u = 0.5f + x * scale;
+    *v = 0.5f + y * scale;
+}
+
 bool grid_point(const Grid *grid, float u, float v, float curvature, int *col, int *row)
 {
-    const float x = u - 0.5f, y = v - 0.5f;
-    const float scale = 1.0f + curvature * (x * x + y * y);
-    u = 0.5f + x * scale;
-    v = 0.5f + y * scale;
+    flatten(curvature, &u, &v);
     if (!(u >= 0 && u < 1 && v >= 0 && v < 1)) return false;
     *col = (int)(u * (float)grid->cols);
     *row = (int)(v * (float)grid->rows);
     return true;
+}
+
+static int nearest_of(float share, int count)
+{
+    const float at = share * (float)count;
+    return !(at > 0) ? 0 : at >= (float)count ? count - 1 : (int)at;
+}
+
+void grid_nearest(const Grid *grid, float u, float v, float curvature, int *col, int *row)
+{
+    flatten(curvature, &u, &v);
+    *col = nearest_of(u, grid->cols);
+    *row = nearest_of(v, grid->rows);
 }
 
 bool grid_init(Grid *grid, int cols, int rows)
@@ -23,6 +42,7 @@ bool grid_init(Grid *grid, int cols, int rows)
     grid->cols = 0;
     grid->rows = 0;
     grid->cells = NULL;
+    grid->clipped = false;
     if (cols <= 0 || rows <= 0) {
         return false;
     }
@@ -60,6 +80,7 @@ const Cell *grid_at_const(const Grid *grid, int x, int y)
 void grid_clear(Grid *grid, Style style)
 {
     size_t n = (size_t)grid->cols * (size_t)grid->rows;
+    grid_unclip(grid);
     for (size_t i = 0; i < n; i++) {
         grid->cells[i].cp = ' ';
         grid->cells[i].style = style;
@@ -69,7 +90,9 @@ void grid_clear(Grid *grid, Style style)
 void grid_put(Grid *grid, int x, int y, uint32_t cp, Style style)
 {
     Cell *cell = grid_at(grid, x, y);
-    if (cell != NULL) {
+    const bool cut = grid->clipped && (x < grid->clip_x || x >= grid->clip_x + grid->clip_w ||
+                                       y < grid->clip_y || y >= grid->clip_y + grid->clip_h);
+    if (cell != NULL && !cut) {
         cell->cp = cp;
         cell->style = style;
     }
@@ -135,6 +158,7 @@ void grid_box(Grid *grid, int x, int y, int w, int h, BoxStyle box, Style style)
 void grid_window(Grid *grid, int x, int y, int w, int h, const char *title, BoxStyle box, Style style)
 {
     Style inner = style_of((PaletteIndex)style.fg, (PaletteIndex)style.bg, ATTR_NONE);
+    grid_unclip(grid);
     grid_fill(grid, x + 1, y + 1, w - 2, h - 2, ' ', inner);
     grid_box(grid, x, y, w, h, box, style);
     if (title != NULL && title[0] != 0 && w > 6) {
@@ -143,6 +167,26 @@ void grid_window(Grid *grid, int x, int y, int w, int h, const char *title, BoxS
         int used = grid_print_n(grid, x + 3, y, title, room, inner);
         grid_put(grid, x + 3 + used, y, ' ', inner);
     }
+}
+
+void grid_pane(Grid *grid, int x, int y, int w, int h, const char *title, BoxStyle box, Style style)
+{
+    grid_window(grid, x, y, w, h, title, box, style);
+    grid_clip(grid, x, y, w, h);
+}
+
+void grid_clip(Grid *grid, int x, int y, int w, int h)
+{
+    grid->clipped = true;
+    grid->clip_x = x + 1;
+    grid->clip_y = y + 1;
+    grid->clip_w = w - 2;
+    grid->clip_h = h - 2;
+}
+
+void grid_unclip(Grid *grid)
+{
+    grid->clipped = false;
 }
 
 void grid_pixels(Grid *grid, int x, int y, const char *const *rows, int row_count, Style style)

@@ -226,7 +226,7 @@ void replay_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
     char line[240];
     snprintf(line, sizeof line, tr(S_RW_TITLE), turn, c->last, every > 0 ? from / every + 1 : 1,
              desk_run(s) ? task_name(a->task.kind) : round_name(c->at[from].round));
-    grid_window(g, x, y, w, h, line, BOX_SINGLE, st[ST_WARM]);
+    grid_pane(g, x, y, w, h, line, BOX_SINGLE, st[ST_WARM]);
     const int inner = w - 4;
     if (session_over(s)) {
         draw_curve(c, g, x + 2, y + 1, inner);

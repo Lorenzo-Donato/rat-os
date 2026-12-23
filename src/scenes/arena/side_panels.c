@@ -264,7 +264,7 @@ void battle_small_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int 
     const Colony *c = &a->colony[SIDE_COLONY];
     char line[200];
     snprintf(line, sizeof line, tr(S_BT_SMALL_TITLE), a->turn, a->max_turns);
-    grid_window(g, x, y, w, h, line, BOX_SINGLE, st[ST_FRAME]);
+    grid_pane(g, x, y, w, h, line, BOX_SINGLE, st[ST_FRAME]);
     snprintf(line, sizeof line, tr(S_BT_SMALL_1), c->stored, arena_score(a, SIDE_COLONY));
     grid_print_n(g, x + 2, y + 1, line, w - 3, st[ST_WARM]);
     snprintf(line, sizeof line, tr(S_ST_SMALL), c->goods[MAT_WOOD - 1], c->goods[MAT_STONE - 1], c->goods[MAT_SCRAP - 1]);
@@ -289,7 +289,7 @@ void battle_state_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int 
     const Colony *c = &a->colony[SIDE_COLONY];
     char line[200];
     snprintf(line, sizeof line, tr(S_BT_WIN_STATE), a->turn, a->max_turns);
-    grid_window(g, x, y, w, h, line, BOX_SINGLE, st[ST_FRAME]);
+    grid_pane(g, x, y, w, h, line, BOX_SINGLE, st[ST_FRAME]);
     stock_line(a, line, sizeof line);
     grid_print_n(g, x + 2, y + 1, line, w - 4, st[ST_WARM]);
     snprintf(line, sizeof line, tr(S_BT_STATE_2), arena_population(a, SIDE_COLONY), arena_population_max(a, SIDE_COLONY),
@@ -321,7 +321,7 @@ static void draw_rehearsal(const ArenaSession *s, Grid *g, int x, int y, int w, 
     const Style *st = arena_styles();
     char title[64];
     snprintf(title, sizeof title, tr(S_AR_WIN_HAND), s->match.arena.units[s->rat].id);
-    grid_window(g, x, y, w, h, title, BOX_SINGLE, st[ST_WARM]);
+    grid_pane(g, x, y, w, h, title, BOX_SINGLE, st[ST_WARM]);
     int rows = h - 2;
     if (s->hand_count == 0) {
         grid_print_wrapped(g, x + 2, y + 1, w - 4, rows, tr(S_AR_HAND_HELP), st[ST_TEXT]);
@@ -367,7 +367,7 @@ void lens_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
     bool acted = text != NULL && action > 0;
     snprintf(title, sizeof title, tr(S_AR_WIN_LENS), s->match.arena.units[s->rat].id, r->failed ? tr(S_AR_ERR) : call,
              acted ? " · " : "", acted ? path : "");
-    grid_window(g, x, y, w, h, title, BOX_SINGLE, st[ST_FRAME]);
+    grid_pane(g, x, y, w, h, title, BOX_SINGLE, st[ST_FRAME]);
     if (!acted) {
         bool played = s->match.arena.turn > 0 && r->ran;
         grid_print_wrapped(g, x + 2, y + 1, w - 4, h - 2, tr(played ? S_AR_LENS_IDLE : S_AR_LENS_EMPTY), st[ST_DIM]);

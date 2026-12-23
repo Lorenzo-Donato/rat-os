@@ -42,7 +42,7 @@ static void figure(Grid *g, int x, int y, int w, StrId name, const char *value, 
 void inspector_draw_heap(Grid *g, int x, int y, int w, int h)
 {
     const MemoriesView *v = &memories_view;
-    grid_window(g, x, y, w, h, tr(S_MR_WIN_HEAP), BOX_SINGLE, memories_ink(PAL_PHOSPHOR));
+    grid_pane(g, x, y, w, h, tr(S_MR_WIN_HEAP), BOX_SINGLE, memories_ink(PAL_PHOSPHOR));
     if (draw_nothing(g, x, y, w, h)) {
         return;
     }
@@ -74,7 +74,7 @@ void inspector_draw_heap(Grid *g, int x, int y, int w, int h)
 void inspector_draw_memory(Grid *g, int x, int y, int w, int h)
 {
     const MemoriesView *v = &memories_view;
-    grid_window(g, x, y, w, h, tr(S_MR_WIN_MEMORY), BOX_SINGLE, memories_ink(PAL_PHOSPHOR));
+    grid_pane(g, x, y, w, h, tr(S_MR_WIN_MEMORY), BOX_SINGLE, memories_ink(PAL_PHOSPHOR));
     if (draw_nothing(g, x, y, w, h)) {
         return;
     }
@@ -143,7 +143,7 @@ void inspector_draw_debug(Grid *g, int x, int y, int w, int h)
 {
     enum { VARIABLES_H = 5 };
     const MemoriesView *v = &memories_view;
-    grid_window(g, x, y, w, h, tr(S_MR_WIN_DEBUG), BOX_SINGLE, memories_ink(PAL_PHOSPHOR));
+    grid_pane(g, x, y, w, h, tr(S_MR_WIN_DEBUG), BOX_SINGLE, memories_ink(PAL_PHOSPHOR));
     if (draw_nothing(g, x, y, w, h)) {
         return;
     }

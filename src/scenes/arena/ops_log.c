@@ -54,7 +54,7 @@ void ops_draw_log(const Match *m, Grid *g, int x, int y0, int w, int h)
     }
     const LogRoom room = {h - 2, w - 4 - TURN_W};
     const int kept = match_events_kept(m);
-    grid_window(g, x, y0, w, h, tr(S_AR_WIN_EVENTS), BOX_SINGLE, st[ST_FRAME]);
+    grid_pane(g, x, y0, w, h, tr(S_AR_WIN_EVENTS), BOX_SINGLE, st[ST_FRAME]);
     if (kept == 0) {
         ops_view.log_scroll = 0;
         ops_view.log_rows = room.rows;

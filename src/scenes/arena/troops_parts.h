@@ -22,13 +22,17 @@ typedef struct {
     char watch[16]; /* the variable being watched, or empty */
 } TroopsWalk;
 
-enum {
-    LIST_W = 38, LIST_H = 14, STEP_H = 4, HALF = 50,
-    DETAIL_X = LIST_W + 2, DETAIL_TEXT_W = SCREEN_COLS - LIST_W - 4,
-};
+enum { STEP_H = 4, HALF = 50 };
+
+/* The panes, as the player left them. */
+typedef struct {
+    int list_w, list_h;
+    int text_x, text_w; /* inside the detail */
+} TroopsPanes;
 
 extern int troops_tab, troops_page;
 extern TroopsWalk troops_walk;
+extern TroopsPanes troops_panes;
 bool troops_var_value(const char *vars, const char *name, char *out, size_t size);
 const MemoryEvent *troops_selected_access(const ArenaSession *s);
 void troops_note_memory(const Arena *a, int rat, bool replaying);

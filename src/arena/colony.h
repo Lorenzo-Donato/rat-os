@@ -185,4 +185,13 @@ static inline int arena_control_turns(const Arena *a)
     return a->field.enabled >= 4 ? 6 : 8;
 }
 
+/* The last CLOSING_TURNS of a 12 x 12 battle: there a sector changes hands
+ * with one rat, and five in a row are rarely kept. */
+#define CLOSING_TURNS 20
+
+static inline bool arena_closing(const Arena *a)
+{
+    return a->field.enabled >= 5 && a->w == 12 && a->turn > a->max_turns - CLOSING_TURNS;
+}
+
 #endif

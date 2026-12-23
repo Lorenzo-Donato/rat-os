@@ -7,22 +7,23 @@
 #include "scenes/memories/state.h"
 #include "scenes/page_view.h"
 #include "scenes/snapshot_view.h"
+#include "term/split.h"
 #include "term/utf8.h"
 
 #define CHECK_AFTER 0.8 /* seconds without typing */
 
 enum { TOP = 3, HEAP_H = 5, GUESS_H = 3, STATUS_H = 2 };
 
-typedef struct {
-    int code_w, side_x, side_w; /* the code, and what is beside it */
-    int y, h;
-} Layout;
-
-static Layout layout(const Grid *g)
+/* The code, and what is beside it. */
+static SplitRow columns_of(const Grid *g)
 {
-    const int side = g->cols * 44 / 100;
-    const int h = g->rows - 1 - STATUS_H - TOP;
-    return (Layout){g->cols - side, g->cols - side, side, TOP, h};
+    static Split split;
+    return split_columns(&split, 0, g->cols, 0, 2, (SplitPane[]){{0, 36}, {g->cols * 44 / 100, 30}});
+}
+
+static int height_of(const Grid *g)
+{
+    return g->rows - 1 - STATUS_H - TOP;
 }
 
 static bool predicting(void)
@@ -203,9 +204,9 @@ void exercise_input(App *app, double dt)
     }
     const VmSnapshot *s = memory_snapshot(v->has_report ? &v->report : NULL, v->step);
     v->ed.mark = s != NULL && s->file == 0 && !v->edited && v->tab != TAB_EDITOR ? s->line : 0;
-    const Layout at = layout(&app->grid);
-    const int rows = v->focus ? app->grid.rows - 4 : at.h - 2;
-    const int cols = (v->focus ? app->grid.cols : at.code_w) - 2 - EDITOR_GUTTER;
+    const SplitRow columns = columns_of(&app->grid);
+    const int rows = v->focus ? app->grid.rows - 4 : height_of(&app->grid) - 2;
+    const int cols = (v->focus ? app->grid.cols : columns.size[0]) - 2 - EDITOR_GUTTER;
     if (v->ed.mark > 0) {
         editor_view_reveal(&v->ed, v->ed.mark, rows, cols);
     } else {
@@ -251,7 +252,7 @@ static void draw_status(Grid *g)
 static void draw_guess(Grid *g, int x, int y, int w)
 {
     const MemoriesView *v = &memories_view;
-    grid_window(g, x, y, w, GUESS_H, tr(S_MR_GUESS), BOX_SINGLE, memories_ink(PAL_AMBER));
+    grid_pane(g, x, y, w, GUESS_H, tr(S_MR_GUESS), BOX_SINGLE, memories_ink(PAL_AMBER));
     const int room = w - 5;
     const int length = (int)utf8_length(v->guess);
     const char *text = v->guess;
@@ -269,26 +270,25 @@ static void draw_mission(Grid *g, int x, int y, int w, int h)
         h -= GUESS_H;
         draw_guess(g, x, y + h, w);
     }
-    grid_window(g, x, y, w, h, tr(S_MR_WIN_MISSION), BOX_SINGLE, memories_ink(PAL_PHOSPHOR));
+    grid_pane(g, x, y, w, h, tr(S_MR_WIN_MISSION), BOX_SINGLE, memories_ink(PAL_PHOSPHOR));
     page_view_draw(g, x + 2, y + 1, w - 4, h - 2, memories_mission_page(), &memories_view.mission_scroll);
 }
 
-static void draw_side(Grid *g, const Layout *at)
+static void draw_side(Grid *g, int x, int w)
 {
-    const int x = at->side_x, w = at->side_w;
-    switch (memories_view.tab) {
-    case TAB_MEMORY:
-        inspector_draw_memory(g, x, at->y, w, at->h);
-        break;
-    case TAB_DEBUG:
-        inspector_draw_heap(g, x, at->y, w, HEAP_H);
-        inspector_draw_debug(g, x, at->y + HEAP_H, w, at->h - HEAP_H);
-        break;
-    default:
-        inspector_draw_heap(g, x, at->y, w, HEAP_H);
-        draw_mission(g, x, at->y + HEAP_H, w, at->h - HEAP_H);
-        break;
+    static Split split;
+    if (memories_view.tab == TAB_MEMORY) {
+        inspector_draw_memory(g, x, TOP, w, height_of(g));
+        return;
     }
+    const SplitRow lines = split_lines(&split, TOP, height_of(g), 0, 2, (SplitPane[]){{HEAP_H, 3}, {0, 9}});
+    inspector_draw_heap(g, x, lines.at[0], w, lines.size[0]);
+    if (memories_view.tab == TAB_DEBUG) {
+        inspector_draw_debug(g, x, lines.at[1], w, lines.size[1]);
+    } else {
+        draw_mission(g, x, lines.at[1], w, lines.size[1]);
+    }
+    split_show(g, &lines, x, x + w - 1);
 }
 
 static StrId help_line(void)
@@ -341,14 +341,16 @@ void exercise_draw(Grid *g)
     memories_draw_bars(g, memories_chapter_of(v->exercise), help_line());
     draw_heading(g);
     draw_status(g);
-    const Layout at = layout(g);
+    const int h = height_of(g);
     if (v->tab == TAB_THEORY) {
         const int w = g->cols < 84 ? g->cols : 84; /* long lines are hard to read */
         const int x = (g->cols - w) / 2;
-        grid_window(g, x, at.y, w, at.h, tr(S_MR_WIN_THEORY), BOX_SINGLE, memories_ink(PAL_PHOSPHOR));
-        page_view_draw(g, x + 2, at.y + 1, w - 4, at.h - 2, memories_theory_page(v->exercise), &v->theory_scroll);
+        grid_window(g, x, TOP, w, h, tr(S_MR_WIN_THEORY), BOX_SINGLE, memories_ink(PAL_PHOSPHOR));
+        page_view_draw(g, x + 2, TOP + 1, w - 4, h - 2, memories_theory_page(v->exercise), &v->theory_scroll);
         return;
     }
-    draw_code(g, 0, at.y, at.code_w, at.h);
-    draw_side(g, &at);
+    const SplitRow columns = columns_of(g);
+    draw_code(g, columns.at[0], TOP, columns.size[0], h);
+    draw_side(g, columns.at[1], columns.size[1]);
+    split_show(g, &columns, TOP, TOP + h - 1);
 }

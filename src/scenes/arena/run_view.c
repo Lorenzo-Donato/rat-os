@@ -73,7 +73,7 @@ void run_small_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
     char text[400];
     char mine[40];
     snprintf(text, sizeof text, "%d/%d · %s", a->round + 1, RUN_ROUNDS, task_name(a->task.kind)); /* the long title is cut here */
-    grid_window(g, x, y, w, h, text, BOX_SINGLE, st[done ? ST_FRAME : ST_WARM]);
+    grid_pane(g, x, y, w, h, text, BOX_SINGLE, st[done ? ST_FRAME : ST_WARM]);
     const int bottom = y + h - 1;
     int row = y + 1;
     task_rule(a, text, sizeof text);
@@ -93,7 +93,7 @@ void run_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
     const int bottom = y + h - 1;
     char text[400];
     title_text(a, text, sizeof text);
-    grid_window(g, x, y, w, h, text, BOX_SINGLE, st[ST_WARM]);
+    grid_pane(g, x, y, w, h, text, BOX_SINGLE, st[ST_WARM]);
     int row = y + 1;
     task_rule(a, text, sizeof text);
     row += grid_print_wrapped(g, x + 2, row, w - 4, 3, text, st[ST_WARM]);

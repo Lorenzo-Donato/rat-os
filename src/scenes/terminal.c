@@ -17,28 +17,12 @@ Terminal terminal;
 
 /* --- printing ------------------------------------------------------------------- */
 
-static void add_row(const char *text, size_t len, PaletteIndex color)
-{
-    int at = (terminal.start + terminal.count) % ROWS;
-    if (terminal.count == ROWS) {
-        terminal.start = (terminal.start + 1) % ROWS;
-    } else {
-        terminal.count++;
-    }
-    if (terminal.back > 0 && terminal.back < ROWS) terminal.back++;
-    terminal.printed++;
-    len = len < ROW_BYTES ? len : ROW_BYTES - 1;
-    memcpy(terminal.rows[at], text, len);
-    terminal.rows[at][len] = 0;
-    terminal.colors[at] = color;
-}
-
 /* Bytes of text that fit in a row, ending at a space when it can. */
-static size_t row_length(const char *text)
+static size_t row_length(const char *text, int cols)
 {
     size_t at = 0;
     size_t space = 0;
-    for (int col = 0; col < COLS && text[at] != 0; col++) {
+    for (int col = 0; col < cols && text[at] != 0; col++) {
         uint32_t cp;
         if (text[at] == ' ' && at > 0) {
             space = at;
@@ -48,11 +32,43 @@ static size_t row_length(const char *text)
     return text[at] == 0 || text[at] == ' ' || space == 0 ? at : space;
 }
 
+static const char *next_row(const char *text, int cols)
+{
+    text += row_length(text, cols);
+    return text + (*text == ' ');
+}
+
+/* The rows a line takes on the screen: the window may have any width. */
+static int rows_of(const char *text, int cols)
+{
+    int n = 1;
+    while (*(text = next_row(text, cols)) != 0) {
+        n++;
+    }
+    return n;
+}
+
+static void add_line(const char *text, size_t len, PaletteIndex color)
+{
+    int at = (terminal.start + terminal.count) % LINES;
+    if (terminal.count == LINES) {
+        terminal.start = (terminal.start + 1) % LINES;
+    } else {
+        terminal.count++;
+    }
+    terminal.printed++;
+    memcpy(terminal.lines[at], text, len);
+    terminal.lines[at][len] = 0;
+    terminal.colors[at] = color;
+    if (terminal.back > 0) terminal.back += rows_of(terminal.lines[at], terminal.cols);
+}
+
+/* Lines are kept whole, and broken when drawn. */
 void terminal_print(const char *text, PaletteIndex color)
 {
     do {
-        size_t n = row_length(text);
-        add_row(text, n, color);
+        size_t n = row_length(text, LINE_COLS);
+        add_line(text, n, color);
         text += n;
         text += n > 0 && *text == ' ';
     } while (*text != 0);
@@ -188,18 +204,34 @@ void terminal_draw(Grid *g, int x, int y, int w, int h)
 {
     grid_window(g, x, y, w, h, tr(S_WIN_TERMINAL), BOX_SINGLE, style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
     int visible = h - 3; /* the last row is the prompt */
+    const int cols = w - 4;
+    int total = 0;
+    for (int i = 0; i < terminal.count; i++) {
+        total += rows_of(terminal.lines[(terminal.start + i) % LINES], cols);
+    }
     terminal.visible = visible;
-    int limit = terminal.count > visible ? terminal.count - visible : 0;
+    terminal.cols = cols;
+    int limit = total > visible ? total - visible : 0;
     terminal.back = terminal.back < 0 ? 0 : terminal.back > limit ? limit : terminal.back;
     int first = limit - terminal.back;
     Style hint = style_of(PAL_AMBER, PAL_BG, ATTR_NONE);
     if (first > 0) grid_put(g, x + w - 2, y + 1, 0x2191, hint);
     if (terminal.back > 0) grid_put(g, x + w - 2, y + visible, 0x2193, hint);
-    for (int i = first; i < terminal.count - terminal.back; i++) {
-        int at = (terminal.start + i) % ROWS;
-        grid_print_n(g, x + 2, y + 1 + i - first, terminal.rows[at], w - 4, style_of(terminal.colors[at], PAL_BG, ATTR_NONE));
+    int n = 0; /* rows from the oldest */
+    for (int i = 0; i < terminal.count; i++) {
+        const int at = (terminal.start + i) % LINES;
+        const char *text = terminal.lines[at];
+        do {
+            if (n >= first && n < first + visible) {
+                char part[LINE_COLS * 4 + 1];
+                snprintf(part, sizeof part, "%.*s", (int)row_length(text, cols), text);
+                grid_print(g, x + 2, y + 1 + n - first, part, style_of(terminal.colors[at], PAL_BG, ATTR_NONE));
+            }
+            n++;
+            text = next_row(text, cols);
+        } while (*text != 0);
     }
-    int row = y + 1 + terminal.count - first - terminal.back;
+    int row = y + 1 + (total < visible ? total : visible);
     int used = grid_print_n(g, x + 2, row, terminal_prompt(), w - 16, style_of(PAL_SIGNAL, PAL_BG, ATTR_NONE));
     draw_input(g, x + 2 + used, row, w - 4 - used);
 }

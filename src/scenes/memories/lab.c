@@ -4,6 +4,7 @@
 
 #include "app/keys.h"
 #include "scenes/memories/state.h"
+#include "term/split.h"
 
 enum { SQUARE = 4, PER_ROW = 64, SQUARES = SANDBOX_BYTES / SQUARE, MAP_ROWS = SQUARES / PER_ROW };
 enum { TOP = 4, MAP_H = MAP_ROWS + 5, LOW = TOP + MAP_H };
@@ -144,7 +145,7 @@ static void draw_figures(Grid *g, const Sandbox *s, int w, int h)
     const int lost = sandbox_fragmentation(s);
     char value[32];
     int y = LOW + 1;
-    grid_window(g, 0, LOW, w, h, tr(S_MR_LAB_STATE), BOX_SINGLE, memories_ink(PAL_PHOSPHOR));
+    grid_pane(g, 0, LOW, w, h, tr(S_MR_LAB_STATE), BOX_SINGLE, memories_ink(PAL_PHOSPHOR));
     snprintf(value, sizeof value, "%d B", used);
     figure(g, y++, S_MR_LAB_USED, value, PAL_AMBER);
     snprintf(value, sizeof value, "%d B / %d B", SANDBOX_BYTES - used, SANDBOX_BYTES);
@@ -171,10 +172,13 @@ void lab_draw(Grid *g)
     grid_print(g, x, 3, tr(S_MR_LAB_ARENA), arena ? on : memories_ink(PAL_DIM));
     draw_map(g, &v->lab, v->lab_block);
     const int h = g->rows - 3 - LOW;
-    const int w = g->cols * 44 / 100;
+    static Split split;
+    const SplitRow columns = split_columns(&split, 0, g->cols, 0, 2, (SplitPane[]){{g->cols * 44 / 100, 30}, {0, 30}});
+    const int w = columns.size[0];
     draw_figures(g, &v->lab, w, h);
-    grid_window(g, w, LOW, g->cols - w, h, tr(S_MR_LAB_WHEN), BOX_SINGLE, memories_ink(PAL_PHOSPHOR));
+    grid_pane(g, w, LOW, g->cols - w, h, tr(S_MR_LAB_WHEN), BOX_SINGLE, memories_ink(PAL_PHOSPHOR));
     grid_print_wrapped(g, w + 2, LOW + 1, g->cols - w - 4, h - 2, tr(arena ? S_MR_LAB_WHEN_ARENA : S_MR_LAB_WHEN_MALLOC),
                        memories_ink(PAL_PHOSPHOR));
+    split_show(g, &columns, LOW, LOW + h - 1);
     grid_print_wrapped(g, 1, g->rows - 3, g->cols - 2, 2, v->status, memories_ink(PAL_AMBER));
 }

@@ -11,7 +11,7 @@
 #include "core/i18n.h"
 #include "core/mission.h"
 #include "scenes/editor_view.h"
-#include "scenes/split.h"
+#include "term/split.h"
 #include "vm/vm.h"
 
 /* What the files of the studio's scene share: the mission open, its text and
@@ -58,7 +58,6 @@ typedef struct {
 
 extern Studio studio_state;
 extern char studio_source[SOURCE_MAX];
-extern SplitDrag studio_split;
 extern Lang studio_lang;
 extern KnownWord studio_words[STUDIO_WORDS]; /* the base words and the mission's function */
 int studio_set_words(const Mission *m);

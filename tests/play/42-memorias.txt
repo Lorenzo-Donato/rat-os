@@ -67,6 +67,18 @@ wait 2
 expect Exercício 04.02
 expect PREVER
 expect Fechado até a sua primeira resposta
+# the panes are the player's to size
+mouse 56 12 down
+mouse 44 12 drag
+mouse 44 12 up
+wait 2
+expect ┌─ MISSÃO ─────────────────────────────────────────────┐
+mouse 44 12 down
+mouse 44 12 up
+mouse 44 12 down
+mouse 44 12 up
+wait 2
+expect Fechado até a sua primeira resposta
 key F3
 wait 2
 expect Responda primeiro

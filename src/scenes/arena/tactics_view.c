@@ -14,7 +14,10 @@
 
 static BoardView view = VIEW_THREAT;
 
-enum { MAP_W = 52, INFO_X = MAP_W, INFO_W = SCREEN_COLS - MAP_W, HOME_H = 7, ENEMIES = 32 };
+/* The panes, as the player left them. */
+static struct {
+    int info_x, info_w, home_h;
+} at;
 
 void tactics_input(ArenaSession *s, App *app)
 {
@@ -40,10 +43,10 @@ static void draw_home(const ArenaSession *s, Grid *g)
     const Arena *a = &s->match.arena;
     const Colony *c = &a->colony[SIDE_COLONY];
     const Colony *foe = &a->colony[SIDE_RIVAL];
-    const int x = INFO_X + 2;
-    const int w = INFO_W - 4;
+    const int x = at.info_x + 2;
+    const int w = at.info_w - 4;
     char line[200];
-    grid_window(g, INFO_X, TAB_Y, INFO_W, HOME_H, tr(S_MO_WIN_STAND), BOX_SINGLE, st[ST_FRAME]);
+    grid_pane(g, at.info_x, TAB_Y, at.info_w, at.home_h, tr(S_MO_WIN_STAND), BOX_SINGLE, st[ST_FRAME]);
     snprintf(line, sizeof line, tr(S_MO_NEST), c->nest_hp > 0 ? c->nest_hp : 0, NEST_HP);
     grid_print_n(g, x, TAB_Y + 1, line, w, st[c->nest_hp * 2 < NEST_HP ? ST_FAULT : ST_TEXT]);
     if (in_sight(s, foe->nest_x, foe->nest_y)) {
@@ -71,7 +74,7 @@ static int draw_enemies(const ArenaSession *s, Grid *g, int y, int h)
     int row = y + 2;
     int seen = 0;
     char line[120];
-    grid_window(g, INFO_X, y, INFO_W, h, tr(S_MO_WIN_ENEMIES), BOX_SINGLE, st[ST_FRAME]);
+    grid_pane(g, at.info_x, y, at.info_w, h, tr(S_MO_WIN_ENEMIES), BOX_SINGLE, st[ST_FRAME]);
     for (int dist = 0; dist < ARENA_MAX_W + ARENA_MAX_H; dist++) {
         for (int i = 0; i < a->unit_count; i++) {
             const Unit *u = &a->units[i];
@@ -80,10 +83,10 @@ static int draw_enemies(const ArenaSession *s, Grid *g, int y, int h)
             }
             seen++;
             if (row < y + h - 1) {
-                grid_print_n(g, INFO_X + 2, row, u->side != SIDE_BUGS ? kind_name(u->kind) :
+                grid_print_n(g, at.info_x + 2, row, u->side != SIDE_BUGS ? kind_name(u->kind) :
                              a->field.enabled ? species_name((Species)a->field.bug[i].species) : tr(S_MO_BUG), 11, st[ST_FAULT]);
                 snprintf(line, sizeof line, "%4d  (%2d,%2d)  %2d/%-2d  %5d", u->id, u->x, u->y, u->hp, u->max_hp, dist);
-                grid_print_n(g, INFO_X + 14, row++, line, INFO_W - 16, st[dist <= 4 ? ST_FAULT : ST_TEXT]);
+                grid_print_n(g, at.info_x + 14, row++, line, at.info_w - 16, st[dist <= 4 ? ST_FAULT : ST_TEXT]);
             }
         }
     }
@@ -95,13 +98,13 @@ static int draw_enemies(const ArenaSession *s, Grid *g, int y, int h)
             s->match.hives[a->turn][i];
         if (!last.level) continue;
         snprintf(line, sizeof line, tr(S_MO_HIVE), last.level, a->spawn_x[i], a->spawn_y[i], last.biomass, last.turn, last.genes);
-        grid_print_n(g, INFO_X + 2, row++, line, INFO_W - 4, st[live ? ST_WARM : ST_DIM]);
+        grid_print_n(g, at.info_x + 2, row++, line, at.info_w - 4, st[live ? ST_WARM : ST_DIM]);
         seen++;
     }
     if (seen == 0) {
-        grid_print_wrapped(g, INFO_X + 2, y + 1, INFO_W - 4, 2, tr(S_MO_NO_ENEMY), st[ST_DIM]);
+        grid_print_wrapped(g, at.info_x + 2, y + 1, at.info_w - 4, 2, tr(S_MO_NO_ENEMY), st[ST_DIM]);
     } else {
-        grid_print_n(g, INFO_X + 2, y + 1, tr(S_MO_ENEMIES_HEAD), INFO_W - 4, st[ST_DIM]);
+        grid_print_n(g, at.info_x + 2, y + 1, tr(S_MO_ENEMIES_HEAD), at.info_w - 4, st[ST_DIM]);
     }
     return seen;
 }
@@ -113,30 +116,37 @@ static void draw_works(const ArenaSession *s, Grid *g, int y, int h)
     const Colony *c = &a->colony[SIDE_COLONY];
     int row = y + 2;
     char line[120];
-    grid_window(g, INFO_X, y, INFO_W, h, tr(S_MO_WIN_WORKS), BOX_SINGLE, st[ST_FRAME]);
+    grid_pane(g, at.info_x, y, at.info_w, h, tr(S_MO_WIN_WORKS), BOX_SINGLE, st[ST_FRAME]);
     for (int i = 0; i < a->building_count && row < y + h - 1; i++) {
         const Building *b = &a->buildings[i];
         if (b->kind == KIND_NONE || b->side != SIDE_COLONY) {
             continue;
         }
         const int integrity = arena_integrity(a, b);
-        grid_print_n(g, INFO_X + 2, row, kind_name(b->kind), 11, st[ST_WARM]);
+        grid_print_n(g, at.info_x + 2, row, kind_name(b->kind), 11, st[ST_WARM]);
         if (b->work > 0) {
             snprintf(line, sizeof line, tr(S_MO_WORK_LEFT), b->level, b->x, b->y, b->work);
         } else {
             snprintf(line, sizeof line, "%4d  (%2d,%2d)  %2d     %5d", b->level, b->x, b->y, b->hp, far_from(c, b->x, b->y));
         }
-        grid_print_n(g, INFO_X + 14, row++, line, INFO_W - 16, st[b->work == 0 && integrity <= 25 ? ST_FAULT : ST_TEXT]);
+        grid_print_n(g, at.info_x + 14, row++, line, at.info_w - 16, st[b->work == 0 && integrity <= 25 ? ST_FAULT : ST_TEXT]);
     }
-    grid_print_n(g, INFO_X + 2, y + 1, tr(row == y + 2 ? S_MO_NO_WORKS : S_MO_WORKS_HEAD), INFO_W - 4, st[ST_DIM]);
+    grid_print_n(g, at.info_x + 2, y + 1, tr(row == y + 2 ? S_MO_NO_WORKS : S_MO_WORKS_HEAD), at.info_w - 4, st[ST_DIM]);
 }
 
 void tactics_draw(ArenaSession *s, Grid *g)
 {
+    static Split columns_split, info_split;
     const BoardLook look = {view, ZOOM_NEAR, false, 0, 0};
-    board_draw_in(s, g, &look, 0, TAB_Y, MAP_W, TAB_H);
+    const SplitRow columns = split_columns(&columns_split, 0, SCREEN_COLS, 0, 2, (SplitPane[]){{52, 20}, {0, 24}});
+    const SplitRow info = split_lines(&info_split, TAB_Y, TAB_H, 0, 3, (SplitPane[]){{7, 4}, {9, 4}, {0, 4}});
+    at.info_x = columns.at[1];
+    at.info_w = columns.size[1];
+    at.home_h = info.size[0];
+    board_draw_in(s, g, &look, 0, TAB_Y, columns.size[0], TAB_H);
     draw_home(s, g);
-    const int left = TAB_H - HOME_H;
-    draw_enemies(s, g, TAB_Y + HOME_H, left / 2);
-    draw_works(s, g, TAB_Y + HOME_H + left / 2, left - left / 2);
+    draw_enemies(s, g, info.at[1], info.size[1]);
+    draw_works(s, g, info.at[2], info.size[2]);
+    split_show(g, &columns, TAB_Y, TAB_Y + TAB_H - 1);
+    split_show(g, &info, at.info_x, SCREEN_COLS - 1);
 }

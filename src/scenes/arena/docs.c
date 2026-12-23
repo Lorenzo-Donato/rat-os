@@ -4,6 +4,7 @@
 #include <string.h>
 #include "arena/word_help.h"
 #include "core/handbook.h"
+#include "term/split.h"
 #include "term/utf8.h"
 #include "app/keys.h"
 #include "core/i18n.h"
@@ -122,10 +123,13 @@ void docs_draw(ArenaSession *s, Grid *g)
 {
     find_page(s);
     const Style *st = arena_styles();
-    int lw = 34;
+    static Split split;
+    const SplitRow columns = split_columns(&split, 0, g->cols, 0, 2, (SplitPane[]){{34, 20}, {0, 40}});
+    const int lw = columns.size[0];
     grid_window(g, 0, 1, lw, g->rows - 3, tr(S_AR_WIN_DOCS), BOX_SINGLE, st[ST_FRAME]);
     if (docs.query[0]) {
         draw_search(&s->match.arena, g, lw, st);
+        split_show(g, &columns, 1, g->rows - 3);
         return;
     }
     for (int i = 0; i < arena_doc_count(); i++) {
@@ -133,4 +137,5 @@ void docs_draw(ArenaSession *s, Grid *g)
     }
     grid_window(g, lw, 1, g->cols - lw, g->rows - 3, arena_doc_title(docs.page), BOX_SINGLE, st[ST_FRAME]);
     page_view_draw(g, lw + 2, 2, g->cols - lw - 4, g->rows - 5, arena_doc_body(docs.page), &docs.scroll);
+    split_show(g, &columns, 1, g->rows - 3);
 }
