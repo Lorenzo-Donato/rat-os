@@ -131,7 +131,7 @@ if __name__ == "__main__":  # both ends, without the game
     import tempfile
     import threading
 
-    reader = "import sys\nprint(sum(1 for _ in open(sys.argv[1])))\nsys.stdin.read()"
+    reader = "import sys\nprint(sum(1 for _ in open(sys.argv[1])), flush=True)\nsys.stdin.read()"
     with tempfile.TemporaryDirectory() as folder:
         pipe = KeyPipe(pathlib.Path(folder))
         with subprocess.Popen([sys.executable, "-c", reader, pipe.name], stdin=subprocess.PIPE,
