@@ -135,7 +135,7 @@ void vm_facts(int file, VmFacts *out)
         out->modulos += (n->kind == N_BIN && n->op == OP_MOD);
         out->pointer_ops += (n->kind == N_LOAD || n->kind == N_OFFSET || n->kind == N_PUT || n->kind == S_STORE);
         out->allocations += n->kind == N_ALLOC;
-        if (n->kind == N_ALLOC && n->op == 1) {
+        if (n->kind == N_ALLOC && n->value == ALLOC_ZEROED) {
             out->uses_calloc = true;
         }
         if (n->kind == N_HOST && vm_prog.host != NULL && n->value >= 0 && n->value < vm_prog.host->func_count &&

@@ -81,7 +81,7 @@ typedef enum {
     N_CALL,     /* value: function index; b: arguments */
     N_HOST,     /* value: host function index; b: arguments */
     N_LIB,      /* value: index in lib.h; b: arguments */
-    N_ALLOC,    /* a: count, b: size or -1; calloc when op is 1 */
+    N_ALLOC,    /* value: AllocKind; a: count, b: size or -1; ALLOC_RESIZED, a: address, b: size */
     N_FREE,     /* a: address */
     S_DECL,     /* slot, cells, name; a: initializer; b: S_INIT list; d: next declarator */
     S_INIT,     /* a, or the text fmt, at byte value of what is being declared */
@@ -94,6 +94,9 @@ typedef enum {
     S_SWITCH,   /* a: value; b: statements and their S_CASE labels */
     S_CASE,     /* value; listed when it is the default */
 } NodeKind;
+
+/* Which function asked, in the value of N_ALLOC. */
+typedef enum { ALLOC_PLAIN, ALLOC_ZEROED, ALLOC_RESIZED } AllocKind;
 
 typedef struct {
     NodeKind kind;

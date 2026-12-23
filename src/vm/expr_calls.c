@@ -81,21 +81,26 @@ static int parse_host_call(int h, int line, int col)
     return n;
 }
 
-/* malloc, calloc and free belong to the machine. Returns -1 for others. */
+/* malloc, calloc, realloc and free belong to the machine. Returns -1 for others. */
 static int parse_heap_call(const char *name, int line, int col)
 {
     bool calloc_call = strcmp(name, "calloc") == 0;
+    bool realloc_call = strcmp(name, "realloc") == 0;
     bool free_call = strcmp(name, "free") == 0;
-    if (!calloc_call && !free_call && strcmp(name, "malloc") != 0) {
+    if (!calloc_call && !realloc_call && !free_call && strcmp(name, "malloc") != 0) {
         return -1;
     }
     int n = new_typed(free_call ? N_FREE : N_ALLOC, free_call ? T_VOID : T_VOID_PTR, line, col);
-    check_argc(name, calloc_call ? 2 : 1, parse_arguments(n), line, col);
+    check_argc(name, calloc_call || realloc_call ? 2 : 1, parse_arguments(n), line, col);
     int first = vm_node(n)->b;
     int second = vm_node(first)->next;
     vm_node(n)->a = first;
     vm_node(n)->b = second;
-    if (free_call) {
+    vm_node(n)->value = calloc_call ? ALLOC_ZEROED : realloc_call ? ALLOC_RESIZED : ALLOC_PLAIN;
+    if (realloc_call) {
+        check_assignable(T_VOID_PTR, first, line, col, "o primeiro argumento de realloc");
+        need_int(second, line, col, name);
+    } else if (free_call) {
         check_assignable(T_VOID_PTR, first, line, col, "o argumento de free");
     } else {
         need_int(first, line, col, name);

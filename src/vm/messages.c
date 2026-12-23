@@ -103,6 +103,12 @@ static const VmMessage table[] = {
     {"free duas vezes: o bloco da linha %d já foi liberado na linha %d", "double free: the block from line %d was already freed on line %d"},
     {"free no meio do bloco da linha %d: passe o endereço que o malloc devolveu",
      "free in the middle of the block from line %d: pass the address malloc returned"},
+    {"o primeiro argumento de realloc", "realloc's first argument"},
+    {"realloc só aceita NULL ou o endereço que malloc, calloc ou realloc devolveu",
+     "realloc only takes NULL or the address malloc, calloc or realloc returned"},
+    {"realloc de um bloco morto: o da linha %d foi liberado na linha %d", "realloc of a dead block: the one from line %d was freed on line %d"},
+    {"realloc com tamanho 0 muda de um sistema para outro: para devolver o bloco, use free",
+     "realloc with size 0 differs between systems: to give the block back, use free"},
     {"vazamento: o bloco de %d bytes alocado aqui nunca foi liberado", "leak: the block of %d bytes allocated here was never freed"},
 
     /* statements and declarations */

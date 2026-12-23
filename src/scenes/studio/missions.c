@@ -20,6 +20,7 @@ static const KnownWord studio_base[] = {
     {"ler", "ler()", HL_API},
     {"malloc", "malloc(bytes)", HL_API},
     {"calloc", "calloc(n, bytes)", HL_API},
+    {"realloc", "realloc(p, bytes)", HL_API},
     {"free", "free(p)", HL_API},
     {"NULL", NULL, HL_API},
 };

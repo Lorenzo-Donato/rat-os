@@ -120,6 +120,23 @@ static void test_heap(void)
     CHECK(faults("int main(void) {\n int x = 1;\n free(&x);\n return x; }", FAULT_BAD_FREE, 3));
     CHECK(faults("int main(void) {\n int *v = malloc(8);\n free(v + 1);\n return 0; }", FAULT_BAD_FREE, 3));
 
+    /* realloc keeps the beginning, moves the block and leaves it alone when it cannot */
+    CHECK(prints("int main(void) { int *v = malloc(8); v[0] = 5; v[1] = 6; v = realloc(v, 12); v[2] = 7; printf(\"%d %d %d\", v[0], v[1], v[2]); free(v); return 0; }", "5 6 7"));
+    CHECK(r.leaked_blocks == 0 && r.peak_heap_bytes == 20 && r.heap_requests == 2);
+    CHECK(prints("int main(void) { double *v = calloc(3, sizeof(double)); v[0] = 1.5; v = realloc(v, sizeof(double)); printf(\"%.1f\", v[0]); free(v); return 0; }", "1.5"));
+    CHECK(prints("int main(void) { char *s = realloc(NULL, 3); strcpy(s, \"oi\"); char *t = realloc(s, 90000); printf(\"%s %d\", s, t == NULL); free(s); return 0; }", "oi 1"));
+    CHECK(faults("int main(void) {\n int *v = malloc(4);\n v[0] = 1;\n int *w = realloc(v, 8);\n v[0] = 2;\n free(w);\n return 0; }", FAULT_FREED, 5));
+    CHECK(faults("int main(void) {\n int *v = malloc(4);\n v[0] = 1;\n v = realloc(v, 8);\n return v[1]; }", FAULT_UNWRITTEN, 5));
+    CHECK(faults("int main(void) {\n int *v = malloc(8);\n v = realloc(v, 4);\n v[1] = 1;\n return 0; }", FAULT_OUT_OF_BOUNDS, 4));
+    CHECK(faults("int main(void) {\n int *v = malloc(8);\n free(v);\n v = realloc(v, 16);\n return 0; }", FAULT_FREED, 4));
+    CHECK(faults("int main(void) {\n int x = 1;\n int *v = realloc(&x, 8);\n return v == NULL; }", FAULT_BAD_FREE, 3));
+    CHECK(faults("int main(void) {\n int *v = malloc(8);\n v = realloc(v + 1, 8);\n return 0; }", FAULT_BAD_FREE, 3));
+    CHECK(faults("int main(void) {\n int *v = malloc(8);\n v = realloc(v, 0);\n return 0; }", FAULT_BAD_FREE, 3));
+    CHECK(prints("int main(void) { int *v = NULL; for (int n = 1; n <= 60; n++) { v = realloc(v, n * sizeof(int)); v[n - 1] = n; } printf(\"%d %d\", v[0], v[59]); free(v); return 0; }", "1 60"));
+    CHECK(refuses("struct S { int x; };\nint main(void) { struct S s = {1}; int *v = realloc(s, 8); return 0; }", "o primeiro argumento de realloc"));
+    /* freed blocks are never joined: growing one by one ends in a refusal */
+    CHECK(prints("int main(void) { int *v = NULL; int n = 1; while (1) { int *w = realloc(v, n * sizeof(int)); if (w == NULL) { break; } v = w; n++; } printf(\"%d\", n > 60 && n < 300); free(v); return 0; }", "1"));
+
     /* freed memory comes back once the heap runs out of fresh room */
     CHECK(prints("int main(void) { for (int i = 0; i < 2000; i++) { int *v = malloc(400); if (v == NULL) { printf(\"cheio\"); return 1; } v[99] = i; free(v); } printf(\"ok\"); return 0; }", "ok"));
     /* a full heap gives NULL, as in C */
