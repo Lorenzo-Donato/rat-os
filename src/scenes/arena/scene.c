@@ -474,12 +474,13 @@ static void draw_top_bar(Grid *g)
 }
 
 /* One row above the keys. A long message also takes the row over it, the
- * lower border of the panels, so that its end is read too. */
+ * lower border of the panels, so that its end is read too; the tutorial's
+ * card, when it is there, keeps that row. */
 static void draw_message(Grid *g, const char *text, Style ink)
 {
     const int w = g->cols - 2;
-    if ((int)utf8_length(text) <= w) {
-        grid_print(g, 1, g->rows - 2, text, ink);
+    if ((int)utf8_length(text) <= w || arena_session.bottom < g->rows - 2) {
+        grid_print_n(g, 1, g->rows - 2, text, w, ink);
         return;
     }
     grid_hline(g, 0, g->rows - 3, g->cols, ' ', ink);
