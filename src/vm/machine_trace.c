@@ -78,6 +78,13 @@ void vm_record_lines(VmCoverage *c)
     vm_coverage = c;
 }
 
+uint8_t *vm_host_called;
+
+void vm_record_host(uint8_t *called)
+{
+    vm_host_called = called;
+}
+
 bool vm_line_ran(const VmCoverage *c, int file, int line)
 {
     bool inside = file >= 0 && file < VM_COVER_FILES && line > 0 && line < VM_COVER_LINES;

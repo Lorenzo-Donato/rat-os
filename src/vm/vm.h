@@ -283,6 +283,10 @@ void vm_record_lines(VmCoverage *c);
 bool vm_line_ran(const VmCoverage *c, int file, int line);
 int vm_line_turns(const VmCoverage *c, int file, int line); /* 0 if no loop went around there */
 
+/* Every host function called from now on sets called[its index in the
+ * host] to 1; NULL stops recording. */
+void vm_record_host(uint8_t *called);
+
 /* Called by a host function to stop the program with an error at the
  * call. Never returns. */
 #if defined(_MSC_VER)
