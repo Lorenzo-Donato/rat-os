@@ -108,6 +108,7 @@ add_library(ratos_core STATIC
   src/memories/chapters.c
   src/memories/theory_heap.c
   src/memories/theory_faults.c
+  src/memories/theory_allocators.c
   src/memories/rent.c
   src/memories/zero.c
   src/memories/grow.c
@@ -115,6 +116,16 @@ add_library(ratos_core STATIC
   src/memories/ghosts.c
   src/memories/broken.c
   src/memories/the_arena.c
+  src/memories/the_pool.c
+  src/memories/kingdom.c
+  src/memories/beyond.c
+  src/memories/wars.c
+  src/memories/architect.c
+  src/memories/trials_arena.c
+  src/memories/trials_pool.c
+  src/memories/trials_kingdom.c
+  src/memories/trials_beyond.c
+  src/memories/trials_architect.c
   src/memories/judge.c
   src/memories/ledger.c
   src/memories/progress.c

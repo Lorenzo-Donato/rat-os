@@ -1,162 +1,6 @@
 /* Chapter 11, The Arena: the Arena Allocator. */
-#include <stdio.h>
-
-#include "core/campaign_parts.h"
 #include "memories/exercises.h"
-
-/* --- arena_alloc ---------------------------------------------------------------- */
-
-static const VmFile alloc_files[] = {
-    {"arena.h", "typedef struct {\n"
-                "    char *base;\n"
-                "    int capacidade;\n"
-                "    int usado;\n"
-                "} Arena;\n"
-                "void *arena_alloc(Arena *a, int bytes);\n"},
-    {"prova.c", "#include <stdio.h>\n"
-                "#include \"arena.h\"\n"
-                "static char area[256];\n"
-                "int main(void)\n"
-                "{\n"
-                "    Arena a = {area, 0, 0};\n"
-                "    a.capacidade = ler();\n"
-                "    int n = ler();\n"
-                "    for (int i = 0; i < n; i++) {\n"
-                "        int bytes = ler();\n"
-                "        char *p = arena_alloc(&a, bytes);\n"
-                "        if (p == NULL) {\n"
-                "            printf(\"NULL \");\n"
-                "        } else {\n"
-                "            for (int k = 0; k < bytes; k++) {\n"
-                "                p[k] = i;\n"
-                "            }\n"
-                "            printf(\"%d \", (int)(p - a.base));\n"
-                "        }\n"
-                "    }\n"
-                "    printf(\"= %d\\n\", a.usado);\n"
-                "    return 0;\n"
-                "}\n"},
-};
-
-/* The capacity, how many requests, and their sizes. */
-static void alloc_make(int i, uint32_t *rng, MissionInput *in)
-{
-    static const Fixed cases[] = {
-        {5, {32, 3, 8, 8, 8}}, {6, {32, 4, 5, 4, 1, 8}}, {5, {16, 3, 12, 8, 4}}, {3, {10, 1, 10}}, {4, {8, 2, 5, 4}},
-    };
-    if (!FIXED(cases, i, in)) {
-        int n = case_pick(rng, 1, 14);
-        case_add(in, case_pick(rng, 8, 200));
-        case_add(in, n);
-        for (int k = 0; k < n; k++) {
-            case_add(in, case_pick(rng, 1, 40));
-        }
-    }
-}
-
-static void alloc_expect(const MissionInput *in, char *out, size_t size)
-{
-    int used = 0;
-    int at = 0;
-    for (int i = 2; i < in->count; i++) {
-        int start = (used + 3) / 4 * 4;
-        if (start + in->v[i] > in->v[0]) {
-            at += snprintf(out + at, size - (size_t)at, "NULL ");
-        } else {
-            at += snprintf(out + at, size - (size_t)at, "%d ", start);
-            used = start + (int)in->v[i];
-        }
-    }
-    snprintf(out + at, size - (size_t)at, "= %d\n", used);
-}
-
-/* --- marcas --------------------------------------------------------------------- */
-
-static const VmFile mark_files[] = {
-    {"arena.h", "typedef struct {\n"
-                "    char *base;\n"
-                "    int capacidade;\n"
-                "    int usado;\n"
-                "} Arena;\n"
-                "int arena_marca(Arena *a);\n"
-                "void arena_volta(Arena *a, int marca);\n"},
-    {"prova.c", "#include <stdio.h>\n"
-                "#include \"arena.h\"\n"
-                "static char area[512];\n"
-                "/* > 0: pede esses bytes; 0: marca; -1: volta à marca; -2: marca inválida */\n"
-                "int main(void)\n"
-                "{\n"
-                "    Arena a = {area, 512, 0};\n"
-                "    int marca = 0;\n"
-                "    int n = ler();\n"
-                "    for (int i = 0; i < n; i++) {\n"
-                "        int x = ler();\n"
-                "        if (x > 0) {\n"
-                "            a.usado += x;\n"
-                "        } else if (x == 0) {\n"
-                "            marca = arena_marca(&a);\n"
-                "        } else if (x == -1) {\n"
-                "            arena_volta(&a, marca);\n"
-                "        } else {\n"
-                "            arena_volta(&a, a.usado + 8);\n"
-                "            arena_volta(&a, -8);\n"
-                "        }\n"
-                "        printf(\"%d \", a.usado);\n"
-                "    }\n"
-                "    printf(\"\\n\");\n"
-                "    return 0;\n"
-                "}\n"},
-};
-
-static void mark_make(int i, uint32_t *rng, MissionInput *in)
-{
-    static const Fixed cases[] = {{6, {5, 8, 0, 16, 4, -1}}, {4, {3, 8, -2, 4}}, {3, {2, 12, -1}}, {8, {7, 4, 0, 4, 0, 4, -1, -1}}};
-    if (!FIXED(cases, i, in)) {
-        int n = case_pick(rng, 2, 20);
-        case_add(in, n);
-        for (int k = 0; k < n; k++) {
-            case_add(in, case_pick(rng, 0, 2) == 0 ? case_pick(rng, -2, 0) : case_pick(rng, 1, 5) * 4);
-        }
-    }
-}
-
-static void mark_expect(const MissionInput *in, char *out, size_t size)
-{
-    int32_t shown[MISSION_INPUTS];
-    int used = 0, mark = 0;
-    for (int i = 1; i < in->count; i++) {
-        int x = (int)in->v[i];
-        if (x > 0) {
-            used += x;
-        } else if (x == 0) {
-            mark = used;
-        } else if (x == -1 && mark <= used) {
-            used = mark;
-        }
-        shown[i - 1] = used;
-    }
-    case_print(shown, in->count - 1, out, size);
-}
-
-/* --- um aluguel só -------------------------------------------------------------- */
-
-static void nodes_make(int i, uint32_t *rng, MissionInput *in)
-{
-    static const Fixed cases[] = {{4, {3, 1, 2, 3}}, {2, {1, 9}}, {6, {5, 1, 2, 3, 4, 5}}};
-    if (!FIXED(cases, i, in)) {
-        case_list(in, rng, i == 3 ? 20 : case_pick(rng, 1, 20), -30, 60);
-    }
-}
-
-static void nodes_expect(const MissionInput *in, char *out, size_t size)
-{
-    int32_t back[MISSION_INPUTS];
-    int n = (int)in->v[0];
-    for (int i = 0; i < n; i++) {
-        back[i] = in->v[n - i];
-    }
-    case_print(back, n, out, size);
-}
+#include "memories/trials.h"
 
 const MemoryExercise memories_arena[MEMORIES_ARENA] = {
     {
@@ -344,8 +188,7 @@ const MemoryExercise memories_arena[MEMORIES_ARENA] = {
                           "    return NULL;\n"
                           "}\n",
             .function = "arena_alloc",
-            FILES(alloc_files),
-            .make = alloc_make, .expect = alloc_expect,
+            TRIAL(alloc),
         },
     },
     {
@@ -392,8 +235,7 @@ const MemoryExercise memories_arena[MEMORIES_ARENA] = {
                           "    // go back, if the mark is valid\n"
                           "}\n",
             .function = "arena_volta",
-            FILES(mark_files),
-            .make = mark_make, .expect = mark_expect,
+            TRIAL(mark),
         },
     },
     {
@@ -482,7 +324,253 @@ const MemoryExercise memories_arena[MEMORIES_ARENA] = {
                           "    }\n"
                           "    return 0;\n"
                           "}\n",
-            .make = nodes_make, .expect = nodes_expect,
+            .make = trial_nodes_make, .expect = trial_nodes_expect,
+        },
+    },
+    {
+        .mode = MEM_PREDICT,
+        .ask = ASK_OUTPUT,
+        .why = {"O pico diz de que tamanho a arena precisa ser: 88 bytes bastam para os três quadros, embora a soma "
+                "dos pedidos seja 184. Meça o pico em partidas de verdade e deixe folga. O que precisa durar mais "
+                "que um quadro não mora aqui.",
+                "The peak says how large the arena must be: 88 bytes are enough for the three frames, although the "
+                "requests add up to 184. Measure the peak in real matches and leave some slack. What must outlive a "
+                "frame does not live here."},
+        .mission = {
+            .id = "mem_frames", .concept = CONCEPT_HEAP,
+            .title = {"Um quadro de cada vez", "One frame at a time"},
+            .brief = {"Um jogo limpa a arena no fim de cada quadro. Sem rodar: quais são os quatro números? Os três "
+                      "primeiros dizem quanto cada quadro usou, e o último, o maior uso.",
+                      "A game clears the arena at the end of each frame. Without running it: what are the four "
+                      "numbers? The first three say how much each frame used, and the last one, the highest use."},
+            .hint = {"Cada quadro começa em 0, soma 8 e depois 16 por rato. pico só muda quando usado passa dele.",
+                     "Each frame starts at 0, adds 8 and then 16 per rat. pico only changes when usado goes past "
+                     "it."},
+            .starter = "#include <stdio.h>\n"
+                       "\n"
+                       "static int usado = 0;\n"
+                       "static int pico = 0;\n"
+                       "\n"
+                       "void pede(int bytes)\n"
+                       "{\n"
+                       "    usado += bytes;\n"
+                       "    if (usado > pico) {\n"
+                       "        pico = usado;\n"
+                       "    }\n"
+                       "}\n"
+                       "\n"
+                       "int main(void)\n"
+                       "{\n"
+                       "    int ratos[3] = {3, 5, 2};\n"
+                       "    for (int quadro = 0; quadro < 3; quadro++) {\n"
+                       "        pede(8);\n"
+                       "        for (int i = 0; i < ratos[quadro]; i++) {\n"
+                       "            pede(16);\n"
+                       "        }\n"
+                       "        printf(\"%d \", usado);\n"
+                       "        usado = 0; // fim do quadro\n"
+                       "    }\n"
+                       "    printf(\"%d\\n\", pico);\n"
+                       "    return 0;\n"
+                       "}\n",
+            .starter_en = "#include <stdio.h>\n"
+                          "\n"
+                          "static int usado = 0;\n"
+                          "static int pico = 0;\n"
+                          "\n"
+                          "void take(int bytes)\n"
+                          "{\n"
+                          "    usado += bytes;\n"
+                          "    if (usado > pico) {\n"
+                          "        pico = usado;\n"
+                          "    }\n"
+                          "}\n"
+                          "\n"
+                          "int main(void)\n"
+                          "{\n"
+                          "    int rats[3] = {3, 5, 2};\n"
+                          "    for (int frame = 0; frame < 3; frame++) {\n"
+                          "        take(8);\n"
+                          "        for (int i = 0; i < rats[frame]; i++) {\n"
+                          "            take(16);\n"
+                          "        }\n"
+                          "        printf(\"%d \", usado);\n"
+                          "        usado = 0; // end of the frame\n"
+                          "    }\n"
+                          "    printf(\"%d\\n\", pico);\n"
+                          "    return 0;\n"
+                          "}\n",
+            .expect = memories_no_answer, .accepts = memories_any_output,
+        },
+    },
+    {
+        .mode = MEM_REPAIR,
+        .why = {"Na arena, a vida de um pedaço acaba quando o marcador volta, mesmo que o endereço ainda exista. "
+                "Uma regra que evita isto: quem marca é quem volta, e só para rascunho próprio. O resultado vai "
+                "para uma arena de quem chamou.",
+                "In an arena, the life of a piece ends when the marker goes back, even if the address still exists. "
+                "A rule that avoids this: whoever marks is the one who goes back, and only for their own scratch "
+                "work. The result goes to an arena of the caller's."},
+        .mission = {
+            .id = "mem_escaped", .concept = CONCEPT_HEAP,
+            .title = {"O endereço que escapou", "The address that escaped"},
+            .brief = {"dobros devolve um vetor novo, tirado da arena. O programa lê n e n valores, e deve mostrar "
+                      "os dobros e, na outra linha, os dobros dos dobros. As duas linhas saem iguais, e a RatVM não "
+                      "acusa nada: para ela, a região continua viva.\n"
+                      "Entrada 3 1 2 3 → 2 4 6 e 4 8 12",
+                      "dobros returns a new array, taken from the arena. The program reads n and n values, and must "
+                      "print the doubles and, on the other line, the doubles of the doubles. Both lines come out "
+                      "the same, and the RatVM reports nothing: to it, the region is still alive.\n"
+                      "Input 3 1 2 3 → 2 4 6 and 4 8 12"},
+            .hint = {"Depois de voltar à marca, o pedido seguinte recebe o mesmo lugar. Quem devolve um endereço da "
+                     "arena não pode voltar para antes dele.",
+                     "After going back to the mark, the next request gets the same place. Whoever returns an "
+                     "address from the arena cannot go back to before it."},
+            .starter = "#include <stdio.h>\n"
+                       "\n"
+                       "static int area[64];\n"
+                       "static int usado = 0;\n"
+                       "\n"
+                       "int *pede(int n)\n"
+                       "{\n"
+                       "    int *p = area + usado;\n"
+                       "    usado += n;\n"
+                       "    return p;\n"
+                       "}\n"
+                       "\n"
+                       "int *dobros(int *v, int n)\n"
+                       "{\n"
+                       "    int marca = usado;\n"
+                       "    int *d = pede(n);\n"
+                       "    for (int i = 0; i < n; i++) {\n"
+                       "        d[i] = 2 * v[i];\n"
+                       "    }\n"
+                       "    usado = marca; // devolve o rascunho\n"
+                       "    return d;\n"
+                       "}\n"
+                       "\n"
+                       "void mostra(int *v, int n)\n"
+                       "{\n"
+                       "    for (int i = 0; i < n; i++) {\n"
+                       "        printf(\"%d \", v[i]);\n"
+                       "    }\n"
+                       "    printf(\"\\n\");\n"
+                       "}\n"
+                       "\n"
+                       "int main(void)\n"
+                       "{\n"
+                       "    int n = ler();\n"
+                       "    int *v = pede(n);\n"
+                       "    for (int i = 0; i < n; i++) {\n"
+                       "        v[i] = ler();\n"
+                       "    }\n"
+                       "    int *a = dobros(v, n);\n"
+                       "    int *b = dobros(a, n);\n"
+                       "    mostra(a, n);\n"
+                       "    mostra(b, n);\n"
+                       "    return 0;\n"
+                       "}\n",
+            .starter_en = "#include <stdio.h>\n"
+                          "\n"
+                          "static int area[64];\n"
+                          "static int usado = 0;\n"
+                          "\n"
+                          "int *take(int n)\n"
+                          "{\n"
+                          "    int *p = area + usado;\n"
+                          "    usado += n;\n"
+                          "    return p;\n"
+                          "}\n"
+                          "\n"
+                          "int *dobros(int *v, int n)\n"
+                          "{\n"
+                          "    int mark = usado;\n"
+                          "    int *d = take(n);\n"
+                          "    for (int i = 0; i < n; i++) {\n"
+                          "        d[i] = 2 * v[i];\n"
+                          "    }\n"
+                          "    usado = mark; // gives the scratch work back\n"
+                          "    return d;\n"
+                          "}\n"
+                          "\n"
+                          "void show(int *v, int n)\n"
+                          "{\n"
+                          "    for (int i = 0; i < n; i++) {\n"
+                          "        printf(\"%d \", v[i]);\n"
+                          "    }\n"
+                          "    printf(\"\\n\");\n"
+                          "}\n"
+                          "\n"
+                          "int main(void)\n"
+                          "{\n"
+                          "    int n = ler();\n"
+                          "    int *v = take(n);\n"
+                          "    for (int i = 0; i < n; i++) {\n"
+                          "        v[i] = ler();\n"
+                          "    }\n"
+                          "    int *a = dobros(v, n);\n"
+                          "    int *b = dobros(a, n);\n"
+                          "    show(a, n);\n"
+                          "    show(b, n);\n"
+                          "    return 0;\n"
+                          "}\n",
+            .make = trial_escaped_make, .expect = trial_escaped_expect,
+        },
+    },
+    {
+        .mode = MEM_BUILD,
+        .why = {"A arena deixa de ter um limite fixo, e os endereços já entregues não mudam, ao contrário do que "
+                "faria realloc. O custo é a sobra no fim de cada bloco. Quando se conhece o pico, uma região só "
+                "continua mais simples.",
+                "The arena no longer has a fixed limit, and the addresses already handed out do not change, unlike "
+                "what realloc would do. The cost is the leftover at the end of each block. When the peak is known, "
+                "a single region is still simpler."},
+        .mission = {
+            .id = "mem_chain", .concept = CONCEPT_HEAP,
+            .title = {"Arena que cresce", "An arena that grows"},
+            .brief = {"Escreva arena_pede(a, n), que entrega n casas do bloco atual, e arena_solta(a). Se o pedido "
+                      "não couber nas 16 casas do bloco, peça outro Bloco a malloc e ligue-o ao anterior por prox. "
+                      "arena_solta libera todos os blocos e deixa atual em NULL. n nunca passa de 16.\n"
+                      "A prova conta os blocos e soma o que foi escrito.",
+                      "Write arena_pede(a, n), which hands out n cells of the current block, and arena_solta(a). If "
+                      "the request does not fit in the block's 16 cells, ask malloc for another Bloco and link it "
+                      "to the previous one through prox. arena_solta frees every block and leaves atual at NULL. n "
+                      "never goes past 16.\n"
+                      "The trial counts the blocks and adds up what was written."},
+            .hint = {"Se a->atual == NULL ou a->atual->usado + n > 16: novo->prox = a->atual, novo->usado = 0, "
+                     "a->atual = novo. Ao soltar, leia prox antes do free.",
+                     "If a->atual == NULL or a->atual->usado + n > 16: fresh->prox = a->atual, fresh->usado = 0, "
+                     "a->atual = fresh. When releasing, read prox before the free."},
+            .starter = "#include <stdlib.h>\n"
+                       "#include \"arena.h\"\n"
+                       "\n"
+                       "int *arena_pede(Arena *a, int n)\n"
+                       "{\n"
+                       "    // 1. se não couber no bloco atual, comece outro\n"
+                       "    // 2. entregue as próximas n casas\n"
+                       "    return NULL;\n"
+                       "}\n"
+                       "\n"
+                       "void arena_solta(Arena *a)\n"
+                       "{\n"
+                       "    // libere bloco por bloco\n"
+                       "}\n",
+            .starter_en = "#include <stdlib.h>\n"
+                          "#include \"arena.h\"\n"
+                          "\n"
+                          "int *arena_pede(Arena *a, int n)\n"
+                          "{\n"
+                          "    // 1. if it does not fit in the current block, start another\n"
+                          "    // 2. hand out the next n cells\n"
+                          "    return NULL;\n"
+                          "}\n"
+                          "\n"
+                          "void arena_solta(Arena *a)\n"
+                          "{\n"
+                          "    // free block by block\n"
+                          "}\n",
+            .function = "arena_pede",
+            TRIAL(chain),
         },
     },
 };

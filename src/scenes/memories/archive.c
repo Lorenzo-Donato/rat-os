@@ -78,6 +78,18 @@ static void choose(App *app, int item)
     }
 }
 
+/* To the first exercise of a chapter near; down from the last, the sandbox. */
+static void move_chapter(App *app, int dir)
+{
+    const int selected = memories_view.selected;
+    const int chapter = (selected == LAB_ITEM ? MEMORIES_CHAPTERS : memories_chapter_of(selected)) + dir;
+    if (chapter >= 0 && chapter < MEMORIES_CHAPTERS) {
+        choose(app, memories_first(chapter));
+    } else if (chapter == MEMORIES_CHAPTERS && !memories_view.theory_open) {
+        choose(app, LAB_ITEM);
+    }
+}
+
 /* Up and down go through the exercises; with the theory open, chapters. */
 static void move(App *app, int dir)
 {
@@ -86,10 +98,7 @@ static void move(App *app, int dir)
         choose(app, v->selected + dir);
         return;
     }
-    const int chapter = memories_chapter_of(v->selected) + dir;
-    if (chapter >= 0 && chapter < MEMORIES_CHAPTERS) {
-        choose(app, memories_first(chapter));
-    }
+    move_chapter(app, dir);
 }
 
 static void pointer_input(App *app)
@@ -115,6 +124,7 @@ static void pointer_input(App *app)
 void archive_input(App *app)
 {
     MemoriesView *v = &memories_view;
+    const int page = key_hit(KEY_PAGE_DOWN) - key_hit(KEY_PAGE_UP);
     if (IsKeyPressed(KEY_ESCAPE)) {
         if (v->theory_open) {
             v->theory_open = false;
@@ -137,6 +147,8 @@ void archive_input(App *app)
         open_selected(app);
     } else if (v->theory_open) {
         v->theory_scroll += reading_delta(app->grid.rows - 8);
+    } else if (page != 0) {
+        move_chapter(app, page);
     } else {
         pointer_input(app);
     }
@@ -242,8 +254,8 @@ static void draw_exercise(Grid *g, int x, int y, int w, int last, int item)
     snprintf(line, sizeof line, "%s · %s", tr(memories_mode_name(e->mode)), e->mission.title[lang]);
     y = paragraph(g, x, y, w, last, line, PAL_SIGNAL) - 1;
     y = paragraph(g, x, y, w, last, tr(memories_mode_how(e->mode)), PAL_PHOSPHOR);
-    if (entry->done && e->mode == MEM_OPTIMIZE && entry->requests >= 0) {
-        snprintf(line, sizeof line, tr(S_MR_BEST), entry->requests);
+    if (entry->done && e->mode == MEM_OPTIMIZE && entry->best >= 0) {
+        snprintf(line, sizeof line, tr(e->max_steps > 0 ? S_MR_BEST_STEPS : S_MR_BEST), entry->best);
         paragraph(g, x, y, w, last, line, PAL_SIGNAL);
     }
 }

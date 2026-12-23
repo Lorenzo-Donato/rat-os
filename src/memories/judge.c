@@ -19,6 +19,16 @@ bool memories_any_output(const MissionInput *in, const char *got)
     return true;
 }
 
+int memories_cost(const MemoryExercise *e, const MissionReport *rep)
+{
+    return e->max_steps > 0 ? rep->steps : rep->heap_requests;
+}
+
+int memories_limit(const MemoryExercise *e)
+{
+    return e->max_steps > 0 ? e->max_steps : e->max_requests;
+}
+
 MemoryVerdict memories_check(const MemoryExercise *e, const char *source, MissionReport *rep)
 {
     mission_check(&e->mission, source, rep);
@@ -28,7 +38,7 @@ MemoryVerdict memories_check(const MemoryExercise *e, const char *source, Missio
     if (e->mode == MEM_LEARN) {
         return VERDICT_WALK;
     }
-    if (e->mode == MEM_OPTIMIZE && rep->heap_requests > e->max_requests) {
+    if (e->mode == MEM_OPTIMIZE && memories_cost(e, rep) > memories_limit(e)) {
         return VERDICT_EXPENSIVE;
     }
     return VERDICT_DONE;

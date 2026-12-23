@@ -5,10 +5,11 @@
 
 #include "core/files.h"
 #include "core/saves.h"
+#include "memories/judge.h"
 
 #define RECORD_BYTES 4096
 #define RECORD_FILE "memorias.dat"
-#define MAX_REQUESTS 1000000
+#define MAX_COST 1000000
 
 static MemoryProgress progress;
 static bool loaded;
@@ -17,7 +18,7 @@ static void clear(MemoryProgress *p)
 {
     memset(p, 0, sizeof *p);
     for (int i = 0; i < MEMORIES_EXERCISES; i++) {
-        p->entry[i].requests = -1;
+        p->entry[i].best = -1;
     }
 }
 
@@ -45,7 +46,7 @@ static bool read_line(Reading *r, const char *line)
         r->parsed.last = i < 0 ? 0 : i;
         return true;
     }
-    if (sscanf(line, "done %31s %d", id, &number) == 2 && number >= -1 && number <= MAX_REQUESTS) {
+    if (sscanf(line, "done %31s %d", id, &number) == 2 && number >= -1 && number <= MAX_COST) {
         const int i = memories_find(id); /* an exercise that is gone is no mistake */
         if (i >= 0) {
             r->parsed.entry[i] = (MemoryEntry){true, number};
@@ -117,7 +118,7 @@ bool memories_save(void)
     for (int i = 0; i < MEMORIES_EXERCISES; i++) {
         if (progress.entry[i].done) {
             used += snprintf(text + used, sizeof text - (size_t)used, "done %s %d\n", memories_at(i)->mission.id,
-                             progress.entry[i].requests);
+                             progress.entry[i].best);
         }
     }
     progress.write_failed = !file_write_record(path, text);
@@ -132,8 +133,9 @@ bool memories_record(int exercise, const MissionReport *rep)
     const bool first = !e->done;
     const bool passed = rep->status == MISSION_PASSED;
     e->done = true;
-    if (passed && (e->requests < 0 || rep->heap_requests < e->requests)) {
-        e->requests = rep->heap_requests;
+    const int cost = memories_cost(memories_at(exercise), rep);
+    if (passed && (e->best < 0 || cost < e->best)) {
+        e->best = cost;
     }
     memories_save();
     return first;

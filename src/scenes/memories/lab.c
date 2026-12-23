@@ -9,6 +9,18 @@
 enum { SQUARE = 4, PER_ROW = 64, SQUARES = SANDBOX_BYTES / SQUARE, MAP_ROWS = SQUARES / PER_ROW };
 enum { TOP = 4, MAP_H = MAP_ROWS + 5, LOW = TOP + MAP_H };
 
+/* What the screen says of each allocator. */
+static const struct {
+    StrId name, got, when;
+} kinds[SANDBOX_KINDS] = {
+    [SANDBOX_MALLOC] = {S_MR_LAB_MALLOC, S_MR_LAB_GOT_GAP, S_MR_LAB_WHEN_MALLOC},
+    [SANDBOX_ARENA] = {S_MR_LAB_ARENA, S_MR_LAB_GOT_NEXT, S_MR_LAB_WHEN_ARENA},
+    [SANDBOX_STACK] = {S_MR_LAB_STACK, S_MR_LAB_GOT_TOP, S_MR_LAB_WHEN_STACK},
+    [SANDBOX_POOL] = {S_MR_LAB_POOL, S_MR_LAB_GOT_SLOT, S_MR_LAB_WHEN_POOL},
+    [SANDBOX_BUDDY] = {S_MR_LAB_BUDDY, S_MR_LAB_GOT_BUDDY, S_MR_LAB_WHEN_BUDDY},
+    [SANDBOX_CLASSES] = {S_MR_LAB_CLASSES, S_MR_LAB_GOT_CLASS, S_MR_LAB_WHEN_CLASSES},
+};
+
 static char block_letter(const SandboxBlock *b)
 {
     return (char)('A' + b->name % 26);
@@ -33,12 +45,16 @@ static void ask(App *app, int bytes)
         if (v->lab.kind == SANDBOX_ARENA) {
             memories_say(tr(S_MR_LAB_GOT_NEXT), sandbox_used(&v->lab));
         } else {
-            memories_say("%s", tr(S_MR_LAB_GOT_GAP));
+            memories_say("%s", tr(kinds[v->lab.kind].got));
         }
         beeper_play(&app->beeper, BEEP_TICK);
         return;
     }
-    if (left >= bytes) {
+    if (sandbox_rounded(&v->lab, bytes) == 0) {
+        memories_say(tr(S_MR_LAB_TOO_LARGE), v->lab.kind == SANDBOX_POOL ? SANDBOX_SLOT : SANDBOX_PAGE);
+    } else if (v->lab.kind == SANDBOX_CLASSES && left >= bytes) {
+        memories_say(tr(S_MR_LAB_OTHER_CLASS), left);
+    } else if (left >= bytes) {
         memories_say(tr(S_MR_LAB_SPLIT), left, sandbox_largest(&v->lab));
     } else {
         memories_say(tr(S_MR_LAB_NO_ROOM), left);
@@ -59,7 +75,7 @@ static void give_back(App *app, int block)
             beeper_play(&app->beeper, BEEP_KEY);
             return;
         }
-        memories_say("%s", tr(S_MR_LAB_ONLY_ALL));
+        memories_say("%s", tr(v->lab.kind == SANDBOX_STACK ? S_MR_LAB_ONLY_LAST : S_MR_LAB_ONLY_ALL));
     }
     beeper_play(&app->beeper, BEEP_FAULT);
 }
@@ -74,9 +90,9 @@ static void start_with(App *app, SandboxKind kind, StrId said)
 
 void lab_input(App *app)
 {
-    static const int sizes[] = {64, 128, 256};
+    static const int sizes[] = {64, 128, 256, 100};
     MemoriesView *v = &memories_view;
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 4; i++) {
         if ((IsKeyPressed(KEY_ONE + i) || IsKeyPressed(KEY_KP_1 + i)) && !key_ctrl()) {
             ask(app, sizes[i]);
         }
@@ -85,7 +101,7 @@ void lab_input(App *app)
         v->place = PLACE_ARCHIVE;
         v->status[0] = 0;
     } else if (IsKeyPressed(KEY_TAB)) {
-        start_with(app, v->lab.kind == SANDBOX_MALLOC ? SANDBOX_ARENA : SANDBOX_MALLOC, S_MR_LAB_START);
+        start_with(app, (SandboxKind)((v->lab.kind + 1) % SANDBOX_KINDS), S_MR_LAB_START);
     } else if (IsKeyPressed(KEY_R) && !key_ctrl()) {
         start_with(app, v->lab.kind, S_MR_LAB_RESET);
     } else if (IsKeyPressed(KEY_F) && !key_ctrl()) {
@@ -122,13 +138,14 @@ static void draw_map(Grid *g, const Sandbox *s, int chosen)
         const SandboxBlock *b = &s->blocks[block];
         const PaletteIndex color = colors[b->name % 3];
         const Style ink = block == chosen ? style_of(PAL_BG, PAL_SIGNAL, ATTR_NONE) : style_of(PAL_BG, color, ATTR_NONE);
-        const bool first = b->start == i * SQUARE;
-        grid_put(g, x + 6 + i % PER_ROW, y, first ? (uint32_t)block_letter(b) : ' ', ink);
+        const uint32_t inside = i * SQUARE < b->start + b->asked ? ' ' : '-'; /* handed out, and not asked for */
+        grid_put(g, x + 6 + i % PER_ROW, y, b->start == i * SQUARE ? (uint32_t)block_letter(b) : inside, ink);
     }
     if (chosen < s->count) {
         char line[96];
         const SandboxBlock *b = &s->blocks[chosen];
-        snprintf(line, sizeof line, tr(S_MR_LAB_BLOCK), block_letter(b), b->size, b->start);
+        snprintf(line, sizeof line, tr(b->size > b->asked ? S_MR_LAB_BLOCK_WASTE : S_MR_LAB_BLOCK), block_letter(b), b->size,
+                 b->start, b->size - b->asked);
         grid_print_n(g, x + 6, TOP + MAP_H - 2, line, PER_ROW, memories_ink(PAL_SIGNAL));
     }
 }
@@ -155,7 +172,9 @@ static void draw_figures(Grid *g, const Sandbox *s, int w, int h)
     snprintf(value, sizeof value, "%d B", sandbox_largest(s));
     figure(g, y++, S_MR_LAB_GAP, value, PAL_SIGNAL);
     snprintf(value, sizeof value, "%d%%", lost);
-    figure(g, y++, S_MR_LAB_FRAG, value, lost > 0 ? PAL_AMBER : PAL_SIGNAL);
+    figure(g, y++, S_MR_LAB_FRAG, lost < 0 ? "-" : value, lost > 0 ? PAL_AMBER : PAL_SIGNAL);
+    snprintf(value, sizeof value, "%d B", sandbox_wasted(s));
+    figure(g, y++, S_MR_LAB_WASTE, value, sandbox_wasted(s) > 0 ? PAL_AMBER : PAL_SIGNAL);
     snprintf(value, sizeof value, "%d", s->refused);
     figure(g, y, S_MR_LAB_REFUSED, value, s->refused > 0 ? PAL_FAULT : PAL_SIGNAL);
 }
@@ -163,13 +182,13 @@ static void draw_figures(Grid *g, const Sandbox *s, int w, int h)
 void lab_draw(Grid *g)
 {
     const MemoriesView *v = &memories_view;
-    const bool arena = v->lab.kind == SANDBOX_ARENA;
     const Style on = style_of(PAL_BG, PAL_SIGNAL, ATTR_NONE);
     memories_draw_bars(g, -1, S_MR_LAB_HELP);
     grid_print_n(g, 1, 2, tr(S_MR_LAB_MODEL), g->cols - 2, memories_ink(PAL_DIM));
     int x = 1 + grid_print(g, 1, 3, tr(S_MR_LAB), memories_ink(PAL_SIGNAL)) + 2;
-    x += grid_print(g, x, 3, tr(S_MR_LAB_MALLOC), arena ? memories_ink(PAL_DIM) : on) + 1;
-    grid_print(g, x, 3, tr(S_MR_LAB_ARENA), arena ? on : memories_ink(PAL_DIM));
+    for (int k = 0; k < SANDBOX_KINDS; k++) {
+        x += grid_print(g, x, 3, tr(kinds[k].name), k == (int)v->lab.kind ? on : memories_ink(PAL_DIM)) + 1;
+    }
     draw_map(g, &v->lab, v->lab_block);
     const int h = g->rows - 3 - LOW;
     static Split split;
@@ -177,7 +196,7 @@ void lab_draw(Grid *g)
     const int w = columns.size[0];
     draw_figures(g, &v->lab, w, h);
     grid_pane(g, w, LOW, g->cols - w, h, tr(S_MR_LAB_WHEN), BOX_SINGLE, memories_ink(PAL_PHOSPHOR));
-    grid_print_wrapped(g, w + 2, LOW + 1, g->cols - w - 4, h - 2, tr(arena ? S_MR_LAB_WHEN_ARENA : S_MR_LAB_WHEN_MALLOC),
+    grid_print_wrapped(g, w + 2, LOW + 1, g->cols - w - 4, h - 2, tr(kinds[v->lab.kind].when),
                        memories_ink(PAL_PHOSPHOR));
     split_show(g, &columns, LOW, LOW + h - 1);
     grid_print_wrapped(g, 1, g->rows - 3, g->cols - 2, 2, v->status, memories_ink(PAL_AMBER));

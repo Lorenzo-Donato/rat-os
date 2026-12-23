@@ -29,7 +29,9 @@ typedef enum {
 typedef struct {
     MemoryMode mode;
     MemoryAsk ask;
-    int max_requests;             /* MEM_OPTIMIZE: calls to malloc, calloc and realloc in one run */
+    /* MEM_OPTIMIZE has one of these limits, and the other is 0. */
+    int max_requests;             /* calls to malloc, calloc and realloc in one run */
+    int max_steps;                /* RatVM steps of an average run */
     const char *why[LANG_COUNT];  /* after it is done: what was at stake, and when to choose otherwise */
     Mission mission;
 } MemoryExercise;
@@ -44,8 +46,8 @@ typedef struct {
     int count;
 } MemoryChapter;
 
-#define MEMORIES_CHAPTERS 7
-#define MEMORIES_EXERCISES 30
+#define MEMORIES_CHAPTERS 12
+#define MEMORIES_EXERCISES 60
 #define MEMORIES_PLANNED_CHAPTERS 16
 
 const MemoryChapter *memories_chapter(int chapter);
