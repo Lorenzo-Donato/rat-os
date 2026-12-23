@@ -2,23 +2,13 @@
 #include <stdio.h>
 #include <time.h>
 
-#include "arena/fields.h"
-#include "arena/scenarios.h"
-#include "core/battles.h"
-#include "core/bench.h"
-#include "core/conquest.h"
-#include "core/difficulty.h"
 #include "core/i18n.h"
 #include "core/play_clock.h"
-#include "core/progress.h"
-#include "core/story.h"
-#include "core/trail.h"
 #include "scenes/arena/director.h"
 #include "scenes/arena/round_view.h"
 #include "scenes/arena/run_keep.h"
 #include "scenes/arena/session.h"
 #include "scenes/arena/session_parts.h"
-#include "scenes/arena/ui.h"
 
 #define MAX_TURNS_PER_FRAME 8
 

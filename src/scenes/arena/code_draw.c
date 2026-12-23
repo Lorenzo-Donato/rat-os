@@ -3,9 +3,7 @@
 #include <string.h>
 
 #include "arena/api_words.h"
-#include "arena/bot_tests.h"
 #include "arena/round_words.h"
-#include "arena/run_code.h"
 #include "arena/word_help.h"
 #include "core/complete.h"
 #include "scenes/arena/board.h"

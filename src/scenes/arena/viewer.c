@@ -4,27 +4,14 @@
 #include <string.h>
 
 #include "app/keys.h"
-#include "arena/fields.h"
 #include "arena/match_save.h"
-#include "arena/scenarios.h"
-#include "core/battles.h"
 #include "core/files.h"
 #include "core/i18n.h"
 #include "core/play_clock.h"
 #include "core/saves.h"
-#include "core/story.h"
 #include "scenes/arena/board.h"
-#include "scenes/arena/code.h"
-#include "scenes/arena/docs.h"
-#include "scenes/arena/draft.h"
-#include "scenes/arena/monitor.h"
-#include "scenes/arena/ops.h"
-#include "scenes/arena/run_keep.h"
 #include "scenes/arena/scene_parts.h"
-#include "scenes/arena/setup.h"
 #include "scenes/arena/ui.h"
-#include "scenes/game.h"
-#include "scenes/scenes.h"
 
 Viewer *arena_viewer;
 

@@ -1,28 +1,16 @@
 /* F1 Operations: the panels beside the board. */
 #include <stdio.h>
 
-#include "arena/fields.h"
-#include "arena/match_save.h"
-#include "core/difficulty.h"
-#include "core/guide.h"
 #include "core/i18n.h"
-#include "core/story.h"
-#include "scenes/arena/bench_view.h"
 #include "scenes/arena/board.h"
-#include "scenes/arena/code.h"
-#include "scenes/arena/director.h"
-#include "scenes/arena/ops.h"
 #include "scenes/arena/ops_parts.h"
 #include "scenes/arena/replay.h"
 #include "scenes/arena/report.h"
 #include "scenes/arena/round_view.h"
 #include "scenes/arena/run_view.h"
-#include "scenes/arena/setup.h"
 #include "scenes/arena/side_panels.h"
 #include "scenes/arena/stock_view.h"
 #include "scenes/arena/ui.h"
-#include "scenes/game.h"
-#include "scenes/scenes.h"
 #include "scenes/split.h"
 
 /* --- drawing ---------------------------------------------------------------- */

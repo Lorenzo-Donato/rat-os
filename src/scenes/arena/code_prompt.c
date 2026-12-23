@@ -3,19 +3,9 @@
 #include <string.h>
 
 #include "app/keys.h"
-#include "arena/api_words.h"
-#include "arena/bot_tests.h"
-#include "arena/round_words.h"
-#include "arena/run_code.h"
-#include "arena/word_help.h"
-#include "scenes/arena/board.h"
 #include "scenes/arena/code.h"
 #include "scenes/arena/code_parts.h"
-#include "scenes/arena/round_view.h"
-#include "scenes/arena/run_view.h"
-#include "scenes/arena/side_panels.h"
 #include "scenes/arena/ui.h"
-#include "scenes/split.h"
 
 static Prompt code_prompt;
 

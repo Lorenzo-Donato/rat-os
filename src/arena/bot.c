@@ -5,7 +5,6 @@
 
 #include "arena/bot_api.h"
 #include "arena/bot_parts.h"
-#include "arena/rules.h"
 #include "vm/messages.h"
 
 const char *const bot_callback_names[CB_COUNT] = {

@@ -94,11 +94,9 @@ const MemoryEvent *troops_selected_access(const ArenaSession *s)
     return bot_access(h, id, troops_page);
 }
 
-void troops_input(ArenaSession *s, App *app)
+/* 1, V and L choose what the view shows. */
+static void tab_keys(void)
 {
-    const Arena *a = &s->match.arena;
-    if (key_hit(KEY_UP)) s->rat = troops_neighbor(s, s->rat, -1);
-    if (key_hit(KEY_DOWN)) s->rat = troops_neighbor(s, s->rat, 1);
     if (IsKeyPressed(KEY_ONE) && !key_ctrl()) troops_tab = DETAIL;
     if (IsKeyPressed(KEY_V) && !key_ctrl()) {
         troops_tab = (troops_tab + 1) % VIEWS;
@@ -108,20 +106,84 @@ void troops_input(ArenaSession *s, App *app)
         troops_tab = troops_tab == HISTORY ? DETAIL : HISTORY;
         troops_page = 0;
     }
-    if (troops_tab == HISTORY) {
-        if (troops_walk.rat != s->rat || troops_walk.turn != a->turn) troops_page = 0;
-        troops_walk.rat = s->rat;
-        troops_walk.turn = a->turn;
-        troops_page += key_hit(KEY_RIGHT) - key_hit(KEY_LEFT) + reading_delta(PAGE_SIZE);
-        if (troops_page < 0) troops_page = 0;
-        const MemoryEvent *ev = troops_selected_access(s);
-        if (IsKeyPressed(KEY_C) && !key_ctrl() && ev) {
-            if (ev->revision != s->bot.revision || session_stale(s)) {
-                session_say(s, "%s", tr(S_MO_OLD_CODE));
-            } else {
-                monitor_show_line(s, app, ev->path, ev->line);
+}
+
+/* The history of what the rat's program did to its memory. */
+static void history_keys(ArenaSession *s, App *app)
+{
+    const Arena *a = &s->match.arena;
+    if (troops_walk.rat != s->rat || troops_walk.turn != a->turn) troops_page = 0;
+    troops_walk.rat = s->rat;
+    troops_walk.turn = a->turn;
+    troops_page += key_hit(KEY_RIGHT) - key_hit(KEY_LEFT) + reading_delta(PAGE_SIZE);
+    if (troops_page < 0) troops_page = 0;
+    const MemoryEvent *ev = troops_selected_access(s);
+    if (IsKeyPressed(KEY_C) && !key_ctrl() && ev) {
+        if (ev->revision != s->bot.revision || session_stale(s)) {
+            session_say(s, "%s", tr(S_MO_OLD_CODE));
+        } else {
+            monitor_show_line(s, app, ev->path, ev->line);
+        }
+    }
+}
+
+/* Watches the memory the turn touched. */
+static void watch_touched(ArenaSession *s, const BotReport *r)
+{
+    for (int shared = 0; shared < 2; shared++) {
+        const MemoryAccess *pair = shared ? r->board : r->personal;
+        int from = -1, to = -1;
+        for (int i = 0; i < 2; i++) {
+            if (!pair[i].valid) {
+                continue;
+            }
+            from = from < 0 || pair[i].slot < from ? pair[i].slot : from;
+            to = pair[i].slot > to ? pair[i].slot : to;
+        }
+        if (from >= 0) {
+            breaks_watch(&s->breaks, shared != 0, from, to);
+        }
+    }
+}
+
+/* Goes through the variables of the step, then none. */
+static void watch_next(const BotReport *r)
+{
+    char names[8][16];
+    int count = r->trail_count > 0 ? var_names(r->trail[troops_walk.step].vars, names, 8) : 0;
+    int at = -1;
+    for (int i = 0; i < count; i++) {
+        if (strcmp(names[i], troops_walk.watch) == 0) {
+            at = i;
+        }
+    }
+    at = (at + 1) % (count + 1); /* through every name, then none */
+    snprintf(troops_walk.watch, sizeof troops_walk.watch, "%s", at < count ? names[at] : "");
+}
+
+/* To the step where the watched variable changes. */
+static void jump_to_change(const BotReport *r)
+{
+    char value[24];
+    if (troops_var_value(r->trail[troops_walk.step].vars, troops_walk.watch, value, sizeof value)) {
+        for (int i = troops_walk.step + 1; i < r->trail_count; i++) {
+            char other[24];
+            if (troops_var_value(r->trail[i].vars, troops_walk.watch, other, sizeof other) && strcmp(other, value) != 0) {
+                troops_walk.step = i;
+                break;
             }
         }
+    }
+}
+
+void troops_input(ArenaSession *s, App *app)
+{
+    const Arena *a = &s->match.arena;
+    if (key_hit(KEY_UP)) s->rat = troops_neighbor(s, s->rat, -1);
+    if (key_hit(KEY_DOWN)) s->rat = troops_neighbor(s, s->rat, 1);
+    tab_keys();
+    if (troops_tab == HISTORY) {
+        history_keys(s, app);
         return;
     }
     if (troops_tab != DETAIL) {
@@ -142,48 +204,17 @@ void troops_input(ArenaSession *s, App *app)
     /* W picks a variable of the step to watch; N jumps to where it changes.
      * Shift+W watches the memory the turn touched, Shift+X clears it. */
     if (key_shift() && IsKeyPressed(KEY_W)) {
-        for (int shared = 0; shared < 2; shared++) {
-            const MemoryAccess *pair = shared ? r->board : r->personal;
-            int from = -1, to = -1;
-            for (int i = 0; i < 2; i++) {
-                if (!pair[i].valid) {
-                    continue;
-                }
-                from = from < 0 || pair[i].slot < from ? pair[i].slot : from;
-                to = pair[i].slot > to ? pair[i].slot : to;
-            }
-            if (from >= 0) {
-                breaks_watch(&s->breaks, shared != 0, from, to);
-            }
-        }
+        watch_touched(s, r);
     }
     if (key_shift() && IsKeyPressed(KEY_X)) {
         breaks_unwatch(&s->breaks);
         session_say(s, "%s", tr(S_AR_WATCH_OFF));
     }
     if (!key_shift() && IsKeyPressed(KEY_W)) {
-        char names[8][16];
-        int count = r->trail_count > 0 ? var_names(r->trail[troops_walk.step].vars, names, 8) : 0;
-        int at = -1;
-        for (int i = 0; i < count; i++) {
-            if (strcmp(names[i], troops_walk.watch) == 0) {
-                at = i;
-            }
-        }
-        at = (at + 1) % (count + 1); /* through every name, then none */
-        snprintf(troops_walk.watch, sizeof troops_walk.watch, "%s", at < count ? names[at] : "");
+        watch_next(r);
     }
     if (IsKeyPressed(KEY_N) && troops_walk.watch[0] != 0 && r->trail_count > 0) {
-        char value[24];
-        if (troops_var_value(r->trail[troops_walk.step].vars, troops_walk.watch, value, sizeof value)) {
-            for (int i = troops_walk.step + 1; i < r->trail_count; i++) {
-                char other[24];
-                if (troops_var_value(r->trail[i].vars, troops_walk.watch, other, sizeof other) && strcmp(other, value) != 0) {
-                    troops_walk.step = i;
-                    break;
-                }
-            }
-        }
+        jump_to_change(r);
     }
     if (key_enter()) {
         ops_look_at_rat(s);

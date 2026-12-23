@@ -2,14 +2,10 @@
 #include <string.h>
 #include <time.h>
 
-#include "arena/breaks.h"
-#include "arena/word_help.h"
 #include "core/catalog.h"
 #include "core/difficulty.h"
 #include "core/progress.h"
-#include "core/trail.h"
 #include "scenes/editor_view.h"
-#include "scenes/game.h"
 #include "scenes/scenes.h"
 #include "scenes/split.h"
 #include "scenes/studio/state.h"

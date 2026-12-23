@@ -1,20 +1,8 @@
 /* The session's project: saving it, building it and reading its files. */
 #include "arena/fields.h"
-#include "arena/rivals.h"
-#include "arena/scenarios.h"
-#include "core/battles.h"
-#include "core/bench.h"
-#include "core/conquest.h"
-#include "core/difficulty.h"
 #include "core/i18n.h"
-#include "core/progress.h"
 #include "core/story.h"
-#include "core/trail.h"
-#include "scenes/arena/director.h"
-#include "scenes/arena/round_view.h"
-#include "scenes/arena/run_keep.h"
 #include "scenes/arena/session.h"
-#include "scenes/arena/ui.h"
 
 bool session_sync(ArenaSession *s)
 {

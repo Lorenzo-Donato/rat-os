@@ -1,18 +1,7 @@
 /* Following a rat, and driving one by hand in a rehearsal. */
 #include <stdio.h>
 
-#include "arena/fields.h"
-#include "arena/rivals.h"
-#include "arena/scenarios.h"
-#include "core/battles.h"
-#include "core/bench.h"
-#include "core/conquest.h"
-#include "core/difficulty.h"
 #include "core/i18n.h"
-#include "core/story.h"
-#include "scenes/arena/director.h"
-#include "scenes/arena/round_view.h"
-#include "scenes/arena/run_keep.h"
 #include "scenes/arena/session.h"
 #include "scenes/arena/session_parts.h"
 #include "scenes/arena/ui.h"

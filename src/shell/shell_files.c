@@ -2,7 +2,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "arena/bot.h"
 #include "core/i18n.h"
 #include "shell/command.h"
 #include "shell/shell_parts.h"

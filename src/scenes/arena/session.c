@@ -10,15 +10,11 @@
 #include "core/battles.h"
 #include "core/bench.h"
 #include "core/conquest.h"
-#include "core/difficulty.h"
 #include "core/i18n.h"
 #include "core/matches.h"
 #include "core/progress.h"
 #include "core/story.h"
-#include "scenes/arena/director.h"
-#include "scenes/arena/round_view.h"
 #include "scenes/arena/run_keep.h"
-#include "scenes/arena/ui.h"
 
 #define STOP_USUAL (STOP_DAMAGE | STOP_ENEMY | STOP_ERROR)
 /* in a battle there are enemies all the time: it flows, and waits for

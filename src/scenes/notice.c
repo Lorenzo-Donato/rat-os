@@ -2,20 +2,9 @@
 #include <stdio.h>
 
 #include "app/app.h"
-#include "app/display.h"
-#include "app/script.h"
-#include "app/startup.h"
-#include "app/window.h"
 #include "core/i18n.h"
 #include "raylib.h"
-#include "scenes/game.h"
-#include "scenes/handbook_view.h"
-#include "scenes/leave_box.h"
 #include "scenes/notice.h"
-#include "scenes/scenes.h"
-#include "scenes/split.h"
-#include "scenes/tutorial_view.h"
-#include "term/render.h"
 #include "term/utf8.h"
 
 /* A short line over the help bar, so a global key shows what it did. */

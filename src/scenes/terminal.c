@@ -4,14 +4,10 @@
 #include <string.h>
 
 #include "app/keys.h"
-#include "core/guide.h"
 #include "core/i18n.h"
 #include "core/progress.h"
 #include "core/project.h"
 #include "core/saves.h"
-#include "scenes/game.h"
-#include "scenes/handbook_view.h"
-#include "scenes/scenes.h"
 #include "scenes/terminal_parts.h"
 #include "shell/line.h"
 #include "shell/shell.h"

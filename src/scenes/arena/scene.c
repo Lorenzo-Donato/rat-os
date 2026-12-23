@@ -3,7 +3,6 @@
 
 #include "app/keys.h"
 #include "arena/fields.h"
-#include "arena/match_save.h"
 #include "arena/scenarios.h"
 #include "core/battles.h"
 #include "core/i18n.h"
@@ -11,7 +10,6 @@
 #include "core/radio.h"
 #include "core/story.h"
 #include "core/trail.h"
-#include "scenes/arena/board.h"
 #include "scenes/arena/code.h"
 #include "scenes/arena/docs.h"
 #include "scenes/arena/draft.h"

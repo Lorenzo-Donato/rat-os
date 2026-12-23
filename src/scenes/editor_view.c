@@ -6,7 +6,6 @@
 #include "app/keys.h"
 #include "core/i18n.h"
 #include "core/wrap.h"
-#include "scenes/code_line.h"
 #include "scenes/editor_parts.h"
 #include "term/utf8.h"
 

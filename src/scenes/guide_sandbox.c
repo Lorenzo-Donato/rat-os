@@ -3,13 +3,9 @@
 #include <string.h>
 
 #include "app/keys.h"
-#include "core/difficulty.h"
-#include "core/guide.h"
 #include "core/i18n.h"
 #include "scenes/editor_view.h"
-#include "scenes/game.h"
 #include "scenes/guide_parts.h"
-#include "scenes/scenes.h"
 #include "scenes/split.h"
 #include "vm/vm.h"
 

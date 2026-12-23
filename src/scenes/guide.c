@@ -3,8 +3,6 @@
 #include "core/guide.h"
 #include "core/i18n.h"
 #include "core/saves.h"
-#include "scenes/editor_view.h"
-#include "scenes/game.h"
 #include "scenes/guide_parts.h"
 #include "scenes/scenes.h"
 #include "scenes/split.h"

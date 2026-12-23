@@ -4,7 +4,6 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "core/diagram.h"
 #include "term/grid.h"
 #include "term/palette.h"
 

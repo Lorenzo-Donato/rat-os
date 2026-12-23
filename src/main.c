@@ -30,7 +30,6 @@
 #include "scenes/split.h"
 #include "scenes/tutorial_view.h"
 #include "term/font.h"
-#include "term/render.h"
 
 static void update(App *app, double dt);
 static void draw(App *app);

@@ -1,7 +1,6 @@
 #ifndef RATOS_SCENE_PARTS_H
 #define RATOS_SCENE_PARTS_H
 
-#include "arena/arena.h"
 #include "arena/match.h"
 #include "scenes/arena/run_desk.h"
 #include "scenes/arena/session.h"

@@ -1,19 +1,9 @@
 /* The question before ESC leaves a scene. */
 #include "app/app.h"
-#include "app/display.h"
 #include "app/keys.h"
-#include "app/script.h"
-#include "app/startup.h"
-#include "app/window.h"
 #include "core/i18n.h"
 #include "raylib.h"
-#include "scenes/game.h"
-#include "scenes/handbook_view.h"
 #include "scenes/leave_box.h"
-#include "scenes/scenes.h"
-#include "scenes/split.h"
-#include "scenes/tutorial_view.h"
-#include "term/render.h"
 
 static StrId confirm_message_for(SceneId target)
 {

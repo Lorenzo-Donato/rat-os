@@ -4,7 +4,6 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "arena/arena.h"
 #include "arena/bot_api.h"
 
 /* The functions a program may call, a file for each subject. bot_api.c has

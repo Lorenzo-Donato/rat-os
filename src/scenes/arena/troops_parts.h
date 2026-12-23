@@ -4,7 +4,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#include "arena/arena.h"
 #include "arena/bot.h"
 #include "scenes/arena/run_desk.h"
 #include "term/grid.h"

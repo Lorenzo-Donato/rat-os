@@ -3,10 +3,7 @@
 #include <string.h>
 
 #include "core/i18n.h"
-#include "scenes/arena/board.h"
 #include "scenes/arena/monitor_tabs.h"
-#include "scenes/arena/ops.h"
-#include "scenes/arena/stock_view.h"
 #include "scenes/arena/troops_parts.h"
 #include "scenes/arena/ui.h"
 

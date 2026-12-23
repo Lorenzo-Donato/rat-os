@@ -202,20 +202,10 @@ static int draw_multiline(Grid *g, int x, int y, int max_w, const char *text, St
     return rows;
 }
 
-static void cutscene_draw(App *app)
+/* The bar over a transmission: whose it is, and how far it went. */
+static void draw_cutscene_bar(Grid *g, const StoryChapter *ch, PaletteIndex accent, Lang lang)
 {
-    Grid *g = &app->grid;
-    Lang lang = i18n_lang();
-    const StoryChapter *ch = story_at(cut_chapter);
-    const StoryDrama *dr = story_drama_at(cut_chapter);
-    const StoryBeat *beat = (view == ST_CUTSCENE_EPILOGUE) ? &dr->epilogue : &dr->intro[cut_beat];
-    PaletteIndex accent = mood_color(beat->mood);
-
-    grid_clear(g, ink(PAL_PHOSPHOR));
-
-    /* Cinema letterbox top & bottom bars */
     Style bar = style_of(PAL_BG, accent, ATTR_NONE);
-    Style bar_dim = style_of(PAL_PHOSPHOR, PAL_CIRCUIT, ATTR_NONE);
     grid_hline(g, 0, 0, g->cols, ' ', bar);
     char hdr[140];
     snprintf(hdr, sizeof hdr, " %s  \xc2\xb7  %s",
@@ -232,17 +222,11 @@ static void cutscene_draw(App *app)
             grid_print(g, dx + i * 2, 0, i <= cut_beat ? "\xe2\x97\x8f" : "\xe2\x97\x8b", bar);
         }
     }
+}
 
-    int box_w = g->cols - 8;
-    if (box_w > 86) box_w = 86;
-    int bx = (g->cols - box_w) / 2;
-    int by = 3;
-    int bh = g->rows - 6;
-    grid_window(g, bx, by, box_w, bh, beat->callsign[lang], BOX_DOUBLE, ink(accent));
-
-    /* Animated signal pulse strip */
-    int phase = app->settings.reduce_motion ? 0 : (int)(cut_clock * 12.0);
-    int sig_y = by + 2;
+static void draw_signal(Grid *g, int x, int y, int box_w, bool still)
+{
+    int phase = still ? 0 : (int)(cut_clock * 12.0);
     char wave[64];
     int wlen = box_w - 8;
     if (wlen > 56) wlen = 56;
@@ -251,7 +235,46 @@ static void cutscene_draw(App *app)
         wave[i] = (k == 0 || k == 6) ? '^' : (k == 3 || k == 9) ? '~' : '-';
     }
     wave[wlen] = 0;
-    grid_print(g, bx + 4, sig_y, wave, ink(PAL_DIM));
+    grid_print(g, x, y, wave, ink(PAL_DIM));
+}
+
+/* The first characters of a text, for the typewriter. */
+static void copy_shown(const char *text, int shown, char *out, size_t size)
+{
+    size_t bytes = 0;
+    uint32_t cp;
+    for (int i = 0; i < shown && *text != 0; i++) {
+        size_t step = utf8_decode(text, &cp);
+        if (bytes + step >= size) break;
+        memcpy(out + bytes, text, step);
+        bytes += step;
+        text += step;
+    }
+    out[bytes] = 0;
+}
+
+static void cutscene_draw(App *app)
+{
+    Grid *g = &app->grid;
+    Lang lang = i18n_lang();
+    const StoryChapter *ch = story_at(cut_chapter);
+    const StoryDrama *dr = story_drama_at(cut_chapter);
+    const StoryBeat *beat = (view == ST_CUTSCENE_EPILOGUE) ? &dr->epilogue : &dr->intro[cut_beat];
+    PaletteIndex accent = mood_color(beat->mood);
+
+    grid_clear(g, ink(PAL_PHOSPHOR));
+
+    draw_cutscene_bar(g, ch, accent, lang);
+
+    int box_w = g->cols - 8;
+    if (box_w > 86) box_w = 86;
+    int bx = (g->cols - box_w) / 2;
+    int by = 3;
+    int bh = g->rows - 6;
+    grid_window(g, bx, by, box_w, bh, beat->callsign[lang], BOX_DOUBLE, ink(accent));
+
+    const int sig_y = by + 2;
+    draw_signal(g, bx + 4, sig_y, box_w, app->settings.reduce_motion);
 
     /* Scene ASCII art */
     int art_y = sig_y + 2;
@@ -269,19 +292,8 @@ static void cutscene_draw(App *app)
     int shown = app->settings.reduce_motion ? total_chars : (int)(cut_clock * 46.0);
     if (shown > total_chars) shown = total_chars;
 
-    /* Copy first `shown` UTF-8 codepoints */
     char partial[512];
-    const char *src = full_text;
-    size_t bytes = 0;
-    uint32_t cp;
-    for (int i = 0; i < shown && *src != 0; i++) {
-        size_t step = utf8_decode(src, &cp);
-        if (bytes + step >= sizeof partial) break;
-        memcpy(partial + bytes, src, step);
-        bytes += step;
-        src += step;
-    }
-    partial[bytes] = 0;
+    copy_shown(full_text, shown, partial, sizeof partial);
     grid_print_wrapped(g, bx + 4, dlg_y + 2, box_w - 8, 5, partial, ink(PAL_SIGNAL));
 
     /* Action CTA at bottom of frame */
@@ -294,6 +306,7 @@ static void cutscene_draw(App *app)
         grid_print_n(g, bx + 4, cta_y, cta, box_w - 8, ink(PAL_AMBER));
     }
 
+    const Style bar_dim = style_of(PAL_PHOSPHOR, PAL_CIRCUIT, ATTR_NONE);
     grid_hline(g, 0, g->rows - 1, g->cols, ' ', bar_dim);
     grid_print_n(g, 1, g->rows - 1,
                  lang == LANG_EN ? "Enter/Space advance  Esc skip cutscene"
@@ -301,33 +314,28 @@ static void cutscene_draw(App *app)
                  g->cols - 2, bar_dim);
 }
 
-void story_draw(App *app)
+static void draw_chapter_row(Grid *g, const StoryProgress *p, int i, int y, int left_w, Lang lang)
 {
-    if (view != ST_HUB) {
-        cutscene_draw(app);
-        return;
-    }
-    Grid *g = &app->grid;
-    Lang lang = i18n_lang();
-    const StoryProgress *p = story_progress();
-    int count = story_count();
-    grid_clear(g, ink(PAL_PHOSPHOR));
+    const StoryChapter *c = story_at(i);
+    bool done = story_is_cleared(p, i);
+    bool open = story_is_unlocked(p, i);
+    bool sel = (i == p->selected);
+    const char *mark = done ? "\xe2\x99\xa6" /* ♦ */
+                     : open ? "\xe2\x96\xb8" /* ▸ */
+                            : "\xc2\xb7";    /* · */
+    Style st = sel ? style_of(PAL_BG, open ? PAL_SIGNAL : PAL_AMBER, ATTR_NONE)
+             : done ? ink(PAL_SIGNAL)
+             : open ? ink(PAL_PHOSPHOR)
+                    : ink(PAL_DIM);
+    grid_hline(g, 2, y, left_w - 4, ' ', st);
+    char line[128];
+    snprintf(line, sizeof line, " %s %s", mark, c->title[lang]);
+    grid_print_n(g, 2, y, line, left_w - 20, st);
+    grid_print_n(g, left_w - 17, y, c->concept[lang], 15, sel ? st : ink(open ? PAL_AMBER : PAL_DIM));
+}
 
-    /* Top bar */
-    Style bar = style_of(PAL_SIGNAL, PAL_CIRCUIT, ATTR_NONE);
-    Style bar_dim = style_of(PAL_PHOSPHOR, PAL_CIRCUIT, ATTR_NONE);
-    grid_hline(g, 0, 0, g->cols, ' ', bar);
-    grid_print(g, 1, 0, tr(S_ST_TITLE), bar);
-    char prog[64];
-    snprintf(prog, sizeof prog, tr(S_ST_PROGRESS), p->cleared, count);
-    grid_print(g, g->cols - (int)strlen(prog) - 2, 0, prog, bar_dim);
-
-    int left_w = story_left_w(g);
-    int right_x = left_w + 1;
-    int right_w = g->cols - right_x;
-    int win_h = g->rows - 3;
-
-    /* Left: linear chapter list */
+static void draw_chapters(Grid *g, const StoryProgress *p, int count, int left_w, int win_h, Lang lang)
+{
     grid_window(g, 0, 1, left_w, win_h, tr(S_ST_TITLE), BOX_SINGLE, ink(PAL_PHOSPHOR));
     int act = 0;
     int y = 3;
@@ -339,25 +347,14 @@ void story_draw(App *app)
             snprintf(act_hdr, sizeof act_hdr, lang == LANG_EN ? "-- ACT %d --" : "-- ATO %d --", act);
             grid_print(g, 2, y++, act_hdr, ink(PAL_DIM));
         }
-        bool done = story_is_cleared(p, i);
-        bool open = story_is_unlocked(p, i);
-        bool sel = (i == p->selected);
-        const char *mark = done ? "\xe2\x99\xa6" /* ♦ */
-                         : open ? "\xe2\x96\xb8" /* ▸ */
-                                : "\xc2\xb7";    /* · */
-        Style st = sel ? style_of(PAL_BG, open ? PAL_SIGNAL : PAL_AMBER, ATTR_NONE)
-                 : done ? ink(PAL_SIGNAL)
-                 : open ? ink(PAL_PHOSPHOR)
-                        : ink(PAL_DIM);
-        grid_hline(g, 2, y, left_w - 4, ' ', st);
-        char line[128];
-        snprintf(line, sizeof line, " %s %s", mark, c->title[lang]);
-        grid_print_n(g, 2, y, line, left_w - 20, st);
-        grid_print_n(g, left_w - 17, y, c->concept[lang], 15, sel ? st : ink(open ? PAL_AMBER : PAL_DIM));
+        draw_chapter_row(g, p, i, y, left_w, lang);
         y++;
     }
+}
 
-    /* Right: selected chapter briefing, objective, commands & record */
+/* The chosen chapter: its briefing, what it asks and the record. */
+static void draw_briefing(Grid *g, const StoryProgress *p, int right_x, int right_w, int win_h, Lang lang)
+{
     const StoryChapter *sel = story_at(p->selected);
     grid_window(g, right_x, 1, right_w, win_h, sel->title[lang], BOX_SINGLE, ink(PAL_PHOSPHOR));
     int rx = right_x + 2;
@@ -388,6 +385,36 @@ void story_draw(App *app)
         grid_print(g, rx, ry++, tr(S_ST_HINT), ink(PAL_DIM));
         grid_print_wrapped(g, rx, ry, rw, 4, sel->hint[lang], ink(PAL_DIM));
     }
+}
+
+void story_draw(App *app)
+{
+    if (view != ST_HUB) {
+        cutscene_draw(app);
+        return;
+    }
+    Grid *g = &app->grid;
+    Lang lang = i18n_lang();
+    const StoryProgress *p = story_progress();
+    int count = story_count();
+    grid_clear(g, ink(PAL_PHOSPHOR));
+
+    /* Top bar */
+    Style bar = style_of(PAL_SIGNAL, PAL_CIRCUIT, ATTR_NONE);
+    Style bar_dim = style_of(PAL_PHOSPHOR, PAL_CIRCUIT, ATTR_NONE);
+    grid_hline(g, 0, 0, g->cols, ' ', bar);
+    grid_print(g, 1, 0, tr(S_ST_TITLE), bar);
+    char prog[64];
+    snprintf(prog, sizeof prog, tr(S_ST_PROGRESS), p->cleared, count);
+    grid_print(g, g->cols - (int)strlen(prog) - 2, 0, prog, bar_dim);
+
+    int left_w = story_left_w(g);
+    int right_x = left_w + 1;
+    int right_w = g->cols - right_x;
+    int win_h = g->rows - 3;
+
+    draw_chapters(g, p, count, left_w, win_h, lang);
+    draw_briefing(g, p, right_x, right_w, win_h, lang);
 
     split_v_draw(&story_split, g, left_w, 1, g->rows - 3);
 
