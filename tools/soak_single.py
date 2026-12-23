@@ -6,34 +6,25 @@ battle, Story mode, the Catalog, the Academy and the radio, and expects to
 find what earlier rounds saved. The CRT and the RAT-FM must be on: the game
 refuses to start a --soak session without them.
 
-usage: soak_single.py path/to/ratos report-folder [--seconds N]
-Linux only (it reads /proc). Needs a display and an audio device; a null
+usage: soak_single.py path/to/ratos report-folder [--seconds N] [--mute]
+Linux and Windows. Needs a display and an audio device; on Linux a null
 sink is enough: pulseaudio --start && pactl load-module module-null-sink
+--mute plays everything at volume zero, for a computer in use.
 """
 import argparse
 import csv
-import fcntl
-import os
 from pathlib import Path
 import statistics
 import subprocess
 import threading
 import time
 
+from soak_host import KeyPipe, sample
+
 ROUNDS = Path(__file__).resolve().parents[1] / "tests/soak"
-F_SETPIPE_SZ = 1031
 SAMPLE_SECONDS = 5
 STALL_SECONDS = 600  # no key read for this long: the game is stuck
 WARM_UP = 600        # caches fill in the first minutes
-
-
-def sample(pid):
-    proc = Path("/proc") / str(pid)
-    status = dict(line.split(":", 1) for line in (proc / "status").read_text().splitlines() if ":" in line)
-    ticks = (proc / "stat").read_text().rsplit(")", 1)[1].split()
-    cpu = (int(ticks[11]) + int(ticks[12])) / os.sysconf("SC_CLK_TCK")
-    return {"rss_kib": int(status["VmRSS"].split()[0]), "peak_kib": int(status["VmHWM"].split()[0]),
-            "threads": int(status["Threads"]), "fds": len(os.listdir(proc / "fd")), "cpu_s": round(cpu, 1)}
 
 
 class Player(threading.Thread):
@@ -47,14 +38,12 @@ class Player(threading.Thread):
     def feed(self, out, name):
         for line in (ROUNDS / name).read_text(encoding="utf8").splitlines(keepends=True):
             out.write(line)
-            out.flush()
             self.moved = time.monotonic()
 
     def run(self):
         start = time.monotonic()
         try:
-            with open(self.pipe, "w", encoding="utf8") as out:
-                fcntl.fcntl(out, F_SETPIPE_SZ, 4096)
+            with self.pipe as out:
                 self.feed(out, "primeira.txt")
                 while time.monotonic() - start < self.seconds:
                     before = time.monotonic()
@@ -75,7 +64,7 @@ def watch(game, player, start, out):
     table = None
     while game.poll() is None:
         try:
-            row = {"elapsed_s": round(time.monotonic() - start, 1), "rounds": player.rounds, **sample(game.pid)}
+            row = {"elapsed_s": round(time.monotonic() - start, 1), "rounds": player.rounds, **sample(game)}
         except (OSError, KeyError):
             break  # it is closing
         if table is None:
@@ -98,13 +87,15 @@ def main():
     parser.add_argument("binary", type=Path)
     parser.add_argument("report", type=Path)
     parser.add_argument("--seconds", type=int, default=7200)
+    parser.add_argument("--mute", action="store_true")
     args = parser.parse_args()
     args.report.mkdir(parents=True)
-    save, pipe = args.report / "save", args.report / "keys"
+    save, pipe = args.report / "save", KeyPipe(args.report)
     save.mkdir()
-    os.mkfifo(pipe)
+    if args.mute:
+        (save / "settings.ini").write_text("volume=0\n", encoding="utf8")
     options = ["--data", save.resolve(), "--lang", "pt", "--scene", "desk"]
-    command = [args.binary.resolve(), *options, "--script", pipe.resolve(), "--soak"]
+    command = [args.binary.resolve(), *options, "--script", pipe.name, "--soak"]
     start = time.monotonic()
     player = Player(pipe, args.seconds)
     with (args.report / "samples.csv").open("w", newline="", buffering=1) as out, \
@@ -115,7 +106,7 @@ def main():
     lines = [f"exit={game.returncode} seconds={time.monotonic() - start:.0f} rounds={player.rounds}"]
     steady = [r for r in rows if r["elapsed_s"] >= WARM_UP]
     if len(steady) > 2:
-        for key in ("rss_kib", "threads", "fds"):
+        for key in [k for k in ("private_kib", "rss_kib", "threads", "fds") if k in steady[0]]:
             values = [r[key] for r in steady]
             lines.append(f"{key}: min={min(values)} max={max(values)} last={values[-1]} "
                          f"slope={slope(steady, key):+.1f}/h")
