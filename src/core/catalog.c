@@ -54,6 +54,17 @@ static void two_sum_expect(const MissionInput *in, char *out, size_t size)
     snprintf(out, size, "-1 -1\n");
 }
 
+/* Several pairs may add up to the target; the brief asks for one of them.
+ * A program that remembers what it has seen finds another than the one
+ * that tries every pair in order, and both are right. */
+static bool two_sum_accepts(const MissionInput *in, const char *got)
+{
+    int n = in->v[0], target = in->v[1];
+    int a = 0, b = 0, used = 0;
+    if (sscanf(got, "%d %d %n", &a, &b, &used) != 2 || got[used] != 0) return false;
+    return a >= 0 && a < b && b < n && in->v[2 + a] + in->v[2 + b] == target;
+}
+
 /* --- 2. Best Time to Buy & Sell Stock (Easy) --------------------------------- */
 static void stock_make(int i, uint32_t *rng, MissionInput *in)
 {
@@ -202,6 +213,14 @@ static void kadane_expect(const MissionInput *in, char *out, size_t size)
 }
 
 /* --- 6. Single Number / XOR (Easy) ------------------------------------------- */
+static bool holds(const int32_t *a, int n, int32_t value)
+{
+    for (int k = 0; k < n; k++) {
+        if (a[k] == value) return true;
+    }
+    return false;
+}
+
 static void single_make(int i, uint32_t *rng, MissionInput *in)
 {
     static const Fixed cases[] = {
@@ -217,8 +236,9 @@ static void single_make(int i, uint32_t *rng, MissionInput *in)
         int unique = case_pick(rng, -50, 50);
         a[0] = unique;
         for (int k = 0; k < pairs; k++) {
+            /* the brief promises exactly two of each: the next free value */
             int v = case_pick(rng, -50, 50);
-            if (v == unique) v++;
+            while (holds(a, 1 + 2 * k, v)) v++;
             a[1 + 2 * k] = v;
             a[2 + 2 * k] = v;
         }
@@ -672,14 +692,14 @@ static const CatalogProblem problems[CATALOG_PROBLEMS] = {
             .id = "cp_two_sum", .act = 0, .concept = CONCEPT_ARRAYS,
             .title = {"Soma de Dois", "Two Sum"},
             .brief = {
-                "Leia n, alvo e n inteiros. Encontre o primeiro par de índices i < j cuja soma seja igual ao alvo e imprima 'i j' (ou '-1 -1').",
-                "Read n, target, and n integers. Find the first pair of indices i < j whose sum equals target and print 'i j' (or '-1 -1').",
+                "Leia n, alvo e n inteiros. Encontre um par de índices i < j cuja soma seja igual ao alvo e imprima 'i j' (ou '-1 -1').",
+                "Read n, target, and n integers. Find a pair of indices i < j whose sum equals target and print 'i j' (or '-1 -1').",
             },
             .hint = {
                 "Teste pares i < j em ordem lexicográfica (ou guarde valores vistos com deslocamento de índice).",
                 "Check pairs i < j in lexicographical order (or store seen values with an index offset).",
             },
-            .make = two_sum_make, .expect = two_sum_expect, .par = 260,
+            .make = two_sum_make, .expect = two_sum_expect, .accepts = two_sum_accepts, .par = 260,
         },
     },
     /* 2. Stock */

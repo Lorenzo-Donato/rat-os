@@ -59,6 +59,9 @@ typedef struct {
     /* Fills case i, small and telling first. NULL: one case, no inputs. */
     void (*make)(int i, uint32_t *rng, MissionInput *in);
     void (*expect)(const MissionInput *in, char *out, size_t size);
+    /* When more than one answer is right: true if got, which is not what
+     * expect wrote, is another of them. NULL: there is only one. */
+    bool (*accepts)(const MissionInput *in, const char *got);
     MissionNeed need;
     int par;               /* RatVM steps of a good program, per case */
 } Mission;

@@ -309,7 +309,8 @@ if(RATOS_BUILD_TESTS)
     src/scenes/code_line.c
     tests/test_replay.c
     tests/test_dnb.c
-    tests/test_story.c)
+    tests/test_story.c
+    tests/test_catalog.c)
   target_link_libraries(ratos_tests PRIVATE ratos_core)
   target_compile_definitions(ratos_tests PRIVATE RATOS_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
   if(UNIX)

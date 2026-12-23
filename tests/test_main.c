@@ -582,6 +582,7 @@ int main(void)
     test_buffer();
     test_editor();
     test_player();
+    test_catalog_judge();
     test_trail();
     test_battle();
     test_run();

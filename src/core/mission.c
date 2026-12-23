@@ -190,6 +190,9 @@ static bool run_case(const Mission *m, int program, MissionReport *rep)
     char expected[VM_OUTPUT_BYTES];
     m->expect(&rep->input, expected, sizeof expected);
     output_diff(expected, rep->vm.output, &rep->diff);
+    if (rep->diff.kind != DIFF_NONE && m->accepts != NULL && m->accepts(&rep->input, rep->vm.output)) {
+        memset(&rep->diff, 0, sizeof rep->diff);
+    }
     if (rep->diff.kind != DIFF_NONE) {
         explain_wrong_output(m, rep);
         return false;
