@@ -24,19 +24,39 @@ bool case_fixed(const Fixed *list, int n, int i, MissionInput *in);
 /* "3 1 2 \n" */
 void case_print(const int32_t *v, int n, char *out, size_t size);
 
+/* Lists that missions of other files read too. */
+void maior_make(int i, uint32_t *rng, MissionInput *in);
+void inverter_make(int i, uint32_t *rng, MissionInput *in);
+int largest(const int32_t *v, int n);
+
 /* The player's file is compiled with these. */
 #define FILES(list) .files = list, .file_count = (int)(sizeof(list) / sizeof(list)[0])
 
-/* Act 7, in campaign_structures.c: they come after the others. */
-#define STRUCTURE_MISSIONS 11
-extern const Mission structure_missions[STRUCTURE_MISSIONS];
+/* The missions, a file for each group; ordered[] in campaign.c has their
+ * order. Acts 1 and 2, 3 and 4, 5 and 6. */
+#define BASIC_MISSIONS 6
+extern const Mission basic_missions[BASIC_MISSIONS];
+#define FUNCTION_MISSIONS 5
+extern const Mission function_missions[FUNCTION_MISSIONS];
+#define POINTER_MISSIONS 4
+extern const Mission pointer_missions[POINTER_MISSIONS];
 
-/* Act 9, in campaign_algorithms.c: after those. */
+/* Act 7: text and structs; stacks, queues and networks; tables, trees and heaps. */
+#define STRUCTURE_MISSIONS 2
+extern const Mission structure_missions[STRUCTURE_MISSIONS];
+#define CHAIN_MISSIONS 3
+extern const Mission chain_missions[CHAIN_MISSIONS];
+#define INDEX_MISSIONS 6
+extern const Mission index_missions[INDEX_MISSIONS];
+
+/* Act 9. */
 #define ALGORITHM_MISSIONS 7
 extern const Mission algorithm_missions[ALGORITHM_MISSIONS];
 
-/* Intermediate stepping-stone bridges across Acts 1, 4, 5, 6 and 7. */
-#define BRIDGE_MISSIONS 9
+/* Stepping stones: into arrays; then into pointers, the heap and grids. */
+#define BRIDGE_MISSIONS 4
 extern const Mission bridge_missions[BRIDGE_MISSIONS];
+#define MEMORY_BRIDGE_MISSIONS 5
+extern const Mission memory_bridge_missions[MEMORY_BRIDGE_MISSIONS];
 
 #endif

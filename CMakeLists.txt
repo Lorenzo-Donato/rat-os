@@ -90,20 +90,40 @@ add_library(ratos_core STATIC
   src/core/radio.c
   src/core/story.c
   src/core/story_drama.c
+  src/core/story_code_pt.c
+  src/core/story_code_en.c
+  src/core/story_chapters.c
   src/core/catalog.c
+  src/core/catalog_easy.c
+  src/core/catalog_medium.c
+  src/core/catalog_hard.c
   src/core/teaching.c
+  src/core/teaching_lists.c
+  src/core/teaching_basics.c
+  src/core/teaching_functions.c
+  src/core/teaching_pointers.c
   src/core/teaching_parts.c
   src/core/teaching_bridges.c
+  src/core/teaching_memory_bridges.c
   src/core/teaching_structures.c
+  src/core/teaching_indexes.c
   src/core/teaching_algorithms.c
   src/core/diagram.c
+  src/core/diagram_pen.c
+  src/core/diagram_boards.c
   src/core/battles.c
   src/core/wrap.c
   src/core/starters.c
   src/core/campaign.c
+  src/core/campaign_basics.c
+  src/core/campaign_functions.c
+  src/core/campaign_pointers.c
   src/core/campaign_parts.c
   src/core/campaign_bridges.c
+  src/core/campaign_memory_bridges.c
   src/core/campaign_structures.c
+  src/core/campaign_chains.c
+  src/core/campaign_indexes.c
   src/core/campaign_algorithms.c
   src/core/brain.c
   src/core/farm.c
@@ -143,6 +163,9 @@ add_library(ratos_core STATIC
   src/arena/mapgen.c
   src/arena/route.c
   src/arena/rivals.c
+  src/arena/rival_library.c
+  src/arena/rival_colony.c
+  src/arena/rival_plans.c
   src/arena/rival_parts.c
   src/arena/bot.c
   src/arena/bot_api.c
@@ -163,14 +186,28 @@ add_library(ratos_core STATIC
   src/core/saves.c
   src/core/tutorial.c
   src/core/guide.c
+  src/core/guide_cards_start.c
+  src/core/guide_cards_tools.c
+  src/core/guide_cards_play.c
+  src/core/guide_profile.c
   src/core/handbook.c
+  src/core/handbook_tools.c
+  src/core/handbook_basics.c
+  src/core/handbook_memory.c
+  src/core/handbook_arena.c
   src/core/handbook_guides.c
   src/core/handbook_battle.c
+  src/core/handbook_patterns.c
   src/core/handbook_run.c src/core/handbook_colony.c
   src/core/trail.c
   src/core/progress.c
   src/arena/fields.c
+  src/arena/field_basics.c
+  src/arena/field_basics_en.c
   src/arena/field_lessons.c
+  src/arena/field_searches.c
+  src/arena/field_plans.c
+  src/arena/field_works.c
   src/shell/line.c
   src/shell/shell.c
   src/shell/versions.c

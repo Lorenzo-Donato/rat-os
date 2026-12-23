@@ -1,0 +1,208 @@
+/* The handbook on errors, results and the first steps in the Arena. */
+#include "core/handbook.h"
+
+/* This exact example also runs against a damaged tower in test_battle. */
+#define REPAIR_EXAMPLE \
+    "  void on_turn_started(void) {\n" \
+    "      if (my_kind() != ENGINEER) return;\n" \
+    "      int x = my_x() + 1, y = my_y();\n" \
+    "      int k = building_at(x, y);\n" \
+    "      if (k == -TOWER) attack(EAST);\n" \
+    "      else if (k == TOWER && !work_left(x, y)) {\n" \
+    "          int p = integrity(x, y);\n" \
+    "          if (p < 100) repair(EAST);\n" \
+    "          else if (p == 100) reinforce(EAST);\n" \
+    "      } else if (k == TOWER || look(x, y) == FLOOR)\n" \
+    "          build(EAST, TOWER);\n" \
+    "  }\n"
+
+const HandbookPage handbook_arena_pages[HANDBOOK_ARENA_PAGES] = {
+    {"erros", {"O que o erro quer dizer", "What the error means"},
+     {"missao.c:5:13 quer dizer linha 5, coluna 13.\n"
+      "# O nome do problema, nas missões\n"
+      "- SINTAXE: não compila. LÓGICA: o valor é outro. FORMATAÇÃO: o valor está certo, o texto não.\n"
+      "- MEMÓRIA, LAÇO SEM FIM e PAROU NO MEIO: o programa foi interrompido.\n"
+      "- OBJETIVO DA MISSÃO: a saída está certa, mas falta a técnica que ela treina.\n"
+      "# Não compila\n"
+      "- esperado ';' antes de ...: falta um ponto e vírgula, em geral no fim da linha de cima.\n"
+      "- bloco sem fechamento: falta uma }. Alt+Shift+F arruma a indentação e mostra onde.\n"
+      "- não foi declarado neste escopo: nome com outra letra, ou variável criada dentro de outro bloco.\n"
+      "- a função não foi declarada: falta o #include ou o protótipo.\n"
+      "- printf tem 2 especificadores e 1 argumento: cada %d precisa de um valor depois do texto.\n"
+      "- expressão sem efeito: você escreveu == onde queria =.\n"
+      "# Parou no meio\n"
+      "- o programa passou de N passos sem terminar: laço infinito, ou trabalho demais.\n"
+      "- divisão por zero: teste o divisor antes.\n"
+      "- ler(): não há mais leituras: você leu mais do que a missão tinha.\n"
+      "- acesso fora do limite: índice menor que 0, ou maior que n - 1. Num texto, quase sempre falta lugar para o \\0.\n"
+      "# Avisos\n"
+      "O programa roda, mas desconfie: variável nunca lida ou lida antes de ter valor quase sempre é engano.",
+      "missao.c:5:13 means line 5, column 13.\n"
+      "# The name of the problem, in missions\n"
+      "- SYNTAX: it does not compile. LOGIC: the value is another. FORMATTING: right value, wrong text.\n"
+      "- MEMORY, ENDLESS LOOP and STOPPED MIDWAY: the program was interrupted.\n"
+      "- MISSION GOAL: the output is right, but the technique it trains is missing.\n"
+      "# It does not compile\n"
+      "- expected ';' before ...: a semicolon is missing, usually at the end of the line above.\n"
+      "- block never closed: a } is missing. Alt+Shift+F tidies the indentation and shows where.\n"
+      "- was not declared in this scope: a name with another letter, or a variable made inside another block.\n"
+      "- function was not declared: the #include or the prototype is missing.\n"
+      "- printf has 2 specifiers and 1 argument: each %d needs a value after the text.\n"
+      "- expression without effect: you wrote == where you wanted =.\n"
+      "# It stopped midway\n"
+      "- the program went over N steps without ending: an endless loop, or too much work.\n"
+      "- division by zero: check the divisor first.\n"
+      "- ler(): there are no more readings: you read more than the mission had.\n"
+      "- out of bounds: an index below 0, or above n - 1.\n"
+      "# Warnings\n"
+      "The program runs, but be suspicious: a variable never read, or read before it has a value, is almost always a mistake."},
+     false},
+    {"resultado", {"Ler o resultado", "Reading the result"},
+     {"# Batalha · depois de O pico da noite\n"
+      "Leia o símbolo, a regra e o turno. O placar mostra seu valor à esquerda e o rival à direita. Uma vitória por força, por exemplo, pode valer mesmo com placar menor.\n"
+      "  [+] vitória    [X] derrota    [=] empate\n"
+      "Obras conta conclusões, Reparos inclui curas, Reforços conta aplicações e Obras perdidas exclui o ninho. Os totais são da sua colônia. Uma ordem interrompida não é um reparo.\n"
+      "# Investigue uma decisão\n"
+      "O destaque guarda o evento visível de maior prioridade. Uma queda de obra pesa mais que um reparo. Em empate de prioridade vale o mais recente. O destaque pode ter ocorrido muito antes do fim.\n"
+      "No relatório, H abre o replay. Volte ao turno indicado e compare com o anterior. Em F3, aba 6, filtre os eventos. F2 abre o código. Mude uma condição e repita com a mesma semente.\n"
+      "Experimento na oficina de torre: compare uma tentativa sem madeira com uma após a entrega. Confira a vida antes e depois. Rivais com engenheiros podem guardar madeira para o ninho e reforçar defesas sob ameaça. Em 64x64, acompanhe stored(). Abaixo de 4, os rivais suspendem novas obras e recrutamento. Vigie rival_monument() cedo contra a Engenheira.",
+      "# Battle · after The night's peak\n"
+      "Read the symbol, rule and turn. The score shows your worth on the left and the rival's on the right. Force, for example, can win even with a lower score.\n"
+      "  [+] victory    [X] defeat    [=] draw\n"
+      "Built counts completions, Repairs includes healing, Reinforced counts applications and Buildings lost excludes the nest. Totals cover your colony. An interrupted order is not a repair.\n"
+      "# Investigate a decision\n"
+      "The highlight keeps the highest priority visible event. A building falling ranks above a repair. The latest event wins ties. The highlight may come long before the end.\n"
+      "From the report, H opens replay. Go back to the indicated turn and compare the previous one. In F3, tab 6, filter events. F2 opens the code. Change one condition and repeat with the same seed.\n"
+      "Tower workshop experiment: compare a try without wood to one after delivery. Check health before and after. Rivals with engineers can save wood for the nest and reinforce defenses under threat. On 64x64 maps, watch stored(). Below 4, rivals pause new sites and recruitment. Watch rival_monument() early against the Engineer."},
+     false},
+    {"repair", {"Oficina: reparar uma torre", "Workshop: repair a tower"},
+     {"# Batalha · depois de aprender if e direções\n"
+      "Em uma nova batalha livre, prepare um engenheiro uma casa a oeste de uma torre aliada danificada. EAST aponta para a direita.\n"
+      "  ENGINEER -> TOWER\n"
+      "Em F2, teste este bot em um projeto separado. F5 compila. Avance um turno em modo manual e veja a decisão em F3.\n"
+      REPAIR_EXAMPLE
+      "# Treino do ato 8\n"
+      "Retome a torre. Use F7 para distinguir obra pronta de vida cheia. Um reforço prematuro é recusado. Outra opção é separar o reparo em uma função.\n"
+      "Vigia com mochila. A cola exige uma casa vazia. Desarme a do mapa antes de avançar. Um mineiro também desarma sem risco.\n"
+      "Um fôlego a mais. Colha uma vez. Com fôlego zero, entregue o byte no ninho. Depois colha três vezes e entregue. Compare com stay() no segundo turno.\n"
+      "Última remessa. Recrutar cedo demais falha por falta de bytes. Em vez de esperar o último turno, confira o estoque após a entrega.\n"
+      "# Memória e custo · depois de A fita ao contrário\n"
+      "Após vencer a Engenheira, abra rivais/engenheira-taticas.txt em F2. Ela guarda o turno do próximo reparo em 4. A busca usa 5 e 6 para x + 1 e y. Se escrever o turno em 6, a busca pode voltar à linha errada durante a interferência.\n"
+      "No exemplo acima, k guarda o tipo de obra. Troque k por chamadas repetidas de building_at(x, y) nos testes e compare os passos em F3 na mesma situação. Guarde o resultado só enquanto o mapa não mudar.\n"
+      "# Preveja antes de executar\n"
+      "1. Observe building_at(x,y). O sinal negativo identifica a torre inimiga. attack(dir) pode destruí-la. A colônia atacante recebe sucata uma vez.\n2. integrity(x,y) devolve a vida em porcentagem inteira. 0 indica ausência ou falta de visão. De 1 a 25 a obra está crítica, de 26 a 99 está danificada. Uma torre ferida causa menos dano. Farms produzem menos e farms e estalagens abrigam menos.\n3. repair(dir) recupera até o limite. Cada reparo efetivo de obra ou ninho usa 1 madeira. Dano no alvo ou no reparador interrompe a ação sem cobrar madeira. Proteja os dois.\n4. A 100%, reinforce(dir) usa 1 pedra. Só um engenheiro reforça uma obra aliada pronta. O bônus é 1/4 da vida máxima, arredondado para cima. Acima de 100% ele não acumula.\n"
+      "A primeira ação conta. As ações são void. Reparo, reforço e construção gastam 1 de fôlego, ataque gasta 2. As consultas usam passos da VM. Compare em F3 o que acontece com e sem madeira.\n"
+      "Uma torre destruída libera a casa. Use build(dir, TOWER) para construir outra e pagar uma nova obra. Na torre pronta, build pede uma melhoria. Consulte F4 para os custos.",
+      "# Battle · after if and directions\n"
+      "In a new free battle, position an engineer one tile west of a damaged friendly tower. EAST points right.\n"
+      "  ENGINEER -> TOWER\n"
+      "In F2, try this bot in a separate project. F5 builds it. Advance one turn in manual mode and inspect the decision in F3.\n"
+      REPAIR_EXAMPLE
+      "# Act 8 practice\n"
+      "Retake the tower. Step with F7 to distinguish finished work from full health. Early reinforcement is refused. Try moving repair into a helper function.\n"
+      "Guard with a bag. Glue needs an empty tile. Disarm the map trap before moving. A miner can also disarm safely.\n"
+      "A second wind. Gather once. With zero breath, drop the byte at the nest. Gather three more times and deliver. Compare with stay() on turn two.\n"
+      "Last shipment. Recruiting too early fails for lack of bytes. Instead of waiting for the last turn, check stock after delivery.\n"
+      "# Memory and cost · after The tape in reverse\n"
+      "After beating the Engineer, open rivais/engenheira-taticas.txt in F2. She stores the next repair turn in slot 4. The search uses 5 and 6 for x + 1 and y. Writing the turn in 6 can send a rat to the wrong row during jamming.\n"
+      "In the example above, k holds the building type. Replace k in the conditions with repeated building_at(x, y) calls and compare steps in F3 in the same situation. Reuse the result only while the map stays unchanged.\n"
+      "# Predict before running\n"
+      "1. Read building_at(x,y). A negative sign identifies the enemy tower. attack(dir) can destroy it. The attacking colony receives scrap once.\n2. integrity(x,y) returns integer health percent. 0 means absent or unseen. At 1 through 25 the structure is critical, at 26 through 99 damaged. Damaged towers deal less damage. Farms produce less and farms and inns house fewer rats.\n3. repair(dir) restores health up to the cap. Each effective structure or nest repair costs 1 wood. Damage to the target or repairer interrupts work without charging wood. Protect both.\n4. At 100%, reinforce(dir) costs 1 stone. Only engineers brace a finished friendly structure. The bonus is 1/4 of maximum health rounded up. Above 100% it cannot stack.\n"
+      "The first action counts. Actions return void. Repair, reinforcement and building cost 1 breath, attacking costs 2. Queries use VM steps. Compare turns with and without wood in F3.\n"
+      "A destroyed tower frees the tile. Use build(dir, TOWER) to pay for a new one. On a finished tower, build requests an upgrade. See F4 for costs."},
+     false},
+    {"arena", {"A Arena em um minuto", "The Arena in a minute"},
+     {"Seu programa, bot.c, roda uma vez por turno para cada rato. Cada rato faz uma ação por turno.\n"
+      "# Ver\n"
+      "  look(x, y)      FLOOR, WALL, CRUMBS, NEST, UNKNOWN\n"
+      "  unit_at(x, y)   NOBODY, ALLY, ENEMY\n"
+      "  my_x() my_y() my_hp() my_cargo() nest_x() nest_y()\n"
+      "# Agir\n"
+      "  move(dir) gather(dir) drop(dir) attack(dir)\n"
+      "  direções: NORTH EAST SOUTH WEST\n"
+      "# Lembrar entre turnos\n"
+      "  remember(i, valor) recall(i)     i de 0 a 7\n"
+      "# Como jogar um campo\n"
+      "1. Leia o objetivo e ensaie com E: cada seta mostra a chamada em C.\n"
+      "2. Abra o programa com F2 e complete o TODO.\n"
+      "3. F7 anda um turno. As linhas com barra rodaram; a seta marca a que agiu. ×5 ao lado de um laço: ele deu 5 voltas.\n"
+      "4. Venceu? F8 segue a trilha.\n"
+      "# Cores, no mapa e no código\n"
+      "move é claro, gather e drop são âmbar, attack é vermelho. Célula em fundo vermelho: ação recusada. A seta no mapa mostra de onde o rato saiu.\n"
+      "# Não funcionou?\n"
+      "- F3 mostra o que cada rato pediu, quanto valiam as variáveis nessa hora e por que foi recusado. Com PgUp e PgDn você anda no turno dele, linha por linha.\n"
+      "- V, no F1, mostra só o que o código enxerga.\n"
+      "- A partida se repete igual: mude uma coisa por vez, F5, Shift+R, e compare.\n"
+      "- F4 tem a documentação completa.",
+      "Your program, bot.c, runs once per turn for each rat. Each rat does one action per turn.\n"
+      "# Seeing\n"
+      "  look(x, y)      FLOOR, WALL, CRUMBS, NEST, UNKNOWN\n"
+      "  unit_at(x, y)   NOBODY, ALLY, ENEMY\n"
+      "  my_x() my_y() my_hp() my_cargo() nest_x() nest_y()\n"
+      "# Acting\n"
+      "  move(dir) gather(dir) drop(dir) attack(dir)\n"
+      "  directions: NORTH EAST SOUTH WEST\n"
+      "# Remembering between turns\n"
+      "  remember(i, value) recall(i)     i from 0 to 7\n"
+      "# How to play a field\n"
+      "1. Read the goal and rehearse with E: each arrow shows its C call.\n"
+      "2. Open the program with F2 and finish the TODO.\n"
+      "3. F7 plays a turn. Lines with a bar ran; the arrow marks the one that acted. ×5 beside a loop: it went around 5 times.\n"
+      "4. Won? F8 follows the trail.\n"
+      "# Colors, on the map and in the code\n"
+      "move is bright, gather and drop are amber, attack is red. A cell on red: a refused action. The arrow on the map shows where the rat came from.\n"
+      "# It did not work?\n"
+      "- F3 shows what each rat asked for, what its variables held then and why it was refused. PgUp and PgDn walk through its turn, line by line.\n"
+      "- V, in F1, shows only what the code can see.\n"
+      "- The match repeats exactly: change one thing at a time, F5, Shift+R, and compare.\n"
+      "- F4 has the full documentation."},
+     false},
+    {"batalha", {"Batalha de colônias", "Colony battles"},
+     {"Digite batalha na mesa, ou tecle B na Arena. Sua colônia contra outra, cada uma com um programa. Na Arena você treina sozinho; aqui há obras, materiais e rival.\n"
+      "# Os primeiros passos\n"
+      "1. Escolha mapa, terreno e adversário com as setas. Comece pela Distraída, em 12 x 12 ou 32 x 32. Enter começa.\n"
+      "2. Espaço começa, e a batalha corre até a próxima rodada ou até um erro no programa. + acelera, e 1 a 6 ligam outras paradas.\n"
+      "3. Quando a rodada vira, leia o painel. F6 leva à linha do seu código que sente a mudança. Reescreva, e Espaço segue.\n"
+      "4. No fim, leia o relatório: a coluna vermelha diz onde o rival foi melhor. Mude uma coisa, e Espaço joga de novo no mesmo mapa.\n"
+      "# Boas primeiras mudanças\n"
+      "- build(dir, FARM) quando affordable(FARM): bytes sem andar.\n"
+      "- gather() num bosque (GROVE): a madeira das próximas fazendas.\n"
+      "- recruit(WORKER) em on_colony_turn enquanto population() for menor que population_max().\n"
+      "- build(dir, TOWER) perto do ninho, se o rival ataca.\n"
+      "- share e shared para dois ratos não buscarem o mesmo depósito.\n"
+      "# No mapa\n"
+      "Z zoom, F10 ou Ctrl+0 mapa na tela toda, V visões, Tab outro rato, H replay.\n"
+      "Suas letras são claras e as do rival, vermelhas: r operário, x explorador, s soldado, a atirador, e engenheiro, c carregador, m médico, p pedreiro. ♦ bytes, ♣ madeira, ≡ sucata, ▓ parede, que vira pedra. Obras: A armazém, F fazenda, T torre, Q quartel, L laboratório, R radar, E estalagem, C clínica, K cozinha, O oficina, D arquivo, M monumento, com o nível ao lado; == cano, ## cerca, ░▒▓ obra em andamento.\n"
+      "Com o cursor num rato, a CÉLULA diz o que a classe dele faz de especial. Na tabela, a barra de calor mostra quem pensa demais.\n"
+      "# Conquista, aliado e liga\n"
+      "Em Partida, a conquista são oito setores em fila: a colônia leva adiante o que pesquisou e parte dos bytes. Perder não tira nada, e o setor que resiste gasta parte do que tinha.\n"
+      "Em Aliado, outro programa dirige metade dos seus ratos. Combinem com share e shared.\n"
+      "L joga o seu programa contra todos os adversários, no mesmo mapa. V, contra as suas versões anteriores. C compara duas versões em muitos mapas: veja a página da bancada.\n"
+      "# Contra um amigo\n"
+      "Cada um escreve a colônia no próprio save, neste computador. Em Adversário, escolha o jogo do outro.\n"
+      "F4 tem todas as funções e preços.",
+      "Type battle at the desk, or press B in the Arena. Your colony against another, each with a program. In the Arena you train alone; here there are works, materials and a rival.\n"
+      "# First steps\n"
+      "1. Choose map, terrain and opponent with the arrows. Start with the Scatterbrain, at 12 x 12 or 32 x 32. Enter starts.\n"
+      "2. Space starts it, and the battle runs until the next round or a mistake in the program. + speeds up, and 1 to 6 turn on other stops.\n"
+      "3. When the round turns, read the panel. F6 goes to the line of your code that feels the change. Rewrite, and Space goes on.\n"
+      "4. At the end, read the report: red numbers say where the rival did better. Change one thing, and Space plays again on the same map.\n"
+      "# Good first changes\n"
+      "- build(dir, FARM) when affordable(FARM): bytes without walking.\n"
+      "- gather() in a grove (GROVE): the wood of the next farms.\n"
+      "- recruit(WORKER) in on_colony_turn while population() is below population_max().\n"
+      "- build(dir, TOWER) near the nest, if the rival attacks.\n"
+      "- share and shared so two rats do not go for the same deposit.\n"
+      "# On the map\n"
+      "Z zoom, F10 or Ctrl+0 the map on the whole screen, V views, Tab another rat, H replay.\n"
+      "Your letters are bright and the rival's are red: r worker, x scout, s soldier, a slinger, e engineer, c carrier, m medic, p miner. ♦ bytes, ♣ wood, ≡ scrap, ▓ wall, which turns into stone. Works: A store, F farm, T tower, Q barracks, L lab, R radar, E inn, C clinic, K kitchen, O workshop, D archive, M monument, with the level beside; == pipe, ## fence, ░▒▓ being built.\n"
+      "With the cursor on a rat, CELL says what its class does that no other does. In the table, the heat bar shows who thinks too much.\n"
+      "# Conquest, ally and league\n"
+      "In Match, the conquest is eight sectors in a row: the colony takes along what it researched and part of the bytes. Losing takes nothing away, and the sector that holds out spends part of what it had.\n"
+      "In Ally, another program runs half of your rats. Agree through share and shared.\n"
+      "L plays your program against every opponent, on the same map. V, against your earlier versions. C compares two versions on many maps: see the page of the bench.\n"
+      "# Against a friend\n"
+      "Each writes a colony in their own save, on this computer. In Opponent, choose the other's game.\n"
+      "F4 has every function and price."},
+     false},
+};
