@@ -62,15 +62,16 @@ def cpu(pid):
 
 
 def wait_idle(game):
-    """The steps ran out: the game sleeps on the pipe and spends no time."""
+    """The steps ran out: the game sleeps on the pipe and spends no time for a
+    second. How much it spent before says nothing: a short case is quick."""
     still = 0
     before = -1
-    while still < 4:
+    while still < 10:
         time.sleep(0.1)
         if game.poll() is not None:
             raise RuntimeError(game.stderr.read())
         now = cpu(game.pid)
-        still = still + 1 if now == before and now > 20 else 0
+        still = still + 1 if now == before else 0
         before = now
 
 
