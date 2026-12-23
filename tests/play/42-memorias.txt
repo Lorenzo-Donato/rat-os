@@ -8,9 +8,9 @@ type memorias
 key Enter
 wait 3
 expect RAT MEMORIES
-expect ARQUIVO · 0/30
+expect ARQUIVO · 0/60
 expect 04 Memory for Rent
-expect Outros 9 setores
+expect Outros 4 setores
 key F1
 wait 2
 expect TEORIA
@@ -123,14 +123,14 @@ expect Lembrança recuperada
 # it is kept, and so is the place
 key Esc
 wait 2
-expect ARQUIVO · 3/30
+expect ARQUIVO · 3/60
 key Esc
 wait 3
 expect operador
 type memories
 key Enter
 wait 3
-expect ARQUIVO · 3/30
+expect ARQUIVO · 3/60
 key Enter
 wait 2
 expect int *p = malloc(16);
@@ -173,7 +173,7 @@ wait 2
 # the sandbox: fragmentation, and an arena that only gives everything back
 key S
 wait 2
-expect não é o malloc da glibc
+expect não são o malloc da glibc
 key 3
 key 3
 key 3
@@ -216,6 +216,29 @@ expect A arena não devolve um bloco sozinho
 key R
 wait 2
 expect Tudo devolvido de uma vez
+key Tab
+key 1
+key 2
+key F
+wait 2
+expect A pilha só aceita de volta o último bloco
+key Tab
+key 1
+wait 2
+expect com 64 de sobra
+key 3
+wait 2
+expect nenhum bloco passa de 128 bytes
+key Tab
+key 4
+wait 2
+expect potência de dois
+expect com 28 de sobra
+key Tab
+key 1
+key 2
+wait 2
+expect página da sua classe
 key Esc
 wait 2
-expect ARQUIVO · 3/30
+expect ARQUIVO · 3/60

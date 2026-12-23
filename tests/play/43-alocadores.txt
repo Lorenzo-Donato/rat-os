@@ -1,0 +1,81 @@
+# Rat Memories, the allocators: a prediction, a repair the RatVM does not
+# point out, a limit of steps, and the last chapter.
+type memorias
+key Enter
+wait 3
+expect PgUp/PgDn capítulo
+key PgDn
+key PgDn
+key PgDn
+key PgDn
+key PgDn
+key PgDn
+key PgDn
+wait 2
+expect 12 The Pool
+expect SETOR 12
+key F1
+wait 2
+expect mora dentro dela
+key Esc
+key Down
+wait 2
+key Enter
+wait 2
+expect Exercício 12.02
+type 0 2 1
+key Enter
+wait 2
+expect A máquina diz outra coisa
+key Backspace
+key Backspace
+key Backspace
+key Backspace
+key Backspace
+type 1 2 0
+key Enter
+wait 2
+expect Resposta da máquina: 1 2 0
+key Esc
+wait 2
+key Down
+key Down
+key Enter
+wait 2
+expect Exercício 12.04
+key F5
+wait 3
+expect Ainda não
+key Esc
+wait 2
+key PgDn
+key PgDn
+wait 2
+expect 14 Beyond malloc
+expect jemalloc, mimalloc e TLSF
+key Down
+key Down
+key Down
+key Down
+key Down
+key Enter
+wait 2
+expect Exercício 14.06
+expect Limite: 260 passos da RatVM
+key F5
+wait 3
+expect Certo, mas caro
+expect O limite é 260
+key Esc
+wait 2
+key PgDn
+key PgDn
+wait 2
+expect 16 The Architect
+key PgDn
+wait 2
+expect Memory Sandbox
+expect atendidos por seis
+key PgUp
+wait 2
+expect SETOR 16

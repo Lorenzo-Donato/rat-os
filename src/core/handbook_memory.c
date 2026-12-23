@@ -105,7 +105,7 @@ const HandbookPage handbook_memory_pages[HANDBOOK_MEMORY_PAGES] = {
       "3. Não faça free duas vezes.\n"
       "4. Escreva em cada posição antes de ler.\n"
       "# Para praticar\n"
-      "Digite memorias no terminal: 30 exercícios só de memória, e um sandbox para comparar malloc e arena.",
+      "Digite memorias no terminal: 60 exercícios só de memória, e um sandbox para comparar seis alocadores.",
       "The heap is memory you request and later release. In this exercise use 1 to 100 integers. Check the size and the pointer before reading v[0].\n"
       "  int n = ler();\n"
       "  if (n < 1 || n > 100) { return 0; }\n"
@@ -130,7 +130,7 @@ const HandbookPage handbook_memory_pages[HANDBOOK_MEMORY_PAGES] = {
       "3. Do not free twice.\n"
       "4. Write each position before reading it.\n"
       "# To practice\n"
-      "Type memories in the terminal: 30 exercises about memory alone, and a sandbox to compare malloc and an arena."},
+      "Type memories in the terminal: 60 exercises about memory alone, and a sandbox to compare six allocators."},
      true},
     {"textos", {"C: char e textos", "C: char and text"},
      {"Um char guarda um byte: um número pequeno que costuma ser uma letra.\n"
