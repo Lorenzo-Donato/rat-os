@@ -401,9 +401,32 @@ install(FILES assets/fonts/OFL.txt DESTINATION ${CMAKE_INSTALL_DOCDIR}/licenses 
 # --- tests ------------------------------------------------------------------
 if(RATOS_BUILD_TESTS)
   enable_testing()
-  add_executable(ratos_tests tests/test_main.c tests/test_messages.c tests/test_vm_project.c tests/test_worktree.c tests/test_arena.c
-    tests/test_match.c tests/test_vm_memory.c tests/test_vm_types.c tests/test_shell.c tests/test_versions.c tests/test_campaign.c tests/test_teaching.c tests/test_editor.c tests/test_player.c tests/test_trail.c
+  add_executable(ratos_tests
+    tests/test_main.c
+    tests/test_term.c
+    tests/test_vm.c
+    tests/test_messages.c
+    tests/test_vm_project.c
+    tests/test_worktree.c
+    tests/test_arena.c
+    tests/test_match.c
+    tests/test_vm_memory.c
+    tests/test_vm_types.c
+    tests/test_shell.c
+    tests/test_versions.c
+    tests/test_campaign.c
+    tests/test_teaching.c
+    tests/test_editor.c
+    tests/test_player.c
+    tests/test_saves.c
+    tests/test_handbook.c
+    tests/test_academy.c
+    tests/test_modes.c
+    tests/test_trail.c
     tests/test_battle.c
+    tests/test_battle_works.c
+    tests/test_rivals.c
+    tests/test_conquest.c
     tests/test_run.c
     tests/test_waste.c
     tests/test_ledger.c
@@ -412,6 +435,8 @@ if(RATOS_BUILD_TESTS)
     tests/test_rounds.c
     tests/test_trades.c
     tests/test_materials.c
+    tests/test_crafts.c
+    tests/test_costs.c
     tests/test_frontier.c
     tests/test_gear.c
     tests/test_traps.c
