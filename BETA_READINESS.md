@@ -1,5 +1,124 @@
 # RatOS · Prontidão para o beta fechado
 
+Rodada de estabilização de 23/12/2026, sobre a `main` em `9575834`, no ramo `claude/project-thread-70mrbh` ([PR 100](https://github.com/Lorenzo-Donato/rat-os/pull/100)). O binário informa `0.1.0`. Nenhum modo, campanha, mecânica ou regra nova entrou, e o formato dos saves é o mesmo.
+
+**[PARCIAL] Pronto para um beta fechado pequeno, com três ressalvas.** Compilação, pacotes, recuperação de saves passaram nas máquinas de teste. Faltam um computador com Windows de verdade (placa de vídeo, som e tela), a escuta da RAT-FM por uma pessoa e os playtests. Nada neste relatório vem de jogadores.
+
+O relatório separa três coisas: o que **foi executado nesta rodada**, os **resultados históricos** de rodadas anteriores e o que **depende de pessoas ou de outra máquina**.
+
+## Defeitos provados e corrigidos nesta rodada
+
+Cada um foi reproduzido na `main` antes da correção.
+
+| Defeito | Correção | Teste que o cobre |
+| --- | --- | --- |
+| O Catálogo recusava respostas certas em Soma de Dois quando havia mais de um par válido. | Qualquer par `i < j` que some o alvo é aceito. O enunciado passou de “o primeiro par” para “um par”, em português e inglês. | `tests/test_catalog.c` |
+| Em Número Único, alguns casos sorteados repetiam um valor mais de duas vezes, contra o que o enunciado promete, e derrubavam soluções certas. | Cada valor repetido aparece exatamente duas vezes. | `tests/test_catalog.c` |
+| `historia.dat` e `catalogo.dat` de uma versão mais nova do jogo podiam ser sobrescritos por esta. | O arquivo é preservado, como já acontecia com os outros saves. | `test_new_modes_persistence` em `tests/test_modes.c` |
+| Configurações e perfil da Academia só iam para o disco ao fechar o jogo. Uma queda perdia os dois. | São gravados cerca de meio segundo depois da mudança. | `tests/crash_recovery.py` |
+| O “Por onde começar” da Academia sumia para o perfil iniciante, por falta de espaço na tela. | O destino aparece sempre. A explicação completa só aparece quando cabe. | `tests/play/36-academia.txt` |
+| Ao vencer o campo Fôlego, o jogo lia fora da tabela de textos para montar a mensagem de vitória. | O objetivo que faltava entrou na tabela. | `tests/test_trail.c`, e os roteiros com sanitizadores na CI |
+| `cmake --install` copiava cabeçalhos e a biblioteca do raylib para o sistema. | Instala só o jogo, o `ratvm`, os documentos e as licenças (22 arquivos). | repetição manual, abaixo |
+| O teste da janela no Windows falhava sempre na CI, e a falha ficava escondida por ser um passo opcional. | A CI usa OpenGL por software no Windows e o passo é obrigatório. | `ci.yml` e `package.yml` |
+
+## Executado nesta rodada (23/12/2026)
+
+### Compilação e testes
+
+| O que | Resultado | Onde |
+| --- | --- | --- |
+| Release com avisos como erros | 0 avisos | GCC 13.3, Ubuntu 24.04; MSVC na CI |
+| Sem janela, sem raylib e sem rede (`-DRATOS_BUILD_GAME=OFF`) | compila e passa no CTest completo | local e CI (`headless`) |
+| CTest | 5/5 no Linux, com 74.280 verificações unitárias e 0 falhas; 4/4 no Windows (a comparação diferencial é só do Linux) | local e CI |
+| ASan + UBSan na suíte unitária | 74.279 verificações, 0 achados. A última verificação entrou depois e roda na CI | local e CI |
+| ASan + UBSan + detecção de vazamento nos roteiros com janela | acusou o defeito do campo Fôlego. Depois da correção, 46/46 sem achados | local e CI |
+| ASan + UBSan + detecção de vazamento no jogo com janela, som e CRT | 0 achados em três voltas da sessão longa | local |
+| Programas gerados | 100.000 em Release e 5.000 com sanitizadores, semente 230000000, 0 divergências; 256 comparados com GCC e 256 com Clang | local |
+| Roteiros com janela | 39 roteiros, 46 execuções, 0 falhas | local, CI Linux e CI Windows |
+| Resoluções | 9/9, de 1024 × 768 a 3840 × 2160 | local |
+| `tests/test_balance.py` | passou | local e CI |
+
+### Pacotes: instalar, executar e remover
+
+- **Linux:** o `.tar.gz` portátil e o AppImage foram montados e jogados com janela. `install-desktop.sh` criou e removeu o atalho sem tocar nos saves. A remoção pela lista de `cmake --install` não deixou nenhum arquivo.
+- **Windows (máquina da CI, não um PC comum):** o zip e o instalador foram montados. O instalador instalou, criou o atalho, o jogo instalado abriu a janela e jogou o primeiro dia, e a desinstalação removeu tudo e manteve os saves em `%APPDATA%\RatOS`. A janela é desenhada pelo Mesa (`llvmpipe`), sem placa de vídeo. Com o driver que o Mesa escolhe sozinho nessa máquina, o processo caiu ao abrir a janela. Trocando só o driver, tudo passou, o que aponta para o driver, mas a causa exata não foi investigada.
+
+### Sessão longa em um único processo
+
+**Em andamento.** A sessão de duas horas no binário final está rodando. Um ensaio de 33 minutos em um binário anterior desta rodada fez 15 voltas, com memória estável em 197 MB nos últimos minutos, 11 threads e 19 descritores constantes.
+
+### Recuperação depois de queda
+
+`tests/crash_recovery.py` mata o processo com `SIGKILL` e confere tudo em um processo novo.
+
+- **Sete situações, sete recuperadas:** perfil da Academia, configurações, vitória na História, resposta certa no Catálogo e código digitado e nunca rodado na História, no Catálogo e na campanha. Na `main`, o perfil da Academia e as configurações se perdiam.
+- **Doze quedas em momentos sorteados**, sem perda do que já estava ganho.
+- `save_faults` cobre falta de espaço, escrita pela metade e queda entre as etapas da gravação, no Linux e no Windows.
+- **Limite conhecido:** o que foi digitado depois da última gravação automática se perde. Queda de energia não foi testada.
+
+### Arena 12 × 12 no limite de turnos
+
+Em 2.400 partidas entre bots, 1.098 (45,8%) chegam ao limite. A causa principal é a contagem de território: ela começa em 66,5% dessas partidas e se quebra antes do sexto turno, porque um rato de passagem tira o setor da conta. Também pesam o pouco ataque ao ninho e a falta de uma segunda fazenda. Mais tempo não resolve a maior parte: com 60 turnos a mais, 63% continuam sem decisão. **Nenhuma regra foi alterada.** Números, causas descartadas e como repetir estão em [VALIDACAO-ARENA.md](docs/VALIDACAO-ARENA.md).
+
+### Catálogo Competitivo
+
+Cada um dos 20 problemas foi conferido com uma ou mais soluções corretas de método diferente. Três deles, os mais sujeitos a engano, também com programas errados, que o juiz precisa recusar. A `main` falhava em quatro verificações, todas ligadas aos dois problemas da tabela acima. Depois da correção não há falhas. Identificadores, recompensas e progresso salvo não mudaram.
+
+### Divisão do código
+
+Feita depois das correções e sem mudar comportamento. Os arquivos de código têm até cerca de 500 linhas e nenhuma função de `src/` passa de 90. A exceção é a tabela da fonte, que é dado. Alguns testes continuam longos porque são listas de conferências em sequência. Para comprovar que nada mudou:
+
+- 7.200 partidas da Arena com resultado idêntico, byte a byte, ao da `main`;
+- 40 trechos de 40 s da RAT-FM (4 modos × 10 faixas) idênticos, amostra a amostra;
+- telas idênticas em português e inglês, em três tamanhos de grade, fora o relógio;
+- 360.125 combinações de perfil da Academia com a mesma recomendação;
+- as mesmas 74.279 verificações antes e depois de dividir os testes (a 74.280ª cobre o campo Fôlego).
+
+### Como repetir
+
+```sh
+# sem raylib e sem rede
+cmake -S . -B build-headless -DRATOS_BUILD_GAME=OFF -DRATOS_WERROR=ON
+cmake --build build-headless -j && ctest --test-dir build-headless --output-on-failure
+
+# com janela (em um servidor, use xvfb-run)
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DRATOS_WERROR=ON && cmake --build build -j
+sh tests/play.sh build/ratos
+python3 -B tests/layout.py build/ratos
+python3 -B tests/crash_recovery.py build/ratos --kills 12
+python3 tools/soak_single.py build/ratos build/sessao --seconds 7200
+
+# Arena 12 × 12
+cmake --build build --target stalemate && python3 tools/stalemate.py build/stalemate
+```
+
+Os detalhes de cada comando estão em [VALIDACAO.md](docs/VALIDACAO.md).
+
+## Pendências
+
+### Dependem de outra máquina
+
+- **[PENDENTE]** Windows em um PC comum: placa de vídeo real, som, CRT, tela com escala, antivírus e SmartScreen, além de instalar e remover à mão.
+- **[PENDENTE]** Sessão longa e queda do processo inteiro no Windows. As ferramentas desta rodada usam recursos do Linux.
+- **[PENDENTE]** Linux com placa de vídeo e som físicos. Aqui o desenho foi por software e o som foi para uma saída nula, então a memória de vídeo e o tempo real por quadro não foram medidos.
+- **[PENDENTE]** Sistema recém-instalado, sem ferramentas de desenvolvimento.
+- **[PENDENTE]** Mouse, teclado ABNT2 e divisores redimensionáveis com equipamento físico.
+
+### Dependem de pessoas
+
+- **[DEPENDE DE PLAYTEST HUMANO]** Ficha de [playtest acompanhado](docs/TREINO.md#playtest-acompanhado), com iniciantes, estudantes de C e pessoas experientes: autonomia, compreensão, diversão, frustração e abandono.
+- **[DEPENDE DE PLAYTEST HUMANO]** Clareza das dicas, dos diagramas e do começo da Academia. Os roteiros provam que as telas abrem e respondem, não que alguém as entende.
+- **[DEPENDE DE PLAYTEST HUMANO]** Escuta da RAT-FM em fones e caixas, conforme o [AUDIO-PIPELINE.md](docs/AUDIO-PIPELINE.md).
+- **[DEPENDE DE PLAYTEST HUMANO]** Se partidas de pessoas na 12 × 12 também acabam no limite de turnos. Até lá, regras, preços e prazos ficam como estão.
+
+---
+
+# Resultados históricos
+
+O que segue foi medido em rodadas anteriores, em outras revisões e máquinas, e **não foi repetido agora**, salvo quando aparece acima. Alguns testes citados mudaram de arquivo na divisão de 23/12/2026.
+
+## Revisão de 22/12/2026
+
 Revisão local de 22/12/2026 (base `b96c4dd` — PRs #95 e #96 integrados — + rodada de estabilização pré-beta `feat/pre-beta-audio-tutorials-polish`). O binário informa `0.1.0`. O número da versão pública foi preservado.
 
 **[PARCIAL] Candidato para avaliação interna em Linux.** A rodada cobre toda a base expandida (trilha de 63 etapas com 42 missões + 21 campos, Lousa Viva dos Ratinhos em `src/core/diagram.c`, Modo História de 10 capítulos, Catálogo Competitivo de 20 problemas e 8 conquistas, Academia R-07 de 10 módulos incluindo Memória/Ponteiros/Heap, transparência RatVM vs GCC/Clang & trade-offs, Sandbox do Editor e RatVision, rádio procedural RAT-FM de 10 faixas de Atmospheric/Liquid/Jungle DnB, painéis redimensionáveis e persistência unificada selada), validada por CTest, ASan/UBSan/LSan, 10.800 + 2.400 partidas da Arena, 35 roteiros gráficos + roteiros E2E da Academia/Lousa/Sandbox/RatVision e 9 resoluções. Ainda faltam sessões humanas prolongadas em um único processo, escuta crítica humana da RAT-FM e verificação em máquina limpa Linux/Windows. Nenhum dado desta revisão representa sessões de jogadores.
@@ -8,7 +127,7 @@ Revisão local de 22/12/2026 (base `b96c4dd` — PRs #95 e #96 integrados — + 
 
 | Estado | Área / Achado | Alteração e verificação |
 | --- | --- | --- |
-| [VERIFICADO] | Persistência inconsistente entre modos novos (`catalogo.dat` usava `file_write` sem selo; `saves_delete` não removia arquivos de História/Catálogo). | `src/core/catalog.c` (`catalogo.dat` v1) e `src/core/story.c` (`historia.dat` v1) unificados no protocolo selado (`file_write_record`, `file_load_record_from`, `saves_note_recovery()`, proteção contra versões futuras, migração pré-selo em `src/core/files.c`). `known_file()` em `src/core/saves.c` agora cobre `historia.dat`, `catalogo.dat`, `story-*.wt` e `cat-*.c`. Validado por `test_new_modes_persistence` em `tests/test_player.c`. |
+| [VERIFICADO] | Persistência inconsistente entre modos novos (`catalogo.dat` usava `file_write` sem selo; `saves_delete` não removia arquivos de História/Catálogo). | `src/core/catalog.c` (`catalogo.dat` v1) e `src/core/story.c` (`historia.dat` v1) unificados no protocolo selado (`file_write_record`, `file_load_record_from`, `saves_note_recovery()`, proteção contra versões futuras, migração pré-selo em `src/core/files.c`). `known_file()` em `src/core/saves.c` agora cobre `historia.dat`, `catalogo.dat`, `story-*.wt` e `cat-*.c`. Validado por `test_new_modes_persistence` (hoje em `tests/test_modes.c`). |
 | [VERIFICADO] | `tools/analyze_campaign.py` lançava `ZeroDivisionError` quando apontado para um diretório vazio ou sem turnos ativos. | Validação de entrada com mensagem clara em `stderr` e saída `1`; verificado em diretório vazio. |
 | [VERIFICADO] | Travessia recursiva da AST em `src/vm/facts.c` podia pressionar a pilha C em programas grandes ou expressões profundas. | `reads_variable` e `walk_ast` reescritos de forma iterativa com pilhas limitadas a `VM_MAX_NODES` e guardas `seen[]`; validado por `test_facts_stress` (expressões profundas, 3 laços aninhados e ciclo de recursão mútua de 10 funções) sob Release e ASan/UBSan. |
 | [VERIFICADO] | `tools/doccheck.py` só verificava a trilha original sem conferir os novos modos e a RAT-FM. | Ampliado para conferir trilha de 63 etapas (42 missões + 21 campos), `STORY_CHAPTERS` (10), `CATALOG_PROBLEMS` (20), `CATALOG_ACHIEVEMENTS` (8), `GUIDE_MODULES` (10), `RADIO_TRACK_COUNT` (10), `docs/AUDIO-PROVENANCE.md` e pular diretórios `build-*`. Passa no teste `docs` do CTest. |
