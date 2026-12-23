@@ -1,0 +1,209 @@
+# Rat Memories, from the terminal: the five kinds of exercise, the theory,
+# the debugger, the sandbox, and what is still there after leaving.
+type ajuda
+key Enter
+key PgUp
+expect Rat Memories: malloc, free e arenas
+type memorias
+key Enter
+wait 3
+expect RAT MEMORIES
+expect ARQUIVO · 0/30
+expect 04 Memory for Rent
+expect Outros 9 setores
+key F1
+wait 2
+expect TEORIA
+expect sizeof(int)
+key Down
+wait 2
+expect ZERO STATE
+key Esc
+wait 2
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+wait 2
+# learn: the memory to its last step
+key Enter
+wait 2
+expect MEM://04
+expect Exercício 04.01
+expect F5 roda o programa
+key F5
+wait 3
+expect Passo 1/12
+key F4
+wait 2
+expect O que mudou no heap (2)
+key Ctrl+J
+wait 2
+expect p=0x8000
+expect 16 B
+key Ctrl+J
+wait 2
+expect -16 B
+key Ctrl+Shift+J
+key PgDn
+key PgDn
+key PgDn
+key PgDn
+key PgDn
+key PgDn
+key PgDn
+key PgDn
+wait 2
+expect F2 mostra a conclusão
+key F2
+wait 2
+expect Lembrança recuperada
+expect Quando escolher
+# predict: nothing shows before the first answer, nor the answer after a wrong one
+key F8
+wait 2
+expect Exercício 04.02
+expect PREVER
+expect Fechado até a sua primeira resposta
+key F3
+wait 2
+expect Responda primeiro
+key Enter
+wait 2
+expect Digite uma resposta
+type 24
+key Enter
+wait 2
+expect A máquina diz outra coisa
+absent 29
+key Backspace
+type 9
+key Enter
+wait 2
+expect Resposta da máquina: 29
+# build: a mistake, the hint, and a right program
+key F8
+wait 2
+expect Exercício 04.03
+key F5
+wait 2
+expect Ainda não
+key F6
+wait 2
+expect Dica
+key F6
+key Ctrl+A
+type #include <stdio.h>
+key Enter
+type #include <stdlib.h>
+key Enter
+type int main(void) { int *p = malloc(16); if (p == NULL) { return 1; }
+key Enter
+type for (int i = 0; i < 4; i++) p[i] = ler();
+key Enter
+type printf("%d %d %d %d\n", p[3], p[2], p[1], p[0]); free(p); return 0;
+key Ctrl+End
+key Ctrl+Enter
+wait 3
+expect Lembrança recuperada
+# it is kept, and so is the place
+key Esc
+wait 2
+expect ARQUIVO · 3/30
+key Esc
+wait 3
+expect operador
+type memories
+key Enter
+wait 3
+expect ARQUIVO · 3/30
+key Enter
+wait 2
+expect int *p = malloc(16);
+key Ctrl+F1
+wait 2
+expect HEAP INSPECTOR
+expect int *p = malloc(16);
+key Ctrl+F1
+key Ctrl+R
+wait 2
+expect 1. peça espaço
+key Ctrl+Z
+wait 2
+expect int *p = malloc(16);
+key Esc
+wait 2
+# optimize: right, but expensive
+key Down
+key Down
+key Down
+key Down
+key Down
+key Down
+key Down
+key Down
+key Down
+key Down
+key Down
+wait 2
+key Enter
+wait 2
+expect Exercício 06.06
+expect OTIMIZAR
+key F5
+wait 3
+expect Certo, mas caro
+expect O pior caso fez 22 pedidos
+key Esc
+wait 2
+# the sandbox: fragmentation, and an arena that only gives everything back
+key S
+wait 2
+expect não é o malloc da glibc
+key 3
+key 3
+key 3
+key 3
+wait 2
+expect 0 B / 1024 B
+key F
+key Right
+key Delete
+wait 2
+expect 50%
+key 1
+wait 2
+expect 43%
+key R
+key 2
+key 2
+key 2
+key 2
+key 2
+key 2
+key 2
+key 2
+key F
+key Right
+key Delete
+key 3
+wait 2
+expect fragmentação externa
+key Tab
+wait 2
+expect A região está vazia
+key 2
+key 1
+wait 2
+expect 192 bytes usados
+key F
+wait 2
+expect A arena não devolve um bloco sozinho
+key R
+wait 2
+expect Tudo devolvido de uma vez
+key Esc
+wait 2
+expect ARQUIVO · 3/30

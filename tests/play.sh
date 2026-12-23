@@ -101,5 +101,6 @@ play 36-academia.txt academia --scene desk
 play 37-historia.txt historia --scene desk
 play 38-catalogo.txt catalogo --scene desk
 play 41-mensagens.txt mensagens --scene desk
+play 42-memorias.txt memorias --scene desk
 language=en
 play 39-ingles.txt ingles --scene desk

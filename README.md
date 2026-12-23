@@ -146,6 +146,10 @@ O F3 mostra os componentes e o progresso de vitória no inventário e as espéci
 
 Para medir o mesmo confronto em duas versões, compile o alvo `balance`, consulte [o protocolo de simulação](docs/FRONTIER.md#campeonatos) e use `python3 tools/compare.py antes.csv depois.csv`. Custo sem coleta nem produção aparece como `N/A`. Consulte os [resultados e as limitações da validação](docs/VALIDACAO-ARENA.md).
 
+## Rat Memories
+
+Um módulo à parte, só de gerenciamento de memória em C: 30 exercícios de `malloc`, `calloc`, `realloc`, `free`, erros de memória e Arena Allocator, em cinco modalidades (aprender, prever, consertar, construir e otimizar), com inspetor de heap, depurador e um sandbox que compara um alocador geral com uma arena. Digite `memorias` no terminal; não é preciso avançar na campanha. Veja [docs/MEMORIAS.md](docs/MEMORIAS.md).
+
 ## Academia R-07, Modo História, Catálogo e RAT-FM
 
 - **Academia R-07 (`guias` / tecla `G`):** check-in de familiaridade (terminal, editor de texto e programação), recomendação contextual (`dica`) e 10 módulos interativos com **Lousa Viva dos Ratinhos** (diagramas animados passo a passo de tipos primitivos, vetores 1D, matrizes 2D, ponteiros, pilha/heap, `malloc`/`calloc`/`free`, BFS, transparência **RatVM vs GCC/Clang** e trade-offs de engenharia), **Sandbox prático do editor** e guia completo de **RatVision, Pilha e Memória (`F7`, `F3`, `V`, `H`)** com tours ao vivo.
@@ -254,7 +258,7 @@ No terminal: `ajuda`, `explain share()` (o cartão de uma função da API), `lim
 
 `--grid 80x30` fixa a grade compacta na RatStudio. Use `--grid 144x48` para testar a grade ampla. Roteiros e capturas com número fixo de quadros mantêm 100 × 30 por padrão.
 
-`--version`, `--lang en`, `--no-crt`, `--crt 1|2|3`, `--crt-always` (não suaviza ao ler código), `--reduce-motion`, `--high-contrast`, `--no-audio`, `--no-save`, `--scene boot|title|desk|studio|arena`, `--data PASTA` (preferências e saves em outra pasta).
+`--version`, `--lang en`, `--no-crt`, `--crt 1|2|3`, `--crt-always` (não suaviza ao ler código), `--reduce-motion`, `--high-contrast`, `--no-audio`, `--no-save`, `--scene boot|title|desk|studio|arena|memories`, `--data PASTA` (preferências e saves em outra pasta).
 Para testes automáticos e capturas: `--frames N --screenshot arquivo.png` roda N quadros com relógio fixo de 60 fps e salva o último; `--boot-time S` começa o boot em S segundos; `--field ID` abre a Arena num campo (`passo`, `curva`, ..., `migalhas`); `--workspace ops|code|diag|docs` e `--turns N` abrem a Arena num espaço de trabalho depois de N turnos; `--mission ID`, `--view mission|memory|campaign` e `--step N` abrem a RatStudio numa missão, numa visão e num passo da execução; `--dump-grid arquivo.txt` grava a tela como texto, sem mostrar a janela; `--title new|load|options` e `--tutorial N` abrem nessas telas.
 
 `--script arquivo.txt` joga sozinho: aperta teclas de verdade (`key Ctrl+S`, `type texto`, `wait quadros`) e confere a tela (`expect texto`, `absent texto`, `until texto`). `slow N` digita em ritmo de gente. Com `--record ARQUIVO`, o jogo grava cada quadro (RGBA cru, 60 por segundo) e o som em `ARQUIVO.wav`; com um FIFO no lugar do arquivo, o ffmpeg faz o vídeo na hora. Os roteiros em `tests/play` vão do boot ao tutorial, aos saves, à Arena e à run, e `tests/play.sh build/ratos` roda todos.
@@ -284,12 +288,13 @@ src/
 ├── core/history.*      versões de um projeto
 ├── core/difficulty.*   o que cada dificuldade muda
 ├── core/farm.*         a fazenda: uma parcela por missão
+├── memories/           Rat Memories: exercícios, avaliador, progresso e o sandbox de alocação
 ├── shell/              comandos de arquivos da mesa
 ├── vm/                 RatVM: subconjunto de C, vários arquivos, API do hospedeiro, mensagens PT e EN
 ├── arena/              Rats: Arena: regras determinísticas, API das tropas, setores
 ├── term/               grade de caracteres, UTF-8, paleta, fonte e renderizador
 ├── fx/                 efeito CRT (shaders) e sons sintetizados
-└── scenes/             boot, tela inicial, mesa, RatStudio, Arena; editor, manual e tutorial compartilhados
+└── scenes/             boot, tela inicial, mesa, RatStudio, Arena, Rat Memories; editor, manual e tutorial compartilhados
 tests/                  testes unitários sem janela; tests/play, roteiros com teclas reais
 tools/runs.c            mede as runs: quem escreve uma vez contra quem escreve a cada rodada
 tools/balance.c         mede as batalhas do modo livre; tools/players, os programas que jogam
