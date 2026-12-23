@@ -152,7 +152,7 @@ Para medir o mesmo confronto em duas versões, compile o alvo `balance`, consult
 - **Modo História (`historia`):** *Crônicas do Setor 7* — campanha narrativa linear de 10 capítulos em 3 Atos com cutscenes, personagens (R-07, Keith, Corvo e Oráculo) e progressão dos primeiros comandos até Busca em Largura (BFS) completa e batalha de colônias.
 - **Catálogo Competitivo (`catalogo`):** 20 problemas clássicos de algoritmos (8 Fáceis, 8 Médios e 4 Difíceis, com tags e par de passos) e 8 conquistas puras, sem travar a trilha principal.
 - **Painéis redimensionáveis e saída segura:** divisores verticais e horizontais arrastáveis na RatStudio, Arena, Academia, História e Catálogo; confirmação ao pressionar `ESC` para evitar saídas acidentais.
-- **Rádio procedural RAT-FM (`radio`, `Alt+N`, `Alt+P`, `Alt+M`):** síntese estéreo 44,1 kHz em callback dedicado de áudio com 14 faixas originais (74 a 288 BPM — de drone umbral sombrio e halftime a ambient liquid, glitch experimental em 7/8 e hyper-jazz em 264–288 BPM), quatro modos de escuta e exportação reproduzível em `scripts/export_ost.sh`. Veja a [arquitetura de áudio](docs/AUDIO-PIPELINE.md) e o [manifesto de proveniência](docs/AUDIO-PROVENANCE.md).
+- **Rádio procedural RAT-FM (`radio`, `Alt+N`, `Alt+P`, `Alt+M`):** síntese estéreo 44,1 kHz em callback dedicado de áudio com 10 faixas originais de Atmospheric/Liquid DnB e Jungle (146 a 176 BPM), quatro modos de escuta e exportação reproduzível em `scripts/export_ost.sh`. Veja a [arquitetura de áudio](docs/AUDIO-PIPELINE.md) e o [manifesto de proveniência](docs/AUDIO-PROVENANCE.md).
 
 ## Para jogadores: baixar e jogar
 

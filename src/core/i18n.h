@@ -1749,8 +1749,8 @@ typedef enum {
                       "  practice free arena sandbox to train and test bots") \
     X(S_HELP_RADIO, "  radio    controla a RAT-FM (next, prev, mode)", \
                     "  radio    controls RAT-FM (next, prev, mode)") \
-    X(S_RADIO_USAGE, "Use: radio | radio next | radio prev | radio list | radio play <0-13> | radio mode adaptive|focus|ambient|jungle", \
-                     "Use: radio | radio next | radio prev | radio list | radio play <0-13> | radio mode adaptive|focus|ambient|jungle") \
+    X(S_RADIO_USAGE, "Use: radio | radio next | radio prev | radio list | radio play <0-9> | radio mode adaptive|focus|ambient|jungle", \
+                     "Use: radio | radio next | radio prev | radio list | radio play <0-9> | radio mode adaptive|focus|ambient|jungle") \
     X(S_RADIO_NOW, "RAT-FM: %s · modo: %s · fase: %s (Alt+N prox, Alt+P ant, Alt+M modo)", \
                    "RAT-FM: %s · mode: %s · phase: %s (Alt+N next, Alt+P prev, Alt+M mode)") \
     X(S_RADIO_MODE_SET, "RAT-FM modo: %s", "RAT-FM mode: %s") \
