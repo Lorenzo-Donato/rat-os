@@ -148,10 +148,18 @@ add_library(ratos_core STATIC
   src/core/farm.c
   src/core/worktree.c
   src/arena/arena.c
+  src/arena/arena_check.c
+  src/arena/turn.c
+  src/arena/turn_moves.c
+  src/arena/turn_actions.c
+  src/arena/arena_hash.c
   src/arena/arena_text.c
   src/arena/bugs.c
   src/arena/ecology.c
   src/arena/colony.c
+  src/arena/colony_works.c
+  src/arena/colony_economy.c
+  src/arena/colony_orders.c
   src/arena/thinking.c
   src/arena/classes.c
   src/arena/materials.c
@@ -159,6 +167,7 @@ add_library(ratos_core STATIC
   src/arena/crafts.c
   src/arena/gear.c
   src/arena/traps.c
+  src/arena/traps_acts.c
   src/arena/vocations.c
   src/arena/api_words.c
   src/arena/word_help.c
@@ -170,6 +179,8 @@ add_library(ratos_core STATIC
   src/arena/run.c
   src/arena/modules.c
   src/arena/tasks.c
+  src/arena/task_draw.c
+  src/arena/task_words.c
   src/arena/run_lib.c
   src/arena/run_text.c
   src/arena/run_modules.c
@@ -187,6 +198,7 @@ add_library(ratos_core STATIC
   src/arena/rival_plans.c
   src/arena/rival_parts.c
   src/arena/bot.c
+  src/arena/bot_plan.c
   src/arena/bot_api.c
   src/arena/bot_api_world.c
   src/arena/bot_api_goods.c
