@@ -38,6 +38,9 @@ else()
     GIT_SHALLOW TRUE
   )
   FetchContent_MakeAvailable(raylib)
+  # It is linked into the game: "cmake --install" must not add its headers
+  # and library to the player's system.
+  set_property(DIRECTORY "${raylib_SOURCE_DIR}" PROPERTY EXCLUDE_FROM_ALL ON)
 endif()
 
 # --- warnings ---------------------------------------------------------------
