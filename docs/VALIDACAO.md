@@ -75,7 +75,7 @@ O gerador também exercita union com laços e desvios limitados, além de macros
 
 ## Sessões longas
 
-`tools/soak_single.py` mantém **um único processo** do jogo aberto, com CRT, áudio e RAT-FM obrigatórios. As teclas chegam por um pipe, uma volta de cada vez: estação do rádio, RatStudio com erro de compilação e RatVision, manual, mudança de resolução, Academia, um capítulo da História, um problema do Catálogo e uma batalha 12 × 12 completa com replay. Cada volta confere o que as anteriores salvaram, e no fim um processo novo abre o mesmo save. O relatório traz memória, threads, descritores e CPU a cada 5 segundos, com a inclinação por hora depois do aquecimento. Precisa de Linux, de um display e de um dispositivo de áudio (um destino nulo do PulseAudio serve).
+`tools/soak_single.py` mantém **um único processo** do jogo aberto, com CRT, áudio e RAT-FM obrigatórios. As teclas chegam por um pipe, uma volta de cada vez: estação do rádio, RatStudio com erro de compilação e RatVision, manual, mudança de resolução, Academia, um capítulo da História, um problema do Catálogo e uma batalha 12 × 12 completa com replay. Cada volta confere o que as anteriores salvaram, e no fim um processo novo abre o mesmo save. O relatório traz memória, threads, descritores e CPU a cada 5 segundos, com a inclinação por hora depois do aquecimento. Roda no Linux e no Windows e precisa de um display e de um dispositivo de áudio (no Linux, um destino nulo do PulseAudio serve). Com `--mute`, tudo toca no volume zero. No Windows, a memória que vale é a privada (`private_kib`), porque o sistema recolhe a memória residente de janelas ocultas.
 
 ```sh
 pulseaudio --start && pactl load-module module-null-sink
@@ -121,7 +121,7 @@ Ele confere consistência dos documentos com o código e entre eles; não execut
 - **Sem playtests.** Ninguém de fora jogou a trilha, uma batalha, a conquista ou uma run. Ritmo, clareza e dificuldade para gente continuam sem evidência.
 - A execução local atual usou Linux e GCC. Na CI, o Windows roda sem placa de vídeo nem som. Um PC com Windows 11 rodou os mesmos testes em 23/12/2026.
 - **Máquina limpa:** a instalação é testada nos runners da CI; não houve inspeção manual de um sistema limpo neste ciclo.
-- Os testes gráficos usam janela oculta e desenho por software. A sessão longa em um só processo rodou assim, no Linux. Falta medir a VRAM e o tempo por quadro com placa de vídeo, e repetir a sessão longa no Windows.
+- Os testes gráficos usam janela oculta e desenho por software. A sessão longa em um só processo rodou assim, no Linux. Falta medir a VRAM e o tempo por quadro com placa de vídeo.
 - **Gerador** — as estruturas de controle são limitadas. Recursão e laços arbitrários ficam fora da geração aleatória.
 - **Sanitizadores:** o trabalho `sanitizers` do CI roda `unit` e `generated` com ASan/UBSan em Linux; a comparação diferencial usa os mesmos sanitizadores, e o runner Windows compila com MSVC sem eles.
 - **Equilíbrio:** as matrizes usam programas escritos por quem fez o jogo, não jogadores.

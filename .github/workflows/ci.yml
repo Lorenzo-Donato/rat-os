@@ -119,6 +119,8 @@ jobs:
           ./tools/soak.ps1 -Seconds 2 -Size 12 -Profiles 2 -Rival 1
       - name: Unit tests
         run: ctest --test-dir build -C Release --output-on-failure
+      - name: Pipe and counters of the long session
+        run: python -B tools/soak_host.py
       - name: Mesa, for a runner without a graphics card
         shell: bash
         run: |

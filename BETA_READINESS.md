@@ -1,8 +1,10 @@
 # RatOS · Prontidão para o beta fechado
 
-Rodada de estabilização de 23/12/2026, sobre a `main` em `9575834`, no ramo `claude/project-thread-70mrbh` ([PR 100](https://github.com/Lorenzo-Donato/rat-os/pull/100)). O binário informa `0.1.0`. Nenhum modo, campanha, mecânica ou regra nova entrou, e o formato dos saves é o mesmo.
+Rodada de estabilização de 23/12/2026, sobre a `main` em `9575834`, no ramo `claude/project-thread-70mrbh` ([PR 100](https://github.com/Lorenzo-Donato/rat-os/pull/100)). O binário informa `0.1.0`. Essa rodada não trouxe modo, campanha, mecânica ou regra nova, e o formato dos saves é o mesmo.
 
-**[PARCIAL] Pronto para um beta fechado pequeno, com ressalvas.** Compilação, pacotes, recuperação de saves e uma sessão longa em um só processo passaram nas máquinas de teste, e o jogo também passou em um PC comum com Windows 11. Faltam a sessão longa no Windows, a escuta da RAT-FM por uma pessoa e os playtests. Nada neste relatório vem de jogadores.
+Depois dela, no mesmo dia, entraram por pedido do autor os painéis que se puxam (PR 102), a reta final da Arena 12 × 12 (PR 103), a correção do modo autônomo (PR 104), o Rat Memories (PRs 105 e 107) e o treino da API (PR 106). **A versão do beta é a `main` em `e153c5f`, com tudo isso.** O que foi conferido nela está em [Versão do beta](#versão-do-beta). O resto da rodada mediu versões anteriores.
+
+**[PARCIAL] Pronto para um beta fechado pequeno, com ressalvas.** Compilação, pacotes, recuperação de saves e uma sessão longa em um só processo passaram nas máquinas de teste, e o jogo também passou em um PC comum com Windows 11. A sessão longa passou no Linux e no Windows. Faltam a escuta da RAT-FM por uma pessoa e os playtests. Nada neste relatório vem de jogadores.
 
 O relatório separa três coisas: o que **foi executado nesta rodada**, os **resultados históricos** de rodadas anteriores e o que **depende de pessoas ou de outra máquina**.
 
@@ -21,7 +23,37 @@ Cada um foi reproduzido na `main` antes da correção.
 | `cmake --install` copiava cabeçalhos e a biblioteca do raylib para o sistema. | Instala só o jogo, o `ratvm`, os documentos e as licenças (22 arquivos). | repetição manual, abaixo |
 | O teste da janela no Windows falhava sempre na CI, e a falha ficava escondida por ser um passo opcional. | A CI usa OpenGL por software no Windows e o passo é obrigatório. | `ci.yml` e `package.yml` |
 
+## Versão do beta
+
+`main` em `e153c5f`, com os PRs 100 a 107.
+
+| O que | Resultado | Onde |
+| --- | --- | --- |
+| CTest | 5/5, com 80.865 verificações e 0 falhas | local |
+| ASan + UBSan na suíte unitária | 80.865 verificações, 0 achados | local |
+| Roteiros com janela | 46 roteiros, 53 execuções, 0 falhas | local |
+| Os mesmos roteiros com ASan, UBSan e detecção de vazamento | 53/53, 0 achados | local |
+| Resoluções | 9/9 | local |
+| Processo encerrado à força | 22/22: dez situações, agora com Rat Memories e treino da API, e doze momentos sorteados | local |
+| Pacote portátil do Linux | montado, aberto e jogado | local |
+| Integração contínua da `main` | verde, com pacotes do Linux e do Windows e o instalador | CI |
+| PC com Windows 11: pacote portátil | somas conferidas, aberto e jogado, e 53/53 roteiros | PC |
+| PC com Windows 11: instalador | instalou, abriu, jogou e saiu sem deixar arquivo, atalho ou registro | PC |
+| PC com Windows 11: um só processo por 10 minutos, com CRT e RAT-FM no volume zero | 151 voltas, saída 0 e save reaberto | PC |
+
+SHA-256 dos pacotes ([execução 51417510712](https://github.com/Lorenzo-Donato/rat-os/actions/runs/51417510712)):
+
+| Arquivo | SHA-256 |
+| --- | --- |
+| `linux-x64-portable.tar.gz` | `3cc149435564ba0f6db714c172370703ae977018f95a8e86425f0b8e6b55a96c` |
+| `linux-x86_64.AppImage` | `32c892eeb65bd4b90d8729f01e4f944a5c9da257a221d7572abc71b27e18e454` |
+| `windows-x64-portable.zip` | `ddca990c18efeaaf718902ea5e42f57c0bf6409aaf802adfbed2e8cc1a8b6f33` |
+| `windows-x64-setup.exe` | `ac2ff733eba421ecae20ad2f8cfbc77ada7b1269b471d8ff43f00255c4e47b70` |
+**Sessões de duas horas:** as que terminaram, no Windows e no Linux, mediram versões anteriores aos PRs 102 a 107. Uma sessão de duas horas com a versão do beta estava em andamento no Linux quando este relatório foi fechado, e o resultado fica no [PR 101](https://github.com/Lorenzo-Donato/rat-os/pull/101).
+
 ## Executado nesta rodada (23/12/2026)
+
+O que segue mediu a `main` de antes dos PRs 102 a 107.
 
 ### Compilação e testes
 
@@ -76,6 +108,20 @@ Um único processo ficou aberto por **2 h 10 min** (7.816 s) no Linux, com CRT, 
 - **Memória:** o pico subiu cerca de 3,5 MB nas duas horas. A detecção de vazamento não acusou nada nos mesmos caminhos, mas uma sessão de seis horas ainda não foi feita para dizer se a subida para. Nesse ritmo, seis horas somariam menos de 30 MB.
 - **Desempenho:** a máquina não tem placa de vídeo e rodava outros testes ao mesmo tempo, com o desenho feito pelo processador. Os tempos por quadro daqui não representam um PC de jogador. No PC com Windows, a média foi de 16,7 ms.
 
+### Sessão de duas horas no PC com Windows
+
+O pacote da `main` em `5b9d039` ficou aberto por 7.206 s em um só processo, com CRT e RAT-FM ativos no volume zero, e fez 2.052 voltas com saída 0.
+
+| Medida | Resultado |
+| --- | --- |
+| Memória privada, fases com a tela ligada | média de 157, 158, 157 e 158 MB, na ordem em que aconteceram |
+| Memória privada, fases com a tela desligada | média de 223, 233, 223 e 237 MB |
+| Threads e identificadores | 9 e 409 aos 10 minutos, 8 e 409 no fim |
+| Quadros | 5.338.919, com pico de 247 ms |
+
+- **Duas velocidades:** com a tela desligada, o Windows deixou de segurar os quadros e o roteiro correu muito mais rápido, com mais memória. O jogo normal tem limite próprio de 60 quadros por segundo. A inclinação de +32 MB por hora que a ferramenta calcula mistura as duas fases. Comparando fases iguais, a memória com a tela ligada não cresceu.
+- **Reabertura do save:** falhou na hora, porque o PC suspendeu logo depois de o jogo fechar e a janela não abriu. Repetida em uma cópia do mesmo save, passou.
+
 ### Recuperação depois de queda
 
 `tests/crash_recovery.py` mata o processo com `SIGKILL` e confere tudo em um processo novo.
@@ -128,10 +174,10 @@ Os detalhes de cada comando estão em [VALIDACAO.md](docs/VALIDACAO.md).
 ### Dependem de outra máquina
 
 - **[PENDENTE]** Sessão de seis horas no Linux, para ver se a memória para de subir.
-- **[PENDENTE]** Sessão de horas em um só processo no Windows. A ferramenta desta rodada só roda no Linux.
+- **[PENDENTE]** Sessão de horas no Windows com a versão do beta. Ela só rodou por 10 minutos seguidos lá.
 - **[PENDENTE]** Windows com escala de tela diferente de 100% e o aviso do SmartScreen em um instalador baixado pelo navegador, que não tem assinatura.
 - **[PENDENTE]** Instalador do Windows com as telas do assistente, para todos os usuários e por cima de uma versão anterior. Só o modo silencioso foi testado.
-- **[PENDENTE]** Causa dos picos isolados de 87 a 102 ms por quadro no PC com Windows.
+- **[PENDENTE]** Causa dos picos isolados por quadro, de 87 a 102 ms com o som ligado e de até 247 ms na sessão de duas horas, no PC com Windows.
 - **[PENDENTE]** Linux com placa de vídeo e som físicos. Nesta rodada, o desenho foi por software e o som foi para uma saída nula, então a memória de vídeo e o tempo real por quadro não foram medidos.
 - **[PENDENTE]** Sistema recém-instalado, sem ferramentas de desenvolvimento.
 - **[PENDENTE]** Mouse, teclado ABNT2 e divisores redimensionáveis com equipamento físico.
