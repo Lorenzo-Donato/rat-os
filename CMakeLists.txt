@@ -67,6 +67,8 @@ add_library(ratos_core STATIC
   src/core/prefs.c
   src/core/buffer.c
   src/core/buffer_edit.c
+  src/core/buffer_format.c
+  src/core/buffer_brackets.c
   src/core/highlight.c
   src/core/complete.c
   src/vm/vm.c
@@ -247,6 +249,8 @@ add_library(ratos_core STATIC
   src/arena/field_works.c
   src/shell/line.c
   src/shell/shell.c
+  src/shell/shell_files.c
+  src/shell/shell_guess.c
   src/shell/versions.c
   src/core/history.c
   src/core/conquest.c
@@ -266,6 +270,10 @@ endif()
 if(RATOS_BUILD_GAME)
   add_executable(ratos
     src/main.c
+    src/scenes/notice.c
+    src/scenes/leave_box.c
+    src/app/startup.c
+    src/app/display.c
     src/app/settings.c
     src/app/window.c
     src/app/script.c
@@ -279,15 +287,23 @@ if(RATOS_BUILD_GAME)
     src/scenes/story.c
     src/scenes/catalog.c
     src/scenes/guide.c
+    src/scenes/guide_hub.c
+    src/scenes/guide_card.c
+    src/scenes/guide_sandbox.c
     src/scenes/terminal.c
+    src/scenes/terminal_commands.c
     src/scenes/art.c
     src/scenes/studio/scene.c
+    src/scenes/studio/missions.c
+    src/scenes/studio/input.c
+    src/scenes/studio/draw.c
     src/scenes/studio/panel.c
     src/scenes/studio/pen.c
     src/scenes/studio/lesson_view.c
     src/scenes/studio/memory_view.c
     src/scenes/studio/campaign_view.c
     src/scenes/editor_view.c
+    src/scenes/editor_draw.c
     src/scenes/page_view.c
     src/scenes/split.c
     src/scenes/handbook_view.c
@@ -297,10 +313,17 @@ if(RATOS_BUILD_GAME)
     src/scenes/title/saves_view.c
     src/scenes/title/options.c
     src/scenes/arena/scene.c
+    src/scenes/arena/viewer.c
     src/scenes/arena/session.c
+    src/scenes/arena/session_build.c
+    src/scenes/arena/session_turns.c
+    src/scenes/arena/session_end.c
+    src/scenes/arena/session_drive.c
     src/scenes/arena/tabs.c
     src/scenes/arena/ui.c
     src/scenes/arena/ops.c
+    src/scenes/arena/ops_input.c
+    src/scenes/arena/ops_panels.c
     src/scenes/arena/board.c
     src/scenes/arena/picture.c
     src/scenes/arena/side_panels.c
@@ -321,8 +344,12 @@ if(RATOS_BUILD_GAME)
     src/scenes/arena/stock_view.c
     src/scenes/code_line.c
     src/scenes/arena/code.c
+    src/scenes/arena/code_prompt.c
+    src/scenes/arena/code_input.c
+    src/scenes/arena/code_draw.c
     src/scenes/arena/monitor.c
     src/scenes/arena/troops_view.c
+    src/scenes/arena/troops_detail.c
     src/scenes/arena/stores_view.c
     src/scenes/arena/economy_view.c
     src/scenes/arena/tactics_view.c
@@ -333,6 +360,9 @@ if(RATOS_BUILD_GAME)
     src/scenes/arena/waste_view.c
     src/scenes/arena/docs.c
     src/scenes/arena/doc_pages.c
+    src/scenes/arena/doc_api_pages.c
+    src/scenes/arena/doc_rule_pages.c
+    src/scenes/arena/doc_battle_pages.c
   )
   target_link_libraries(ratos PRIVATE ratos_core raylib)
   target_compile_definitions(ratos PRIVATE RATOS_VERSION="${PROJECT_VERSION}")
@@ -387,6 +417,9 @@ if(RATOS_BUILD_TESTS)
     tests/test_traps.c
     tests/stage.c
     src/scenes/arena/doc_pages.c
+    src/scenes/arena/doc_api_pages.c
+    src/scenes/arena/doc_rule_pages.c
+    src/scenes/arena/doc_battle_pages.c
     src/scenes/page_view.c
     src/scenes/code_line.c
     tests/test_replay.c

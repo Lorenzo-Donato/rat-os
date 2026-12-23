@@ -6,7 +6,7 @@
 
 /* --- Low-level Rat Whiteboard drawing primitives ------------------------------ */
 
-Style pen_ink(PaletteIndex fg)
+Style diagram_ink(PaletteIndex fg)
 {
     return style_of(fg, PAL_BG, ATTR_NONE);
 }
@@ -39,7 +39,7 @@ void pen_box(Grid *g, int x, int y, int w, int h, const char *title,
               PaletteIndex border, int bx, int by, int bw, int bh)
 {
     if (w < 2 || h < 2) return;
-    Style st = pen_ink(border);
+    Style st = diagram_ink(border);
     pen_put(g, x, y, 0x250C /* ┌ */, st, bx, by, bw, bh);
     pen_put(g, x + w - 1, y, 0x2510 /* ┐ */, st, bx, by, bw, bh);
     pen_put(g, x, y + h - 1, 0x2514 /* └ */, st, bx, by, bw, bh);
@@ -58,7 +58,7 @@ void pen_box(Grid *g, int x, int y, int w, int h, const char *title,
         int clip_x = x > bx ? x : bx;
         int clip_r = (x + w - 1) < (bx + bw) ? (x + w - 1) : (bx + bw);
         if (clip_r > clip_x) {
-            pen_print(g, x + 2, y, buf, pen_ink(border), clip_x, by, clip_r - clip_x, bh);
+            pen_print(g, x + 2, y, buf, diagram_ink(border), clip_x, by, clip_r - clip_x, bh);
         }
     }
 }
@@ -70,11 +70,11 @@ void pen_mem_cell(Grid *g, int x, int y, int w, const char *addr,
                    int bx, int by, int bw, int bh)
 {
     if (addr != NULL && addr[0] != 0) {
-        pen_print(g, x, y, addr, pen_ink(PAL_DIM), bx, by, bw, bh);
+        pen_print(g, x, y, addr, diagram_ink(PAL_DIM), bx, by, bw, bh);
     }
     pen_box(g, x, y + 1, w, 3, NULL, active ? PAL_SIGNAL : col, bx, by, bw, bh);
     if (val != NULL) {
-        Style vst = active ? pen_badge(PAL_BG, PAL_SIGNAL) : pen_ink(col);
+        Style vst = active ? pen_badge(PAL_BG, PAL_SIGNAL) : diagram_ink(col);
         for (int c = x + 1; c < x + w - 1; c++) {
             pen_put(g, c, y + 2, ' ', vst, bx, by, bw, bh);
         }
@@ -83,7 +83,7 @@ void pen_mem_cell(Grid *g, int x, int y, int w, const char *addr,
         pen_print(g, vx, y + 2, val, vst, bx, by, bw, bh);
     }
     if (label != NULL && label[0] != 0) {
-        pen_print(g, x, y + 4, label, pen_ink(active ? PAL_SIGNAL : PAL_PHOSPHOR), bx, by, bw, bh);
+        pen_print(g, x, y + 4, label, diagram_ink(active ? PAL_SIGNAL : PAL_PHOSPHOR), bx, by, bw, bh);
     }
 }
 
@@ -91,7 +91,7 @@ void pen_mem_cell(Grid *g, int x, int y, int w, const char *addr,
 void pen_arrow_h(Grid *g, int x1, int x2, int y, PaletteIndex col,
                   int bx, int by, int bw, int bh)
 {
-    Style st = pen_ink(col);
+    Style st = diagram_ink(col);
     if (x2 >= x1) {
         for (int c = x1; c < x2; c++) {
             pen_put(g, c, y, 0x2500 /* ─ */, st, bx, by, bw, bh);
@@ -109,7 +109,7 @@ void pen_arrow_h(Grid *g, int x1, int x2, int y, PaletteIndex col,
 void pen_wire_elbow(Grid *g, int x1, int y1, int x2, int y2, PaletteIndex col,
                      int bx, int by, int bw, int bh)
 {
-    Style st = pen_ink(col);
+    Style st = diagram_ink(col);
     int dy = y2 >= y1 ? 1 : -1;
     for (int r = y1; r != y2; r += dy) {
         pen_put(g, x1, r, 0x2502 /* │ */, st, bx, by, bw, bh);
@@ -129,20 +129,20 @@ void pen_byte_strip(Grid *g, int x, int y, int bytes, const char *label,
                      PaletteIndex col, bool active,
                      int bx, int by, int bw, int bh)
 {
-    Style st = pen_ink(active ? PAL_SIGNAL : col);
-    pen_print(g, x, y, label, pen_ink(active ? PAL_SIGNAL : PAL_PHOSPHOR), bx, by, bw, bh);
+    Style st = diagram_ink(active ? PAL_SIGNAL : col);
+    pen_print(g, x, y, label, diagram_ink(active ? PAL_SIGNAL : PAL_PHOSPHOR), bx, by, bw, bh);
     int cx = x + 15;
     pen_put(g, cx++, y, '[', st, bx, by, bw, bh);
     for (int b = 0; b < bytes; b++) {
         pen_put(g, cx++, y, active ? 0x2588 /* █ */ : 0x2593 /* ▓ */, st, bx, by, bw, bh);
         if (b + 1 < bytes) {
-            pen_put(g, cx++, y, '|', pen_ink(PAL_DIM), bx, by, bw, bh);
+            pen_put(g, cx++, y, '|', diagram_ink(PAL_DIM), bx, by, bw, bh);
         }
     }
     pen_put(g, cx++, y, ']', st, bx, by, bw, bh);
     char info[24];
     snprintf(info, sizeof info, " %d B", bytes);
-    pen_print(g, cx, y, info, pen_ink(PAL_AMBER), bx, by, bw, bh);
+    pen_print(g, cx, y, info, diagram_ink(PAL_AMBER), bx, by, bw, bh);
 }
 
 /* Draws an animated little helper rat holding chalk at the whiteboard! */
@@ -151,7 +151,7 @@ void pen_rat_artist(Grid *g, int x, int y, int frame,
 {
     const char *eyes = (frame % 3 == 1) ? "(^o^)" : "(o.o)";
     const char *arm  = (frame % 2 == 0) ? ">v<~/" : ">v<~-";
-    pen_print(g, x, y,     "(\\_/)", pen_ink(PAL_PHOSPHOR), bx, by, bw, bh);
-    pen_print(g, x, y + 1, eyes,     pen_ink(PAL_SIGNAL),   bx, by, bw, bh);
-    pen_print(g, x, y + 2, arm,      pen_ink(PAL_AMBER),    bx, by, bw, bh);
+    pen_print(g, x, y,     "(\\_/)", diagram_ink(PAL_PHOSPHOR), bx, by, bw, bh);
+    pen_print(g, x, y + 1, eyes,     diagram_ink(PAL_SIGNAL),   bx, by, bw, bh);
+    pen_print(g, x, y + 2, arm,      diagram_ink(PAL_AMBER),    bx, by, bw, bh);
 }

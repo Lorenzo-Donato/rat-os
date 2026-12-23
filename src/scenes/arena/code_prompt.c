@@ -1,0 +1,220 @@
+/* F2 Worktree: the prompts for a name, a search or a yes. */
+#include <stdio.h>
+#include <string.h>
+
+#include "app/keys.h"
+#include "arena/api_words.h"
+#include "arena/bot_tests.h"
+#include "arena/round_words.h"
+#include "arena/run_code.h"
+#include "arena/word_help.h"
+#include "scenes/arena/board.h"
+#include "scenes/arena/code.h"
+#include "scenes/arena/code_parts.h"
+#include "scenes/arena/round_view.h"
+#include "scenes/arena/run_view.h"
+#include "scenes/arena/side_panels.h"
+#include "scenes/arena/ui.h"
+#include "scenes/split.h"
+
+static Prompt code_prompt;
+
+/* The folder new files go into: the selected folder, or the folder of
+ * the selected file. */
+static void code_selected_folder(const Worktree *wt, char *out, size_t size)
+{
+    const WtNode *n = code_selected(wt);
+    snprintf(out, size, "%s", n != NULL ? n->path : "");
+    if (n != NULL && !n->is_dir) {
+        char *slash = strrchr(out, '/');
+        *(slash != NULL ? slash : out) = 0;
+    }
+}
+
+/* --- prompts ---------------------------------------------------------------- */
+
+void code_prompt_start(PromptKind kind, const char *initial)
+{
+    code_prompt.kind = kind;
+    code_prompt.untouched = kind == PROMPT_FIND;
+    snprintf(code_prompt.text, sizeof code_prompt.text, "%s", initial);
+    key_discard_text(); /* the key that opened it must not be typed into it */
+}
+
+bool code_prompt_open(void)
+{
+    return code_prompt.kind != PROMPT_NONE;
+}
+
+void code_find_next(ArenaSession *s)
+{
+    Tab *t = tabs_current(&s->tabs);
+    if (t != NULL && code_view.find_text[0] != 0 && !tab_find_next(t, code_view.find_text)) {
+        session_say(s, tr(S_AR_NOT_FOUND), code_view.find_text);
+    }
+}
+
+static WtError create_file(ArenaSession *s, const char *path)
+{
+    Worktree *wt = &s->project->wt;
+    if (wt_find(wt, path) >= 0) {
+        return WT_EXISTS;
+    }
+    WtError e = wt_touch(wt, path);
+    if (e == WT_OK) {
+        code_open(s, path);
+    }
+    return e;
+}
+
+static WtError move_selected(ArenaSession *s, const char *path)
+{
+    Worktree *wt = &s->project->wt;
+    const WtNode *n = code_selected(wt);
+    if (n == NULL) {
+        return WT_NOT_FOUND;
+    }
+    char from[WT_PATH_BYTES];
+    snprintf(from, sizeof from, "%s", n->path);
+    session_sync(s);
+    WtError e = wt_move(wt, from, path);
+    if (e == WT_OK) {
+        tabs_retarget(&s->tabs, from, path);
+    }
+    return e;
+}
+
+/* New file, new folder and move: they all end with a path. */
+static void apply_path_prompt(ArenaSession *s, PromptKind kind)
+{
+    Worktree *wt = &s->project->wt;
+    char folder[WT_PATH_BYTES] = "";
+    char path[WT_PATH_BYTES];
+    if (kind != PROMPT_MOVE) {
+        code_selected_folder(wt, folder, sizeof folder);
+    }
+    WtError e = wt_resolve(folder, code_prompt.text, path, sizeof path);
+    if (e == WT_OK && path[0] == 0) {
+        e = WT_BAD_PATH;
+    }
+    if (e == WT_OK) {
+        e = kind == PROMPT_NEW_FILE ? create_file(s, path)
+          : kind == PROMPT_NEW_DIR ? wt_mkdir(wt, path)
+                                   : move_selected(s, path);
+    }
+    if (e != WT_OK) {
+        session_say(s, "%s: %s", code_prompt.text, wt_error_text(e));
+        return;
+    }
+    code_view.tree_sel = wt_find(wt, path);
+    project_save(s->project);
+    session_say(s, "%s", path);
+}
+
+static void prompt_finish(ArenaSession *s)
+{
+    PromptKind kind = code_prompt.kind;
+    code_prompt.kind = PROMPT_NONE;
+    if (kind == PROMPT_FIND) {
+        snprintf(code_view.find_text, sizeof code_view.find_text, "%s", code_prompt.text);
+        code_find_next(s);
+    } else if (code_prompt.text[0] != 0) {
+        apply_path_prompt(s, kind);
+    }
+}
+
+static void delete_selected(ArenaSession *s)
+{
+    Worktree *wt = &s->project->wt;
+    const WtNode *n = code_selected(wt);
+    if (n == NULL) {
+        return;
+    }
+    char path[WT_PATH_BYTES];
+    snprintf(path, sizeof path, "%s", n->path);
+    WtError e = wt_remove(wt, path, true);
+    if (e == WT_OK) {
+        tabs_retarget(&s->tabs, path, NULL);
+        if (code_view.tree_sel >= wt->count) {
+            code_view.tree_sel = wt->count - 1;
+        }
+        project_save(s->project);
+    }
+    session_say(s, "%s: %s", path, e == WT_OK ? "ok" : wt_error_text(e));
+}
+
+/* Any key answers; only yes deletes. */
+static void confirm_delete_input(ArenaSession *s)
+{
+    int ch = key_char();
+    if (ch == 0) {
+        return;
+    }
+    code_prompt.kind = PROMPT_NONE;
+    if (ch == 's' || ch == 'S' || ch == 'y' || ch == 'Y') {
+        delete_selected(s);
+    }
+}
+
+void code_prompt_input(ArenaSession *s)
+{
+    if (IsKeyPressed(KEY_ESCAPE)) {
+        code_prompt.kind = PROMPT_NONE;
+        return;
+    }
+    if (code_prompt.kind == PROMPT_DELETE) {
+        confirm_delete_input(s);
+        return;
+    }
+    int ch;
+    while ((ch = key_char()) != 0) {
+        if (code_prompt.untouched) {
+            code_prompt.text[0] = 0;
+            code_prompt.untouched = false;
+        }
+        size_t len = strlen(code_prompt.text);
+        if (ch >= 32 && ch < 127 && len + 1 < sizeof code_prompt.text) {
+            code_prompt.text[len] = (char)ch;
+            code_prompt.text[len + 1] = 0;
+        }
+    }
+    size_t len = strlen(code_prompt.text);
+    if (key_hit(KEY_BACKSPACE) && len > 0) {
+        code_prompt.text[code_prompt.untouched ? 0 : len - 1] = 0;
+        code_prompt.untouched = false;
+    }
+    if (key_enter()) {
+        prompt_finish(s);
+    }
+}
+
+static StrId prompt_label(PromptKind kind)
+{
+    switch (kind) {
+    case PROMPT_NEW_FILE: return S_AR_PROMPT_NEW_FILE;
+    case PROMPT_NEW_DIR: return S_AR_PROMPT_NEW_DIR;
+    case PROMPT_MOVE: return S_AR_PROMPT_MOVE;
+    default: return S_AR_PROMPT_FIND;
+    }
+}
+
+void code_prompt_draw(const ArenaSession *s, Grid *g)
+{
+    if (!code_prompt_open()) {
+        return;
+    }
+    const Style *st = arena_styles();
+    char line[160];
+    if (code_prompt.kind == PROMPT_DELETE) {
+        const WtNode *n = code_selected(&s->project->wt);
+        snprintf(line, sizeof line, tr(S_AR_CONFIRM_DELETE), n != NULL ? n->path : "");
+    } else {
+        snprintf(line, sizeof line, "%s%s", tr(prompt_label(code_prompt.kind)), code_prompt.text);
+    }
+    int y = g->rows - 2;
+    grid_hline(g, 0, y, g->cols, ' ', st[ST_SEL]);
+    int n = grid_print_n(g, 1, y, line, g->cols - 3, st[ST_SEL]);
+    if (code_prompt.kind != PROMPT_DELETE) {
+        grid_put(g, 1 + n, y, 0x2588, style_of(PAL_BG, PAL_SIGNAL, ATTR_BLINK));
+    }
+}

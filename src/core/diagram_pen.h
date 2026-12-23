@@ -10,7 +10,7 @@
 
 /* What R-07 draws the whiteboard with. Nothing leaves the clip box. */
 
-Style pen_ink(PaletteIndex fg);
+Style diagram_ink(PaletteIndex fg);
 Style pen_badge(PaletteIndex fg, PaletteIndex bg);
 void pen_put(Grid *g, int x, int y, uint32_t cp, Style st,
                  int bx, int by, int bw, int bh);

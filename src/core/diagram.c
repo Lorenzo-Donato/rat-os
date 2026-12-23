@@ -182,68 +182,68 @@ void diagram_draw_compact(Grid *g, int x, int y, int w, int h,
     int ix = x + 2, iw = w - 4;
     switch (id) {
     case DIAG_TYPES:
-        pen_print(g, ix, y + 1, "char[1B] int[4B] double[8B]", pen_ink(PAL_AMBER), x, y, w, h);
-        pen_print(g, ix, y + 2, "int:    7 / 2     = 3", pen_ink(PAL_PHOSPHOR), x, y, w, h);
-        pen_print(g, ix, y + 3, "double: (double)7/2 = 3.5", pen_ink(PAL_SIGNAL), x, y, w, h);
-        pen_print(g, ix, y + 4, "'A'==65  sizeof(int)==4", pen_ink(PAL_DIM), x, y, w, h);
+        pen_print(g, ix, y + 1, "char[1B] int[4B] double[8B]", diagram_ink(PAL_AMBER), x, y, w, h);
+        pen_print(g, ix, y + 2, "int:    7 / 2     = 3", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
+        pen_print(g, ix, y + 3, "double: (double)7/2 = 3.5", diagram_ink(PAL_SIGNAL), x, y, w, h);
+        pen_print(g, ix, y + 4, "'A'==65  sizeof(int)==4", diagram_ink(PAL_DIM), x, y, w, h);
         break;
     case DIAG_ARRAYS:
-        pen_print(g, ix, y + 1, "0x1000  0x1004  0x1008", pen_ink(PAL_DIM), x, y, w, h);
-        pen_print(g, ix, y + 2, "[ 10 ]  [ 20 ]  [ 30 ]", pen_ink(PAL_SIGNAL), x, y, w, h);
-        pen_print(g, ix, y + 3, " v[0]    v[1]    v[2]", pen_ink(PAL_AMBER), x, y, w, h);
-        pen_print(g, ix, y + 4, "v[i] == *(v + i) · +4B/int", pen_ink(PAL_PHOSPHOR), x, y, w, h);
+        pen_print(g, ix, y + 1, "0x1000  0x1004  0x1008", diagram_ink(PAL_DIM), x, y, w, h);
+        pen_print(g, ix, y + 2, "[ 10 ]  [ 20 ]  [ 30 ]", diagram_ink(PAL_SIGNAL), x, y, w, h);
+        pen_print(g, ix, y + 3, " v[0]    v[1]    v[2]", diagram_ink(PAL_AMBER), x, y, w, h);
+        pen_print(g, ix, y + 4, "v[i] == *(v + i) · +4B/int", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
         break;
     case DIAG_MATRIX:
-        pen_print(g, ix, y + 1, "m[y][x]  0  1  2   (W=3)", pen_ink(PAL_AMBER), x, y, w, h);
-        pen_print(g, ix, y + 2, "  y=0   [4][1][7]", pen_ink(PAL_PHOSPHOR), x, y, w, h);
-        pen_print(g, ix, y + 3, "  y=1   [2][9][3] <- y*W+x", pen_ink(PAL_SIGNAL), x, y, w, h);
+        pen_print(g, ix, y + 1, "m[y][x]  0  1  2   (W=3)", diagram_ink(PAL_AMBER), x, y, w, h);
+        pen_print(g, ix, y + 2, "  y=0   [4][1][7]", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
+        pen_print(g, ix, y + 3, "  y=1   [2][9][3] <- y*W+x", diagram_ink(PAL_SIGNAL), x, y, w, h);
         pen_print(g, ix, y + 4, lang == LANG_EN ? "nbr: (y-1,x)(y+1,x)(y,x±1)" : "viz: (y-1,x)(y+1,x)(y,x±1)",
-                      pen_ink(PAL_DIM), x, y, w, h);
+                      diagram_ink(PAL_DIM), x, y, w, h);
         break;
     case DIAG_POINTERS:
-        pen_print(g, ix, y + 1, "0x1000         0x1004", pen_ink(PAL_DIM), x, y, w, h);
+        pen_print(g, ix, y + 1, "0x1000         0x1004", diagram_ink(PAL_DIM), x, y, w, h);
         pen_print(g, ix, y + 2, f == 2 ? "[ 25 ] ◂────── [0x1000]" : "[ 10 ] ◂────── [0x1000]",
-                      pen_ink(PAL_SIGNAL), x, y, w, h);
-        pen_print(g, ix, y + 3, " int x          int *p=&x", pen_ink(PAL_AMBER), x, y, w, h);
+                      diagram_ink(PAL_SIGNAL), x, y, w, h);
+        pen_print(g, ix, y + 3, " int x          int *p=&x", diagram_ink(PAL_AMBER), x, y, w, h);
         pen_print(g, ix, y + 4, lang == LANG_EN ? "*p = 25 updates x at 0x1000" : "*p = 25 muda x lá em 0x1000",
-                      pen_ink(PAL_PHOSPHOR), x, y, w, h);
+                      diagram_ink(PAL_PHOSPHOR), x, y, w, h);
         break;
     case DIAG_MEMORY_MAP:
         pen_print(g, ix, y + 1, lang == LANG_EN ? "0x1000 STACK  (freed on ret)" : "0x1000 PILHA  (some no return)",
-                      pen_ink(PAL_PHOSPHOR), x, y, w, h);
+                      diagram_ink(PAL_PHOSPHOR), x, y, w, h);
         pen_print(g, ix, y + 2, lang == LANG_EN ? "0x6000 GLOBAL (whole run)" : "0x6000 GLOBAIS (programa todo)",
-                      pen_ink(PAL_DIM), x, y, w, h);
-        pen_print(g, ix, y + 3, "0x8000 HEAP   (malloc -> free)", pen_ink(PAL_AMBER), x, y, w, h);
+                      diagram_ink(PAL_DIM), x, y, w, h);
+        pen_print(g, ix, y + 3, "0x8000 HEAP   (malloc -> free)", diagram_ink(PAL_AMBER), x, y, w, h);
         pen_print(g, ix, y + 4, lang == LANG_EN ? "F7 shows every box live!" : "F7 mostra cada caixa ao vivo!",
-                      pen_ink(PAL_SIGNAL), x, y, w, h);
+                      diagram_ink(PAL_SIGNAL), x, y, w, h);
         break;
     case DIAG_DYNAMIC:
-        pen_print(g, ix, y + 1, "malloc(n*4) -> [?][?][?][?]", pen_ink(PAL_AMBER), x, y, w, h);
-        pen_print(g, ix, y + 2, "calloc(n,4) -> [0][0][0][0]", pen_ink(PAL_SIGNAL), x, y, w, h);
-        pen_print(g, ix, y + 3, lang == LANG_EN ? "Always pair with free(p)!" : "Sempre devolva com free(p)!", pen_ink(PAL_PHOSPHOR), x, y, w, h);
-        pen_print(g, ix, y + 4, lang == LANG_EN ? "Heap lives across return." : "Heap sobrevive ao return.", pen_ink(PAL_DIM), x, y, w, h);
+        pen_print(g, ix, y + 1, "malloc(n*4) -> [?][?][?][?]", diagram_ink(PAL_AMBER), x, y, w, h);
+        pen_print(g, ix, y + 2, "calloc(n,4) -> [0][0][0][0]", diagram_ink(PAL_SIGNAL), x, y, w, h);
+        pen_print(g, ix, y + 3, lang == LANG_EN ? "Always pair with free(p)!" : "Sempre devolva com free(p)!", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
+        pen_print(g, ix, y + 4, lang == LANG_EN ? "Heap lives across return." : "Heap sobrevive ao return.", diagram_ink(PAL_DIM), x, y, w, h);
         break;
     case DIAG_BFS:
         pen_print(g, ix, y + 1, lang == LANG_EN ? "0 1 # .   Q: (0,0)->(0,1)" : "0 1 # .   Fila: (0,0)->(0,1)",
-                      pen_ink(PAL_SIGNAL), x, y, w, h);
-        pen_print(g, ix, y + 2, "1 2 # .   dist[ny][nx]=d+1", pen_ink(PAL_AMBER), x, y, w, h);
+                      diagram_ink(PAL_SIGNAL), x, y, w, h);
+        pen_print(g, ix, y + 2, "1 2 # .   dist[ny][nx]=d+1", diagram_ink(PAL_AMBER), x, y, w, h);
         pen_print(g, ix, y + 3, lang == LANG_EN ? "2 3 4 ♦   1st hit = shortest!" : "2 3 4 ♦   1ª visita = menor!",
-                      pen_ink(PAL_PHOSPHOR), x, y, w, h);
-        pen_print(g, ix, y + 4, "DX={0,1,0,-1} DY={-1,0,1,0}", pen_ink(PAL_DIM), x, y, w, h);
+                      diagram_ink(PAL_PHOSPHOR), x, y, w, h);
+        pen_print(g, ix, y + 4, "DX={0,1,0,-1} DY={-1,0,1,0}", diagram_ink(PAL_DIM), x, y, w, h);
         break;
     case DIAG_RATVM_VS_GCC:
         pen_print(g, ix, y + 1, lang == LANG_EN ? "RatVM: C17 sandbox + bounds" : "RatVM: C17 sandbox + limites",
-                      pen_ink(PAL_SIGNAL), x, y, w, h);
+                      diagram_ink(PAL_SIGNAL), x, y, w, h);
         pen_print(g, ix, y + 2, lang == LANG_EN ? "GCC  : native binary + OS" : "GCC  : binário nativo + SO",
-                      pen_ink(PAL_AMBER), x, y, w, h);
-        pen_print(g, ix, y + 3, lang == LANG_EN ? "Not 1:1, yet C habits transfer" : "Não é 1:1, mas o C transfere!", pen_ink(PAL_PHOSPHOR), x, y, w, h);
-        pen_print(g, ix, y + 4, "docs/C17.md", pen_ink(PAL_DIM), x, y, w, h);
+                      diagram_ink(PAL_AMBER), x, y, w, h);
+        pen_print(g, ix, y + 3, lang == LANG_EN ? "Not 1:1, yet C habits transfer" : "Não é 1:1, mas o C transfere!", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
+        pen_print(g, ix, y + 4, "docs/C17.md", diagram_ink(PAL_DIM), x, y, w, h);
         break;
     case DIAG_TRADEOFFS:
-        pen_print(g, ix, y + 1, lang == LANG_EN ? "Clarity <-> Steps <-> Memory" : "Clareza <-> Passos <-> Memória", pen_ink(PAL_SIGNAL), x, y, w, h);
-        pen_print(g, ix, y + 2, lang == LANG_EN ? "Loop vs Rec · Stack vs Heap" : "Laço vs Rec · Pilha vs Heap", pen_ink(PAL_AMBER), x, y, w, h);
-        pen_print(g, ix, y + 3, lang == LANG_EN ? "Many valid paths exist!" : "Vários caminhos funcionam!", pen_ink(PAL_PHOSPHOR), x, y, w, h);
-        pen_print(g, ix, y + 4, lang == LANG_EN ? "Compare steps in F5 & F7." : "Compare passos em F5 e F7.", pen_ink(PAL_DIM), x, y, w, h);
+        pen_print(g, ix, y + 1, lang == LANG_EN ? "Clarity <-> Steps <-> Memory" : "Clareza <-> Passos <-> Memória", diagram_ink(PAL_SIGNAL), x, y, w, h);
+        pen_print(g, ix, y + 2, lang == LANG_EN ? "Loop vs Rec · Stack vs Heap" : "Laço vs Rec · Pilha vs Heap", diagram_ink(PAL_AMBER), x, y, w, h);
+        pen_print(g, ix, y + 3, lang == LANG_EN ? "Many valid paths exist!" : "Vários caminhos funcionam!", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
+        pen_print(g, ix, y + 4, lang == LANG_EN ? "Compare steps in F5 & F7." : "Compare passos em F5 e F7.", diagram_ink(PAL_DIM), x, y, w, h);
         break;
     default: break;
     }
