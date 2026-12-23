@@ -2,7 +2,7 @@
 
 Rodada de estabilização de 23/12/2026, sobre a `main` em `9575834`, no ramo `claude/project-thread-70mrbh` ([PR 100](https://github.com/Lorenzo-Donato/rat-os/pull/100)). O binário informa `0.1.0`. Nenhum modo, campanha, mecânica ou regra nova entrou, e o formato dos saves é o mesmo.
 
-**[PARCIAL] Pronto para um beta fechado pequeno, com três ressalvas.** Compilação, pacotes, recuperação de saves passaram nas máquinas de teste. Faltam um computador com Windows de verdade (placa de vídeo, som e tela), a escuta da RAT-FM por uma pessoa e os playtests. Nada neste relatório vem de jogadores.
+**[PARCIAL] Pronto para um beta fechado pequeno, com três ressalvas.** Compilação, pacotes, recuperação de saves e uma sessão longa em um só processo passaram nas máquinas de teste, e o jogo também passou em um PC comum com Windows 11. Faltam a sessão longa no Windows, a escuta da RAT-FM por uma pessoa e os playtests. Nada neste relatório vem de jogadores.
 
 O relatório separa três coisas: o que **foi executado nesta rodada**, os **resultados históricos** de rodadas anteriores e o que **depende de pessoas ou de outra máquina**.
 
@@ -34,7 +34,7 @@ Cada um foi reproduzido na `main` antes da correção.
 | ASan + UBSan + detecção de vazamento nos roteiros com janela | acusou o defeito do campo Fôlego. Depois da correção, 46/46 sem achados | local e CI |
 | ASan + UBSan + detecção de vazamento no jogo com janela, som e CRT | 0 achados em três voltas da sessão longa | local |
 | Programas gerados | 100.000 em Release e 5.000 com sanitizadores, semente 230000000, 0 divergências; 256 comparados com GCC e 256 com Clang | local |
-| Roteiros com janela | 39 roteiros, 46 execuções, 0 falhas | local, CI Linux e CI Windows |
+| Roteiros com janela | 39 roteiros, 46 execuções, 0 falhas | local, CI Linux, CI Windows e PC com Windows |
 | Resoluções | 9/9, de 1024 × 768 a 3840 × 2160 | local |
 | `tests/test_balance.py` | passou | local e CI |
 
@@ -43,9 +43,26 @@ Cada um foi reproduzido na `main` antes da correção.
 - **Linux:** o `.tar.gz` portátil e o AppImage foram montados e jogados com janela. `install-desktop.sh` criou e removeu o atalho sem tocar nos saves. A remoção pela lista de `cmake --install` não deixou nenhum arquivo.
 - **Windows (máquina da CI, não um PC comum):** o zip e o instalador foram montados. O instalador instalou, criou o atalho, o jogo instalado abriu a janela e jogou o primeiro dia, e a desinstalação removeu tudo e manteve os saves em `%APPDATA%\RatOS`. A janela é desenhada pelo Mesa (`llvmpipe`), sem placa de vídeo. Com o driver que o Mesa escolhe sozinho nessa máquina, o processo caiu ao abrir a janela. Trocando só o driver, tudo passou, o que aponta para o driver, mas a causa exata não foi investigada.
 
+### PC comum com Windows
+
+Windows 11 Home 10.0.26300, i5-9400F, 24 GB de RAM, RTX 2060 (driver 32.0.16.1088), 1920 × 1080 a 60 Hz com escala de 100%, MSVC 19.52, commit `cb1cf26`.
+
+| O que | Resultado |
+| --- | --- |
+| Compilação Release com avisos como erros | nenhum aviso no código |
+| CTest | 4/4, com 74.280 verificações e 0 falhas |
+| Roteiros com janela | 46/46 |
+| Som e CRT ligados | 6 execuções seguidas, cerca de 4 minutos somados. Média de 16,70 a 16,78 ms por quadro, o ritmo do monitor de 60 Hz. O pico de cada execução ficou entre 87 e 102 ms, com causa não investigada |
+| Processo encerrado à força (`taskkill /F`) | 19/19: as mesmas sete situações do Linux e doze momentos sorteados. A ferramenta foi adaptada fora do repositório |
+| Pacote portátil | montado, aberto e jogado, 18/18 verificações |
+| Instalador | o da CI (SHA-256 `a152181038dccbddd958c3ba9673f74a0ce24d0e2f6abc526ce4f544174ae0d5`) instalou em modo silencioso, abriu e jogou (18/18) e saiu sem deixar arquivos, atalho ou registro |
+| Saves que já existiam no PC | os 84 arquivos ficaram iguais, com o mesmo SHA-256 |
+
+Ninguém julgou a imagem nem o som: o jogo informou que CRT, áudio e música estavam ativos.
+
 ### Sessão longa em um único processo
 
-**Em andamento.** A sessão de duas horas no binário final está rodando. Um ensaio de 33 minutos em um binário anterior desta rodada fez 15 voltas, com memória estável em 197 MB nos últimos minutos, 11 threads e 19 descritores constantes.
+**Em andamento** no binário final, no Linux. O resultado entra aqui quando as duas horas terminarem.
 
 ### Recuperação depois de queda
 
@@ -98,8 +115,10 @@ Os detalhes de cada comando estão em [VALIDACAO.md](docs/VALIDACAO.md).
 
 ### Dependem de outra máquina
 
-- **[PENDENTE]** Windows em um PC comum: placa de vídeo real, som, CRT, tela com escala, antivírus e SmartScreen, além de instalar e remover à mão.
-- **[PENDENTE]** Sessão longa e queda do processo inteiro no Windows. As ferramentas desta rodada usam recursos do Linux.
+- **[PENDENTE]** Sessão de horas em um só processo no Windows. A ferramenta desta rodada só roda no Linux.
+- **[PENDENTE]** Windows com escala de tela diferente de 100% e o aviso do SmartScreen em um instalador baixado pelo navegador, que não tem assinatura.
+- **[PENDENTE]** Instalador do Windows com as telas do assistente, para todos os usuários e por cima de uma versão anterior. Só o modo silencioso foi testado.
+- **[PENDENTE]** Causa dos picos isolados de 87 a 102 ms por quadro no PC com Windows.
 - **[PENDENTE]** Linux com placa de vídeo e som físicos. Aqui o desenho foi por software e o som foi para uma saída nula, então a memória de vídeo e o tempo real por quadro não foram medidos.
 - **[PENDENTE]** Sistema recém-instalado, sem ferramentas de desenvolvimento.
 - **[PENDENTE]** Mouse, teclado ABNT2 e divisores redimensionáveis com equipamento físico.
