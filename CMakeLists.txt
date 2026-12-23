@@ -322,6 +322,9 @@ if(RATOS_BUILD_GAME)
     src/scenes/memories/inspector.c
     src/scenes/memories/archive.c
     src/scenes/memories/lab.c
+    src/scenes/drill/scene.c
+    src/scenes/drill/draw.c
+    src/scenes/drill/panel.c
     src/scenes/guide.c
     src/scenes/guide_hub.c
     src/scenes/guide_card.c

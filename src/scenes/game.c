@@ -2,6 +2,7 @@
 
 #include <time.h>
 
+#include "arena/drills.h"
 #include "arena/fields.h"
 #include "core/battles.h"
 #include "core/matches.h"
@@ -21,6 +22,7 @@ static void forget_all(void)
     studio_reset();
     arena_reset();
     memories_reset();
+    drill_reset();
     project_forget();
     progress_forget();
     battles_forget();
@@ -29,6 +31,7 @@ static void forget_all(void)
     story_forget();
     catalog_forget();
     memories_forget();
+    drill_forget();
 }
 
 void game_begin(App *app)

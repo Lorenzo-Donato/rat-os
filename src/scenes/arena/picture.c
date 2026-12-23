@@ -191,7 +191,7 @@ static void mark_threats(const Arena *a, Picture *p)
 /* The marks of a run's task: the player's with their numbers, lit when
  * they are done; the rival's only where they are. A supply's number is
  * what is still to be brought. */
-static void place_marks(const Arena *a, Picture *p)
+void picture_marks(const Arena *a, Picture *p)
 {
     const Colony *c = &a->colony[SIDE_COLONY];
     const bool supply = a->task.kind == TASK_SUPPLY;
@@ -270,7 +270,7 @@ void picture_paint(const ArenaSession *s, const BoardLook *look, Picture *p)
     }
     place_finds(a, c, p);
     if (a->run) {
-        place_marks(a, p);
+        picture_marks(a, p);
         place_rain(s, p);
     }
     place_units(s, look, p);
