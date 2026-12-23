@@ -16,10 +16,11 @@ import csv
 from pathlib import Path
 import statistics
 import subprocess
+import sys
 import threading
 import time
 
-from soak_host import KeyPipe, sample
+from soak_host import KeyPipe, keep_awake, sample
 
 ROUNDS = Path(__file__).resolve().parents[1] / "tests/soak"
 SAMPLE_SECONDS = 5
@@ -90,6 +91,8 @@ def main():
     parser.add_argument("--mute", action="store_true")
     args = parser.parse_args()
     args.report.mkdir(parents=True)
+    if not keep_awake():
+        print("warning: the computer may sleep or turn the screen off", file=sys.stderr)
     save, pipe = args.report / "save", KeyPipe(args.report)
     save.mkdir()
     if args.mute:
