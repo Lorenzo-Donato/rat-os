@@ -148,7 +148,7 @@
     X(S_CONF_NO, "Continuar aqui", "Stay here") \
     X(S_CONF_HELP, "Enter/S confirmar  Esc/N cancelar  ←→ alternar", \
                    "Enter/Y confirm  Esc/N cancel  ←→ switch") \
-    X(S_HELP_CATALOGO, "  catalogo Catálogo competitivo (LeetCode/clássicos · conquistas)", \
+    X(S_HELP_CATALOGO, "  catalogo clássicos de algoritmos, com conquistas", \
                        "  catalog  Competitive catalog (LeetCode classics · achievements)") \
     X(S_CAT_TITLE, "CATÁLOGO · PROGRAMAÇÃO COMPETITIVA (CONQUISTAS)", \
                    "CATALOG · COMPETITIVE PROGRAMMING (ACHIEVEMENTS)") \

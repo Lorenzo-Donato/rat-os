@@ -99,6 +99,9 @@ int32_t vm_eval_call(const Node *n)
     }
     const Node *saved = vm_host_call;
     vm_host_call = n;
+    if (vm_host_called != NULL) {
+        vm_host_called[n->value] = 1;
+    }
     int32_t r = vm_prog.host->funcs[n->value].fn(vm_prog.host->ctx, args, argc);
     vm_host_call = saved;
     return r;

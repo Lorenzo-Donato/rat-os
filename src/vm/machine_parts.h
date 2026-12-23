@@ -32,6 +32,7 @@ RATOS_NORETURN void vm_fail_node(const Node *n, const char *fmt, ...);
 void vm_warn_overflow(const Node *n);
 void vm_take_snapshot(VmSnapshot *snap);
 extern VmCoverage *vm_coverage;
+extern uint8_t *vm_host_called; /* see vm_record_host */
 void vm_tick(const Node *n);
 double vm_rounded(double x, VmType type, const Node *n);
 bool vm_truth(int idx);

@@ -54,6 +54,7 @@ static const Scene scenes[] = {
     [SCENE_GUIDE] = {guide_enter, guide_update, guide_draw, NULL},
     [SCENE_CATALOG] = {catalog_enter, catalog_update, catalog_draw, NULL},
     [SCENE_MEMORIES] = {memories_enter, memories_update, memories_draw, memories_leave},
+    [SCENE_API] = {drill_enter, drill_update, drill_draw, drill_leave},
 };
 
 static bool playing(const App *app)
@@ -138,6 +139,7 @@ static void open_handbook(App *app)
         [SCENE_ARENA] = "arena",        [SCENE_STORY] = "guia-historia",
         [SCENE_GUIDE] = "programacao",  [SCENE_CATALOG] = "programacao",
         [SCENE_MEMORIES] = "heap",
+        [SCENE_API] = "guia-arena",
     };
     handbook_open(page[app->scene], app->scene == SCENE_STUDIO ? studio_hint() : NULL);
     tutorial_event(&app->tutorial, TE_HANDBOOK);
@@ -176,6 +178,7 @@ static RadioContext radio_context_of(const App *app)
     case SCENE_GUIDE: return RADIO_CTX_DESK;
     case SCENE_CATALOG: return RADIO_CTX_STUDIO;
     case SCENE_MEMORIES: return RADIO_CTX_STUDIO;
+    case SCENE_API: return RADIO_CTX_STUDIO;
     case SCENE_ARENA: return (RadioContext)arena_music_context();
     default: return RADIO_CTX_DESK;
     }

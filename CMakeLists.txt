@@ -227,6 +227,17 @@ add_library(ratos_core STATIC
   src/arena/bot_api_acts.c
   src/arena/bot_api_studies.c
   src/arena/bot_tests.c
+  src/arena/drills.c
+  src/arena/drill_worlds.c
+  src/arena/drill_judge.c
+  src/arena/drill_rat.c
+  src/arena/drill_nest.c
+  src/arena/drill_works.c
+  src/arena/drill_items.c
+  src/arena/drill_rounds.c
+  src/arena/drill_field.c
+  src/arena/drill_news.c
+  src/arena/drill_modules.c
   src/arena/profile.c
   src/arena/breaks.c
   src/arena/match.c
@@ -311,6 +322,9 @@ if(RATOS_BUILD_GAME)
     src/scenes/memories/inspector.c
     src/scenes/memories/archive.c
     src/scenes/memories/lab.c
+    src/scenes/drill/scene.c
+    src/scenes/drill/draw.c
+    src/scenes/drill/panel.c
     src/scenes/guide.c
     src/scenes/guide_hub.c
     src/scenes/guide_card.c
@@ -479,7 +493,8 @@ if(RATOS_BUILD_TESTS)
     tests/test_dnb.c
     tests/test_story.c
     tests/test_catalog.c
-    tests/test_memories.c)
+    tests/test_memories.c
+    tests/test_drills.c)
   target_link_libraries(ratos_tests PRIVATE ratos_core)
   target_compile_definitions(ratos_tests PRIVATE RATOS_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
   if(UNIX)

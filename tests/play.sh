@@ -104,5 +104,7 @@ play 40-divisorias.txt divisorias --scene desk
 play 41-mensagens.txt mensagens --scene desk
 play 42-memorias.txt memorias --scene desk
 play 41-autonomo.txt autonomo --scene arena --field migalhas
+play 43-treino-api.txt treino-api --scene desk
+play 44-treino-api-volta.txt treino-api --scene api
 language=en
 play 39-ingles.txt ingles --scene desk
