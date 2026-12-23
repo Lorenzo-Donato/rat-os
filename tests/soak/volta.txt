@@ -90,6 +90,31 @@ key Esc
 wait 60
 key Esc
 wait 60
+# Rat Memories and the API training: the progress is there, and it opens a program
+type memorias
+key Enter
+wait 60
+expect ARQUIVO · 1/60
+key Enter
+wait 60
+key F5
+wait 60
+key Esc
+wait 30
+key Esc
+wait 60
+type treino-api
+key Enter
+wait 60
+expect 1/103
+key Enter
+wait 60
+key F5
+wait 60
+key Esc
+wait 60
+key Esc
+wait 60
 # a whole battle on the smallest map
 type batalha
 key Enter
