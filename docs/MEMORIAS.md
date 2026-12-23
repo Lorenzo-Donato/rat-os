@@ -6,9 +6,9 @@ Rat Memories é um módulo à parte dentro do RatOS, dedicado ao gerenciamento d
 
 O jogador não deve sair dali achando que `malloc` é ruim, ou que um alocador especial é sempre melhor. Deve saber quando, como e por que escolher cada estratégia. Por isso todo exercício termina com o texto "Quando escolher".
 
-## A primeira versão
+## Os capítulos
 
-São 30 exercícios em 7 capítulos. Os números são os do plano inteiro, e os que faltam são capítulos por vir.
+São 60 exercícios em 12 capítulos. Os números são os do plano inteiro, e os que faltam são capítulos por vir.
 
 | Capítulo | Conteúdo | Exercícios |
 | --- | --- | --- |
@@ -18,9 +18,16 @@ São 30 exercícios em 7 capítulos. Os números são os do plano inteiro, e os 
 | 07 Letting Go | `free` e a vida de um bloco | 3 |
 | 08 Ghost Bytes | vazamentos, ponteiros pendentes e `free` duplo | 4 |
 | 09 Broken Memories | estouro de buffer e uso depois do `free` | 4 |
-| 11 The Arena | Arena Allocator | 5 |
+| 11 The Arena | Arena Allocator | 8 |
+| 12 The Pool | Pool e Slab | 5 |
+| 13 Memory Kingdom | Stack, Free List e Buddy | 7 |
+| 14 Beyond malloc | as ideias de jemalloc, mimalloc e TLSF | 6 |
+| 15 Allocation Wars | medição, cache e desempenho | 4 |
+| 16 The Architect | um alocador próprio | 5 |
 
-O plano tem 16 capítulos: 01 First Bytes, 02 Beneath the Stack, 03 Point of No Return, 10 Perfect Alignment, 12 The Pool, 13 Memory Kingdom, 14 Beyond malloc, 15 Allocation Wars e 16 The Architect ficam para depois.
+O plano tem 16 capítulos: 01 First Bytes, 02 Beneath the Stack, 03 Point of No Return e 10 Perfect Alignment ficam para depois.
+
+O capítulo 14 não roda jemalloc, mimalloc nem TLSF. A RatVM simula as ideias deles em modelos pequenos, e os textos dizem isso. Rodar o jemalloc de verdade pede um laboratório de execução nativa controlada, que o RatOS ainda não tem.
 
 ## As cinco modalidades
 
@@ -28,7 +35,7 @@ O plano tem 16 capítulos: 01 First Bytes, 02 Beneath the Stack, 03 Point of No 
 - **Prever:** responder o que acontece antes de rodar. A resposta certa vem da própria RatVM. O inspetor só abre depois da primeira tentativa, e uma tentativa errada não revela a resposta.
 - **Consertar:** um programa com um erro de memória.
 - **Construir:** escrever um programa ou uma função. Vale qualquer solução que passe nos casos.
-- **Otimizar:** um programa certo que gasta demais. O limite é o número de pedidos ao heap no pior caso, contado pela RatVM.
+- **Otimizar:** um programa certo que gasta demais. O limite é o número de pedidos ao heap no pior caso, ou o de passos no caso médio. A RatVM conta os dois. Passos não são ciclos de processador.
 
 ## Teclas
 
@@ -38,13 +45,24 @@ O plano tem 16 capítulos: 01 First Bytes, 02 Beneath the Stack, 03 Point of No 
 | F5 | roda (nas previsões, Enter também confere) |
 | F6 | mostra ou esconde a dica |
 | F8 | próximo exercício em aberto |
-| PgUp, PgDn | rolam a missão; no F3 e no F4, andam um passo |
+| PgUp, PgDn | no arquivo, vão ao capítulo ao lado; no exercício, rolam a missão; no F3 e no F4, andam um passo |
 | Ctrl+J, Ctrl+Shift+J | no F3 e no F4, vão à próxima mudança do heap ou à anterior |
 | Ctrl+F1 a Ctrl+F4 | idioma, CRT, movimento e contraste, como na Arena |
 
 ## Memory Sandbox
 
-A tecla S, no arquivo, abre uma região de 1024 bytes. Os mesmos pedidos podem ser atendidos por um alocador geral, que usa o primeiro espaço livre em que o pedido cabe, ou por uma arena, que só devolve tudo de uma vez. É um modelo simplificado para observar: não é o `malloc` da glibc, e os blocos não têm cabeçalho.
+A tecla S, no arquivo, abre uma região de 1024 bytes. Os mesmos pedidos podem ser atendidos por seis alocadores, e Tab passa de um a outro:
+
+| Alocador | Onde o bloco cai | O que volta |
+| --- | --- | --- |
+| malloc | no primeiro espaço livre em que cabe | qualquer bloco |
+| Arena | depois do último | só tudo de uma vez |
+| Pilha | depois do último | só o último |
+| Pool | na primeira vaga livre, todas de 128 bytes | qualquer bloco |
+| Buddy | numa potência de dois, em múltiplo do tamanho | qualquer bloco |
+| Classes | numa página de 256 bytes que só guarda aquele tamanho | qualquer bloco |
+
+São modelos simplificados para observar: não são o `malloc` da glibc nem o jemalloc, e os blocos não têm cabeçalho. O que um alocador entrega além do pedido aparece como `-` no mapa.
 
 ## O que a RatVM mede, e o que ela não é
 
@@ -60,6 +78,7 @@ Os limites da máquina estão em [C17.md](C17.md).
 ## Onde fica no código
 
 - `src/memories/`: exercícios, teoria, avaliador, histórico do heap, progresso e sandbox, sem raylib.
+- `src/memories/trials_*.c`: os casos e as respostas dos exercícios do capítulo 11 em diante, à parte dos textos.
 - `src/scenes/memories/`: as telas.
 - `src/core/strings/memories.h`: os textos da interface, PT e EN.
 - `tests/test_memories.c` e `tests/memories/`: soluções certas e erradas de cada exercício que se escreve, os erros com que os consertos começam e as respostas das previsões feitas à mão.

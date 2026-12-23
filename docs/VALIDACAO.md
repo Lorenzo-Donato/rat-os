@@ -56,7 +56,7 @@ A simulação cobre interrupções de processo por arquivo. Ela não desliga o c
 | `docs` | CTest, quando há Python | este conjunto de documentos: links, âncoras, contagens que o código determina e a referência da RatVM |
 | série variável do gerador | CI Linux | `vm_generated` com a semente derivada do número da execução, mais `generated_diff.py` contra GCC e Clang |
 | balanceamento | CI Linux | `tests/test_balance.py`, os oito testes das ferramentas de equilíbrio |
-| roteiros de jogo | CI Linux, sob xvfb, e CI Windows, com OpenGL por software | os 45 roteiros de `tests/play`, com entradas roteirizadas |
+| roteiros de jogo | CI Linux, sob xvfb, e CI Windows, com OpenGL por software | os 46 roteiros de `tests/play`, com entradas roteirizadas |
 | sem janela | CI Linux, sem rede | configuração com `-DRATOS_BUILD_GAME=OFF`, compilação e CTest completo sem raylib |
 | queda do processo | CI Linux, sob xvfb | `tests/crash_recovery.py`: `SIGKILL` depois de cada tipo de progresso e em momentos aleatórios, com a retomada em processo novo |
 | capturas | CI Linux, sob xvfb | 14 capturas de tela do boot à Arena, em PT e EN |

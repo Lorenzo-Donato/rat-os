@@ -76,6 +76,73 @@ static const Attempt attempts[] = {
     {"mem_marks", "marks.errado_zera", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
     {"mem_one_lease", "one_lease.vetor_de_nos", RIGHT},
     {"mem_one_lease", "one_lease.arena_estatica", RIGHT},
+    {"mem_escaped", "escaped.sem_voltar", RIGHT},
+    {"mem_escaped", "escaped.quem_chama", RIGHT},
+    {"mem_chain", "chain.certo", RIGHT},
+    {"mem_chain", "chain.errado_perde_blocos", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_chain", "chain.errado_solta_um", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_chain", "chain.errado_depois", VERDICT_FAILED, MISSION_VM_ERROR},
+    {"mem_chain", "chain.errado_nao_troca", VERDICT_FAILED, MISSION_VM_ERROR},
+    {"mem_pool", "pool.lista", RIGHT},
+    {"mem_pool", "pool.varre", RIGHT},
+    {"mem_pool", "pool.errado_perde_a_lista", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_pool", "pool.errado_sem_fim", VERDICT_FAILED, MISSION_VM_ERROR},
+    {"mem_pool_twice", "pool_twice.um_lugar", RIGHT},
+    {"mem_pool_twice", "pool_twice.recusa", RIGHT},
+    {"mem_slab", "slab.certo", RIGHT},
+    {"mem_slab", "slab.errado_pagina", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_slab", "slab.errado_uma_pagina", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_stack_alloc", "stack_alloc.certo", RIGHT},
+    {"mem_stack_alloc", "stack_alloc.no_fim", RIGHT},
+    {"mem_stack_alloc", "stack_alloc.errado_sobre_o_cabecalho", VERDICT_FAILED, MISSION_VM_ERROR},
+    {"mem_stack_alloc", "stack_alloc.errado_esquece_o_cabecalho", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_fits", "fits.certo", RIGHT},
+    {"mem_fits", "fits.errado_o_menor", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_fits", "fits.errado_justo", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_coalesce", "coalesce.certo", RIGHT},
+    {"mem_coalesce", "coalesce.errado_tira_o_outro", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_coalesce", "coalesce.varre", RIGHT},
+    {"mem_buddy", "buddy.certo", RIGHT},
+    {"mem_buddy", "buddy.recursao", RIGHT},
+    {"mem_buddy", "buddy.errado_vizinho", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_buddy", "buddy.errado_uma_vez", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_buddy", "buddy.errado_sem_tamanho", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_size_class", "size_class.certo", RIGHT},
+    {"mem_size_class", "size_class.errado_potencia", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_size_class", "size_class.errado_passo_cedo", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_remote", "remote.certo", RIGHT},
+    {"mem_remote", "remote.sempre", RIGHT},
+    {"mem_remote", "remote.errado_copia", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_tlsf", "tlsf.bits", RIGHT},
+    {"mem_tlsf", "tlsf.divisao", RIGHT},
+    {"mem_tlsf", "tlsf.errado_arredonda", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_bitmap", "bitmap.metades", RIGHT},
+    {"mem_bitmap", "bitmap.laco", RIGHT},
+    {"mem_bitmap", "bitmap.errado_ignora_desde", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_scan", "scan.pilha", RIGHT},
+    {"mem_scan", "scan.lista", RIGHT},
+    {"mem_scan", "scan.errado_so_novas", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_worst", "worst.certo", RIGHT},
+    {"mem_worst", "worst.errado_sem_ordenar", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_worst", "worst.errado_media", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_header", "header.certo", RIGHT},
+    {"mem_header", "header.outro_jeito", RIGHT},
+    {"mem_header", "header.errado_conta_em_cabecalhos", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_header", "header.errado_sem_o_cabecalho", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_my_malloc", "my_malloc.certo", RIGHT},
+    {"mem_my_malloc", "my_malloc.errado_nao_corta", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_my_malloc", "my_malloc.errado_sempre_corta", VERDICT_FAILED, MISSION_VM_ERROR},
+    {"mem_my_malloc", "my_malloc.errado_sem_arredondar", VERDICT_FAILED, MISSION_VM_ERROR},
+    {"mem_my_free", "my_free.certo", RIGHT},
+    {"mem_my_free", "my_free.errado_sem_juntar", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_my_free", "my_free.errado_perde_o_cabecalho", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_my_free", "my_free.errado_null", VERDICT_FAILED, MISSION_VM_ERROR},
+    {"mem_my_realloc", "my_realloc.certo", RIGHT},
+    {"mem_my_realloc", "my_realloc.errado_depois_da_recusa", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_architect", "architect.junta_ao_pedir", RIGHT},
+    {"mem_architect", "architect.mapa_de_bytes", RIGHT},
+    {"mem_architect", "architect.errado_nao_junta", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_architect", "architect.errado_arena", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
 };
 
 static void test_attempts(void)
@@ -118,7 +185,9 @@ static const struct {
     {"mem_stale", MISSION_VM_ERROR, FAULT_FREED},             {"mem_raise", MISSION_VM_ERROR, FAULT_NULL},
     {"mem_early_exit", MISSION_LEAKED, FAULT_LEAK},           {"mem_two_owners", MISSION_VM_ERROR, FAULT_DOUBLE_FREE},
     {"mem_loop_leak", MISSION_LEAKED, FAULT_LEAK},            {"mem_terminator", MISSION_VM_ERROR, FAULT_OUT_OF_BOUNDS},
-    {"mem_inside", MISSION_VM_ERROR, FAULT_FREED},
+    {"mem_inside", MISSION_VM_ERROR, FAULT_FREED},            {"mem_escaped", MISSION_WRONG_OUTPUT, FAULT_NONE},
+    {"mem_pool_twice", MISSION_WRONG_OUTPUT, FAULT_NONE},     {"mem_coalesce", MISSION_WRONG_OUTPUT, FAULT_NONE},
+    {"mem_remote", MISSION_WRONG_OUTPUT, FAULT_NONE},         {"mem_my_realloc", MISSION_WRONG_OUTPUT, FAULT_NONE},
 };
 
 static void test_broken_starters(void)
@@ -170,7 +239,10 @@ static const struct {
     {"mem_bytes", {"29", "29 bytes"}, "24"},   {"mem_zero_end", {"8 oi", " 8  hi "}, "8"},
     {"mem_shrink", {"10 20 1", "10 20 1"}, "10 20 30"}, {"mem_left_behind", {"16", "16 B"}, "24"},
     {"mem_ghost", {"11", "11"}, "9"},          {"mem_one_too_many", {"9", "9"}, "8"},
-    {"mem_padding", {"24", "24"}, "18"},
+    {"mem_padding", {"24", "24"}, "18"},       {"mem_frames", {"56 88 40 88", "56 88 40 88"}, "56 144 184 184"},
+    {"mem_last_in", {"1 2 0", "1 2 0"}, "0 2 1"}, {"mem_stack_order", {"0 1 1 16", "0 1 1 16"}, "1 1 1 0"},
+    {"mem_round_up", {"249 352", "249 352"}, "249 288"}, {"mem_thread_cache", {"2 2", "2 2"}, "3 2"},
+    {"mem_lines", {"8 1", "8 1"}, "16 16"},
 };
 
 static void test_predictions(void)
@@ -220,11 +292,11 @@ static void test_texts(void)
         const Mission *m = &e->mission;
         modes[e->mode]++;
         CHECK(memories_find(m->id) == i && strlen(m->id) < 32 && strncmp(m->id, "mem_", 4) == 0);
-        CHECK((e->mode == MEM_OPTIMIZE) == (e->max_requests > 0));
+        CHECK((e->mode == MEM_OPTIMIZE) == ((e->max_requests > 0) != (e->max_steps > 0)));
         for (int lang = 0; lang < LANG_COUNT; lang++) {
             CHECK(drawable(m->title[lang]) && drawable(m->brief[lang]) && drawable(m->hint[lang]) && drawable(e->why[lang]));
         }
-        CHECK(drawable(m->starter) && drawable(m->starter_en));
+        CHECK(drawable(m->starter) && (m->starter_en == NULL || drawable(m->starter_en)));
     }
     for (int k = 0; k < MEM_MODE_COUNT; k++) {
         CHECK(modes[k] > 0);
@@ -233,7 +305,7 @@ static void test_texts(void)
     memories_label(memories_find("mem_four"), label, sizeof label);
     CHECK(strcmp(label, "04.03") == 0);
     memories_label(MEMORIES_EXERCISES - 1, label, sizeof label);
-    CHECK(strcmp(label, "11.05") == 0);
+    CHECK(strcmp(label, "16.05") == 0);
 }
 
 /* --- save ------------------------------------------------------------------------- */
@@ -258,7 +330,7 @@ static void test_progress(void)
     CHECK(memories_save());
     memories_forget();
     p = memories_progress();
-    CHECK(p->entry[doubling].done && p->entry[doubling].requests == 6 && p->last == doubling);
+    CHECK(p->entry[doubling].done && p->entry[doubling].best == 6 && p->last == doubling);
     CHECK(memories_done(p) == 1 && memories_done_in(p, memories_chapter_of(doubling)) == 1);
 
     /* a damaged record gives way to the one before it */
@@ -334,6 +406,38 @@ static void test_sandbox(void)
     CHECK(s.count == SANDBOX_BLOCKS && sandbox_alloc(&s, 0) == -1);
 }
 
+static void test_sandbox_with_order(void)
+{
+    Sandbox s;
+    sandbox_reset(&s, SANDBOX_STACK);
+    CHECK(sandbox_alloc(&s, 256) == 0 && sandbox_alloc(&s, 100) == 1 && s.blocks[1].start == 256);
+    CHECK(!sandbox_free(&s, 0) && sandbox_free(&s, 1) && sandbox_free(&s, 0) && sandbox_largest(&s) == SANDBOX_BYTES);
+}
+
+static void test_sandbox_with_sizes(void)
+{
+    Sandbox s;
+    sandbox_reset(&s, SANDBOX_POOL);
+    CHECK(sandbox_alloc(&s, 256) == -1 && sandbox_alloc(&s, 64) == 0 && sandbox_alloc(&s, 128) == 1);
+    CHECK(s.blocks[1].start == 128 && sandbox_used(&s) == 256 && sandbox_wasted(&s) == 64);
+    CHECK(sandbox_free(&s, 0) && sandbox_alloc(&s, 100) == 0 && s.blocks[0].start == 0);
+    CHECK(sandbox_largest(&s) == 128 && sandbox_fragmentation(&s) == -1);
+
+    sandbox_reset(&s, SANDBOX_BUDDY);
+    CHECK(sandbox_alloc(&s, 64) == 0 && sandbox_alloc(&s, 256) == 1 && s.blocks[1].start == 256);
+    CHECK(sandbox_alloc(&s, 100) == 1 && s.blocks[1].start == 128 && s.blocks[1].size == 128 && sandbox_wasted(&s) == 28);
+    CHECK(sandbox_largest(&s) == 512); /* 576 are free */
+    CHECK(sandbox_fragmentation(&s) == 100 - 512 * 100 / 576);
+    CHECK(sandbox_alloc(&s, 512) == 3 && sandbox_largest(&s) == 64);
+
+    sandbox_reset(&s, SANDBOX_CLASSES);
+    CHECK(sandbox_alloc(&s, 64) == 0 && sandbox_alloc(&s, 100) == 1 && s.blocks[1].start == SANDBOX_PAGE);
+    CHECK(sandbox_alloc(&s, 64) == 1 && s.blocks[1].start == 64); /* its page before an empty one */
+    CHECK(sandbox_alloc(&s, 256) == 3 && sandbox_alloc(&s, 256) == 4 && sandbox_alloc(&s, 256) == -1);
+    CHECK(sandbox_largest(&s) == 128 && sandbox_alloc(&s, 300) == -1);
+    CHECK(sandbox_free(&s, 2) && sandbox_alloc(&s, 256) == 2); /* an emptied page changes class */
+}
+
 void test_memories(void)
 {
     test_texts();
@@ -344,4 +448,6 @@ void test_memories(void)
     test_progress();
     test_ledger_of_a_run();
     test_sandbox();
+    test_sandbox_with_order();
+    test_sandbox_with_sizes();
 }

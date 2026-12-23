@@ -12,7 +12,7 @@
 
 typedef struct {
     bool done;
-    int requests;   /* the fewest of a program that passed; -1 until one does */
+    int best;       /* the lowest memories_cost of a program that passed; -1 until one does */
 } MemoryEntry;
 
 typedef struct {

@@ -21,6 +21,11 @@ MemoryVerdict memories_check(const MemoryExercise *e, const char *source, Missio
  * Numbers may come with their unit, and spaces do not matter. */
 MemoryVerdict memories_predict(const MemoryExercise *e, const char *source, const char *guess, MissionReport *rep);
 
+/* What a MEM_OPTIMIZE limits: heap requests in the worst case, or the steps
+ * of an average one. */
+int memories_cost(const MemoryExercise *e, const MissionReport *rep);
+int memories_limit(const MemoryExercise *e);
+
 /* What the machine says in answer to the exercise's question. */
 void memories_answer(const MemoryExercise *e, const MissionReport *rep, char *out, size_t size);
 

@@ -81,7 +81,7 @@ static void add_result(Page *p, const MemoryExercise *e)
     case VERDICT_WALK: add_section(p, S_MR_WALK, tr(S_MR_WALK_TEXT)); break;
     case VERDICT_EXPENSIVE:
         add(p, "# %s\n", tr(S_MR_EXPENSIVE));
-        add(p, tr(S_MR_EXPENSIVE_TEXT), v->report.heap_requests, e->max_requests);
+        add(p, tr(e->max_steps > 0 ? S_MR_EXPENSIVE_STEPS : S_MR_EXPENSIVE_TEXT), memories_cost(e, &v->report), memories_limit(e));
         add(p, "\n\n");
         break;
     case VERDICT_OTHER_GUESS:
@@ -122,7 +122,7 @@ const char *memories_mission_page(void)
     }
     if (e->mode == MEM_OPTIMIZE) {
         add(&p, "\n");
-        add(&p, tr(S_MR_LIMIT), e->max_requests);
+        add(&p, tr(e->max_steps > 0 ? S_MR_LIMIT_STEPS : S_MR_LIMIT), memories_limit(e));
         add(&p, "\n");
     }
     /* what a guess is about is not shown before it is right */
