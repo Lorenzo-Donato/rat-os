@@ -6,7 +6,7 @@
 #include "core/saves.h"
 #include "core/story.h"
 #include "scenes/scenes.h"
-#include "scenes/split.h"
+#include "term/split.h"
 #include "scenes/terminal.h"
 #include "term/utf8.h"
 
@@ -26,21 +26,18 @@ enum {
 
 /* --- state ------------------------------------------------------------------ */
 static double desk_clock;
-static SplitDrag desk_mem_split;
-static SplitDrag desk_hall_split;
+static Split desk_columns_split;
+static Split desk_lines_split;
 
-static int desk_mem_w(const Grid *g)
+/* The terminal and the memory, over the corridor. */
+static SplitRow desk_lines(const Grid *g)
 {
-    int max_w = g->cols - 40;
-    if (max_w < 31) max_w = 31;
-    return split_resolve(&desk_mem_split, MEM_W, 31, max_w);
+    return split_lines(&desk_lines_split, TERM_Y, g->rows - 1 - TERM_Y, 0, 2, (SplitPane[]){{0, 8}, {HALL_H, 5}});
 }
 
-static int desk_hall_h(const Grid *g)
+static SplitRow desk_columns(const Grid *g)
 {
-    int max_h = g->rows - 14;
-    if (max_h < 5) max_h = 5;
-    return split_resolve(&desk_hall_split, HALL_H, 5, max_h);
+    return split_columns(&desk_columns_split, 0, g->cols, 1, 2, (SplitPane[]){{0, 39}, {MEM_W, 31}});
 }
 
 /* --- memory sector -------------------------------------------------------- */
@@ -68,10 +65,8 @@ static void mem_draw(App *app)
     Style addr_style = style_of(PAL_DIM, PAL_BG, ATTR_NONE);
     Style byte_style = style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE);
     Style lost = style_of(PAL_FAULT, PAL_BG, ATTR_SHAKE);
-    int mem_w = desk_mem_w(g);
-    int hall_h = desk_hall_h(g);
-    int left = g->cols - mem_w, height = g->rows - hall_h - 3;
-    if (height < 6) height = 6;
+    const SplitRow columns = desk_columns(g), lines = desk_lines(g);
+    const int left = columns.at[1], mem_w = columns.size[1], height = lines.size[0];
     grid_window(g, left, MEM_Y, mem_w, height, tr(S_WIN_MEMORY), BOX_SINGLE, frame);
 
     double t = desk_clock;
@@ -140,8 +135,8 @@ static void hall_draw(App *app)
 {
     Grid *g = &app->grid;
     Style frame = style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE);
-    int hall_h = desk_hall_h(g);
-    int top = g->rows - hall_h - 1;
+    const SplitRow lines = desk_lines(g);
+    const int top = lines.at[1], hall_h = lines.size[1];
     grid_window(g, HALL_X, top, g->cols, hall_h, tr(S_WIN_CORRIDOR), BOX_SINGLE, frame);
 
     if (hall_h >= 6) {
@@ -225,21 +220,6 @@ void desk_enter(App *app)
 void desk_update(App *app, double dt)
 {
     desk_clock += dt;
-    Grid *g = &app->grid;
-    int mem_w = desk_mem_w(g);
-    int hall_h = desk_hall_h(g);
-    int hall_top = g->rows - hall_h - 1;
-    int max_mem = g->cols - 40;
-    int max_hall = g->rows - 14;
-    bool drag_v = split_v_update(&desk_mem_split, &app->pointer, g->cols,
-                                 g->cols - mem_w, TERM_Y, hall_top - 1,
-                                 31, max_mem < 31 ? 31 : max_mem, true);
-    bool drag_h = !drag_v && split_h_update(&desk_hall_split, &app->pointer, g->rows - 1,
-                                            hall_top, 0, g->cols - 1,
-                                            5, max_hall < 5 ? 5 : max_hall, true);
-    if (drag_v || drag_h) {
-        return;
-    }
     if (IsKeyPressed(KEY_ESCAPE)) {
         app->next_scene = SCENE_TITLE;
         return;
@@ -250,14 +230,13 @@ void desk_update(App *app, double dt)
 void desk_draw(App *app)
 {
     Grid *g = &app->grid;
-    int mem_w = desk_mem_w(g);
-    int hall_h = desk_hall_h(g);
-    int hall_top = g->rows - hall_h - 1;
+    const SplitRow lines = desk_lines(g);
+    const SplitRow columns = desk_columns(g);
     grid_clear(g, style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
     bars_draw(app);
-    terminal_draw(g, TERM_X, TERM_Y, g->cols - mem_w - 1, g->rows - hall_h - 3);
+    terminal_draw(g, TERM_X, TERM_Y, columns.size[0], lines.size[0]);
     mem_draw(app);
     hall_draw(app);
-    split_v_draw(&desk_mem_split, g, g->cols - mem_w, TERM_Y, hall_top - 1);
-    split_h_draw(&desk_hall_split, g, hall_top, 0, g->cols - 1);
+    split_show(g, &columns, TERM_Y, lines.at[1]);
+    split_show(g, &lines, 0, g->cols - 1);
 }

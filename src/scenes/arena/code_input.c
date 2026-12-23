@@ -2,7 +2,7 @@
 #include "app/keys.h"
 #include "scenes/arena/code.h"
 #include "scenes/arena/code_parts.h"
-#include "scenes/split.h"
+#include "term/split.h"
 
 #define CHECK_AFTER 0.8   /* seconds without typing */
 
@@ -63,7 +63,8 @@ static void editor_input(ArenaSession *s, App *app)
         return;
     }
     EditorView *ed = &tabs_current(&s->tabs)->ed;
-    int rows = code_alone(s) ? s->bottom - 2 : s->bottom - code_build_h(s) - 4;
+    const SplitRow lines = code_lines(s);
+    int rows = code_alone(s) ? s->bottom - 2 : lines.size[0] - 2;
     int page = key_page();
     if (page != 0) {
         editor_view_page(ed, rows, page);
@@ -102,22 +103,6 @@ void code_check(ArenaSession *s, double dt)
 
 void code_input(ArenaSession *s, App *app)
 {
-    if (!code_alone(s)) {
-        const Grid *g = &app->grid;
-        int lw = code_left_w(g);
-        int bh = code_build_h(s);
-        int max_lw = g->cols - 42;
-        int max_bh = s->bottom - 10;
-        if (max_bh > 14) max_bh = 14;
-        bool drag_v = split_v_update(&code_tree_split, &app->pointer, g->cols, lw,
-                                     1, s->bottom - 1, 20, max_lw < 20 ? 20 : max_lw, false);
-        bool drag_h = !drag_v && split_h_update(&code_build_split, &app->pointer, s->bottom,
-                                                s->bottom - bh, lw, g->cols - 1,
-                                                4, max_bh < 4 ? 4 : max_bh, true);
-        if (drag_v || drag_h) {
-            return;
-        }
-    }
     Tab *tab = tabs_current(&s->tabs);
     if (tab && app->pointer.pressed && app->pointer.x >= tab->ed.x && app->pointer.x < tab->ed.x + tab->ed.cols &&
         app->pointer.y >= tab->ed.y && app->pointer.y < tab->ed.y + tab->ed.rows) {

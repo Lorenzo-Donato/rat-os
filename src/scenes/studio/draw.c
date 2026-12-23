@@ -8,7 +8,7 @@
 #include "core/trail.h"
 #include "scenes/editor_view.h"
 #include "scenes/scenes.h"
-#include "scenes/split.h"
+#include "term/split.h"
 #include "scenes/studio/state.h"
 #include "scenes/studio/views.h"
 #include "term/utf8.h"
@@ -157,7 +157,8 @@ void studio_draw(App *app)
                                       : panel_draw)(g, &data);
     }
     if (!studio_state.focus) {
-        split_v_draw(&studio_split, g, panel_x(g), STUDIO_Y, STUDIO_Y + studio_height(g) - 1);
+        const SplitRow columns = studio_columns(g);
+        split_show(g, &columns, STUDIO_Y, STUDIO_Y + studio_height(g) - 1);
     }
     draw_bars(g);
 }

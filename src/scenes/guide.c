@@ -5,17 +5,15 @@
 #include "core/saves.h"
 #include "scenes/guide_parts.h"
 #include "scenes/scenes.h"
-#include "scenes/split.h"
+#include "term/split.h"
 #include "term/utf8.h"
 
 GuideState guide_state = {.return_scene = SCENE_DESK, .quiz_pick = -1};
 
-int guide_left_w(const Grid *g)
+SplitRow guide_columns(const Grid *g)
 {
-    int def_w = g->cols >= 100 ? 48 : g->cols / 2;
-    int max_w = g->cols - 34;
-    if (max_w < 30) max_w = 30;
-    return split_resolve(&guide_split, def_w, 30, max_w);
+    static Split split;
+    return split_columns(&split, 0, g->cols, 1, 2, (SplitPane[]){{g->cols >= 100 ? 48 : g->cols / 2, 30}, {0, 33}});
 }
 
 Style guide_ink(PaletteIndex color)
@@ -75,22 +73,8 @@ void guide_update(App *app, double dt)
     if (guide_state.view == GD_CHECKIN) {
         guide_checkin_input(app);
     } else if (guide_state.view == GD_HUB) {
-        const Grid *g = &app->grid;
-        int lw = guide_left_w(g);
-        int max_w = g->cols - 34;
-        if (split_v_update(&guide_split, &app->pointer, g->cols, lw,
-                           1, g->rows - 2, 30, max_w < 30 ? 30 : max_w, false)) {
-            return;
-        }
         guide_hub_input(app);
     } else if (guide_state.view == GD_SANDBOX) {
-        const Grid *g = &app->grid;
-        int lw = guide_sandbox_left_w(g);
-        int max_w = g->cols - 34;
-        if (split_v_update(&guide_sandbox_split, &app->pointer, g->cols, lw,
-                           1, g->rows - 2, 34, max_w < 34 ? 34 : max_w, false)) {
-            return;
-        }
         guide_sandbox_input(app);
     } else {
         const GuideModule *m = guide_module(guide_state.mod);

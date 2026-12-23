@@ -7,20 +7,24 @@
 #include "core/progress.h"
 #include "scenes/editor_view.h"
 #include "scenes/scenes.h"
-#include "scenes/split.h"
+#include "term/split.h"
 #include "scenes/studio/state.h"
 #include "scenes/studio/views.h"
 
 Studio studio_state;
 char studio_source[SOURCE_MAX];
-SplitDrag studio_split;
 Lang studio_lang;
+
+SplitRow studio_columns(const Grid *g)
+{
+    static Split split;
+    return split_columns(&split, 0, g->cols, 0, 2, (SplitPane[]){{0, 36}, {PANEL_W_DEFAULT, 28}});
+}
 
 int studio_panel_w(const Grid *g)
 {
-    int max_w = g->cols - 36;
-    if (max_w < 28) max_w = 28;
-    return split_resolve(&studio_split, PANEL_W_DEFAULT, 28, max_w);
+    const SplitRow columns = studio_columns(g);
+    return columns.size[1];
 }
 
 KnownWord studio_words[6]; /* the base words and the mission's function */

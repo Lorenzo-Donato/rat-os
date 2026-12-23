@@ -32,16 +32,24 @@ typedef struct {
     int cols;
     int rows;
     Cell *cells;
+    bool clipped;                        /* see grid_pane */
+    int clip_x, clip_y, clip_w, clip_h;
 } Grid;
 
 typedef struct {
-    int x, y;
-    bool down, pressed;
+    int x, y;              /* the cell under the mouse; -1 outside the grid */
+    bool down, pressed;    /* the left button, inside the grid */
     float wheel;
+    int near_x, near_y;    /* the nearest cell, wherever the mouse is */
+    bool held;             /* the left button, wherever the mouse is */
+    bool right, right_pressed;
 } GridPointer;
 
 /* Coordinates relative to the picture, before the CRT shader samples it. */
 bool grid_point(const Grid *grid, float u, float v, float curvature, int *col, int *row);
+
+/* The same, or the nearest cell when it is outside. */
+void grid_nearest(const Grid *grid, float u, float v, float curvature, int *col, int *row);
 
 typedef enum {
     BOX_SINGLE,
@@ -89,6 +97,12 @@ void grid_box(Grid *grid, int x, int y, int w, int h, BoxStyle box, Style style)
 
 /* A box with " title " set into its top border and a cleared interior. */
 void grid_window(Grid *grid, int x, int y, int w, int h, const char *title, BoxStyle box, Style style);
+
+/* A window whose content stays inside: until the next window, or
+ * grid_unclip, nothing is written on its border or beyond. */
+void grid_pane(Grid *grid, int x, int y, int w, int h, const char *title, BoxStyle box, Style style);
+void grid_clip(Grid *grid, int x, int y, int w, int h); /* the same, for a window already there */
+void grid_unclip(Grid *grid);
 
 /* Draws a picture of '#' pixels with half blocks: each cell holds two
  * pixels stacked vertically. Rows are strings of equal length. */

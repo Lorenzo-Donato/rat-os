@@ -7,17 +7,8 @@
 #include "scenes/arena/board.h"
 #include "scenes/arena/ops_parts.h"
 #include "scenes/arena/setup.h"
-#include "scenes/split.h"
 
 OpsView ops_view = {.look.cursor = true};
-
-int ops_side_w(const Grid *g)
-{
-    int def_w = SCREEN_COLS - BOARD_W;
-    int max_w = g->cols - 34;
-    if (max_w < 32) max_w = 32;
-    return split_resolve(&ops_view.side_split, def_w, 32, max_w);
-}
 
 void ops_draw(ArenaSession *s, Grid *g)
 {

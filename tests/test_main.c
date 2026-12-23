@@ -18,6 +18,7 @@ int main(void)
     test_hints();
     test_buffer();
     test_editor();
+    test_split();
     test_player();
     test_catalog_judge();
     test_trail();

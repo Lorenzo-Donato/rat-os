@@ -16,6 +16,7 @@
 #include "scenes/arena/code.h"
 #include "scenes/arena/league_view.h"
 #include "scenes/arena/ui.h"
+#include "term/split.h"
 
 typedef enum { ROW_MODE, ROW_LEVEL, ROW_SIZE, ROW_TERRAIN, ROW_PACE, ROW_FOE, ROW_ALLY, ROW_FAULTS, ROW_SEED, ROW_COUNT } Row;
 
@@ -296,8 +297,10 @@ void setup_draw(const ArenaSession *s, Grid *g)
     const Style *st = arena_styles();
     const Battles next = battle_next();
     const Battles *b = &next;
-    const int w = 48;
-    grid_window(g, 0, 1, w, SCREEN_ROWS - 3, tr(S_BT_TITLE), BOX_SINGLE, st[ST_FRAME]);
+    static Split split;
+    const SplitRow columns = split_columns(&split, 0, SCREEN_COLS, 0, 2, (SplitPane[]){{48, 36}, {0, 24}});
+    const int w = columns.size[0];
+    grid_pane(g, 0, 1, w, SCREEN_ROWS - 3, tr(S_BT_TITLE), BOX_SINGLE, st[ST_FRAME]);
     int y = 3 + grid_print_wrapped(g, 2, 2, w - 4, 5, tr(S_BT_INTRO), st[ST_TEXT]);
     for (int i = 0; i < ROW_COUNT; i++) {
         if (!row_shown(i)) {
@@ -315,8 +318,8 @@ void setup_draw(const ArenaSession *s, Grid *g)
     }
     draw_notes(b, g, 2, y + 1, w - 4);
     grid_print_n(g, 2, SCREEN_ROWS - 4, tr(S_BT_LEGEND), w - 4, st[ST_FRAME]);
-    if (league_view_draw(g, w, 1, SCREEN_COLS - w, SCREEN_ROWS - 3)) {
-        return;
+    if (!league_view_draw(g, w, 1, SCREEN_COLS - w, SCREEN_ROWS - 3)) {
+        board_draw_preview(&setup.preview, g, w, 1, SCREEN_COLS - w, SCREEN_ROWS - 3);
     }
-    board_draw_preview(&setup.preview, g, w, 1, SCREEN_COLS - w, SCREEN_ROWS - 3);
+    split_show(g, &columns, 1, SCREEN_ROWS - 3);
 }

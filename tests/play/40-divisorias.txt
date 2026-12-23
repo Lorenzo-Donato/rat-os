@@ -1,0 +1,75 @@
+# The dividers between panes. The desk: what the memory takes from the
+# terminal breaks its lines again, and gives them back whole.
+type ajuda
+key Enter
+wait 3
+expect ┐ ┌─ MEMÓRIA
+expect menu     tela inicial: saves e configurações
+mouse 62 10 down
+mouse 43 10 drag
+mouse 43 10 up
+wait 2
+absent menu     tela inicial: saves e configurações
+expect │ configurações
+# out of the window it goes to the end, and comes back
+mouse 43 10 down
+mouse 200 10 drag
+mouse 60 10 drag
+mouse 60 10 up
+wait 2
+expect menu     tela inicial: saves e configurações
+# The manual opens over any screen, and has a divider of its own.
+key F9
+wait 2
+expect ┌─ MANUAL DO OPERADOR ───────────┐┌─
+mouse 33 10 down
+mouse 50 10 drag
+mouse 50 10 up
+wait 2
+expect ┌─ MANUAL DO OPERADOR ────────────────────────────┐┌─
+key F9
+wait 2
+# The Arena: two dividers at a crossing, and the nearest ones with the right
+# button, from the middle of a pane.
+type arena
+key Enter
+wait 5
+expect ┌─ Batalha de colônias ──────────┐┌─ COLÔNIA
+mouse 34 7 down
+mouse 30 9 drag
+mouse 30 9 up
+wait 2
+expect ┌─ Batalha de colônias ──────┐┌─ COLÔNIA
+mouse 45 15 grab
+mouse 55 15 drag
+mouse 55 15 drop
+wait 2
+expect ┌─ Batalha de colônias ────────────────┐┌─ COLÔNIA
+key F4
+wait 2
+mouse 34 12 down
+mouse 44 12 drag
+mouse 44 12 up
+wait 2
+expect ─────────┐┌─
+key F2
+wait 2
+mouse 29 12 down
+mouse 39 12 drag
+mouse 39 12 up
+wait 2
+expect ┌─ Batalha de colônias ───────────────┐
+# The monitor, and two clicks to put a pane back.
+key F3
+wait 2
+mouse 38 8 down
+mouse 60 8 drag
+mouse 60 8 up
+wait 2
+expect ─────────────────────────┐┌─
+mouse 60 8 down
+mouse 60 8 up
+mouse 60 8 down
+mouse 60 8 up
+wait 2
+absent ─────────────────────────────────────────────────────┐┌─

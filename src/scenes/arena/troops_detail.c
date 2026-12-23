@@ -34,7 +34,7 @@ static void put(DetailPen *pen, const char *line, Style st)
     if (pen->y > pen->last) {
         return;
     }
-    grid_print_n(pen->g, DETAIL_X, pen->y++, line, DETAIL_TEXT_W, st);
+    grid_print_n(pen->g, troops_panes.text_x, pen->y++, line, troops_panes.text_w, st);
 }
 
 static void put_wrapped(DetailPen *pen, const char *line, Style st)
@@ -42,7 +42,7 @@ static void put_wrapped(DetailPen *pen, const char *line, Style st)
     if (pen->y > pen->last) {
         return;
     }
-    pen->y += grid_print_wrapped(pen->g, DETAIL_X, pen->y, DETAIL_TEXT_W, 2, line, st);
+    pen->y += grid_print_wrapped(pen->g, troops_panes.text_x, pen->y, troops_panes.text_w, 2, line, st);
 }
 
 /* Compares the board and the rat's slots with the ones shown last turn. A
@@ -134,10 +134,10 @@ static void draw_board(const Arena *a, DetailPen *pen)
     char line[64];
     snprintf(line, sizeof line, tr(S_AR_D_BOARD), used);
     put(pen, line, st[ST_DIM]);
-    int x = DETAIL_X;
+    int x = troops_panes.text_x;
     int y = pen->y++;
     int drawn = 0;
-    for (int i = 0; i < ARENA_SHARED && drawn < 8 && x < DETAIL_X + DETAIL_TEXT_W - 8; i++) {
+    for (int i = 0; i < ARENA_SHARED && drawn < 8 && x < troops_panes.text_x + troops_panes.text_w - 8; i++) {
         if (shared[i] == 0 && !troops_board.changed[i]) {
             continue;
         }
@@ -207,14 +207,14 @@ static void draw_unit_state(const Unit *u, const RatTally *tally, DetailPen *pen
     put_wrapped(pen, line, st[ST_DIM]);
     draw_turns(tally, pen);
     put(pen, tr(S_AR_D_MEMORY), st[ST_DIM]);
-    int x = DETAIL_X;
+    int x = troops_panes.text_x;
     int y = pen->y++;
     for (int k = 0; k < arena_memory(u) && y <= pen->last; k++) {
         char item[24];
         snprintf(item, sizeof item, "[%d]=%d ", k, u->memory[k]);
         int width = (int)strlen(item);
-        if (x + width > DETAIL_X + DETAIL_TEXT_W) {
-            x = DETAIL_X;
+        if (x + width > troops_panes.text_x + troops_panes.text_w) {
+            x = troops_panes.text_x;
             y = pen->y++;
         }
         if (y > pen->last) {
@@ -264,9 +264,9 @@ static void draw_structure(const Arena *a, const Unit *u, Grid *g)
     const bool *changed = troops_tab == VECTOR ? troops_slots.changed : troops_board.changed;
     StrId title = troops_tab == VECTOR ? S_MO_VECTOR : troops_tab == STACK ? S_MO_STACK : S_MO_QUEUE;
     StrId rule = troops_tab == VECTOR ? S_MO_VECTOR_RULE : troops_tab == STACK ? S_MO_STACK_RULE : S_MO_QUEUE_RULE;
-    int x = DETAIL_X, y = TAB_Y + 2;
+    int x = troops_panes.text_x, y = TAB_Y + 2;
     grid_print(g, x, y, tr(title), st[ST_WARM]);
-    grid_print_wrapped(g, x, y + 1, DETAIL_TEXT_W, 2, tr(rule), st[ST_TEXT]);
+    grid_print_wrapped(g, x, y + 1, troops_panes.text_w, 2, tr(rule), st[ST_TEXT]);
     grid_print(g, x, TAB_Y + TAB_H - 2, tr(S_MO_STRUCT_KEYS), st[ST_DIM]);
     int count = arena_memory(u), first = 0;
     char line[96];
@@ -291,7 +291,7 @@ static void draw_structure(const Arena *a, const Unit *u, Grid *g)
     int pages = (count + PAGE_SIZE - 1) / PAGE_SIZE;
     if (troops_page >= pages) troops_page = pages - 1;
     snprintf(line, sizeof line, "%d / %d", troops_page + 1, pages);
-    grid_print(g, x + DETAIL_TEXT_W - 9, y, line, st[ST_DIM]);
+    grid_print(g, x + troops_panes.text_w - 9, y, line, st[ST_DIM]);
     for (int row = 0; row < PAGE_SIZE && troops_page * PAGE_SIZE + row < count; row++) {
         int i = troops_page * PAGE_SIZE + row;
         int at = first + (troops_tab == STACK ? -i : i);
@@ -399,7 +399,7 @@ void troops_draw_detail(const ArenaSession *s, Grid *g)
     const Unit *u = s->rat < m->arena.unit_count ? &m->arena.units[s->rat] : NULL;
     char title[48];
     snprintf(title, sizeof title, tr(S_AR_WIN_DETAIL), u != NULL ? u->id : 0);
-    grid_window(g, LIST_W, TAB_Y, SCREEN_COLS - LIST_W, TAB_H, title, BOX_SINGLE, st[ST_FRAME]);
+    grid_pane(g, troops_panes.list_w, TAB_Y, SCREEN_COLS - troops_panes.list_w, TAB_H, title, BOX_SINGLE, st[ST_FRAME]);
     if (u == NULL) {
         return;
     }
@@ -431,7 +431,7 @@ void troops_draw_detail(const ArenaSession *s, Grid *g)
     draw_unit_state(u, ledger_rat(&s->ledger, u->id), &pen);
     draw_board(&m->arena, &pen);
     put(&pen, tr(S_AR_D_OUTPUT), st[ST_DIM]);
-    grid_print_wrapped(g, DETAIL_X, pen.y, DETAIL_TEXT_W, bottom - pen.y, r->output[0] != 0 ? r->output : "-", st[ST_TEXT]);
+    grid_print_wrapped(g, troops_panes.text_x, pen.y, troops_panes.text_w, bottom - pen.y, r->output[0] != 0 ? r->output : "-", st[ST_TEXT]);
     pen.y = bottom;
     draw_step(bot, r, &pen);
 }
