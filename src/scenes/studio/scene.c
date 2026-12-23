@@ -23,7 +23,7 @@ int studio_panel_w(const Grid *g)
     return split_resolve(&studio_split, PANEL_W_DEFAULT, 28, max_w);
 }
 
-KnownWord studio_words[6]; /* the base words and the mission's function */
+KnownWord studio_words[STUDIO_WORDS]; /* the base words and the mission's function */
 
 /* --- scene -------------------------------------------------------------------- */
 

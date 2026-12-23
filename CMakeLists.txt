@@ -308,6 +308,7 @@ if(RATOS_BUILD_GAME)
     src/scenes/editor_view.c
     src/scenes/editor_draw.c
     src/scenes/page_view.c
+    src/scenes/snapshot_view.c
     src/scenes/split.c
     src/scenes/handbook_view.c
     src/scenes/tutorial_view.c

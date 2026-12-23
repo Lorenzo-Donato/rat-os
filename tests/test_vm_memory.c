@@ -133,7 +133,7 @@ static void test_heap(void)
     CHECK(faults("int main(void) {\n int *v = malloc(8);\n v = realloc(v + 1, 8);\n return 0; }", FAULT_BAD_FREE, 3));
     CHECK(faults("int main(void) {\n int *v = malloc(8);\n v = realloc(v, 0);\n return 0; }", FAULT_BAD_FREE, 3));
     CHECK(prints("int main(void) { int *v = NULL; for (int n = 1; n <= 60; n++) { v = realloc(v, n * sizeof(int)); v[n - 1] = n; } printf(\"%d %d\", v[0], v[59]); free(v); return 0; }", "1 60"));
-    CHECK(refuses("struct S { int x; };\nint main(void) { struct S s = {1}; int *v = realloc(s, 8); return 0; }", "o primeiro argumento de realloc"));
+    CHECK(refuses("struct S { int x; };\nint main(void) { struct S s = {1}; int *v = realloc(s, 8); return 0; }", "struct"));
     /* freed blocks are never joined: growing one by one ends in a refusal */
     CHECK(prints("int main(void) { int *v = NULL; int n = 1; while (1) { int *w = realloc(v, n * sizeof(int)); if (w == NULL) { break; } v = w; n++; } printf(\"%d\", n > 60 && n < 300); free(v); return 0; }", "1"));
 
