@@ -105,6 +105,20 @@ add_library(ratos_core STATIC
   src/vm/machine_values.c
   src/core/diff.c
   src/core/mission.c
+  src/memories/chapters.c
+  src/memories/theory_heap.c
+  src/memories/theory_faults.c
+  src/memories/rent.c
+  src/memories/zero.c
+  src/memories/grow.c
+  src/memories/letgo.c
+  src/memories/ghosts.c
+  src/memories/broken.c
+  src/memories/the_arena.c
+  src/memories/judge.c
+  src/memories/ledger.c
+  src/memories/progress.c
+  src/memories/sandbox.c
   src/core/dnb.c
   src/core/radio.c
   src/core/radio_tracks.c
@@ -290,6 +304,13 @@ if(RATOS_BUILD_GAME)
     src/scenes/desk.c
     src/scenes/story.c
     src/scenes/catalog.c
+    src/scenes/memories/scene.c
+    src/scenes/memories/work.c
+    src/scenes/memories/pages.c
+    src/scenes/memories/exercise.c
+    src/scenes/memories/inspector.c
+    src/scenes/memories/archive.c
+    src/scenes/memories/lab.c
     src/scenes/guide.c
     src/scenes/guide_hub.c
     src/scenes/guide_card.c
@@ -309,6 +330,7 @@ if(RATOS_BUILD_GAME)
     src/scenes/editor_view.c
     src/scenes/editor_draw.c
     src/scenes/page_view.c
+    src/scenes/snapshot_view.c
     src/scenes/handbook_view.c
     src/scenes/tutorial_view.c
     src/scenes/game.c
@@ -326,6 +348,7 @@ if(RATOS_BUILD_GAME)
     src/scenes/arena/ui.c
     src/scenes/arena/ops.c
     src/scenes/arena/ops_input.c
+    src/scenes/arena/ops_log.c
     src/scenes/arena/ops_panels.c
     src/scenes/arena/legend.c
     src/scenes/arena/board.c
@@ -455,7 +478,8 @@ if(RATOS_BUILD_TESTS)
     tests/test_replay.c
     tests/test_dnb.c
     tests/test_story.c
-    tests/test_catalog.c)
+    tests/test_catalog.c
+    tests/test_memories.c)
   target_link_libraries(ratos_tests PRIVATE ratos_core)
   target_compile_definitions(ratos_tests PRIVATE RATOS_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
   if(UNIX)

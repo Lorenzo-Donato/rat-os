@@ -201,6 +201,9 @@ def counts():
     c["story_chapters"] = int(re.search(r"#define STORY_CHAPTERS (\d+)", read("src/core/story.h")).group(1))
     c["catalog_problems"] = int(re.search(r"#define CATALOG_PROBLEMS (\d+)", read("src/core/catalog.h")).group(1))
     c["catalog_achievements"] = int(re.search(r"#define CATALOG_ACHIEVEMENTS (\d+)", read("src/core/catalog.h")).group(1))
+    memories = read("src/memories/memories.h")
+    c["memories"] = int(re.search(r"#define MEMORIES_EXERCISES (\d+)", memories).group(1))
+    c["memories_chapters"] = int(re.search(r"#define MEMORIES_CHAPTERS (\d+)", memories).group(1))
     c["guide_modules"] = int(re.search(r"#define GUIDE_MODULES (\d+)", read("src/core/guide.h")).group(1))
     c["radio_tracks"] = int(re.search(r"#define RADIO_TRACK_COUNT (\d+)", read("src/core/radio.h")).group(1))
     return c
@@ -258,6 +261,9 @@ CLAIMS = [
     ("README.md", r"(\d+) problemas clássicos", "catalog_problems"),
     ("README.md", r"e (\d+) conquistas puras", "catalog_achievements"),
     ("README.md", r"com (\d+) faixas originais", "radio_tracks"),
+    ("README.md", r"memória em C: (\d+) exercícios", "memories"),
+    ("docs/MEMORIAS.md", r"São (\d+) exercícios", "memories"),
+    ("docs/MEMORIAS.md", r"exercícios em (\d+) capítulos", "memories_chapters"),
     ("docs/AUDIO-PIPELINE.md", r"all (\d+) tracks", "radio_tracks"),
 ]
 

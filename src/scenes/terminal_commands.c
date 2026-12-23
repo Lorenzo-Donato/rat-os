@@ -25,7 +25,7 @@
 static void run_help(App *app)
 {
     static const StrId lines[] = {
-        S_HELP_LEARN, S_HELP_GUIAS, S_HELP_1, S_HELP_9, S_HELP_STORY, S_HELP_PRATICA, S_HELP_CATALOGO, S_HELP_10, S_HELP_7, S_HELP_EXPLAIN, S_HELP_8, S_HELP_15,
+        S_HELP_LEARN, S_HELP_GUIAS, S_HELP_1, S_HELP_9, S_HELP_STORY, S_HELP_PRATICA, S_HELP_CATALOGO, S_HELP_MEMORIES, S_HELP_10, S_HELP_7, S_HELP_EXPLAIN, S_HELP_8, S_HELP_15,
         S_HELP_PROJECT, S_HELP_12, S_HELP_16, S_HELP_13, S_HELP_17, S_HELP_18,
         S_HELP_SYSTEM, S_HELP_6, S_HELP_RADIO, S_HELP_2, S_HELP_3, S_HELP_4, S_HELP_5, S_HELP_11,
         S_HELP_KEYS, S_HELP_14, S_HELP_SCROLL
@@ -172,6 +172,11 @@ static void run_catalog(App *app)
     app->next_scene = SCENE_CATALOG;
 }
 
+static void run_memories(App *app)
+{
+    app->next_scene = SCENE_MEMORIES;
+}
+
 static void run_route_hint(App *app)
 {
     Lang lang = i18n_lang();
@@ -227,6 +232,7 @@ static const struct {
     {"ajuda", run_help},       {"help", run_help},         {"estudio", run_studio},     {"studio", run_studio},
     {"historia", run_story},   {"story", run_story},       {"pratica", run_practice},   {"practice", run_practice},
     {"catalogo", run_catalog}, {"catalog", run_catalog},   {"cp", run_catalog},         {"leetcode", run_catalog},
+    {"memorias", run_memories}, {"memories", run_memories}, {"memoria", run_memories}, {"memory", run_memories},
     {"dica", run_route_hint},  {"hint", run_route_hint},   {"rota", run_route_hint},    {"route", run_route_hint},
     {"arena", run_arena},      {"batalha", run_battle},    {"battle", run_battle},
     {"manual", run_handbook},  {"handbook", run_handbook}, {"tutorial", run_tutorial},

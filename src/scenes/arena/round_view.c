@@ -120,9 +120,10 @@ void round_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
         snprintf(line, sizeof line, tr(S_RD_NEXT), round_name((RoundKind)next));
         grid_print_n(g, x + 2, row++, line, w - 4, st[ST_DIM]);
     }
-    row += round_idea_draw(s, g, x + 2, row, w - 4, bottom - 2 - row);
-    draw_spells(a, g, x + 2, bottom - 2, w - 4);
-    grid_print_n(g, x + 2, bottom - 1, tr(S_RD_WHAT_NOW), w - 4, st[ST_DIM]);
+    const int keys = grid_print_wrapped(NULL, 0, 0, w - 4, 2, tr(S_RD_WHAT_NOW), st[ST_DIM]);
+    row += round_idea_draw(s, g, x + 2, row, w - 4, bottom - 1 - keys - row);
+    draw_spells(a, g, x + 2, bottom - 1 - keys, w - 4);
+    grid_print_wrapped(g, x + 2, bottom - keys, w - 4, keys, tr(S_RD_WHAT_NOW), st[ST_DIM]);
 }
 
 void round_small_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)

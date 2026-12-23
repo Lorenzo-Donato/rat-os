@@ -27,7 +27,7 @@ int studio_panel_w(const Grid *g)
     return columns.size[1];
 }
 
-KnownWord studio_words[6]; /* the base words and the mission's function */
+KnownWord studio_words[STUDIO_WORDS]; /* the base words and the mission's function */
 
 /* --- scene -------------------------------------------------------------------- */
 

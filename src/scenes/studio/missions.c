@@ -20,9 +20,11 @@ static const KnownWord studio_base[] = {
     {"ler", "ler()", HL_API},
     {"malloc", "malloc(bytes)", HL_API},
     {"calloc", "calloc(n, bytes)", HL_API},
+    {"realloc", "realloc(p, bytes)", HL_API},
     {"free", "free(p)", HL_API},
     {"NULL", NULL, HL_API},
 };
+_Static_assert(sizeof studio_base / sizeof studio_base[0] + 1 == STUDIO_WORDS, "the mission's function needs a place");
 
 /* The words the editor knows: the studio's own, plus the function the
  * mission asks for, so its name stands out in the code. */

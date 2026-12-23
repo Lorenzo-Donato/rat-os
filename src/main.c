@@ -53,6 +53,7 @@ static const Scene scenes[] = {
     [SCENE_STORY] = {story_enter, story_update, story_draw, NULL},
     [SCENE_GUIDE] = {guide_enter, guide_update, guide_draw, NULL},
     [SCENE_CATALOG] = {catalog_enter, catalog_update, catalog_draw, NULL},
+    [SCENE_MEMORIES] = {memories_enter, memories_update, memories_draw, memories_leave},
 };
 
 static bool playing(const App *app)
@@ -80,12 +81,13 @@ static void leave_scene(App *app)
     }
 }
 
-/* F1-F4 switch language, CRT, motion and contrast. The Arena uses them
- * for its workspaces, so there Ctrl+F1-F4 do it. */
+/* F1-F4 switch language, CRT, motion and contrast. The Arena and Rat
+ * Memories use them for their own views, so there Ctrl+F1-F4 do it. */
 static bool display_key(const App *app, int n)
 {
     bool with_ctrl = key_ctrl() && IsKeyPressed(KEY_F1 + n - 1);
-    return with_ctrl || (app->scene != SCENE_ARENA && key_f(n));
+    const bool taken = app->scene == SCENE_ARENA || app->scene == SCENE_MEMORIES;
+    return with_ctrl || (!taken && key_f(n));
 }
 
 static void handle_global_keys(App *app)
@@ -135,6 +137,7 @@ static void open_handbook(App *app)
         [SCENE_DESK] = "terminal",      [SCENE_STUDIO] = "travou",
         [SCENE_ARENA] = "arena",        [SCENE_STORY] = "guia-historia",
         [SCENE_GUIDE] = "programacao",  [SCENE_CATALOG] = "programacao",
+        [SCENE_MEMORIES] = "heap",
     };
     handbook_open(page[app->scene], app->scene == SCENE_STUDIO ? studio_hint() : NULL);
     tutorial_event(&app->tutorial, TE_HANDBOOK);
@@ -172,6 +175,7 @@ static RadioContext radio_context_of(const App *app)
     case SCENE_STORY: return RADIO_CTX_STORY;
     case SCENE_GUIDE: return RADIO_CTX_DESK;
     case SCENE_CATALOG: return RADIO_CTX_STUDIO;
+    case SCENE_MEMORIES: return RADIO_CTX_STUDIO;
     case SCENE_ARENA: return (RadioContext)arena_music_context();
     default: return RADIO_CTX_DESK;
     }

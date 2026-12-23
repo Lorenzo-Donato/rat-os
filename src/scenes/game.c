@@ -11,6 +11,7 @@
 #include "core/saves.h"
 #include "core/catalog.h"
 #include "core/story.h"
+#include "memories/progress.h"
 #include "scenes/scenes.h"
 
 /* Nothing of the game played before stays in memory. */
@@ -19,6 +20,7 @@ static void forget_all(void)
     desk_reset();
     studio_reset();
     arena_reset();
+    memories_reset();
     project_forget();
     progress_forget();
     battles_forget();
@@ -26,6 +28,7 @@ static void forget_all(void)
     conquest_forget();
     story_forget();
     catalog_forget();
+    memories_forget();
 }
 
 void game_begin(App *app)

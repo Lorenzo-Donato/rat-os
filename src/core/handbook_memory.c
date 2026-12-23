@@ -98,11 +98,14 @@ const HandbookPage handbook_memory_pages[HANDBOOK_MEMORY_PAGES] = {
       "- malloc conta bytes: multiplique por sizeof(int).\n"
       "- O bloco continua vivo depois que a função termina.\n"
       "- calloc(n, sizeof(int)) já vem com zeros.\n"
+      "- realloc(v, bytes) devolve um bloco de outro tamanho com o mesmo começo. Use só o endereço novo.\n"
       "# As quatro regras\n"
       "1. Para cada malloc, um free.\n"
       "2. Depois do free, não use mais o bloco.\n"
       "3. Não faça free duas vezes.\n"
-      "4. Escreva em cada posição antes de ler.",
+      "4. Escreva em cada posição antes de ler.\n"
+      "# Para praticar\n"
+      "Digite memorias no terminal: 30 exercícios só de memória, e um sandbox para comparar malloc e arena.",
       "The heap is memory you request and later release. In this exercise use 1 to 100 integers. Check the size and the pointer before reading v[0].\n"
       "  int n = ler();\n"
       "  if (n < 1 || n > 100) { return 0; }\n"
@@ -120,11 +123,14 @@ const HandbookPage handbook_memory_pages[HANDBOOK_MEMORY_PAGES] = {
       "- malloc counts bytes: multiply by sizeof(int).\n"
       "- The block stays alive after the function ends.\n"
       "- calloc(n, sizeof(int)) comes filled with zeros.\n"
+      "- realloc(v, bytes) returns a block of another size with the same beginning. Use only the new address.\n"
       "# The four rules\n"
       "1. For each malloc, one free.\n"
       "2. After free, do not use the block.\n"
       "3. Do not free twice.\n"
-      "4. Write each position before reading it."},
+      "4. Write each position before reading it.\n"
+      "# To practice\n"
+      "Type memories in the terminal: 30 exercises about memory alone, and a sandbox to compare malloc and an arena."},
      true},
     {"textos", {"C: char e textos", "C: char and text"},
      {"Um char guarda um byte: um número pequeno que costuma ser uma letra.\n"

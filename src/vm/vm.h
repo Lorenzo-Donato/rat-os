@@ -15,7 +15,7 @@
  * arrays of one or two dimensions with {...} or "text" initializers;
  * variables inside functions, static and global ones (extern too); all of
  * C's operators but the comma and &&= friends; if/else, switch, while,
- * do, for, break, continue, return; _Static_assert, _Alignof; malloc, calloc, free; printf with %d,
+ * do, for, break, continue, return; _Static_assert, _Alignof; malloc, calloc, realloc, free; printf with %d,
  * %i, %u, %o, %c, %s, %x, %X, %p, %% and a width; puts, putchar and the functions of
  * lib.h (strlen, strcmp...). #include of project files, #define of a
  * name or a function-like macro, #ifdef, #ifndef, #undef and #pragma once.
@@ -107,6 +107,8 @@ typedef struct {
     int32_t values[VM_TRACE_VARS];
     int depth;                 /* calls on the stack */
     char frames[VM_TRACE_FRAMES][VM_LABEL_BYTES]; /* innermost first */
+    int heap_bytes;            /* asked for and not freed yet */
+    int heap_blocks;           /* in how many blocks */
     int object_count;
     VmObject objects[VM_TRACE_OBJECTS];
     int cell_count;
@@ -163,6 +165,7 @@ typedef struct {
     bool trace_truncated; /* the run had more steps than trace holds */
     VmSnapshot last;    /* the memory when the run stopped */
     int peak_heap_bytes; /* maximum simultaneously allocated payload, excluding padding */
+    int heap_requests;   /* calls to malloc, calloc and realloc, refused ones too */
     bool printed_variable; /* a printf argument evaluated a variable or indirect access */
     int leaked_blocks;  /* malloc without free, when ok */
     VmDiag leak;        /* the first of them: where it was allocated */
@@ -227,7 +230,7 @@ typedef struct {
     int pointer_ops;      /* dereferences and pointer arithmetic */
     int ler_calls;        /* distinct ler() calls in the file */
     int functions;        /* functions defined in the file */
-    int allocations;      /* calls to malloc and calloc */
+    int allocations;      /* calls to malloc, calloc and realloc */
     bool uses_calloc;     /* at least one calloc call */
     bool recursive;       /* a function calls itself directly or indirectly */
     bool nested_loops;    /* a loop inside another loop */

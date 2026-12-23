@@ -30,10 +30,17 @@ int mem_depth;
 int mem_stack_top;
 int mem_heap_top;
 int mem_live_bytes, mem_peak_bytes;
+int mem_live_blocks;
+int mem_requests;
 
 int mem_heap_peak(void)
 {
     return mem_peak_bytes;
+}
+
+int mem_heap_requests(void)
+{
+    return mem_requests;
 }
 
 /* What the memory view shows, in order of declaration. */
@@ -61,6 +68,7 @@ void mem_reset(void)
     mem_stack_top = 0;
     mem_heap_top = 0;
     mem_live_bytes = mem_peak_bytes = 0;
+    mem_live_blocks = mem_requests = 0;
     mem_shown_count = 0;
 }
 

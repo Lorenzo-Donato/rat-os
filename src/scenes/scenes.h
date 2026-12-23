@@ -56,11 +56,17 @@ void catalog_enter(App *app);
 void catalog_update(App *app, double dt);
 void catalog_draw(App *app);
 
+void memories_enter(App *app);
+void memories_leave(App *app);  /* saves the code and the progress */
+void memories_update(App *app, double dt);
+void memories_draw(App *app);
+
 /* Forget what belongs to the save that was open, without writing it;
  * the next visit loads from the save that is open then. */
 void desk_reset(void);
 void studio_reset(void);
 void arena_reset(void);
+void memories_reset(void);
 
 /* Shared art */
 void art_logo(Grid *grid, int x, int y, Style style);

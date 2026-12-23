@@ -51,11 +51,14 @@ void mem_check_index(int64_t index, int limit, bool strict, const Node *at);
 
 /* --- heap --- */
 int32_t mem_alloc(int64_t bytes, bool zeroed, const Node *at); /* 0 when full */
+/* realloc: 0 when refused, and then the old block stays. moved: the bytes copied. */
+int32_t mem_resize(int32_t addr, int64_t bytes, int *moved, const Node *at);
 void mem_free(int32_t addr, const Node *at);
 /* Cells of the host's for the program to work on: nobody has to free them. */
 int32_t mem_lend(const int32_t *cells, int count);
 void mem_take_back(int32_t *cells, int count);
 int mem_heap_peak(void);
+int mem_heap_requests(void);
 int mem_leaks(VmDiag *first);     /* blocks never freed */
 
 void mem_snapshot(VmSnapshot *snap);

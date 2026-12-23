@@ -21,6 +21,7 @@
 #include "scenes/arena/ui.h"
 #include "scenes/game.h"
 #include "scenes/scenes.h"
+#include "term/utf8.h"
 
 /* Rats: Arena. Four workspaces share one session, so switching never
  * loses the open file, the cursor, the board position or the running
@@ -487,6 +488,20 @@ static void draw_top_bar(Grid *g)
     }
 }
 
+/* One row above the keys. A long message also takes the row over it, the
+ * lower border of the panels, so that its end is read too; the tutorial's
+ * card, when it is there, keeps that row. */
+static void draw_message(Grid *g, const char *text, Style ink)
+{
+    const int w = g->cols - 2;
+    if ((int)utf8_length(text) <= w || arena_session.bottom < g->rows - 2) {
+        grid_print_n(g, 1, g->rows - 2, text, w, ink);
+        return;
+    }
+    grid_hline(g, 0, g->rows - 3, g->cols, ' ', ink);
+    grid_print_wrapped(g, 1, g->rows - 3, w, 2, text, ink);
+}
+
 static void draw_bars(Grid *g, bool table)
 {
     const Style *st = arena_styles();
@@ -494,8 +509,7 @@ static void draw_bars(Grid *g, bool table)
         draw_top_bar(g);
     }
     bool typing = arena_workspace_open == WS_CODE && arena_session.mistake[0] != 0;
-    grid_print_n(g, 1, g->rows - 2, typing ? arena_session.mistake : arena_session.status, g->cols - 2,
-                 st[typing ? ST_FAULT : ST_WARM]);
+    draw_message(g, typing ? arena_session.mistake : arena_session.status, st[typing ? ST_FAULT : ST_WARM]);
     grid_hline(g, 0, g->rows - 1, g->cols, ' ', st[ST_BAR_DIM]);
     grid_print_n(g, 1, g->rows - 1, tr(table ? draft_help(&arena_session) : help_line()), g->cols - 2, st[ST_BAR_DIM]);
 }

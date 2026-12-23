@@ -152,6 +152,9 @@ static bool check_need(const Mission *m, MissionReport *rep)
     } else if (m->need == NEED_HEAP) {
         ok = rep->peak_heap_bytes > 0;
         why = S_MI_NEED_HEAP;
+    } else if (m->need == NEED_GROWTH) {
+        ok = rep->heap_requests > 1;
+        why = S_MI_NEED_GROWTH;
     }
     if (!ok) {
         rep->status = MISSION_MISSING_CONCEPT;
@@ -270,6 +273,7 @@ void mission_check(const Mission *m, const char *source, MissionReport *rep)
             return;
         }
         if (rep->vm.peak_heap_bytes > rep->peak_heap_bytes) rep->peak_heap_bytes = rep->vm.peak_heap_bytes;
+        if (rep->vm.heap_requests > rep->heap_requests) rep->heap_requests = rep->vm.heap_requests;
         steps += i < same ? rep->vm.steps : 0;
     }
     if (!check_need(m, rep)) {
@@ -300,6 +304,23 @@ Mistake mission_mistake(const MissionReport *rep)
     case VM_ERR_MEMORY: return MISTAKE_MEMORY;
     default: return MISTAKE_RUNTIME;
     }
+}
+
+const char *mission_fault_lesson(const MissionReport *rep)
+{
+    static const StrId ids[FAULT_COUNT] = {
+        [FAULT_NULL] = S_FAULT_NULL,
+        [FAULT_OUT_OF_BOUNDS] = S_FAULT_OUT_OF_BOUNDS,
+        [FAULT_DEAD_FRAME] = S_FAULT_DEAD_FRAME,
+        [FAULT_FREED] = S_FAULT_FREED,
+        [FAULT_DOUBLE_FREE] = S_FAULT_DOUBLE_FREE,
+        [FAULT_BAD_FREE] = S_FAULT_BAD_FREE,
+        [FAULT_UNWRITTEN] = S_FAULT_UNWRITTEN,
+        [FAULT_WILD] = S_FAULT_WILD,
+        [FAULT_LEAK] = S_FAULT_LEAK,
+    };
+    VmFault fault = rep->status == MISSION_LEAKED ? FAULT_LEAK : rep->vm.diag.fault;
+    return fault == FAULT_NONE || fault == FAULT_READ_ONLY ? NULL : tr(ids[fault]);
 }
 
 /* --- the story of a variable -------------------------------------------------- */

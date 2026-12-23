@@ -61,6 +61,16 @@ int32_t vm_call_function(int f, const int32_t *args, const double *reals, int ar
     return result;
 }
 
+/* Going through many bytes at once is not free: a step for every four. */
+static void spend_bytes(int bytes, const Node *n)
+{
+    vm_steps += bytes / 4;
+    if (bytes > 0 && vm_steps > vm_step_limit) {
+        vm_src.phase = VM_ERR_STEPS;
+        vm_fail_node(n, "o programa passou de %d passos sem terminar (laço sem fim, ou a mesma conta refeita muitas vezes?)", vm_step_limit);
+    }
+}
+
 int32_t vm_eval_call(const Node *n)
 {
     int32_t args[VM_MAX_PARAMS];
@@ -84,13 +94,7 @@ int32_t vm_eval_call(const Node *n)
     if (n->kind == N_LIB) {
         int work = 0;
         int32_t value = lib_call(n->value, args, n, &work);
-        if (work > 0) {
-            vm_steps += work / 4; /* a long text is not free */
-            if (vm_steps > vm_step_limit) {
-                vm_src.phase = VM_ERR_STEPS;
-                vm_fail_node(n, "o programa passou de %d passos sem terminar (laço sem fim, ou a mesma conta refeita muitas vezes?)", vm_step_limit);
-            }
-        }
+        spend_bytes(work, n);
         return value;
     }
     const Node *saved = vm_host_call;
@@ -100,13 +104,29 @@ int32_t vm_eval_call(const Node *n)
     return r;
 }
 
-int32_t vm_eval_alloc(const Node *n)
+static int32_t resize(const Node *n)
+{
+    int32_t addr = vm_eval(n->a);
+    int64_t bytes = (uint32_t)vm_eval(n->b);
+    int moved = 0;
+    vm_tick(n);
+    int32_t got = mem_resize(addr, bytes, &moved, n);
+    spend_bytes(moved, n);
+    return got;
+}
+
+static int32_t allocate(const Node *n)
 {
     uint64_t a = (uint32_t)vm_eval(n->a);
     uint64_t b = n->b >= 0 ? (uint32_t)vm_eval(n->b) : 1;
     int64_t bytes = a > VM_HEAP_CELLS * 4 || b > VM_HEAP_CELLS * 4 ? -1 : (int64_t)(a * b);
     vm_tick(n);
-    int32_t got = mem_alloc(bytes, n->b >= 0, n);
+    return mem_alloc(bytes, n->value == ALLOC_ZEROED, n);
+}
+
+int32_t vm_eval_alloc(const Node *n)
+{
+    int32_t got = n->value == ALLOC_RESIZED ? resize(n) : allocate(n);
     if (vm_coverage != NULL && vm_call_depth > 0) {
         const int f = vm_calls[vm_call_depth - 1];
         if (f >= 0 && f < VM_MAX_FUNCS && vm_coverage->allocs[f] < UINT16_MAX) {

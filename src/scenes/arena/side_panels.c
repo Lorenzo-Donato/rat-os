@@ -14,6 +14,7 @@
 #include "scenes/arena/stock_view.h"
 #include "scenes/arena/ui.h"
 #include "scenes/code_line.h"
+#include "term/utf8.h"
 
 /* --- objective --------------------------------------------------------------------- */
 
@@ -374,8 +375,9 @@ void lens_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
     }
     int rows = h - 2;
     if (!r->failed && r->seen[0] != 0) { /* the values that led to the action */
-        rows--;
-        grid_print_n(g, x + 2, y + h - 2, r->seen, w - 4, st[ST_WARM]);
+        const int used = (int)utf8_length(r->seen) > w - 4 ? 2 : 1; /* a value is never cut in half */
+        rows -= used;
+        grid_print_wrapped(g, x + 2, y + h - 1 - used, w - 4, used, r->seen, st[ST_WARM]);
     }
     int first = action - rows / 2 > 1 ? action - rows / 2 : 1;
     int count;

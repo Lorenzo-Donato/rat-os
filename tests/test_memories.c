@@ -1,0 +1,347 @@
+/* Rat Memories: its exercises, what judges them, its save and its sandbox. */
+#include "test.h"
+
+#include <stdlib.h>
+#include <string.h>
+
+#include "core/files.h"
+#include "core/saves.h"
+#include "memories/judge.h"
+#include "memories/ledger.h"
+#include "memories/progress.h"
+#include "memories/sandbox.h"
+#include "player_tests.h"
+
+static MissionReport rep; /* large */
+
+/* --- solutions ------------------------------------------------------------------ */
+
+/* tests/memories has programs for every exercise the player writes: right
+ * ones that work in different ways, and wrong ones that tempt. */
+typedef struct {
+    const char *exercise;
+    const char *file;
+    MemoryVerdict verdict;
+    MissionStatus status;
+} Attempt;
+
+#define RIGHT VERDICT_DONE, MISSION_PASSED
+
+static const Attempt attempts[] = {
+    {"mem_four", "four.vetor", RIGHT},
+    {"mem_four", "four.errado_pilha", VERDICT_FAILED, MISSION_MISSING_CONCEPT},
+    {"mem_four", "four.errado_ordem", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_four", "four.errado_vaza", VERDICT_FAILED, MISSION_LEAKED},
+    {"mem_sizeof", "sizeof.certo", RIGHT},
+    {"mem_refusal", "refusal.certo", RIGHT},
+    {"mem_refusal", "refusal.errado_sem_conferir", VERDICT_FAILED, MISSION_VM_ERROR},
+    {"mem_refusal", "refusal.errado_pilha", VERDICT_FAILED, MISSION_VM_ERROR},
+    {"mem_census", "census.calloc", RIGHT},
+    {"mem_census", "census.laco", RIGHT},
+    {"mem_stale", "stale.certo", RIGHT},
+    {"mem_stale", "stale.errado_sem_realloc", VERDICT_FAILED, MISSION_VM_ERROR},
+    {"mem_until_zero", "until_zero.dobra", RIGHT},
+    {"mem_until_zero", "until_zero.um_a_um", RIGHT},
+    {"mem_until_zero", "until_zero.lista", RIGHT},
+    {"mem_until_zero", "until_zero.errado_fixo", VERDICT_FAILED, MISSION_MISSING_CONCEPT},
+    {"mem_raise", "raise.certo", RIGHT},
+    {"mem_raise", "raise.errado_desiste", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_doubling", "doubling.dobra", RIGHT},
+    {"mem_doubling", "doubling.de_dois_em_dois", VERDICT_EXPENSIVE, MISSION_PASSED},
+    {"mem_release_list", "release_list.laco", RIGHT},
+    {"mem_release_list", "release_list.recursao", RIGHT},
+    {"mem_release_list", "release_list.errado_depois", VERDICT_FAILED, MISSION_VM_ERROR},
+    {"mem_release_list", "release_list.errado_primeiro", VERDICT_FAILED, MISSION_LEAKED},
+    {"mem_early_exit", "early_exit.certo", RIGHT},
+    {"mem_two_owners", "two_owners.certo", RIGHT},
+    {"mem_two_owners", "two_owners.errado_um_free", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_loop_leak", "loop_leak.dentro", RIGHT},
+    {"mem_loop_leak", "loop_leak.um_bloco", RIGHT},
+    {"mem_loop_leak", "loop_leak.errado_duplo", VERDICT_FAILED, MISSION_VM_ERROR},
+    {"mem_terminator", "terminator.certo", RIGHT},
+    {"mem_inside", "inside.antes", RIGHT},
+    {"mem_inside", "inside.valor", RIGHT},
+    {"mem_inside", "inside.errado_vaza", VERDICT_FAILED, MISSION_LEAKED},
+    {"mem_safe_copy", "safe_copy.certo", RIGHT},
+    {"mem_safe_copy", "safe_copy.errado_sem_limite", VERDICT_FAILED, MISSION_VM_ERROR},
+    {"mem_safe_copy", "safe_copy.errado_uma_a_mais", VERDICT_FAILED, MISSION_VM_ERROR},
+    {"mem_safe_copy", "safe_copy.errado_sem_fim", VERDICT_FAILED, MISSION_VM_ERROR},
+    {"mem_arena_alloc", "arena_alloc.certo", RIGHT},
+    {"mem_arena_alloc", "arena_alloc.mascara", RIGHT},
+    {"mem_arena_alloc", "arena_alloc.errado_sem_alinhar", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_arena_alloc", "arena_alloc.errado_sem_conferir", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_arena_alloc", "arena_alloc.errado_gasta_na_recusa", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_marks", "marks.certo", RIGHT},
+    {"mem_marks", "marks.errado_confia", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_marks", "marks.errado_zera", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_one_lease", "one_lease.vetor_de_nos", RIGHT},
+    {"mem_one_lease", "one_lease.arena_estatica", RIGHT},
+};
+
+static void test_attempts(void)
+{
+    static char source[4096];
+    bool covered[MEMORIES_EXERCISES] = {false};
+    for (size_t i = 0; i < sizeof attempts / sizeof attempts[0]; i++) {
+        const Attempt *a = &attempts[i];
+        char path[512];
+        const int at = memories_find(a->exercise);
+        snprintf(path, sizeof path, "%s/tests/memories/%s.c", RATOS_SOURCE_DIR, a->file);
+        const bool found = at >= 0 && file_read(path, source, sizeof source);
+        CHECK(found);
+        if (!found) {
+            continue;
+        }
+        const MemoryVerdict verdict = memories_check(memories_at(at), source, &rep);
+        const bool same = verdict == a->verdict && rep.status == a->status;
+        CHECK(same);
+        if (!same) {
+            fprintf(stderr, "  %s: verdict %d, status %d: %s\n", a->file, verdict, rep.status, rep.feedback);
+        }
+        covered[at] = covered[at] || verdict == VERDICT_DONE;
+    }
+    for (int i = 0; i < MEMORIES_EXERCISES; i++) {
+        const MemoryMode mode = memories_at(i)->mode;
+        CHECK(covered[i] || mode == MEM_LEARN || mode == MEM_PREDICT);
+    }
+}
+
+/* --- starting texts --------------------------------------------------------------- */
+
+/* The mistake each MEM_REPAIR starts with is the one its chapter is about. */
+static const struct {
+    const char *exercise;
+    MissionStatus status;
+    VmFault fault;
+} broken[] = {
+    {"mem_sizeof", MISSION_VM_ERROR, FAULT_OUT_OF_BOUNDS},    {"mem_census", MISSION_VM_ERROR, FAULT_UNWRITTEN},
+    {"mem_stale", MISSION_VM_ERROR, FAULT_FREED},             {"mem_raise", MISSION_VM_ERROR, FAULT_NULL},
+    {"mem_early_exit", MISSION_LEAKED, FAULT_LEAK},           {"mem_two_owners", MISSION_VM_ERROR, FAULT_DOUBLE_FREE},
+    {"mem_loop_leak", MISSION_LEAKED, FAULT_LEAK},            {"mem_terminator", MISSION_VM_ERROR, FAULT_OUT_OF_BOUNDS},
+    {"mem_inside", MISSION_VM_ERROR, FAULT_FREED},
+};
+
+static void test_broken_starters(void)
+{
+    int repairs = 0;
+    for (int i = 0; i < MEMORIES_EXERCISES; i++) {
+        repairs += memories_at(i)->mode == MEM_REPAIR;
+    }
+    CHECK(repairs == (int)(sizeof broken / sizeof broken[0]));
+    for (size_t i = 0; i < sizeof broken / sizeof broken[0]; i++) {
+        for (int lang = 0; lang < LANG_COUNT; lang++) {
+            const int at = memories_find(broken[i].exercise);
+            CHECK(memories_check(memories_at(at), memories_starter(at, (Lang)lang), &rep) == VERDICT_FAILED);
+            const VmFault fault = rep.status == MISSION_LEAKED ? rep.vm.leak.fault : rep.vm.diag.fault;
+            const bool same = rep.status == broken[i].status && fault == broken[i].fault;
+            CHECK(same);
+            if (!same) {
+                fprintf(stderr, "  %s: status %d, %s\n", broken[i].exercise, rep.status, rep.feedback);
+            }
+        }
+    }
+}
+
+static void test_other_starters(void)
+{
+    for (int i = 0; i < MEMORIES_EXERCISES; i++) {
+        const MemoryExercise *e = memories_at(i);
+        for (int lang = 0; lang < LANG_COUNT; lang++) {
+            VmDiag diag;
+            const char *starter = memories_starter(i, (Lang)lang);
+            CHECK(mission_compiles(&e->mission, starter, &diag));
+            if (e->mode == MEM_LEARN) {
+                CHECK(memories_check(e, starter, &rep) == VERDICT_WALK && rep.vm.warning_count == 0);
+            } else if (e->mode == MEM_OPTIMIZE) {
+                CHECK(memories_check(e, starter, &rep) == VERDICT_EXPENSIVE);
+            } else if (e->mode == MEM_BUILD) {
+                CHECK(memories_check(e, starter, &rep) == VERDICT_FAILED);
+            }
+        }
+    }
+}
+
+/* Worked out by hand: the game takes them from the machine. */
+static const struct {
+    const char *exercise;
+    const char *answer[LANG_COUNT];
+    const char *other;
+} answers[] = {
+    {"mem_bytes", {"29", "29 bytes"}, "24"},   {"mem_zero_end", {"8 oi", " 8  hi "}, "8"},
+    {"mem_shrink", {"10 20 1", "10 20 1"}, "10 20 30"}, {"mem_left_behind", {"16", "16 B"}, "24"},
+    {"mem_ghost", {"11", "11"}, "9"},          {"mem_one_too_many", {"9", "9"}, "8"},
+    {"mem_padding", {"24", "24"}, "18"},
+};
+
+static void test_predictions(void)
+{
+    int asked = 0;
+    for (int i = 0; i < MEMORIES_EXERCISES; i++) {
+        asked += memories_at(i)->mode == MEM_PREDICT;
+        CHECK((memories_at(i)->ask != ASK_NOTHING) == (memories_at(i)->mode == MEM_PREDICT));
+    }
+    CHECK(asked == (int)(sizeof answers / sizeof answers[0]));
+    for (size_t i = 0; i < sizeof answers / sizeof answers[0]; i++) {
+        const int at = memories_find(answers[i].exercise);
+        const MemoryExercise *e = memories_at(at);
+        for (int lang = 0; lang < LANG_COUNT; lang++) {
+            const char *source = memories_starter(at, (Lang)lang);
+            const bool right = memories_predict(e, source, answers[i].answer[lang], &rep) == VERDICT_DONE;
+            CHECK(right);
+            if (!right) {
+                char said[128];
+                memories_answer(e, &rep, said, sizeof said);
+                fprintf(stderr, "  %s: the machine says '%s'\n", answers[i].exercise, said);
+            }
+            CHECK(memories_predict(e, source, answers[i].other, &rep) == VERDICT_OTHER_GUESS);
+            CHECK(memories_predict(e, source, "", &rep) == VERDICT_OTHER_GUESS);
+        }
+    }
+}
+
+/* --- texts ------------------------------------------------------------------------ */
+
+static void test_texts(void)
+{
+    int modes[MEM_MODE_COUNT] = {0};
+    int total = 0;
+    for (int c = 0; c < MEMORIES_CHAPTERS; c++) {
+        const MemoryChapter *ch = memories_chapter(c);
+        CHECK(memories_first(c) == total && ch->number <= MEMORIES_PLANNED_CHAPTERS);
+        CHECK(c == 0 || ch->number > memories_chapter(c - 1)->number);
+        total += ch->count;
+        for (int lang = 0; lang < LANG_COUNT; lang++) {
+            CHECK(drawable(ch->topic[lang]) && drawable(ch->sector[lang]) && drawable(ch->theory[lang]));
+        }
+    }
+    CHECK(total == MEMORIES_EXERCISES);
+    for (int i = 0; i < MEMORIES_EXERCISES; i++) {
+        const MemoryExercise *e = memories_at(i);
+        const Mission *m = &e->mission;
+        modes[e->mode]++;
+        CHECK(memories_find(m->id) == i && strlen(m->id) < 32 && strncmp(m->id, "mem_", 4) == 0);
+        CHECK((e->mode == MEM_OPTIMIZE) == (e->max_requests > 0));
+        for (int lang = 0; lang < LANG_COUNT; lang++) {
+            CHECK(drawable(m->title[lang]) && drawable(m->brief[lang]) && drawable(m->hint[lang]) && drawable(e->why[lang]));
+        }
+        CHECK(drawable(m->starter) && drawable(m->starter_en));
+    }
+    for (int k = 0; k < MEM_MODE_COUNT; k++) {
+        CHECK(modes[k] > 0);
+    }
+    char label[8];
+    memories_label(memories_find("mem_four"), label, sizeof label);
+    CHECK(strcmp(label, "04.03") == 0);
+    memories_label(MEMORIES_EXERCISES - 1, label, sizeof label);
+    CHECK(strcmp(label, "11.05") == 0);
+}
+
+/* --- save ------------------------------------------------------------------------- */
+
+static void test_progress(void)
+{
+    char path[SAVE_PATH_BYTES], text[4096];
+    CHECK(file_make_dir("ratos_test_saves") && saves_init("ratos_test_saves", "Antigo"));
+    saves_delete(0);
+    CHECK(saves_create(0, "Arquivo", 1000));
+    memories_forget();
+    MemoryProgress *p = memories_progress();
+    CHECK(memories_done(p) == 0 && memories_next(p, 0) == 1);
+
+    memset(&rep, 0, sizeof rep);
+    rep.heap_requests = 6;
+    const int doubling = memories_find("mem_doubling");
+    CHECK(memories_record(doubling, &rep) && !memories_record(doubling, &rep));
+    rep.heap_requests = 9;
+    memories_record(doubling, &rep);
+    p->last = doubling;
+    CHECK(memories_save());
+    memories_forget();
+    p = memories_progress();
+    CHECK(p->entry[doubling].done && p->entry[doubling].requests == 6 && p->last == doubling);
+    CHECK(memories_done(p) == 1 && memories_done_in(p, memories_chapter_of(doubling)) == 1);
+
+    /* a damaged record gives way to the one before it */
+    CHECK(save_file_path("memorias.dat", path, sizeof path));
+    CHECK(file_write(path, "#sealed\n# RatOS memories\nversion 1\ndone mem_four 1\nend 00000000\n"));
+    memories_forget();
+    CHECK(memories_progress()->entry[doubling].done && !memories_progress()->entry[memories_find("mem_four")].done);
+
+    /* a record from a newer game is neither lost nor written over */
+    CHECK(file_write_record(path, "# RatOS memories\nversion 99\nnew thing\n"));
+    memories_forget();
+    CHECK(memories_progress()->incompatible && !memories_save());
+    CHECK(file_read(path, text, sizeof text) && strstr(text, "version 99\n") != NULL);
+
+    /* a full record is read back whole, and deleting the save takes it */
+    file_remove_all(path);
+    memories_forget();
+    for (int i = 0; i < MEMORIES_EXERCISES; i++) {
+        memories_record(i, &rep);
+    }
+    memories_forget();
+    CHECK(memories_done(memories_progress()) == MEMORIES_EXERCISES && memories_next(memories_progress(), 3) == -1);
+    saves_delete(0);
+    CHECK(!file_exists(path));
+    saves_close();
+    memories_forget();
+}
+
+/* --- the heap's story ------------------------------------------------------------- */
+
+static void test_ledger_of_a_run(void)
+{
+    static VmResult r;
+    HeapEvent e[LEDGER_MAX];
+    vm_run("int main(void) {\n int *v = malloc(8);\n char *c = malloc(3);\n free(v);\n c = realloc(c, 5);\n free(c);\n return 0; }", &r);
+    CHECK(r.ok && r.heap_requests == 3 && r.last.heap_bytes == 0 && r.last.heap_blocks == 0);
+    const int n = heap_ledger(&r, e, LEDGER_MAX);
+    static const int want[][4] = {{2, 8, 1, 8}, {3, 3, 1, 11}, {4, -8, -1, 3}, {5, 2, 0, 5}, {6, -5, -1, 0}};
+    CHECK(n == 5);
+    for (int i = 0; i < n && i < 5; i++) {
+        CHECK(e[i].line == want[i][0] && e[i].bytes == want[i][1] && e[i].blocks == want[i][2] && e[i].after == want[i][3]);
+    }
+    CHECK(heap_ledger(&r, e, 2) == 2);
+    CHECK(heap_ledger_at(e, n, 0) == -1 && heap_ledger_at(e, n, e[0].step + 1) == 0 && heap_ledger_at(e, n, 200) == n - 1);
+    CHECK(heap_ledger_jump(e, n, 0, 1) == e[0].step + 1 && heap_ledger_jump(e, n, e[0].step + 1, 1) == e[1].step + 1);
+    CHECK(heap_ledger_jump(e, n, e[1].step + 1, -1) == e[0].step + 1 && heap_ledger_jump(e, n, 0, -1) == 0);
+}
+
+/* --- sandbox ---------------------------------------------------------------------- */
+
+static void test_sandbox(void)
+{
+    Sandbox s;
+    sandbox_reset(&s, SANDBOX_MALLOC);
+    CHECK(sandbox_used(&s) == 0 && sandbox_largest(&s) == SANDBOX_BYTES && sandbox_fragmentation(&s) == 0);
+    for (int i = 0; i < 4; i++) {
+        CHECK(sandbox_alloc(&s, 256) == i);
+    }
+    CHECK(sandbox_alloc(&s, 64) == -1 && s.refused == 1 && sandbox_fragmentation(&s) == 0);
+    /* 512 bytes free, but not together */
+    CHECK(sandbox_free(&s, 0) && sandbox_free(&s, 1));
+    CHECK(sandbox_used(&s) == 512 && sandbox_largest(&s) == 256 && sandbox_fragmentation(&s) == 50);
+    CHECK(sandbox_alloc(&s, 512) == -1 && sandbox_alloc(&s, 64) == 0);
+    CHECK(s.blocks[0].start == 0 && s.blocks[1].start == 256 && sandbox_block_at(&s, 63) == 0 && sandbox_block_at(&s, 64) == -1);
+    CHECK(!sandbox_free(&s, 3) && !sandbox_free(&s, -1));
+
+    sandbox_reset(&s, SANDBOX_ARENA);
+    CHECK(sandbox_alloc(&s, 256) == 0 && sandbox_alloc(&s, 64) == 1 && s.blocks[1].start == 256);
+    CHECK(!sandbox_free(&s, 0) && sandbox_used(&s) == 320 && sandbox_fragmentation(&s) == 0);
+    for (int i = 0; i < 100; i++) {
+        sandbox_alloc(&s, 1);
+    }
+    CHECK(s.count == SANDBOX_BLOCKS && sandbox_alloc(&s, 0) == -1);
+}
+
+void test_memories(void)
+{
+    test_texts();
+    test_attempts();
+    test_broken_starters();
+    test_other_starters();
+    test_predictions();
+    test_progress();
+    test_ledger_of_a_run();
+    test_sandbox();
+}

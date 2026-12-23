@@ -314,36 +314,6 @@ static void draw_colony(const ArenaSession *s, Grid *g, int sw, int h)
     }
 }
 
-static void draw_events(const Match *m, Grid *g, int y0, int sw, int h)
-{
-    const Style *st = arena_styles();
-    if (h < 3) {
-        return;
-    }
-    grid_window(g, g->cols - sw, y0, sw, h, tr(S_AR_WIN_EVENTS), BOX_SINGLE, st[ST_FRAME]);
-    int rows = h - 2;
-    int kept = match_events_kept(m);
-    ops_view.log_rows = rows;
-    int limit = kept > rows ? kept - rows : 0;
-    ops_view.log_scroll = ops_view.log_scroll < 0 ? 0 : ops_view.log_scroll > limit ? limit : ops_view.log_scroll;
-    if (ops_view.log_scroll < limit) grid_put(g, g->cols - 2, y0 + 1, 0x2191, st[ST_FRAME]);
-    if (ops_view.log_scroll > 0) grid_put(g, g->cols - 2, y0 + rows, 0x2193, st[ST_FRAME]);
-    int last = kept - 1 - ops_view.log_scroll;
-    int first = last - rows + 1;
-    if (first < 0) {
-        first = 0;
-    }
-    int y = y0 + 1;
-    for (int k = first; k <= last; k++) {
-        const PastEvent *p = match_event(m, k);
-        char text[220];
-        char line[240];
-        arena_event_text(&m->arena, &p->ev, text, sizeof text);
-        snprintf(line, sizeof line, "%3d %s", p->turn, text);
-        grid_print_n(g, g->cols - sw + 2, y++, line, sw - 4, arena_event_style(p->ev.kind));
-    }
-}
-
 /* The map on the whole screen, with the little one beside it. */
 void ops_draw_wide(const ArenaSession *s, Grid *g)
 {
@@ -400,7 +370,7 @@ static void draw_right(ArenaSession *s, Grid *g, int x, int w)
         (desk_run(s) ? run_draw : round_draw)(s, g, x, lines.at[2], w, lines.size[2]);
     } else {
         lens_draw(s, g, x, lines.at[2], w, lines.size[2]);
-        draw_events(&s->match, g, lines.at[3], w, lines.size[3]);
+        ops_draw_log(&s->match, g, x, lines.at[3], w, lines.size[3]);
     }
     split_show(g, &lines, x, g->cols - 1);
 }

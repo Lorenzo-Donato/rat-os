@@ -64,6 +64,8 @@ extern int mem_depth;
 extern int mem_stack_top;
 extern int mem_heap_top;
 extern int mem_live_bytes, mem_peak_bytes;
+extern int mem_live_blocks; /* not counting what the host lent */
+extern int mem_requests;    /* malloc, calloc and realloc calls, refused ones too */
 extern int mem_shown[STACK_OBJECTS];
 extern int mem_shown_count;
 RATOS_NORETURN void mem_fault(VmFault kind, const Node *at, const char *fmt, ...);
