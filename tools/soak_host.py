@@ -121,6 +121,18 @@ def windows_sample(process):
             "fds": handles.value, "cpu_s": round(cpu, 1)}
 
 
+def keep_awake():
+    """While the calling thread lives, Windows neither sleeps for lack of use
+    nor turns the screen off. No setting changes. A closed lid, the power
+    button and an empty battery still win. False if it was refused."""
+    if not WINDOWS:
+        return True
+    ES_CONTINUOUS, ES_SYSTEM_REQUIRED, ES_DISPLAY_REQUIRED = 0x80000000, 1, 2
+    kernel.SetThreadExecutionState.argtypes = [wintypes.DWORD]
+    kernel.SetThreadExecutionState.restype = wintypes.DWORD
+    return kernel.SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED) != 0
+
+
 def sample(process):
     """Raises OSError or KeyError when the process is closing."""
     return windows_sample(process) if WINDOWS else linux_sample(process.pid)
@@ -145,4 +157,4 @@ if __name__ == "__main__":  # both ends, without the game
             lines = int(child.stdout.readline())
             print(lines, sample(child))
             thread.join()
-        sys.exit(lines != 5000)
+        sys.exit(lines != 5000 or not keep_awake())
