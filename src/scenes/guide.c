@@ -724,15 +724,19 @@ static void draw_hub(App *app)
         }
 
         GuideStartPlan plan = current_plan(app);
+        char phead[140];
+        snprintf(phead, sizeof phead,
+                 lang == LANG_EN ? "[S] Suggested start: %s" : "[S] Por onde começar: %s",
+                 plan.where[lang]);
         int plan_y = g->rows - 6;
         if (plan_y > ry + 1) {
             grid_hline(g, rx, plan_y++, rw, 0x2500, ink(PAL_DIM));
-            char phead[140];
-            snprintf(phead, sizeof phead,
-                     lang == LANG_EN ? "[S] Suggested start: %s" : "[S] Por onde começar: %s",
-                     plan.where[lang]);
             grid_print_n(g, rx, plan_y++, phead, rw, ink(PAL_SIGNAL));
             grid_print_wrapped(g, rx, plan_y, rw, 2, plan.rationale[lang], ink(PAL_DIM));
+        } else if (g->rows - 4 >= ry) {
+            /* a newcomer's longer welcome leaves no room for the reason,
+             * but where S leads has to be on the screen */
+            grid_print_n(g, rx, g->rows - 4, phead, rw, ink(PAL_SIGNAL));
         }
     }
 
