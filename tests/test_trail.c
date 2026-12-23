@@ -135,6 +135,9 @@ static void test_drills(void)
         "void on_turn_started(void) { if (my_cargo()==cargo_max() || (my_cargo() && !breath()))"
         " drop(WEST); else gather(EAST); }") == OUTCOME_WON);
     CHECK(match.arena.turn == 6 && match.arena.units[0].invalid == 0);
+    char won[256];
+    arena_event_text(&match.arena, &(ArenaEvent){.kind = EV_OUTCOME, .value = OUTCOME_WON}, won, sizeof won);
+    CHECK(strcmp(won, tr(S_EV_DRILL)) == 0);
     CHECK(play(field_find("folego"),
         "void on_turn_started(void) { if (!breath()) stay(); else if (my_cargo()==3)"
         " drop(WEST); else gather(EAST); }") == OUTCOME_LOST_TIME);

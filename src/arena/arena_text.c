@@ -295,8 +295,11 @@ static bool colony_event_text(const ArenaEvent *ev, const char *who, char *out, 
 
 static void outcome_text(const Arena *a, Outcome outcome, char *out, size_t size)
 {
-    static const StrId won[] = {S_EV_WON, S_EV_WON_REACH, S_EV_WON_DEFEAT, S_EV_WON_RIVAL,
-                                S_EV_DRILL, S_EV_DRILL, S_EV_DRILL}; /* like GoalKind */
+    static const StrId won[] = {
+        [GOAL_STORE] = S_EV_WON,         [GOAL_REACH] = S_EV_WON_REACH, [GOAL_DEFEAT] = S_EV_WON_DEFEAT,
+        [GOAL_RIVAL] = S_EV_WON_RIVAL,   [GOAL_FORTIFY] = S_EV_DRILL,   [GOAL_GUARD] = S_EV_DRILL,
+        [GOAL_SUPPLY] = S_EV_DRILL,      [GOAL_RECOVER] = S_EV_DRILL,
+    };
     bool battle = a->goal_kind == GOAL_RIVAL;
     if (battle) {
         StrId id = outcome == OUTCOME_WON ? S_EV_WON_RIVAL : outcome == OUTCOME_DRAW ? S_EV_DRAW : S_EV_LOST_RIVAL;
