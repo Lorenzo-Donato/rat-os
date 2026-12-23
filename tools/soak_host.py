@@ -35,6 +35,7 @@ if WINDOWS:
     kernel.Process32FirstW.argtypes = kernel.Process32NextW.argtypes = [wintypes.HANDLE, ctypes.POINTER(ProcessEntry)]
     kernel.CloseHandle.argtypes = [wintypes.HANDLE]
     TH32CS_SNAPPROCESS = 2
+    PIPE_ACCESS_OUTBOUND = 2  # _winapi only names the other directions
 
 
 class KeyPipe:
@@ -45,7 +46,7 @@ class KeyPipe:
     def __init__(self, folder):
         if WINDOWS:
             self.name = rf"\\.\pipe\ratos-{uuid.uuid4().hex}"
-            self.handle = _winapi.CreateNamedPipe(self.name, _winapi.PIPE_ACCESS_OUTBOUND, _winapi.PIPE_WAIT,
+            self.handle = _winapi.CreateNamedPipe(self.name, PIPE_ACCESS_OUTBOUND, _winapi.PIPE_WAIT,
                                                   1, self.SIZE, 0, 0, 0)
         else:
             self.name = str((folder / "keys").resolve())
