@@ -19,17 +19,26 @@ typedef struct {
                   * a main; the tests compile them */
 } HandbookPage;
 
-/* handbook_run.c, handbook_colony.c and handbook_battle.c: in this order, they come after
- * the page on battles. */
+/* Each list has a file of its own; handbook.c says the order. */
 #define HANDBOOK_GUIDE_PAGES 4
+#define HANDBOOK_TOOL_PAGES 4
+#define HANDBOOK_BASICS_PAGES 5
+#define HANDBOOK_MEMORY_PAGES 5
+#define HANDBOOK_ARENA_PAGES 5
 #define HANDBOOK_RUN_PAGES 6
 #define HANDBOOK_MOST_PAGES 64 /* room for all the parts together */
 #define HANDBOOK_COLONY_PAGES 8
-#define HANDBOOK_BATTLE_PAGES 12
+#define HANDBOOK_BATTLE_PAGES 5
+#define HANDBOOK_PATTERN_PAGES 6
 extern const HandbookPage handbook_guide_pages[HANDBOOK_GUIDE_PAGES];
+extern const HandbookPage handbook_tool_pages[HANDBOOK_TOOL_PAGES];
+extern const HandbookPage handbook_basics_pages[HANDBOOK_BASICS_PAGES];
+extern const HandbookPage handbook_memory_pages[HANDBOOK_MEMORY_PAGES];
+extern const HandbookPage handbook_arena_pages[HANDBOOK_ARENA_PAGES];
 extern const HandbookPage handbook_run_pages[HANDBOOK_RUN_PAGES];
 extern const HandbookPage handbook_colony_pages[HANDBOOK_COLONY_PAGES];
 extern const HandbookPage handbook_battle_pages[HANDBOOK_BATTLE_PAGES];
+extern const HandbookPage handbook_pattern_pages[HANDBOOK_PATTERN_PAGES];
 
 int handbook_count(void);
 const HandbookPage *handbook_page(int i);

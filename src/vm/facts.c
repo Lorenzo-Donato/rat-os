@@ -8,11 +8,6 @@
  * technique and not for a spelling, and for feedback that recognizes
  * how the player actually solved the mission. */
 
-static const Node *at(int node)
-{
-    return &vm_prog.nodes[node];
-}
-
 static bool is_reading(const Node *n)
 {
     return n->kind == N_VAR || n->kind == N_LOAD || n->kind == N_SET || n->kind == N_PUT;
@@ -32,12 +27,12 @@ static bool reads_variable(int root)
     seen[root] = true;
     while (sp > 0) {
         int id = stack[--sp];
-        const Node *n = at(id);
+        const Node *n = vm_node(id);
         if (is_reading(n)) {
             return true;
         }
         if (n->kind == N_CALL || n->kind == N_HOST || n->kind == N_LIB) {
-            for (int arg = n->b; arg >= 0 && arg < vm_prog.node_count; arg = at(arg)->next) {
+            for (int arg = n->b; arg >= 0 && arg < vm_prog.node_count; arg = vm_node(arg)->next) {
                 if (!seen[arg] && sp < VM_MAX_NODES) {
                     seen[arg] = true;
                     stack[sp++] = arg;
@@ -86,7 +81,7 @@ static void walk_ast(int root, int cur_func,
     static bool seen[VM_MAX_NODES];
     memset(seen, 0, sizeof seen);
     int sp = 0;
-    for (int id = root; id >= 0 && id < vm_prog.node_count; id = at(id)->next) {
+    for (int id = root; id >= 0 && id < vm_prog.node_count; id = vm_node(id)->next) {
         if (!seen[id] && sp < VM_MAX_NODES) {
             seen[id] = true;
             stack[sp++] = (WalkItem){id, 0};
@@ -94,7 +89,7 @@ static void walk_ast(int root, int cur_func,
     }
     while (sp > 0) {
         WalkItem cur = stack[--sp];
-        const Node *n = at(cur.node);
+        const Node *n = vm_node(cur.node);
         bool is_loop = (n->kind == S_FOR || n->kind == S_WHILE || n->kind == S_DO);
         if (is_loop && cur.loop_depth > 0) {
             *nested = true;
@@ -106,7 +101,7 @@ static void walk_ast(int root, int cur_func,
         int next_depth = cur.loop_depth + (is_loop ? 1 : 0);
         const int kids[4] = {n->a, n->b, n->c, n->d};
         for (int i = 0; i < 4; i++) {
-            for (int ch = kids[i]; ch >= 0 && ch < vm_prog.node_count; ch = at(ch)->next) {
+            for (int ch = kids[i]; ch >= 0 && ch < vm_prog.node_count; ch = vm_node(ch)->next) {
                 if (!seen[ch] && sp < VM_MAX_NODES) {
                     seen[ch] = true;
                     stack[sp++] = (WalkItem){ch, next_depth};
@@ -125,7 +120,7 @@ void vm_facts(int file, VmFacts *out)
     out->includes = vm_src.included[file];
     out->shape = 2166136261u;
     for (int i = 0; i < vm_prog.node_count; i++) {
-        const Node *n = at(i);
+        const Node *n = vm_node(i);
         if (n->file != file) {
             continue;
         }
@@ -147,7 +142,7 @@ void vm_facts(int file, VmFacts *out)
             strcmp(vm_prog.host->funcs[n->value].name, "ler") == 0) {
             out->ler_calls++;
         }
-        for (int arg = n->kind == S_PRINTF ? n->b : -1; arg >= 0; arg = at(arg)->next) {
+        for (int arg = n->kind == S_PRINTF ? n->b : -1; arg >= 0; arg = vm_node(arg)->next) {
             out->prints_variable = out->prints_variable || reads_variable(arg);
         }
     }

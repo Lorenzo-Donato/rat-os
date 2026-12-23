@@ -219,6 +219,11 @@ typedef struct {
 extern VmProgram vm_programs[2];
 #define vm_prog (vm_programs[vm_slot])
 
+static inline Node *vm_node(int node)
+{
+    return &vm_prog.nodes[node];
+}
+
 int vm_lookup_func(const char *name, int unit); /* as that file sees it; index or -1 */
 void vm_copy_name(char *dst, const char *src);
 

@@ -88,14 +88,19 @@ jobs:
         run: |
           Expand-Archive dist/out/RatOS-*-windows-x64-portable.zip -DestinationPath smoke
           python scripts/smoke_test.py --dir smoke/RatOS
-      - name: Smoke test the game window from the zip (best effort)
-        # GitHub's Windows runners have no GPU, and raylib needs OpenGL 3.3.
-        # Linux (xvfb + Mesa) covers the same code path as a hard gate.
-        continue-on-error: true
-        shell: pwsh
-        run: python scripts/smoke_test.py --dir smoke/RatOS --gui
+      - name: Smoke test the game window from the zip
+        # The runners have no GPU: Mesa draws, from a copy of the folder.
+        shell: bash
+        env:
+          GALLIUM_DRIVER: llvmpipe
+        run: |
+          cp -r smoke/RatOS smoke/window
+          sh scripts/ci_mesa.sh smoke/window
+          python scripts/smoke_test.py --dir smoke/window --gui
       - name: Install, smoke test, uninstall; saves must survive
         shell: pwsh
+        env:
+          GALLIUM_DRIVER: llvmpipe
         run: |
           $save = Join-Path $env:APPDATA "RatOS\saves\1"
           New-Item -ItemType Directory -Force $save | Out-Null
@@ -106,8 +111,10 @@ jobs:
           if (-not (Test-Path "$dir\ratos.exe")) { throw "installer did not install ratos.exe" }
           $menu = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\RatOS\RatOS.lnk"
           if (-not (Test-Path $menu)) { throw "start menu shortcut missing: $menu" }
-          python scripts/smoke_test.py --dir $dir
+          Copy-Item smoke/window/opengl32.dll, smoke/window/libgallium_wgl.dll $dir
+          python scripts/smoke_test.py --dir $dir --gui
           if ($LASTEXITCODE -ne 0) { throw "smoke test of the installed game failed" }
+          Remove-Item "$dir\opengl32.dll", "$dir\libgallium_wgl.dll"
           Start-Process "$dir\unins000.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
           if (Test-Path "$dir\ratos.exe") { throw "uninstall left ratos.exe behind" }
           if (-not (Test-Path (Join-Path $env:APPDATA "RatOS\keep.txt"))) { throw "uninstall deleted the user's data" }

@@ -3,11 +3,6 @@
 #include <stdio.h>
 #include <string.h>
 
-static Node *at(int node)
-{
-    return &vm_prog.nodes[node];
-}
-
 /* What is being declared: its shape, and its values so far. */
 typedef struct {
     const char *name;
@@ -21,8 +16,8 @@ typedef struct {
 static int new_init(Declared *d, VmType type, int offset, int line, int col)
 {
     int n = node_new(S_INIT, line, col);
-    at(n)->type = type;
-    at(n)->value = offset;
+    vm_node(n)->type = type;
+    vm_node(n)->value = offset;
     node_append(&d->values, n);
     return n;
 }
@@ -34,8 +29,8 @@ static void init_value(Declared *d, VmType type, int offset, const char *what)
     int e = parse_expr();
     check_assignable(type, e, line, col, what);
     int n = new_init(d, type, offset, line, col);
-    at(n)->a = e;
-    at(n)->bytes = type_bytes(type);
+    vm_node(n)->a = e;
+    vm_node(n)->bytes = type_bytes(type);
 }
 
 /* "char s[8] = \"rato\"". Returns how many bytes it takes, with the \0. */
@@ -49,8 +44,8 @@ static int init_text(Declared *d, int offset, int length, const char *name)
         vm_fail_at(line, col, "'%s' tem %d byte(s), e este texto precisa de %d, com o \\0 do fim", name, length, bytes);
     }
     int n = new_init(d, T_CHAR_PTR, offset, line, col);
-    memcpy(at(n)->fmt, text, (size_t)bytes);
-    at(n)->bytes = bytes;
+    memcpy(vm_node(n)->fmt, text, (size_t)bytes);
+    vm_node(n)->bytes = bytes;
     return bytes;
 }
 
@@ -166,7 +161,7 @@ static int bytes_of(const Declared *d)
 
 static bool constant_node(int node)
 {
-    const Node *n = at(node);
+    const Node *n = vm_node(node);
     switch (n->kind) {
     case N_NUM:
     case N_STATIC: return true;
@@ -182,9 +177,9 @@ static bool constant_node(int node)
 
 static void check_constants(const NodeList *values)
 {
-    for (int i = values->first; i >= 0; i = at(i)->next) {
-        if (at(i)->a >= 0 && !constant_node(at(i)->a)) {
-            vm_fail_at(at(i)->line, at(i)->col, "uma variável global ou static começa com uma constante, não com uma conta feita durante a execução");
+    for (int i = values->first; i >= 0; i = vm_node(i)->next) {
+        if (vm_node(i)->a >= 0 && !constant_node(vm_node(i)->a)) {
+            vm_fail_at(vm_node(i)->line, vm_node(i)->col, "uma variável global ou static começa com uma constante, não com uma conta feita durante a execução");
         }
     }
 }
@@ -337,15 +332,15 @@ static int parse_local(VmType type, const char *name, bool constant, int line, i
     v->assigned = !plain || init >= 0; /* each element or field is checked while running */
     v->constant = constant && !vm_is_pointer(type);
     int n = node_new(S_DECL, line, col);
-    at(n)->slot = v->slot;
-    at(n)->cells = d.length > 0 ? d.length * (d.row > 0 ? d.row : 1) : 1;
-    at(n)->bytes = bytes_of(&d);
-    at(n)->array = !plain;
-    at(n)->listed = listed;
-    at(n)->a = init;
-    at(n)->b = d.values.first;
-    at(n)->type = type;
-    vm_copy_name(at(n)->name, name);
+    vm_node(n)->slot = v->slot;
+    vm_node(n)->cells = d.length > 0 ? d.length * (d.row > 0 ? d.row : 1) : 1;
+    vm_node(n)->bytes = bytes_of(&d);
+    vm_node(n)->array = !plain;
+    vm_node(n)->listed = listed;
+    vm_node(n)->a = init;
+    vm_node(n)->b = d.values.first;
+    vm_node(n)->type = type;
+    vm_copy_name(vm_node(n)->name, name);
     return n;
 }
 
@@ -376,8 +371,8 @@ int callback_target(int signature, int line, int col)
     }
     vm_next_token();
     int target = node_new(N_NUM, line, col);
-    at(target)->type = T_INT;
-    at(target)->value = f;
+    vm_node(target)->type = T_INT;
+    vm_node(target)->value = f;
     return target;
 }
 
@@ -433,12 +428,12 @@ static int parse_callback(VmType returns)
     v->constant = fixed;
     v->assigned = true;
     int n = node_new(S_DECL, line, col);
-    at(n)->slot = v->slot;
-    at(n)->cells = 1;
-    at(n)->bytes = 4;
-    at(n)->a = init;
-    at(n)->type = T_INT;
-    vm_copy_name(at(n)->name, name);
+    vm_node(n)->slot = v->slot;
+    vm_node(n)->cells = 1;
+    vm_node(n)->bytes = 4;
+    vm_node(n)->a = init;
+    vm_node(n)->type = T_INT;
+    vm_copy_name(vm_node(n)->name, name);
     return n;
 }
 
@@ -477,7 +472,7 @@ int parse_decl(void)
     int first = parse_declarator(base, is_static, constant);
     for (int last = first; tok_accept(",");) {
         int n = parse_declarator(base, is_static, constant);
-        at(last)->d = n;
+        vm_node(last)->d = n;
         last = n;
     }
     return first;

@@ -8,6 +8,7 @@ set(CMAKE_C_EXTENSIONS OFF)
 option(RATOS_WERROR "Treat warnings as errors" OFF)
 option(RATOS_USE_SYSTEM_RAYLIB "Use an installed raylib instead of downloading it" OFF)
 option(RATOS_BUILD_TESTS "Build the unit tests" ON)
+option(RATOS_BUILD_GAME "Build the game window; OFF needs neither raylib nor the network" ON)
 
 set(RATOS_RAYLIB_VERSION 6.2)
 
@@ -22,7 +23,9 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 # --- raylib -----------------------------------------------------------------
-if(RATOS_USE_SYSTEM_RAYLIB)
+if(NOT RATOS_BUILD_GAME)
+  message(STATUS "RatOS: headless build, without raylib and the ratos executable")
+elseif(RATOS_USE_SYSTEM_RAYLIB)
   find_package(raylib ${RATOS_RAYLIB_VERSION} REQUIRED)
 else()
   include(FetchContent)
@@ -35,6 +38,9 @@ else()
     GIT_SHALLOW TRUE
   )
   FetchContent_MakeAvailable(raylib)
+  # It is linked into the game: "cmake --install" must not add its headers
+  # and library to the player's system.
+  set_property(DIRECTORY "${raylib_SOURCE_DIR}" PROPERTY EXCLUDE_FROM_ALL ON)
 endif()
 
 # --- warnings ---------------------------------------------------------------
@@ -64,52 +70,101 @@ add_library(ratos_core STATIC
   src/core/prefs.c
   src/core/buffer.c
   src/core/buffer_edit.c
+  src/core/buffer_format.c
+  src/core/buffer_brackets.c
   src/core/highlight.c
   src/core/complete.c
   src/vm/vm.c
   src/vm/messages.c
   src/vm/source.c
   src/vm/lexer.c
+  src/vm/lexer_text.c
+  src/vm/lexer_macros.c
+  src/vm/lexer_directives.c
   src/vm/pp_expr.c
   src/vm/symbols.c
   src/vm/expr.c
+  src/vm/expr_calls.c
+  src/vm/expr_places.c
+  src/vm/expr_constants.c
   src/vm/types.c
   src/vm/decl.c
   src/vm/print.c
   src/vm/lib.c
   src/vm/facts.c
   src/vm/parser.c
+  src/vm/parser_statements.c
   src/vm/memory.c
+  src/vm/memory_stack.c
+  src/vm/memory_heap.c
+  src/vm/memory_snapshot.c
   src/vm/machine.c
+  src/vm/machine_trace.c
+  src/vm/machine_calls.c
+  src/vm/machine_values.c
   src/core/diff.c
   src/core/mission.c
   src/core/dnb.c
   src/core/radio.c
+  src/core/radio_tracks.c
+  src/core/radio_drums.c
+  src/core/radio_space.c
+  src/core/radio_deck.c
+  src/core/radio_voices.c
+  src/core/radio_queue.c
   src/core/story.c
   src/core/story_drama.c
+  src/core/story_code_pt.c
+  src/core/story_code_en.c
+  src/core/story_chapters.c
   src/core/catalog.c
+  src/core/catalog_easy.c
+  src/core/catalog_medium.c
+  src/core/catalog_hard.c
   src/core/teaching.c
+  src/core/teaching_lists.c
+  src/core/teaching_basics.c
+  src/core/teaching_functions.c
+  src/core/teaching_pointers.c
   src/core/teaching_parts.c
   src/core/teaching_bridges.c
+  src/core/teaching_memory_bridges.c
   src/core/teaching_structures.c
+  src/core/teaching_indexes.c
   src/core/teaching_algorithms.c
   src/core/diagram.c
+  src/core/diagram_pen.c
+  src/core/diagram_boards.c
   src/core/battles.c
   src/core/wrap.c
   src/core/starters.c
   src/core/campaign.c
+  src/core/campaign_basics.c
+  src/core/campaign_functions.c
+  src/core/campaign_pointers.c
   src/core/campaign_parts.c
   src/core/campaign_bridges.c
+  src/core/campaign_memory_bridges.c
   src/core/campaign_structures.c
+  src/core/campaign_chains.c
+  src/core/campaign_indexes.c
   src/core/campaign_algorithms.c
   src/core/brain.c
   src/core/farm.c
   src/core/worktree.c
   src/arena/arena.c
+  src/arena/arena_check.c
+  src/arena/turn.c
+  src/arena/turn_moves.c
+  src/arena/turn_actions.c
+  src/arena/arena_hash.c
   src/arena/arena_text.c
   src/arena/bugs.c
   src/arena/ecology.c
   src/arena/colony.c
+  src/arena/colony_works.c
+  src/arena/colony_economy.c
+  src/arena/colony_orders.c
   src/arena/thinking.c
   src/arena/classes.c
   src/arena/materials.c
@@ -117,6 +172,7 @@ add_library(ratos_core STATIC
   src/arena/crafts.c
   src/arena/gear.c
   src/arena/traps.c
+  src/arena/traps_acts.c
   src/arena/vocations.c
   src/arena/api_words.c
   src/arena/word_help.c
@@ -128,6 +184,8 @@ add_library(ratos_core STATIC
   src/arena/run.c
   src/arena/modules.c
   src/arena/tasks.c
+  src/arena/task_draw.c
+  src/arena/task_words.c
   src/arena/run_lib.c
   src/arena/run_text.c
   src/arena/run_modules.c
@@ -140,9 +198,19 @@ add_library(ratos_core STATIC
   src/arena/mapgen.c
   src/arena/route.c
   src/arena/rivals.c
+  src/arena/rival_library.c
+  src/arena/rival_colony.c
+  src/arena/rival_plans.c
   src/arena/rival_parts.c
   src/arena/bot.c
+  src/arena/bot_plan.c
   src/arena/bot_api.c
+  src/arena/bot_api_world.c
+  src/arena/bot_api_goods.c
+  src/arena/bot_api_colony.c
+  src/arena/bot_api_shared.c
+  src/arena/bot_api_acts.c
+  src/arena/bot_api_studies.c
   src/arena/bot_tests.c
   src/arena/profile.c
   src/arena/breaks.c
@@ -160,16 +228,32 @@ add_library(ratos_core STATIC
   src/core/saves.c
   src/core/tutorial.c
   src/core/guide.c
+  src/core/guide_cards_start.c
+  src/core/guide_cards_tools.c
+  src/core/guide_cards_play.c
+  src/core/guide_profile.c
   src/core/handbook.c
+  src/core/handbook_tools.c
+  src/core/handbook_basics.c
+  src/core/handbook_memory.c
+  src/core/handbook_arena.c
   src/core/handbook_guides.c
   src/core/handbook_battle.c
+  src/core/handbook_patterns.c
   src/core/handbook_run.c src/core/handbook_colony.c
   src/core/trail.c
   src/core/progress.c
   src/arena/fields.c
+  src/arena/field_basics.c
+  src/arena/field_basics_en.c
   src/arena/field_lessons.c
+  src/arena/field_searches.c
+  src/arena/field_plans.c
+  src/arena/field_works.c
   src/shell/line.c
   src/shell/shell.c
+  src/shell/shell_files.c
+  src/shell/shell_guess.c
   src/shell/versions.c
   src/core/history.c
   src/core/conquest.c
@@ -186,88 +270,116 @@ if(NOT MSVC)
 endif()
 
 # --- game -------------------------------------------------------------------
-add_executable(ratos
-  src/main.c
-  src/app/settings.c
-  src/app/window.c
-  src/app/script.c
-  src/app/record.c
-  src/term/render.c
-  src/fx/crt.c
-  src/fx/beep.c
-  src/fx/music.c
-  src/scenes/boot.c
-  src/scenes/desk.c
-  src/scenes/story.c
-  src/scenes/catalog.c
-  src/scenes/guide.c
-  src/scenes/terminal.c
-  src/scenes/art.c
-  src/scenes/studio/scene.c
-  src/scenes/studio/panel.c
-  src/scenes/studio/pen.c
-  src/scenes/studio/lesson_view.c
-  src/scenes/studio/memory_view.c
-  src/scenes/studio/campaign_view.c
-  src/scenes/editor_view.c
-  src/scenes/page_view.c
-  src/scenes/split.c
-  src/scenes/handbook_view.c
-  src/scenes/tutorial_view.c
-  src/scenes/game.c
-  src/scenes/title/scene.c
-  src/scenes/title/saves_view.c
-  src/scenes/title/options.c
-  src/scenes/arena/scene.c
-  src/scenes/arena/session.c
-  src/scenes/arena/tabs.c
-  src/scenes/arena/ui.c
-  src/scenes/arena/ops.c
-  src/scenes/arena/board.c
-  src/scenes/arena/picture.c
-  src/scenes/arena/side_panels.c
-  src/scenes/arena/turn_fx.c
-  src/scenes/arena/setup.c
-  src/scenes/arena/league_view.c
-  src/scenes/arena/report.c
-  src/scenes/arena/replay.c
-  src/scenes/arena/round_view.c
-  src/scenes/arena/run_view.c
-  src/scenes/arena/run_desk.c
-  src/scenes/arena/run_keep.c
-  src/scenes/arena/draft.c
-  src/scenes/arena/director.c
-  src/scenes/arena/told_view.c
-  src/scenes/arena/bench_view.c
-  src/scenes/arena/draft_art.c
-  src/scenes/arena/stock_view.c
-  src/scenes/code_line.c
-  src/scenes/arena/code.c
-  src/scenes/arena/monitor.c
-  src/scenes/arena/troops_view.c
-  src/scenes/arena/stores_view.c
-  src/scenes/arena/economy_view.c
-  src/scenes/arena/tactics_view.c
-  src/scenes/arena/profiler_view.c
-  src/scenes/arena/events_view.c
-  src/scenes/arena/ranking_view.c
-  src/scenes/arena/graph.c
-  src/scenes/arena/waste_view.c
-  src/scenes/arena/docs.c
-  src/scenes/arena/doc_pages.c
-)
-target_link_libraries(ratos PRIVATE ratos_core raylib)
-target_compile_definitions(ratos PRIVATE RATOS_VERSION="${PROJECT_VERSION}")
-ratos_warnings(ratos)
-if(WIN32)
-  # Icon and version metadata of ratos.exe
-  enable_language(RC)
-  set(RATOS_ICON_ICO "${CMAKE_SOURCE_DIR}/assets/icons/ratos.ico")
-  configure_file(packaging/windows/ratos.rc.in ${CMAKE_BINARY_DIR}/ratos.rc @ONLY)
-  target_sources(ratos PRIVATE ${CMAKE_BINARY_DIR}/ratos.rc)
-  set_target_properties(ratos PROPERTIES WIN32_EXECUTABLE $<CONFIG:Release>)
-  if(MSVC)
-    target_link_options(ratos PRIVATE $<$<CONFIG:Release>:/ENTRY:mainCRTStartup>)
+if(RATOS_BUILD_GAME)
+  add_executable(ratos
+    src/main.c
+    src/scenes/notice.c
+    src/scenes/leave_box.c
+    src/app/startup.c
+    src/app/display.c
+    src/app/settings.c
+    src/app/window.c
+    src/app/script.c
+    src/app/record.c
+    src/term/render.c
+    src/fx/crt.c
+    src/fx/beep.c
+    src/fx/music.c
+    src/scenes/boot.c
+    src/scenes/desk.c
+    src/scenes/story.c
+    src/scenes/catalog.c
+    src/scenes/guide.c
+    src/scenes/guide_hub.c
+    src/scenes/guide_card.c
+    src/scenes/guide_sandbox.c
+    src/scenes/terminal.c
+    src/scenes/terminal_commands.c
+    src/scenes/art.c
+    src/scenes/studio/scene.c
+    src/scenes/studio/missions.c
+    src/scenes/studio/input.c
+    src/scenes/studio/draw.c
+    src/scenes/studio/panel.c
+    src/scenes/studio/pen.c
+    src/scenes/studio/lesson_view.c
+    src/scenes/studio/memory_view.c
+    src/scenes/studio/campaign_view.c
+    src/scenes/editor_view.c
+    src/scenes/editor_draw.c
+    src/scenes/page_view.c
+    src/scenes/split.c
+    src/scenes/handbook_view.c
+    src/scenes/tutorial_view.c
+    src/scenes/game.c
+    src/scenes/title/scene.c
+    src/scenes/title/saves_view.c
+    src/scenes/title/options.c
+    src/scenes/arena/scene.c
+    src/scenes/arena/viewer.c
+    src/scenes/arena/session.c
+    src/scenes/arena/session_build.c
+    src/scenes/arena/session_turns.c
+    src/scenes/arena/session_end.c
+    src/scenes/arena/session_drive.c
+    src/scenes/arena/tabs.c
+    src/scenes/arena/ui.c
+    src/scenes/arena/ops.c
+    src/scenes/arena/ops_input.c
+    src/scenes/arena/ops_panels.c
+    src/scenes/arena/board.c
+    src/scenes/arena/picture.c
+    src/scenes/arena/side_panels.c
+    src/scenes/arena/turn_fx.c
+    src/scenes/arena/setup.c
+    src/scenes/arena/league_view.c
+    src/scenes/arena/report.c
+    src/scenes/arena/replay.c
+    src/scenes/arena/round_view.c
+    src/scenes/arena/run_view.c
+    src/scenes/arena/run_desk.c
+    src/scenes/arena/run_keep.c
+    src/scenes/arena/draft.c
+    src/scenes/arena/director.c
+    src/scenes/arena/told_view.c
+    src/scenes/arena/bench_view.c
+    src/scenes/arena/draft_art.c
+    src/scenes/arena/stock_view.c
+    src/scenes/code_line.c
+    src/scenes/arena/code.c
+    src/scenes/arena/code_prompt.c
+    src/scenes/arena/code_input.c
+    src/scenes/arena/code_draw.c
+    src/scenes/arena/monitor.c
+    src/scenes/arena/troops_view.c
+    src/scenes/arena/troops_detail.c
+    src/scenes/arena/stores_view.c
+    src/scenes/arena/economy_view.c
+    src/scenes/arena/tactics_view.c
+    src/scenes/arena/profiler_view.c
+    src/scenes/arena/events_view.c
+    src/scenes/arena/ranking_view.c
+    src/scenes/arena/graph.c
+    src/scenes/arena/waste_view.c
+    src/scenes/arena/docs.c
+    src/scenes/arena/doc_pages.c
+    src/scenes/arena/doc_api_pages.c
+    src/scenes/arena/doc_rule_pages.c
+    src/scenes/arena/doc_battle_pages.c
+  )
+  target_link_libraries(ratos PRIVATE ratos_core raylib)
+  target_compile_definitions(ratos PRIVATE RATOS_VERSION="${PROJECT_VERSION}")
+  ratos_warnings(ratos)
+  if(WIN32)
+    # Icon and version metadata of ratos.exe
+    enable_language(RC)
+    set(RATOS_ICON_ICO "${CMAKE_SOURCE_DIR}/assets/icons/ratos.ico")
+    configure_file(packaging/windows/ratos.rc.in ${CMAKE_BINARY_DIR}/ratos.rc @ONLY)
+    target_sources(ratos PRIVATE ${CMAKE_BINARY_DIR}/ratos.rc)
+    set_target_properties(ratos PROPERTIES WIN32_EXECUTABLE $<CONFIG:Release>)
+    if(MSVC)
+      target_link_options(ratos PRIVATE $<$<CONFIG:Release>:/ENTRY:mainCRTStartup>)
+    endif()
   endif()
 endif()
 
@@ -281,7 +393,10 @@ ratos_warnings(ratvm)
 
 # --- install (cmake --install) ----------------------------------------------
 include(GNUInstallDirs)
-install(TARGETS ratos ratvm RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+if(RATOS_BUILD_GAME)
+  install(TARGETS ratos RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+endif()
+install(TARGETS ratvm RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES README.md BETA_READINESS.md LICENSE.txt DESTINATION ${CMAKE_INSTALL_DOCDIR} OPTIONAL)
 install(DIRECTORY docs/ DESTINATION ${CMAKE_INSTALL_DOCDIR}/docs)
 install(FILES assets/fonts/OFL.txt DESTINATION ${CMAKE_INSTALL_DOCDIR}/licenses RENAME FONT-OFL.txt)
@@ -289,9 +404,32 @@ install(FILES assets/fonts/OFL.txt DESTINATION ${CMAKE_INSTALL_DOCDIR}/licenses 
 # --- tests ------------------------------------------------------------------
 if(RATOS_BUILD_TESTS)
   enable_testing()
-  add_executable(ratos_tests tests/test_main.c tests/test_messages.c tests/test_vm_project.c tests/test_worktree.c tests/test_arena.c
-    tests/test_match.c tests/test_vm_memory.c tests/test_vm_types.c tests/test_shell.c tests/test_versions.c tests/test_campaign.c tests/test_teaching.c tests/test_editor.c tests/test_player.c tests/test_trail.c
+  add_executable(ratos_tests
+    tests/test_main.c
+    tests/test_term.c
+    tests/test_vm.c
+    tests/test_messages.c
+    tests/test_vm_project.c
+    tests/test_worktree.c
+    tests/test_arena.c
+    tests/test_match.c
+    tests/test_vm_memory.c
+    tests/test_vm_types.c
+    tests/test_shell.c
+    tests/test_versions.c
+    tests/test_campaign.c
+    tests/test_teaching.c
+    tests/test_editor.c
+    tests/test_player.c
+    tests/test_saves.c
+    tests/test_handbook.c
+    tests/test_academy.c
+    tests/test_modes.c
+    tests/test_trail.c
     tests/test_battle.c
+    tests/test_battle_works.c
+    tests/test_rivals.c
+    tests/test_conquest.c
     tests/test_run.c
     tests/test_waste.c
     tests/test_ledger.c
@@ -300,16 +438,22 @@ if(RATOS_BUILD_TESTS)
     tests/test_rounds.c
     tests/test_trades.c
     tests/test_materials.c
+    tests/test_crafts.c
+    tests/test_costs.c
     tests/test_frontier.c
     tests/test_gear.c
     tests/test_traps.c
     tests/stage.c
     src/scenes/arena/doc_pages.c
+    src/scenes/arena/doc_api_pages.c
+    src/scenes/arena/doc_rule_pages.c
+    src/scenes/arena/doc_battle_pages.c
     src/scenes/page_view.c
     src/scenes/code_line.c
     tests/test_replay.c
     tests/test_dnb.c
-    tests/test_story.c)
+    tests/test_story.c
+    tests/test_catalog.c)
   target_link_libraries(ratos_tests PRIVATE ratos_core)
   target_compile_definitions(ratos_tests PRIVATE RATOS_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
   if(UNIX)
@@ -336,6 +480,9 @@ if(RATOS_BUILD_TESTS)
   add_executable(balance EXCLUDE_FROM_ALL tools/balance.c)
   target_link_libraries(balance PRIVATE ratos_core)
   ratos_warnings(balance)
+  add_executable(stalemate EXCLUDE_FROM_ALL tools/stalemate.c)
+  target_link_libraries(stalemate PRIVATE ratos_core)
+  ratos_warnings(stalemate)
   add_executable(runs EXCLUDE_FROM_ALL tools/runs.c)
   target_link_libraries(runs PRIVATE ratos_core)
   ratos_warnings(runs)

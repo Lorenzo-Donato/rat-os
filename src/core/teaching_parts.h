@@ -18,16 +18,25 @@ void tell_spaced(const int32_t *v, int n, char *out, size_t size);
 #define OUTPUT(name) static void name(const MissionInput *in, char *out, size_t size)
 #define LIST(in) ((in)->v + 1), ((in)->count - 1) /* the values after the count */
 
-/* Act 7, in teaching_structures.c. */
-#define STRUCTURE_TEACHINGS 11
-extern const Teaching structure_teachings[STRUCTURE_TEACHINGS];
+/* The walk through a case of maior: extremos starts the same way. */
+void maior_explain(const MissionInput *in, char *out, size_t size);
 
-/* Act 9, in teaching_algorithms.c. */
+/* The texts, a file for each group of missions. teaching.c looks in all. */
+#define BASIC_TEACHINGS 6
+extern const Teaching basic_teachings[BASIC_TEACHINGS];
+#define FUNCTION_TEACHINGS 5
+extern const Teaching function_teachings[FUNCTION_TEACHINGS];
+#define POINTER_TEACHINGS 4
+extern const Teaching pointer_teachings[POINTER_TEACHINGS];
+#define STRUCTURE_TEACHINGS 5
+extern const Teaching structure_teachings[STRUCTURE_TEACHINGS];
+#define INDEX_TEACHINGS 6
+extern const Teaching index_teachings[INDEX_TEACHINGS];
 #define ALGORITHM_TEACHINGS 7
 extern const Teaching algorithm_teachings[ALGORITHM_TEACHINGS];
-
-/* Intermediate stepping-stone bridges in teaching_bridges.c. */
-#define BRIDGE_TEACHINGS 9
+#define BRIDGE_TEACHINGS 4
 extern const Teaching bridge_teachings[BRIDGE_TEACHINGS];
+#define MEMORY_BRIDGE_TEACHINGS 5
+extern const Teaching memory_bridge_teachings[MEMORY_BRIDGE_TEACHINGS];
 
 #endif

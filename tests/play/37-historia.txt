@@ -1,0 +1,63 @@
+# Story mode: win chapter 1 with code, see it unlock the next, and find
+# the progress and the program again after leaving.
+type historia
+key Enter
+wait 5
+expect 0 de 10
+expect Despertar no Setor 7
+# a chapter that is locked says so
+key Down
+key Enter
+wait 2
+expect TRANSMISSÃO
+key Up
+key G
+wait 3
+expect Modo História
+key Esc
+key Esc
+wait 3
+key Enter
+wait 5
+expect RATS: ARENA
+expect turno 0/42
+key D
+wait 2
+key F2
+wait 2
+key Ctrl+A
+type void on_turn_started(void) { if (my_cargo() < cargo_max()) { if (look(my_x() + 1, my_y()) == CRUMBS) gather(EAST); else move(EAST); } else { if (look(my_x() - 1, my_y()) == NEST) drop(WEST); else move(WEST); } }
+key F5
+wait 3
+absent ✗
+key F1
+type ++++++
+key M
+key M
+key Space
+wait 400
+expect 6/6
+key Esc
+wait 5
+expect EPÍLOGO
+key Enter
+wait 5
+expect 1 de 10
+expect 2. Patrulha da Fiação
+# the next chapter opens now, and the first still has the program
+key Up
+key Up
+key Enter
+wait 5
+key F2
+wait 2
+expect my_cargo() < cargo_max()
+key Esc
+wait 5
+# out to the desk and back
+key Esc
+wait 3
+type historia
+key Enter
+wait 5
+expect 1 de 10

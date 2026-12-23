@@ -180,25 +180,21 @@ static void draw_achievements_pane(Grid *g, const CatalogProgress *p, int rx, in
     }
 }
 
-void catalog_draw(App *app)
+/* The title, and how much is solved. */
+static void draw_catalog_bar(Grid *g, const CatalogProgress *p)
 {
-    Grid *g = &app->grid;
-    Lang lang = i18n_lang();
-    const CatalogProgress *p = catalog_progress();
-    grid_clear(g, ink(PAL_PHOSPHOR));
-
-    /* Top bar */
     Style bar = style_of(PAL_SIGNAL, PAL_CIRCUIT, ATTR_NONE);
-    Style bar_dim = style_of(PAL_PHOSPHOR, PAL_CIRCUIT, ATTR_NONE);
     grid_hline(g, 0, 0, g->cols, ' ', bar);
     grid_print(g, 1, 0, tr(S_CAT_TITLE), bar);
     char stats[80];
     snprintf(stats, sizeof stats, tr(S_CAT_STATS),
              catalog_solved_count(p, -1), catalog_count(),
              catalog_achievement_unlocked_count(p), catalog_achievement_count());
-    grid_print(g, g->cols - (int)strlen(stats) - 2, 0, stats, bar_dim);
+    grid_print(g, g->cols - (int)strlen(stats) - 2, 0, stats, style_of(PAL_PHOSPHOR, PAL_CIRCUIT, ATTR_NONE));
+}
 
-    /* Filter strip */
+static void draw_filters(Grid *g, const CatalogProgress *p, Lang lang)
+{
     char filters[160];
     const char *dname = p->filter_diff < 0
         ? (lang == LANG_EN ? "All (8E/8M/4H)" : "Todas (8F/8M/4D)")
@@ -211,16 +207,31 @@ void catalog_draw(App *app)
                              : " [D] Dif: %-17s  [T] Tag: %-14s  [A] Conquistas    [R] Limpar",
              dname, tname);
     grid_print_n(g, 0, 1, filters, g->cols - 1, ink(PAL_AMBER));
+}
 
-    int lw = cat_left_w(g);
-    int right_x = lw + 1;
-    int right_w = g->cols - right_x;
-    int win_h = g->rows - 3;
+/* A problem in the list: solved or not, how hard, and its title. */
+static void draw_catalog_row(Grid *g, const CatalogProgress *p, int idx, bool sel, int y, int lw, Lang lang)
+{
+    const CatalogProblem *cp = catalog_at(idx);
+    const CatalogEntry *e = &p->entry[idx];
+    const char *mark = (e->solved && e->under_par) ? "\xe2\x99\xa6" /* ♦ */
+                     : e->solved                   ? "\xe2\x97\x8f" /* ● */
+                                                   : "\xc2\xb7";    /* · */
+    Style row_st = sel ? style_of(PAL_BG, PAL_SIGNAL, ATTR_NONE)
+                 : e->solved ? ink(PAL_SIGNAL)
+                             : ink(PAL_PHOSPHOR);
+    grid_hline(g, 2, y, lw - 4, ' ', row_st);
+    char tag_c[8];
+    snprintf(tag_c, sizeof tag_c, "[%s]", diff_short(cp->diff, lang));
+    grid_print(g, 2, y, mark, row_st);
+    grid_print(g, 4, y, tag_c, sel ? row_st : ink(diff_color(cp->diff)));
+    char title_line[96];
+    snprintf(title_line, sizeof title_line, "%2d. %s", idx + 1, cp->mission.title[lang]);
+    grid_print_n(g, 8, y, title_line, lw - 11, row_st);
+}
 
-    int list[CATALOG_PROBLEMS];
-    int count = build_filtered(p, list);
-
-    /* Left pane: problem list */
+static void draw_catalog_list(Grid *g, const CatalogProgress *p, const int *list, int count, int lw, int win_h, Lang lang)
+{
     char list_title[64];
     snprintf(list_title, sizeof list_title, tr(S_CAT_LIST), count);
     grid_window(g, 0, 2, lw, win_h, list_title, BOX_SINGLE, ink(PAL_PHOSPHOR));
@@ -233,79 +244,87 @@ void catalog_draw(App *app)
 
     if (count == 0) {
         grid_print_wrapped(g, 2, 4, lw - 4, 3, tr(S_CAT_EMPTY), ink(PAL_DIM));
-    } else {
-        for (int i = first; i < count && i < first + rows; i++) {
-            int idx = list[i];
-            const CatalogProblem *cp = catalog_at(idx);
-            const CatalogEntry *e = &p->entry[idx];
-            bool sel = (i == p->selected);
-            int y = 4 + (i - first);
-            const char *mark = (e->solved && e->under_par) ? "\xe2\x99\xa6" /* ♦ */
-                             : e->solved                   ? "\xe2\x97\x8f" /* ● */
-                                                           : "\xc2\xb7";    /* · */
-            Style row_st = sel ? style_of(PAL_BG, PAL_SIGNAL, ATTR_NONE)
-                         : e->solved ? ink(PAL_SIGNAL)
-                                     : ink(PAL_PHOSPHOR);
-            grid_hline(g, 2, y, lw - 4, ' ', row_st);
-            char tag_c[8];
-            snprintf(tag_c, sizeof tag_c, "[%s]", diff_short(cp->diff, lang));
-            grid_print(g, 2, y, mark, row_st);
-            grid_print(g, 4, y, tag_c, sel ? row_st : ink(diff_color(cp->diff)));
-            char title_line[96];
-            snprintf(title_line, sizeof title_line, "%2d. %s", idx + 1, cp->mission.title[lang]);
-            grid_print_n(g, 8, y, title_line, lw - 11, row_st);
-        }
     }
+    for (int i = first; i < count && i < first + rows; i++) {
+        draw_catalog_row(g, p, list[i], i == p->selected, 4 + (i - first), lw, lang);
+    }
+}
+
+/* What the chosen problem asks, and how it went. */
+static void draw_problem(Grid *g, const CatalogProgress *p, int idx, int right_x, int right_w, int win_h, Lang lang)
+{
+    const CatalogProblem *cp = catalog_at(idx);
+    const CatalogEntry *e = &p->entry[idx];
+    grid_window(g, right_x, 2, right_w, win_h, cp->mission.title[lang], BOX_SINGLE, ink(PAL_PHOSPHOR));
+    int rx = right_x + 2;
+    int rw = right_w - 4;
+    int ry = 4;
+
+    char meta[128];
+    snprintf(meta, sizeof meta, "%s  \xc2\xb7  %s  \xc2\xb7  Par: %d",
+             catalog_diff_name(cp->diff, lang), cp->complexity, cp->mission.par);
+    grid_print_n(g, rx, ry++, meta, rw, ink(diff_color(cp->diff)));
+
+    char tags_buf[128];
+    catalog_format_tags(cp->tags, lang, tags_buf, sizeof tags_buf);
+    grid_print_n(g, rx, ry++, tags_buf, rw, ink(PAL_NOTE));
+    ry++;
+
+    ry += grid_print_wrapped(g, rx, ry, rw, 2, tr(S_CAT_ACH_NOTE), ink(PAL_DIM)) + 1;
+
+    ry += grid_print_wrapped(g, rx, ry, rw, 5, cp->mission.brief[lang], ink(PAL_PHOSPHOR)) + 1;
+
+    grid_print_n(g, rx, ry++, tr(S_CAT_EXAMPLE), rw, ink(PAL_AMBER));
+    ry += grid_print_wrapped(g, rx, ry, rw, 2, cp->example[lang], ink(PAL_SIGNAL)) + 1;
+
+    if (e->solved) {
+        char rec[128];
+        snprintf(rec, sizeof rec, tr(e->under_par ? S_CAT_SOLVED_PAR : S_CAT_SOLVED),
+                 e->best_steps, cp->mission.par);
+        grid_print_n(g, rx, ry++, rec, rw, ink(PAL_SIGNAL));
+        ry++;
+    }
+
+    if (show_hint && ry + 3 < win_h + 2) {
+        grid_print_n(g, rx, ry++, tr(S_CAT_HINT_HDR), rw, ink(PAL_AMBER));
+        ry += grid_print_wrapped(g, rx, ry, rw, 4, cp->mission.hint[lang], ink(PAL_NOTE)) + 1;
+    }
+
+    int cta_y = g->rows - 3;
+    Style cta = style_of(PAL_BG, PAL_AMBER, ATTR_NONE);
+    grid_hline(g, rx, cta_y, rw, ' ', cta);
+    grid_print_n(g, rx + 2, cta_y, tr(S_CAT_OPEN_CTA), rw - 3, cta);
+}
+
+void catalog_draw(App *app)
+{
+    Grid *g = &app->grid;
+    Lang lang = i18n_lang();
+    const CatalogProgress *p = catalog_progress();
+    grid_clear(g, ink(PAL_PHOSPHOR));
+
+    draw_catalog_bar(g, p);
+    draw_filters(g, p, lang);
+
+    int lw = cat_left_w(g);
+    int right_x = lw + 1;
+    int right_w = g->cols - right_x;
+    int win_h = g->rows - 3;
+
+    int list[CATALOG_PROBLEMS];
+    int count = build_filtered(p, list);
+
+    draw_catalog_list(g, p, list, count, lw, win_h, lang);
 
     /* Right pane: problem details OR achievements */
     if (show_achievements || count == 0) {
         grid_window(g, right_x, 2, right_w, win_h, tr(S_CAT_ACH_WIN), BOX_SINGLE, ink(PAL_AMBER));
         draw_achievements_pane(g, p, right_x + 2, right_w - 4, win_h, lang);
     } else {
-        int idx = list[p->selected];
-        const CatalogProblem *cp = catalog_at(idx);
-        const CatalogEntry *e = &p->entry[idx];
-        grid_window(g, right_x, 2, right_w, win_h, cp->mission.title[lang], BOX_SINGLE, ink(PAL_PHOSPHOR));
-        int rx = right_x + 2;
-        int rw = right_w - 4;
-        int ry = 4;
-
-        char meta[128];
-        snprintf(meta, sizeof meta, "%s  \xc2\xb7  %s  \xc2\xb7  Par: %d",
-                 catalog_diff_name(cp->diff, lang), cp->complexity, cp->mission.par);
-        grid_print_n(g, rx, ry++, meta, rw, ink(diff_color(cp->diff)));
-
-        char tags_buf[128];
-        catalog_format_tags(cp->tags, lang, tags_buf, sizeof tags_buf);
-        grid_print_n(g, rx, ry++, tags_buf, rw, ink(PAL_NOTE));
-        ry++;
-
-        ry += grid_print_wrapped(g, rx, ry, rw, 2, tr(S_CAT_ACH_NOTE), ink(PAL_DIM)) + 1;
-
-        ry += grid_print_wrapped(g, rx, ry, rw, 5, cp->mission.brief[lang], ink(PAL_PHOSPHOR)) + 1;
-
-        grid_print_n(g, rx, ry++, tr(S_CAT_EXAMPLE), rw, ink(PAL_AMBER));
-        ry += grid_print_wrapped(g, rx, ry, rw, 2, cp->example[lang], ink(PAL_SIGNAL)) + 1;
-
-        if (e->solved) {
-            char rec[128];
-            snprintf(rec, sizeof rec, tr(e->under_par ? S_CAT_SOLVED_PAR : S_CAT_SOLVED),
-                     e->best_steps, cp->mission.par);
-            grid_print_n(g, rx, ry++, rec, rw, ink(PAL_SIGNAL));
-            ry++;
-        }
-
-        if (show_hint && ry + 3 < win_h + 2) {
-            grid_print_n(g, rx, ry++, tr(S_CAT_HINT_HDR), rw, ink(PAL_AMBER));
-            ry += grid_print_wrapped(g, rx, ry, rw, 4, cp->mission.hint[lang], ink(PAL_NOTE)) + 1;
-        }
-
-        int cta_y = g->rows - 3;
-        Style cta = style_of(PAL_BG, PAL_AMBER, ATTR_NONE);
-        grid_hline(g, rx, cta_y, rw, ' ', cta);
-        grid_print_n(g, rx + 2, cta_y, tr(S_CAT_OPEN_CTA), rw - 3, cta);
+        draw_problem(g, p, list[p->selected], right_x, right_w, win_h, lang);
     }
 
+    const Style bar_dim = style_of(PAL_PHOSPHOR, PAL_CIRCUIT, ATTR_NONE);
     split_v_draw(&cat_split, g, lw, 2, g->rows - 2);
 
     grid_hline(g, 0, g->rows - 1, g->cols, ' ', bar_dim);

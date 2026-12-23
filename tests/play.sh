@@ -4,6 +4,10 @@
 here=$(cd "$(dirname "$0")" && pwd)
 ratos=$1
 data=$(mktemp -d)
+language=pt
+# On Windows, python3 may be only the shortcut to the Microsoft Store.
+python=python3
+"$python" -c "" 2>/dev/null || python=python
 trap 'rm -rf "$data"' EXIT
 
 # play SCRIPT SAVE_FOLDER [options]
@@ -12,7 +16,7 @@ play() {
     folder=$data/$2
     shift 2
     mkdir -p "$folder"
-    if "$ratos" --no-audio --reduce-motion --lang pt --data "$folder" --script "$here/play/$script" "$@"; then
+    if "$ratos" --no-audio --reduce-motion --lang $language --data "$folder" --script "$here/play/$script" "$@"; then
         echo "ok   $script"
     else
         echo "FAIL $script"
@@ -60,7 +64,7 @@ for kind in header payload; do
     if [ "$kind" = header ]; then
         sed -i '1s/^#/!/' "$file"
     else
-        python3 - "$file" <<'PY' || exit 1
+        "$python" - "$file" <<'PY' || exit 1
 import sys
 from pathlib import Path
 f = Path(sys.argv[1])
@@ -93,3 +97,8 @@ play 32-observacao.txt observacao --scene arena --field passo
 play 33-mouse.txt mouse --scene studio --mission acordar --grid 80x30
 play 34-mouse-arena.txt mouse-arena --scene arena --field passo
 play 35-dicas.txt dicas --scene arena --field rodadas
+play 36-academia.txt academia --scene desk
+play 37-historia.txt historia --scene desk
+play 38-catalogo.txt catalogo --scene desk
+language=en
+play 39-ingles.txt ingles --scene desk

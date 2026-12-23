@@ -172,7 +172,7 @@ def counts():
     c["balance_tests"] = len(re.findall(r"^\s*def test_", read("tests/test_balance.py"), re.M))
     c["screenshots"] = len(re.findall(r"--screenshot", read(".github/workflows/ci.yml")))
 
-    arena = read("src/arena/arena.h")
+    arena = read("src/arena/world.h")
     kind = enum_members(arena, "Kind")
     item = enum_members(arena, "Item")
     c["buildings"] = kind.index("BUILD_END") - kind.index("BUILD_STORE")

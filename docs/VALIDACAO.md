@@ -4,6 +4,10 @@ Este documento diz o que roda sozinho para conferir o RatOS, o que a evidência 
 
 **Não houve playtest com pessoas.** Nenhum resultado abaixo é de jogador: são testes automáticos e programas que jogam. O que falta está na lista do fim.
 
+## Ciclo local de 23/12/2026
+
+O [relatório de prontidão](../BETA_READINESS.md) separa o que foi executado nesta rodada, o que é histórico e o que falta. A rodada usou GCC 13.3 no Ubuntu 24.04, sem placa de vídeo e com o som em uma saída nula. O Windows foi coberto pela CI e por um PC com Windows 11 e RTX 2060.
+
 ## Ciclo local de 22/12/2026
 
 Acompanhe o escopo no [relatório local](../BETA_READINESS.md). Em Linux x86-64, o build Release e o Debug com ASan/UBSan usam GCC 16.2.1 e warnings como erros no projeto. Os roteiros de jogo injetam entradas no aplicativo e verificam a grade. O teste de janela verifica tamanho e marcadores em nove resoluções. O doccheck cruza a matriz pedagógica com a trilha e confere a cobertura das dicas.
@@ -36,6 +40,8 @@ O leitor prefere o principal, depois o backup e por último um temporário ínte
 
 Os 54 cenários passaram em NTFS, ext4 e tmpfs. Eles cobrem a primeira gravação, um save normal, apenas backup, apenas temporário, principal corrompido com backup e esse último caso com temporário incompleto. Em cada cenário, o teste compara o conteúdo recuperado e verifica se é possível gravar novamente.
 
+`tests/crash_recovery.py` faz a mesma pergunta ao jogo inteiro: mata o processo depois do check-in da Academia, de mudar uma configuração, de vencer um capítulo, de acertar um problema do Catálogo e com código digitado mas nunca rodado, e confere tudo num processo novo. Depois mata o jogo em momentos sorteados de uma sessão variada. Código sem rodar é gravado assim que a digitação para por um instante; o que foi digitado depois da última gravação se perde.
+
 A simulação cobre interrupções de processo por arquivo. Ela não desliga o computador, não descarta o cache do dispositivo e não garante que vários arquivos do mesmo slot sejam atualizados juntos.
 
 ## O que roda sozinho
@@ -50,11 +56,13 @@ A simulação cobre interrupções de processo por arquivo. Ela não desliga o c
 | `docs` | CTest, quando há Python | este conjunto de documentos: links, âncoras, contagens que o código determina e a referência da RatVM |
 | série variável do gerador | CI Linux | `vm_generated` com a semente derivada do número da execução, mais `generated_diff.py` contra GCC e Clang |
 | balanceamento | CI Linux | `tests/test_balance.py`, os oito testes das ferramentas de equilíbrio |
-| roteiros de jogo | CI Linux, sob xvfb | os 35 roteiros de `tests/play`, com entradas roteirizadas |
+| roteiros de jogo | CI Linux, sob xvfb, e CI Windows, com OpenGL por software | os 39 roteiros de `tests/play`, com entradas roteirizadas |
+| sem janela | CI Linux, sem rede | configuração com `-DRATOS_BUILD_GAME=OFF`, compilação e CTest completo sem raylib |
+| queda do processo | CI Linux, sob xvfb | `tests/crash_recovery.py`: `SIGKILL` depois de cada tipo de progresso e em momentos aleatórios, com a retomada em processo novo |
 | capturas | CI Linux, sob xvfb | 14 capturas de tela do boot à Arena, em PT e EN |
 | pacotes | `package.yml` | zip, tar.gz, AppImage, `.exe` e instalador; smoke test de cada um; instalação e desinstalação |
 
-O `package.yml` roda a partir de cada push e PR. O smoke test dos pacotes executa código de jogador a partir de outro diretório: um programa correto, um laço infinito barrado pelo limite de passos, um erro de sintaxe diagnosticado e `system()` recusada. No Linux a janela do jogo é testada de forma obrigatória sob xvfb; no Windows os runners não têm GPU, então esse passo é "melhor esforço". O instalador do Windows é instalado, testado e desinstalado, conferindo que `%APPDATA%\RatOS` sobrevive; os artefatos levam `SHA256SUMS.txt`.
+O `package.yml` roda a partir de cada push e PR. O smoke test dos pacotes executa código de jogador a partir de outro diretório: um programa correto, um laço infinito barrado pelo limite de passos, um erro de sintaxe diagnosticado e `system()` recusada. No Linux a janela do jogo é testada de forma obrigatória sob xvfb; no Windows os runners não têm GPU, então a CI põe o OpenGL por software do Mesa ao lado de uma cópia do jogo (`scripts/ci_mesa.sh`, com `GALLIUM_DRIVER=llvmpipe`). Esses arquivos não entram nos pacotes. O instalador do Windows é instalado, testado com a janela e desinstalado, conferindo que `%APPDATA%\RatOS` sobrevive; os artefatos levam `SHA256SUMS.txt`.
 
 ## Fuzzing e comparação diferencial
 
@@ -66,6 +74,13 @@ O `package.yml` roda a partir de cada push e PR. O smoke test dos pacotes execut
 O gerador também exercita union com laços e desvios limitados, além de macros com parâmetros e vetores de bool. As referências numéricas usam aritmética de 32 bits sem sinal. Para reproduzir uma semente antiga, use a revisão do gerador que a produziu. Erros de sintaxe, uso inválido de memória e os limites da VM ficam com a suíte unitária, que tem casos escritos para cada um. Estender o gerador a mais estruturas de controle continua em aberto.
 
 ## Sessões longas
+
+`tools/soak_single.py` mantém **um único processo** do jogo aberto, com CRT, áudio e RAT-FM obrigatórios. As teclas chegam por um pipe, uma volta de cada vez: estação do rádio, RatStudio com erro de compilação e RatVision, manual, mudança de resolução, Academia, um capítulo da História, um problema do Catálogo e uma batalha 12 × 12 completa com replay. Cada volta confere o que as anteriores salvaram, e no fim um processo novo abre o mesmo save. O relatório traz memória, threads, descritores e CPU a cada 5 segundos, com a inclinação por hora depois do aquecimento. Precisa de Linux, de um display e de um dispositivo de áudio (um destino nulo do PulseAudio serve).
+
+```sh
+pulseaudio --start && pactl load-module module-null-sink
+xvfb-run -a -s "-screen 0 1920x1080x24" python3 tools/soak_single.py build/ratos build/sessao --seconds 7200
+```
 
 `tools/soak.ps1` roda muitas partidas num processo só e amostra a memória, para ver se ela cresce:
 
@@ -85,7 +100,7 @@ Na medição de referência, 480 partidas de 32 × 32 reuniram 122377 turnos em 
 ## Empacotamento e instalação
 
 - **Linux:** build Release, CTest, roteiros de jogo, pacote portátil `.tar.gz`, AppImage, smoke test dos dois (com a janela como passo obrigatório sob xvfb) e somas de verificação.
-- **Windows:** build Release, CTest, zip portátil, instalador Inno Setup, smoke test dos dois (janela em melhor esforço), instalação, execução e desinstalação, conferindo que os saves em `%APPDATA%\RatOS` ficam.
+- **Windows:** build Release, CTest, zip portátil, instalador Inno Setup, smoke test dos dois com a janela, instalação, execução e desinstalação, conferindo que os saves em `%APPDATA%\RatOS` ficam.
 - **Somas:** o trabalho de checksums confere `SHA256SUMS.txt` contra os quatro arquivos.
 
 A validação de pacote cobre a árvore do runner, não uma máquina limpa de verdade nem cada versão de Windows ou de Linux suportada.
@@ -104,9 +119,9 @@ Ele confere consistência dos documentos com o código e entre eles; não execut
 ## Limites do que foi validado
 
 - **Sem playtests.** Ninguém de fora jogou a trilha, uma batalha, a conquista ou uma run. Ritmo, clareza e dificuldade para gente continuam sem evidência.
-- A execução local atual usou Linux e GCC. A validação anterior em Windows e as execuções da CI têm revisões próprias.
+- A execução local atual usou Linux e GCC. Na CI, o Windows roda sem placa de vídeo nem som. Um PC com Windows 11 rodou os mesmos testes em 23/12/2026.
 - **Máquina limpa:** a instalação é testada nos runners da CI; não houve inspeção manual de um sistema limpo neste ciclo.
-- O teste gráfico usa janela oculta e recicla processos entre cenários. Falta observar uma única sessão de várias horas e medir a VRAM em hardware compatível.
+- Os testes gráficos usam janela oculta e desenho por software. A sessão longa em um só processo rodou assim, no Linux. Falta medir a VRAM e o tempo por quadro com placa de vídeo, e repetir a sessão longa no Windows.
 - **Gerador** — as estruturas de controle são limitadas. Recursão e laços arbitrários ficam fora da geração aleatória.
 - **Sanitizadores:** o trabalho `sanitizers` do CI roda `unit` e `generated` com ASan/UBSan em Linux; a comparação diferencial usa os mesmos sanitizadores, e o runner Windows compila com MSVC sem eles.
 - **Equilíbrio:** as matrizes usam programas escritos por quem fez o jogo, não jogadores.

@@ -1,11 +1,5 @@
-#include <stdlib.h>
-#include <string.h>
-#include "arena/match_save.h"
-#include "core/files.h"
-#include "core/saves.h"
-#include "core/play_clock.h"
-#include "scenes/arena/board.h"
 #include <stdio.h>
+#include <stdlib.h>
 
 #include "app/keys.h"
 #include "arena/fields.h"
@@ -17,11 +11,12 @@
 #include "core/story.h"
 #include "core/trail.h"
 #include "scenes/arena/code.h"
-#include "scenes/arena/monitor.h"
 #include "scenes/arena/docs.h"
 #include "scenes/arena/draft.h"
+#include "scenes/arena/monitor.h"
 #include "scenes/arena/ops.h"
 #include "scenes/arena/run_keep.h"
+#include "scenes/arena/scene_parts.h"
 #include "scenes/arena/setup.h"
 #include "scenes/arena/ui.h"
 #include "scenes/game.h"
@@ -49,10 +44,10 @@ static const Workspace workspaces[] = {
 };
 enum { WS_OPS, WS_CODE, WS_DIAG, WS_DOCS, WS_COUNT };
 
-static ArenaSession session;
+ArenaSession arena_session;
 static bool ready;
 static bool visited;
-static int open_ws;
+static int arena_workspace_open;
 static char asked_file[WT_PATH_BYTES]; /* to open on arrival */
 static double since_save;
 static bool ask_setup; /* the battle's panel, on arrival */
@@ -61,7 +56,7 @@ static bool ask_setup; /* the battle's panel, on arrival */
 
 bool arena_in_battle(void)
 {
-    return session_battle(&session);
+    return session_battle(&arena_session);
 }
 
 bool arena_in_story(void)
@@ -82,14 +77,14 @@ int arena_music_context(void)
     if (setup_is_open()) {
         return RADIO_CTX_ARENA_PREP;
     }
-    const Arena *a = &session.match.arena;
+    const Arena *a = &arena_session.match.arena;
     if (a->outcome == OUTCOME_WON) {
         return RADIO_CTX_VICTORY;
     }
     if (a->outcome != OUTCOME_RUNNING && a->outcome != OUTCOME_DRAW) {
         return RADIO_CTX_DEFEAT;
     }
-    if (session_battle(&session)) {
+    if (session_battle(&arena_session)) {
         const Colony *us = &a->colony[SIDE_COLONY];
         if (us->nest_hp > 0 && us->nest_hp <= NEST_HP / 3) {
             return RADIO_CTX_CRITICAL;
@@ -102,52 +97,52 @@ int arena_music_context(void)
 static void first_visit(App *app)
 {
     docs_clear();
-    session_init(&session);
-    code_open_task(&session, "bot.c");
+    session_init(&arena_session);
+    code_open_task(&arena_session, "bot.c");
     if (!visited) { /* the command line chooses only the first time */
-        open_ws = app->start.arena_workspace;
+        arena_workspace_open = app->start.arena_workspace;
         visited = true;
     }
-    if (desk_run(&session)) {
-        code_open_round(&session);
+    if (desk_run(&arena_session)) {
+        code_open_round(&arena_session);
     } else {
-        session_build(&session);
+        session_build(&arena_session);
     }
-    if (!session_battle(&session)) {
-        session_restart(&session, ARENA_DEFAULT_SEED);
+    if (!session_battle(&arena_session)) {
+        session_restart(&arena_session, ARENA_DEFAULT_SEED);
     }
-    if (session.project->from_backup) {
-        session_say(&session, "%s", tr(S_AR_RECOVERED));
-    } else if (session.project->lost) {
-        session_say(&session, "%s", tr(S_AR_LOST));
-    } else if (!session_battle(&session)) {
-        session_say(&session, "%s", tr(S_AR_R07_INTRO));
+    if (arena_session.project->from_backup) {
+        session_say(&arena_session, "%s", tr(S_AR_RECOVERED));
+    } else if (arena_session.project->lost) {
+        session_say(&arena_session, "%s", tr(S_AR_LOST));
+    } else if (!session_battle(&arena_session)) {
+        session_say(&arena_session, "%s", tr(S_AR_R07_INTRO));
     }
     for (; app->start.arena_turns > 0; app->start.arena_turns--) {
-        desk_skip(&session);
-        session_play_turn(&session, app);
+        desk_skip(&arena_session);
+        session_play_turn(&arena_session, app);
     }
     ready = true;
 }
 
 bool arena_shows_text(void)
 {
-    return open_ws != WS_OPS;
+    return arena_workspace_open != WS_OPS;
 }
 
 /* The panel of the next battle, unless there is a run to go on with. */
 static void show_battle(void)
 {
-    open_ws = WS_OPS;
-    if (!session_under_way(&session)) {
-        setup_open(&session);
+    arena_workspace_open = WS_OPS;
+    if (!session_under_way(&arena_session)) {
+        setup_open(&arena_session);
     }
 }
 
 void arena_enter(App *app)
 {
     if (ready) {
-        tabs_reload(&session.tabs, &session.project->wt); /* the shell may have changed files */
+        tabs_reload(&arena_session.tabs, &arena_session.project->wt); /* the shell may have changed files */
     } else {
         first_visit(app);
     }
@@ -156,8 +151,8 @@ void arena_enter(App *app)
         show_battle();
     }
     if (asked_file[0] != 0) {
-        open_ws = WS_CODE;
-        code_open(&session, asked_file);
+        arena_workspace_open = WS_CODE;
+        code_open(&arena_session, asked_file);
         asked_file[0] = 0;
     }
 }
@@ -168,100 +163,13 @@ void arena_open_file(App *app, const char *path)
     app->next_scene = SCENE_ARENA;
 }
 
-/* A transcript is data, never a live run. Keep the active session (including
- * code, rewind checkpoints and progression) completely outside the viewer. */
-typedef struct {
-    Match record;
-    Arena frame;
-    Playback play;
-} Viewer;
-
-static Viewer *viewer;
-
-static void close_viewer(void)
-{
-    free(viewer);
-    viewer = NULL;
-}
-
-static bool read_viewer(void *ctx, char *text)
-{
-    Viewer *v = ctx;
-    if (strncmp(text, "#sealed\n", 8)) return false;
-    char *end = strstr(text, "\nend ");
-    if (!end) return false;
-    end[1] = 0;
-    return match_import(&v->record, text + 8) && v->record.arena.outcome != OUTCOME_RUNNING;
-}
-
-static void load_viewer(void)
-{
-    enum { CAP = 4 * 1024 * 1024 };
-    char path[SAVE_PATH_BYTES];
-    char *data = malloc(CAP);
-    Viewer *v = calloc(1, sizeof *v);
-    bool ok = v && data && save_file_path("replay.txt", path, sizeof path) &&
-              file_load_record(path, data, CAP, read_viewer, v);
-    free(data);
-    if (!ok) {
-        free(v);
-        session_say(&session, "%s", tr(S_IMPORT_FAIL));
-        return;
-    }
-    viewer = v;
-    v->play.speed = session.play.speed;
-    match_state_at(&v->record, 0, &v->frame);
-}
-
-static void viewer_update(double dt)
-{
-    if (IsKeyPressed(KEY_ESCAPE) || (key_ctrl() && IsKeyPressed(KEY_I))) {
-        close_viewer();
-        return;
-    }
-    Viewer *v = viewer;
-    int last = v->record.arena.turn;
-    int turn = v->frame.turn;
-    if (IsKeyPressed(KEY_HOME)) turn = 0;
-    if (IsKeyPressed(KEY_END)) turn = last;
-    turn += key_hit(KEY_RIGHT) - key_hit(KEY_LEFT) + 10 * key_page();
-    if (turn != v->frame.turn) {
-        v->play.running = false;
-        match_state_at(&v->record, turn < 0 ? 0 : turn > last ? last : turn, &v->frame);
-    }
-    if (IsKeyPressed(KEY_SPACE)) {
-        v->play.clock = 0;
-        v->play.running = !v->play.running;
-        if (v->play.running && v->frame.turn == last) match_state_at(&v->record, 0, &v->frame);
-    }
-    if (IsKeyPressed(KEY_EQUAL) || IsKeyPressed(KEY_KP_ADD)) playback_faster(&v->play);
-    if (IsKeyPressed(KEY_MINUS) || IsKeyPressed(KEY_KP_SUBTRACT)) playback_slower(&v->play);
-    if (v->play.running) {
-        int due = replay_due(&v->play.clock, dt, playback_rate(&v->play), last - v->frame.turn);
-        while (due-- > 0) arena_resolve_turn(&v->frame, &v->record.inputs[v->frame.turn], &v->record.log);
-        if (v->frame.turn == last) v->play.running = false;
-    }
-}
-
-static void viewer_draw(Grid *g)
-{
-    const Style *st = arena_styles();
-    char title[160];
-    const Arena *a = &viewer->frame;
-    snprintf(title, sizeof title, tr(S_IMPORT_TITLE), a->turn, viewer->record.arena.turn,
-             playback_rate(&viewer->play), a->colony[0].stored, a->colony[1].stored);
-    grid_print_n(g, 1, 0, title, SCREEN_COLS - 2, st[ST_TEXT]);
-    board_draw_preview(a, g, 0, 1, SCREEN_COLS, SCREEN_ROWS - 2);
-    grid_print_n(g, 1, SCREEN_ROWS - 1, tr(S_IMPORT_KEYS), SCREEN_COLS - 2, st[ST_BAR_DIM]);
-}
-
 void arena_reset(void)
 {
-    close_viewer();
+    viewer_close();
     if (ready) {
-        session_free(&session);
+        session_free(&arena_session);
         ready = false;
-        open_ws = WS_OPS;
+        arena_workspace_open = WS_OPS;
     }
 }
 
@@ -272,13 +180,13 @@ static bool may_leave_field(App *app, int field)
     static int insisted = -1;
     /* from outside, the tabs are already in the project, and the terminal
      * may have changed it since: writing them again would undo that */
-    bool tabs_rule = app->scene == SCENE_ARENA || session.unsaved;
-    if (!ready || (tabs_rule ? session_save(&session, true) : project_save(session.project)) || insisted == field) {
+    bool tabs_rule = app->scene == SCENE_ARENA || arena_session.unsaved;
+    if (!ready || (tabs_rule ? session_save(&arena_session, true) : project_save(arena_session.project)) || insisted == field) {
         insisted = -1;
         return true;
     }
     insisted = field;
-    session_say(&session, "%s", tr(S_AR_LEAVE_UNSAVED));
+    session_say(&arena_session, "%s", tr(S_AR_LEAVE_UNSAVED));
     beeper_play(&app->beeper, BEEP_FAULT);
     app->next_scene = SCENE_ARENA;
     return false;
@@ -337,7 +245,7 @@ void arena_open_battle(App *app)
     story_set_active(-1);
     const int field = battles()->free ? field_battle() : field_run();
     arena_open_field(app, field);
-    if (ready && session.field == field) {
+    if (ready && arena_session.field == field) {
         show_battle();
     } else {
         ask_setup = app->next_scene == SCENE_ARENA && progress()->field == field;
@@ -346,11 +254,11 @@ void arena_open_battle(App *app)
 
 void arena_leave(App *app)
 {
-    close_viewer();
+    viewer_close();
     (void)app;
     if (ready) {
-        session_save(&session, true);
-        run_keep(&session);
+        session_save(&arena_session, true);
+        run_keep(&arena_session);
     }
 }
 
@@ -360,33 +268,33 @@ static void shared_keys(App *app)
 {
     for (int i = 0; i < WS_COUNT; i++) {
         if (key_f(i + 1)) {
-            open_ws = i;
+            arena_workspace_open = i;
             tutorial_event(&app->tutorial, workspaces[i].event);
         }
     }
     if (key_run()) {
-        bool built = session_build(&session);
+        bool built = session_build(&arena_session);
         beeper_play(&app->beeper, built ? BEEP_TICK : BEEP_FAULT);
         tutorial_event(&app->tutorial, built ? TE_NEVER : TE_BUILD_FAIL);
     }
-    if (key_f(6) && open_ws == WS_OPS) {
-        open_ws = WS_CODE;
-        code_go_to_error(&session);
+    if (key_f(6) && arena_workspace_open == WS_OPS) {
+        arena_workspace_open = WS_CODE;
+        code_go_to_error(&arena_session);
         return;
     }
     if (key_f(7)) {
         code_show_board(); /* a turn is worth watching */
-        session_step(&session, app);
+        session_step(&arena_session, app);
     }
-    if (desk_run(&session) && key_ctrl() && IsKeyPressed(KEY_E)) {
+    if (desk_run(&arena_session) && key_ctrl() && IsKeyPressed(KEY_E)) {
         code_show_board();
-        desk_rehearse(&session, app);
+        desk_rehearse(&arena_session, app);
     }
-    if (session_battle(&session) && key_ctrl() && IsKeyPressed(KEY_P)) {
+    if (session_battle(&arena_session) && key_ctrl() && IsKeyPressed(KEY_P)) {
         code_show_board();
-        if (session.match.arena.outcome != OUTCOME_RUNNING && !session.desk.tried) {
-            open_ws = WS_OPS; /* the report */
-        } else if (!session_go(&session)) {
+        if (arena_session.match.arena.outcome != OUTCOME_RUNNING && !arena_session.desk.tried) {
+            arena_workspace_open = WS_OPS; /* the report */
+        } else if (!session_go(&arena_session)) {
             beeper_play(&app->beeper, BEEP_FAULT);
         }
     }
@@ -395,7 +303,7 @@ static void shared_keys(App *app)
 static void next_stage(App *app)
 {
     if (tour_holds(app)) {
-        session_say(&session, "%s", tr(S_TU_HOLDS));
+        session_say(&arena_session, "%s", tr(S_TU_HOLDS));
         return;
     }
     int chap = story_active();
@@ -410,12 +318,12 @@ static void next_stage(App *app)
         }
         return;
     }
-    if (session_battle(&session)) {
-        setup_open(&session);
-        open_ws = WS_OPS;
+    if (session_battle(&arena_session)) {
+        setup_open(&arena_session);
+        arena_workspace_open = WS_OPS;
         return;
     }
-    int next = trail_of(STAGE_FIELD, session.field) + 1;
+    int next = trail_of(STAGE_FIELD, arena_session.field) + 1;
     if (next >= trail_count()) {
         studio_open_trail(app, next - 1);
         return;
@@ -434,8 +342,8 @@ static void autosave(double dt)
     since_save += dt;
     if (since_save >= AUTOSAVE_SECONDS) {
         since_save = 0.0;
-        if (tabs_dirty(&session.tabs) || session.unsaved) {
-            session_save(&session, true);
+        if (tabs_dirty(&arena_session.tabs) || arena_session.unsaved) {
+            session_save(&arena_session, true);
         }
     }
 }
@@ -444,37 +352,37 @@ static void autosave(double dt)
  * and what went wrong in the last round. */
 static bool consulting(void)
 {
-    return open_ws == WS_DOCS || open_ws == WS_DIAG;
+    return arena_workspace_open == WS_DOCS || arena_workspace_open == WS_DIAG;
 }
 
 bool arena_flexible(void)
 {
-    if (viewer || open_ws == WS_DIAG || setup_is_open()) return false;
-    return !draft_is_open(&session) || consulting();
+    if (arena_viewer || arena_workspace_open == WS_DIAG || setup_is_open()) return false;
+    return !draft_is_open(&arena_session) || consulting();
 }
 
 /* The cards and the task are over everything else. */
 static bool table_input(App *app)
 {
-    if (!draft_is_open(&session) || setup_is_open()) {
+    if (!draft_is_open(&arena_session) || setup_is_open()) {
         return false;
     }
     if (consulting()) {
         const bool back = IsKeyPressed(KEY_ESCAPE);
-        open_ws = back ? WS_OPS : open_ws;
+        arena_workspace_open = back ? WS_OPS : arena_workspace_open;
         return back;
     }
     if (key_f(3) || key_f(4)) {
-        open_ws = key_f(3) ? WS_DIAG : WS_DOCS;
+        arena_workspace_open = key_f(3) ? WS_DIAG : WS_DOCS;
         monitor_open_losses(); /* what to fix in the round about to be written */
         return true;
     }
-    switch (draft_input(&session, app)) {
+    switch (draft_input(&arena_session, app)) {
     case DRAFT_WRITE:
-        open_ws = WS_CODE;
-        code_open_round(&session);
+        arena_workspace_open = WS_CODE;
+        code_open_round(&arena_session);
         break;
-    case DRAFT_LOOK: open_ws = WS_OPS; break;
+    case DRAFT_LOOK: arena_workspace_open = WS_OPS; break;
     default: break;
     }
     return true;
@@ -482,34 +390,34 @@ static bool table_input(App *app)
 
 void arena_update(App *app, double dt)
 {
-    if (viewer) {
+    if (arena_viewer) {
         viewer_update(dt);
         return;
     }
-    if (open_ws == WS_OPS && !setup_is_open() && !draft_is_open(&session) &&
-        !session.desk.trying && !session.desk.tried && !session.match.arena.run &&
+    if (arena_workspace_open == WS_OPS && !setup_is_open() && !draft_is_open(&arena_session) &&
+        !arena_session.desk.trying && !arena_session.desk.tried && !arena_session.match.arena.run &&
         key_ctrl() && IsKeyPressed(KEY_I)) {
-        load_viewer();
+        viewer_load();
         return;
     }
     if (code_prompt_open()) {
-        code_prompt_input(&session);
+        code_prompt_input(&arena_session);
         return;
     }
     if (table_input(app)) {
-        session_tick(&session, app, dt);
+        session_tick(&arena_session, app, dt);
         return;
     }
     if (IsKeyPressed(KEY_ESCAPE)) {
-        if (open_ws == WS_DOCS && docs_clear()) return;
-        if (open_ws == WS_CODE && code_escape(&session)) {
+        if (arena_workspace_open == WS_DOCS && docs_clear()) return;
+        if (arena_workspace_open == WS_CODE && code_escape(&arena_session)) {
             return;
         }
-        if (open_ws == WS_CODE && code_alone(&session)) {
+        if (arena_workspace_open == WS_CODE && code_alone(&arena_session)) {
             code_show_board();
             return;
         }
-        if (open_ws == WS_OPS && ops_escape(&session)) {
+        if (arena_workspace_open == WS_OPS && ops_escape(&arena_session)) {
             return;
         }
         if (story_active() >= 0) {
@@ -524,13 +432,13 @@ void arena_update(App *app, double dt)
         return;
     }
     shared_keys(app);
-    workspaces[open_ws].input(&session, app);
-    if (session.go_to > 0) {
-        open_ws = session.go_to - 1;
-        session.go_to = 0;
+    workspaces[arena_workspace_open].input(&arena_session, app);
+    if (arena_session.go_to > 0) {
+        arena_workspace_open = arena_session.go_to - 1;
+        arena_session.go_to = 0;
     }
-    session_tick(&session, app, dt); /* whatever workspace is open */
-    code_check(&session, dt);
+    session_tick(&arena_session, app, dt); /* whatever workspace is open */
+    code_check(&arena_session, dt);
     autosave(dt);
 }
 
@@ -538,10 +446,10 @@ void arena_update(App *app, double dt)
 
 static StrId help_line(void)
 {
-    switch (open_ws) {
-    case WS_OPS: return ops_help(&session);
-    case WS_CODE: return code_help(&session);
-    case WS_DIAG: return monitor_help(&session);
+    switch (arena_workspace_open) {
+    case WS_OPS: return ops_help(&arena_session);
+    case WS_CODE: return code_help(&arena_session);
+    case WS_DIAG: return monitor_help(&arena_session);
     default: return S_AR_HELP_DOCS;
     }
 }
@@ -552,14 +460,14 @@ static void draw_top_bar(Grid *g)
     grid_hline(g, 0, 0, g->cols, ' ', st[ST_BAR]);
     int x = 1 + grid_print(g, 1, 0, tr(S_AR_TITLE), st[ST_BAR]) + 2;
     for (int i = 0; i < WS_COUNT; i++) {
-        Style tab = i == open_ws ? st[ST_SEL] : st[ST_BAR_DIM];
+        Style tab = i == arena_workspace_open ? st[ST_SEL] : st[ST_BAR_DIM];
         grid_print(g, x, 0, " ", tab);
         x += 1 + grid_print(g, x + 1, 0, tr(workspaces[i].name), tab);
         grid_print(g, x, 0, " ", tab);
         x += 2;
     }
     grid_print(g, g->cols - 11, 0, tr(S_KEY_HANDBOOK), st[ST_BAR_DIM]);
-    if (session.unsaved) {
+    if (arena_session.unsaved) {
         grid_print(g, g->cols - 25, 0, tr(S_UNSAVED), st[ST_FAULT]);
     }
 }
@@ -567,28 +475,28 @@ static void draw_top_bar(Grid *g)
 static void draw_bars(Grid *g, bool table)
 {
     const Style *st = arena_styles();
-    if (table || !(open_ws == WS_CODE && code_alone(&session))) {
+    if (table || !(arena_workspace_open == WS_CODE && code_alone(&arena_session))) {
         draw_top_bar(g);
     }
-    bool typing = open_ws == WS_CODE && session.mistake[0] != 0;
-    grid_print_n(g, 1, g->rows - 2, typing ? session.mistake : session.status, g->cols - 2,
+    bool typing = arena_workspace_open == WS_CODE && arena_session.mistake[0] != 0;
+    grid_print_n(g, 1, g->rows - 2, typing ? arena_session.mistake : arena_session.status, g->cols - 2,
                  st[typing ? ST_FAULT : ST_WARM]);
     grid_hline(g, 0, g->rows - 1, g->cols, ' ', st[ST_BAR_DIM]);
-    grid_print_n(g, 1, g->rows - 1, tr(table ? draft_help(&session) : help_line()), g->cols - 2, st[ST_BAR_DIM]);
+    grid_print_n(g, 1, g->rows - 1, tr(table ? draft_help(&arena_session) : help_line()), g->cols - 2, st[ST_BAR_DIM]);
 }
 
 void arena_draw(App *app)
 {
     Grid *g = &app->grid;
     grid_clear(g, arena_styles()[ST_FRAME]);
-    if (viewer) { viewer_draw(g); return; }
-    session.bottom = tutorial_floor(&app->tutorial, AT_ARENA, g->rows - 2);
-    const bool table = draft_is_open(&session) && !consulting() && !setup_is_open();
+    if (arena_viewer) { viewer_draw(g); return; }
+    arena_session.bottom = tutorial_floor(&app->tutorial, AT_ARENA, g->rows - 2);
+    const bool table = draft_is_open(&arena_session) && !consulting() && !setup_is_open();
     if (table) {
-        draft_draw(&session, g);
+        draft_draw(&arena_session, g);
     } else {
-        workspaces[open_ws].draw(&session, g);
+        workspaces[arena_workspace_open].draw(&arena_session, g);
     }
     draw_bars(g, table);
-    code_prompt_draw(&session, g);
+    code_prompt_draw(&arena_session, g);
 }

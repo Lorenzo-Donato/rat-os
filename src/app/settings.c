@@ -77,103 +77,119 @@ static SceneId scene_named(const char *name)
     return SCENE_BOOT;
 }
 
+/* An option that stands alone. False if arg is none of them. */
+static bool parse_flag(const char *arg, Settings *settings, StartOptions *start)
+{
+    if (strcmp(arg, "--no-crt") == 0) {
+        settings->crt = false;
+    } else if (strcmp(arg, "--crt-always") == 0) {
+        settings->crt_rest = false;
+    } else if (strcmp(arg, "--reduce-motion") == 0) {
+        settings->reduce_motion = true;
+    } else if (strcmp(arg, "--high-contrast") == 0) {
+        settings->high_contrast = true;
+    } else if (strcmp(arg, "--no-save") == 0) {
+        start->no_save = true;
+    } else if (strcmp(arg, "--no-audio") == 0) {
+        settings->audio = false;
+    } else if (strcmp(arg, "--no-music") == 0) {
+        settings->music = false;
+    } else if (strcmp(arg, "--soak") == 0) {
+        start->soak = true;
+    } else {
+        return false;
+    }
+    return true;
+}
+
+/* An option of the player's settings, with its value. */
+static bool parse_setting(const char *arg, const char *next, Settings *settings)
+{
+    if (strcmp(arg, "--lang") == 0) {
+        i18n_set_lang(strcmp(next, "en") == 0 ? LANG_EN : LANG_PT);
+    } else if (strcmp(arg, "--crt") == 0) {
+        int level = atoi(next);
+        settings->crt = level > 0;
+        settings->crt_level = level < 1 ? 1 : level > CRT_LEVELS ? CRT_LEVELS : level;
+    } else if (strcmp(arg, "--music-mode") == 0) {
+        settings->music_mode = strcmp(next, "focus") == 0 ? 1
+                             : strcmp(next, "ambient") == 0 ? 2
+                             : strcmp(next, "jungle") == 0 ? 3 : 0;
+    } else if (strcmp(arg, "--volume") == 0) {
+        int level = atoi(next);
+        settings->volume = level < 0 ? 0 : level > VOLUME_STEPS ? VOLUME_STEPS : level;
+    } else {
+        return false;
+    }
+    return true;
+}
+
+/* An option about where and how this run starts, with its value. */
+static bool parse_start(const char *arg, const char *next, StartOptions *start)
+{
+    if (strcmp(arg, "--scene") == 0) {
+        start->scene = scene_named(next);
+    } else if (strcmp(arg, "--boot-time") == 0) {
+        start->boot_time = atof(next);
+    } else if (strcmp(arg, "--workspace") == 0) {
+        start->arena_workspace = strcmp(next, "code") == 0 ? 1 : strcmp(next, "diag") == 0 ? 2
+                               : strcmp(next, "docs") == 0 ? 3 : 0;
+    } else if (strcmp(arg, "--turns") == 0) {
+        start->arena_turns = atoi(next);
+    } else if (strcmp(arg, "--mission") == 0) {
+        start->mission = next;
+    } else if (strcmp(arg, "--view") == 0) {
+        start->studio_view = strcmp(next, "memory") == 0 ? 1 : strcmp(next, "campaign") == 0 ? 2 : 0;
+    } else if (strcmp(arg, "--step") == 0) {
+        start->studio_step = atoi(next);
+    } else if (strcmp(arg, "--tutorial") == 0) {
+        start->tutorial = atoi(next);
+    } else if (strcmp(arg, "--field") == 0) {
+        start->field = next;
+    } else if (strcmp(arg, "--title") == 0) {
+        start->title_view = next;
+    } else if (strcmp(arg, "--script") == 0) {
+        start->script = next;
+    } else if (strcmp(arg, "--record") == 0) {
+        start->record = next;
+    } else if (strcmp(arg, "--data") == 0) {
+        start->data = next;
+    } else if (strcmp(arg, "--frames") == 0) {
+        start->frames = atoi(next);
+    } else if (strcmp(arg, "--screenshot") == 0) {
+        start->screenshot = next;
+    } else if (strcmp(arg, "--dump-grid") == 0) {
+        start->dump_grid = next;
+    } else {
+        return false;
+    }
+    return true;
+}
+
+/* "WxH" in cells, within what the screens can draw. */
+static bool parse_grid(const char *next, StartOptions *start)
+{
+    char extra;
+    return sscanf(next, "%3dx%2d%c", &start->grid_cols, &start->grid_rows, &extra) == 2 &&
+           start->grid_cols >= 80 && start->grid_cols <= 144 &&
+           start->grid_rows >= 30 && start->grid_rows <= 48;
+}
+
 bool settings_parse_args(int argc, char **argv, Settings *settings, StartOptions *start)
 {
     for (int i = 1; i < argc; i++) {
         const char *arg = argv[i];
         const char *next = (i + 1 < argc) ? argv[i + 1] : NULL;
-        if (strcmp(arg, "--lang") == 0 && next != NULL) {
-            i18n_set_lang(strcmp(next, "en") == 0 ? LANG_EN : LANG_PT);
-            i++;
-        } else if (strcmp(arg, "--no-crt") == 0) {
-            settings->crt = false;
-        } else if (strcmp(arg, "--crt") == 0 && next != NULL) {
-            int level = atoi(next);
-            settings->crt = level > 0;
-            settings->crt_level = level < 1 ? 1 : level > CRT_LEVELS ? CRT_LEVELS : level;
-            i++;
-        } else if (strcmp(arg, "--crt-always") == 0) {
-            settings->crt_rest = false;
-        } else if (strcmp(arg, "--reduce-motion") == 0) {
-            settings->reduce_motion = true;
-        } else if (strcmp(arg, "--high-contrast") == 0) {
-            settings->high_contrast = true;
-        } else if (strcmp(arg, "--no-save") == 0) {
-            start->no_save = true;
-        } else if (strcmp(arg, "--no-audio") == 0) {
-            settings->audio = false;
-        } else if (strcmp(arg, "--no-music") == 0) {
-            settings->music = false;
-        } else if (strcmp(arg, "--music-mode") == 0 && next != NULL) {
-            settings->music_mode = strcmp(next, "focus") == 0 ? 1
-                                 : strcmp(next, "ambient") == 0 ? 2
-                                 : strcmp(next, "jungle") == 0 ? 3 : 0;
-            i++;
-        } else if (strcmp(arg, "--volume") == 0 && next != NULL) {
-            int level = atoi(next);
-            settings->volume = level < 0 ? 0 : level > VOLUME_STEPS ? VOLUME_STEPS : level;
-            i++;
-        } else if (strcmp(arg, "--scene") == 0 && next != NULL) {
-            start->scene = scene_named(next);
-            i++;
-        } else if (strcmp(arg, "--boot-time") == 0 && next != NULL) {
-            start->boot_time = atof(next);
-            i++;
-        } else if (strcmp(arg, "--workspace") == 0 && next != NULL) {
-            start->arena_workspace = strcmp(next, "code") == 0 ? 1 : strcmp(next, "diag") == 0 ? 2
-                                   : strcmp(next, "docs") == 0 ? 3 : 0;
-            i++;
-        } else if (strcmp(arg, "--turns") == 0 && next != NULL) {
-            start->arena_turns = atoi(next);
-            i++;
-        } else if (strcmp(arg, "--mission") == 0 && next != NULL) {
-            start->mission = next;
-            i++;
-        } else if (strcmp(arg, "--view") == 0 && next != NULL) {
-            start->studio_view = strcmp(next, "memory") == 0 ? 1 : strcmp(next, "campaign") == 0 ? 2 : 0;
-            i++;
-        } else if (strcmp(arg, "--step") == 0 && next != NULL) {
-            start->studio_step = atoi(next);
-            i++;
-        } else if (strcmp(arg, "--tutorial") == 0 && next != NULL) {
-            start->tutorial = atoi(next);
-            i++;
-        } else if (strcmp(arg, "--field") == 0 && next != NULL) {
-            start->field = next;
-            i++;
-        } else if (strcmp(arg, "--title") == 0 && next != NULL) {
-            start->title_view = next;
-            i++;
-        } else if (strcmp(arg, "--soak") == 0) {
-            start->soak = true;
-        } else if (strcmp(arg, "--script") == 0 && next != NULL) {
-            start->script = next;
-            i++;
-        } else if (strcmp(arg, "--record") == 0 && next != NULL) {
-            start->record = next;
-            i++;
-        } else if (strcmp(arg, "--data") == 0 && next != NULL) {
-            start->data = next;
-            i++;
-        } else if (strcmp(arg, "--grid") == 0 && next != NULL) {
-            char extra;
-            if (sscanf(next, "%3dx%2d%c", &start->grid_cols, &start->grid_rows, &extra) != 2 ||
-                start->grid_cols < 80 || start->grid_cols > 144 ||
-                start->grid_rows < 30 || start->grid_rows > 48) return false;
-            i++;
-        } else if (strcmp(arg, "--frames") == 0 && next != NULL) {
-            start->frames = atoi(next);
-            i++;
-        } else if (strcmp(arg, "--screenshot") == 0 && next != NULL) {
-            start->screenshot = next;
-            i++;
-        } else if (strcmp(arg, "--dump-grid") == 0 && next != NULL) {
-            start->dump_grid = next;
-            i++;
-        } else {
+        if (parse_flag(arg, settings, start)) {
+            continue;
+        }
+        if (next != NULL && strcmp(arg, "--grid") == 0) {
+            if (!parse_grid(next, start)) return false;
+        } else if (next == NULL || !(parse_setting(arg, next, settings) || parse_start(arg, next, start))) {
             usage(argv[0]);
             return false;
         }
+        i++; /* past the value */
     }
     return true;
 }

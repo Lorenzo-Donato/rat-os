@@ -1,0 +1,41 @@
+# The Competitive Catalog: filters, hint, achievements, a wrong answer
+# with its counterexample, and an answer that is right by another way.
+type catalogo
+key Enter
+wait 5
+expect 0/20 AC
+expect Soma de Dois
+key H
+wait 2
+expect DICA
+key A
+wait 2
+expect Primeiro AC
+key A
+key D
+wait 2
+expect DESAFIOS CLÁSSICOS (8)
+key R
+key Enter
+wait 5
+expect RATSTUDIO
+key Ctrl+A
+type int main(void) { printf("0 1"); return 0; }
+key F5
+wait 5
+expect esperado
+key Ctrl+A
+type int main(void) { int n = ler(), t = ler(), a[24]; for (int i = 0; i < n; i++) a[i] = ler(); for (int j = n - 1; j > 0; j--) for (int i = j - 1; i >= 0; i--) if (a[i] + a[j] == t) { printf("%d %d", i, j); return 0; } printf("-1 -1"); return 0; }
+key F5
+wait 5
+expect Primeiro AC
+key Esc
+wait 5
+expect 1/20 AC
+key Enter
+wait 5
+expect int j = n - 1
+key Esc
+wait 5
+key Esc
+wait 3

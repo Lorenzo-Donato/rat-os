@@ -42,6 +42,10 @@ typedef struct {
     Lang lang;
 } Preferences;
 
+/* The text prefs_save writes. Two preferences with the same text are the same. */
+#define PREFS_TEXT_BYTES 640
+void prefs_format(const Preferences *prefs, char out[PREFS_TEXT_BYTES]);
+
 /* Writes the preferences to path. Returns false on I/O failure. */
 bool prefs_save(const char *path, const Preferences *prefs);
 

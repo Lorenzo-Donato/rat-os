@@ -204,6 +204,14 @@ build\Release\ratos.exe
 
 Testes unitários (não abrem janela): `ctest --test-dir build` (no Windows, acrescente `-C Release`).
 
+Sem a raylib, sem rede e sem os pacotes de X11, dá para compilar e testar o núcleo, a RatVM (`ratvm`) e as ferramentas de balanceamento. Só o executável `ratos` fica de fora:
+
+```sh
+cmake -S . -B build-headless -DRATOS_BUILD_GAME=OFF
+cmake --build build-headless -j
+ctest --test-dir build-headless
+```
+
 ### Empacotar e distribuir
 
 O `scripts/build-local.sh` (Linux) e o `scripts/build-local.ps1` (Windows) compilam, testam, empacotam, rodam o smoke test e gravam tudo em `dist/out`, com `SHA256SUMS.txt`. Precisam de Python 3; o instalador exige o [Inno Setup 6](https://jrsoftware.org/isdl.php) (sem ele o script avisa e segue) e o AppImage exige `curl` (ou `APPIMAGETOOL=`).

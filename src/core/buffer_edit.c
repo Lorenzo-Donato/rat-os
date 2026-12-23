@@ -2,17 +2,12 @@
 #include <string.h>
 
 #include "core/buffer.h"
+#include "core/buffer_parts.h"
 #include "core/highlight.h"
-#include "term/utf8.h"
 
-/* What a modern code editor does for the writer, on top of the plain
- * edits of buffer.c. */
+char buffer_work[WORK_BYTES]; /* the new text of several lines */
 
-#define WORK_BYTES (BUFFER_MAX_LINES * BUFFER_LINE_BYTES)
-
-static char work[WORK_BYTES]; /* the new text of several lines */
-
-static int indent_of(const char *line)
+int buffer_indent_of(const char *line)
 {
     return (int)strspn(line, " ");
 }
@@ -37,11 +32,11 @@ static bool close_block(Buffer *buf)
 {
     const char *line = buffer_line(buf, buf->row);
     const char *below = buffer_line(buf, buf->row + 1);
-    if (buf->selecting || buf->col < BUFFER_INDENT || indent_of(line) < buf->col || line[buf->col] != 0) {
+    if (buf->selecting || buf->col < BUFFER_INDENT || buffer_indent_of(line) < buf->col || line[buf->col] != 0) {
         return false;
     }
     int indent = buf->col - BUFFER_INDENT;
-    if (indent_of(below) == indent && below[indent] == '}') {
+    if (buffer_indent_of(below) == indent && below[indent] == '}') {
         char closing[BUFFER_LINE_BYTES];
         snprintf(closing, sizeof closing, "%*s}", indent, "");
         return buffer_replace(buf, (TextPos){buf->row, 0}, (TextPos){buf->row + 1, indent + 1}, closing);
@@ -76,17 +71,15 @@ bool buffer_type(Buffer *buf, uint32_t cp)
     return buffer_insert_codepoint(buf, cp);
 }
 
-static bool is_case(const char *line);
-
 bool buffer_newline(Buffer *buf)
 {
     TextPos from;
     TextPos to;
     buffer_selection(buf, &from, &to);
     const char *line = buffer_line(buf, from.row);
-    int indent = indent_of(line) < from.col ? indent_of(line) : from.col;
+    int indent = buffer_indent_of(line) < from.col ? buffer_indent_of(line) : from.col;
     uint32_t previous = from.col > 0 ? buffer_char(buf, (TextPos){from.row, from.col - 1}) : 0;
-    bool opens = previous == '{' || (previous == ':' && is_case(line));
+    bool opens = previous == '{' || (previous == ':' && buffer_is_case(line));
     bool split = previous == '{' && buffer_char(buf, to) == '}';
     char text[BUFFER_LINE_BYTES * 2 + 8];
     int inner = indent + (opens ? BUFFER_INDENT : 0);
@@ -117,7 +110,7 @@ bool buffer_erase(Buffer *buf)
     if (next != 0 && closer_of(previous) == next) {
         return buffer_replace(buf, (TextPos){at.row, at.col - 1}, (TextPos){at.row, at.col + 1}, "");
     }
-    if (indent_of(buffer_line(buf, at.row)) >= at.col) {
+    if (buffer_indent_of(buffer_line(buf, at.row)) >= at.col) {
         int col = (at.col - 1) / BUFFER_INDENT * BUFFER_INDENT;
         return buffer_replace(buf, (TextPos){at.row, col}, at, "");
     }
@@ -161,11 +154,11 @@ static Span selected_lines(const Buffer *buf)
     return s;
 }
 
-static void work_add(size_t *used, const char *text)
+void buffer_work_add(size_t *used, const char *text)
 {
     size_t n = strlen(text);
-    if (*used + n < sizeof work) {
-        memcpy(work + *used, text, n + 1);
+    if (*used + n < sizeof buffer_work) {
+        memcpy(buffer_work + *used, text, n + 1);
         *used += n;
     }
 }
@@ -173,8 +166,8 @@ static void work_add(size_t *used, const char *text)
 static void work_add_lines(const Buffer *buf, size_t *used, int first, int last)
 {
     for (int r = first; r <= last; r++) {
-        work_add(used, *used > 0 ? "\n" : "");
-        work_add(used, buffer_line(buf, r));
+        buffer_work_add(used, *used > 0 ? "\n" : "");
+        buffer_work_add(used, buffer_line(buf, r));
     }
 }
 
@@ -185,7 +178,7 @@ static bool replace_lines(Buffer *buf, Span s, int rows, int cols)
     TextPos cursor = buffer_cursor(buf);
     TextPos anchor = buf->anchor;
     bool selecting = buf->selecting;
-    if (!buffer_replace(buf, (TextPos){s.first, 0}, (TextPos){s.last, BUFFER_LINE_BYTES}, work)) {
+    if (!buffer_replace(buf, (TextPos){s.first, 0}, (TextPos){s.last, BUFFER_LINE_BYTES}, buffer_work)) {
         return false;
     }
     if (selecting) {
@@ -207,14 +200,14 @@ bool buffer_move_lines(Buffer *buf, int dir)
     if (dir < 0) {
         work_add_lines(buf, &used, s.first, s.last);
         snprintf(neighbor, sizeof neighbor, "\n%s", buffer_line(buf, other));
-        work_add(&used, neighbor);
+        buffer_work_add(&used, neighbor);
         s.first--;
     } else {
         snprintf(neighbor, sizeof neighbor, "%s\n", buffer_line(buf, other));
-        work_add(&used, neighbor);
+        buffer_work_add(&used, neighbor);
         for (int r = s.first; r <= s.last; r++) {
-            work_add(&used, buffer_line(buf, r));
-            work_add(&used, r < s.last ? "\n" : "");
+            buffer_work_add(&used, buffer_line(buf, r));
+            buffer_work_add(&used, r < s.last ? "\n" : "");
         }
         s.last++;
     }
@@ -227,8 +220,8 @@ bool buffer_duplicate_lines(Buffer *buf)
     size_t used = 0;
     for (int copy = 0; copy < 2; copy++) {
         for (int r = s.first; r <= s.last; r++) {
-            work_add(&used, copy + (r - s.first) > 0 ? "\n" : "");
-            work_add(&used, buffer_line(buf, r));
+            buffer_work_add(&used, copy + (r - s.first) > 0 ? "\n" : "");
+            buffer_work_add(&used, buffer_line(buf, r));
         }
     }
     return replace_lines(buf, s, s.last - s.first + 1, 0);
@@ -246,7 +239,7 @@ bool buffer_delete_lines(Buffer *buf)
     return buffer_replace(buf, from, to, "");
 }
 
-static bool blank(const char *line)
+bool buffer_blank(const char *line)
 {
     return line[strspn(line, " ")] == 0;
 }
@@ -258,9 +251,9 @@ bool buffer_toggle_comment(Buffer *buf)
     int indent = BUFFER_LINE_BYTES;
     for (int r = s.first; r <= s.last; r++) {
         const char *line = buffer_line(buf, r);
-        if (!blank(line)) {
-            commented = commented && strncmp(line + indent_of(line), "//", 2) == 0;
-            indent = indent_of(line) < indent ? indent_of(line) : indent;
+        if (!buffer_blank(line)) {
+            commented = commented && strncmp(line + buffer_indent_of(line), "//", 2) == 0;
+            indent = buffer_indent_of(line) < indent ? buffer_indent_of(line) : indent;
         }
     }
     if (indent == BUFFER_LINE_BYTES) {
@@ -270,16 +263,16 @@ bool buffer_toggle_comment(Buffer *buf)
     for (int r = s.first; r <= s.last; r++) {
         const char *line = buffer_line(buf, r);
         char now[BUFFER_LINE_BYTES + 4];
-        if (blank(line)) {
+        if (buffer_blank(line)) {
             snprintf(now, sizeof now, "%s", line);
         } else if (commented) {
-            const char *rest = line + indent_of(line) + 2;
-            snprintf(now, sizeof now, "%*s%s", indent_of(line), "", rest + (rest[0] == ' '));
+            const char *rest = line + buffer_indent_of(line) + 2;
+            snprintf(now, sizeof now, "%*s%s", buffer_indent_of(line), "", rest + (rest[0] == ' '));
         } else {
             snprintf(now, sizeof now, "%.*s// %s", indent, line, line + indent);
         }
-        work_add(&used, r > s.first ? "\n" : "");
-        work_add(&used, now);
+        buffer_work_add(&used, r > s.first ? "\n" : "");
+        buffer_work_add(&used, now);
     }
     return replace_lines(buf, s, 0, commented ? -3 : 3);
 }
@@ -298,309 +291,11 @@ bool buffer_indent(Buffer *buf, int dir)
     size_t used = 0;
     for (int r = s.first; r <= s.last; r++) {
         const char *line = buffer_line(buf, r);
-        int cut = dir > 0 ? 0 : indent_of(line) < BUFFER_INDENT ? indent_of(line) : BUFFER_INDENT;
+        int cut = dir > 0 ? 0 : buffer_indent_of(line) < BUFFER_INDENT ? buffer_indent_of(line) : BUFFER_INDENT;
         char now[BUFFER_LINE_BYTES + BUFFER_INDENT];
-        snprintf(now, sizeof now, "%*s%s", dir > 0 && !blank(line) ? BUFFER_INDENT : 0, "", line + cut);
-        work_add(&used, r > s.first ? "\n" : "");
-        work_add(&used, now);
+        snprintf(now, sizeof now, "%*s%s", dir > 0 && !buffer_blank(line) ? BUFFER_INDENT : 0, "", line + cut);
+        buffer_work_add(&used, r > s.first ? "\n" : "");
+        buffer_work_add(&used, now);
     }
     return replace_lines(buf, s, 0, dir * BUFFER_INDENT);
-}
-
-/* --- format --------------------------------------------------------------------- */
-
-/* Braces outside comments and strings: how much the line opens, and
- * whether it begins by closing. */
-static void count_braces(const char *line, const unsigned char *kinds, int *opens, bool *closes_first)
-{
-    *opens = 0;
-    *closes_first = line[indent_of(line)] == '}';
-    for (size_t i = 0; line[i] != 0; i++) {
-        if (kinds[i] == HL_TEXT) {
-            *opens += line[i] == '{' ? 1 : line[i] == '}' ? -1 : 0;
-        }
-    }
-}
-
-/* Builds the tidy text, line by line, and remembers where the cursor's
- * line went. */
-typedef struct {
-    size_t used;
-    int rows;
-    int cursor_row;  /* in the old text */
-    int cursor_now;
-} Tidy;
-
-static void tidy_line(Tidy *t, int indent, const char *text)
-{
-    char line[BUFFER_LINE_BYTES * 2];
-    snprintf(line, sizeof line, "%*s%s", text[0] != 0 ? indent : 0, "", text);
-    work_add(&t->used, t->rows++ > 0 ? "\n" : "");
-    work_add(&t->used, line);
-}
-
-/* A comment of its own, as // lines that fit the editor. */
-static void tidy_comment(Tidy *t, int indent, const char *text)
-{
-    char line[BUFFER_LINE_BYTES * 2] = "//";
-    size_t width = 2;
-    bool any = false;
-    while (*(text += strspn(text, " ")) != 0) {
-        size_t n = strcspn(text, " ");
-        char word[BUFFER_LINE_BYTES];
-        snprintf(word, sizeof word, "%.*s", (int)n, text);
-        text += n;
-        size_t w = utf8_length(word);
-        if (any && (size_t)indent + width + 1 + w > BUFFER_FORMAT_WIDTH) {
-            tidy_line(t, indent, line);
-            snprintf(line, sizeof line, "//");
-            width = 2;
-        }
-        size_t at = strlen(line);
-        snprintf(line + at, sizeof line - at, " %s", word);
-        width += 1 + w;
-        any = true;
-    }
-    if (any) {
-        tidy_line(t, indent, line);
-    }
-}
-
-/* The words of a line that is only a comment: without the marks of a
- * block, or the slashes. */
-static void comment_words(const char *line, char *out, size_t size)
-{
-    line += indent_of(line);
-    line += strncmp(line, "//", 2) == 0 || strncmp(line, "/*", 2) == 0 ? 2 : line[0] == '*' && line[1] != '/' ? 1 : 0;
-    snprintf(out, size, "%s", line);
-    size_t n = strlen(out);
-    while (n > 0 && out[n - 1] == ' ') {
-        out[--n] = 0;
-    }
-    if (n >= 2 && strcmp(out + n - 2, "*/") == 0) {
-        out[n - 2] = 0;
-    }
-}
-
-static bool only_comment(const char *line, const unsigned char *kinds)
-{
-    for (int i = indent_of(line); line[i] != 0; i++) {
-        if (kinds[i] != HL_COMMENT && line[i] != ' ') {
-            return false;
-        }
-    }
-    return !blank(line);
-}
-
-/* True if the comment that starts on this line can become // lines: no
- * code shares its lines, and no \\ would glue the next line to it. */
-static bool comment_alone(const Buffer *buf, int row)
-{
-    bool open = false;
-    do {
-        const char *line = buffer_line(buf, row++);
-        unsigned char kinds[BUFFER_LINE_BYTES] = {0};
-        highlight_line(line, kinds, &open, NULL, 0);
-        if ((!only_comment(line, kinds) && !blank(line)) || strchr(line, '\\') != NULL) {
-            return false;
-        }
-    } while (open && row < buf->count);
-    return !open;
-}
-
-/* A line of a comment that can be rewritten. A // line that fits only
- * moves: commented code keeps its shape. */
-static void tidy_comment_line(Tidy *t, int indent, const char *line)
-{
-    const char *text = line + indent_of(line);
-    if (strncmp(text, "//", 2) == 0 && (size_t)indent + utf8_length(text) <= BUFFER_FORMAT_WIDTH) {
-        tidy_line(t, indent, text);
-    } else if (text[0] == 0 || strcmp(text, "*") == 0) {
-        tidy_line(t, indent, "//");
-    } else {
-        char words[BUFFER_LINE_BYTES];
-        comment_words(line, words, sizeof words);
-        tidy_comment(t, indent, words);
-    }
-}
-
-/* Where the comment after the code begins, or -1. */
-static int trailing_comment(const char *line, const unsigned char *kinds)
-{
-    for (int i = indent_of(line); line[i] != 0; i++) {
-        if (kinds[i] == HL_COMMENT) {
-            return i > indent_of(line) ? i : -1;
-        }
-    }
-    return -1;
-}
-
-/* Code, maybe with a comment after it. If both do not fit, the comment
- * goes to the line above. */
-static void tidy_code(Tidy *t, int indent, const char *line, const unsigned char *kinds)
-{
-    const char *text = line + indent_of(line);
-    int at = trailing_comment(line, kinds);
-    size_t n = strlen(line);
-    bool closed = at >= 0 && (strncmp(line + at, "//", 2) == 0 || (n >= 2 && strcmp(line + n - 2, "*/") == 0));
-    if (closed && strchr(text + at - indent_of(line), '\\') == NULL &&
-        (size_t)indent + utf8_length(text) > BUFFER_FORMAT_WIDTH) {
-        char code[BUFFER_LINE_BYTES];
-        char words[BUFFER_LINE_BYTES];
-        comment_words(line + at, words, sizeof words);
-        tidy_comment(t, indent, words);
-        snprintf(code, sizeof code, "%.*s", at - indent_of(line), text);
-        size_t end = strlen(code);
-        while (end > 0 && code[end - 1] == ' ') {
-            code[--end] = 0;
-        }
-        text = code;
-        tidy_line(t, indent, text);
-        return;
-    }
-    tidy_line(t, indent, text);
-}
-
-enum { MOST_LEVELS = 64 };
-
-static bool starts_with_word(const char *line, const char *word)
-{
-    const char *p = line + indent_of(line);
-    size_t n = strlen(word);
-    return strncmp(p, word, n) == 0 && strchr(" (:{", p[n]) != NULL;
-}
-
-static bool is_case(const char *line)
-{
-    return starts_with_word(line, "case") || starts_with_word(line, "default");
-}
-
-/* Inside a switch, what follows a case goes one step further in. */
-static int switch_steps(const bool *in_switch, int level, const char *line)
-{
-    int steps = 0;
-    for (int i = 1; i <= level && i < MOST_LEVELS; i++) {
-        steps += in_switch[i];
-    }
-    return steps - (level > 0 && level < MOST_LEVELS && in_switch[level] && is_case(line));
-}
-
-bool buffer_format(Buffer *buf)
-{
-    static char before[WORK_BYTES];
-    Tidy t = {.cursor_row = buf->row};
-    int depth = 0;
-    bool in_switch[MOST_LEVELS] = {false};
-    bool comment = false;
-    bool rewrite = false; /* the comment this line belongs to */
-    work[0] = 0;
-    for (int r = 0; r < buf->count; r++) {
-        const char *line = buffer_line(buf, r);
-        unsigned char kinds[BUFFER_LINE_BYTES] = {0};
-        bool inside = comment;
-        highlight_line(line, kinds, &comment, NULL, 0);
-        rewrite = inside ? rewrite : only_comment(line, kinds) && comment_alone(buf, r);
-        int opens;
-        bool closes_first;
-        count_braces(line, kinds, &opens, &closes_first);
-        int level = depth - (closes_first && kinds[indent_of(line)] == HL_TEXT ? 1 : 0);
-        level += switch_steps(in_switch, level, line);
-        depth = depth + opens < 0 ? 0 : depth + opens;
-        if (opens > 0 && depth < MOST_LEVELS) {
-            in_switch[depth] = starts_with_word(line, "switch");
-        }
-        int indent = (level < 0 ? 0 : level) * BUFFER_INDENT;
-        t.cursor_now = r == t.cursor_row ? t.rows : t.cursor_now;
-        if (rewrite) {
-            tidy_comment_line(&t, indent, line);
-        } else if (inside) {
-            tidy_line(&t, 0, line); /* shared with code: as it is */
-        } else if (blank(line)) {
-            tidy_line(&t, 0, "");
-        } else {
-            tidy_code(&t, indent, line, kinds);
-        }
-    }
-    TextPos cursor = buffer_cursor(buf);
-    int from_word = cursor.col - indent_of(buffer_line(buf, cursor.row));
-    TextPos end = {buf->count - 1, BUFFER_LINE_BYTES};
-    if (buffer_get_text(buf, before, sizeof before) >= sizeof before || strcmp(before, work) == 0 ||
-        !buffer_replace(buf, (TextPos){0, 0}, end, work)) {
-        return false;
-    }
-    int indent = indent_of(buffer_line(buf, t.cursor_now));
-    buffer_move_to(buf, (TextPos){t.cursor_now, indent + (from_word > 0 ? from_word : 0)}, false);
-    return true;
-}
-
-/* --- brackets ------------------------------------------------------------------- */
-
-static unsigned char all_kinds[BUFFER_MAX_LINES][BUFFER_LINE_BYTES];
-
-static int bracket_dir(char c)
-{
-    return c == '(' || c == '[' || c == '{' ? 1 : c == ')' || c == ']' || c == '}' ? -1 : 0;
-}
-
-static bool bracket_at(const Buffer *buf, int row, int byte)
-{
-    return byte >= 0 && bracket_dir(buffer_line(buf, row)[byte]) != 0 && all_kinds[row][byte] == HL_TEXT;
-}
-
-static int byte_of(const char *line, int col)
-{
-    size_t n = 0;
-    uint32_t cp;
-    for (int c = 0; c < col && line[n] != 0; c++) {
-        n += utf8_decode(line + n, &cp);
-    }
-    return (int)n;
-}
-
-static TextPos pos_of(const Buffer *buf, int row, int byte)
-{
-    const char *line = buffer_line(buf, row);
-    int col = 0;
-    uint32_t cp;
-    for (size_t n = 0; (int)n < byte; col++) {
-        n += utf8_decode(line + n, &cp);
-    }
-    return (TextPos){row, col};
-}
-
-static char partner(char c)
-{
-    static const char pairs[] = "()[]{}";
-    return pairs[(strchr(pairs, c) - pairs) ^ 1];
-}
-
-bool buffer_matching_bracket(const Buffer *buf, TextPos *here, TextPos *there)
-{
-    bool in_comment = false;
-    for (int r = 0; r < buf->count; r++) {
-        highlight_line(buffer_line(buf, r), all_kinds[r], &in_comment, NULL, 0);
-    }
-    int start = byte_of(buffer_line(buf, buf->row), buf->col);
-    if (!bracket_at(buf, buf->row, start) && !bracket_at(buf, buf->row, --start)) {
-        return false;
-    }
-    *here = pos_of(buf, buf->row, start);
-    char open = buffer_line(buf, buf->row)[start];
-    char close = partner(open);
-    int dir = bracket_dir(open);
-    int depth = 0;
-    for (int r = buf->row; r >= 0 && r < buf->count; r += dir) {
-        const char *line = buffer_line(buf, r);
-        int len = (int)strlen(line);
-        for (int i = r == buf->row ? start : dir > 0 ? 0 : len - 1; i >= 0 && i < len; i += dir) {
-            if ((line[i] == open || line[i] == close) && bracket_at(buf, r, i)) {
-                depth += line[i] == open ? 1 : -1;
-                if (depth == 0) {
-                    *there = pos_of(buf, r, i);
-                    return true;
-                }
-            }
-        }
-    }
-    return false;
 }
