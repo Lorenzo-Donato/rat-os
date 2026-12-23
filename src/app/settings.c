@@ -45,7 +45,7 @@ static void usage(const char *exe)
             "  --no-music            no soundtrack (the beeps stay)\n"
             "  --volume 0-10         volume of everything\n"
             "  --no-save             do not read or write saved preferences\n"
-            "  --scene boot|title|desk|studio|arena  first scene (default boot)\n"
+            "  --scene boot|title|desk|studio|arena|memories  first scene (default boot)\n"
             "  --boot-time SECONDS   start the boot sequence this far in\n"
             "  --workspace ops|code|diag|docs  the Arena opens on this workspace\n"
             "  --field ID            the Arena opens this field (passo, curva ... migalhas)\n"
@@ -68,7 +68,7 @@ static void usage(const char *exe)
 
 static SceneId scene_named(const char *name)
 {
-    static const char *const names[] = {"boot", "title", "desk", "studio", "arena", "story", "guide", "catalog"}; /* like SceneId */
+    static const char *const names[] = {"boot", "title", "desk", "studio", "arena", "story", "guide", "catalog", "memories", "api"}; /* like SceneId */
     for (int i = 0; i < (int)(sizeof names / sizeof names[0]); i++) {
         if (strcmp(names[i], name) == 0) {
             return (SceneId)i;

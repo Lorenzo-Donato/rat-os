@@ -3,6 +3,7 @@
 
 #include "scenes/arena/session.h"
 #include "term/grid.h"
+#include "term/split.h"
 
 /* The tabs of the monitor, and what they share. Only they include it. */
 

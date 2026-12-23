@@ -34,4 +34,7 @@ void picture_paint(const ArenaSession *s, const BoardLook *look, Picture *p);
 /* A map nobody played yet, without fog. */
 void picture_map(const Arena *a, Picture *p);
 
+/* The marks of a run's task, over a map. */
+void picture_marks(const Arena *a, Picture *p);
+
 #endif

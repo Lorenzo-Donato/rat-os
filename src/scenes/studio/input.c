@@ -8,7 +8,7 @@
 #include "scenes/editor_view.h"
 #include "scenes/game.h"
 #include "scenes/scenes.h"
-#include "scenes/split.h"
+#include "term/split.h"
 #include "scenes/studio/state.h"
 #include "scenes/studio/views.h"
 
@@ -165,15 +165,6 @@ void studio_update(App *app, double dt)
         if (studio_take_source() && strcmp(studio_source, studio_starter_for(prev)) == 0) {
             buffer_set_text(&studio_state.ed.buf, studio_starter_for(studio_lang));
             studio_state.unchecked = true;
-        }
-    }
-    if (!studio_state.focus) {
-        const Grid *g = &app->grid;
-        int max_w = g->cols - 36;
-        if (split_v_update(&studio_split, &app->pointer, g->cols, panel_x(g),
-                           STUDIO_Y, STUDIO_Y + studio_height(g) - 1,
-                           28, max_w < 28 ? 28 : max_w, true)) {
-            return;
         }
     }
     if (studio_state.view == VIEW_CAMPAIGN) {

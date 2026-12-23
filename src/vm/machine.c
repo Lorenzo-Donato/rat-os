@@ -284,6 +284,7 @@ void vm_machine_report(VmResult *out, bool ok)
     out->ok = ok;
     out->steps = vm_steps;
     out->peak_heap_bytes = mem_heap_peak();
+    out->heap_requests = mem_heap_requests();
     out->printed_variable = vm_printed_variable;
     out->trace_count = vm_trace_count;
     out->trace_truncated = vm_trace_truncated;

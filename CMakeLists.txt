@@ -65,6 +65,7 @@ add_library(ratos_core STATIC
   src/core/i18n.c
   src/term/utf8.c
   src/term/grid.c
+  src/term/split.c
   src/term/font.c
   src/term/palette.c
   src/core/prefs.c
@@ -104,6 +105,31 @@ add_library(ratos_core STATIC
   src/vm/machine_values.c
   src/core/diff.c
   src/core/mission.c
+  src/memories/chapters.c
+  src/memories/theory_heap.c
+  src/memories/theory_faults.c
+  src/memories/theory_allocators.c
+  src/memories/rent.c
+  src/memories/zero.c
+  src/memories/grow.c
+  src/memories/letgo.c
+  src/memories/ghosts.c
+  src/memories/broken.c
+  src/memories/the_arena.c
+  src/memories/the_pool.c
+  src/memories/kingdom.c
+  src/memories/beyond.c
+  src/memories/wars.c
+  src/memories/architect.c
+  src/memories/trials_arena.c
+  src/memories/trials_pool.c
+  src/memories/trials_kingdom.c
+  src/memories/trials_beyond.c
+  src/memories/trials_architect.c
+  src/memories/judge.c
+  src/memories/ledger.c
+  src/memories/progress.c
+  src/memories/sandbox.c
   src/core/dnb.c
   src/core/radio.c
   src/core/radio_tracks.c
@@ -212,6 +238,17 @@ add_library(ratos_core STATIC
   src/arena/bot_api_acts.c
   src/arena/bot_api_studies.c
   src/arena/bot_tests.c
+  src/arena/drills.c
+  src/arena/drill_worlds.c
+  src/arena/drill_judge.c
+  src/arena/drill_rat.c
+  src/arena/drill_nest.c
+  src/arena/drill_works.c
+  src/arena/drill_items.c
+  src/arena/drill_rounds.c
+  src/arena/drill_field.c
+  src/arena/drill_news.c
+  src/arena/drill_modules.c
   src/arena/profile.c
   src/arena/breaks.c
   src/arena/match.c
@@ -289,6 +326,16 @@ if(RATOS_BUILD_GAME)
     src/scenes/desk.c
     src/scenes/story.c
     src/scenes/catalog.c
+    src/scenes/memories/scene.c
+    src/scenes/memories/work.c
+    src/scenes/memories/pages.c
+    src/scenes/memories/exercise.c
+    src/scenes/memories/inspector.c
+    src/scenes/memories/archive.c
+    src/scenes/memories/lab.c
+    src/scenes/drill/scene.c
+    src/scenes/drill/draw.c
+    src/scenes/drill/panel.c
     src/scenes/guide.c
     src/scenes/guide_hub.c
     src/scenes/guide_card.c
@@ -308,7 +355,7 @@ if(RATOS_BUILD_GAME)
     src/scenes/editor_view.c
     src/scenes/editor_draw.c
     src/scenes/page_view.c
-    src/scenes/split.c
+    src/scenes/snapshot_view.c
     src/scenes/handbook_view.c
     src/scenes/tutorial_view.c
     src/scenes/game.c
@@ -326,7 +373,9 @@ if(RATOS_BUILD_GAME)
     src/scenes/arena/ui.c
     src/scenes/arena/ops.c
     src/scenes/arena/ops_input.c
+    src/scenes/arena/ops_log.c
     src/scenes/arena/ops_panels.c
+    src/scenes/arena/legend.c
     src/scenes/arena/board.c
     src/scenes/arena/picture.c
     src/scenes/arena/side_panels.c
@@ -406,6 +455,7 @@ if(RATOS_BUILD_TESTS)
   enable_testing()
   add_executable(ratos_tests
     tests/test_main.c
+    tests/test_split.c
     tests/test_term.c
     tests/test_vm.c
     tests/test_messages.c
@@ -453,7 +503,9 @@ if(RATOS_BUILD_TESTS)
     tests/test_replay.c
     tests/test_dnb.c
     tests/test_story.c
-    tests/test_catalog.c)
+    tests/test_catalog.c
+    tests/test_memories.c
+    tests/test_drills.c)
   target_link_libraries(ratos_tests PRIVATE ratos_core)
   target_compile_definitions(ratos_tests PRIVATE RATOS_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
   if(UNIX)

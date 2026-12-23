@@ -11,11 +11,11 @@
 #include "scenes/arena/side_panels.h"
 #include "scenes/arena/stock_view.h"
 #include "scenes/arena/ui.h"
-#include "scenes/split.h"
+#include "term/split.h"
 
 /* --- drawing ---------------------------------------------------------------- */
 
-enum { SIDE_W = SCREEN_COLS - BOARD_W, GOAL_H = 7, STATE_H = 8, LENS_H = 7 };
+enum { SIDE_W = SCREEN_COLS - BOARD_W, LEFT_W = 34, CELL_H = 6, CONTROL_H = 6, GOAL_H = 7, STATE_H = 8, LENS_H = 7 };
 
 static void unit_label(const Unit *u, char *out, size_t size)
 {
@@ -124,11 +124,11 @@ static void draw_fighter(const Unit *u, Grid *g, int x, int y, int w)
     }
 }
 
-static void draw_cell_info(const ArenaSession *s, Grid *g, int x0, int y0, int w)
+static void draw_cell_info(const ArenaSession *s, Grid *g, int x0, int y0, int w, int h)
 {
     const Arena *a = &s->match.arena;
     const Style *st = arena_styles();
-    grid_window(g, x0, y0, w, 6, tr(S_AR_WIN_CELL), BOX_SINGLE, st[ST_FRAME]);
+    grid_pane(g, x0, y0, w, h, tr(S_AR_WIN_CELL), BOX_SINGLE, st[ST_FRAME]);
     int x = ops_view.look.cur_x;
     int y = ops_view.look.cur_y;
     char line[128];
@@ -172,23 +172,31 @@ static int draw_stops(const Playback *p, Grid *g, int x, int y)
     return 2;
 }
 
-static void ops_draw_control(const ArenaSession *s, Grid *g)
+/* Paused, one turn at a time, or going on by itself: never two of them. */
+static StrId state_text(const Playback *p)
+{
+    if (!playback_runs(p)) {
+        return p->state == PLAY_STEPPING ? S_AR_STEPPING : S_AR_PAUSED;
+    }
+    return p->mode == MODE_AUTO ? S_AR_RUNS_ALONE : S_AR_RUNNING;
+}
+
+static void ops_draw_control(const ArenaSession *s, Grid *g, int y0, int width, int h)
 {
     const Style *st = arena_styles();
-    const int width = g->cols - ops_side_w(g);
-    const int y0 = g->rows - 8;
-    int h = g->rows - 2 - y0;
-    grid_window(g, BOARD_X, y0, width, h, tr(S_AR_WIN_CONTROL), BOX_SINGLE, st[ST_FRAME]);
+    grid_pane(g, BOARD_X, y0, width, h, tr(S_AR_WIN_CONTROL), BOX_SINGLE, st[ST_FRAME]);
+    const bool runs = playback_runs(&s->play);
+    const bool waits = !runs && s->match.arena.outcome == OUTCOME_RUNNING;
     const StrId modes[] = {S_AR_MODE_MANUAL, s->match.arena.round_every > 0 ? S_AR_MODE_SEMI_ROUNDS : S_AR_MODE_SEMI,
-                           desk_run(s) ? S_RN_MODE_AUTO : S_AR_MODE_AUTO};
+                           waits ? S_AR_MODE_AUTO_WAITS : desk_run(s) ? S_RN_MODE_AUTO : S_AR_MODE_AUTO};
     int y = y0 + 1;
     y += grid_print_wrapped(g, BOARD_X + 2, y, width - 4, 2, tr(modes[s->play.mode]), st[ST_TEXT]);
     if (s->play.mode == MODE_SEMI) {
         y += draw_stops(&s->play, g, BOARD_X + 2, y);
     }
     char line[128];
-    snprintf(line, sizeof line, tr(s->play.running ? S_AR_RUNNING : S_AR_PAUSED), session_rate(s));
-    grid_print_n(g, BOARD_X + 2, y++, line, width - 4, s->play.running ? st[ST_WARM] : st[ST_DIM]);
+    snprintf(line, sizeof line, tr(state_text(&s->play)), session_rate(s));
+    grid_print_n(g, BOARD_X + 2, y++, line, width - 4, runs ? st[ST_WARM] : st[ST_DIM]);
     if (y >= y0 + h - 1) {
         return; /* the stops took the room */
     }
@@ -238,7 +246,7 @@ static void draw_heat(const Unit *u, Grid *g, int x, int y)
     }
 }
 
-static void draw_rat_row(const ArenaSession *s, Grid *g, int i, int y)
+static void draw_rat_row(const ArenaSession *s, Grid *g, int i, int y, int sw)
 {
     const Style *st = arena_styles();
     const Unit *u = &s->match.arena.units[i];
@@ -253,7 +261,6 @@ static void draw_rat_row(const ArenaSession *s, Grid *g, int i, int y)
     snprintf(line, sizeof line, "%c%-5d %d/%-3d %d/%-4d (%2d,%2d)  %-22.22s %5d", kind_letter(u->kind), u->id, u->hp, u->max_hp,
              u->cargo, u->cargo_max, u->x, u->y, act, r->steps);
     Style row = i == s->rat && u->alive ? st[ST_SEL] : !u->alive ? st[ST_DIM] : r->failed ? st[ST_FAULT] : st[ST_TEXT];
-    int sw = ops_side_w(g);
     grid_print_n(g, g->cols - sw + 2, y, line, sw - 4, row);
     if (session_battle(s)) {
         if (sw >= 24) grid_put(g, g->cols - sw + 20, y, u->cargo > 0 ? stock_mark(u->load) : ' ', row);
@@ -261,122 +268,124 @@ static void draw_rat_row(const ArenaSession *s, Grid *g, int i, int y)
     }
 }
 
-/* The rats, with the one followed always in the window. A big colony
- * leaves the fallen out. Returns the height it took. */
-static int draw_colony(const ArenaSession *s, Grid *g)
+static bool in_list(const ArenaSession *s, const Unit *u)
+{
+    return u->side == SIDE_COLONY && (u->alive || !session_battle(s));
+}
+
+/* The height of the list of rats, until the player chooses another. */
+static int colony_height(const ArenaSession *s)
 {
     const int most = session_battle(s) ? 5 : 6;
+    const Arena *a = &s->match.arena;
+    int count = 0;
+    for (int i = 0; i < a->unit_count; i++) {
+        count += in_list(s, &a->units[i]);
+    }
+    return 3 + (count < most ? count : most);
+}
+
+/* The rats, with the one followed always in the window. A big colony
+ * leaves the fallen out. */
+static void draw_colony(const ArenaSession *s, Grid *g, int sw, int h)
+{
     const Arena *a = &s->match.arena;
     const Style *st = arena_styles();
     int shown[ARENA_MAX_UNITS];
     int count = 0;
     int at = 0;
     for (int i = 0; i < a->unit_count; i++) {
-        if (a->units[i].side == SIDE_COLONY && (a->units[i].alive || !session_battle(s))) {
+        if (in_list(s, &a->units[i])) {
             at = i == s->rat ? count : at;
             shown[count++] = i;
         }
     }
-    int rows = count < most ? count : most;
+    const int rows = count < h - 3 ? count : h - 3;
     int first = at >= rows ? at - rows + 1 : 0;
-    int h = 3 + rows;
-    int sw = ops_side_w(g);
     char title[120];
     snprintf(title, sizeof title, tr(S_AR_WIN_COLONY), arena_colony_alive(a));
-    grid_window(g, g->cols - sw, BOARD_Y, sw, h, title, BOX_SINGLE, st[ST_FRAME]);
+    grid_pane(g, g->cols - sw, BOARD_Y, sw, h, title, BOX_SINGLE, st[ST_FRAME]);
     grid_print_n(g, g->cols - sw + 2, BOARD_Y + 1, tr(S_AR_COL_HEADER), sw - 4, st[ST_DIM]);
     if (session_battle(s)) {
         grid_print(g, g->cols - 9, BOARD_Y + 1, tr(S_AR_COL_HEAT), st[ST_DIM]);
     }
     for (int k = 0; k < rows; k++) {
-        draw_rat_row(s, g, shown[first + k], BOARD_Y + 2 + k);
-    }
-    return h;
-}
-
-static void draw_events(const Match *m, Grid *g, int y0)
-{
-    const Style *st = arena_styles();
-    int h = g->rows - 2 - y0;
-    if (h < 3) {
-        return;
-    }
-    int sw = ops_side_w(g);
-    grid_window(g, g->cols - sw, y0, sw, h, tr(S_AR_WIN_EVENTS), BOX_SINGLE, st[ST_FRAME]);
-    int rows = h - 2;
-    int kept = match_events_kept(m);
-    ops_view.log_rows = rows;
-    int limit = kept > rows ? kept - rows : 0;
-    ops_view.log_scroll = ops_view.log_scroll < 0 ? 0 : ops_view.log_scroll > limit ? limit : ops_view.log_scroll;
-    if (ops_view.log_scroll < limit) grid_put(g, g->cols - 2, y0 + 1, 0x2191, st[ST_FRAME]);
-    if (ops_view.log_scroll > 0) grid_put(g, g->cols - 2, y0 + rows, 0x2193, st[ST_FRAME]);
-    int last = kept - 1 - ops_view.log_scroll;
-    int first = last - rows + 1;
-    if (first < 0) {
-        first = 0;
-    }
-    int y = y0 + 1;
-    for (int k = first; k <= last; k++) {
-        const PastEvent *p = match_event(m, k);
-        char text[220];
-        char line[240];
-        arena_event_text(&m->arena, &p->ev, text, sizeof text);
-        snprintf(line, sizeof line, "%3d %s", p->turn, text);
-        grid_print_n(g, g->cols - sw + 2, y++, line, sw - 4, arena_event_style(p->ev.kind));
+        draw_rat_row(s, g, shown[first + k], BOARD_Y + 2 + k, sw);
     }
 }
 
 /* The map on the whole screen, with the little one beside it. */
 void ops_draw_wide(const ArenaSession *s, Grid *g)
 {
-    const int side = 28;
-    const int x = g->cols - side;
-    board_draw_in(s, g, &ops_view.look, 0, 1, x, g->rows - 3);
-    const int below = session_battle(s) ? 19 : 21;
-    board_draw_minimap(s, g, &ops_view.look, x, 1, side, below - 7);
-    draw_cell_info(s, g, x, below - 6, side);
+    static Split columns_split, side_split;
+    const int height = g->rows - 2 - BOARD_Y;
+    const SplitRow columns = split_columns(&columns_split, 0, g->cols, 0, 2, (SplitPane[]){{0, 30}, {28, 20}});
+    const SplitRow side = split_lines(&side_split, BOARD_Y, height, 0, 3,
+                                      (SplitPane[]){{session_battle(s) ? 12 : 14, 5}, {CELL_H, 4}, {0, 5}});
+    const int x = columns.at[1], w = columns.size[1];
+    board_draw_in(s, g, &ops_view.look, 0, BOARD_Y, columns.size[0], height);
+    board_draw_minimap(s, g, &ops_view.look, x, side.at[0], w, side.size[0]);
+    draw_cell_info(s, g, x, side.at[1], w, side.size[1]);
     if (session_battle(s)) {
-        battle_small_draw(s, g, x, below, side, g->rows - 2 - below);
+        battle_small_draw(s, g, x, side.at[2], w, side.size[2]);
     } else {
-        ops_view.hint_scroll = objective_draw(s, g, x, below, side, g->rows - 2 - below, ops_view.hint_scroll);
+        ops_view.hint_scroll = objective_draw(s, g, x, side.at[2], w, side.size[2], ops_view.hint_scroll);
     }
+    split_show(g, &columns, BOARD_Y, g->rows - 3);
+    split_show(g, &side, x, g->cols - 1);
+}
+
+/* The board, the cell looked at and the controls. */
+static void draw_left(const ArenaSession *s, Grid *g, int w)
+{
+    static Split split;
+    const SplitRow lines = split_lines(&split, BOARD_Y, g->rows - 2 - BOARD_Y, 0, 3,
+                                       (SplitPane[]){{0, 6}, {CELL_H, 4}, {CONTROL_H, 4}});
+    board_draw(s, g, &ops_view.look, w, lines.size[0]);
+    draw_cell_info(s, g, BOARD_X, lines.at[1], w, lines.size[1]);
+    ops_draw_control(s, g, lines.at[2], w, lines.size[2]);
+    split_show(g, &lines, BOARD_X, w - 1);
+}
+
+/* The rats, how it goes, and the round that starts or what one rat did. */
+static void draw_right(ArenaSession *s, Grid *g, int x, int w)
+{
+    static Split round_split, turn_split;
+    const bool battle = session_battle(s);
+    const bool news = round_is_new(s);
+    const SplitPane colony = {colony_height(s), 4};
+    const SplitPane state = battle ? (SplitPane){STATE_H, 4} : (SplitPane){GOAL_H, 5};
+    const int height = g->rows - 2 - BOARD_Y;
+    const SplitRow lines = news ? split_lines(&round_split, BOARD_Y, height, 0, 3, (SplitPane[]){colony, state, {0, 6}})
+                                : split_lines(&turn_split, BOARD_Y, height, 0, 4, (SplitPane[]){colony, state, {LENS_H, 4}, {0, 3}});
+    draw_colony(s, g, w, lines.size[0]);
+    if (battle && s->replaying) {
+        replay_draw(s, g, x, lines.at[1], w, lines.size[1]);
+    } else if (battle) {
+        battle_state_draw(s, g, x, lines.at[1], w, lines.size[1]);
+    } else {
+        ops_view.hint_scroll = objective_draw(s, g, x, lines.at[1], w, lines.size[1], ops_view.hint_scroll);
+    }
+    if (news) {
+        (desk_run(s) ? run_draw : round_draw)(s, g, x, lines.at[2], w, lines.size[2]);
+    } else {
+        lens_draw(s, g, x, lines.at[2], w, lines.size[2]);
+        ops_draw_log(&s->match, g, x, lines.at[3], w, lines.size[3]);
+    }
+    split_show(g, &lines, x, g->cols - 1);
 }
 
 void ops_draw_panels(ArenaSession *s, Grid *g)
 {
-    const int sw = ops_side_w(g);
-    const int side_x = g->cols - sw;
-    const int board_h = BOARD_H + g->rows - SCREEN_ROWS;
-    board_draw(s, g, &ops_view.look, side_x, board_h);
-    draw_cell_info(s, g, BOARD_X, BOARD_Y + board_h, side_x);
-    ops_draw_control(s, g);
+    static Split split;
+    const int side = SIDE_W < g->cols - LEFT_W ? SIDE_W : g->cols - LEFT_W;
+    const SplitRow columns = split_columns(&split, 0, g->cols, 0, 2, (SplitPane[]){{0, 20}, {side, 32}});
+    const int x = columns.at[1], w = columns.size[1];
+    draw_left(s, g, columns.size[0]);
     if (session_battle(s) && !s->replaying && s->match.arena.outcome != OUTCOME_RUNNING) {
-        report_draw(s, g, side_x, BOARD_Y, sw, g->rows - 2 - BOARD_Y);
-        split_v_draw(&ops_view.side_split, g, side_x, BOARD_Y, g->rows - 3);
-        return;
-    }
-    int y = BOARD_Y + draw_colony(s, g);
-    if (session_battle(s) && s->replaying) {
-        replay_draw(s, g, side_x, y, sw, STATE_H);
-        y += STATE_H;
-    } else if (session_battle(s)) {
-        battle_state_draw(s, g, side_x, y, sw, STATE_H);
-        y += STATE_H;
+        report_draw(s, g, x, BOARD_Y, w, g->rows - 2 - BOARD_Y);
     } else {
-        ops_view.hint_scroll = objective_draw(s, g, side_x, y, sw, GOAL_H, ops_view.hint_scroll);
-        y += GOAL_H;
+        draw_right(s, g, x, w);
     }
-    if (round_is_new(s) && desk_run(s)) {
-        run_draw(s, g, side_x, y, sw, g->rows - 2 - y);
-        split_v_draw(&ops_view.side_split, g, side_x, BOARD_Y, g->rows - 3);
-        return;
-    }
-    if (round_is_new(s)) {
-        round_draw(s, g, side_x, y, sw, g->rows - 2 - y);
-        split_v_draw(&ops_view.side_split, g, side_x, BOARD_Y, g->rows - 3);
-        return;
-    }
-    lens_draw(s, g, side_x, y, sw, LENS_H);
-    draw_events(&s->match, g, y + LENS_H);
-    split_v_draw(&ops_view.side_split, g, side_x, BOARD_Y, g->rows - 3);
+    split_show(g, &columns, BOARD_Y, g->rows - 3);
 }

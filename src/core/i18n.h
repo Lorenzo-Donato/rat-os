@@ -11,6 +11,8 @@
 #include "core/strings/battles.h"
 #include "core/strings/monitor.h"
 #include "core/strings/places.h"
+#include "core/strings/memories.h"
+#include "core/strings/drills.h"
 
 typedef enum {
     LANG_PT,
@@ -28,7 +30,9 @@ typedef enum {
     RATOS_STRINGS_MENUS(X) \
     RATOS_STRINGS_BATTLES(X) \
     RATOS_STRINGS_MONITOR(X) \
-    RATOS_STRINGS_PLACES(X)
+    RATOS_STRINGS_PLACES(X) \
+    RATOS_STRINGS_MEMORIES(X) \
+    RATOS_STRINGS_DRILLS(X)
 
 typedef enum {
 #define RATOS_STRING_ID(id, pt, en) id,

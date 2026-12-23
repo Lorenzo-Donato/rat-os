@@ -1,4 +1,4 @@
-/* The memory of a program: malloc, free and what the host lends. */
+/* The memory of a program: malloc, realloc, free and what the host lends. */
 #include <stdio.h>
 #include <string.h>
 
@@ -22,6 +22,7 @@ static int recycle(int cells)
 
 int32_t mem_alloc(int64_t bytes, bool zeroed, const Node *at)
 {
+    mem_requests++;
     if (bytes < 0 || bytes > VM_HEAP_CELLS * 4) {
         return 0;
     }
@@ -55,6 +56,7 @@ int32_t mem_alloc(int64_t bytes, bool zeroed, const Node *at)
         mem_heap.owner[first] = (int16_t)index; /* no cells, but free still finds it */
         mem_heap.used = first + 1 > mem_heap.used ? first + 1 : mem_heap.used;
     }
+    mem_live_blocks++;
     mem_live_bytes += o->bytes;
     if (mem_live_bytes > mem_peak_bytes) mem_peak_bytes = mem_live_bytes;
     return mem_address_of(&mem_heap, first);
@@ -67,6 +69,7 @@ int32_t mem_lend(const int32_t *cells, int count)
     int32_t addr = mem_alloc((int64_t)count * 4, true, &nowhere);
     if (addr != 0) {
         mem_heap.objects[0].lent = true;
+        mem_live_blocks = mem_requests = 0; /* the program asked for nothing yet */
         memcpy(mem_heap.cell, cells, sizeof cells[0] * (size_t)count);
     }
     return addr;
@@ -75,6 +78,14 @@ int32_t mem_lend(const int32_t *cells, int count)
 void mem_take_back(int32_t *cells, int count)
 {
     memcpy(cells, mem_heap.cell, sizeof cells[0] * (size_t)count);
+}
+
+static void release(Object *o, const Node *at)
+{
+    mem_live_blocks--;
+    mem_live_bytes -= o->bytes;
+    o->freed = true;
+    o->free_line = at->line;
 }
 
 void mem_free(int32_t addr, const Node *at)
@@ -94,9 +105,40 @@ void mem_free(int32_t addr, const Node *at)
     if (p.byte != 0) {
         mem_fault(FAULT_BAD_FREE, at, "free no meio do bloco da linha %d: passe o endereço que o malloc devolveu", p.object->line);
     }
-    mem_live_bytes -= p.object->bytes;
-    p.object->freed = true;
-    p.object->free_line = at->line;
+    release(p.object, at);
+}
+
+/* Always moves the block, as the standard allows: a program that keeps
+ * using the old address works by luck elsewhere and is told so here. */
+int32_t mem_resize(int32_t addr, int64_t bytes, int *moved, const Node *at)
+{
+    *moved = 0;
+    if (addr == 0) {
+        return mem_alloc(bytes, false, at); /* realloc(NULL, n) is malloc(n) */
+    }
+    Place p = mem_locate(addr, at);
+    if (p.region != &mem_heap || p.byte != 0) {
+        mem_fault(FAULT_BAD_FREE, at, "realloc só aceita NULL ou o endereço que malloc, calloc ou realloc devolveu");
+    }
+    Object *old = p.object;
+    if (old->freed) {
+        mem_fault(FAULT_FREED, at, "realloc de um bloco morto: o da linha %d foi liberado na linha %d", old->line, old->free_line);
+    }
+    if (bytes == 0) {
+        mem_fault(FAULT_BAD_FREE, at, "realloc com tamanho 0 muda de um sistema para outro: para devolver o bloco, use free");
+    }
+    int32_t to = mem_alloc(bytes, false, at);
+    if (to == 0) {
+        return 0; /* refused: the old block is still the program's */
+    }
+    Object *fresh = mem_locate(to, at).object;
+    *moved = old->bytes < fresh->bytes ? old->bytes : fresh->bytes;
+    mem_copy(to, addr, *moved, at);
+    fresh->unit = old->unit;
+    fresh->real = old->real;
+    fresh->unsigned_values = old->unsigned_values;
+    release(old, at);
+    return to;
 }
 
 int mem_leaks(VmDiag *first)

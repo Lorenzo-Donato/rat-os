@@ -142,7 +142,7 @@ typedef struct {
     Terrain terrain;
     bool faults;
     bool legacy; /* v1 saves, occupying existing padding */
-    uint8_t classic, lesson; /* classic 1/2/3 for older replays and frozen adaptation in former padding */
+    uint8_t classic, lesson; /* classic 1 to 4 for older replays and frozen adaptation in former padding */
     Pace pace;
     HeadStart start[COLONIES]; /* all zero: the same for both */
     bool run;             /* pace and faults do not matter then */

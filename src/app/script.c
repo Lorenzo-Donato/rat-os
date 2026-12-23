@@ -21,6 +21,7 @@ typedef struct {
     uint32_t typed;     /* the character of this frame */
     int pause;          /* frames between two typed characters */
     int patience;       /* frames an "until" may still wait */
+    GridPointer mouse;  /* as the last lines left it */
 } Script;
 
 enum { UNTIL_FRAMES = 3600 };
@@ -155,9 +156,9 @@ static void type_next(void)
     }
 }
 
-void script_press(GridPointer *pointer)
+static void press(GridPointer *pointer)
 {
-    pointer->pressed = false;
+    pointer->pressed = pointer->right_pressed = false;
     pointer->wheel = 0;
     if (!script.active) {
         return;
@@ -198,11 +199,15 @@ void script_press(GridPointer *pointer)
             pointer->pressed = pointer->down = true;
         } else if (!strcmp(action, "up")) {
             pointer->down = false;
+        } else if (!strcmp(action, "grab")) {
+            pointer->right_pressed = pointer->right = true;
+        } else if (!strcmp(action, "drop")) {
+            pointer->right = false;
         } else if (!strcmp(action, "scroll+")) {
             pointer->wheel = 1;
         } else if (!strcmp(action, "scroll-")) {
             pointer->wheel = -1;
-        } else if (strcmp(action, "drag") || !pointer->down) {
+        } else if (strcmp(action, "drag") || !(pointer->down || pointer->right)) {
             fail(NULL, "invalid mouse action");
         }
     } else if ((arg = argument("resize")) != NULL) {
@@ -220,6 +225,21 @@ void script_press(GridPointer *pointer)
     } else if (argument("until") != NULL) {
         script.patience = UNTIL_FRAMES;
     }
+}
+
+GridPointer script_press(const Grid *grid)
+{
+    press(&script.mouse);
+    GridPointer p = script.mouse;
+    p.held = p.down;
+    p.near_x = p.x < 0 ? 0 : p.x < grid->cols ? p.x : grid->cols - 1;
+    p.near_y = p.y < 0 ? 0 : p.y < grid->rows ? p.y : grid->rows - 1;
+    if (p.near_x != p.x || p.near_y != p.y) { /* as display_pointer: nothing happens outside */
+        p.x = p.y = -1;
+        p.down = p.pressed = p.right_pressed = false;
+        p.wheel = 0;
+    }
+    return p;
 }
 
 /* A character without a glyph would reach the player as "?". */

@@ -13,14 +13,13 @@
 #include "scenes/arena/run_view.h"
 #include "scenes/arena/side_panels.h"
 #include "scenes/arena/ui.h"
-#include "scenes/split.h"
+#include "term/split.h"
 
 /* --- drawing ---------------------------------------------------------------- */
 
-static void code_draw_tree(const ArenaSession *s, Grid *g)
+static void code_draw_tree(const ArenaSession *s, Grid *g, int lw)
 {
     const Style *st = arena_styles();
-    int lw = code_left_w(g);
     int h = g->rows - 2 - 1;
     Style frame = code_view.tree_focus ? st[ST_FRAME] : st[ST_DIM];
     grid_window(g, 0, 1, lw, h, tr(S_AR_WIN_TREE), BOX_SINGLE, frame);
@@ -196,18 +195,19 @@ void code_draw(ArenaSession *s, Grid *g)
         code_draw_editor(s, tabs_current(&s->tabs), g, 0, 0, g->cols, s->bottom);
         return;
     }
-    int lw = code_left_w(g);
-    int bh = code_build_h(s);
-    int x = lw;
-    int w = g->cols - lw;
-    int y = 2;
-    int h = s->bottom - y - bh;
+    static Split side_split;
+    const SplitRow columns = code_columns(g);
+    const SplitRow lines = code_lines(s);
+    const SplitRow side = split_lines(&side_split, BOARD_Y, g->rows - 2 - BOARD_Y, 0, 2, (SplitPane[]){{BOARD_H, 6}, {0, 5}});
+    const int lw = columns.size[0];
+    const int x = columns.at[1], w = columns.size[1];
+    const int y = lines.at[0], h = lines.size[0], bh = lines.size[1];
     if (code_in_tree(s)) {
-        code_draw_tree(s, g);
+        code_draw_tree(s, g, lw);
     } else {
         BoardLook look = {VIEW_MAP, ZOOM_NEAR, false, 0, 0};
-        board_draw(s, g, &look, lw, BOARD_H);
-        int y0 = BOARD_Y + BOARD_H;
+        board_draw(s, g, &look, lw, side.size[0]);
+        const int y0 = side.at[1];
         if (desk_run(s)) {
             run_small_draw(s, g, 0, y0, lw, g->rows - 2 - y0);
         } else if (session_battle(s) && s->match.arena.round_every > 0) {
@@ -218,6 +218,7 @@ void code_draw(ArenaSession *s, Grid *g)
             objective_draw(s, g, 0, y0, lw, g->rows - 2 - y0, -1);
         }
     }
+    grid_unclip(g); /* the tabs are outside the panes */
     code_draw_tab_bar(&s->tabs, g, x + 1);
     code_draw_editor(s, tabs_current(&s->tabs), g, x, y, w, h);
     arena_draw_build(s, g, x, y + h, w, bh);
@@ -230,6 +231,9 @@ void code_draw(ArenaSession *s, Grid *g)
             code_draw_notice(s, g, x + 2, y + h + 2, w - 4, bh - 3);
         }
     }
-    split_v_draw(&code_tree_split, g, lw, 1, s->bottom - 1);
-    split_h_draw(&code_build_split, g, y + h, lw, g->cols - 1);
+    split_show(g, &columns, 1, s->bottom - 1);
+    split_show(g, &lines, lw, g->cols - 1);
+    if (!code_in_tree(s)) {
+        split_show(g, &side, 0, lw - 1);
+    }
 }

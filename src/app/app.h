@@ -27,6 +27,8 @@ typedef enum {
     SCENE_STORY,
     SCENE_GUIDE,
     SCENE_CATALOG,
+    SCENE_MEMORIES,
+    SCENE_API,
 } SceneId;
 
 /* Command-line choices for tests, screenshots and demonstrations. */

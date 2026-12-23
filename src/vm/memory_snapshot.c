@@ -85,6 +85,8 @@ static void snapshot_object(VmSnapshot *snap, const Region *r, const Object *o)
 void mem_snapshot(VmSnapshot *snap)
 {
     snapshot_values(snap);
+    snap->heap_bytes = mem_live_bytes;
+    snap->heap_blocks = mem_live_blocks;
     /* newest first, leaving room to the heap and to the first globals */
     int heap_shown = mem_heap.object_count < VM_TRACE_OBJECTS / 3 ? mem_heap.object_count : VM_TRACE_OBJECTS / 3;
     int globals_shown = mem_globals.object_count < VM_TRACE_OBJECTS / 4 ? mem_globals.object_count : VM_TRACE_OBJECTS / 4;

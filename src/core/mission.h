@@ -37,6 +37,7 @@ typedef enum {
     NEED_SHOWN_VARIABLE,  /* printf shows a variable, not a typed result */
     NEED_HEADER,          /* includes the mission's header */
     NEED_HEAP,            /* asks malloc or calloc for memory */
+    NEED_GROWTH,          /* asks for memory more than once, as the data arrives */
 } MissionNeed;
 
 typedef struct {
@@ -84,6 +85,7 @@ typedef struct {
     int cases;              /* inputs tried */
     int steps;              /* average per case, when passed */
     int peak_heap_bytes;    /* maximum over the cases actually run */
+    int heap_requests;      /* the most in one case: malloc, calloc and realloc calls */
     int planned;            /* how many inputs there were to try */
     uint32_t shape;         /* of the player's program (VmFacts); 0 is unknown */
     VmFacts facts;          /* what that program is made of, if it compiled */
@@ -104,6 +106,9 @@ typedef enum {
     MISTAKE_GOAL,       /* missing concept */
 } Mistake;
 Mistake mission_mistake(const MissionReport *rep);
+
+/* What the memory fault that ended the run means, or NULL. */
+const char *mission_fault_lesson(const MissionReport *rep);
 
 /* How a variable of the player's that ends up in the output got there:
  * "soma: 0 → 3 → 8 → 9". False if no variable tells such a story. */

@@ -11,7 +11,7 @@
 #include "core/i18n.h"
 #include "core/mission.h"
 #include "scenes/editor_view.h"
-#include "scenes/split.h"
+#include "term/split.h"
 #include "vm/vm.h"
 
 /* What the files of the studio's scene share: the mission open, its text and
@@ -24,6 +24,7 @@
  * (F6). */
 
 #define SOURCE_MAX 16384
+#define STUDIO_WORDS 7 /* the base words, and the mission's function */
 
 typedef enum { VIEW_MISSION, VIEW_MEMORY, VIEW_CAMPAIGN, VIEW_LESSON } View;
 
@@ -57,9 +58,8 @@ typedef struct {
 
 extern Studio studio_state;
 extern char studio_source[SOURCE_MAX];
-extern SplitDrag studio_split;
 extern Lang studio_lang;
-extern KnownWord studio_words[6]; /* the base words and the mission's function */
+extern KnownWord studio_words[STUDIO_WORDS]; /* the base words and the mission's function */
 int studio_set_words(const Mission *m);
 const Mission *studio_active_mission(void);
 void studio_active_file_name(char *out, size_t size);

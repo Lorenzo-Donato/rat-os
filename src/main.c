@@ -27,9 +27,9 @@
 #include "scenes/leave_box.h"
 #include "scenes/notice.h"
 #include "scenes/scenes.h"
-#include "scenes/split.h"
 #include "scenes/tutorial_view.h"
 #include "term/font.h"
+#include "term/split.h"
 
 static void update(App *app, double dt);
 static void draw(App *app);
@@ -53,6 +53,8 @@ static const Scene scenes[] = {
     [SCENE_STORY] = {story_enter, story_update, story_draw, NULL},
     [SCENE_GUIDE] = {guide_enter, guide_update, guide_draw, NULL},
     [SCENE_CATALOG] = {catalog_enter, catalog_update, catalog_draw, NULL},
+    [SCENE_MEMORIES] = {memories_enter, memories_update, memories_draw, memories_leave},
+    [SCENE_API] = {drill_enter, drill_update, drill_draw, drill_leave},
 };
 
 static bool playing(const App *app)
@@ -80,12 +82,13 @@ static void leave_scene(App *app)
     }
 }
 
-/* F1-F4 switch language, CRT, motion and contrast. The Arena uses them
- * for its workspaces, so there Ctrl+F1-F4 do it. */
+/* F1-F4 switch language, CRT, motion and contrast. The Arena and Rat
+ * Memories use them for their own views, so there Ctrl+F1-F4 do it. */
 static bool display_key(const App *app, int n)
 {
     bool with_ctrl = key_ctrl() && IsKeyPressed(KEY_F1 + n - 1);
-    return with_ctrl || (app->scene != SCENE_ARENA && key_f(n));
+    const bool taken = app->scene == SCENE_ARENA || app->scene == SCENE_MEMORIES;
+    return with_ctrl || (!taken && key_f(n));
 }
 
 static void handle_global_keys(App *app)
@@ -135,6 +138,8 @@ static void open_handbook(App *app)
         [SCENE_DESK] = "terminal",      [SCENE_STUDIO] = "travou",
         [SCENE_ARENA] = "arena",        [SCENE_STORY] = "guia-historia",
         [SCENE_GUIDE] = "programacao",  [SCENE_CATALOG] = "programacao",
+        [SCENE_MEMORIES] = "heap",
+        [SCENE_API] = "guia-arena",
     };
     handbook_open(page[app->scene], app->scene == SCENE_STUDIO ? studio_hint() : NULL);
     tutorial_event(&app->tutorial, TE_HANDBOOK);
@@ -172,15 +177,34 @@ static RadioContext radio_context_of(const App *app)
     case SCENE_STORY: return RADIO_CTX_STORY;
     case SCENE_GUIDE: return RADIO_CTX_DESK;
     case SCENE_CATALOG: return RADIO_CTX_STUDIO;
+    case SCENE_MEMORIES: return RADIO_CTX_STUDIO;
+    case SCENE_API: return RADIO_CTX_STUDIO;
     case SCENE_ARENA: return (RadioContext)arena_music_context();
     default: return RADIO_CTX_DESK;
+    }
+}
+
+static void show_cursor(SplitHold hold)
+{
+    static const int cursors[] = {
+        [SPLIT_NONE] = MOUSE_CURSOR_DEFAULT,   [SPLIT_SIDEWAYS] = MOUSE_CURSOR_RESIZE_EW,
+        [SPLIT_UPDOWN] = MOUSE_CURSOR_RESIZE_NS, [SPLIT_BOTH] = MOUSE_CURSOR_RESIZE_ALL,
+    };
+    static SplitHold shown = SPLIT_NONE;
+    if (hold != shown) {
+        SetMouseCursor(cursors[hold]);
+        shown = hold;
     }
 }
 
 static void update(App *app, double dt)
 {
     app->time += dt;
-    split_frame_begin();
+    if (app->confirm_exit) {
+        split_release();
+    } else {
+        split_input(&app->pointer, app->time);
+    }
     handle_global_keys(app);
     app->beeper.enabled = app->settings.audio;
     SetMasterVolume(app->settings.audio ? (float)app->settings.volume / VOLUME_STEPS : 0.0f);
@@ -224,11 +248,14 @@ static void update(App *app, double dt)
         leave_scene(app);
         enter_scene(app, app->next_scene);
     }
-    split_frame_end(app->start.script != NULL);
+    if (app->start.script == NULL) {
+        show_cursor(split_hold());
+    }
 }
 
 static void draw(App *app)
 {
+    split_begin();
     if (handbook_is_open()) {
         handbook_draw(app);
     } else {
@@ -262,8 +289,7 @@ static void run(App *app, Display *display, SavedPrefs *saved)
     for (int frame = 0; !app->quit; frame++) {
         double dt = fixed_clock ? 1.0 / 60.0 : fmin((double)GetFrameTime(), MAX_FRAME_SECONDS);
         const double begin = measure ? GetTime() : 0;
-        if (scripted) script_press(&app->pointer);
-        else app->pointer = display_pointer(&app->grid, display);
+        app->pointer = scripted ? script_press(&app->grid) : display_pointer(&app->grid, display);
         const bool build = measure && IsKeyPressed(KEY_F5);
         const bool step = measure && IsKeyPressed(KEY_F7);
         update(app, dt);

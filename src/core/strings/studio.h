@@ -77,6 +77,8 @@
                         "The output is right. What this mission trains is missing: bring the declarations with #include \"sensores.h\".") \
     X(S_MI_NEED_HEAP, "A saída está certa. Falta o que esta missão treina: pedir a memória com malloc ou calloc.", \
                       "The output is right. What this mission trains is missing: ask for the memory with malloc or calloc.") \
+    X(S_MI_NEED_GROWTH, "A saída está certa. Falta o que este exercício treina: um bloco que cresce conforme os dados chegam.", \
+                        "The output is right. What this exercise trains is missing: a block that grows as the data arrives.") \
     X(S_MS_SYNTAX, "SINTAXE", "SYNTAX") \
     X(S_MS_LOGIC, "LÓGICA", "LOGIC") \
     X(S_MS_FORMAT, "FORMATAÇÃO", "FORMATTING") \

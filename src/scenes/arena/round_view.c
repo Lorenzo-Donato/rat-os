@@ -10,7 +10,7 @@
 bool round_is_new(const ArenaSession *s)
 {
     const Arena *a = &s->match.arena;
-    return session_battle(s) && !session_solo(s) && !s->replaying && !s->play.running && a->outcome == OUTCOME_RUNNING && a->round_every > 0 &&
+    return session_battle(s) && !session_solo(s) && !s->replaying && !playback_runs(&s->play) && a->outcome == OUTCOME_RUNNING && a->round_every > 0 &&
            a->turn % a->round_every == 0;
 }
 
@@ -107,7 +107,7 @@ void round_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
     const int bottom = y + h - 1;
     char line[200];
     snprintf(line, sizeof line, tr(S_RD_TITLE), a->round + 1, round_name(a->now), a->round_every);
-    grid_window(g, x, y, w, h, line, BOX_SINGLE, st[ST_WARM]);
+    grid_pane(g, x, y, w, h, line, BOX_SINGLE, st[ST_WARM]);
     int row = y + 1;
     row += grid_print_wrapped(g, x + 2, row, w - 4, 2, advice_of(a), st[ST_WARM]);
     RoundHit hit;
@@ -120,9 +120,10 @@ void round_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
         snprintf(line, sizeof line, tr(S_RD_NEXT), round_name((RoundKind)next));
         grid_print_n(g, x + 2, row++, line, w - 4, st[ST_DIM]);
     }
-    row += round_idea_draw(s, g, x + 2, row, w - 4, bottom - 2 - row);
-    draw_spells(a, g, x + 2, bottom - 2, w - 4);
-    grid_print_n(g, x + 2, bottom - 1, tr(S_RD_WHAT_NOW), w - 4, st[ST_DIM]);
+    const int keys = grid_print_wrapped(NULL, 0, 0, w - 4, 2, tr(S_RD_WHAT_NOW), st[ST_DIM]);
+    row += round_idea_draw(s, g, x + 2, row, w - 4, bottom - 1 - keys - row);
+    draw_spells(a, g, x + 2, bottom - 1 - keys, w - 4);
+    grid_print_wrapped(g, x + 2, bottom - keys, w - 4, keys, tr(S_RD_WHAT_NOW), st[ST_DIM]);
 }
 
 void round_small_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
@@ -133,7 +134,7 @@ void round_small_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h
     const int bottom = y + h - 1;
     char line[200];
     snprintf(line, sizeof line, tr(S_RD_SMALL_TITLE), a->round + 1);
-    grid_window(g, x, y, w, h, line, BOX_SINGLE, st[round_is_new(s) ? ST_WARM : ST_FRAME]);
+    grid_pane(g, x, y, w, h, line, BOX_SINGLE, st[round_is_new(s) ? ST_WARM : ST_FRAME]);
     int row = y + 1;
     grid_print_n(g, x + 2, row++, round_name(a->now), w - 4, st[ST_WARM]);
     snprintf(line, sizeof line, tr(S_RD_SMALL_LEFT), arena_round_left(a), c->charge);

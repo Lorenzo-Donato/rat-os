@@ -93,6 +93,8 @@ O roadmap completo está em [docs/ROADMAP.md](docs/ROADMAP.md). O subconjunto de
 
 - **Ensaio (E):** dirija o rato com as setas; cada tecla mostra a chamada em C que faria o mesmo. Não conta como vitória.
 - **Um turno de cada vez (F7):** compila se o texto mudou e anda um turno, sem sair do editor. O mapa fica ao lado do código.
+- **Sozinha (M até "autônomo", ou Ctrl+P em qualquer tela):** os turnos seguem sem mais nenhuma tecla. O painel Controle diz se a partida está `PAUSADO`, `PASSO A PASSO` ou `AUTÔNOMO`; Espaço ou Ctrl+P pausa, e `+` e `-` no F1 mudam o ritmo sem mudar o resultado.
+- **Legenda (L em F1):** o que é cada símbolo e cada cor, ao lado do mapa.
 - **Cores iguais no mapa e no código:** `move` claro, `gather` e `drop` âmbar, `attack` vermelho. As linhas que rodaram ganham uma barra, e a que agiu, uma seta.
 - **Erros enquanto você escreve:** um instante depois de parar de digitar, a linha com erro é marcada.
 - `Tab` escolhe o rato acompanhado no mapa, no código e no diagnóstico.
@@ -146,12 +148,17 @@ O F3 mostra os componentes e o progresso de vitória no inventário e as espéci
 
 Para medir o mesmo confronto em duas versões, compile o alvo `balance`, consulte [o protocolo de simulação](docs/FRONTIER.md#campeonatos) e use `python3 tools/compare.py antes.csv depois.csv`. Custo sem coleta nem produção aparece como `N/A`. Consulte os [resultados e as limitações da validação](docs/VALIDACAO-ARENA.md).
 
+## Rat Memories
+
+Um módulo à parte, só de gerenciamento de memória em C: 60 exercícios, de `malloc` e `free` a arenas, pools, buddy, as ideias do jemalloc e um alocador próprio, em cinco modalidades (aprender, prever, consertar, construir e otimizar), com inspetor de heap, depurador e um sandbox que compara seis alocadores. Digite `memorias` no terminal; não é preciso avançar na campanha. Veja [docs/MEMORIAS.md](docs/MEMORIAS.md).
+
 ## Academia R-07, Modo História, Catálogo e RAT-FM
 
 - **Academia R-07 (`guias` / tecla `G`):** check-in de familiaridade (terminal, editor de texto e programação), recomendação contextual (`dica`) e 10 módulos interativos com **Lousa Viva dos Ratinhos** (diagramas animados passo a passo de tipos primitivos, vetores 1D, matrizes 2D, ponteiros, pilha/heap, `malloc`/`calloc`/`free`, BFS, transparência **RatVM vs GCC/Clang** e trade-offs de engenharia), **Sandbox prático do editor** e guia completo de **RatVision, Pilha e Memória (`F7`, `F3`, `V`, `H`)** com tours ao vivo.
 - **Modo História (`historia`):** *Crônicas do Setor 7* — campanha narrativa linear de 10 capítulos em 3 Atos com cutscenes, personagens (R-07, Keith, Corvo e Oráculo) e progressão dos primeiros comandos até Busca em Largura (BFS) completa e batalha de colônias.
+- **Treino da API (`treino-api`):** 103 exercícios curtos que cobrem todas as funções que os ratos podem chamar e todos os eventos `on_` que o jogo chama. Você escreve o programa, o F5 confere em 10 situações e o mapa mostra onde deu errado. Veja [como praticar](docs/TREINO.md#treino-da-api).
 - **Catálogo Competitivo (`catalogo`):** 20 problemas clássicos de algoritmos (8 Fáceis, 8 Médios e 4 Difíceis, com tags e par de passos) e 8 conquistas puras, sem travar a trilha principal.
-- **Painéis redimensionáveis e saída segura:** divisores verticais e horizontais arrastáveis na RatStudio, Arena, Academia, História e Catálogo; confirmação ao pressionar `ESC` para evitar saídas acidentais.
+- **Painéis redimensionáveis e saída segura:** toda tela com mais de um painel tem divisores arrastáveis, inspirados no Hyprland: um vizinho cresce, o outro encolhe e o resto fica no lugar. Os cantos movem os dois eixos, o botão direito arrasta de qualquer ponto do painel e dois cliques no divisor voltam ao tamanho original (`src/term/split.h`); confirmação ao pressionar `ESC` para evitar saídas acidentais.
 - **Rádio procedural RAT-FM (`radio`, `Alt+N`, `Alt+P`, `Alt+M`):** síntese estéreo 44,1 kHz em callback dedicado de áudio com 10 faixas originais de Atmospheric/Liquid DnB e Jungle (146 a 176 BPM), quatro modos de escuta e exportação reproduzível em `scripts/export_ost.sh`. Veja a [arquitetura de áudio](docs/AUDIO-PIPELINE.md) e o [manifesto de proveniência](docs/AUDIO-PROVENANCE.md).
 
 ## Para jogadores: baixar e jogar
@@ -254,7 +261,7 @@ No terminal: `ajuda`, `explain share()` (o cartão de uma função da API), `lim
 
 `--grid 80x30` fixa a grade compacta na RatStudio. Use `--grid 144x48` para testar a grade ampla. Roteiros e capturas com número fixo de quadros mantêm 100 × 30 por padrão.
 
-`--version`, `--lang en`, `--no-crt`, `--crt 1|2|3`, `--crt-always` (não suaviza ao ler código), `--reduce-motion`, `--high-contrast`, `--no-audio`, `--no-save`, `--scene boot|title|desk|studio|arena`, `--data PASTA` (preferências e saves em outra pasta).
+`--version`, `--lang en`, `--no-crt`, `--crt 1|2|3`, `--crt-always` (não suaviza ao ler código), `--reduce-motion`, `--high-contrast`, `--no-audio`, `--no-save`, `--scene boot|title|desk|studio|arena|memories`, `--data PASTA` (preferências e saves em outra pasta).
 Para testes automáticos e capturas: `--frames N --screenshot arquivo.png` roda N quadros com relógio fixo de 60 fps e salva o último; `--boot-time S` começa o boot em S segundos; `--field ID` abre a Arena num campo (`passo`, `curva`, ..., `migalhas`); `--workspace ops|code|diag|docs` e `--turns N` abrem a Arena num espaço de trabalho depois de N turnos; `--mission ID`, `--view mission|memory|campaign` e `--step N` abrem a RatStudio numa missão, numa visão e num passo da execução; `--dump-grid arquivo.txt` grava a tela como texto, sem mostrar a janela; `--title new|load|options` e `--tutorial N` abrem nessas telas.
 
 `--script arquivo.txt` joga sozinho: aperta teclas de verdade (`key Ctrl+S`, `type texto`, `wait quadros`) e confere a tela (`expect texto`, `absent texto`, `until texto`). `slow N` digita em ritmo de gente. Com `--record ARQUIVO`, o jogo grava cada quadro (RGBA cru, 60 por segundo) e o som em `ARQUIVO.wav`; com um FIFO no lugar do arquivo, o ffmpeg faz o vídeo na hora. Os roteiros em `tests/play` vão do boot ao tutorial, aos saves, à Arena e à run, e `tests/play.sh build/ratos` roda todos.
@@ -284,12 +291,13 @@ src/
 ├── core/history.*      versões de um projeto
 ├── core/difficulty.*   o que cada dificuldade muda
 ├── core/farm.*         a fazenda: uma parcela por missão
+├── memories/           Rat Memories: exercícios, avaliador, progresso e o sandbox de alocação
 ├── shell/              comandos de arquivos da mesa
 ├── vm/                 RatVM: subconjunto de C, vários arquivos, API do hospedeiro, mensagens PT e EN
 ├── arena/              Rats: Arena: regras determinísticas, API das tropas, setores
 ├── term/               grade de caracteres, UTF-8, paleta, fonte e renderizador
 ├── fx/                 efeito CRT (shaders) e sons sintetizados
-└── scenes/             boot, tela inicial, mesa, RatStudio, Arena; editor, manual e tutorial compartilhados
+└── scenes/             boot, tela inicial, mesa, RatStudio, Arena, Rat Memories; editor, manual e tutorial compartilhados
 tests/                  testes unitários sem janela; tests/play, roteiros com teclas reais
 tools/runs.c            mede as runs: quem escreve uma vez contra quem escreve a cada rodada
 tools/balance.c         mede as batalhas do modo livre; tools/players, os programas que jogam

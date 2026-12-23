@@ -25,22 +25,6 @@ static void raw_lines(Pen *pen, int max_lines, const char *s, Style st)
     }
 }
 
-static const char *fault_lesson(VmFault fault)
-{
-    static const StrId ids[FAULT_COUNT] = {
-        [FAULT_NULL] = S_FAULT_NULL,
-        [FAULT_OUT_OF_BOUNDS] = S_FAULT_OUT_OF_BOUNDS,
-        [FAULT_DEAD_FRAME] = S_FAULT_DEAD_FRAME,
-        [FAULT_FREED] = S_FAULT_FREED,
-        [FAULT_DOUBLE_FREE] = S_FAULT_DOUBLE_FREE,
-        [FAULT_BAD_FREE] = S_FAULT_BAD_FREE,
-        [FAULT_UNWRITTEN] = S_FAULT_UNWRITTEN,
-        [FAULT_WILD] = S_FAULT_WILD,
-        [FAULT_LEAK] = S_FAULT_LEAK,
-    };
-    return fault == FAULT_NONE ? NULL : tr(ids[fault]);
-}
-
 /* "LÓGICA · caso 3 de 48": what kind of problem this is, before its details. */
 static void draw_verdict(Pen *pen, const MissionReport *rep)
 {
@@ -124,7 +108,7 @@ static void draw_feedback(Pen *pen, const Mission *m, const MissionReport *rep)
     bool passed = rep->status == MISSION_PASSED;
     bool stopped = rep->status == MISSION_VM_ERROR || rep->status == MISSION_LEAKED;
     pen_text(pen, 8, rep->feedback, passed ? PAL_SIGNAL : stopped ? PAL_FAULT : PAL_AMBER);
-    const char *lesson = fault_lesson(rep->status == MISSION_LEAKED ? FAULT_LEAK : rep->vm.diag.fault);
+    const char *lesson = mission_fault_lesson(rep);
     if (lesson != NULL && !passed) {
         pen_text(pen, 5, lesson, PAL_AMBER);
     }

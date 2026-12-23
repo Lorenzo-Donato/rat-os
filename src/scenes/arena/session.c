@@ -205,7 +205,7 @@ void session_restart(ArenaSession *s, uint32_t seed)
     s->by_hand = false;
     s->hand_count = 0;
     s->turn_age = 1000.0; /* nothing to play back */
-    s->play.running = false;
+    s->play.state = PLAY_PAUSED;
     s->play.clock = 0.0;
     desk_begin(s);
 }

@@ -22,7 +22,7 @@
 #include "scenes/arena/ui.h"
 #include "scenes/game.h"
 #include "scenes/scenes.h"
-#include "scenes/split.h"
+#include "term/split.h"
 
 /* --- input ------------------------------------------------------------------ */
 
@@ -61,6 +61,7 @@ static void ops_look_keys(ArenaSession *s, App *app)
     }
     if (key_focus()) {
         ops_view.wide = !ops_view.wide;
+        ops_view.legend = false;
     }
     if (IsKeyPressed(KEY_TAB)) {
         session_next_rat(s);
@@ -70,10 +71,14 @@ static void ops_look_keys(ArenaSession *s, App *app)
     if (letter(KEY_H)) {
         session_replay(s, !s->replaying);
     }
+    if (letter(KEY_L)) {
+        ops_view.legend = !ops_view.legend;
+        ops_view.wide = ops_view.wide && !ops_view.legend;
+    }
     if (letter(KEY_P) && !tour_holds(app)) {
         ops_view.picker = !ops_view.picker;
         if (ops_view.picker) {
-            s->play.running = false;
+            s->play.state = PLAY_PAUSED;
             ops_view.pick_row = 0;
             tutorial_event(&app->tutorial, TE_ARENA_PICKER);
         }
@@ -166,13 +171,14 @@ static void ops_turn_keys(ArenaSession *s, App *app)
         }
     }
     if (letter(KEY_M)) {
-        s->play.mode = (Autonomy)((s->play.mode + 1) % MODE_COUNT);
-        s->play.running = false;
+        if (!session_next_mode(s)) {
+            beeper_play(&app->beeper, BEEP_FAULT);
+        }
     }
     if (letter(KEY_D) && !session_battle(s)) {
         ops_view.hint_scroll = 0;
         s->hint_level = hint_next(s->hint_level, level_now(), s->match.arena.run);
-        s->play.running = false;
+        s->play.state = PLAY_PAUSED;
         ops_view.wide = false;
     }
     if (letter(KEY_R) && !desk_holds(s)) {
@@ -272,15 +278,6 @@ void ops_input(ArenaSession *s, App *app)
     if (setup_is_open()) {
         setup_input(s, app);
         return;
-    }
-    if (!ops_view.wide) {
-        const Grid *g = &app->grid;
-        int sw = ops_side_w(g);
-        int max_w = g->cols - 34;
-        if (split_v_update(&ops_view.side_split, &app->pointer, g->cols, g->cols - sw,
-                           BOARD_Y, g->rows - 3, 32, max_w < 32 ? 32 : max_w, true)) {
-            return;
-        }
     }
     if (key_ctrl() && IsKeyPressed(KEY_J)) {
         const Match *game = s->replaying ? &s->present : &s->match;

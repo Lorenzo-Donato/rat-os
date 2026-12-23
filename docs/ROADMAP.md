@@ -237,6 +237,18 @@ A ordem é esta de propósito: quanto mais imprevisível o mundo, melhores preci
 - [x] Macros com parâmetros de aridade fixa, inclusive chamadas aninhadas
 - [~] Reais finitos, callbacks locais e como parâmetros, e argumentos de registro por valor. Faltam `goto` e retorno de registros por valor.
 
+## Rat Memories: checklist
+
+O módulo de gerenciamento de memória, à parte da campanha. O plano inteiro está em [MEMORIAS.md](MEMORIAS.md).
+
+- [x] `realloc` na RatVM, com bytes e blocos vivos a cada passo
+- [x] Capítulos 04 a 09 e 11: `malloc`, `calloc`, `realloc`, `free`, erros de memória e Arena Allocator
+- [x] Memory Sandbox: seis alocadores, em modelos simplificados
+- [ ] Capítulos 01 a 03 e 10: bytes, pilha, ponteiros e alinhamento
+- [x] Capítulos 12 e 13: pool, slab, pilha, lista livre e buddy
+- [x] Capítulos 14 a 16: as ideias de jemalloc, mimalloc e TLSF, medições e um alocador próprio
+- [ ] Laboratório de execução nativa controlada, com o jemalloc real
+
 ## P3, persistência e competição: checklist
 
 - [x] Conquista: oito setores, com a colônia levando pesquisas e bytes

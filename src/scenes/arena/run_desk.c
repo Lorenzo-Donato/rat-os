@@ -146,7 +146,7 @@ bool desk_waits(ArenaSession *s)
     } else {
         return false;
     }
-    s->play.running = false;
+    s->play.state = PLAY_PAUSED;
     return true;
 }
 
@@ -214,7 +214,7 @@ void desk_rehearse(ArenaSession *s, App *app)
     memcpy(ally_last, s->ally.last, sizeof ally_last);
     s->desk.rehearsed++;
     s->desk.trying = desk_rehearsal_turns(s);
-    s->play.running = true;
+    s->play.state = PLAY_RUNNING;
     s->play.clock = 0.0;
     session_say(s, tr(S_RN_REHEARSING), s->desk.trying);
 }
@@ -254,7 +254,7 @@ void desk_rehearsal_turn(ArenaSession *s, App *app)
     if (s->desk.trying == 0 || (t & (STOP_END | STOP_ROUND | STOP_SOLVED)) != 0) {
         s->desk.trying = 0;
         s->desk.tried = true;
-        s->play.running = false;
+        s->play.state = PLAY_PAUSED;
         tell_result(s);
     }
 }
@@ -270,7 +270,7 @@ void desk_rehearsal_end(ArenaSession *s)
     memcpy(s->bot.last, my_last, sizeof my_last);
     memcpy(s->foe.last, their_last, sizeof their_last);
     memcpy(s->ally.last, ally_last, sizeof ally_last);
-    s->play.running = false;
+    s->play.state = PLAY_PAUSED;
     s->turn_age = 1000.0;
     session_say(s, tr(S_RN_BACK), s->match.arena.turn);
 }

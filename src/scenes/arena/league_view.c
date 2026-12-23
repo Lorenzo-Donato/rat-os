@@ -80,7 +80,7 @@ bool league_view_draw(Grid *g, int x, int y, int w, int h)
     const bool versions = l->kind == LEAGUE_VERSIONS;
     char line[160];
     int played = 0;
-    grid_window(g, x, y, w, h, tr(versions ? S_LG_MINE : S_LG_TITLE), BOX_SINGLE, st[ST_WARM]);
+    grid_pane(g, x, y, w, h, tr(versions ? S_LG_MINE : S_LG_TITLE), BOX_SINGLE, st[ST_WARM]);
     grid_print_n(g, x + 2, y + 1, tr(S_LG_HEAD), w - 4, st[ST_DIM]);
     for (int i = 0; i < l->count; i++) {
         draw_row(&l->at[i], i == l->now, g, x + 2, y + 2 + i, w - 4);

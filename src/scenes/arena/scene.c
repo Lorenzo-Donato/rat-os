@@ -21,6 +21,7 @@
 #include "scenes/arena/ui.h"
 #include "scenes/game.h"
 #include "scenes/scenes.h"
+#include "term/utf8.h"
 
 /* Rats: Arena. Four workspaces share one session, so switching never
  * loses the open file, the cursor, the board position or the running
@@ -264,6 +265,26 @@ void arena_leave(App *app)
 
 /* --- update ----------------------------------------------------------------- */
 
+/* Ctrl+P, wherever the player is: the turns go on by themselves, or stop. */
+static void play_or_pause(App *app)
+{
+    ArenaSession *s = &arena_session;
+    code_show_board();
+    if (s->match.arena.outcome != OUTCOME_RUNNING && !s->replaying && !s->desk.tried) {
+        if (session_battle(s)) {
+            arena_workspace_open = WS_OPS; /* the report */
+            return;
+        }
+        session_again(s);
+    }
+    if (s->play.mode == MODE_MANUAL && !playback_runs(&s->play)) {
+        s->play.mode = MODE_AUTO; /* the manual one never goes on by itself */
+    }
+    if (!session_go(s)) {
+        beeper_play(&app->beeper, BEEP_FAULT);
+    }
+}
+
 static void shared_keys(App *app)
 {
     for (int i = 0; i < WS_COUNT; i++) {
@@ -290,13 +311,8 @@ static void shared_keys(App *app)
         code_show_board();
         desk_rehearse(&arena_session, app);
     }
-    if (session_battle(&arena_session) && key_ctrl() && IsKeyPressed(KEY_P)) {
-        code_show_board();
-        if (arena_session.match.arena.outcome != OUTCOME_RUNNING && !arena_session.desk.tried) {
-            arena_workspace_open = WS_OPS; /* the report */
-        } else if (!session_go(&arena_session)) {
-            beeper_play(&app->beeper, BEEP_FAULT);
-        }
+    if (key_ctrl() && IsKeyPressed(KEY_P)) {
+        play_or_pause(app);
     }
 }
 
@@ -472,6 +488,20 @@ static void draw_top_bar(Grid *g)
     }
 }
 
+/* One row above the keys. A long message also takes the row over it, the
+ * lower border of the panels, so that its end is read too; the tutorial's
+ * card, when it is there, keeps that row. */
+static void draw_message(Grid *g, const char *text, Style ink)
+{
+    const int w = g->cols - 2;
+    if ((int)utf8_length(text) <= w || arena_session.bottom < g->rows - 2) {
+        grid_print_n(g, 1, g->rows - 2, text, w, ink);
+        return;
+    }
+    grid_hline(g, 0, g->rows - 3, g->cols, ' ', ink);
+    grid_print_wrapped(g, 1, g->rows - 3, w, 2, text, ink);
+}
+
 static void draw_bars(Grid *g, bool table)
 {
     const Style *st = arena_styles();
@@ -479,8 +509,7 @@ static void draw_bars(Grid *g, bool table)
         draw_top_bar(g);
     }
     bool typing = arena_workspace_open == WS_CODE && arena_session.mistake[0] != 0;
-    grid_print_n(g, 1, g->rows - 2, typing ? arena_session.mistake : arena_session.status, g->cols - 2,
-                 st[typing ? ST_FAULT : ST_WARM]);
+    draw_message(g, typing ? arena_session.mistake : arena_session.status, st[typing ? ST_FAULT : ST_WARM]);
     grid_hline(g, 0, g->rows - 1, g->cols, ' ', st[ST_BAR_DIM]);
     grid_print_n(g, 1, g->rows - 1, tr(table ? draft_help(&arena_session) : help_line()), g->cols - 2, st[ST_BAR_DIM]);
 }

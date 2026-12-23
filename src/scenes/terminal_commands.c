@@ -25,7 +25,7 @@
 static void run_help(App *app)
 {
     static const StrId lines[] = {
-        S_HELP_LEARN, S_HELP_GUIAS, S_HELP_1, S_HELP_9, S_HELP_STORY, S_HELP_PRATICA, S_HELP_CATALOGO, S_HELP_10, S_HELP_7, S_HELP_EXPLAIN, S_HELP_8, S_HELP_15,
+        S_HELP_LEARN, S_HELP_GUIAS, S_HELP_1, S_HELP_9, S_HELP_STORY, S_HELP_PRATICA, S_HELP_CATALOGO, S_HELP_MEMORIES, S_HELP_TREINO_API, S_HELP_10, S_HELP_7, S_HELP_EXPLAIN, S_HELP_8, S_HELP_15,
         S_HELP_PROJECT, S_HELP_12, S_HELP_16, S_HELP_13, S_HELP_17, S_HELP_18,
         S_HELP_SYSTEM, S_HELP_6, S_HELP_RADIO, S_HELP_2, S_HELP_3, S_HELP_4, S_HELP_5, S_HELP_11,
         S_HELP_KEYS, S_HELP_14, S_HELP_SCROLL
@@ -172,6 +172,16 @@ static void run_catalog(App *app)
     app->next_scene = SCENE_CATALOG;
 }
 
+static void run_memories(App *app)
+{
+    app->next_scene = SCENE_MEMORIES;
+}
+
+static void run_api(App *app)
+{
+    app->next_scene = SCENE_API;
+}
+
 static void run_route_hint(App *app)
 {
     Lang lang = i18n_lang();
@@ -204,7 +214,7 @@ static void run_explain(const char *what)
     }
     for (const char *p = card; *p != 0;) {
         size_t len = strcspn(p, "\n");
-        char row[ROW_BYTES];
+        char row[sizeof terminal.lines[0]];
         snprintf(row, sizeof row, "%.*s", (int)len, p);
         PaletteIndex color = p == card ? PAL_SIGNAL : strncmp(p, "    ", 4) == 0 ? PAL_AMBER : PAL_PHOSPHOR;
         terminal_print(row, color);
@@ -227,6 +237,8 @@ static const struct {
     {"ajuda", run_help},       {"help", run_help},         {"estudio", run_studio},     {"studio", run_studio},
     {"historia", run_story},   {"story", run_story},       {"pratica", run_practice},   {"practice", run_practice},
     {"catalogo", run_catalog}, {"catalog", run_catalog},   {"cp", run_catalog},         {"leetcode", run_catalog},
+    {"memorias", run_memories}, {"memories", run_memories}, {"memoria", run_memories}, {"memory", run_memories},
+    {"treino-api", run_api},   {"api-training", run_api},  {"api", run_api},
     {"dica", run_route_hint},  {"hint", run_route_hint},   {"rota", run_route_hint},    {"route", run_route_hint},
     {"arena", run_arena},      {"batalha", run_battle},    {"battle", run_battle},
     {"manual", run_handbook},  {"handbook", run_handbook}, {"tutorial", run_tutorial},
@@ -252,7 +264,7 @@ static const char *terminal_command_at(int i)
 }
 
 /* Works on the Arena's project, mounted at ~/arena. */
-Shell shell = {.print = terminal_print_shell, .width = COLS - 2, .height = ROWS - 4, .other = terminal_command_at};
+Shell shell = {.print = terminal_print_shell, .width = TERM_COLS - 2, .height = LINES - 4, .other = terminal_command_at};
 
 const char *terminal_prompt(void)
 {
@@ -271,7 +283,8 @@ static void after_shell(App *app)
 
 void terminal_run(App *app, const char *line)
 {
-    char echo[ROW_BYTES + LINE_BYTES];
+    shell.width = (terminal.cols > 0 ? terminal.cols : TERM_COLS) - 2;
+    char echo[sizeof terminal.lines[0] + LINE_BYTES];
     char word[32] = "";
     snprintf(echo, sizeof echo, "%s%s", terminal_prompt(), line);
     terminal_print(echo, PAL_PHOSPHOR);

@@ -1,0 +1,5 @@
+# The same save, in another run of the game: what was solved is there,
+# and it opens on the next exercise to do.
+wait 3
+expect 1/103
+expect ┌─ my_id move

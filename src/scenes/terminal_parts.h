@@ -11,14 +11,15 @@
 
 /* What the files of the terminal share: its rows, and the line being typed. */
 
-#define ROWS 512
-#define ROW_BYTES 256
-#define COLS 58          /* what fits beside the memory window */
+#define TERM_COLS 58     /* what fits beside the memory window, as it comes */
+#define LINES 512
+#define LINE_COLS 200    /* a longer line is kept in parts */
 
 typedef struct {
-    char rows[ROWS][ROW_BYTES];
-    PaletteIndex colors[ROWS];
-    int count, start, back, visible;
+    char lines[LINES][LINE_COLS * 4 + 1];
+    PaletteIndex colors[LINES];
+    int count, start;
+    int back, visible, cols; /* in rows of the screen, as last drawn */
     unsigned printed;
     LineInput input;
     double since_enter;

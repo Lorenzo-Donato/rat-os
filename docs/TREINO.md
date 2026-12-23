@@ -112,6 +112,23 @@ M indica missão da RatStudio e C indica campo da Arena. Os números sugerem eta
 
 Pontos a observar no playtest incluem a passagem de vetor para matriz de vizinhança, o reingresso no fim da fila, a recursão na árvore e a comparação de complexidade. Para uma matriz, leia primeiro a linha, depois a coluna. As filas de fila e busca avançam em um vetor com espaço suficiente. Numa fila circular, o índice seguinte volta a zero ao atingir a capacidade e é preciso distinguir cheio de vazio. O heap de prioridade mantém um extremo na raiz. O heap de alocação guarda os blocos pedidos ao programa. Para estudar custo, repita o mesmo algoritmo com entradas ordenadas, invertidas e repetidas. Dobrar a entrada de um laço linear tende a dobrar seu trabalho. Dois laços completos aninhados tendem a quadruplicá-lo. O contador da VM mede uma execução específica.
 
+## Treino da API
+
+Digite `treino-api` no terminal. São 103 exercícios em 14 grupos, na ordem em que convém praticar: do primeiro `my_x()` aos módulos de uma run. Juntos, usam todas as funções da API e todos os eventos `on_`. `tests/test_drills.c` percorre a tabela da API e falha se uma função nova ficar sem exercício.
+
+Cada exercício é um programa de verdade da Arena que decide um turno. O F5 roda esse programa e um de referência nas mesmas 10 situações e compara o que cada rato e a colônia pediram. Qualquer caminho até o resultado vale, desde que use as funções do exercício. Se uma situação falha, o mapa abre nela.
+
+| Tecla | O que faz |
+| --- | --- |
+| F5 | Confere nas 10 situações |
+| PgUp/PgDn | Troca a situação do mapa. Com Shift, rola o texto |
+| F7 | Alterna entre antes e depois do turno do seu programa |
+| F6 | Mostra a dica e, na segunda vez, uma resposta possível |
+| F8 | Abre o próximo exercício por fazer |
+| Ctrl+R | Volta ao programa inicial. Ctrl+Z desfaz |
+
+Um bom ciclo é ler os valores no painel, prever o que o rato deve pedir, escrever e conferir. Os programas e o progresso ficam no save, sem travar nem adiantar a trilha.
+
 ## First steps
 
 In RatStudio, open Ctrl+E, predict the output and press F5. Use F7 and PgUp/PgDn to inspect memory. On redeclaration, ▸ marks the first declaration and ✗ marks the duplicate. Use `x = 2;` to update an existing variable.
