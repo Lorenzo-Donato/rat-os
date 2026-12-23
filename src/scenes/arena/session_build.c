@@ -87,7 +87,9 @@ bool session_build(ArenaSession *s)
     s->build_number++;
     s->mistake[0] = 0;
     if (ok && (story_active() >= 0 ? !story_at(story_active())->is_battle : field_at(s->field)->lesson)) {
+        const bool alone = playback_runs(&s->play) && s->play.mode == MODE_AUTO && !s->replaying;
         session_restart(s, s->match.start.seed);
+        s->play.state = alone ? PLAY_RUNNING : PLAY_PAUSED; /* a new program does not end the autonomous mode */
         session_say(s, tr(S_AR_LESSON_BUILD), s->build_number);
     } else if (ok) {
         session_say(s, tr(desk_run(s) ? S_RN_NEW_BUILD : S_AR_NEW_BUILD), s->build_number, s->match.arena.turn + 1);

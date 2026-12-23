@@ -45,7 +45,6 @@ expect turno 0/
 expect bot.c ainda tem um TODO
 key M
 type ++++
-key Space
 wait 600
 # solved: a card to choose, from three
 expect RODADA 2 DE 5

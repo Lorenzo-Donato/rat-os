@@ -90,7 +90,7 @@ static void finish_battle(ArenaSession *s, App *app)
     int mine = arena_score(a, SIDE_COLONY);
     int theirs = arena_score(a, SIDE_RIVAL);
     bool won = a->outcome == OUTCOME_WON;
-    s->play.running = false;
+    s->play.state = PLAY_PAUSED;
     beeper_play(&app->beeper, won ? BEEP_SEAL : a->outcome == OUTCOME_DRAW ? BEEP_CARD : BEEP_FAULT);
     if (s->practice) {
         session_say(s, tr(a->outcome == OUTCOME_DRAW ? S_EV_DRAW : won ? S_RW_PRACTICE_WON : S_RW_PRACTICE_LOST), mine, theirs);
@@ -147,7 +147,7 @@ void session_finish_match(ArenaSession *s, App *app)
         return;
     }
     bool won = s->match.arena.outcome == OUTCOME_WON;
-    s->play.running = false;
+    s->play.state = PLAY_PAUSED;
     beeper_play(&app->beeper, won ? BEEP_TICK : BEEP_FAULT);
     tutorial_event(&app->tutorial, won ? TE_FIELD_WON : TE_FIELD_LOST);
     int chap = story_active();

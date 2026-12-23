@@ -35,9 +35,11 @@ wait 2
 expect bot.c
 key F1
 wait 2
+# autonomous from the moment it is chosen: no other key starts it
 key M
+wait 2
+expect ▶ AUTÔNOMO
 type ++++++
-key Space
 wait 900
 expect RELATÓRIO DA BATALHA
 expect Obras perdidas

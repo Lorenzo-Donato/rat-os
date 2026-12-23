@@ -5,8 +5,10 @@
 #include "core/i18n.h"
 #include "scenes/arena/bench_view.h"
 #include "scenes/arena/board.h"
+#include "scenes/arena/legend.h"
 #include "scenes/arena/ops_parts.h"
 #include "scenes/arena/setup.h"
+#include "term/split.h"
 
 OpsView ops_view = {.look.cursor = true};
 
@@ -39,6 +41,10 @@ void ops_draw(ArenaSession *s, Grid *g)
         ops_draw_wide(s, g);
     } else {
         ops_draw_panels(s, g);
+        if (ops_view.legend) {
+            split_begin(); /* the dividers under it are not to be grabbed */
+            legend_draw(g);
+        }
     }
 }
 
@@ -54,6 +60,8 @@ bool ops_escape(ArenaSession *s)
         desk_rehearsal_end(s);
     } else if (s->replaying) {
         session_replay(s, false);
+    } else if (ops_view.legend) {
+        ops_view.legend = false;
     } else if (ops_view.wide) {
         ops_view.wide = false;
     } else {

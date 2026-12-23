@@ -16,8 +16,8 @@
     X(S_AR_RESET_DONE, "Código inicial restaurado. F2 abre bot.c.", "Starter restored. F2 opens bot.c.") \
     X(S_AR_RESET_VERSION, "Missão restaurada. Para recuperar seu projeto, digite restore %d no terminal.", \
                           "Mission reset. To recover your project, type restore %d in the terminal.") \
-    X(S_AR_HELP_OPS, "Espaço turno  E ensaio  M modo  D dica  R restaurar código  Shift+R repetir  C trilha  F8 próxima", \
-                     "Space turn  E rehearse  M mode  D hint  R reset code  Shift+R retry  C trail  F8 next") \
+    X(S_AR_HELP_OPS, "Espaço turno  M modo  L legenda  E ensaio  D dica  R restaura  Shift+R repete  C trilha  F8 seguir", \
+                     "Space turn  M mode  L legend  E rehearse  D hint  R reset code  Shift+R retry  C trail  F8 next") \
     X(S_AR_HELP_HAND, "Setas agem  Espaço espera  R recomeça  Tab rato  E termina o ensaio  F2 programa", \
                       "Arrows act  Space waits  R starts over  Tab rat  E ends the rehearsal  F2 program") \
     X(S_AR_HELP_TREE, "Enter abrir  N arquivo  D pasta  R renomear/mover  Del apagar  Ctrl+T editor  ESC sair", \
@@ -217,8 +217,8 @@
     X(S_RW_PRACTICE_WON, "Treino vencido, %d a %d. Espaço começa uma batalha que vale.", "Practice won, %d to %d. Space starts a battle that counts.") \
     X(S_RW_PRACTICE_LOST, "Treino perdido, %d a %d. H mostra onde; Espaço começa de novo.", "Practice lost, %d to %d. H shows where; Space starts again.") \
     X(S_BT_NO_REPLAY, "Ainda não há turnos para rever.", "There are no turns to look back at yet.") \
-    X(S_BT_HELP_OPS, "Espaço turno  M modo  +/- ritmo  Z zoom  F10 mapa  V visão  Tab rato  H replay  B batalha", \
-                     "Space turn  M mode  +/- pace  Z zoom  F10 map  V view  Tab rat  H replay  B battle") \
+    X(S_BT_HELP_OPS, "Espaço joga  M modo  +/- ritmo  L legenda  Z zoom  F10 mapa  V visão  Tab rato  H rever  B batalha", \
+                     "Space turn  M mode  +/- pace  L legend  Z zoom  F10 map  V view  Tab rat  H replay  B battle") \
     X(S_RP_WIN, "VITÓRIA", "VICTORY") \
     X(S_RP_LOSS, "DERROTA", "DEFEAT") \
     X(S_RP_DRAW, "EMPATE", "DRAW") \
@@ -285,8 +285,56 @@
     X(S_AR_MODE_SEMI, "semiauto: para em", "semi-auto: stops at") \
     X(S_AR_MODE_SEMI_ROUNDS, "semiauto: rodada e", "semi-auto: round and") \
     X(S_AR_MODE_AUTO, "autônomo: vai até o fim da partida", "autonomous: runs to the end of the match") \
-    X(S_AR_RUNNING, "rodando · %d turno(s)/s", "running · %d turn(s)/s") \
-    X(S_AR_PAUSED, "parado · %d turno(s)/s", "paused · %d turn(s)/s") \
+    X(S_AR_MODE_AUTO_WAITS, "autônomo, em espera: Espaço ou Ctrl+P solta", "autonomous, waiting: Space or Ctrl+P starts") \
+    X(S_AR_RUNS_ALONE, "▶ AUTÔNOMO · %d turno(s)/s", "▶ AUTONOMOUS · %d turn(s)/s") \
+    X(S_AR_RUNNING, "▶ RODANDO · %d turno(s)/s", "▶ RUNNING · %d turn(s)/s") \
+    X(S_AR_STEPPING, "PASSO A PASSO · %d turno(s)/s", "STEP BY STEP · %d turn(s)/s") \
+    X(S_AR_PAUSED, "PAUSADO · %d turno(s)/s", "PAUSED · %d turn(s)/s") \
+    X(S_AR_PAUSED_AT, "Pausado no turno %d. Espaço no F1 ou Ctrl+P continua; F7 anda um turno só.", \
+                      "Paused at turn %d. Space in F1 or Ctrl+P goes on; F7 plays a single turn.") \
+    X(S_AR_GOES_ALONE, "Autônomo: os turnos seguem sozinhos. Ctrl+P pausa, F7 anda um só, + e - no F1 mudam o ritmo.", \
+                       "Autonomous: turns go on alone. Ctrl+P pauses, F7 plays just one, + and - in F1 change the pace.") \
+    X(S_SY_TITLE, "LEGENDA · L ou ESC fecha", "LEGEND · L or ESC closes") \
+    X(S_SY_MAP, "MAPA", "MAP") \
+    X(S_SY_FOG, "nunca visto (névoa)", "never seen (fog)") \
+    X(S_SY_FLOOR, "chão à vista", "floor in sight") \
+    X(S_SY_FLOOR_FAR, "chão fora de vista", "floor out of sight") \
+    X(S_SY_WALL, "parede", "wall") \
+    X(S_SY_TARGET, "destino da missão", "the mission's target") \
+    X(S_SY_NEST, "seu ninho", "your nest") \
+    X(S_SY_RIVAL_NEST, "ninho rival", "rival nest") \
+    X(S_SY_BYTES, "bytes (migalhas)", "bytes (crumbs)") \
+    X(S_SY_WOOD, "madeira", "wood") \
+    X(S_SY_SCRAP, "sucata", "scrap") \
+    X(S_SY_STONE, "pedra (só na carga)", "stone (only as cargo)") \
+    X(S_SY_CORRUPT, "célula corrompida", "corrupted cell") \
+    X(S_SY_FIND, "item; número: qualidade", "item; number: quality") \
+    X(S_SY_TURN, "O QUE ACONTECEU NO TURNO", "WHAT HAPPENED IN THE TURN") \
+    X(S_SY_CAME, "o rato saiu daqui", "the rat came from here") \
+    X(S_SY_REFUSED, "ação recusada ou bloqueada", "action refused or blocked") \
+    X(S_SY_GAIN, "bytes ou vida ganhos", "bytes or health gained") \
+    X(S_SY_DAMAGE, "dano recebido", "damage taken") \
+    X(S_SY_FALLEN, "alguém caiu aqui", "someone fell here") \
+    X(S_SY_RUIN, "ruína de construção", "ruins of a building") \
+    X(S_SY_HOT, "superaqueceu", "overheated") \
+    X(S_SY_HEAT, "na colônia: calor do rato", "in the colony: rat's heat") \
+    X(S_SY_RAN, "no código: linha que rodou", "in the code: line that ran") \
+    X(S_SY_ACTED, "no código: linha que agiu", "in the code: line that acted") \
+    X(S_SY_RATS, "RATOS · letra e número do rato", "RATS · letter and rat number") \
+    X(S_SY_BUG, "inseto", "bug") \
+    X(S_SY_WORKS, "CONSTRUÇÕES · letra e nível", "BUILDINGS · letter and level") \
+    X(S_SY_SITE, "obra: ░ ▒ ▓ progresso", "site: ░ ▒ ▓ progress") \
+    X(S_SY_UNSEEN, "construção não vista", "unseen building") \
+    X(S_SY_COLORS, "CORES", "COLORS") \
+    X(S_SY_MINE, "seu", "yours") \
+    X(S_SY_FOLLOWED, "acompanhado", "followed") \
+    X(S_SY_RIVAL, "rival", "rival") \
+    X(S_SY_CURSOR, "cursor", "cursor") \
+    X(S_SY_TASK, "TAREFA DA RUN", "RUN TASK") \
+    X(S_SY_MARK, "marca sua", "your mark") \
+    X(S_SY_MARK_LIT, "marca feita", "mark done") \
+    X(S_SY_MARK_RIVAL, "marca rival", "rival mark") \
+    X(S_SY_RAIN, "chuva caindo", "falling rain") \
     X(S_AR_BUILD_NONE, "não compilado (F5)", "not built (F5)") \
     X(S_VM_BUILD, "RatVM executa parte de C17. GCC não é chamado.", "RatVM runs a C17 subset. GCC is not invoked.") \
     X(S_AR_BUILD_OK, "Build %d ok · %d arquivo(s) · %d aviso(s)", "Build %d ok · %d file(s) · %d warning(s)") \
