@@ -8,6 +8,7 @@ set(CMAKE_C_EXTENSIONS OFF)
 option(RATOS_WERROR "Treat warnings as errors" OFF)
 option(RATOS_USE_SYSTEM_RAYLIB "Use an installed raylib instead of downloading it" OFF)
 option(RATOS_BUILD_TESTS "Build the unit tests" ON)
+option(RATOS_BUILD_GAME "Build the game window; OFF needs neither raylib nor the network" ON)
 
 set(RATOS_RAYLIB_VERSION 6.2)
 
@@ -22,7 +23,9 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 # --- raylib -----------------------------------------------------------------
-if(RATOS_USE_SYSTEM_RAYLIB)
+if(NOT RATOS_BUILD_GAME)
+  message(STATUS "RatOS: headless build, without raylib and the ratos executable")
+elseif(RATOS_USE_SYSTEM_RAYLIB)
   find_package(raylib ${RATOS_RAYLIB_VERSION} REQUIRED)
 else()
   include(FetchContent)
@@ -186,88 +189,90 @@ if(NOT MSVC)
 endif()
 
 # --- game -------------------------------------------------------------------
-add_executable(ratos
-  src/main.c
-  src/app/settings.c
-  src/app/window.c
-  src/app/script.c
-  src/app/record.c
-  src/term/render.c
-  src/fx/crt.c
-  src/fx/beep.c
-  src/fx/music.c
-  src/scenes/boot.c
-  src/scenes/desk.c
-  src/scenes/story.c
-  src/scenes/catalog.c
-  src/scenes/guide.c
-  src/scenes/terminal.c
-  src/scenes/art.c
-  src/scenes/studio/scene.c
-  src/scenes/studio/panel.c
-  src/scenes/studio/pen.c
-  src/scenes/studio/lesson_view.c
-  src/scenes/studio/memory_view.c
-  src/scenes/studio/campaign_view.c
-  src/scenes/editor_view.c
-  src/scenes/page_view.c
-  src/scenes/split.c
-  src/scenes/handbook_view.c
-  src/scenes/tutorial_view.c
-  src/scenes/game.c
-  src/scenes/title/scene.c
-  src/scenes/title/saves_view.c
-  src/scenes/title/options.c
-  src/scenes/arena/scene.c
-  src/scenes/arena/session.c
-  src/scenes/arena/tabs.c
-  src/scenes/arena/ui.c
-  src/scenes/arena/ops.c
-  src/scenes/arena/board.c
-  src/scenes/arena/picture.c
-  src/scenes/arena/side_panels.c
-  src/scenes/arena/turn_fx.c
-  src/scenes/arena/setup.c
-  src/scenes/arena/league_view.c
-  src/scenes/arena/report.c
-  src/scenes/arena/replay.c
-  src/scenes/arena/round_view.c
-  src/scenes/arena/run_view.c
-  src/scenes/arena/run_desk.c
-  src/scenes/arena/run_keep.c
-  src/scenes/arena/draft.c
-  src/scenes/arena/director.c
-  src/scenes/arena/told_view.c
-  src/scenes/arena/bench_view.c
-  src/scenes/arena/draft_art.c
-  src/scenes/arena/stock_view.c
-  src/scenes/code_line.c
-  src/scenes/arena/code.c
-  src/scenes/arena/monitor.c
-  src/scenes/arena/troops_view.c
-  src/scenes/arena/stores_view.c
-  src/scenes/arena/economy_view.c
-  src/scenes/arena/tactics_view.c
-  src/scenes/arena/profiler_view.c
-  src/scenes/arena/events_view.c
-  src/scenes/arena/ranking_view.c
-  src/scenes/arena/graph.c
-  src/scenes/arena/waste_view.c
-  src/scenes/arena/docs.c
-  src/scenes/arena/doc_pages.c
-)
-target_link_libraries(ratos PRIVATE ratos_core raylib)
-target_compile_definitions(ratos PRIVATE RATOS_VERSION="${PROJECT_VERSION}")
-ratos_warnings(ratos)
-if(WIN32)
-  # Icon and version metadata of ratos.exe
-  enable_language(RC)
-  set(RATOS_ICON_ICO "${CMAKE_SOURCE_DIR}/assets/icons/ratos.ico")
-  configure_file(packaging/windows/ratos.rc.in ${CMAKE_BINARY_DIR}/ratos.rc @ONLY)
-  target_sources(ratos PRIVATE ${CMAKE_BINARY_DIR}/ratos.rc)
-  set_target_properties(ratos PROPERTIES WIN32_EXECUTABLE $<CONFIG:Release>)
-  if(MSVC)
-    target_link_options(ratos PRIVATE $<$<CONFIG:Release>:/ENTRY:mainCRTStartup>)
+if(RATOS_BUILD_GAME)
+  add_executable(ratos
+    src/main.c
+    src/app/settings.c
+    src/app/window.c
+    src/app/script.c
+    src/app/record.c
+    src/term/render.c
+    src/fx/crt.c
+    src/fx/beep.c
+    src/fx/music.c
+    src/scenes/boot.c
+    src/scenes/desk.c
+    src/scenes/story.c
+    src/scenes/catalog.c
+    src/scenes/guide.c
+    src/scenes/terminal.c
+    src/scenes/art.c
+    src/scenes/studio/scene.c
+    src/scenes/studio/panel.c
+    src/scenes/studio/pen.c
+    src/scenes/studio/lesson_view.c
+    src/scenes/studio/memory_view.c
+    src/scenes/studio/campaign_view.c
+    src/scenes/editor_view.c
+    src/scenes/page_view.c
+    src/scenes/split.c
+    src/scenes/handbook_view.c
+    src/scenes/tutorial_view.c
+    src/scenes/game.c
+    src/scenes/title/scene.c
+    src/scenes/title/saves_view.c
+    src/scenes/title/options.c
+    src/scenes/arena/scene.c
+    src/scenes/arena/session.c
+    src/scenes/arena/tabs.c
+    src/scenes/arena/ui.c
+    src/scenes/arena/ops.c
+    src/scenes/arena/board.c
+    src/scenes/arena/picture.c
+    src/scenes/arena/side_panels.c
+    src/scenes/arena/turn_fx.c
+    src/scenes/arena/setup.c
+    src/scenes/arena/league_view.c
+    src/scenes/arena/report.c
+    src/scenes/arena/replay.c
+    src/scenes/arena/round_view.c
+    src/scenes/arena/run_view.c
+    src/scenes/arena/run_desk.c
+    src/scenes/arena/run_keep.c
+    src/scenes/arena/draft.c
+    src/scenes/arena/director.c
+    src/scenes/arena/told_view.c
+    src/scenes/arena/bench_view.c
+    src/scenes/arena/draft_art.c
+    src/scenes/arena/stock_view.c
+    src/scenes/code_line.c
+    src/scenes/arena/code.c
+    src/scenes/arena/monitor.c
+    src/scenes/arena/troops_view.c
+    src/scenes/arena/stores_view.c
+    src/scenes/arena/economy_view.c
+    src/scenes/arena/tactics_view.c
+    src/scenes/arena/profiler_view.c
+    src/scenes/arena/events_view.c
+    src/scenes/arena/ranking_view.c
+    src/scenes/arena/graph.c
+    src/scenes/arena/waste_view.c
+    src/scenes/arena/docs.c
+    src/scenes/arena/doc_pages.c
+  )
+  target_link_libraries(ratos PRIVATE ratos_core raylib)
+  target_compile_definitions(ratos PRIVATE RATOS_VERSION="${PROJECT_VERSION}")
+  ratos_warnings(ratos)
+  if(WIN32)
+    # Icon and version metadata of ratos.exe
+    enable_language(RC)
+    set(RATOS_ICON_ICO "${CMAKE_SOURCE_DIR}/assets/icons/ratos.ico")
+    configure_file(packaging/windows/ratos.rc.in ${CMAKE_BINARY_DIR}/ratos.rc @ONLY)
+    target_sources(ratos PRIVATE ${CMAKE_BINARY_DIR}/ratos.rc)
+    set_target_properties(ratos PROPERTIES WIN32_EXECUTABLE $<CONFIG:Release>)
+    if(MSVC)
+      target_link_options(ratos PRIVATE $<$<CONFIG:Release>:/ENTRY:mainCRTStartup>)
+    endif()
   endif()
 endif()
 
@@ -281,7 +286,10 @@ ratos_warnings(ratvm)
 
 # --- install (cmake --install) ----------------------------------------------
 include(GNUInstallDirs)
-install(TARGETS ratos ratvm RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+if(RATOS_BUILD_GAME)
+  install(TARGETS ratos RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+endif()
+install(TARGETS ratvm RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES README.md BETA_READINESS.md LICENSE.txt DESTINATION ${CMAKE_INSTALL_DOCDIR} OPTIONAL)
 install(DIRECTORY docs/ DESTINATION ${CMAKE_INSTALL_DOCDIR}/docs)
 install(FILES assets/fonts/OFL.txt DESTINATION ${CMAKE_INSTALL_DOCDIR}/licenses RENAME FONT-OFL.txt)
