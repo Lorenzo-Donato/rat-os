@@ -88,6 +88,12 @@ add_library(ratos_core STATIC
   src/core/mission.c
   src/core/dnb.c
   src/core/radio.c
+  src/core/radio_tracks.c
+  src/core/radio_drums.c
+  src/core/radio_space.c
+  src/core/radio_deck.c
+  src/core/radio_voices.c
+  src/core/radio_queue.c
   src/core/story.c
   src/core/story_drama.c
   src/core/story_code_pt.c
