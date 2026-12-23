@@ -20,6 +20,7 @@ typedef struct {
     bool wide;          /* the map takes the screen */
     bool picker;        /* independent Arena practice picker overlay (P) */
     int pick_row;
+    bool legend;        /* what each symbol means, beside the board (L) */
 } OpsView;
 
 /* What the semi-automatic mode may stop for, by the key that chooses it. */

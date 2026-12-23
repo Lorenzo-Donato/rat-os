@@ -4,6 +4,45 @@
 
 #include "arena/match.h"
 #include "arena/scenarios.h"
+#include "core/play_clock.h"
+
+/* The autonomous mode is only time going by: with no key at all the turns
+ * follow one another to the end, and how fast, or how unevenly, changes
+ * nothing in the match. */
+static void plays_alone(BotProgram *bot)
+{
+    static const int rates[] = {1, 2, 4, 8, 20, 60, 200};
+    static const double frames[] = {1.0 / 60, 1.0 / 144, 0.1, 1.0 / 60, 0.05};
+    static Match m;
+    uint32_t hash = 0;
+    int turns = 0;
+    for (int r = 0; r < (int)(sizeof rates / sizeof rates[0]); r++) {
+        memset(&m, 0, sizeof m);
+        memset(bot->last, 0, sizeof bot->last);
+        match_restart(&m, &(MatchStart){.scenario = &scenario_migalhas, .seed = 7}, 1);
+        double clock = 0.0;
+        double age = 0.0;
+        for (int f = 0; m.arena.outcome == OUTCOME_RUNNING && f < 200000; f++) {
+            const double dt = frames[f % 5];
+            clock += dt;
+            age += dt;
+            while (m.arena.outcome == OUTCOME_RUNNING && live_due(&clock, rates[r])) {
+                match_play_turn(&m, &(Programs){.colony = bot});
+            }
+            live_settle(&clock, rates[r]);
+        }
+        CHECK(m.arena.outcome != OUTCOME_RUNNING);
+        CHECK(m.arena.turn <= age * rates[r] + 1 && m.arena.turn + 2 >= (rates[r] < 60 ? age * rates[r] : 0));
+        if (r == 0) {
+            hash = arena_hash(&m.arena);
+            turns = m.arena.turn;
+        }
+        CHECK(arena_hash(&m.arena) == hash && m.arena.turn == turns);
+    }
+    double late = 5.0; /* a long stall, or a much faster speed than before */
+    live_settle(&late, 2);
+    CHECK(live_due(&late, 2) && !live_due(&late, 2)); /* one turn, not ten in a rush */
+}
 
 void test_match(void)
 {
@@ -14,6 +53,7 @@ void test_match(void)
     arena_starter_project(&wt);
     bot_init(&bot);
     CHECK(bot_build(&bot, &wt));
+    plays_alone(&bot);
 
     memset(&m, 0, sizeof m);
     match_restart(&m, &(MatchStart){.scenario = &scenario_migalhas, .seed = 7}, 1);

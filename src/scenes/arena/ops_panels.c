@@ -172,20 +172,31 @@ static int draw_stops(const Playback *p, Grid *g, int x, int y)
     return 2;
 }
 
+/* Paused, one turn at a time, or going on by itself: never two of them. */
+static StrId state_text(const Playback *p)
+{
+    if (!playback_runs(p)) {
+        return p->state == PLAY_STEPPING ? S_AR_STEPPING : S_AR_PAUSED;
+    }
+    return p->mode == MODE_AUTO ? S_AR_RUNS_ALONE : S_AR_RUNNING;
+}
+
 static void ops_draw_control(const ArenaSession *s, Grid *g, int y0, int width, int h)
 {
     const Style *st = arena_styles();
     grid_pane(g, BOARD_X, y0, width, h, tr(S_AR_WIN_CONTROL), BOX_SINGLE, st[ST_FRAME]);
+    const bool runs = playback_runs(&s->play);
+    const bool waits = !runs && s->match.arena.outcome == OUTCOME_RUNNING;
     const StrId modes[] = {S_AR_MODE_MANUAL, s->match.arena.round_every > 0 ? S_AR_MODE_SEMI_ROUNDS : S_AR_MODE_SEMI,
-                           desk_run(s) ? S_RN_MODE_AUTO : S_AR_MODE_AUTO};
+                           waits ? S_AR_MODE_AUTO_WAITS : desk_run(s) ? S_RN_MODE_AUTO : S_AR_MODE_AUTO};
     int y = y0 + 1;
     y += grid_print_wrapped(g, BOARD_X + 2, y, width - 4, 2, tr(modes[s->play.mode]), st[ST_TEXT]);
     if (s->play.mode == MODE_SEMI) {
         y += draw_stops(&s->play, g, BOARD_X + 2, y);
     }
     char line[128];
-    snprintf(line, sizeof line, tr(s->play.running ? S_AR_RUNNING : S_AR_PAUSED), session_rate(s));
-    grid_print_n(g, BOARD_X + 2, y++, line, width - 4, s->play.running ? st[ST_WARM] : st[ST_DIM]);
+    snprintf(line, sizeof line, tr(state_text(&s->play)), session_rate(s));
+    grid_print_n(g, BOARD_X + 2, y++, line, width - 4, runs ? st[ST_WARM] : st[ST_DIM]);
     if (y >= y0 + h - 1) {
         return; /* the stops took the room */
     }

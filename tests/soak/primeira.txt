@@ -33,7 +33,6 @@ key F1
 type ++++++
 key M
 key M
-key Space
 until 6/6
 key Esc
 wait 60

@@ -220,8 +220,8 @@
     X(S_AU_NOTE, "Escreva uma vez, compile e assista: do primeiro ao último turno o programa não muda. Ele tem de reagir sozinho ao que o jogo avisa, com as funções on_ e com event().", \
       "Write once, build and watch: from the first turn to the last the program does not change. It has to react by itself to what the game tells, with the on_ functions and event().") \
     X(S_AU_RECORD, "Autônomas: %d até o fim, %d vencida(s).", "Autonomous: %d to the end, %d won.") \
-    X(S_AU_STARTED, "R-07: %s está do outro lado. Escreva tudo agora: no primeiro turno o programa é lacrado. Espaço começa.", \
-      "R-07: %s is across the map. Write it all now: at the first turn the program is sealed. Space starts.") \
+    X(S_AU_STARTED, "R-07: contra %s, no primeiro turno o programa é lacrado. Espaço no F1 ou Ctrl+P solta.", \
+      "R-07: against %s, at the first turn the program is sealed. Space in F1 or Ctrl+P starts.") \
     X(S_AU_SEALED, "lacrado até o fim", "sealed to the end") \
     X(S_AU_SEALED_OTHER, "lacrado · código mudou", "sealed · code changed") \
     X(S_AU_BUILT_LATER, "Compila. Esta partida segue com o programa lacrado: a mudança vale na próxima.", \
@@ -250,8 +250,8 @@
       "The bench, the league and the versions belong to free mode: change the Match.") \
     X(S_BT_HELP_RUN, "↑ ↓ escolhem  ← → mudam  Enter começa  ESC volta", \
       "↑ ↓ choose  ← → change  Enter starts  ESC goes back") \
-    X(S_RN_HELP_OPS, "Espaço joga  F7 turno  E ensaia  M modo  +/- ritmo  Z zoom  F10 mapa  Tab rato  H replay", \
-      "Space plays  F7 turn  E rehearses  M mode  +/- speed  Z zoom  F10 map  Tab rat  H replay") \
+    X(S_RN_HELP_OPS, "Espaço joga  F7 turno  E ensaia  M modo  L legenda  +/- ritmo  Z zoom  F10 mapa  Tab rato  H rever", \
+      "Space plays  F7 turn  E rehearses  M mode  L legend  +/- speed  Z zoom  F10 map  Tab rat  H replay") \
     X(S_RN_HELP_CODE, "Ctrl+P joga  Ctrl+E ensaia  F7 turno  Ctrl+Tab aba  F6 erro  F10 foco  F4 palavras  F1 mapa", "Ctrl+P plays  Ctrl+E rehearses  F7 turn  Ctrl+Tab tab  F6 error  F10 focus  F4 words  F1 map") \
     X(S_EV_QUARRIED, "%s tirou %d de pedra da parede.", "%s got %d stone out of the wall.") \
     X(S_EV_SALVAGED, "%s desmontou: %s. Metade do material voltou.", "%s took apart: %s. Half of the material came back.") \

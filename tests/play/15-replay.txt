@@ -30,7 +30,6 @@ wait 3
 expect BATALHA · turno 0/
 key M
 type ++++++
-key Space
 wait 900
 expect RELATÓRIO DA BATALHA
 key Ctrl+J

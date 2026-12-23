@@ -31,7 +31,7 @@ AUTOSAVED = "wait 900\n"   # longer than the interval of the automatic save
 CASES = {
     "academy profile": (CHECKIN + SETTLED, "type academia\nkey Enter\nwait 5\nabsent Passo 1/3\nexpect Perfil: Explorador", "pt"),
     "settings": ("key F1\n" + SETTLED, "expect F1 language", None),
-    "story victory": (STORY + WIN + "key F5\nwait 3\nkey F1\ntype ++++++\nkey M\nkey M\nkey Space\nuntil 6/6\nwait 2\n",
+    "story victory": (STORY + WIN + "key F5\nwait 3\nkey F1\ntype ++++++\nkey M\nkey M\nuntil 6/6\nwait 2\n",
                       "type historia\nkey Enter\nwait 5\nexpect 1 de 10\nkey Up\nkey Enter\nwait 5\nkey F2\nwait 3\n"
                       "expect my_cargo() < cargo_max()", "pt"),
     "catalog answer": (CATALOG + PAIRS + "key F5\nwait 5\nexpect Primeiro AC\n",

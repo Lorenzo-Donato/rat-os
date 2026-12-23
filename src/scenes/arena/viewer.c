@@ -63,20 +63,20 @@ void viewer_update(double dt)
     if (IsKeyPressed(KEY_END)) turn = last;
     turn += key_hit(KEY_RIGHT) - key_hit(KEY_LEFT) + 10 * key_page();
     if (turn != v->frame.turn) {
-        v->play.running = false;
+        v->play.state = PLAY_PAUSED;
         match_state_at(&v->record, turn < 0 ? 0 : turn > last ? last : turn, &v->frame);
     }
     if (IsKeyPressed(KEY_SPACE)) {
         v->play.clock = 0;
-        v->play.running = !v->play.running;
-        if (v->play.running && v->frame.turn == last) match_state_at(&v->record, 0, &v->frame);
+        v->play.state = playback_runs(&v->play) ? PLAY_PAUSED : PLAY_RUNNING;
+        if (playback_runs(&v->play) && v->frame.turn == last) match_state_at(&v->record, 0, &v->frame);
     }
     if (IsKeyPressed(KEY_EQUAL) || IsKeyPressed(KEY_KP_ADD)) playback_faster(&v->play);
     if (IsKeyPressed(KEY_MINUS) || IsKeyPressed(KEY_KP_SUBTRACT)) playback_slower(&v->play);
-    if (v->play.running) {
+    if (playback_runs(&v->play)) {
         int due = replay_due(&v->play.clock, dt, playback_rate(&v->play), last - v->frame.turn);
         while (due-- > 0) arena_resolve_turn(&v->frame, &v->record.inputs[v->frame.turn], &v->record.log);
-        if (v->frame.turn == last) v->play.running = false;
+        if (v->frame.turn == last) v->play.state = PLAY_PAUSED;
     }
 }
 

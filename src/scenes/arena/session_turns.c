@@ -12,6 +12,15 @@
 
 #define MAX_TURNS_PER_FRAME 8
 
+/* Something to look at: only the autonomous mode goes on by itself. A
+ * single step stays one. */
+static void rest_unless_autonomous(ArenaSession *s)
+{
+    if (playback_runs(&s->play) && s->play.mode != MODE_AUTO) {
+        s->play.state = PLAY_PAUSED;
+    }
+}
+
 static const char *trigger_reason(unsigned t)
 {
     if (t & STOP_END) return tr(S_AR_WHY_END);
@@ -31,7 +40,7 @@ static bool stop_at_watch(ArenaSession *s)
     if (!bot_watch_hit(&shared, &slot, &unit)) {
         return false;
     }
-    s->play.running = false;
+    s->play.state = PLAY_PAUSED;
     if (unit >= 0 && unit < s->match.arena.unit_count) {
         s->rat = unit;
     }
@@ -49,7 +58,7 @@ static bool stop_at_break(ArenaSession *s)
     if (!breaks_hit(&s->breaks, &s->bot, &s->match.arena, s->match.reports, &hit)) {
         return false;
     }
-    s->play.running = false;
+    s->play.state = PLAY_PAUSED;
     s->rat = hit.unit;
     s->stop_step = hit.step > 0 ? hit.step : 0;
     session_say(s, tr(hit.step >= 0 ? S_AR_BREAK : S_AR_BREAK_FAR), s->match.arena.turn, s->breaks.at[hit.which].path, s->breaks.at[hit.which].line,
@@ -66,11 +75,11 @@ void session_play_turn(ArenaSession *s, App *app)
     }
     session_replay(s, false);
     if (a->outcome != OUTCOME_RUNNING || desk_waits(s)) {
-        s->play.running = false;
+        s->play.state = PLAY_PAUSED;
         return;
     }
     if (!s->bot.ok && !session_build(s)) {
-        s->play.running = false;
+        s->play.state = PLAY_PAUSED;
         beeper_play(&app->beeper, BEEP_FAULT);
         return;
     }
@@ -97,31 +106,31 @@ void session_play_turn(ArenaSession *s, App *app)
         session_finish_match(s, app);
     } else if (s->match.minds[SIDE_COLONY].failed) {
         const VmDiag *d = &s->match.minds[SIDE_COLONY].error;
-        s->play.running = s->play.running && s->play.mode == MODE_AUTO;
+        rest_unless_autonomous(s);
         session_say(s, tr(S_BT_COLONY_FAILED), d->line, d->msg);
-    } else if (session_solo(s) && s->play.running) {
+    } else if (session_solo(s) && playback_runs(&s->play)) {
         director_note(s);
-    } else if (desk_run(s) && desk_tell(s, app, t)) {
-        s->play.running = false;
+    } else if (desk_run(s) && desk_tell(s, app, t) && s->play.mode != MODE_AUTO) {
+        s->play.state = PLAY_PAUSED;
     } else if (stop_at_watch(s)) {
         beeper_play(&app->beeper, BEEP_TICK);
     } else if (stop_at_break(s)) {
         beeper_play(&app->beeper, BEEP_TICK);
     } else if ((t & STOP_ROUND) != 0 && desk_run(s)) {
-        s->play.running = false; /* in any mode: there is something to write */
+        s->play.state = PLAY_PAUSED; /* in any mode: there is something to write */
         beeper_play(&app->beeper, BEEP_CARD);
         desk_round(s);
         if (!run_keep(s)) session_say(s, "%s", tr(S_SV_FAILED));
     } else if ((t & STOP_ROUND) != 0) {
-        s->play.running = s->play.running && s->play.mode == MODE_AUTO; /* time to rewrite */
+        rest_unless_autonomous(s); /* time to rewrite */
         round_tell(s);
         beeper_play(&app->beeper, BEEP_TICK);
-    } else if (!s->play.running) {
+    } else if (!playback_runs(&s->play)) {
         if (!s->desk.told) {
             session_tell_turn(s);
         }
     } else if (s->play.mode == MODE_SEMI && (t & s->play.stops & ~(unsigned)STOP_SLIP) != 0) {
-        s->play.running = false;
+        s->play.state = PLAY_PAUSED;
         session_say(s, tr(S_AR_PAUSED_BY), a->turn, trigger_reason(t & s->play.stops));
         beeper_play(&app->beeper, BEEP_TICK);
     }
@@ -130,7 +139,7 @@ void session_play_turn(ArenaSession *s, App *app)
 void session_step(ArenaSession *s, App *app)
 {
     const bool rehearsing = s->desk.trying > 0 || s->desk.tried;
-    s->play.running = false;
+    s->play.state = PLAY_PAUSED;
     desk_rehearsal_end(s);
     session_replay(s, false);
     if (rehearsing || desk_waits(s)) {
@@ -150,13 +159,14 @@ void session_step(ArenaSession *s, App *app)
     if (desk_waits(s) || desk_warns(s)) {
         return;
     }
+    s->play.state = PLAY_STEPPING;
     session_play_turn(s, app);
 }
 
 /* The playback of a turn never outlasts the turn. */
 static void play_back(ArenaSession *s, const App *app, double dt)
 {
-    double length = s->play.running ? 0.8 / session_rate(s) : 1.1;
+    double length = playback_runs(&s->play) ? 0.8 / session_rate(s) : 1.1;
     s->turn_age += dt;
     s->turn_progress = app->settings.reduce_motion || s->turn_age > length ? 1.0 : s->turn_age / length;
 }
@@ -166,8 +176,8 @@ static void replay_tick(ArenaSession *s, double dt)
     int left = s->present.arena.turn - s->replay_turn;
     int due = replay_due(&s->play.clock, dt, session_rate(s), left);
     if (due) session_replay_to(s, s->replay_turn + due);
-    s->play.running = due < left;
-    if (!s->play.running) s->play.clock = 0.0;
+    s->play.state = due < left ? PLAY_RUNNING : PLAY_PAUSED;
+    if (!playback_runs(&s->play)) s->play.clock = 0.0;
 }
 
 bool session_go(ArenaSession *s)
@@ -175,23 +185,38 @@ bool session_go(ArenaSession *s)
     if (s->desk.tried) {
         desk_rehearsal_end(s); /* and now for real */
     }
-    if (s->play.running) {
-        s->play.running = false;
+    if (playback_runs(&s->play)) {
+        s->play.state = PLAY_PAUSED;
+        session_say(s, tr(S_AR_PAUSED_AT), s->match.arena.turn);
         return true;
+    }
+    if (s->by_hand) {
+        session_rehearse(s, false); /* the program takes over */
     }
     if (desk_waits(s) || desk_warns(s)) {
         return true;
     }
-    s->play.running = session_refresh(s);
+    const bool ready = session_refresh(s);
+    s->play.state = ready ? PLAY_RUNNING : PLAY_PAUSED;
     s->play.clock = 0.0;
-    return s->play.running;
+    if (ready && s->play.mode == MODE_AUTO) {
+        session_say(s, "%s", tr(S_AR_GOES_ALONE));
+    }
+    return ready;
+}
+
+bool session_next_mode(ArenaSession *s)
+{
+    s->play.mode = (Autonomy)((s->play.mode + 1) % MODE_COUNT);
+    s->play.state = PLAY_PAUSED;
+    return s->play.mode != MODE_AUTO || s->match.arena.outcome != OUTCOME_RUNNING || session_go(s);
 }
 
 void session_tick(ArenaSession *s, App *app, double dt)
 {
     s->desk.age += dt;
     play_back(s, app, dt);
-    if (!s->play.running) {
+    if (!playback_runs(&s->play)) {
         return;
     }
     if (s->replaying) {
@@ -199,9 +224,8 @@ void session_tick(ArenaSession *s, App *app, double dt)
         return;
     }
     s->play.clock += dt;
-    double interval = 1.0 / session_rate(s);
-    for (int k = 0; k < MAX_TURNS_PER_FRAME && s->play.running && s->play.clock >= interval; k++) {
-        s->play.clock -= interval;
+    for (int k = 0; k < MAX_TURNS_PER_FRAME && playback_runs(&s->play) && live_due(&s->play.clock, session_rate(s)); k++) {
         session_play_turn(s, app);
     }
+    live_settle(&s->play.clock, session_rate(s));
 }

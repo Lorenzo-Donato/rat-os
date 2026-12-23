@@ -1,0 +1,110 @@
+# The autonomous mode, with nobody at the keys: choosing it is enough, and
+# the turns and the screen go on alone. F7 is still a single turn.
+expect manual: Espaço resolve
+expect PAUSADO
+wait 120
+expect turno 0/
+# semi-automatic waits to be told; autonomous does not
+key M
+wait 120
+expect PAUSADO
+expect turno 0/
+key M
+wait 2
+expect ▶ AUTÔNOMO
+expect os turnos seguem sozinhos
+# no key from here on: 2 turns a second
+until turno 1/
+until turno 2/
+until turno 3/
+wait 125
+expect turno 7/
+# F7 plays one more and stops there
+key F7
+wait 2
+expect PASSO A PASSO
+expect turno 8/
+expect em espera
+wait 200
+expect turno 8/
+key F7
+wait 200
+expect turno 9/
+expect PASSO A PASSO
+# Space goes on, and Space pauses
+key Space
+wait 2
+expect ▶ AUTÔNOMO
+until turno 11/
+key Space
+wait 2
+expect PAUSADO
+expect Pausado no turno 11
+wait 200
+expect turno 11/
+# from the editor, without leaving it
+key F2
+wait 2
+key Ctrl+P
+wait 200
+key F1
+wait 2
+expect ▶ AUTÔNOMO
+absent turno 11/
+# another speed
+type +
+expect 4 turno(s)/s
+type -
+type -
+expect 1 turno(s)/s
+type +
+# a loop without end costs the rat its turn, not the game
+key F2
+key Ctrl+A
+type void on_turn_started(void) { int n = 1; while (n) { n = 1; } }
+key F5
+wait 2
+key F1
+wait 2
+expect ▶ AUTÔNOMO
+until turno 26/
+expect o programa falhou na linha 1
+until turno 30/
+expect ▶ AUTÔNOMO
+# the legend stays beside the board, and the match goes on
+key L
+wait 2
+expect LEGENDA
+expect explorador
+expect nunca visto
+wait 60
+expect ▶ AUTÔNOMO
+key Esc
+wait 2
+absent LEGENDA
+# a program that does not build pauses, says why, and the keys still answer
+key F2
+key Ctrl+A
+type void on_turn_started(void) { x; }
+key F5
+wait 90
+expect erro:
+key F1
+wait 2
+expect PAUSADO
+key Space
+wait 30
+expect PAUSADO
+expect erro:
+# with a good one it goes on, to the end
+key F2
+key Ctrl+A
+type void on_turn_started(void) { stay(); }
+key F5
+wait 2
+key F1
+key Space
+type ++++++
+wait 300
+expect PAUSADO
+expect Tempo esgotado

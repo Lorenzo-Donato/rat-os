@@ -29,7 +29,7 @@ void session_replay(ArenaSession *s, bool on)
     }
     if (on && !s->replaying) {
         s->present = s->match;
-        s->play.running = false;
+        s->play.state = PLAY_PAUSED;
         s->replaying = true;
         rewind_enter(&s->rewind, &programs);
         session_replay_to(s, first_shown(s));
@@ -90,7 +90,7 @@ static void take_up(ArenaSession *s, App *app)
     s->practice = s->practice || won || s->retakes >= allowed;
     s->retakes++;
     s->turn_age = 1000.0;
-    s->play.running = false;
+    s->play.state = PLAY_PAUSED;
     if (s->practice) {
         session_say(s, tr(S_RW_PRACTICE), at);
     } else {
@@ -117,7 +117,7 @@ void replay_keys(ArenaSession *s, App *app)
     if (IsKeyPressed(KEY_HOME)) session_replay_to(s, 0);
     if (IsKeyPressed(KEY_END)) session_replay_to(s, s->present.arena.turn);
     if (IsKeyPressed(KEY_SPACE)) {
-        s->play.running = !s->play.running && s->replay_turn < s->present.arena.turn;
+        s->play.state = !playback_runs(&s->play) && s->replay_turn < s->present.arena.turn ? PLAY_RUNNING : PLAY_PAUSED;
         s->play.clock = 0.0;
     }
     if (IsKeyPressed(KEY_R) && !key_ctrl() && session_battle(s)) {
