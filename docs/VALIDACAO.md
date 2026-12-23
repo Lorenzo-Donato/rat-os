@@ -36,6 +36,8 @@ O leitor prefere o principal, depois o backup e por último um temporário ínte
 
 Os 54 cenários passaram em NTFS, ext4 e tmpfs. Eles cobrem a primeira gravação, um save normal, apenas backup, apenas temporário, principal corrompido com backup e esse último caso com temporário incompleto. Em cada cenário, o teste compara o conteúdo recuperado e verifica se é possível gravar novamente.
 
+`tests/crash_recovery.py` faz a mesma pergunta ao jogo inteiro: mata o processo depois do check-in da Academia, de mudar uma configuração, de vencer um capítulo, de acertar um problema do Catálogo e com código digitado mas nunca rodado, e confere tudo num processo novo. Depois mata o jogo em momentos sorteados de uma sessão variada. Código sem rodar é gravado assim que a digitação para por um instante; o que foi digitado depois da última gravação se perde.
+
 A simulação cobre interrupções de processo por arquivo. Ela não desliga o computador, não descarta o cache do dispositivo e não garante que vários arquivos do mesmo slot sejam atualizados juntos.
 
 ## O que roda sozinho
@@ -50,7 +52,9 @@ A simulação cobre interrupções de processo por arquivo. Ela não desliga o c
 | `docs` | CTest, quando há Python | este conjunto de documentos: links, âncoras, contagens que o código determina e a referência da RatVM |
 | série variável do gerador | CI Linux | `vm_generated` com a semente derivada do número da execução, mais `generated_diff.py` contra GCC e Clang |
 | balanceamento | CI Linux | `tests/test_balance.py`, os oito testes das ferramentas de equilíbrio |
-| roteiros de jogo | CI Linux, sob xvfb | os 35 roteiros de `tests/play`, com entradas roteirizadas |
+| roteiros de jogo | CI Linux, sob xvfb | os 39 roteiros de `tests/play`, com entradas roteirizadas |
+| sem janela | CI Linux, sem rede | configuração com `-DRATOS_BUILD_GAME=OFF`, compilação e CTest completo sem raylib |
+| queda do processo | CI Linux, sob xvfb | `tests/crash_recovery.py`: `SIGKILL` depois de cada tipo de progresso e em momentos aleatórios, com a retomada em processo novo |
 | capturas | CI Linux, sob xvfb | 14 capturas de tela do boot à Arena, em PT e EN |
 | pacotes | `package.yml` | zip, tar.gz, AppImage, `.exe` e instalador; smoke test de cada um; instalação e desinstalação |
 
@@ -66,6 +70,13 @@ O `package.yml` roda a partir de cada push e PR. O smoke test dos pacotes execut
 O gerador também exercita union com laços e desvios limitados, além de macros com parâmetros e vetores de bool. As referências numéricas usam aritmética de 32 bits sem sinal. Para reproduzir uma semente antiga, use a revisão do gerador que a produziu. Erros de sintaxe, uso inválido de memória e os limites da VM ficam com a suíte unitária, que tem casos escritos para cada um. Estender o gerador a mais estruturas de controle continua em aberto.
 
 ## Sessões longas
+
+`tools/soak_single.py` mantém **um único processo** do jogo aberto, com CRT, áudio e RAT-FM obrigatórios. As teclas chegam por um pipe, uma volta de cada vez: estação do rádio, RatStudio com erro de compilação e RatVision, manual, mudança de resolução, Academia, um capítulo da História, um problema do Catálogo e uma batalha 12 × 12 completa com replay. Cada volta confere o que as anteriores salvaram, e no fim um processo novo abre o mesmo save. O relatório traz memória, threads, descritores e CPU a cada 5 segundos, com a inclinação por hora depois do aquecimento. Precisa de Linux, de um display e de um dispositivo de áudio (um destino nulo do PulseAudio serve).
+
+```sh
+pulseaudio --start && pactl load-module module-null-sink
+xvfb-run -a -s "-screen 0 1920x1080x24" python3 tools/soak_single.py build/ratos build/sessao --seconds 7200
+```
 
 `tools/soak.ps1` roda muitas partidas num processo só e amostra a memória, para ver se ela cresce:
 

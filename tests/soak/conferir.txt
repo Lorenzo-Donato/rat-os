@@ -1,0 +1,36 @@
+# After a long session, in a new process: everything it saved is there.
+type historia
+key Enter
+wait 60
+expect 1 de 10
+key Up
+key Enter
+wait 60
+key F2
+wait 10
+expect my_cargo() < cargo_max()
+key Esc
+wait 60
+key Esc
+wait 60
+type catalogo
+key Enter
+wait 60
+expect 1/20 AC
+key Enter
+wait 60
+expect int j = n - 1
+key Esc
+wait 60
+key Esc
+wait 60
+type academia
+key Enter
+wait 60
+expect Perfil: Explorador Iniciante
+key Esc
+wait 60
+type estudio
+key Enter
+wait 60
+expect int *p = malloc(8 *

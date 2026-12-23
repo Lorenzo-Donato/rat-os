@@ -1,0 +1,122 @@
+# One round of a long session. It leaves the game at the desk, as found,
+# and expects the progress and the programs of the rounds before.
+resize 1280x720
+type radio next
+key Enter
+wait 60
+type estudio
+key Enter
+wait 60
+expect RATSTUDIO
+key Ctrl+A
+type int main(void) { int v[8]; int *p = malloc(8 * sizeof(int)); for (int i = 0; i < 8; i++) { v[i] = i; p[i] = v[i] * 2; } int s = 0; for (int i = 0; i < 8; i++) s += p[i]; free(p); printf("%d", s); return 0 }
+key F5
+wait 30
+expect ✗
+key Ctrl+A
+type int main(void) { int v[8]; int *p = malloc(8 * sizeof(int)); for (int i = 0; i < 8; i++) { v[i] = i; p[i] = v[i] * 2; } int s = 0; for (int i = 0; i < 8; i++) s += p[i]; free(p); printf("%d", s); return 0; }
+key F5
+wait 60
+absent ✗
+key F7
+wait 30
+expect VISÃO DE MEMÓRIA
+key Alt+Right
+key Alt+Right
+key Alt+Right
+key Alt+Right
+wait 60
+key F9
+wait 30
+expect MANUAL DO OPERADOR
+key Esc
+wait 10
+key Esc
+wait 60
+resize 1920x1080
+key Ctrl+F2
+wait 30
+key Ctrl+F2
+wait 30
+# the Academy
+type academia
+key Enter
+wait 60
+expect Perfil: Explorador Iniciante
+key Enter
+wait 120
+key PgDn
+wait 60
+key Esc
+wait 60
+key Esc
+wait 60
+# Story mode: the chapter won before is still won, with its program
+type historia
+key Enter
+wait 60
+expect 1 de 10
+key Up
+key Enter
+wait 60
+key F2
+wait 10
+expect my_cargo() < cargo_max()
+key F1
+type ++++++
+key M
+key M
+key Space
+until 6/6
+key Esc
+wait 60
+expect EPÍLOGO
+key Esc
+wait 60
+expect MODO HISTÓRIA
+key Esc
+wait 60
+# the Catalog: the answer accepted before is there, and passes again
+type catalogo
+key Enter
+wait 60
+expect 1/20 AC
+key Enter
+wait 60
+expect int j = n - 1
+key F5
+wait 120
+absent ✗
+key Esc
+wait 60
+key Esc
+wait 60
+# a whole battle on the smallest map
+type batalha
+key Enter
+wait 60
+expect Adversário
+expect < modo livre >
+expect 12 x 12
+key Enter
+wait 60
+key M
+type ++++++
+key Space
+until RELATÓRIO DA BATALHA
+wait 60
+key H
+wait 60
+expect REPLAY
+key Home
+wait 10
+key Right
+key Right
+wait 60
+key Esc
+wait 30
+key Esc
+wait 60
+type limpar
+key Enter
+wait 30
