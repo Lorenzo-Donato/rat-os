@@ -258,7 +258,6 @@ CLAIMS = [
     ("README.md", r"(\d+) problemas clássicos", "catalog_problems"),
     ("README.md", r"e (\d+) conquistas puras", "catalog_achievements"),
     ("README.md", r"com (\d+) faixas originais", "radio_tracks"),
-    ("docs/AUDIO-PIPELINE.md", r"(\d+) Radically Distinct Multi-Engine", "radio_tracks"),
     ("docs/AUDIO-PIPELINE.md", r"all (\d+) tracks", "radio_tracks"),
 ]
 

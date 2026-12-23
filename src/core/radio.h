@@ -14,8 +14,8 @@
 
 #define RADIO_RATE 44100
 #define RADIO_CHANNELS 2
-#define RADIO_TRACK_COUNT 14
-#define RADIO_HISTORY_LEN 8
+#define RADIO_TRACK_COUNT 10
+#define RADIO_HISTORY_LEN 6
 
 typedef enum {
     RADIO_MODE_ADAPTIVE = 0, /* context-aware track weighting and energy */

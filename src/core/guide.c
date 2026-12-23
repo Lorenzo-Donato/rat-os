@@ -1069,10 +1069,10 @@ GuideRecommendation guide_recommend(int term_level, int editor_level, int code_l
         r.badge[LANG_EN] = "Sector 7 Engineer";
         r.welcome[LANG_PT] =
             "Casa sua! Vá direto ao Guia da Arena (ciclo P/E/F3/B + Liga e Bancada), 'RatVision & Pilha (F7)' e ao Modo História "
-            "(10 capítulos até BFS completa). Dica: 'radio list' mostra todas as 14 faixas da RAT-FM!";
+            "(10 capítulos até BFS completa). Dica: 'radio list' mostra todas as 10 faixas da RAT-FM!";
         r.welcome[LANG_EN] =
             "Make yourself at home! Jump straight into the Arena Playbook (P/E/F3/B + League & Benchmark), 'RatVision & Stack (F7)' "
-            "and Story Mode (10 chapters to full BFS). Tip: 'radio list' shows all 14 RAT-FM tracks!";
+            "and Story Mode (10 chapters to full BFS). Tip: 'radio list' shows all 10 RAT-FM tracks!";
     }
     return r;
 }

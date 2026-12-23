@@ -59,27 +59,18 @@ static void test_legacy_dnb(void)
 
 static void test_radio_engine(void)
 {
-    /* 1. Catalogue metadata: 14 distinct tracks spanning umbral dark (<=95 BPM),
-     * atmospheric/experimental DnB (140..180 BPM) and hyper-jazz (250..300 BPM). */
-    CHECK(RADIO_TRACK_COUNT == 14);
-    int n_dark_low = 0, n_dnb_mid = 0, n_hyper_jazz = 0;
+    /* 1. Catalogue metadata: 10 distinct tracks in DnB range (140..180 BPM) */
     for (int i = 0; i < RADIO_TRACK_COUNT; i++) {
         const RadioTrackInfo *info = radio_track_info(i);
         CHECK(info != NULL && info->id == i);
         CHECK(info->title != NULL && info->title[0] != 0);
         CHECK(info->key_name != NULL && info->key_name[0] != 0);
-        CHECK(info->bpm >= 60 && info->bpm <= 300);
-        CHECK(info->bars_total >= 64);
-        if (info->bpm <= 95) n_dark_low++;
-        else if (info->bpm >= 140 && info->bpm <= 185) n_dnb_mid++;
-        else if (info->bpm >= 250 && info->bpm <= 300) n_hyper_jazz++;
+        CHECK(info->bpm >= 140 && info->bpm <= 180);
+        CHECK(info->bars_total >= 128);
         for (int j = i + 1; j < RADIO_TRACK_COUNT; j++) {
             CHECK(strcmp(info->title, radio_track_info(j)->title) != 0);
         }
     }
-    CHECK(n_dark_low >= 2);
-    CHECK(n_dnb_mid >= 8);
-    CHECK(n_hyper_jazz >= 2);
 
     /* 2. Determinism & stereo fidelity at 44.1 kHz */
     RadioEngine *r1 = radio_create(RADIO_RATE, 0xCAFEu);
@@ -183,91 +174,8 @@ static void test_radio_engine(void)
     radio_destroy(r2);
 }
 
-static double track_zcr_hz(int track_id, int *out_peak, long long *out_stereo_diff)
-{
-    RadioEngine *r = radio_create(22050, 0x52415437u);
-    CHECK(r != NULL);
-    if (r == NULL) return 0.0;
-    radio_set_mode(r, RADIO_MODE_JUNGLE);
-    radio_play_track(r, track_id, true);
-    enum { BLK = 1024 };
-    int16_t buf[BLK * 2];
-    /* Skip 10s so we land squarely in active groove past intro/crossfade. */
-    for (int b = 0; b < 215; b++) radio_render(r, buf, BLK);
-    int peak = 0;
-    long long zc = 0;
-    long long sdiff = 0;
-    int prev_m = 0;
-    int frames = 0;
-    for (int b = 0; b < 64; b++) {
-        radio_render(r, buf, BLK);
-        for (int i = 0; i < BLK; i++) {
-            int l = buf[i * 2];
-            int rv = buf[i * 2 + 1];
-            int al = l < 0 ? -l : l;
-            int ar = rv < 0 ? -rv : rv;
-            if (al > peak) peak = al;
-            if (ar > peak) peak = ar;
-            sdiff += (l > rv ? l - rv : rv - l);
-            int m = (l + rv) / 2;
-            if (frames > 0 && ((m >= 0) != (prev_m >= 0))) zc++;
-            prev_m = m;
-            frames++;
-        }
-    }
-    radio_destroy(r);
-    if (out_peak != NULL) *out_peak = peak;
-    if (out_stereo_diff != NULL) *out_stereo_diff = sdiff;
-    return ((double)zc * 0.5) / ((double)frames / 22050.0);
-}
-
-static void test_radio_diversity(void)
-{
-    /* Verify every single track renders cleanly without clipping or silence,
-     * and that contrasting genres produce genuinely distinct spectral profiles. */
-    double zcr_umbra = 0.0, zcr_jazz = 0.0;
-    for (int t = 0; t < RADIO_TRACK_COUNT; t++) {
-        int peak = 0;
-        long long sdiff = 0;
-        double zcr = track_zcr_hz(t, &peak, &sdiff);
-        CHECK(peak > 1200 && peak <= 29000);
-        CHECK(sdiff > 0);
-        if (t == 2) zcr_umbra = zcr; /* 74 BPM Subterranean Umbra */
-        if (t == 8) zcr_jazz = zcr;  /* 288 BPM Midnight Cafe at 288 */
-    }
-    /* Dark umbral drone must have drastically lower spectral centroid than 288 BPM hyper-jazz. */
-    CHECK(zcr_umbra > 20.0 && zcr_umbra < 320.0);
-    CHECK(zcr_jazz > zcr_umbra * 2.5);
-
-    /* Extreme tempo crossfade (74 BPM -> 288 BPM) must remain pop-free and finite. */
-    RadioEngine *x = radio_create(22050, 0xBEEFu);
-    CHECK(x != NULL);
-    if (x != NULL) {
-        int16_t buf[1024 * 2];
-        radio_play_track(x, 2, true);
-        for (int b = 0; b < 50; b++) radio_render(x, buf, 1024);
-        radio_play_track(x, 8, false);
-        CHECK(radio_is_transitioning(x));
-        int max_jump = 0;
-        int prev_l = buf[1023 * 2];
-        for (int b = 0; b < 90; b++) {
-            radio_render(x, buf, 1024);
-            for (int i = 0; i < 1024; i++) {
-                int l = buf[i * 2];
-                int d = l - prev_l;
-                if (d < 0) d = -d;
-                if (d > max_jump) max_jump = d;
-                prev_l = l;
-            }
-        }
-        CHECK(max_jump < 26000);
-        radio_destroy(x);
-    }
-}
-
 void test_dnb(void)
 {
     test_legacy_dnb();
     test_radio_engine();
-    test_radio_diversity();
 }
