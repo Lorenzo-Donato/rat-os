@@ -1,6 +1,7 @@
 #ifndef RATOS_ARENA_UI_H
 #define RATOS_ARENA_UI_H
 
+#include "arena/word_help.h"
 #include "scenes/arena/session.h"
 #include "term/grid.h"
 
@@ -13,9 +14,6 @@ const Style *arena_styles(void);   /* indexed by ST_* */
 /* A color over the background, and the background over the color. */
 Style arena_ink(PaletteIndex color);
 Style arena_stamp(PaletteIndex color);
-
-/* "move(EAST)", or "-" when the rat asked for nothing. */
-void arena_intent_text(const Intent *in, char *out, size_t size);
 
 /* An operation's color, the same on the map and in the code. */
 PaletteIndex arena_op_color(ActionKind kind);
