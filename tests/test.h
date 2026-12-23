@@ -36,6 +36,7 @@ void test_split(void);
 void test_player(void);
 void test_catalog_judge(void);
 void test_memories(void);
+void test_api_drills(void);
 void test_trail(void);
 void test_battle(void);
 void test_run(void);
