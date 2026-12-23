@@ -148,7 +148,7 @@ static bool legacy_load(Match *m, const char *text, MatchTurnFn each, void *ctx)
         if (bytes == offsetof(Arena, field)) start.setup.legacy = true;
     }
     /* The saved rules determine replay, including a v3 game saved again. */
-    if (kept.field.enabled == 2 || kept.field.enabled == 3)
+    if (kept.field.enabled >= 2 && kept.field.enabled <= 4)
         start.setup.classic = (uint8_t)kept.field.enabled;
     match_restart(m, &start, 0);
     for (int i = 0; i <= turns && i < MATCH_MAX_TURNS; i++) {
@@ -283,7 +283,7 @@ static bool read_start(const char **p, MatchStart *start, int *turns, int *rules
         !within(v[1], ARENA_MAX_W) || (!start->scenario && !v[1]) ||
         !within(v[2], TERRAIN_COUNT - 1) || !within(v[3], PACE_COUNT - 1) ||
         !within(v[4], 1) || !within(v[5], 1) || !within(v[6], 1) ||
-        !within(v[8], 4) || !within(v[9], UINT8_MAX) || !within(v[10], MATCH_MAX_TURNS)) return false;
+        !within(v[8], 5) || !within(v[9], UINT8_MAX) || !within(v[10], MATCH_MAX_TURNS)) return false;
     BattleSetup *b = &start->setup;
     start->seed = (uint32_t)v[0];
     b->size = v[1];
@@ -294,7 +294,7 @@ static bool read_start(const char **p, MatchStart *start, int *turns, int *rules
     b->run = v[6] != 0;
     b->luck = (uint32_t)v[7];
     *rules = v[8];
-    b->classic = (uint8_t)(v[8] < 4 ? v[8] : 0);
+    b->classic = (uint8_t)(v[8] < 5 ? v[8] : 0);
     b->lesson = (uint8_t)v[9];
     *turns = v[10];
     if (!row(p, "players", v, 8, 0) || v[0] < -1 || v[0] >= rival_count() ||

@@ -57,7 +57,9 @@ static StrId advice(const Match *m)
     int actions = me->walked + me->refused + me->blocked + 1;
     if (m->arena.outcome == OUTCOME_DRAW) return S_RP_TIP_DRAW;
     if (m->arena.way == WAY_ECONOMY) return m->arena.field.enabled < 4 ? S_RP_OLD_ECONOMY : S_RP_TIP_ECONOMY;
-    if (m->arena.way == WAY_TERRITORY) return m->arena.field.enabled < 4 ? S_RP_OLD_TERRITORY : S_RP_TIP_TERRITORY;
+    if (m->arena.way == WAY_TERRITORY) {
+        return m->arena.field.enabled < 4 ? S_RP_OLD_TERRITORY : arena_closing(&m->arena) ? S_RP_TIP_CLOSING : S_RP_TIP_TERRITORY;
+    }
     if (me->faults > 0) return S_RP_TIP_FAULTS;
     if (m->arena.run && m->arena.outcome != OUTCOME_WON && m->arena.colony[SIDE_COLONY].run.seals < 3) return S_RP_TIP_SEALS;
     if (m->arena.outcome != OUTCOME_WON && m->arena.way == WAY_MONUMENT) return S_RP_TIP_MONUMENT;

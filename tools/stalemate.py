@@ -10,9 +10,9 @@ WAYS = ["valor", "força", "monumento", "saber", "economia", "território"]
 SIDES = ("home_", "away_")
 
 
-def play(binary, extra, jobs):
+def play(binary, extra, jobs, seed):
     def part(k):
-        out = subprocess.run([binary, str(extra), str(k), str(jobs)], capture_output=True, text=True, check=True)
+        out = subprocess.run([binary, str(extra), str(k), str(jobs), str(seed)], capture_output=True, text=True, check=True)
         return list(csv.DictReader(out.stdout.splitlines()))
     with ThreadPoolExecutor(jobs) as pool:
         rows = [row for rows in pool.map(part, range(jobs)) for row in rows]
@@ -59,13 +59,14 @@ def main():
     parser.add_argument("binary", type=Path)
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--extra", type=int, nargs="*", default=[60, 150], help="turns granted beyond the limit, for diagnosis")
+    parser.add_argument("--seed", type=int, default=4101, help="first of the 24 seeds")
     args = parser.parse_args()
     binary = args.binary.resolve()
-    games = play(binary, 0, args.jobs)
+    games = play(binary, 0, args.jobs, args.seed)
     report(games)
     limit = [k for k, r in games.items() if r["way"] == "0"]
     for extra in args.extra:
-        longer = play(binary, extra, args.jobs)
+        longer = play(binary, extra, args.jobs, args.seed)
         ways = Counter(WAYS[int(longer[k]["way"])] for k in limit)
         same = sum(longer[k]["outcome"] == games[k]["outcome"] for k in limit)
         print(f"com +{extra} turnos, as mesmas {len(limit)}: {dict(ways.most_common())}, mesmo vencedor em {same}")

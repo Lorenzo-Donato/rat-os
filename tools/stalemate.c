@@ -3,7 +3,7 @@
  * in both seats (2,400 games), and prints how far each colony went on every
  * way to win. tools/stalemate.py sums it up.
  *
- * usage: stalemate EXTRA PART PARTS > file.csv
+ * usage: stalemate EXTRA PART PARTS [FIRST_SEED] > file.csv
  * EXTRA turns are given after the limit, for diagnosis only: the game's
  * rules are not touched. PART of PARTS runs a share of the configurations. */
 #include <stdio.h>
@@ -79,12 +79,12 @@ static void print_side(const Arena *a, Side side, const Tally *t)
     printf(",%d", t->damage);
 }
 
-static void play(Match *m, BotProgram *home, BotProgram *away, int config, int home_id, int away_id, int extra)
+static void play(Match *m, BotProgram *home, BotProgram *away, int config, int home_id, int away_id, int extra, int first_seed)
 {
     const int *q = configs[config];
     MatchStart start = {
         .setup = {.size = SIZE, .terrain = q[1], .pace = q[2], .faults = q[3]},
-        .seed = (uint32_t)(FIRST_SEED + config),
+        .seed = (uint32_t)(first_seed + config),
         .rival = away_id,
         .slips = level_rules((Level)q[0])->slips,
     };
@@ -113,10 +113,11 @@ int main(int argc, char **argv)
 {
     static BotProgram home[PROFILES], away[PROFILES];
     static Match match;
-    if (argc != 4 || atoi(argv[1]) < 0 || atoi(argv[2]) < 0 || atoi(argv[3]) < 1) {
-        fprintf(stderr, "usage: stalemate EXTRA_TURNS PART PARTS\n");
+    if (argc < 4 || argc > 5 || atoi(argv[1]) < 0 || atoi(argv[2]) < 0 || atoi(argv[3]) < 1) {
+        fprintf(stderr, "usage: stalemate EXTRA_TURNS PART PARTS [FIRST_SEED]\n");
         return 2;
     }
+    const int first_seed = argc == 5 ? atoi(argv[4]) : FIRST_SEED;
     for (int i = 0; i < PROFILES; i++) {
         build_profile(i, &home[i]);
         build_profile(i, &away[i]);
@@ -133,7 +134,7 @@ int main(int argc, char **argv)
     for (int config = atoi(argv[2]); config < CONFIGS; config += atoi(argv[3])) {
         for (int r = 0; r < PROFILES; r++) {
             for (int p = 0; p < PROFILES; p++) {
-                play(&match, &home[p], &away[r], config, p, r, atoi(argv[1]));
+                play(&match, &home[p], &away[r], config, p, r, atoi(argv[1]), first_seed);
             }
         }
     }
