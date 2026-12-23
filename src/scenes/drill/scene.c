@@ -46,6 +46,12 @@ static void choose(int drill)
     show_situation(0);
 }
 
+static int left_w(const Grid *g)
+{
+    const SplitRow columns = desk_columns(g);
+    return columns.size[0];
+}
+
 /* The next one to do, after this; the next of all when none is left. */
 static int next_to_do(void)
 {
@@ -315,7 +321,7 @@ static void practice_input(App *app, double dt)
         check_typing();
     }
     const Grid *g = &app->grid;
-    editor_view_follow(&drill_desk.ed, g->rows - DESK_Y - DESK_FOOT - 2, desk_columns(g).size[0] - 2 - EDITOR_GUTTER);
+    editor_view_follow(&drill_desk.ed, g->rows - DESK_Y - DESK_FOOT - 2, left_w(g) - 2 - EDITOR_GUTTER);
 }
 
 /* The first exercise of the group before or after this one's. */
@@ -339,7 +345,7 @@ static void list_mouse(App *app)
 {
     const Grid *g = &app->grid;
     const GridPointer *p = &app->pointer;
-    if (p->x < 1 || p->x >= desk_columns(g).size[0] - 1 || p->y <= DESK_Y || p->y >= g->rows - DESK_FOOT - 1) {
+    if (p->x < 1 || p->x >= left_w(g) - 1 || p->y <= DESK_Y || p->y >= g->rows - DESK_FOOT - 1) {
         return;
     }
     if (p->wheel != 0.0f) {
