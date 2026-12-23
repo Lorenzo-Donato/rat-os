@@ -1,0 +1,101 @@
+# The new modes in English, from a new save: the Academy with its
+# sandbox, Story mode, the Catalog, and RatVision.
+type academy
+key Enter
+wait 5
+expect Step 1/3
+type 1
+wait 2
+expect Step 2/3
+type 1
+wait 2
+expect Step 3/3
+type 1
+wait 2
+key Enter
+wait 3
+expect 1. What is Programming?
+expect Suggested start
+key Down
+key Enter
+wait 2
+expect The Text Editor Is Your Friend
+key PgDn
+key PgDn
+key PgDn
+wait 2
+expect Card 4/4
+key Enter
+wait 2
+expect (0/5)
+type Ada
+wait 2
+expect (1/5)
+key F5
+wait 4
+expect ✗
+key Down
+key Down
+key Down
+key Down
+key Down
+key End
+type ;
+key F5
+wait 4
+expect Editor mastered! Rats: 4
+key Esc
+key Esc
+key Esc
+wait 5
+type story
+key Enter
+wait 5
+expect 0 of 10
+key Enter
+wait 5
+expect turn 0/42
+key D
+wait 2
+key F2
+wait 2
+key Ctrl+A
+type void on_turn_started(void) { if (my_cargo() < cargo_max()) { if (look(my_x() + 1, my_y()) == CRUMBS) gather(EAST); else move(EAST); } else { if (look(my_x() - 1, my_y()) == NEST) drop(WEST); else move(WEST); } }
+key F5
+wait 3
+absent ✗
+key F1
+type ++++++
+key M
+key M
+key Space
+wait 400
+expect 6/6
+key Esc
+wait 5
+expect EPILOGUE
+key Enter
+wait 5
+expect 1 of 10
+key Esc
+wait 5
+type catalog
+key Enter
+wait 5
+expect 0/20 AC
+expect Two Sum
+key H
+wait 2
+expect HINT
+key Enter
+wait 5
+key Ctrl+A
+type int main(void) { printf("0 1"); return 0; }
+key F5
+wait 5
+expect expected
+key F7
+wait 3
+expect MEMORY
+key Esc
+wait 5
