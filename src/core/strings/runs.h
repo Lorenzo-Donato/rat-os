@@ -316,6 +316,7 @@
     X(S_RP_OLD_TERRITORY, "Cinco setores livres de rivais por 8 turnos. Entre em um setor inimigo para contestá-lo.", "Five uncontested sectors for 8 turns. Enter an enemy sector to contest it.") \
     X(S_RP_TIP_ECONOMY, "Duas fazendas e reserva de 18 bytes em 12x12 ou 24 nos demais por 10 turnos. Ataque a produção para interromper a sequência.", "Two farms and 18 bytes in reserve on 12x12 or 24 elsewhere for 10 turns. Attack production to break the streak.") \
     X(S_RP_TIP_TERRITORY, "Cinco setores livres de rivais por 6 turnos. Entre em um setor inimigo para contestá-lo.", "Five uncontested sectors for 6 turns. Enter an enemy sector to contest it.") \
+    X(S_RP_TIP_CLOSING, "Nos 20 turnos finais do 12 × 12 bastam 4 setores, se a rival tiver menos, por 6 turnos seguidos.", "In the last 20 turns of a 12 × 12, 4 sectors are enough if the rival has fewer, for 6 turns in a row.") \
     X(S_MO_FILTER, "filtro: %s", "filter: %s") \
     X(S_MO_FILTER_ALL, "todas", "all") \
     X(S_MO_FILTER_ALLOCS, "com alocação", "allocating") \

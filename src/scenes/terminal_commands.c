@@ -204,7 +204,7 @@ static void run_explain(const char *what)
     }
     for (const char *p = card; *p != 0;) {
         size_t len = strcspn(p, "\n");
-        char row[ROW_BYTES];
+        char row[sizeof terminal.lines[0]];
         snprintf(row, sizeof row, "%.*s", (int)len, p);
         PaletteIndex color = p == card ? PAL_SIGNAL : strncmp(p, "    ", 4) == 0 ? PAL_AMBER : PAL_PHOSPHOR;
         terminal_print(row, color);
@@ -252,7 +252,7 @@ static const char *terminal_command_at(int i)
 }
 
 /* Works on the Arena's project, mounted at ~/arena. */
-Shell shell = {.print = terminal_print_shell, .width = COLS - 2, .height = ROWS - 4, .other = terminal_command_at};
+Shell shell = {.print = terminal_print_shell, .width = TERM_COLS - 2, .height = LINES - 4, .other = terminal_command_at};
 
 const char *terminal_prompt(void)
 {
@@ -271,7 +271,8 @@ static void after_shell(App *app)
 
 void terminal_run(App *app, const char *line)
 {
-    char echo[ROW_BYTES + LINE_BYTES];
+    shell.width = (terminal.cols > 0 ? terminal.cols : TERM_COLS) - 2;
+    char echo[sizeof terminal.lines[0] + LINE_BYTES];
     char word[32] = "";
     snprintf(echo, sizeof echo, "%s%s", terminal_prompt(), line);
     terminal_print(echo, PAL_PHOSPHOR);

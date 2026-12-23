@@ -10,7 +10,10 @@
 
 /* Tab 5: what thinking costs, by function and by rat. */
 
-enum { COSTS_H = 14, LOW_Y = TAB_Y + COSTS_H, LOW_H = TAB_H - COSTS_H, RATS_W = 44, CURVE_X = RATS_W, CURVE_W = SCREEN_COLS - RATS_W };
+/* The panes, as the player left them. */
+static struct {
+    int costs_h, low_y, low_h, rats_w, curve_x, curve_w;
+} at;
 
 static ProfileRow rows[VM_MAX_FUNCS];
 static int order[VM_MAX_FUNCS]; /* the rows the filter keeps */
@@ -49,13 +52,13 @@ static void draw_costs(const ArenaSession *s, Grid *g)
 {
     const Style *st = arena_styles();
     const BotProgram *bot = session_program(s);
-    const int room = COSTS_H - 4;
+    const int room = at.costs_h - 4;
     int total;
     take(s, &total);
     const int first = chosen >= room ? chosen - room + 1 : 0;
     char line[300];
     int all = 0;
-    grid_window(g, 0, TAB_Y, SCREEN_COLS, COSTS_H, tr(S_AR_WIN_COSTS), BOX_SINGLE, st[ST_FRAME]);
+    grid_pane(g, 0, TAB_Y, SCREEN_COLS, at.costs_h, tr(S_AR_WIN_COSTS), BOX_SINGLE, st[ST_FRAME]);
     for (int i = 0; i < s->match.arena.unit_count; i++) {
         all += session_runs(s, i) ? match_steps(&s->match, i) : 0;
     }
@@ -95,10 +98,10 @@ static void draw_thinkers(const ArenaSession *s, Grid *g)
     const int budget = bot_budget(a, SIDE_COLONY);
     bool done[ARENA_MAX_UNITS] = {false};
     char line[120];
-    grid_window(g, 0, LOW_Y, RATS_W, LOW_H, tr(S_MO_WIN_THINKERS), BOX_SINGLE, st[ST_FRAME]);
+    grid_pane(g, 0, at.low_y, at.rats_w, at.low_h, tr(S_MO_WIN_THINKERS), BOX_SINGLE, st[ST_FRAME]);
     snprintf(line, sizeof line, tr(S_MO_THINKERS_HEAD), budget);
-    grid_print_n(g, 2, LOW_Y + 1, line, RATS_W - 4, st[ST_DIM]);
-    for (int row = 0; row < LOW_H - 3; row++) {
+    grid_print_n(g, 2, at.low_y + 1, line, at.rats_w - 4, st[ST_DIM]);
+    for (int row = 0; row < at.low_h - 3; row++) {
         int top = -1;
         for (int i = 0; i < a->unit_count; i++) {
             if (session_runs(s, i) && a->units[i].alive && !done[i] && (top < 0 || match_steps(&s->match, i) > match_steps(&s->match, top))) {
@@ -110,14 +113,14 @@ static void draw_thinkers(const ArenaSession *s, Grid *g)
         }
         done[top] = true;
         const int steps = match_steps(&s->match, top);
-        const int y = LOW_Y + 2 + row;
+        const int y = at.low_y + 2 + row;
         snprintf(line, sizeof line, "r%-4d %5d", a->units[top].id, steps);
         grid_print(g, 2, y, line, st[top == s->rat ? ST_WARM : ST_TEXT]);
         graph_level(g, 14, y, 18, steps, budget, steps * 2 > budget ? PAL_FAULT : PAL_AMBER);
         if (session_battle(s)) {
             const int heat = a->units[top].heat;
             snprintf(line, sizeof line, tr(S_MO_HEAT), heat * 100 / HEAT_MAX);
-            grid_print_n(g, 34, y, line, RATS_W - 35, st[heat * 10 >= HEAT_MAX * 7 ? ST_FAULT : ST_DIM]);
+            grid_print_n(g, 34, y, line, at.rats_w - 35, st[heat * 10 >= HEAT_MAX * 7 ? ST_FAULT : ST_DIM]);
         }
     }
 }
@@ -127,23 +130,34 @@ static void draw_curve(const ArenaSession *s, Grid *g)
     static int values[MATCH_MAX_TURNS];
     const Style *st = arena_styles();
     const Ledger *l = &s->ledger;
-    const GraphBox box = {CURVE_X + 2, LOW_Y + 3, CURVE_W - 4, LOW_H - 5};
+    const GraphBox box = {at.curve_x + 2, at.low_y + 3, at.curve_w - 4, at.low_h - 5};
     int most = 0;
     char line[160];
     for (int t = 1; t <= l->last; t++) {
         values[t - 1] = l->at[t - 1].rats > 0 ? (l->at[t].steps - l->at[t - 1].steps) / l->at[t - 1].rats : 0;
         most = values[t - 1] > most ? values[t - 1] : most;
     }
-    grid_window(g, CURVE_X, LOW_Y, CURVE_W, LOW_H, tr(S_MO_WIN_STEPS), BOX_SINGLE, st[ST_FRAME]);
+    grid_pane(g, at.curve_x, at.low_y, at.curve_w, at.low_h, tr(S_MO_WIN_STEPS), BOX_SINGLE, st[ST_FRAME]);
     snprintf(line, sizeof line, tr(S_MO_STEPS_MOST), most, l->last > 0 ? values[l->last - 1] : 0);
-    grid_print_n(g, CURVE_X + 2, LOW_Y + 1, line, CURVE_W - 4, st[ST_DIM]);
+    grid_print_n(g, at.curve_x + 2, at.low_y + 1, line, at.curve_w - 4, st[ST_DIM]);
     graph_draw(g, box, values, l->last, most, PAL_AMBER);
     graph_rebuilds(g, box, &s->waste);
 }
 
 void profiler_draw(ArenaSession *s, Grid *g)
 {
+    static Split lines_split, low_split;
+    const SplitRow lines = split_lines(&lines_split, TAB_Y, TAB_H, 0, 2, (SplitPane[]){{14, 6}, {0, 7}});
+    const SplitRow low = split_columns(&low_split, 0, SCREEN_COLS, 0, 2, (SplitPane[]){{44, 20}, {0, 20}});
+    at.costs_h = lines.size[0];
+    at.low_y = lines.at[1];
+    at.low_h = lines.size[1];
+    at.rats_w = low.size[0];
+    at.curve_x = low.at[1];
+    at.curve_w = low.size[1];
     draw_costs(s, g);
     draw_thinkers(s, g);
     draw_curve(s, g);
+    split_show(g, &lines, 0, SCREEN_COLS - 1);
+    split_show(g, &low, at.low_y, TAB_Y + TAB_H - 1);
 }

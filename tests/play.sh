@@ -100,6 +100,7 @@ play 35-dicas.txt dicas --scene arena --field rodadas
 play 36-academia.txt academia --scene desk
 play 37-historia.txt historia --scene desk
 play 38-catalogo.txt catalogo --scene desk
-play 40-autonomo.txt autonomo --scene arena --field migalhas
+play 40-divisorias.txt divisorias --scene desk
+play 41-autonomo.txt autonomo --scene arena --field migalhas
 language=en
 play 39-ingles.txt ingles --scene desk

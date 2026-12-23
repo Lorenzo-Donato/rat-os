@@ -65,6 +65,7 @@ add_library(ratos_core STATIC
   src/core/i18n.c
   src/term/utf8.c
   src/term/grid.c
+  src/term/split.c
   src/term/font.c
   src/term/palette.c
   src/core/prefs.c
@@ -308,7 +309,6 @@ if(RATOS_BUILD_GAME)
     src/scenes/editor_view.c
     src/scenes/editor_draw.c
     src/scenes/page_view.c
-    src/scenes/split.c
     src/scenes/handbook_view.c
     src/scenes/tutorial_view.c
     src/scenes/game.c
@@ -407,6 +407,7 @@ if(RATOS_BUILD_TESTS)
   enable_testing()
   add_executable(ratos_tests
     tests/test_main.c
+    tests/test_split.c
     tests/test_term.c
     tests/test_vm.c
     tests/test_messages.c

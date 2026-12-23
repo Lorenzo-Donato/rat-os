@@ -32,6 +32,7 @@ void test_messages(void);
 void test_diff(void);
 void test_brain_repetition(void);
 void test_editor(void);
+void test_split(void);
 void test_player(void);
 void test_catalog_judge(void);
 void test_trail(void);

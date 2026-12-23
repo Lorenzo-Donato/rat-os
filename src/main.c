@@ -27,9 +27,9 @@
 #include "scenes/leave_box.h"
 #include "scenes/notice.h"
 #include "scenes/scenes.h"
-#include "scenes/split.h"
 #include "scenes/tutorial_view.h"
 #include "term/font.h"
+#include "term/split.h"
 
 static void update(App *app, double dt);
 static void draw(App *app);
@@ -177,10 +177,27 @@ static RadioContext radio_context_of(const App *app)
     }
 }
 
+static void show_cursor(SplitHold hold)
+{
+    static const int cursors[] = {
+        [SPLIT_NONE] = MOUSE_CURSOR_DEFAULT,   [SPLIT_SIDEWAYS] = MOUSE_CURSOR_RESIZE_EW,
+        [SPLIT_UPDOWN] = MOUSE_CURSOR_RESIZE_NS, [SPLIT_BOTH] = MOUSE_CURSOR_RESIZE_ALL,
+    };
+    static SplitHold shown = SPLIT_NONE;
+    if (hold != shown) {
+        SetMouseCursor(cursors[hold]);
+        shown = hold;
+    }
+}
+
 static void update(App *app, double dt)
 {
     app->time += dt;
-    split_frame_begin();
+    if (app->confirm_exit) {
+        split_release();
+    } else {
+        split_input(&app->pointer, app->time);
+    }
     handle_global_keys(app);
     app->beeper.enabled = app->settings.audio;
     SetMasterVolume(app->settings.audio ? (float)app->settings.volume / VOLUME_STEPS : 0.0f);
@@ -224,11 +241,14 @@ static void update(App *app, double dt)
         leave_scene(app);
         enter_scene(app, app->next_scene);
     }
-    split_frame_end(app->start.script != NULL);
+    if (app->start.script == NULL) {
+        show_cursor(split_hold());
+    }
 }
 
 static void draw(App *app)
 {
+    split_begin();
     if (handbook_is_open()) {
         handbook_draw(app);
     } else {
@@ -262,8 +282,7 @@ static void run(App *app, Display *display, SavedPrefs *saved)
     for (int frame = 0; !app->quit; frame++) {
         double dt = fixed_clock ? 1.0 / 60.0 : fmin((double)GetFrameTime(), MAX_FRAME_SECONDS);
         const double begin = measure ? GetTime() : 0;
-        if (scripted) script_press(&app->pointer);
-        else app->pointer = display_pointer(&app->grid, display);
+        app->pointer = scripted ? script_press(&app->grid) : display_pointer(&app->grid, display);
         const bool build = measure && IsKeyPressed(KEY_F5);
         const bool step = measure && IsKeyPressed(KEY_F7);
         update(app, dt);

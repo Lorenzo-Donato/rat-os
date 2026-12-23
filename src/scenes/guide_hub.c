@@ -11,7 +11,7 @@
 #include "core/trail.h"
 #include "scenes/guide_parts.h"
 #include "scenes/scenes.h"
-#include "scenes/split.h"
+#include "term/split.h"
 
 /* --- input ---------------------------------------------------------------------- */
 
@@ -339,9 +339,8 @@ void guide_hub_draw(App *app)
     GuideRecommendation rec = guide_recommend(app->settings.term_level, app->settings.editor_level, app->settings.code_level);
     guide_draw_top_bar(app, tr(S_GD_TITLE));
 
-    int left_w = guide_left_w(g);
-    int right_x = left_w + 1;
-    int right_w = g->cols - right_x;
+    const SplitRow columns = guide_columns(g);
+    const int left_w = columns.size[0], right_x = columns.at[1], right_w = columns.size[1];
     int win_h = g->rows - 2;
 
     draw_module_list(g, &rec, left_w, win_h, lang);
@@ -360,6 +359,6 @@ void guide_hub_draw(App *app)
         draw_plan(app, rx, ry, rw);
     }
 
-    split_v_draw(&guide_split, g, left_w, 1, g->rows - 2);
+    split_show(g, &columns, 1, g->rows - 2);
     guide_draw_bottom_bar(g, tr(S_GD_HUB_HELP));
 }

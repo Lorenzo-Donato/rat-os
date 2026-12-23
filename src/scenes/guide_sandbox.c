@@ -6,12 +6,10 @@
 #include "core/i18n.h"
 #include "scenes/editor_view.h"
 #include "scenes/guide_parts.h"
-#include "scenes/split.h"
+#include "term/split.h"
 #include "vm/vm.h"
 
 static EditorSandbox guide_box;
-
-SplitDrag guide_sandbox_split;
 
 static const char *const sandbox_starter[LANG_COUNT] = {
     "// 1. Escreva seu nome aqui: \n"
@@ -64,12 +62,10 @@ static int sandbox_done_count(void)
     return n;
 }
 
-int guide_sandbox_left_w(const Grid *g)
+static SplitRow sandbox_columns(const Grid *g)
 {
-    int def_w = g->cols >= 100 ? (g->cols * 54) / 100 : g->cols / 2;
-    int max_w = g->cols - 34;
-    if (max_w < 34) max_w = 34;
-    return split_resolve(&guide_sandbox_split, def_w, 34, max_w);
+    static Split split;
+    return split_columns(&split, 0, g->cols, 1, 2, (SplitPane[]){{g->cols >= 100 ? (g->cols * 54) / 100 : g->cols / 2, 34}, {0, 33}});
 }
 
 static void sandbox_run(App *app)
@@ -169,7 +165,8 @@ void guide_sandbox_input(App *app)
             beeper_play(&app->beeper, BEEP_TICK);
         }
     }
-    int lw = guide_sandbox_left_w(&app->grid);
+    const SplitRow columns = sandbox_columns(&app->grid);
+    int lw = columns.size[0];
     int ed_rows = app->grid.rows - 4;
     int ed_cols = lw - EDITOR_GUTTER - 3;
     if (ed_rows > 1 && ed_cols > 8) {
@@ -200,9 +197,8 @@ void guide_sandbox_draw(App *app)
     snprintf(hdr, sizeof hdr, "%s (%d/%d)", tr(S_GD_SB_TITLE), done_n, SANDBOX_STEPS);
     guide_draw_top_bar(app, hdr);
 
-    int lw = guide_sandbox_left_w(g);
-    int rx = lw + 1;
-    int rw = g->cols - rx;
+    const SplitRow columns = sandbox_columns(g);
+    const int lw = columns.size[0], rx = columns.at[1], rw = columns.size[1];
     int win_h = g->rows - 2;
 
     editor_view_draw(&guide_box.ed, g, 0, 1, lw, win_h, tr(S_GD_SB_EDITOR), true);
@@ -243,6 +239,6 @@ void guide_sandbox_draw(App *app)
         }
     }
 
-    split_v_draw(&guide_sandbox_split, g, lw, 1, g->rows - 2);
+    split_show(g, &columns, 1, g->rows - 2);
     guide_draw_bottom_bar(g, tr(S_GD_SB_HELP));
 }

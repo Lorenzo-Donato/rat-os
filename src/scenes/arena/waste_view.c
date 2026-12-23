@@ -22,11 +22,15 @@ static struct {
 static WasteRow rows[WASTE_SITES];
 
 enum {
-    LIST_W = 58, LIST_H = 17, SIDE_X = LIST_W, SIDE_W = SCREEN_COLS - LIST_W,
-    LOW_Y = TAB_Y + LIST_H, LOW_H = TAB_H - LIST_H,
     RECENT = 10,
     WORTH_A_WORD = 20, /* percent lost */
 };
+
+/* The panes, as the player left them: each side has its own two. */
+static struct {
+    int list_w, list_h, curve_y, curve_h;
+    int side_x, side_w, why_h, versions_y, versions_h;
+} at = {.list_h = 17};
 
 /* The turns being counted. */
 static void span_of(const ArenaSession *s, int *from, int *to)
@@ -75,7 +79,7 @@ static void open_line(ArenaSession *s, App *app, const WasteSite *site)
 void waste_view_input(ArenaSession *s, App *app)
 {
     const int count = take_rows(s);
-    const int step = (key_hit(KEY_DOWN) - key_hit(KEY_UP)) + reading_delta(LIST_H - 5);
+    const int step = (key_hit(KEY_DOWN) - key_hit(KEY_UP)) + reading_delta(at.list_h - 5);
     view.row += step;
     view.row = view.row >= count ? count - 1 : view.row;
     view.row = view.row < 0 ? 0 : view.row;
@@ -117,15 +121,15 @@ static void draw_list(const ArenaSession *s, Grid *g, int count)
     span_of(s, &from, &to);
     const WasteSum sum = waste_sum(&s->waste, from, to);
     snprintf(line, sizeof line, tr(S_WV_TITLE), tr(spans[view.span]));
-    grid_window(g, 0, TAB_Y, LIST_W, LIST_H, line, BOX_SINGLE, st[ST_FRAME]);
+    grid_pane(g, 0, TAB_Y, at.list_w, at.list_h, line, BOX_SINGLE, st[ST_FRAME]);
     snprintf(line, sizeof line, tr(S_WV_SUM), sum.lost, sum.rats, waste_percent(sum), sum.spare);
-    grid_print_n(g, 2, TAB_Y + 1, line, LIST_W - 4, st[ST_WARM]);
-    grid_print_n(g, 2, TAB_Y + 2, tr(S_WV_SPARE), LIST_W - 4, st[ST_DIM]);
+    grid_print_n(g, 2, TAB_Y + 1, line, at.list_w - 4, st[ST_WARM]);
+    grid_print_n(g, 2, TAB_Y + 2, tr(S_WV_SPARE), at.list_w - 4, st[ST_DIM]);
     if (count == 0) {
-        grid_print_wrapped(g, 2, TAB_Y + 4, LIST_W - 4, 4, tr(s->waste.last == 0 ? S_WV_NOTHING_YET : S_WV_NOTHING), st[ST_DIM]);
+        grid_print_wrapped(g, 2, TAB_Y + 4, at.list_w - 4, 4, tr(s->waste.last == 0 ? S_WV_NOTHING_YET : S_WV_NOTHING), st[ST_DIM]);
         return;
     }
-    const int room = LIST_H - 4;
+    const int room = at.list_h - 4;
     const int top = view.row >= room ? view.row - room + 1 : 0;
     for (int i = top; i < count && i - top < room; i++) {
         const WasteSite *site = &s->waste.sites[rows[i].site];
@@ -133,11 +137,11 @@ static void draw_list(const ArenaSession *s, Grid *g, int count)
         const Style style = i == view.row ? st[ST_SEL] : st[real ? ST_TEXT : ST_DIM];
         const int y = TAB_Y + 3 + i - top;
         place_text(site, where, sizeof where);
-        grid_hline(g, 1, y, LIST_W - 2, ' ', style);
+        grid_hline(g, 1, y, at.list_w - 2, ' ', style);
         snprintf(line, sizeof line, "%4d%c", rows[i].count, real ? ' ' : '*');
         grid_print(g, 2, y, line, style);
         grid_print_n(g, 8, y, waste_name(site->cause), 25, style);
-        grid_print_n(g, 34, y, where, LIST_W - 36, style);
+        grid_print_n(g, 34, y, where, at.list_w - 36, style);
     }
 }
 
@@ -145,11 +149,11 @@ static void draw_list(const ArenaSession *s, Grid *g, int count)
 static void draw_site(const ArenaSession *s, Grid *g, int count)
 {
     const Style *st = arena_styles();
-    const int x = SIDE_X + 2;
-    const int w = SIDE_W - 4;
+    const int x = at.side_x + 2;
+    const int w = at.side_w - 4;
     char line[300];
     int y = TAB_Y + 1;
-    grid_window(g, SIDE_X, TAB_Y, SIDE_W, LIST_H, tr(S_WV_WHY), BOX_SINGLE, st[ST_FRAME]);
+    grid_pane(g, at.side_x, TAB_Y, at.side_w, at.why_h, tr(S_WV_WHY), BOX_SINGLE, st[ST_FRAME]);
     if (count == 0) {
         return;
     }
@@ -175,9 +179,9 @@ static void draw_site(const ArenaSession *s, Grid *g, int count)
     if (session_battle(s) || !level_rules(level_now())->hints) {
         return;
     }
-    const int room = TAB_Y + LIST_H - 1 - y;
+    const int room = TAB_Y + at.why_h - 1 - y;
     y += grid_print_wrapped(g, x, y, w, room < 5 ? room : 5, waste_question(site->cause), st[ST_WARM]) + 1;
-    if (y < TAB_Y + LIST_H - 1) {
+    if (y < TAB_Y + at.why_h - 1) {
         snprintf(line, sizeof line, tr(S_WV_WORDS), waste_words(site->cause));
         grid_print_n(g, x, y, line, w, st[ST_DIM]);
     }
@@ -189,8 +193,8 @@ static void draw_curve(const ArenaSession *s, Grid *g)
     static int values[MATCH_MAX_TURNS];
     const Style *st = arena_styles();
     const Waste *w = &s->waste;
-    const GraphBox box = {7, LOW_Y + 1, LIST_W - 10, 4};
-    grid_window(g, 0, LOW_Y, LIST_W, LOW_H, tr(S_WV_CURVE), BOX_SINGLE, st[ST_FRAME]);
+    const GraphBox box = {7, at.curve_y + 1, at.list_w - 10, at.curve_h - 5};
+    grid_pane(g, 0, at.curve_y, at.list_w, at.curve_h, tr(S_WV_CURVE), BOX_SINGLE, st[ST_FRAME]);
     grid_print(g, 2, box.y, "100%", st[ST_DIM]);
     grid_print(g, 2, box.y + box.h - 1, "  0%", st[ST_DIM]);
     for (int t = 1; t <= w->last; t++) {
@@ -198,32 +202,48 @@ static void draw_curve(const ArenaSession *s, Grid *g)
     }
     graph_draw(g, box, values, w->last, 100, PAL_FAULT);
     graph_rebuilds(g, box, w);
-    grid_print_n(g, 2, LOW_Y + LOW_H - 2, tr(S_WV_CURVE_LEGEND), LIST_W - 4, st[ST_DIM]);
+    grid_print_n(g, 2, at.curve_y + at.curve_h - 2, tr(S_WV_CURVE_LEGEND), at.list_w - 4, st[ST_DIM]);
 }
 
 /* The same numbers for each version of the code. */
 static void draw_versions(const ArenaSession *s, Grid *g)
 {
     const Style *st = arena_styles();
-    WasteVersion v[LOW_H - 3];
+    WasteVersion v[TAB_H];
     char line[160];
-    const int n = waste_versions(&s->waste, v, LOW_H - 3);
-    grid_window(g, SIDE_X, LOW_Y, SIDE_W, LOW_H, tr(S_WV_VERSIONS), BOX_SINGLE, st[ST_FRAME]);
-    grid_print_n(g, SIDE_X + 2, LOW_Y + 1, tr(S_WV_VERSIONS_HEAD), SIDE_W - 4, st[ST_DIM]);
+    const int n = waste_versions(&s->waste, v, at.versions_h - 3);
+    grid_pane(g, at.side_x, at.versions_y, at.side_w, at.versions_h, tr(S_WV_VERSIONS), BOX_SINGLE, st[ST_FRAME]);
+    grid_print_n(g, at.side_x + 2, at.versions_y + 1, tr(S_WV_VERSIONS_HEAD), at.side_w - 4, st[ST_DIM]);
     for (int i = 0; i < n; i++) {
         const WasteSum sum = waste_sum(&s->waste, v[i].from, v[i].to);
         snprintf(line, sizeof line, "%4d   %3d-%-3d  %5d  %4d%%  %6d", v[i].version, v[i].from, v[i].to, sum.lost, waste_percent(sum), sum.spare);
-        grid_print_n(g, SIDE_X + 2, LOW_Y + 2 + i, line, SIDE_W - 4, st[i == 0 ? ST_WARM : ST_TEXT]);
+        grid_print_n(g, at.side_x + 2, at.versions_y + 2 + i, line, at.side_w - 4, st[i == 0 ? ST_WARM : ST_TEXT]);
     }
 }
 
 void waste_view_draw(ArenaSession *s, Grid *g)
 {
     const int count = take_rows(s);
+    static Split columns_split, left_split, right_split;
+    const SplitRow columns = split_columns(&columns_split, 0, SCREEN_COLS, 0, 2, (SplitPane[]){{58, 30}, {0, 24}});
+    const SplitRow left = split_lines(&left_split, TAB_Y, TAB_H, 0, 2, (SplitPane[]){{17, 6}, {0, 7}});
+    const SplitRow right = split_lines(&right_split, TAB_Y, TAB_H, 0, 2, (SplitPane[]){{17, 6}, {0, 4}});
+    at.list_w = columns.size[0];
+    at.list_h = left.size[0];
+    at.curve_y = left.at[1];
+    at.curve_h = left.size[1];
+    at.side_x = columns.at[1];
+    at.side_w = columns.size[1];
+    at.why_h = right.size[0];
+    at.versions_y = right.at[1];
+    at.versions_h = right.size[1];
     draw_list(s, g, count);
     draw_site(s, g, count);
     draw_curve(s, g);
     draw_versions(s, g);
+    split_show(g, &columns, TAB_Y, TAB_Y + TAB_H - 1);
+    split_show(g, &left, 0, at.list_w - 1);
+    split_show(g, &right, at.side_x, SCREEN_COLS - 1);
 }
 
 bool waste_worst(const ArenaSession *s, int from, int to, char *out, size_t size)

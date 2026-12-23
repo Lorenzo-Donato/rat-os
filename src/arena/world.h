@@ -379,7 +379,7 @@ typedef struct {
     int active, worn, damage, placed, disarmed, caught, reclaims, hybrids, failures;
 } FieldStats;
 typedef struct {
-    int enabled, mutations; /* 0 outside Arena, 1 v2 replay, 2 v3 genetics, 3 structural rules */
+    int enabled, mutations; /* 0 outside Arena, 1 v2 replay, 2 v3 genetics, 3 structural rules, 4 shorter goals, 5 closing turns */
     Hive hive[ARENA_MAX_SPAWNS];
     Insect bug[ARENA_MAX_UNITS];
     int expires[ARENA_MAX_TRAPS];

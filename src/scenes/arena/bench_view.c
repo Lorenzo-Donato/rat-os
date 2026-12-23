@@ -8,11 +8,14 @@
 #include "core/conquest.h"
 #include "core/i18n.h"
 #include "scenes/arena/ui.h"
+#include "term/split.h"
 
-enum {
-    LIST_W = 46, TOP = 1, ALL_H = SCREEN_ROWS - 3, ROWS = ALL_H - 4, SIDE_X = LIST_W, SIDE_W = SCREEN_COLS - LIST_W,
-    SUM_H = 14, CURVE_H = ALL_H - SUM_H, FEWEST = 8,
-};
+enum { TOP = 1, ALL_H = SCREEN_ROWS - 3, ROWS = ALL_H - 4, FEWEST = 8 };
+
+/* The panes, as the player left them. */
+static struct {
+    int list_w, side_x, side_w, sum_h, curve_h;
+} at;
 
 static struct {
     bool open, ecology;
@@ -138,8 +141,8 @@ static void draw_maps(Grid *g)
         most = gap > most ? gap : most;
     }
     snprintf(line, sizeof line, tr(S_BN_MAPS), pairs, b->maps);
-    grid_window(g, 0, TOP, LIST_W, ALL_H, line, BOX_SINGLE, st[ST_FRAME]);
-    grid_print_n(g, 2, TOP + 1, tr(S_BN_MAPS_HEAD), LIST_W - 4, st[ST_DIM]);
+    grid_pane(g, 0, TOP, at.list_w, ALL_H, line, BOX_SINGLE, st[ST_FRAME]);
+    grid_print_n(g, 2, TOP + 1, tr(S_BN_MAPS_HEAD), at.list_w - 4, st[ST_DIM]);
     for (int i = first; i < pairs && i - first < ROWS; i++) {
         const BenchGame *now = &b->at[i][BENCH_NOW];
         const BenchGame *other = &b->at[i][BENCH_OTHER];
@@ -160,13 +163,13 @@ static int draw_number(Grid *g, int y, StrId name, int now, int other, int bette
     const bool cost = name == S_BN_COST || name == S_BN_ACTIVE || name == S_BN_EQUIPPED;
     const int lead = cost && (now < 0 || other < 0) ? 0 : (now - other) * better;
     char line[60];
-    grid_print_n(g, SIDE_X + 2, y, tr(name), 24, st[ST_TEXT]);
+    grid_print_n(g, at.side_x + 2, y, tr(name), 24, st[ST_TEXT]);
     if (cost && now < 0) snprintf(line, sizeof line, "%8s", "N/A");
     else snprintf(line, sizeof line, "%8d%s", now, unit);
-    grid_print(g, SIDE_X + 26, y, line, st[lead > 0 ? ST_WARM : lead < 0 ? ST_FAULT : ST_TEXT]);
+    grid_print(g, at.side_x + 26, y, line, st[lead > 0 ? ST_WARM : lead < 0 ? ST_FAULT : ST_TEXT]);
     if (cost && other < 0) snprintf(line, sizeof line, "%8s", "N/A");
     else snprintf(line, sizeof line, "%8d%s", other, unit);
-    grid_print(g, SIDE_X + 38, y, line, st[ST_TEXT]);
+    grid_print(g, at.side_x + 38, y, line, st[ST_TEXT]);
     return y + 1;
 }
 
@@ -199,22 +202,23 @@ static void draw_summary(Grid *g)
     char line[300];
     commander_name(b->battle.foe, name, sizeof name);
     snprintf(line, sizeof line, tr(S_BN_TITLE), name, b->battle.setup.size);
-    grid_window(g, SIDE_X, TOP, SIDE_W, SUM_H, line, BOX_SINGLE, st[ST_WARM]);
-    grid_print(g, SIDE_X + 2, TOP + SUM_H - 1, tr(S_BN_ECOLOGY), st[ST_WARM]);
+    grid_window(g, at.side_x, TOP, at.side_w, at.sum_h, line, BOX_SINGLE, st[ST_WARM]);
+    grid_print(g, at.side_x + 2, TOP + at.sum_h - 1, tr(S_BN_ECOLOGY), st[ST_WARM]);
+    grid_clip(g, at.side_x, TOP, at.side_w, at.sum_h);
     bench_other_name(b->other, name, sizeof name);
-    grid_print(g, SIDE_X + 2, TOP + 1, "< ", st[ST_SEL]);
-    const int wide = grid_print_n(g, SIDE_X + 4, TOP + 1, name, 20, st[ST_SEL]);
-    grid_print(g, SIDE_X + 4 + (wide < 20 ? wide : 20), TOP + 1, " >", st[ST_SEL]);
-    grid_print(g, SIDE_X + 29, TOP + 1, tr(S_BN_NOW), st[ST_DIM]);
-    grid_print(g, SIDE_X + 41, TOP + 1, tr(S_BN_OTHER), st[ST_DIM]);
+    grid_print(g, at.side_x + 2, TOP + 1, "< ", st[ST_SEL]);
+    const int wide = grid_print_n(g, at.side_x + 4, TOP + 1, name, 20, st[ST_SEL]);
+    grid_print(g, at.side_x + 4 + (wide < 20 ? wide : 20), TOP + 1, " >", st[ST_SEL]);
+    grid_print(g, at.side_x + 29, TOP + 1, tr(S_BN_NOW), st[ST_DIM]);
+    grid_print(g, at.side_x + 41, TOP + 1, tr(S_BN_OTHER), st[ST_DIM]);
     int y = TOP + 2;
     if (view.ecology) {
-        grid_print_n(g, SIDE_X + 2, y++, tr(S_BN_SIGHTINGS), SIDE_W - 4, st[ST_DIM]);
+        grid_print_n(g, at.side_x + 2, y++, tr(S_BN_SIGHTINGS), at.side_w - 4, st[ST_DIM]);
         for (int k = 1; k < BUG_COUNT; k++) {
-            grid_print(g, SIDE_X + 2, y, species_name((Species)k), st[ST_TEXT]);
+            grid_print(g, at.side_x + 2, y, species_name((Species)k), st[ST_TEXT]);
             snprintf(line, sizeof line, "%5d/%-5d %5d/%-5d", now.sightings[k], now.components[k],
                      other.sightings[k], other.components[k]);
-            grid_print_n(g, SIDE_X + 25, y++, line, SIDE_W - 26, st[ST_TEXT]);
+            grid_print_n(g, at.side_x + 25, y++, line, at.side_w - 26, st[ST_TEXT]);
         }
         y = draw_number(g, y, S_BN_LAID, now.traps, other.traps, 0, "");
         y = draw_number(g, y, S_BN_DISARMED, now.disarmed, other.disarmed, 0, "");
@@ -252,12 +256,12 @@ static void draw_curves(Grid *g)
 {
     const Style *st = arena_styles();
     const Bench *b = &view.bench;
-    const int y = TOP + SUM_H;
-    const int w = SIDE_W - 4 - 8;
+    const int y = TOP + at.sum_h;
+    const int w = at.side_w - 4 - 8;
     char line[300];
     const bool there = bench_pairs(b) > 0;
     snprintf(line, sizeof line, tr(S_BN_CURVES), (unsigned)bench_seed(b, view.row));
-    grid_window(g, SIDE_X, y, SIDE_W, CURVE_H, line, BOX_SINGLE, st[ST_FRAME]);
+    grid_pane(g, at.side_x, y, at.side_w, at.curve_h, line, BOX_SINGLE, st[ST_FRAME]);
     if (there) {
         const BenchGame *now = &b->at[view.row][BENCH_NOW];
         const BenchGame *other = &b->at[view.row][BENCH_OTHER];
@@ -267,16 +271,16 @@ static void draw_curves(Grid *g)
             most = abs(now->lead[t]) > most ? abs(now->lead[t]) : most;
             most = abs(other->lead[t]) > most ? abs(other->lead[t]) : most;
         }
-        grid_print(g, SIDE_X + 2, y + 1, tr(S_BN_NOW), st[ST_TEXT]);
-        draw_line(g, SIDE_X + 10, y + 1, w, now, last, most);
-        grid_print(g, SIDE_X + 2, y + 4, tr(S_BN_OTHER), st[ST_DIM]);
-        draw_line(g, SIDE_X + 10, y + 4, w, other, last, most);
+        grid_print(g, at.side_x + 2, y + 1, tr(S_BN_NOW), st[ST_TEXT]);
+        draw_line(g, at.side_x + 10, y + 1, w, now, last, most);
+        grid_print(g, at.side_x + 2, y + 4, tr(S_BN_OTHER), st[ST_DIM]);
+        draw_line(g, at.side_x + 10, y + 4, w, other, last, most);
         const int turn = bench_parting(b, view.row);
         snprintf(line, sizeof line, tr(turn > 0 ? S_BN_PART : S_BN_NO_PART), turn, last);
-        grid_print_wrapped(g, SIDE_X + 2, y + 6, SIDE_W - 4, 1, line, st[ST_DIM]);
+        grid_print_wrapped(g, at.side_x + 2, y + 6, at.side_w - 4, 1, line, st[ST_DIM]);
     }
     verdict(b, line, sizeof line);
-    grid_print_wrapped(g, SIDE_X + 2, y + 8, SIDE_W - 4, CURVE_H - 9, line, st[ST_WARM]);
+    grid_print_wrapped(g, at.side_x + 2, y + 8, at.side_w - 4, at.curve_h - 9, line, st[ST_WARM]);
 }
 
 bool bench_view_draw(Grid *g)
@@ -284,8 +288,18 @@ bool bench_view_draw(Grid *g)
     if (!view.open) {
         return false;
     }
+    static Split columns_split, side_split;
+    const SplitRow columns = split_columns(&columns_split, 0, SCREEN_COLS, 0, 2, (SplitPane[]){{46, 24}, {0, 30}});
+    const SplitRow side = split_lines(&side_split, TOP, ALL_H, 0, 2, (SplitPane[]){{14, 4}, {0, 4}});
+    at.list_w = columns.size[0];
+    at.side_x = columns.at[1];
+    at.side_w = columns.size[1];
+    at.sum_h = side.size[0];
+    at.curve_h = side.size[1];
     draw_maps(g);
     draw_summary(g);
     draw_curves(g);
+    split_show(g, &columns, TOP, TOP + ALL_H - 1);
+    split_show(g, &side, at.side_x, SCREEN_COLS - 1);
     return true;
 }

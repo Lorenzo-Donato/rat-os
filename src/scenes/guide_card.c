@@ -7,10 +7,7 @@
 #include "core/i18n.h"
 #include "scenes/game.h"
 #include "scenes/guide_parts.h"
-#include "scenes/split.h"
 #include "term/utf8.h"
-
-SplitDrag guide_split;
 
 static void card_go(App *app, int next_card)
 {

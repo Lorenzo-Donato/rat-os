@@ -13,6 +13,7 @@
 int troops_tab, troops_page;
 
 TroopsWalk troops_walk;
+TroopsPanes troops_panes;
 
 /* --- input ------------------------------------------------------------------ */
 
@@ -241,7 +242,7 @@ static void draw_rat(const ArenaSession *s, Grid *g, int i, int y)
     const char *state = !u->alive ? tr(S_AR_FALLEN) : r->failed ? tr(S_AR_ERR) : !session_runs(s, i) ? tr(S_BT_ALLY_RAT) : kind_name(u->kind);
     const Style row = i == s->rat ? st[ST_SEL] : r->failed ? st[ST_FAULT] : st[u->alive ? ST_TEXT : ST_DIM];
     snprintf(line, sizeof line, "r%-3d ", u->id);
-    grid_hline(g, 1, y, LIST_W - 2, ' ', row);
+    grid_hline(g, 1, y, troops_panes.list_w - 2, ' ', row);
     grid_print(g, 2, y, line, row);
     grid_print_n(g, 7, y, state, 10, row);
     snprintf(line, sizeof line, "%d/%d", u->hp, u->max_hp);
@@ -257,7 +258,7 @@ static void draw_rats(const ArenaSession *s, Grid *g)
 {
     const Style *st = arena_styles();
     const Arena *a = &s->match.arena;
-    const int rows = LIST_H - 3;
+    const int rows = troops_panes.list_h - 3;
     int shown[ARENA_MAX_UNITS];
     int count = 0;
     int at = 0;
@@ -268,8 +269,8 @@ static void draw_rats(const ArenaSession *s, Grid *g)
         }
     }
     const int first = at >= rows ? at - rows + 1 : 0;
-    grid_window(g, 0, TAB_Y, LIST_W, LIST_H, tr(S_AR_WIN_UNITS), BOX_SINGLE, st[ST_FRAME]);
-    grid_print_n(g, 2, TAB_Y + 1, tr(S_MO_RATS_HEAD), LIST_W - 3, st[ST_DIM]);
+    grid_pane(g, 0, TAB_Y, troops_panes.list_w, troops_panes.list_h, tr(S_AR_WIN_UNITS), BOX_SINGLE, st[ST_FRAME]);
+    grid_print_n(g, 2, TAB_Y + 1, tr(S_MO_RATS_HEAD), troops_panes.list_w - 3, st[ST_DIM]);
     for (int k = first; k < count && k - first < rows; k++) {
         draw_rat(s, g, shown[k], TAB_Y + 2 + k - first);
     }
@@ -279,7 +280,13 @@ void troops_draw(ArenaSession *s, Grid *g)
 {
     troops_note_memory(&s->match.arena, s->rat, s->replaying);
     const BoardLook look = {VIEW_MAP, ZOOM_NEAR, false, 0, 0}; /* it follows the rat */
+    static Split columns_split, left_split;
+    const SplitRow columns = split_columns(&columns_split, 0, SCREEN_COLS, 0, 2, (SplitPane[]){{38, 20}, {0, 34}});
+    const SplitRow left = split_lines(&left_split, TAB_Y, TAB_H, 0, 2, (SplitPane[]){{14, 5}, {0, 6}});
+    troops_panes = (TroopsPanes){columns.size[0], left.size[0], columns.at[1] + 2, columns.size[1] - 4};
     draw_rats(s, g);
-    board_draw_in(s, g, &look, 0, TAB_Y + LIST_H, LIST_W, TAB_H - LIST_H);
+    board_draw_in(s, g, &look, 0, TAB_Y + troops_panes.list_h, troops_panes.list_w, TAB_H - troops_panes.list_h);
     troops_draw_detail(s, g);
+    split_show(g, &columns, TAB_Y, TAB_Y + TAB_H - 1);
+    split_show(g, &left, 0, columns.size[0] - 1);
 }
