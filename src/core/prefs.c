@@ -29,17 +29,22 @@ static void parse_level(const char *v, int min, int max, int *out)
     }
 }
 
-bool prefs_save(const char *path, const Preferences *prefs)
+void prefs_format(const Preferences *prefs, char out[PREFS_TEXT_BYTES])
 {
     const Settings *s = &prefs->settings;
-    char text[640];
-    snprintf(text, sizeof text,
+    snprintf(out, PREFS_TEXT_BYTES,
              "# RatOS preferences\nlang=%s\ncrt=%d\ncrt_rest=%d\nreduce_motion=%d\nhigh_contrast=%d\naudio=%d\nmusic=%d\n"
              "volume=%d\nmusic_volume=%d\nsfx_volume=%d\nmusic_mode=%d\nmusic_intensity=%d\nctrl_keys=%d\ncrt_level=%d\n"
              "window_scale=%d\nonboarded=%d\nterm_level=%d\neditor_level=%d\ncode_level=%d\n",
              prefs->lang == LANG_EN ? "en" : "pt", s->crt, s->crt_rest, s->reduce_motion, s->high_contrast, s->audio,
              s->music, s->volume, s->music_volume, s->sfx_volume, s->music_mode, s->music_intensity,
              s->ctrl_keys, s->crt_level, s->window_scale, s->onboarded, s->term_level, s->editor_level, s->code_level);
+}
+
+bool prefs_save(const char *path, const Preferences *prefs)
+{
+    char text[PREFS_TEXT_BYTES];
+    prefs_format(prefs, text);
     return file_write(path, text);
 }
 

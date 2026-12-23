@@ -168,6 +168,9 @@ static void open_handbook(App *app)
 typedef struct {
     char path[512];
     Preferences prefs;
+    char written[PREFS_TEXT_BYTES]; /* what the file holds */
+    char pending[PREFS_TEXT_BYTES]; /* what changed, until it settles */
+    double age;                     /* seconds since it last changed */
 } Saved;
 
 /* The index of a flag, or 0. */
@@ -246,7 +249,26 @@ static void save_preferences(const App *app, Saved *saved)
     if (saved->path[0] != 0) {
         saved->prefs.settings = app->settings;
         saved->prefs.lang = i18n_lang();
+        prefs_format(&saved->prefs, saved->written);
         prefs_save(saved->path, &saved->prefs);
+    }
+}
+
+/* A crash or a power cut must not undo the settings or the Academy's
+ * check-in: a change is written once it stands still for a moment, so
+ * dragging a volume does not write a file per step. */
+static void keep_preferences(const App *app, Saved *saved, double dt)
+{
+    static const double settle_seconds = 0.5;
+    char now[PREFS_TEXT_BYTES];
+    prefs_format(&(Preferences){app->settings, i18n_lang()}, now);
+    if (strcmp(now, saved->pending) != 0) {
+        memcpy(saved->pending, now, sizeof now);
+        saved->age = 0.0;
+    }
+    saved->age += dt;
+    if (saved->age >= settle_seconds && strcmp(now, saved->written) != 0) {
+        save_preferences(app, saved);
     }
 }
 
@@ -649,7 +671,7 @@ static GridPointer read_pointer(const Grid *g, const Display *d)
     return p;
 }
 
-static void run(App *app, Display *display)
+static void run(App *app, Display *display, Saved *saved)
 {
     const StartOptions *start = &app->start;
     bool scripted = start->script != NULL;
@@ -658,6 +680,7 @@ static void run(App *app, Display *display)
     int frames = 0;
     double total = 0, peak = 0, builds = 0, steps = 0;
     int build_count = 0, step_count = 0;
+    prefs_format(&(Preferences){app->settings, i18n_lang()}, saved->written);
     enter_scene(app, start->scene);
     for (int frame = 0; !app->quit; frame++) {
         double dt = fixed_clock ? 1.0 / 60.0 : fmin((double)GetFrameTime(), MAX_FRAME_SECONDS);
@@ -667,6 +690,7 @@ static void run(App *app, Display *display)
         const bool build = measure && IsKeyPressed(KEY_F5);
         const bool step = measure && IsKeyPressed(KEY_F7);
         update(app, dt);
+        keep_preferences(app, saved, dt);
         if (build || step) {
             const double elapsed = GetTime() - begin;
             if (build) { builds += elapsed; build_count++; }
@@ -735,7 +759,7 @@ int main(int argc, char **argv)
     if (missing) {
         fprintf(stderr, "RatOS: soak requires CRT and the requested audio resources\n");
     } else {
-        run(&app, &display);
+        run(&app, &display, &saved);
     }
 
     record_close();
