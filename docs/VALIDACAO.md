@@ -121,7 +121,7 @@ Ele confere consistência dos documentos com o código e entre eles; não execut
 - **Sem playtests.** Ninguém de fora jogou a trilha, uma batalha, a conquista ou uma run. Ritmo, clareza e dificuldade para gente continuam sem evidência.
 - A execução local atual usou Linux e GCC. Na CI, o Windows roda sem placa de vídeo nem som. Um PC com Windows 11 rodou os mesmos testes em 23/12/2026.
 - **Máquina limpa:** a instalação é testada nos runners da CI; não houve inspeção manual de um sistema limpo neste ciclo.
-- Os testes gráficos usam janela oculta e desenho por software. A sessão longa em um só processo rodou assim, no Linux. Falta medir a VRAM e o tempo por quadro com placa de vídeo, e repetir a sessão longa no Windows.
+- Os testes gráficos usam janela oculta e desenho por software. A sessão longa em um só processo rodou assim, no Linux. Falta medir a VRAM e o tempo por quadro com placa de vídeo.
 - **Gerador** — as estruturas de controle são limitadas. Recursão e laços arbitrários ficam fora da geração aleatória.
 - **Sanitizadores:** o trabalho `sanitizers` do CI roda `unit` e `generated` com ASan/UBSan em Linux; a comparação diferencial usa os mesmos sanitizadores, e o runner Windows compila com MSVC sem eles.
 - **Equilíbrio:** as matrizes usam programas escritos por quem fez o jogo, não jogadores.
