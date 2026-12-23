@@ -976,9 +976,10 @@ StoryProgress *story_progress(void)
         if (file_load_record_from(path, text, sizeof text, story_parse_record, &ctx, &source)) {
             if (source > 0) saves_note_recovery();
             state = ctx.parsed;
-        } else if (ctx.future_version) {
-            state.incompatible = true;
         }
+        /* A newer game wrote the file: an older .bak may show the progress,
+         * but nothing may be written over the newer record. */
+        state.incompatible = ctx.future_version;
     }
     return &state;
 }

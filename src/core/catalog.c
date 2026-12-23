@@ -1278,9 +1278,10 @@ static void catalog_load(void)
     if (file_load_record_from(path, buf, sizeof buf, catalog_parse_record, &ctx, &source)) {
         if (source > 0) saves_note_recovery();
         prog = ctx.parsed;
-    } else if (ctx.future_version) {
-        prog.incompatible = true;
     }
+    /* A newer game wrote the file: an older .bak may show the progress,
+     * but nothing may be written over the newer record. */
+    prog.incompatible = ctx.future_version;
 }
 
 CatalogProgress *catalog_progress(void)
