@@ -123,7 +123,12 @@ jobs:
           7z e -y -owindow "$RUNNER_TEMP/mesa.7z" x64/opengl32.dll x64/libgallium_wgl.dll
       - name: Play the game (title, tutorial, saves, editor)
         shell: bash
+        env:
+          GALLIUM_DRIVER: llvmpipe
         run: sh tests/play.sh window/ratos.exe
+      - name: Where it crashed
+        if: failure()
+        run: Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='Application Error'} -MaxEvents 3 | Format-List Message
       - uses: actions/upload-artifact@v4
         with:
           name: ratos-windows
