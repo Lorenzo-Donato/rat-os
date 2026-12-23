@@ -152,6 +152,9 @@ static bool check_need(const Mission *m, MissionReport *rep)
     } else if (m->need == NEED_HEAP) {
         ok = rep->peak_heap_bytes > 0;
         why = S_MI_NEED_HEAP;
+    } else if (m->need == NEED_GROWTH) {
+        ok = rep->heap_requests > 1;
+        why = S_MI_NEED_GROWTH;
     }
     if (!ok) {
         rep->status = MISSION_MISSING_CONCEPT;

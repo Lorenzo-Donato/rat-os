@@ -20,6 +20,7 @@ int main(void)
     test_editor();
     test_player();
     test_catalog_judge();
+    test_memories();
     test_trail();
     test_battle();
     test_run();

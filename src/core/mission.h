@@ -37,6 +37,7 @@ typedef enum {
     NEED_SHOWN_VARIABLE,  /* printf shows a variable, not a typed result */
     NEED_HEADER,          /* includes the mission's header */
     NEED_HEAP,            /* asks malloc or calloc for memory */
+    NEED_GROWTH,          /* asks for memory more than once, as the data arrives */
 } MissionNeed;
 
 typedef struct {

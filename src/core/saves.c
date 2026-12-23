@@ -11,6 +11,7 @@
 #include "core/files.h"
 #include "core/mission.h"
 #include "core/story.h"
+#include "memories/memories.h"
 
 #define ROOT_BYTES 512
 
@@ -39,7 +40,7 @@ static bool known_file(int i, char *out, size_t size)
     static const char *const fixed[] = {
         "save.ini", "campanha.dat", "fazenda.dat", "batalhas.dat", "arena-campeao.wt",
         "arena-visita.wt", "conquista.dat", "run.dat", "partidas.dat", "replay.txt",
-        "historia.dat", "catalogo.dat",
+        "historia.dat", "catalogo.dat", "memorias.dat",
     };
     const int count = (int)(sizeof fixed / sizeof fixed[0]);
     const int missions = mission_count();
@@ -58,6 +59,8 @@ static bool known_file(int i, char *out, size_t size)
         story_file_name(i - count - missions - 2 * fields, out, size);
     } else if (i < count + missions + 2 * fields + chapters + catalog) {
         catalog_file_name(i - count - missions - 2 * fields - chapters, out, size);
+    } else if (i < count + missions + 2 * fields + chapters + catalog + MEMORIES_EXERCISES) {
+        memories_file_name(i - count - missions - 2 * fields - chapters - catalog, out, size);
     } else {
         return false;
     }

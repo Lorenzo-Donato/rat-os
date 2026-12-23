@@ -104,6 +104,20 @@ add_library(ratos_core STATIC
   src/vm/machine_values.c
   src/core/diff.c
   src/core/mission.c
+  src/memories/chapters.c
+  src/memories/theory_heap.c
+  src/memories/theory_faults.c
+  src/memories/rent.c
+  src/memories/zero.c
+  src/memories/grow.c
+  src/memories/letgo.c
+  src/memories/ghosts.c
+  src/memories/broken.c
+  src/memories/the_arena.c
+  src/memories/judge.c
+  src/memories/ledger.c
+  src/memories/progress.c
+  src/memories/sandbox.c
   src/core/dnb.c
   src/core/radio.c
   src/core/radio_tracks.c
@@ -455,7 +469,8 @@ if(RATOS_BUILD_TESTS)
     tests/test_replay.c
     tests/test_dnb.c
     tests/test_story.c
-    tests/test_catalog.c)
+    tests/test_catalog.c
+    tests/test_memories.c)
   target_link_libraries(ratos_tests PRIVATE ratos_core)
   target_compile_definitions(ratos_tests PRIVATE RATOS_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
   if(UNIX)
