@@ -51,7 +51,6 @@ void events_draw(ArenaSession *s, Grid *g)
     static const StrId names[ABOUTS] = {S_MO_EV_ALL, S_MO_EV_TROUBLE, S_MO_EV_FIGHT, S_MO_EV_HAUL, S_MO_EV_WORK, S_MO_EV_ROUND, S_MO_EV_TOLD};
     const Style *st = arena_styles();
     const Match *m = &s->match;
-    const int rows = TAB_H - 4;
     const int n = pick(m);
     char text[220];
     char line[240];
@@ -70,17 +69,26 @@ void events_draw(ArenaSession *s, Grid *g)
         grid_print_n(g, 2, TAB_Y + 3, tr(S_MO_EV_NONE), SCREEN_COLS - 4, st[ST_DIM]);
         return;
     }
+    enum { TEXT_X = 8, TEXT_W = SCREEN_COLS - TEXT_X - 2 };
     const int at = n - 1 - back;
+    arena_event_text(&m->arena, &match_event(m, picked[at])->ev, text, sizeof text);
+    const int tall = grid_print_slice(NULL, 0, 0, TEXT_W, 0, 3, text, st[ST_SEL]); /* the chosen one shows whole */
+    const int rows = TAB_H - 4 - (tall - 1);
     int last = at + rows / 2 < n - 1 ? at + rows / 2 : n - 1;
     const int first = last - rows + 1 > 0 ? last - rows + 1 : 0;
     last = first + rows - 1 < n - 1 ? first + rows - 1 : n - 1;
     for (int i = first; i <= last; i++) {
         const PastEvent *p = match_event(m, picked[i]);
-        const int y = TAB_Y + 3 + i - first;
+        const int y = TAB_Y + 3 + i - first + (i > at ? tall - 1 : 0);
         const Style row = i == at ? st[ST_SEL] : arena_event_style(p->ev.kind);
         arena_event_text(&m->arena, &p->ev, text, sizeof text);
-        snprintf(line, sizeof line, "%4d  %s", p->turn, text);
-        grid_hline(g, 1, y, SCREEN_COLS - 2, ' ', i == at ? row : st[ST_TEXT]);
-        grid_print_n(g, 2, y, line, SCREEN_COLS - 4, row);
+        snprintf(line, sizeof line, "%4d", p->turn);
+        grid_fill(g, 1, y, SCREEN_COLS - 2, i == at ? tall : 1, ' ', i == at ? row : st[ST_TEXT]);
+        grid_print(g, 2, y, line, row);
+        if (i == at) {
+            grid_print_wrapped(g, TEXT_X, y, TEXT_W, tall, text, row);
+        } else {
+            grid_print_n(g, TEXT_X, y, text, TEXT_W, row);
+        }
     }
 }

@@ -1,0 +1,48 @@
+# A refusal longer than the panel is read whole, beside the map and in F3.
+type batalha
+key Enter
+wait 5
+key Left
+wait 2
+key Left
+wait 2
+expect < modo livre >
+key Down
+key Down
+key Left
+wait 2
+key Enter
+wait 3
+expect BATALHA · turno 0/
+key F2
+wait 3
+key Ctrl+A
+type void on_colony_turn(void) { research(CARTOGRAPHY); }
+key F1
+wait 3
+# the end of a long error in the last lines
+key Space
+wait 3
+expect o jogo chama para cada rato a
+expect cada turno
+key F2
+wait 3
+key Ctrl+End
+key Enter
+type void on_turn_started(void) { look(0, 0); }
+key F1
+wait 3
+key Space
+wait 40
+key Space
+wait 60
+key Space
+wait 3
+expect ACONTECIMENTOS
+expect Pedido recusado (linha 1), cartografia:
+expect laboratório pronto.
+key F3
+wait 3
+key 6
+wait 3
+expect Pedido recusado (linha 1), cartografia: falta um laboratório pronto.

@@ -327,6 +327,7 @@ if(RATOS_BUILD_GAME)
     src/scenes/arena/ui.c
     src/scenes/arena/ops.c
     src/scenes/arena/ops_input.c
+    src/scenes/arena/ops_log.c
     src/scenes/arena/ops_panels.c
     src/scenes/arena/board.c
     src/scenes/arena/picture.c
