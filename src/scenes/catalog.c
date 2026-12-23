@@ -62,7 +62,8 @@ void catalog_update(App *app, double dt)
     (void)dt;
     CatalogProgress *p = catalog_progress();
     const Grid *g = &app->grid;
-    const int lw = cat_columns(g).size[0];
+    const SplitRow columns = cat_columns(g);
+    const int lw = columns.size[0];
 
     int list[CATALOG_PROBLEMS];
     int count = build_filtered(p, list);

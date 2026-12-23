@@ -63,7 +63,8 @@ static void editor_input(ArenaSession *s, App *app)
         return;
     }
     EditorView *ed = &tabs_current(&s->tabs)->ed;
-    int rows = code_alone(s) ? s->bottom - 2 : code_lines(s).size[0] - 2;
+    const SplitRow lines = code_lines(s);
+    int rows = code_alone(s) ? s->bottom - 2 : lines.size[0] - 2;
     int page = key_page();
     if (page != 0) {
         editor_view_page(ed, rows, page);

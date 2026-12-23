@@ -165,7 +165,8 @@ void guide_sandbox_input(App *app)
             beeper_play(&app->beeper, BEEP_TICK);
         }
     }
-    int lw = sandbox_columns(&app->grid).size[0];
+    const SplitRow columns = sandbox_columns(&app->grid);
+    int lw = columns.size[0];
     int ed_rows = app->grid.rows - 4;
     int ed_cols = lw - EDITOR_GUTTER - 3;
     if (ed_rows > 1 && ed_cols > 8) {

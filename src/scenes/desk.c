@@ -65,8 +65,8 @@ static void mem_draw(App *app)
     Style addr_style = style_of(PAL_DIM, PAL_BG, ATTR_NONE);
     Style byte_style = style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE);
     Style lost = style_of(PAL_FAULT, PAL_BG, ATTR_SHAKE);
-    const SplitRow columns = desk_columns(g);
-    const int left = columns.at[1], mem_w = columns.size[1], height = desk_lines(g).size[0];
+    const SplitRow columns = desk_columns(g), lines = desk_lines(g);
+    const int left = columns.at[1], mem_w = columns.size[1], height = lines.size[0];
     grid_window(g, left, MEM_Y, mem_w, height, tr(S_WIN_MEMORY), BOX_SINGLE, frame);
 
     double t = desk_clock;

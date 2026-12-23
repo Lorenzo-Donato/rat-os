@@ -23,7 +23,8 @@ SplitRow studio_columns(const Grid *g)
 
 int studio_panel_w(const Grid *g)
 {
-    return studio_columns(g).size[1];
+    const SplitRow columns = studio_columns(g);
+    return columns.size[1];
 }
 
 KnownWord studio_words[6]; /* the base words and the mission's function */
