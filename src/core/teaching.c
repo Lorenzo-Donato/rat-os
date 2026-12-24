@@ -29,6 +29,7 @@ const Teaching *teaching_for(const Mission *m)
         {behavior_teachings, BEHAVIOR_TEACHINGS},
         {data_teachings, DATA_TEACHINGS},
         {kernel_teachings, KERNEL_TEACHINGS},
+        {device_teachings, DEVICE_TEACHINGS},
     };
     for (size_t p = 0; p < sizeof parts / sizeof parts[0]; p++) {
         for (size_t i = 0; i < parts[p].count; i++) {

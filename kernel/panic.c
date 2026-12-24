@@ -3,15 +3,17 @@
 #include "panic.h"
 
 #include "console.h"
+#include "cpu.h"
 #include "video.h"
 
 _Noreturn void panic_at(const char *reason, const char *file, int line)
 {
+    /* @pt Com as interrupções desligadas, nada acorda o processador do hlt. */
+    /* @en With interrupts off, nothing wakes the processor from the hlt. */
+    cpu_off();
     panico(screen, reason, file, line);
     console_mirror();
-    /* @pt cli desliga as interrupções: nada acorda o processador do hlt. */
-    /* @en cli turns interrupts off: nothing wakes the processor from the hlt. */
     for (;;) {
-        __asm__ volatile("cli; hlt");
+        cpu_sleep();
     }
 }

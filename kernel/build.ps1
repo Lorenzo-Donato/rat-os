@@ -30,7 +30,7 @@ $flags = @("--target=i386-unknown-none-elf", "-std=c17", "-Wall", "-Wextra", "-O
            "-ffreestanding", "-fno-stack-protector", "-fno-pic", "-fno-pie")
 
 $objects = @()
-foreach ($source in @("boot.S") + (Get-ChildItem *.c).Name) {
+foreach ($source in (Get-ChildItem *.S, *.c).Name) {
     $object = [IO.Path]::ChangeExtension($source, ".o")
     & $clang @flags -c $source -o $object
     if ($LASTEXITCODE) { exit $LASTEXITCODE }

@@ -236,7 +236,7 @@ const Teaching kernel_teachings[KERNEL_TEACHINGS] = {
       "In an ordinary program, a serious error ends the program and the system goes on. In the kernel there is no one to end it. Going on with wrong memory breaks more, so it stops and leaves on the screen what you need to find the bug."},
      {"Primeiro a tela inteira fica com a cor do pânico, e só depois entra o texto: nada do que havia antes sobra. Cada escreve começa onde o anterior parou.",
       "First the whole screen gets the color of the panic, and only then comes the text: nothing from before is left. Each escreve starts where the last one stopped."},
-     {"Guarde só o começo da segunda linha: int pos = escreve(tela, COLUNAS, arquivo, PANICO). Com as cinco peças prontas, digite kernel na mesa.",
-      "Keep only the start of the second row: int pos = escreve(tela, COLUNAS, arquivo, PANICO). With the five parts ready, type kernel at the desk."},
+     {"Guarde só o começo da segunda linha: int pos = escreve(tela, COLUNAS, arquivo, PANICO).",
+      "Keep only the start of the second row: int pos = escreve(tela, COLUNAS, arquivo, PANICO)."},
      SLIPS(panico_slips), panico_explain, true},
 };

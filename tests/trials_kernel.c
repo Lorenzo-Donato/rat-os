@@ -44,4 +44,33 @@ const Trial kernel_trials[KERNEL_TRIALS] = {
      "    pos = escreve(tela, pos, arquivo, PANICO);\n    pos = escreve(tela, pos, \":\", PANICO);\n"
      "    numero(linha, 10, texto);\n    escreve(tela, pos, texto, PANICO);\n}\n",
      "42, 2, 5, 68, 73, 83, 67, 79"},
+    {"entrada",
+     {ENTRY_ANSWER,
+      "#include \"aparelhos.h\"\nvoid entrada(Entrada *e, uint32_t rotina) {\n"
+      "    Entrada nova = {(uint16_t)rotina, CODIGO, INTERRUPCAO, (uint16_t)(rotina / 65536)};\n    *e = nova;\n}\n"},
+     "#include \"aparelhos.h\"\nvoid entrada(Entrada *e, uint32_t rotina) {\n"
+     "    e->baixo = rotina;\n    e->seletor = CODIGO;\n    e->tipo = INTERRUPCAO;\n    e->alto = rotina;\n}\n",
+     "1048640"},
+    {"relogio",
+     {CLOCK_ANSWER,
+      "#include \"aparelhos.h\"\nvoid relogio(unsigned batidas, char *out) {\n    unsigned n = batidas / BATIDAS % 86400;\n"
+      "    out[8] = 0;\n    for (int i = 6; i >= 0; i -= 3) {\n        unsigned p = i > 0 ? n % 60 : n;\n"
+      "        out[i] = '0' + p / 10;\n        out[i + 1] = '0' + p % 10;\n        if (i > 0) { out[i - 1] = ':'; }\n        n /= 60;\n    }\n}\n"},
+     "#include \"aparelhos.h\"\nvoid relogio(unsigned batidas, char *out) {\n"
+     "    unsigned s = batidas / BATIDAS;\n    unsigned partes[3] = {s / 3600, s / 60 % 60, s % 60};\n"
+     "    for (int i = 0; i < 3; i++) {\n        *out++ = '0' + partes[i] / 10;\n        *out++ = '0' + partes[i] % 10;\n"
+     "        *out++ = i < 2 ? ':' : 0;\n    }\n}\n",
+     "relogio(9000000)"},
+    {"tecla",
+     {KEY_ANSWER,
+      "#include \"aparelhos.h\"\nchar tecla(int codigo, bool *shift) {\n    static const char letras[] = TECLADO;\n"
+      "    switch (codigo) {\n    case SHIFT_ESQUERDO: case SHIFT_DIREITO: *shift = true; return 0;\n"
+      "    case SHIFT_ESQUERDO | SOLTOU: case SHIFT_DIREITO | SOLTOU: *shift = false; return 0;\n    }\n"
+      "    if (codigo >= TECLAS) { return 0; }\n    char c = letras[codigo];\n"
+      "    if (*shift && c >= 'a' && c <= 'z') { c -= 32; }\n    return c == SEM_LETRA ? 0 : c;\n}\n"},
+     "#include \"aparelhos.h\"\nchar tecla(int codigo, bool *shift) {\n    if (codigo & SOLTOU) { return 0; }\n"
+     "    if (codigo == SHIFT_ESQUERDO || codigo == SHIFT_DIREITO) { *shift = true; return 0; }\n"
+     "    if (codigo >= TECLAS) { return 0; }\n    char c = TECLADO[codigo];\n    if (c == SEM_LETRA) { return 0; }\n"
+     "    return *shift && c >= 'a' && c <= 'z' ? c - 'a' + 'A' : c;\n}\n",
+     "7, 42, 19, 147, 170, 30, 158, 20"},
 };

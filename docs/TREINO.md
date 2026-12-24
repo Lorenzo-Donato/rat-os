@@ -161,6 +161,9 @@ M indica missão da RatStudio e C indica campo da Arena. Os números sugerem eta
 | 113 | M | numero | 26, 53 | Número em texto sem `printf`. Por que o 0 pede um `do`/`while`? |
 | 114 | M | rola | 43, 112 | Cópia dentro do próprio vetor. Por que ir de cima para baixo? |
 | 115 | M | panico | 112, 113 | Compor as peças prontas. O que quem lê precisa saber para achar o defeito? |
+| 116 | M | entrada | 111 | Um endereço de 32 bits em duas metades. Quem chama esta rotina? |
+| 117 | M | relogio | 113 | Batidas em horas. Por que cada parte tem sempre dois algarismos? |
+| 118 | M | tecla | 111, 116 | Tabela e estado entre chamadas. O que o teclado avisa ao soltar uma tecla? |
 
 Pontos a observar no playtest incluem a passagem de vetor para matriz de vizinhança, o reingresso no fim da fila, a recursão na árvore e a comparação de complexidade. Para uma matriz, leia primeiro a linha, depois a coluna. As filas de fila e busca avançam em um vetor com espaço suficiente. Numa fila circular, o índice seguinte volta a zero ao atingir a capacidade e é preciso distinguir cheio de vazio. O heap de prioridade mantém um extremo na raiz. O heap de alocação guarda os blocos pedidos ao programa. Para estudar custo, repita o mesmo algoritmo com entradas ordenadas, invertidas e repetidas. Dobrar a entrada de um laço linear tende a dobrar seu trabalho. Dois laços completos aninhados tendem a quadruplicá-lo. O contador da VM mede uma execução específica.
 

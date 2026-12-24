@@ -65,5 +65,7 @@ extern const Teaching behavior_teachings[BEHAVIOR_TEACHINGS];
 extern const Teaching data_teachings[DATA_TEACHINGS];
 #define KERNEL_TEACHINGS 5
 extern const Teaching kernel_teachings[KERNEL_TEACHINGS];
+#define DEVICE_TEACHINGS 3
+extern const Teaching device_teachings[DEVICE_TEACHINGS];
 
 #endif

@@ -1,16 +1,22 @@
 /* @pt O RatKernel. Não há sistema operacional embaixo dele: nem printf, nem */
 /* @pt malloc, nem para onde voltar. Tudo o que aparece na tela passa pelas */
-/* @pt funções de video.h, que você escreveu na RatStudio. */
+/* @pt funções de video.h e aparelhos.h, que você escreveu na RatStudio. */
 /* @en The RatKernel. There is no operating system under it: no printf, no */
 /* @en malloc, nowhere to return to. All that shows on the screen goes through */
-/* @en the functions of video.h, which you wrote in RatStudio. */
+/* @en the functions of video.h and aparelhos.h, which you wrote in RatStudio. */
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "aparelhos.h"
+#include "clock.h"
 #include "console.h"
+#include "cpu.h"
+#include "interrupts.h"
+#include "keyboard.h"
 #include "messages.h"
 #include "panic.h"
 #include "serial.h"
+#include "video.h"
 
 enum { MULTIBOOT = 0x2BADB002, HAS_MEMORY = 1, HAS_COMMAND = 4 };
 
@@ -72,6 +78,46 @@ static void greet(const BootInfo *info)
     say(SAY_END, GREEN);
 }
 
+/* @pt No canto de cima, sem passar pelo cursor. */
+/* @en In the top corner, without going through the cursor. */
+static void show_clock(void)
+{
+    char text[9];
+    relogio(clock_ticks(), text);
+    escreve(screen, COLUNAS - 8, text, GREEN);
+}
+
+/* @pt A vida do kernel: dorme, e só acorda quando um aparelho chama. */
+/* @en The life of the kernel: it sleeps, and only wakes when a device calls. */
+_Noreturn static void live(void)
+{
+    for (;;) {
+        cpu_off();
+        char letter[2] = {keyboard_read(), 0};
+        if (letter[0] == 0) {
+            show_clock();
+            cpu_wait();
+        } else {
+            cpu_on();
+            say(letter, WHITE);
+        }
+    }
+}
+
+/* @pt Pedidos feitos em -append, para ver o kernel falhar. */
+/* @en Requests made in -append, to see the kernel fail. */
+static void obey(const char *command)
+{
+    if (contains(command, "panic")) {
+        PANIC(SAY_ASKED);
+    }
+    if (contains(command, "fault")) {
+        /* @pt Uma instrução que não existe. */
+        /* @en An instruction that does not exist. */
+        __asm__ volatile("ud2");
+    }
+}
+
 void kernel_main(uint32_t magic, const BootInfo *info);
 
 void kernel_main(uint32_t magic, const BootInfo *info)
@@ -81,12 +127,16 @@ void kernel_main(uint32_t magic, const BootInfo *info)
     if (magic != MULTIBOOT) {
         PANIC(SAY_NO_LOADER);
     }
+    interrupts_start();
     show_bits();
     /* @pt O QEMU passa ao kernel o que você põe em -append. */
     /* @en QEMU hands the kernel what you put in -append. */
-    if ((info->flags & HAS_COMMAND) != 0 && contains(info->command, "panic")) {
-        PANIC(SAY_ASKED);
+    if ((info->flags & HAS_COMMAND) != 0) {
+        obey(info->command);
     }
     greet(info);
     console_mirror();
+    clock_start();
+    keyboard_start();
+    live();
 }
