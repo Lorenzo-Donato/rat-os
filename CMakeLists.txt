@@ -435,6 +435,7 @@ if(RATOS_BUILD_GAME)
     src/scenes/arena/session_drive.c
     src/scenes/arena/tabs.c
     src/scenes/arena/ui.c
+    src/scenes/arena/play_hint.c
     src/scenes/arena/ops.c
     src/scenes/arena/ops_input.c
     src/scenes/arena/ops_log.c

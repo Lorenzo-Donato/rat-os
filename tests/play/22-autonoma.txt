@@ -7,13 +7,28 @@ wait 5
 key Left
 wait 2
 expect < autônoma >
-expect Escreva uma vez, compile e assista
+expect Escreva uma vez, compile (F5)
 key Down
 key Down
 key Left
 key Enter
 wait 5
 expect no primeiro turno o programa é lacrado
+# the key that runs it stays on the screen, wherever the player goes
+expect ▶ Ctrl+P roda · F7
+key F2
+wait 2
+key F5
+wait 3
+expect ▶ Ctrl+P roda · F7
+key F3
+wait 2
+expect ▶ Ctrl+P roda · F7
+key F4
+wait 2
+expect ▶ Ctrl+P roda · F7
+key F1
+wait 2
 key F7
 wait 3
 expect lacrado até o fim
@@ -43,6 +58,7 @@ type +++++
 key Space
 wait 3
 until RELATÓRIO
+absent Ctrl+P roda
 expect não havia função para ouvir
 key F3
 wait 2
