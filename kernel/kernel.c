@@ -16,10 +16,10 @@
 #include "memory.h"
 #include "messages.h"
 #include "multiboot.h"
-#include "notes.h"
 #include "panic.h"
 #include "rats.h"
 #include "serial.h"
+#include "shell.h"
 #include "tasks.h"
 #include "video.h"
 
@@ -90,14 +90,13 @@ _Noreturn static void live(void)
 {
     for (;;) {
         cpu_off();
-        char letter[2] = {keyboard_read(), 0};
-        if (letter[0] == 0) {
+        char letter = keyboard_read();
+        if (letter == 0) {
             show_clock();
             cpu_wait();
         } else {
             cpu_on();
-            say(letter, WHITE);
-            notes_type(letter[0]);
+            shell_type(letter);
         }
     }
 }
@@ -141,6 +140,7 @@ void kernel_main(uint32_t magic, const BootInfo *info)
         keyboard_start();
         tasks_start();
         rats_start();
+        shell_start();
         live();
     }
 }
