@@ -12,9 +12,9 @@
     X(S_KN_READY, "  [ok] %s: %s", "  [ok] %s: %s") \
     X(S_KN_FAILS, "  [!!] %s: %s. A missão ainda não aceita este código.", \
                   "  [!!] %s: %s. The mission does not accept this code yet.") \
-    X(S_KN_EMPTY, "  [  ] %s: %s. Ainda não foi escrita.", "  [  ] %s: %s. Not written yet.") \
-    X(S_KN_OPEN, "Termine as peças em estudio (F6 mostra a trilha) e digite kernel de novo.", \
-                 "Finish the parts in studio (F6 shows the trail) and type kernel again.") \
+    X(S_KN_EMPTY, "  [  ] %s: %s. É a próxima.", "  [  ] %s: %s. This one is next.") \
+    X(S_KN_OPEN, "O kernel liga com celula e escreve. Termine as duas em estudio (F6 mostra a trilha) e digite kernel de novo.", \
+                 "The kernel starts with celula and escreve. Finish both in studio (F6 shows the trail) and type kernel again.") \
     X(S_KN_NO_SAVE, "Sem um jogo salvo não há pasta onde montar o kernel.", \
                     "Without a saved game there is no folder to put the kernel in.") \
     X(S_KN_CLASH, "As peças não ligam juntas: %s. Se é uma função auxiliar, ponha static nela.", \
@@ -22,6 +22,8 @@
     X(S_KN_DISK, "Não consegui gravar em %s. Falta espaço ou permissão?", \
                  "Could not write to %s. Is there room, and permission?") \
     X(S_KN_WRITTEN, "Kernel montado em:", "Kernel put together in:") \
+    X(S_KN_MISSING, "Peças que faltam: %d. Ele liga assim mesmo, e cada uma acrescenta algo: repita kernel depois da missão.", \
+                    "Parts missing: %d. It starts anyway, and each one adds something: repeat kernel after the mission.") \
     X(S_KN_KEPT, "Mantive o que você mudou lá (%s, arquivos: %d).", "Kept what you changed there (%s, files: %d).") \
     X(S_KN_HOW, "Agora ele sai do jogo. No terminal do seu computador, com clang, lld e QEMU instalados:", \
                 "Now it leaves the game. In your computer's terminal, with clang, lld and QEMU installed:") \

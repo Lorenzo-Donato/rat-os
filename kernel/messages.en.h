@@ -8,7 +8,8 @@
 #define SAY_MEMORY "Upper memory (KiB): "
 #define SAY_NO_LOADER "I was not loaded by a Multiboot loader."
 #define SAY_ASKED "A panic was asked for in -append."
-#define SAY_END "\nType: each key is an interrupt.\n"
+#define SAY_SLEEP "\nNothing left to do. The processor sleeps.\n"
+#define SAY_TYPE "\nType: each key is an interrupt.\n"
 #define SAY_EXCEPTION "Exception "
 #define SAY_AT " at 0x"
 

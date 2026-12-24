@@ -87,7 +87,7 @@ Os atos 7, 8 e 9 preparam para as batalhas. No 7, cada estrutura aparece numa mi
 
 ### RatKernel
 
-Termine as três missões do ato 11 e digite `kernel` na mesa. O jogo monta uma pasta com um kernel de 32 bits que usa as suas funções e copia o comando que o compila e o inicia no QEMU. Esse passo é seu, no terminal do computador, com clang, lld e QEMU instalados. O que instalar em cada sistema e as próximas etapas estão em [docs/KERNEL.md](docs/KERNEL.md).
+Termine as duas primeiras missões do ato 11 e digite `kernel` na mesa. Cada missão seguinte acrescenta algo que se vê: números, rolagem, pânico, relógio, teclado. O jogo monta uma pasta com um kernel de 32 bits que usa as suas funções e copia o comando que o compila e o inicia no QEMU. Esse passo é seu, no terminal do computador, com clang, lld e QEMU instalados. O que instalar em cada sistema e as próximas etapas estão em [docs/KERNEL.md](docs/KERNEL.md).
 
 ### Rats: Arena
 

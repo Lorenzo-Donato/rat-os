@@ -8,7 +8,8 @@ and is compiled by its own build script. The kernel reads its screen back
 and sends it over the serial port, so what is compared here is what those
 functions left in the memory of the screen: once after a whole start, which
 scrolls, and once after a panic. Then it types on the keyboard, looks at the
-clock twice and runs an instruction that does not exist. Without the tools it needs, it
+clock twice and runs an instruction that does not exist. At last, the kernel
+starts with only the first parts, and then with one more at a time. Without the tools it needs, it
 exits with 77 (skipped); with --require, it fails.
 """
 import json
@@ -166,6 +167,40 @@ def check_fault(folder, lang):
         fail("this is not the panic of an exception:\n" + "\n".join(screen))
 
 
+# What the screen shows from each number of parts on, and until then.
+GROWS = [
+    (3, r"^bit \d+: 0x[0-9A-F]+ = \d+$", r"^bit \?: 0x\? = \?$"),
+    (2, r"^  \(o\.o\)  RatKernel", None),
+    (4, "^bit 31: ", None),
+    (6, "Digite: cada tecla", "O processador dorme"),
+]
+
+
+def check_growth(root, export, path, first, total):
+    """The kernel starts with the first parts, and each new one shows."""
+    for parts in range(first, total):
+        folder = os.path.join(root, f"parts{parts}")
+        if subprocess.run([export, folder, "pt", str(parts)]).returncode != 0:
+            fail(f"kernel_export failed with {parts} parts")
+        build(folder, path)
+        with Machine(folder) as machine:
+            screen = machine.boot()
+            for needs, with_it, without in GROWS:
+                wanted = with_it if parts >= needs else without
+                if wanted and not any(re.search(wanted, got) for got in screen):
+                    fail(f"with {parts} parts, '{wanted}' is not on the screen:\n" + "\n".join(screen))
+            if parts >= 6:
+                machine.monitor("sendkey r 20")
+                time.sleep(0.5)
+                rows = machine.screen()
+                clock = r"\d\d:\d\d:\d\d" if parts >= 7 else r"\?{8}"
+                if not re.search(clock + "$", rows[0]) or not any(row.rstrip() == "?" for row in rows):
+                    fail(f"with {parts} parts, the clock or the key is wrong:\n" + "\n".join(rows))
+        panic = boot(folder, "-append", "panic")
+        if not panic[0].startswith(REASON["pt"]) or (panic[1:2] == [""]) or len(panic) != 26:
+            fail(f"with {parts} parts, the panic is wrong:\n" + "\n".join(panic))
+
+
 def main():
     export = os.path.abspath(sys.argv[1])
     clang = WINDOWS or (shutil.which("clang") and shutil.which("ld.lld"))
@@ -189,6 +224,9 @@ def main():
                 check_devices(folder)
             tools = "clang" if clang and i % len(paths) == 0 else "gcc"
             print(f"ok   {lang}, {tools}: {'started in QEMU' if starts else 'built'}")
+        if starts:
+            check_growth(root, export, paths[0], 2, 8)
+            print("ok   from 2 to 7 parts: started in QEMU")
 
 
 if __name__ == "__main__":

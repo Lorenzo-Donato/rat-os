@@ -8,7 +8,8 @@
 #define SAY_MEMORY "Memoria alta (KiB): "
 #define SAY_NO_LOADER "Nao fui carregado por um Multiboot."
 #define SAY_ASKED "Panico pedido em -append."
-#define SAY_END "\nDigite: cada tecla e uma interrupcao.\n"
+#define SAY_SLEEP "\nNada mais a fazer. O processador dorme.\n"
+#define SAY_TYPE "\nDigite: cada tecla e uma interrupcao.\n"
 #define SAY_EXCEPTION "Excecao "
 #define SAY_AT " em 0x"
 

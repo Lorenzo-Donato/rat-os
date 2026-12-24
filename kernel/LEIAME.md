@@ -27,6 +27,7 @@ Para ver o seu pânico, passe `-append panic` ao `build.sh` ou `-Append panic` a
 | `clock.c`, `keyboard.c` | os dois aparelhos que interrompem |
 | `video.h`, `aparelhos.h` | o contrato entre o kernel e as suas funções |
 | `serial.c`, `ports.h` | a conversa com um aparelho, por portas |
+| `spare.c` | o mais simples no lugar das peças que faltam |
 | `support.c` | `memcpy` e companhia, que o compilador espera encontrar |
 
 ## Experimente
@@ -37,4 +38,4 @@ Para ver o seu pânico, passe `-append panic` ao `build.sh` ou `-Append panic` a
 4. Tire a chamada de `rola` em `console.c`. O que some, e por quê?
 5. Mude `BATIDAS` em `aparelhos.h` para 20. O relógio atrasa?
 
-O comando `kernel` do jogo traz de novo as suas funções da RatStudio. O que você mudar nos outros arquivos fica como está. Para receber a versão original de um deles, apague-o e repita o comando.
+O kernel liga com `celula.c` e `escreve.c`. Cada peça nova muda algo que se vê: repita o comando `kernel` do jogo depois de cada missão. Ele traz de novo as suas funções da RatStudio. O que você mudar nos outros arquivos fica como está. Para receber a versão original de um deles, apague-o e repita o comando.

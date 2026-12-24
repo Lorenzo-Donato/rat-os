@@ -93,7 +93,7 @@ O jogador leva o próprio C até um kernel que inicia no QEMU. O desenho, a fron
 - [ ] Etapa 6, shell: comandos do jogador dentro do kernel
 - [ ] Etapa 7, bootloader: o setor de boot que hoje o QEMU dispensa
 - [ ] Decidir se o jogo pode chamar o compilador e o QEMU sozinho. Hoje ele só monta a pasta, porque o código do jogador nunca vai a um compilador por conta do jogo
-- [ ] Decidir se o kernel pode ser montado com só parte das peças. Hoje o comando `kernel` espera por todas, e cada etapa acrescenta algumas
+- [x] Uma peça de cada vez: o kernel liga com `celula` e `escreve`, e cada missão seguinte muda algo que se vê; a CI inicia no QEMU o kernel com cada número de peças
 - [ ] Playtest: alguém que terminou o ato 10 inicia o próprio kernel sem ajuda
 
 ## Primeira experiência: checklist

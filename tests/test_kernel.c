@@ -60,6 +60,11 @@ static void test_parts(void)
                                              SCROLL_ANSWER, PANIC_ANSWER, ENTRY_ANSWER, CLOCK_ANSWER, KEY_ANSWER};
     CHECK(kernel_part_state(0, clash[0]) == KERNEL_PART_READY && kernel_part_state(2, clash[2]) == KERNEL_PART_READY);
     CHECK(!kernel_parts_link(clash, &diag) && strstr(diag.msg, "extra") != NULL);
+    /* with only the first parts, or with a hole in the middle */
+    const char *partial[KERNEL_PARTS] = {CELL_ANSWER, WRITE_ANSWER};
+    CHECK(kernel_parts_link(partial, &diag));
+    partial[KERNEL_PARTS - 1] = KEY_ANSWER;
+    CHECK(kernel_parts_link(partial, &diag));
     /* right answers that a kernel could not have */
     static MissionReport rep;
     static const char *const hosted[] = {"#include <string.h>\n" CELL_ANSWER, "#include <stdio.h>\n" CELL_ANSWER,
@@ -118,6 +123,15 @@ static void test_folder(void)
     CHECK(file_read(path, text, sizeof text) && strcmp(text, newer[0]) == 0);
     snprintf(bak, sizeof bak, "%s.bak", path);
     CHECK(file_read(bak, text, sizeof text) && strcmp(text, CELL_ANSWER) == 0);
+    /* a part that is not ready any more leaves the good one there */
+    const char *const less[KERNEL_PARTS] = {CELL_ANSWER, WRITE_ANSWER};
+    kernel_write(folder, less, LANG_PT, &built);
+    CHECK(built.state == KERNEL_WRITTEN);
+    path_of("tecla.c", path, sizeof path);
+    CHECK(file_read(path, text, sizeof text) && strcmp(text, KEY_ANSWER) == 0);
+    clean();
+    kernel_write(folder, less, LANG_PT, &built);
+    CHECK(built.state == KERNEL_WRITTEN && !file_exists(path));
     kernel_write("ratos_no_such/folder", answers, LANG_PT, &built);
     CHECK(built.state == KERNEL_NOT_WRITTEN);
     clean();

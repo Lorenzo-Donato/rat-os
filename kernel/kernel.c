@@ -46,11 +46,9 @@ static bool contains(const char *text, const char *word)
     return false;
 }
 
-/* @pt Os 32 bits de um número não cabem em 25 linhas: a tela tem de rolar. */
-/* @en The 32 bits of a number do not fit in 25 rows: the screen has to scroll. */
-static void show_bits(void)
+static void show_bits(int count)
 {
-    for (int i = 0; i < 32; i++) {
+    for (int i = 0; i < count; i++) {
         say("bit ", WHITE);
         say_number((uint32_t)i, 10);
         say(": 0x", WHITE);
@@ -61,7 +59,7 @@ static void show_bits(void)
     }
 }
 
-static void greet(const BootInfo *info)
+static void greet(const BootInfo *info, bool listening)
 {
     say("\n  (\\_/)\n  (o.o)  ", GREEN);
     say(SAY_TITLE, WHITE);
@@ -75,7 +73,7 @@ static void greet(const BootInfo *info)
         say_number(info->upper_kib, 10);
         say("\n", WHITE);
     }
-    say(SAY_END, GREEN);
+    say(listening ? SAY_TYPE : SAY_SLEEP, GREEN);
 }
 
 /* @pt No canto de cima, sem passar pelo cursor. */
@@ -106,12 +104,12 @@ _Noreturn static void live(void)
 
 /* @pt Pedidos feitos em -append, para ver o kernel falhar. */
 /* @en Requests made in -append, to see the kernel fail. */
-static void obey(const char *command)
+static void obey(const char *command, bool listening)
 {
     if (contains(command, "panic")) {
         PANIC(SAY_ASKED);
     }
-    if (contains(command, "fault")) {
+    if (contains(command, "fault") && listening) {
         /* @pt Uma instrução que não existe. */
         /* @en An instruction that does not exist. */
         __asm__ volatile("ud2");
@@ -127,16 +125,20 @@ void kernel_main(uint32_t magic, const BootInfo *info)
     if (magic != MULTIBOOT) {
         PANIC(SAY_NO_LOADER);
     }
-    interrupts_start();
-    show_bits();
+    const bool listening = interrupts_start();
+    /* @pt Os 32 bits de um número não cabem em 25 linhas: sem rolar, só um byte. */
+    /* @en The 32 bits of a number do not fit in 25 rows: with no scrolling, a byte. */
+    show_bits(console_scrolls() ? 32 : 8);
     /* @pt O QEMU passa ao kernel o que você põe em -append. */
     /* @en QEMU hands the kernel what you put in -append. */
     if ((info->flags & HAS_COMMAND) != 0) {
-        obey(info->command);
+        obey(info->command, listening);
     }
-    greet(info);
+    greet(info, listening);
     console_mirror();
-    clock_start();
-    keyboard_start();
-    live();
+    if (listening) {
+        clock_start();
+        keyboard_start();
+        live();
+    }
 }

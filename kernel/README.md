@@ -27,6 +27,7 @@ To see your panic, pass `-append panic` to `build.sh` or `-Append panic` to `bui
 | `clock.c`, `keyboard.c` | the two devices that interrupt |
 | `video.h`, `aparelhos.h` | the contract between the kernel and your functions |
 | `serial.c`, `ports.h` | talking to a device, through ports |
+| `spare.c` | the simplest thing in the place of missing parts |
 | `support.c` | `memcpy` and friends, which the compiler expects to find |
 
 ## Try it
@@ -37,4 +38,4 @@ To see your panic, pass `-append panic` to `build.sh` or `-Append panic` to `bui
 4. Take out the call to `rola` in `console.c`. What goes missing, and why?
 5. Change `BATIDAS` in `aparelhos.h` to 20. Does the clock run slow?
 
-The game's `kernel` command brings your RatStudio functions again. What you change in the other files stays as it is. To get the original of one of them back, delete it and repeat the command.
+The kernel starts with `celula.c` and `escreve.c`. Each new part changes something you can see: repeat the game's `kernel` command after each mission. It brings your RatStudio functions again. What you change in the other files stays as it is. To get the original of one of them back, delete it and repeat the command.

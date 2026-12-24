@@ -68,7 +68,7 @@ include(cmake/embed.cmake)
 set(RATOS_KERNEL_KIT
   boot.S kernel.ld kernel.c console.h console.c panic.h panic.c video.h aparelhos.h
   vectors.S cpu.h interrupts.h interrupts.c clock.h clock.c keyboard.h keyboard.c
-  serial.h serial.c ports.h support.c messages.pt.h messages.en.h
+  serial.h serial.c ports.h support.c spare.c messages.pt.h messages.en.h
   build.sh build.ps1 LEIAME.md README.md)
 list(TRANSFORM RATOS_KERNEL_KIT PREPEND "${CMAKE_SOURCE_DIR}/kernel/")
 ratos_embed(${CMAKE_BINARY_DIR}/kernel_embedded.c ${RATOS_KERNEL_KIT})
