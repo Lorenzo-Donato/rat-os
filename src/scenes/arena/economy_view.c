@@ -66,9 +66,9 @@ static void draw_rounds(const ArenaSession *s, Grid *g)
     const Ledger *l = &s->ledger;
     const int every = s->match.arena.round_every > 0 ? s->match.arena.round_every : 40;
     const int y = TAB_Y + at.curves_h;
-    const int rows = TAB_H - at.curves_h - 3;
+    const int rows = tab_height(g) - at.curves_h - 3;
     char line[160];
-    grid_pane(g, 0, y, at.curves_w, TAB_H - at.curves_h, tr(S_MO_WIN_ROUNDS), BOX_SINGLE, st[ST_FRAME]);
+    grid_pane(g, 0, y, at.curves_w, tab_height(g) - at.curves_h, tr(S_MO_WIN_ROUNDS), BOX_SINGLE, st[ST_FRAME]);
     grid_print_n(g, 2, y + 1, tr(S_MO_ROUNDS_HEAD), at.curves_w - 4, st[ST_DIM]);
     const int count = (l->last + every - 1) / every;
     const int first = count > rows ? count - rows : 0;
@@ -117,18 +117,18 @@ void economy_draw(ArenaSession *s, Grid *g)
     const Style *st = arena_styles();
     const Arena *a = &s->match.arena;
     const Colony *c = &a->colony[SIDE_COLONY];
-    const int last = TAB_Y + TAB_H - 2;
+    const int last = TAB_Y + tab_height(g) - 2;
     char line[200];
     static Split columns_split, left_split;
-    const SplitRow columns = split_columns(&columns_split, 0, SCREEN_COLS, 0, 2, (SplitPane[]){{58, 30}, {0, 24}});
-    const SplitRow left = split_lines(&left_split, TAB_Y, TAB_H, 0, 2, (SplitPane[]){{18, 10}, {0, 4}});
+    const SplitRow columns = split_columns(&columns_split, 0, g->cols, 0, 2, (SplitPane[]){{0, 30}, {42, 24}});
+    const SplitRow left = split_lines(&left_split, TAB_Y, tab_height(g), 0, 2, (SplitPane[]){{tab_share(g, 18), 10}, {0, 4}});
     at.curves_w = columns.size[0];
     at.right_x = columns.at[1];
     at.right_w = columns.size[1];
     at.curves_h = left.size[0];
     draw_curves(s, g);
     draw_rounds(s, g);
-    grid_pane(g, at.right_x, TAB_Y, at.right_w, TAB_H, tr(S_MO_WIN_REACH), BOX_SINGLE, st[ST_FRAME]);
+    grid_pane(g, at.right_x, TAB_Y, at.right_w, tab_height(g), tr(S_MO_WIN_REACH), BOX_SINGLE, st[ST_FRAME]);
     snprintf(line, sizeof line, tr(S_MO_UPKEEP), arena_upkeep(a, SIDE_COLONY), UPKEEP_EVERY, UPKEEP_EVERY - a->turn % UPKEEP_EVERY);
     int y = TAB_Y + 1;
     y += grid_print_wrapped(g, at.right_x + 2, y, at.right_w - 4, 2, line, st[ST_TEXT]);
@@ -136,6 +136,6 @@ void economy_draw(ArenaSession *s, Grid *g)
     y += grid_print_wrapped(g, at.right_x + 2, y, at.right_w - 4, 2, line, st[c->debt > 0 ? ST_FAULT : ST_TEXT]) + 1;
     y = draw_prices(a, g, UNIT_WORKER, KIND_END, y, last);
     draw_prices(a, g, BUILD_STORE, BUILD_END, y, last);
-    split_show(g, &columns, TAB_Y, TAB_Y + TAB_H - 1);
+    split_show(g, &columns, TAB_Y, TAB_Y + tab_height(g) - 1);
     split_show(g, &left, 0, at.curves_w - 1);
 }

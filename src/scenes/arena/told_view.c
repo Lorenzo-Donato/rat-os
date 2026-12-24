@@ -12,7 +12,7 @@
 /* Inside tab 6: what the game told the program, and what went by without
  * a function to hear it. */
 
-enum { X = 2, HEARD_X = 30, MISSED_X = 42, BAR_X = 56, BAR_W = 40, TOP = TAB_Y + 4 };
+enum { X = 2, HEARD_X = 30, MISSED_X = 42, BAR_X = 56, TOP = TAB_Y + 4 };
 
 static int chosen;
 
@@ -57,8 +57,9 @@ void told_input(ArenaSession *s, App *app)
 
 static void draw_bar(Grid *g, int y, Told t, int most)
 {
-    const int heard = t.heard * BAR_W / most;
-    const int all = (t.heard + t.missed) * BAR_W / most;
+    const int wide = g->cols - BAR_X - 4;
+    const int heard = t.heard * wide / most;
+    const int all = (t.heard + t.missed) * wide / most;
     const int least = t.heard + t.missed > 0;
     for (int i = 0; i < (all > least ? all : least); i++) {
         const bool ok = i < heard || t.missed == 0;
@@ -91,7 +92,7 @@ void told_draw(const ArenaSession *s, Grid *g)
     }
     const int y = TOP + notice_count() + 1;
     if (word_help(&s->match.arena, bot_callback_name(notice_at(chosen)), line, sizeof line)) {
-        grid_print_wrapped(g, X, y, SCREEN_COLS - 4, 3, line, st[ST_WARM]);
+        grid_print_wrapped(g, X, y, g->cols - 4, 3, line, st[ST_WARM]);
     }
-    grid_print_wrapped(g, X, y + 4, SCREEN_COLS - 4, 2, tr(S_MO_TOLD_NOTE), st[ST_DIM]);
+    grid_print_wrapped(g, X, y + 4, g->cols - 4, 2, tr(S_MO_TOLD_NOTE), st[ST_DIM]);
 }

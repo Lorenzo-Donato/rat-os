@@ -31,7 +31,6 @@ void arena_open_story(App *app, int chapter); /* Story Mode chapter in Arena */
 void arena_open_file(App *app, const char *path);  /* in the editor, with the project as it is */
 const char *studio_hint(void);  /* of the open mission, or NULL if it is done */
 
-bool arena_flexible(void);
 bool arena_shows_text(void);      /* code or documentation, rather than the field */
 bool arena_in_battle(void);       /* the open match is a colony battle, not a field */
 bool arena_in_story(void);        /* the open match belongs to Story Mode */

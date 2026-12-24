@@ -7,7 +7,19 @@
 
 /* The tabs of the monitor, and what they share. Only they include it. */
 
-enum { TAB_Y = 2, TAB_H = SCREEN_ROWS - 2 - TAB_Y };
+enum { TAB_Y = 2, TAB_MOST = 48 };
+
+/* The rows a tab has; TAB_MOST is more than any window gives. */
+static inline int tab_height(const Grid *g)
+{
+    return g->rows - 2 - TAB_Y;
+}
+
+/* As much of the tab as rows take of the smallest one. */
+static inline int tab_share(const Grid *g, int rows)
+{
+    return rows * tab_height(g) / (SCREEN_ROWS - 2 - TAB_Y);
+}
 
 void troops_input(ArenaSession *s, App *app);
 void troops_draw(ArenaSession *s, Grid *g);

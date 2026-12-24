@@ -42,28 +42,26 @@ bool display_init(Display *d)
     return true;
 }
 
-/* Preserve the cell aspect and font scale. Dense Arena overlays
- * keep their reference canvas. Scripts can request a specific grid. */
+/* Preserve the cell aspect and font scale. Every scene lays itself out for
+ * the grid it is given. Scripts can request a specific one. */
 void display_layout(App *app, Display *d)
 {
     int cols = SCREEN_COLS, rows = SCREEN_ROWS;
     bool book = handbook_is_open();
-    if (book || app->scene != SCENE_ARENA || arena_flexible()) {
-        if (app->start.grid_cols) {
-            cols = app->start.grid_cols;
-            rows = app->start.grid_rows;
-        } else if ((!app->start.script || app->start.soak) && !app->start.frames) {
-            int w = GetScreenWidth(), h = GetScreenHeight();
-            int scale = h / LOGICAL_H;
-            if (scale > w / LOGICAL_W) scale = w / LOGICAL_W;
-            if (scale < 1) scale = 1;
-            cols = w / (FONT_CELL_W * scale);
-            rows = h / (FONT_CELL_H * scale);
-        }
-        int min_cols = !book && !app->tutorial.on && app->scene == SCENE_STUDIO ? 80 : SCREEN_COLS;
-        cols = cols < min_cols ? min_cols : cols > 144 ? 144 : cols;
-        rows = rows < SCREEN_ROWS ? SCREEN_ROWS : rows > 48 ? 48 : rows;
+    if (app->start.grid_cols) {
+        cols = app->start.grid_cols;
+        rows = app->start.grid_rows;
+    } else if ((!app->start.script || app->start.soak) && !app->start.frames) {
+        int w = GetScreenWidth(), h = GetScreenHeight();
+        int scale = h / LOGICAL_H;
+        if (scale > w / LOGICAL_W) scale = w / LOGICAL_W;
+        if (scale < 1) scale = 1;
+        cols = w / (FONT_CELL_W * scale);
+        rows = h / (FONT_CELL_H * scale);
     }
+    int min_cols = !book && !app->tutorial.on && app->scene == SCENE_STUDIO ? 80 : SCREEN_COLS;
+    cols = cols < min_cols ? min_cols : cols > 144 ? 144 : cols;
+    rows = rows < SCREEN_ROWS ? SCREEN_ROWS : rows > 48 ? 48 : rows;
     if (cols == app->grid.cols && rows == app->grid.rows) return;
     Grid next;
     if (!grid_init(&next, cols, rows)) return;

@@ -138,15 +138,15 @@ void tactics_draw(ArenaSession *s, Grid *g)
 {
     static Split columns_split, info_split;
     const BoardLook look = {view, ZOOM_NEAR, false, 0, 0};
-    const SplitRow columns = split_columns(&columns_split, 0, SCREEN_COLS, 0, 2, (SplitPane[]){{52, 20}, {0, 24}});
-    const SplitRow info = split_lines(&info_split, TAB_Y, TAB_H, 0, 3, (SplitPane[]){{7, 4}, {9, 4}, {0, 4}});
+    const SplitRow columns = split_columns(&columns_split, 0, g->cols, 0, 2, (SplitPane[]){{0, 20}, {48, 24}});
+    const SplitRow info = split_lines(&info_split, TAB_Y, tab_height(g), 0, 3, (SplitPane[]){{7, 4}, {tab_share(g, 9), 4}, {0, 4}});
     at.info_x = columns.at[1];
     at.info_w = columns.size[1];
     at.home_h = info.size[0];
-    board_draw_in(s, g, &look, 0, TAB_Y, columns.size[0], TAB_H);
+    board_draw_in(s, g, &look, 0, TAB_Y, columns.size[0], tab_height(g));
     draw_home(s, g);
     draw_enemies(s, g, info.at[1], info.size[1]);
     draw_works(s, g, info.at[2], info.size[2]);
-    split_show(g, &columns, TAB_Y, TAB_Y + TAB_H - 1);
-    split_show(g, &info, at.info_x, SCREEN_COLS - 1);
+    split_show(g, &columns, TAB_Y, TAB_Y + tab_height(g) - 1);
+    split_show(g, &info, at.info_x, g->cols - 1);
 }

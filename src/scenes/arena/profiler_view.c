@@ -58,18 +58,18 @@ static void draw_costs(const ArenaSession *s, Grid *g)
     const int first = chosen >= room ? chosen - room + 1 : 0;
     char line[300];
     int all = 0;
-    grid_pane(g, 0, TAB_Y, SCREEN_COLS, at.costs_h, tr(S_AR_WIN_COSTS), BOX_SINGLE, st[ST_FRAME]);
+    grid_pane(g, 0, TAB_Y, g->cols, at.costs_h, tr(S_AR_WIN_COSTS), BOX_SINGLE, st[ST_FRAME]);
     for (int i = 0; i < s->match.arena.unit_count; i++) {
         all += session_runs(s, i) ? match_steps(&s->match, i) : 0;
     }
     snprintf(line, sizeof line, tr(S_AR_COST_TOTAL), all, s->match.arena.turn);
-    grid_print_n(g, 2, TAB_Y + 1, line, SCREEN_COLS - 38, st[ST_WARM]);
+    grid_print_n(g, 2, TAB_Y + 1, line, g->cols - 38, st[ST_WARM]);
     static const StrId names[3] = {S_MO_FILTER_ALL, S_MO_FILTER_ALLOCS, S_MO_FILTER_HOT};
     snprintf(line, sizeof line, tr(S_MO_FILTER), tr(names[filter]));
-    grid_print_n(g, SCREEN_COLS - 34, TAB_Y + 1, line, 32, st[ST_DIM]);
-    grid_print_n(g, 2, TAB_Y + 2, tr(S_AR_COST_HEAD), SCREEN_COLS - 4, st[ST_DIM]);
+    grid_print_n(g, g->cols - 34, TAB_Y + 1, line, 32, st[ST_DIM]);
+    grid_print_n(g, 2, TAB_Y + 2, tr(S_AR_COST_HEAD), g->cols - 4, st[ST_DIM]);
     if (!monitor_has_reports(s)) {
-        grid_print_wrapped(g, 2, TAB_Y + 4, SCREEN_COLS - 4, 2, tr(S_MO_NO_REPORTS), st[ST_DIM]);
+        grid_print_wrapped(g, 2, TAB_Y + 4, g->cols - 4, 2, tr(S_MO_NO_REPORTS), st[ST_DIM]);
         return;
     }
     for (int i = first; i < shown && i - first < room; i++) {
@@ -80,13 +80,13 @@ static void draw_costs(const ArenaSession *s, Grid *g)
         char code[160];
         bot_source_at(bot, r->fn->file_index, &path);
         bot_line_at(bot, r->fn->file_index, r->hot_line, code, sizeof code);
-        grid_hline(g, 1, y, SCREEN_COLS - 2, ' ', row);
+        grid_hline(g, 1, y, g->cols - 2, ' ', row);
         snprintf(line, sizeof line, "%-18.18s %5d %3d%% %4d %3d", r->fn->name, r->steps,
                  total > 0 ? (int)(100LL * r->steps / total) : 0, r->calls, r->allocs);
         grid_print(g, 2, y, line, row);
         graph_level(g, 41, y, 7, r->steps, total, PAL_AMBER);
         snprintf(line, sizeof line, "%s:%d  %s", path, r->hot_line, code);
-        grid_print_n(g, 50, y, line, SCREEN_COLS - 52, row);
+        grid_print_n(g, 50, y, line, g->cols - 52, row);
     }
 }
 
@@ -147,8 +147,8 @@ static void draw_curve(const ArenaSession *s, Grid *g)
 void profiler_draw(ArenaSession *s, Grid *g)
 {
     static Split lines_split, low_split;
-    const SplitRow lines = split_lines(&lines_split, TAB_Y, TAB_H, 0, 2, (SplitPane[]){{14, 6}, {0, 7}});
-    const SplitRow low = split_columns(&low_split, 0, SCREEN_COLS, 0, 2, (SplitPane[]){{44, 20}, {0, 20}});
+    const SplitRow lines = split_lines(&lines_split, TAB_Y, tab_height(g), 0, 2, (SplitPane[]){{tab_share(g, 14), 6}, {0, 7}});
+    const SplitRow low = split_columns(&low_split, 0, g->cols, 0, 2, (SplitPane[]){{44, 20}, {0, 20}});
     at.costs_h = lines.size[0];
     at.low_y = lines.at[1];
     at.low_h = lines.size[1];
@@ -158,6 +158,6 @@ void profiler_draw(ArenaSession *s, Grid *g)
     draw_costs(s, g);
     draw_thinkers(s, g);
     draw_curve(s, g);
-    split_show(g, &lines, 0, SCREEN_COLS - 1);
-    split_show(g, &low, at.low_y, TAB_Y + TAB_H - 1);
+    split_show(g, &lines, 0, g->cols - 1);
+    split_show(g, &low, at.low_y, TAB_Y + tab_height(g) - 1);
 }
