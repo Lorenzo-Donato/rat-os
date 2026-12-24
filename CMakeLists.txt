@@ -254,6 +254,7 @@ add_library(ratos_core STATIC
   src/arena/drill_works.c
   src/arena/drill_items.c
   src/arena/drill_rounds.c
+  src/arena/drill_events.c
   src/arena/drill_field.c
   src/arena/drill_news.c
   src/arena/drill_modules.c

@@ -19,7 +19,7 @@ wait 2
 expect < modo livre >
 key Esc
 wait 3
-expect 2/5 Relógio
+expect 2/5 Prova do módulo
 key F2
 wait 3
 expect tarefa.c
@@ -28,4 +28,4 @@ key F1
 key R
 wait 3
 expect de novo larga essa
-expect 2/5 Relógio
+expect 2/5 Prova do módulo

@@ -162,7 +162,7 @@ static Outcome fight(int player, int sector, uint32_t luck)
     while (a->outcome == OUTCOME_RUNNING) {
         if (player >= 0) {
             match_pick(&battle_match, run_rival_card(player, a, SIDE_COLONY));
-            run_rival_adapt(&me, player, a, SIDE_COLONY, true);
+            run_rival_adapt(&me, player, a, SIDE_COLONY, PART_SOLVES);
         } else if (!me.ok) {
             Worktree wt;
             wt_init(&wt);
@@ -178,9 +178,11 @@ static Outcome fight(int player, int sector, uint32_t luck)
     return a->outcome;
 }
 
-/* The first sectors can be won, but not with the project as it comes. */
+/* The first sectors can be won, but not by leaving the project as it
+ * comes: that wins a few in 100, when the cards go its way. */
 void test_first_sectors(void)
 {
+    int lucky = 0;
     for (int sector = 0; sector < 3; sector++) {
         int stayed = 0;
         int adapted = 0;
@@ -188,9 +190,11 @@ void test_first_sectors(void)
             stayed += fight(-1, sector, luck) == OUTCOME_WON;
             adapted += fight(1, sector, luck) == OUTCOME_WON;
         }
-        CHECK(stayed == 0);
+        lucky += stayed;
+        CHECK(stayed < adapted);
         CHECK(adapted >= 2);
     }
+    CHECK(lucky <= 2); /* of 12 */
 }
 
 void test_league(void)

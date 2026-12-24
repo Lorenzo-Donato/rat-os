@@ -206,7 +206,7 @@ Falta:
 - [x] Medido: do intermediário para cima, escrever uma vez só perde quase sempre
 - [x] Ações perdidas (F3, A): cada turno perdido com motivo, rato, turno e linha do código
 - [x] Comentários dos arquivos da run em inglês
-- [ ] Mais tipos de tarefa, e tarefas que usem o módulo escolhido
+- [x] Mais tipos de tarefa (Dupla e Vigília), e uma que usa o módulo escolhido (Prova do módulo)
 - [x] Aliado numa run (só as colônias do jogo; o programa de outra pessoa, não)
 - [ ] Playtest: ninguém de fora jogou uma run ainda
 
@@ -224,7 +224,7 @@ A ordem é esta de propósito: quanto mais imprevisível o mundo, melhores preci
 - [ ] Bancada para runs inteiras: precisaria guardar o código de cada rodada e repeti-lo em outro mapa
 - [x] Equipamento e espólio: peças no chão, queda de quem morre, três que a oficina comum não fabrica, nota escrita pelo jogador (`on_item`), troca entre ratos, lição de função de avaliação
 - [x] Oficina com desarme, mochila e armadilha própria
-- [ ] Exercícios sobre os diferentes eventos de mudança do mapa
+- [x] Exercícios sobre os eventos que mudam o mapa: um para cada evento no treino da API (`drill_events.c`, `drill_rounds.c`)
 - [ ] Decidir com gente jogando: o que se veste e o que há no ninho não conta no valor final da colônia
 
 ## P2, linguagem e ferramentas: checklist
