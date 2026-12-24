@@ -139,6 +139,65 @@ static void numero_explain(const MissionInput *in, char *out, size_t size)
              (unsigned)n, (unsigned)base, (unsigned)(n % base), text[strlen(text) - 1], text);
 }
 
+/* --- rola --------------------------------------------------------------------- */
+
+OUTPUT(rola_last) { screen_roll(in, ROLL_KEEPS_LAST, out, size); }
+OUTPUT(rola_smears) { screen_roll(in, ROLL_SMEARS, out, size); }
+OUTPUT(rola_dark) { screen_roll(in, ROLL_DARK, out, size); }
+
+static const Slip rola_slips[] = {
+    {rola_last,
+     {"O que sobrou na última linha?", "What is left on the last row?"},
+     {"A última linha subiu, mas a cópia antiga continua embaixo: ela aparece duas vezes. Grave celula(' ', cor) nas COLUNAS células dela.",
+      "The last row moved up, but the old copy is still below: it shows twice. Write celula(' ', color) to its COLUNAS cells."}},
+    {rola_smears,
+     {"Quando você copia uma linha, a de baixo ainda é a original?", "When you copy a row, is the one below it still the original?"},
+     {"Copiando de baixo para cima, cada linha recebe uma que já foi trocada, e a última se espalha pela tela. Comece pela de cima.",
+      "Copying from the bottom up, each row gets one that was already replaced, and the last spreads over the screen. Start from the top."}},
+    {rola_dark,
+     {"De que cor é um espaço?", "What color is a space?"},
+     {"' ' sozinho é uma célula de cor 0, e uma tela colorida ficaria com uma faixa preta. celula(' ', cor) leva a cor junto.",
+      "' ' alone is a cell with color 0, and a colored screen would get a black band. celula(' ', color) takes the color along."}},
+};
+
+static void rola_explain(const MissionInput *in, char *out, size_t size)
+{
+    int top = SCREEN_CELLS - SCREEN_COLUMNS;
+    snprintf(out, size, tell_english() ? "0 to %d: the cell %d ahead. %d to %d: a space with color %d."
+                                       : "0 a %d: a célula %d à frente. %d a %d: espaço de cor %d.",
+             top - 1, SCREEN_COLUMNS, top, SCREEN_CELLS - 1, (int)in->v[0]);
+}
+
+/* --- panico ------------------------------------------------------------------- */
+
+OUTPUT(panico_bare) { screen_panic(in, (PanicHabit){.clears = true}, out, size); }
+OUTPUT(panico_glued) { screen_panic(in, (PanicHabit){.clears = true, .where = true}, out, size); }
+OUTPUT(panico_dirty) { screen_panic(in, (PanicHabit){.breaks = true, .where = true}, out, size); }
+
+static const Slip panico_slips[] = {
+    {panico_bare,
+     {"Quem ler esta tela sabe onde procurar?", "Would whoever reads this screen know where to look?"},
+     {"O motivo está lá, mas falta o lugar. Na segunda linha, escreva o arquivo, \":\" e o número da linha.",
+      "The reason is there, but not the place. On the second row, write the file, \":\" and the line number."}},
+    {panico_glued,
+     {"Onde o motivo termina e o arquivo começa?", "Where does the reason end and the file begin?"},
+     {"O lugar ficou colado no motivo. Escreva \"\\n\" entre os dois para o arquivo começar na segunda linha.",
+      "The place is stuck to the reason. Write \"\\n\" between the two so that the file starts on the second row."}},
+    {panico_dirty,
+     {"O que havia na tela antes do pânico?", "What was on the screen before the panic?"},
+     {"As letras antigas continuam em volta da mensagem. Grave celula(' ', PANICO) na tela toda antes de escrever.",
+      "The old letters are still around the message. Write celula(' ', PANICO) to the whole screen before writing."}},
+};
+
+static void panico_explain(const MissionInput *in, char *out, size_t size)
+{
+    char place[32];
+    screen_place(in, place, sizeof place);
+    snprintf(out, size, tell_english() ? "Reason: cells 0 to %d. From cell %d on: %s."
+                                       : "Motivo: células 0 a %d. Da célula %d em diante: %s.",
+             (int)in->v[2] - 1, PANIC_COLUMNS, place);
+}
+
 const Teaching kernel_teachings[KERNEL_TEACHINGS] = {
     {"celula",
      {"Até aqui havia um sistema embaixo do seu programa. No kernel, não há: para uma letra aparecer, alguém grava um número na memória da tela. Esse número é uma célula, e montá-la é juntar dois campos de bits.",
@@ -159,9 +218,25 @@ const Teaching kernel_teachings[KERNEL_TEACHINGS] = {
     {"numero",
      {"printf(\"%d\") esconde um pequeno algoritmo: tirar o último algarismo com o resto, dividir e repetir. No kernel ele é seu. Com a base como parâmetro, a mesma função mostra uma quantidade em decimal e um endereço em hexadecimal.",
       "printf(\"%d\") hides a small algorithm: take the last digit with the remainder, divide and repeat. In the kernel it is yours. With the base as a parameter, the same function shows an amount in decimal and an address in hexadecimal."},
-     {"A cada volta, o que está guardado mais o n que resta formam o número inteiro. Quando n chega a 0, só falta desvirar. Com as três peças prontas, digite kernel na mesa.",
-      "At each turn, what is kept plus the n that is left make up the whole number. When n gets to 0, only the reversing is left. With the three parts ready, type kernel at the desk."},
+     {"A cada volta, o que está guardado mais o n que resta formam o número inteiro. Quando n chega a 0, só falta desvirar.",
+      "At each turn, what is kept plus the n that is left make up the whole number. When n gets to 0, only the reversing is left."},
      {"Conte antes quantos algarismos há, ponha o '\\0' no lugar e grave de trás para frente direto em out, sem o vetor auxiliar.",
       "Count first how many digits there are, put the '\\0' in place and write from the end straight into out, without the spare array."},
      SLIPS(numero_slips), numero_explain, true},
+    {"rola",
+     {"escreve para no fim da tela, e o kernel ainda tem o que dizer. Um terminal resolve isso empurrando tudo uma linha para cima. Não há mágica no aparelho: são cópias de memória, como em qualquer vetor.",
+      "escreve stops at the end of the screen, and the kernel still has things to say. A terminal solves this by pushing everything up one row. There is no magic in the device: they are memory copies, as in any array."},
+     {"Quando a linha y recebe a y + 1, esta ainda não foi tocada: indo de cima para baixo, só se lê o que é original. É o cuidado de memmove quando origem e destino se cruzam.",
+      "When row y gets row y + 1, that one has not been touched yet: going from top to bottom, only originals are read. It is the care memmove takes when source and target overlap."},
+     {"Use dois laços, um para y e outro para x, e copie tela[(y + 1) * COLUNAS + x]. Outra saída é não copiar nada e mudar onde a tela começa, como faz uma fila circular.",
+      "Use two loops, one for y and one for x, and copy tela[(y + 1) * COLUNAS + x]. Another way is to copy nothing and change where the screen starts, as a circular queue does."},
+     SLIPS(rola_slips), rola_explain, true},
+    {"panico",
+     {"Num programa comum, um erro grave termina o programa e o sistema segue. No kernel não há quem o termine. Continuar com a memória errada estraga mais, então ele para e deixa na tela o que você precisa para achar o defeito.",
+      "In an ordinary program, a serious error ends the program and the system goes on. In the kernel there is no one to end it. Going on with wrong memory breaks more, so it stops and leaves on the screen what you need to find the bug."},
+     {"Primeiro a tela inteira fica com a cor do pânico, e só depois entra o texto: nada do que havia antes sobra. Cada escreve começa onde o anterior parou.",
+      "First the whole screen gets the color of the panic, and only then comes the text: nothing from before is left. Each escreve starts where the last one stopped."},
+     {"Guarde só o começo da segunda linha: int pos = escreve(tela, COLUNAS, arquivo, PANICO). Com as cinco peças prontas, digite kernel na mesa.",
+      "Keep only the start of the second row: int pos = escreve(tela, COLUNAS, arquivo, PANICO). With the five parts ready, type kernel at the desk."},
+     SLIPS(panico_slips), panico_explain, true},
 };

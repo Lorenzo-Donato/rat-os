@@ -4,8 +4,8 @@ O destino da trilha: o jogador inicia no QEMU um kernel que usa o código dele. 
 
 ## Como se joga
 
-1. O ato 11 da RatStudio tem três missões: `celula` monta uma célula da tela, `escreve` põe um texto na memória da tela e `numero` transforma um número em texto.
-2. Na mesa, `kernel` mostra o estado de cada peça. Com as três aceitas, o jogo escreve a pasta `ratkernel-N`, na pasta de dados do jogo (N é o número do save), e copia o comando que a compila.
+1. O ato 11 da RatStudio tem cinco missões: `celula` monta uma célula da tela, `escreve` põe um texto na memória da tela, `numero` transforma um número em texto, `rola` sobe a tela uma linha e `panico` mostra o motivo e o lugar de um erro sem volta.
+2. Na mesa, `kernel` mostra o estado de cada peça. Com todas aceitas, o jogo escreve a pasta `ratkernel-N`, na pasta de dados do jogo (N é o número do save), e copia o comando que a compila.
 3. No terminal do computador, esse comando compila o kernel e abre o QEMU.
 
 | Sistema | Instalar | Rodar, na pasta |
@@ -16,13 +16,15 @@ O destino da trilha: o jogador inicia no QEMU um kernel que usa o código dele. 
 
 No Linux, `build.sh` também aceita gcc e ld no lugar de clang e lld.
 
-O comando `kernel` pode ser repetido. As três peças seguem a RatStudio, e a versão anterior de cada uma fica ao lado, como `.bak`. Os outros arquivos só são escritos se faltam: o que o jogador mudou é dele. Apagar o save não apaga a pasta.
+Para ver o pânico, passe `-append panic` ao `build.sh`, ou `-Append panic` ao `build.ps1`.
+
+O comando `kernel` pode ser repetido. As peças seguem a RatStudio, e a versão anterior de cada uma fica ao lado, como `.bak`. Os outros arquivos só são escritos se faltam: o que o jogador mudou é dele. Apagar o save não apaga a pasta.
 
 ## A fronteira com a RatVM
 
 O jogo continua sem entregar o código do jogador a um compilador. Ele julga as peças na RatVM e escreve uma pasta. Compilar é um passo do jogador, fora do jogo.
 
-Para uma peça aceita na RatVM também compilar para o kernel, as missões do ato 11 recusam o que precisa de um sistema embaixo: `printf`, `malloc`, `strlen` e afins, `ler()`, threads e os cabeçalhos deles (`NEED_FREESTANDING`). Sobram os cabeçalhos que só definem nomes, como `stdint.h`. Antes de escrever a pasta, o jogo ainda compila as três juntas na RatVM, porque duas funções auxiliares com o mesmo nome só brigam quando se encontram.
+Para uma peça aceita na RatVM também compilar para o kernel, as missões do ato 11 recusam o que precisa de um sistema embaixo: `printf`, `malloc`, `strlen` e afins, `ler()`, threads e os cabeçalhos deles (`NEED_FREESTANDING`). Sobram os cabeçalhos que só definem nomes, como `stdint.h`. Antes de escrever a pasta, o jogo ainda compila todas juntas na RatVM, porque duas funções auxiliares com o mesmo nome só brigam quando se encontram.
 
 Uma peça aceita ainda pode dar um aviso do compilador que a RatVM não dá. A RatVM também define casos que C deixa em aberto; veja [as divergências](C17.md#divergências-em-relação-ao-c17).
 
@@ -44,6 +46,8 @@ Os comentários de `kernel/` vêm nos dois idiomas, em linhas marcadas com `@pt`
 
 ## O que o kernel faz hoje
 
-Entra em modo protegido de 32 bits pelo Multiboot do QEMU, monta uma pilha de 16 KiB, limpa a tela da VGA, mostra uma saudação, o endereço da tela e a memória da máquina, e dorme. Depois lê a tela de volta e a manda pela porta serial: é assim que `tests/kernel_boot.py` confere, sem janela, o que as funções do jogador gravaram em `0xB8000`.
+Entra em modo protegido de 32 bits pelo Multiboot do QEMU, monta uma pilha de 16 KiB, limpa a tela da VGA, lista os 32 bits de um número (o que já faz a tela rolar), mostra uma saudação, o endereço da tela e a memória da máquina, e dorme. Depois lê a tela de volta e a manda pela porta serial: é assim que `tests/kernel_boot.py` confere, sem janela, o que as funções do jogador gravaram em `0xB8000`.
 
-Ele não trata interrupções, não rola a tela e não administra memória. Cada uma dessas faltas é uma etapa do roadmap.
+O console (`console.c`) guarda o cursor e decide quando rolar; `rola` só move as linhas. O pânico (`panic.c`) recebe de `PANIC(motivo)` o arquivo e a linha, chama `panico` e para o processador com as interrupções desligadas. Ele não usa o cursor nem `say`, então funciona mesmo se o defeito estiver ali.
+
+Ele não trata interrupções e não administra memória. Cada uma dessas faltas é uma etapa do roadmap.

@@ -1,6 +1,6 @@
 # RatOS: roadmap
 
-A revisão para o beta valida as 113 etapas (incluindo as 9 pontes pedagógicas intermediárias), a Lousa Viva dos Ratinhos, a recuperação de projetos e o diagnóstico de turnos com [tarefas de playtest](TREINO.md). Consulte a [validação local](VALIDACAO.md) e o [balanço de partidas](VALIDACAO-ARENA.md). As fases futuras abaixo continuam fora deste ciclo.
+A revisão para o beta valida as 115 etapas (incluindo as 9 pontes pedagógicas intermediárias), a Lousa Viva dos Ratinhos, a recuperação de projetos e o diagnóstico de turnos com [tarefas de playtest](TREINO.md). Consulte a [validação local](VALIDACAO.md) e o [balanço de partidas](VALIDACAO-ARENA.md). As fases futuras abaixo continuam fora deste ciclo.
 
 Resumo que acompanha o código. A versão completa, com o diagrama, fica no projeto. O subconjunto de C da RatVM está em [C17.md](C17.md), e a validação automatizada, em [VALIDACAO.md](VALIDACAO.md).
 
@@ -86,7 +86,7 @@ O universo é o mesmo de *The Rats in the (seg)Fault*. R-07 e Keith podem aparec
 O jogador leva o próprio C até um kernel que inicia no QEMU. O desenho, a fronteira com a RatVM e o que cada etapa ensina estão em [KERNEL.md](KERNEL.md).
 
 - [x] Etapa 1, tela: ato 11 com `celula`, `escreve` e `numero`; o comando `kernel` monta a pasta; o kernel inicia no QEMU com o código do jogador, e a CI confere o que ele deixou na tela
-- [ ] Etapa 2, rolagem e pânico: rolar a tela quando ela enche e parar com uma mensagem que diga onde
+- [x] Etapa 2, rolagem e pânico: missões `rola` e `panico`; a tela rola quando enche, e `PANIC(motivo)` para o kernel e mostra arquivo e linha; a CI confere as duas telas no QEMU
 - [ ] Etapa 3, interrupções: tabela de interrupções, relógio e teclado
 - [ ] Etapa 4, memória: mapa do Multiboot, páginas físicas e um `kmalloc` a partir do alocador do Rat Memories
 - [ ] Etapa 5, tarefas: troca de contexto e um escalonador que reveza ratos
@@ -111,7 +111,7 @@ O jogador leva o próprio C até um kernel que inicia no QEMU. O desenho, a fron
 
 ## Trilha pedagógica e batalha interativa: checklist
 
-- [x] Uma trilha de 113 etapas que alterna missões e campos da Arena, com pontes intermediárias suaves para tipos, vetores, matrizes 2D, ponteiros, heap dinâmico e BFS na grade
+- [x] Uma trilha de 115 etapas que alterna missões e campos da Arena, com pontes intermediárias suaves para tipos, vetores, matrizes 2D, ponteiros, heap dinâmico e BFS na grade
 - [x] 7 campos curtos antes do setor 7, cada um com a solução ensinada verificada por teste
 - [x] Ensaio com as setas, que escreve a chamada em C de cada tecla
 - [x] Turno animado na ordem das regras: mordidas, passos, carga

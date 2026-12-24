@@ -1,6 +1,6 @@
 # RatKernel
 
-A real kernel, small enough to read in an afternoon. The three functions that put text on the screen are yours: `celula.c`, `escreve.c` and `numero.c` came from RatStudio.
+A real kernel, small enough to read in an afternoon. The functions that work on the screen are yours: `celula.c`, `escreve.c`, `numero.c`, `rola.c` and `panico.c` came from RatStudio.
 
 ## Running it
 
@@ -12,6 +12,8 @@ Here your code leaves the game and goes to a compiler and a virtual machine on y
 
 The QEMU window shows the kernel's screen. The terminal shows a copy, which the kernel read back and sent through the serial port.
 
+To see your panic, pass `-append panic` to `build.sh` or `-Append panic` to `build.ps1`.
+
 ## What to read first
 
 | File | What it does |
@@ -19,7 +21,9 @@ The QEMU window shows the kernel's screen. The terminal shows a copy, which the 
 | `boot.S` | the first steps, in assembly: Multiboot header, stack and the call to `kernel_main` |
 | `kernel.ld` | where each part lives in memory |
 | `kernel.c` | what the kernel does when it wakes up |
-| `video.h` | the contract between the kernel and your three functions |
+| `console.c` | the cursor, and when to scroll the screen |
+| `panic.h`, `panic.c` | stopping, and telling at which line |
+| `video.h` | the contract between the kernel and your functions |
 | `serial.c`, `ports.h` | talking to a device, through ports |
 | `support.c` | `memcpy` and friends, which the compiler expects to find |
 
@@ -27,6 +31,7 @@ The QEMU window shows the kernel's screen. The terminal shows a copy, which the 
 
 1. In `messages.h`, make the kernel say your name.
 2. Show `lower_kib`, the memory below 1 MiB.
-3. Write more than 25 lines. What is missing for the screen to scroll?
+3. Put a `PANIC("here")` on a line of `kernel.c`. What does the screen say?
+4. Take out the call to `rola` in `console.c`. What goes missing, and why?
 
-The game's `kernel` command brings your three RatStudio functions again. What you change in the other files stays as it is. To get the original of one of them back, delete it and repeat the command.
+The game's `kernel` command brings your RatStudio functions again. What you change in the other files stays as it is. To get the original of one of them back, delete it and repeat the command.

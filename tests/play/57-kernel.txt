@@ -62,6 +62,34 @@ type void numero(unsigned n, int base, char *out) { char t[32]; int k = 0; do { 
 key F5
 wait 10
 expect Casos certos: 48
+key F8
+wait 4
+expect missao-rola.c
+key F5
+wait 10
+expect YZABCDEF cor 4
+key Ctrl+A
+type #include "video.h"
+key Enter
+type void rola(uint16_t *tela, int cor) { int fim = COLUNAS * (LINHAS - 1); for (int i = 0; i < fim; i++) tela[i] = tela[i + COLUNAS]; for (int x = 0; x < COLUNAS; x++) tela[fim + x] = celula(' ', cor); }
+key F5
+wait 10
+expect Casos certos: 48
+key F8
+wait 4
+expect missao-panico.c
+key F5
+wait 10
+expect kernel.c:42.....
+key Ctrl+A
+type #include "video.h"
+key Enter
+type void panico(uint16_t *tela, const char *motivo, const char *arquivo, int linha) { char t[33]; for (int i = 0; i < COLUNAS * LINHAS; i++) tela[i] = celula(' ', PANICO); int pos = escreve(tela, 0, motivo, PANICO);
+key Enter
+type pos = escreve(tela, pos, "\n", PANICO); pos = escreve(tela, pos, arquivo, PANICO); pos = escreve(tela, pos, ":", PANICO); numero(linha, 10, t); escreve(tela, pos, t, PANICO); }
+key F5
+wait 10
+expect Casos certos: 48
 key Ctrl+E
 wait 4
 expect Fim da trilha
@@ -71,6 +99,8 @@ type kernel
 key Enter
 wait 4
 expect [ok] numero.c
+expect [ok] rola.c
+expect [ok] panico.c
 expect Kernel montado em:
 expect ratkernel-1
 expect LEIAME.md

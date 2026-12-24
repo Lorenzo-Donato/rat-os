@@ -8,7 +8,7 @@
 
 int main(int argc, char **argv)
 {
-    static const char *const sources[KERNEL_PARTS] = {CELL_ANSWER, WRITE_ANSWER, NUMBER_ANSWER};
+    static const char *const sources[KERNEL_PARTS] = KERNEL_ANSWERS;
     static KernelBuild build; /* large */
     if (argc != 3) {
         fprintf(stderr, "usage: kernel_export FOLDER pt|en\n");

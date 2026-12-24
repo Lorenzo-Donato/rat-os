@@ -40,7 +40,7 @@ static const Mission *const ordered[] = {
     /* Act 10 */
     &thread_missions[0], &thread_missions[1], &thread_missions[2],
     /* Act 11 */
-    &kernel_missions[0], &kernel_missions[1], &kernel_missions[2],
+    &kernel_missions[0], &kernel_missions[1], &kernel_missions[2], &kernel_missions[3], &kernel_missions[4],
 };
 
 _Static_assert((int)(sizeof ordered / sizeof ordered[0]) ==

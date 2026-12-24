@@ -27,7 +27,7 @@
                 "Now it leaves the game. In your computer's terminal, with clang, lld and QEMU installed:") \
     X(S_KN_COPIED, "O comando já está na área de transferência. Como instalar: %s, nessa pasta.", \
                    "The command is on the clipboard. How to install: %s, in that folder.") \
-    X(S_KN_NEXT, "Fim da trilha. Com as três peças do ato 11 prontas, digite kernel na mesa e monte o seu RatKernel.", \
-                 "End of the trail. With the three parts of act 11 ready, type kernel at the desk and build your RatKernel.")
+    X(S_KN_NEXT, "Fim da trilha. Com as peças do ato 11 prontas, digite kernel na mesa e monte o seu RatKernel.", \
+                 "End of the trail. With the parts of act 11 ready, type kernel at the desk and build your RatKernel.")
 
 #endif

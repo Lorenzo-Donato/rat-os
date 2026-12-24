@@ -11,7 +11,7 @@
 #include "kernel_parts.h"
 #include "test.h"
 
-static const char *const answers[KERNEL_PARTS] = {CELL_ANSWER, WRITE_ANSWER, NUMBER_ANSWER};
+static const char *const answers[KERNEL_PARTS] = KERNEL_ANSWERS;
 static const char *const folder = "ratos_test_kernel";
 static KernelBuild built; /* large */
 static char text[KERNEL_FILE_BYTES];
@@ -56,7 +56,8 @@ static void test_parts(void)
     /* a helper with the same name in two parts passes both missions, and
      * only shows when they come together */
     const char *const clash[KERNEL_PARTS] = {"int extra(void) { return 1; }\n" CELL_ANSWER, WRITE_ANSWER,
-                                             "int extra(void) { return 2; }\n" NUMBER_ANSWER};
+                                             "int extra(void) { return 2; }\n" NUMBER_ANSWER,
+                                             SCROLL_ANSWER, PANIC_ANSWER};
     CHECK(kernel_part_state(0, clash[0]) == KERNEL_PART_READY && kernel_part_state(2, clash[2]) == KERNEL_PART_READY);
     CHECK(!kernel_parts_link(clash, &diag) && strstr(diag.msg, "extra") != NULL);
     /* right answers that a kernel could not have */
@@ -108,7 +109,7 @@ static void test_folder(void)
     /* the player's change to the kernel stays, and is told */
     path_of("kernel.c", path, sizeof path);
     CHECK(file_write(path, "/* mine */\n"));
-    const char *const newer[KERNEL_PARTS] = {"/* 2 */\n" CELL_ANSWER, WRITE_ANSWER, NUMBER_ANSWER};
+    const char *const newer[KERNEL_PARTS] = {"/* 2 */\n" CELL_ANSWER, WRITE_ANSWER, NUMBER_ANSWER, SCROLL_ANSWER, PANIC_ANSWER};
     kernel_write(folder, newer, LANG_PT, &built);
     CHECK(built.state == KERNEL_WRITTEN && built.kept == 1 && strcmp(built.kept_name, "kernel.c") == 0);
     CHECK(file_read(path, text, sizeof text) && strcmp(text, "/* mine */\n") == 0);
