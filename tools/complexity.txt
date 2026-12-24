@@ -1,8 +1,6 @@
 # Functions above the complexity limit (15) of tools/archcheck.py.
 # A debt that may shrink and never grow. After simplifying one, run
 # python3 tools/archcheck.py --update
-78 src/core/diagram.c diagram_for_mission
-46 src/core/diagram.c diagram_draw_compact
 32 src/arena/match_save.c read_start
 32 src/core/teaching.c teaching_why
 28 src/core/story.c story_parse_record
