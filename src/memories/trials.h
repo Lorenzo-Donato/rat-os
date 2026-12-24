@@ -3,7 +3,7 @@
 
 #include "core/campaign_parts.h"
 
-/* What tries the exercises from the Arena on: the cases, the answers and,
+/* What tries the exercises whose trials are apart: the cases, the answers and,
  * for those that ask for functions, the files compiled with the player's.
  * The texts are in the file of each chapter. */
 
@@ -14,6 +14,24 @@
     extern const VmFile trial_##name##_files[2]; \
     TRIAL_CASES(name)
 
+/* trials_basics.c */
+TRIAL_CASES(narrow);
+TRIAL_FILES(byte_of);
+TRIAL_FILES(copy_bytes);
+TRIAL_CASES(dead_frame);
+TRIAL_FILES(history);
+TRIAL_CASES(scratch);
+TRIAL_CASES(param_size);
+TRIAL_CASES(nowhere);
+TRIAL_FILES(range);
+TRIAL_FILES(overlap);
+TRIAL_FILES(two_stars);
+/* trials_alignment.c */
+TRIAL_FILES(align_up);
+TRIAL_CASES(misaligned);
+TRIAL_CASES(compare_holes);
+TRIAL_FILES(aligned_region);
+TRIAL_FILES(compact);
 /* trials_arena.c */
 TRIAL_FILES(alloc);
 TRIAL_FILES(mark);

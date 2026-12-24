@@ -22,10 +22,13 @@ typedef struct {
     uint32_t typed;     /* the character of this frame */
     int pause;          /* frames between two typed characters */
     int patience;       /* frames an "until" may still wait */
+    double since;       /* when that wait began */
     GridPointer mouse;  /* as the last lines left it */
 } Script;
 
-enum { UNTIL_FRAMES = 3600 };
+/* An "until" gives up after both. Frames alone will not do: without a clock
+ * to hold them, they may all go by before another program has answered. */
+enum { UNTIL_FRAMES = 3600, UNTIL_SECONDS = 20 };
 
 static Script script;
 
@@ -225,6 +228,7 @@ static void press(GridPointer *pointer)
         script.pause = atoi(arg) - 1;
     } else if (argument("until") != NULL) {
         script.patience = UNTIL_FRAMES;
+        script.since = GetTime();
     }
 }
 
@@ -309,7 +313,11 @@ void script_check(const Grid *grid)
     const char *awaited = argument("until");
     if (awaited != NULL) {
         bool there = on_screen(grid, awaited);
-        script.patience = there ? 0 : script.patience - 1;
+        if (there) {
+            script.patience = 0;
+        } else if (script.patience > 1 || GetTime() - script.since >= UNTIL_SECONDS) {
+            script.patience--;
+        }
         if (!there && script.patience == 0) {
             fail(grid, "never came to the screen");
         }

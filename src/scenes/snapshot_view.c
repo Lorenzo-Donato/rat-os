@@ -267,10 +267,12 @@ void snapshot_view_draw(Grid *g, SnapshotBox box, const MissionReport *report, i
     const VmObject *bars = longest_array(s);
     const VmDiag *fault = s == &report->vm.last ? &report->vm.diag : NULL;
     if (fault && fault->object_addr) {
-        snprintf(line, sizeof line, "%04X [%lld]  %s", (unsigned)fault->object_addr,
-                 (long long)fault->access_index, tr(fault->fault == FAULT_UNWRITTEN ? S_MV_UNSET : S_MV_OUTSIDE));
+        char index[24];
+        snprintf(index, sizeof index, "[%lld]", (long long)fault->access_index);
+        snprintf(line, sizeof line, "%04X %s  %s", (unsigned)fault->object_addr, fault->place[0] ? fault->place : index,
+                 tr(fault->fault == FAULT_UNWRITTEN ? S_MV_UNSET : S_MV_OUTSIDE));
         grid_print_n(g, box.x, y++, line, box.w, ink(PAL_FAULT));
-        if (fault->access_count > 0) {
+        if (fault->access_count > 0 && fault->fault == FAULT_OUT_OF_BOUNDS) {
             snprintf(line, sizeof line, tr(S_MV_RANGE), fault->access_count - 1);
             grid_print_n(g, box.x, y++, line, box.w, ink(PAL_PHOSPHOR));
         }

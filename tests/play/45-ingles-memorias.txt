@@ -1,5 +1,5 @@
-# Rat Memories in English: every chapter and its theory, the sandbox, and
-# the files that test an exercise.
+# Rat Memories in English: every chapter and its theory, the sandbox, the
+# files that test an exercise, and the native laboratory.
 english
 wait 2
 type memories
@@ -85,6 +85,29 @@ key Esc
 wait 2
 key PgDn
 wait 2
+key F1
+wait 2
+key Esc
+wait 2
+key PgDn
+wait 2
+key F1
+wait 2
+key Esc
+wait 2
+key PgDn
+wait 2
+key F1
+wait 2
+key Esc
+wait 2
+key PgDn
+wait 2
+key F1
+wait 2
+key Esc
+wait 2
+key PgDn
 wait 2
 expect 16 The Architect
 key Enter
@@ -94,3 +117,14 @@ wait 2
 key PgDn
 wait 2
 expect the region: 256 bytes
+key Esc
+wait 2
+key Esc
+wait 2
+key N
+wait 2
+expect LOADS
+key Enter
+until This time
+key End
+wait 2

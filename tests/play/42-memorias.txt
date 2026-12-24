@@ -8,9 +8,14 @@ type memorias
 key Enter
 wait 3
 expect RAT MEMORIES
-expect ARQUIVO · 0/60
+expect ARQUIVO · 0/88
+expect 01 First Bytes
+key PgDn
+key PgDn
+key PgDn
+wait 2
 expect 04 Memory for Rent
-expect Outros 4 setores
+expect SETOR 04
 key F1
 wait 2
 expect TEORIA
@@ -20,7 +25,6 @@ wait 2
 expect ZERO STATE
 key Esc
 wait 2
-key Up
 key Up
 key Up
 key Up
@@ -123,14 +127,14 @@ expect Lembrança recuperada
 # it is kept, and so is the place
 key Esc
 wait 2
-expect ARQUIVO · 3/60
+expect ARQUIVO · 3/88
 key Esc
 wait 3
 expect operador
 type memories
 key Enter
 wait 3
-expect ARQUIVO · 3/60
+expect ARQUIVO · 3/88
 key Enter
 wait 2
 expect int *p = malloc(16);
@@ -241,4 +245,4 @@ wait 2
 expect página da sua classe
 key Esc
 wait 2
-expect ARQUIVO · 3/60
+expect ARQUIVO · 3/88

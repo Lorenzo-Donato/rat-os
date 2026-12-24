@@ -4,8 +4,7 @@
 #include "core/mission.h"
 
 /* Rat Memories: a module apart from the campaign, about managing memory
- * in C. Its chapters keep the numbers of the whole plan (docs/MEMORIAS.md),
- * of which this version has the ones below. Nothing in it is locked. */
+ * in C. Nothing in it is locked. The plan is in docs/MEMORIAS.md. */
 
 typedef enum {
     MEM_LEARN,     /* a commented example to run and walk through */
@@ -37,7 +36,7 @@ typedef struct {
 } MemoryExercise;
 
 typedef struct {
-    int number;                      /* in the whole plan */
+    int number;                      /* shown to the player: 1 to 16 */
     const char *name;                /* the same in both languages */
     const char *topic[LANG_COUNT];
     const char *sector[LANG_COUNT];  /* the part of the archive it brings back */
@@ -46,9 +45,8 @@ typedef struct {
     int count;
 } MemoryChapter;
 
-#define MEMORIES_CHAPTERS 12
-#define MEMORIES_EXERCISES 60
-#define MEMORIES_PLANNED_CHAPTERS 16
+#define MEMORIES_CHAPTERS 16
+#define MEMORIES_EXERCISES 88
 
 const MemoryChapter *memories_chapter(int chapter);
 

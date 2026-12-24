@@ -76,7 +76,7 @@ O universo é o mesmo de *The Rats in the (seg)Fault*. R-07 e Keith podem aparec
 - [x] Visão de memória (F7): endereços, alvo de cada ponteiro, blocos do heap, o que mudou no passo e barras para vetores
 - [x] Atos 4 a 6, com 6 missões: vetores, ponteiros e heap
 - [x] Marcar leituras sem valor com [?] e mostrar índice e intervalo para acessos fora do vetor com endereço conhecido
-- [ ] Estender a localização de erros a todos os campos de estruturas e matrizes
+- [x] Estender a localização de erros a todos os campos de estruturas e matrizes
 - [x] Booleanos com _Bool e stdbool.h, macros com até seis parâmetros e comparação com programas C17 gerados
 - [x] RatVM v3: `char`, strings, structs, `enum`, `typedef`, `switch`, variáveis globais, vetores de mais de uma dimensão, operadores de bits e `#define` sem parâmetros
 - [ ] Missões que ensinem strings e structs (hoje só o manual ensina)
@@ -235,7 +235,7 @@ A ordem é esta de propósito: quanto mais imprevisível o mundo, melhores preci
 - [x] unsigned int de 32 bits, literais U, octal, deslocamentos compostos e formato %u
 - [x] `union` com membros sobrepostos, `_Alignof` e `_Static_assert` com diagnóstico na compilação
 - [x] Macros com parâmetros de aridade fixa, inclusive chamadas aninhadas
-- [~] Reais finitos, callbacks locais e como parâmetros, e argumentos de registro por valor. Faltam `goto` e retorno de registros por valor.
+- [x] Reais finitos, callbacks locais e como parâmetros, argumentos e retornos de registro por valor, e `goto`
 
 ## Rat Memories: checklist
 
@@ -244,10 +244,10 @@ O módulo de gerenciamento de memória, à parte da campanha. O plano inteiro es
 - [x] `realloc` na RatVM, com bytes e blocos vivos a cada passo
 - [x] Capítulos 04 a 09 e 11: `malloc`, `calloc`, `realloc`, `free`, erros de memória e Arena Allocator
 - [x] Memory Sandbox: seis alocadores, em modelos simplificados
-- [ ] Capítulos 01 a 03 e 10: bytes, pilha, ponteiros e alinhamento
+- [x] Capítulos 01 a 03 e 10: bytes, pilha, ponteiros e alinhamento
 - [x] Capítulos 12 e 13: pool, slab, pilha, lista livre e buddy
 - [x] Capítulos 14 a 16: as ideias de jemalloc, mimalloc e TLSF, medições e um alocador próprio
-- [ ] Laboratório de execução nativa controlada, com o jemalloc real
+- [x] Laboratório de execução nativa controlada, com o jemalloc real
 
 ## P3, persistência e competição: checklist
 
