@@ -163,6 +163,12 @@ static void test_runs(void)
     CHECK(bench_start_run(&bench, RUN_BEFORE, 2));
     play_out();
     CHECK(bench.at[0][BENCH_NOW].mine == arena_score(&last.arena, SIDE_COLONY) && bench_seed(&bench, 0) == 22);
+    /* one kept when there were six kinds of task draws from those six, beside one of nine */
+    CHECK(bench_start_run(&bench, RUN_BEFORE, 1) && !bench.match->start.setup.six_kinds);
+    bench.script[BENCH_OTHER].start.setup.six_kinds = true;
+    while (bench.now == 0 && bench_step(&bench, 1)) {
+    }
+    CHECK(bench.now == 1 && bench.match != NULL && bench.match->start.setup.six_kinds);
     /* on another map, the same tasks and other places */
     CHECK(run_script_load(&s, SCRIPT_BEFORE) && s.start.seed == 21 && memcmp(s.took, first.arena.colony[SIDE_COLONY].run.took, sizeof s.took) == 0);
     const MatchStart same = run_script_start(&s, 21);

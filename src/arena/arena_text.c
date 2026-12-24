@@ -229,8 +229,13 @@ static bool craft_event_text(const ArenaEvent *ev, const char *who, char *out, s
 /* The task of a run. */
 static bool task_event_text(const ArenaEvent *ev, const char *who, char *out, size_t size)
 {
-    static const StrId slips[SLIP_COUNT] = {S_SLIP_WANT, S_SLIP_FIRST, S_SLIP_TURN, S_SLIP_ALONE, S_SLIP_GOODS};
+    static const StrId slips[SLIP_COUNT] = {S_SLIP_WANT, S_SLIP_FIRST, S_SLIP_TURN, S_SLIP_ALONE, S_SLIP_GOODS, S_SLIP_SUM, S_SLIP_MODULE};
+    if (ev->kind == EV_SLIP && ev->value == SLIP_MODULE) { /* the colony's, not a rat's */
+        snprintf(out, size, "%s", tr(S_SLIP_MODULE));
+        return true;
+    }
     switch (ev->kind) {
+    case EV_PROOF: snprintf(out, size, tr(S_EV_PROOF), ev->value); break;
     case EV_MARK: snprintf(out, size, tr(S_EV_MARK), who, ev->value); break;
     case EV_SLIP: snprintf(out, size, tr(S_EV_SLIP), who, ev->other, tr(slips[ev->value % SLIP_COUNT])); break;
     case EV_SOLVED: snprintf(out, size, tr(S_EV_SOLVED), tr(ev->side == SIDE_RIVAL ? S_UNIT_FOES : S_UNIT_COLONY), ev->value); break;

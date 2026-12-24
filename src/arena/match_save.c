@@ -39,7 +39,7 @@ size_t match_export(const Match *m, char *out, size_t size)
     put(&t, start->scenario && start->scenario->id ? start->scenario->id : "battle");
     snprintf(row, sizeof row, " %u %d %d %d %d %d %d %u %d %d %d\n",
              (unsigned)start->seed, b->size, b->terrain, b->pace, b->faults, b->legacy,
-             b->run, (unsigned)b->luck, m->arena.field.enabled, b->lesson, m->arena.turn);
+             b->run ? (b->six_kinds ? 1 : 2) : 0, (unsigned)b->luck, m->arena.field.enabled, b->lesson, m->arena.turn);
     put(&t, row);
     snprintf(row, sizeof row, "players %d %d %d %d %d %d %d %d\n", start->rival, start->ally,
              s->wrong, s->broken, s->turns, s->reaction, s->lost, s->writing);
@@ -180,7 +180,7 @@ static bool read_start(const char **p, MatchStart *start, int *turns, int *rules
     if (!row(p, "", v, 11, (1u << 0) | (1u << 7)) ||
         !within(v[1], ARENA_MAX_W) || (!start->scenario && !v[1]) ||
         !within(v[2], TERRAIN_COUNT - 1) || !within(v[3], PACE_COUNT - 1) ||
-        !within(v[4], 1) || !within(v[5], 1) || !within(v[6], 1) ||
+        !within(v[4], 1) || !within(v[5], 1) || !within(v[6], 2) ||
         !within(v[8], 5) || !within(v[9], UINT8_MAX) || !within(v[10], MATCH_MAX_TURNS)) return false;
     BattleSetup *b = &start->setup;
     start->seed = (uint32_t)v[0];
@@ -190,6 +190,7 @@ static bool read_start(const char **p, MatchStart *start, int *turns, int *rules
     b->faults = v[4] != 0;
     b->legacy = v[5] != 0;
     b->run = v[6] != 0;
+    b->six_kinds = v[6] == 1;
     b->luck = (uint32_t)v[7];
     *rules = v[8];
     b->classic = (uint8_t)(v[8] < 5 ? v[8] : 0);

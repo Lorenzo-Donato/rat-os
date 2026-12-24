@@ -73,7 +73,9 @@ static MatchStart start_of(const Bench *b, BenchSide side, uint32_t seed)
         return battle_start(&b->battle, seed);
     }
     MatchStart start = run_script_start(&b->script[BENCH_NOW], seed);
-    start.setup.luck = run_script_start(&b->script[side], seed).setup.luck;
+    const BattleSetup own = run_script_start(&b->script[side], seed).setup;
+    start.setup.luck = own.luck;
+    start.setup.six_kinds = own.six_kinds;
     return start;
 }
 

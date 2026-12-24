@@ -9,7 +9,7 @@
 #include "core/files.h"
 #include "core/saves.h"
 
-#define SETS 8
+#define SETS 9
 #define SAVE_NAME "treino-api.dat"
 #define PROGRESS_FORMAT 1
 #define SAVE_BYTES 8192
@@ -24,8 +24,9 @@ static DrillSet set_at(int i)
     case 2: return drill_set_works();
     case 3: return drill_set_items();
     case 4: return drill_set_rounds();
-    case 5: return drill_set_field();
-    case 6: return drill_set_news();
+    case 5: return drill_set_events();
+    case 6: return drill_set_field();
+    case 7: return drill_set_news();
     default: return drill_set_modules();
     }
 }

@@ -8,14 +8,25 @@
 
 const char *task_name(TaskKind k)
 {
-    static const StrId names[TASK_KINDS] = {S_TK_NONE, S_TK_SEQUENCE, S_TK_SIEVE, S_TK_VAULT, S_TK_CLOCK, S_TK_SUPPLY, S_TK_RAIN};
+    static const StrId names[TASK_KINDS] = {S_TK_NONE, S_TK_SEQUENCE, S_TK_SIEVE, S_TK_VAULT, S_TK_CLOCK, S_TK_SUPPLY, S_TK_RAIN, S_TK_PAIR, S_TK_WATCH, S_TK_MODULE};
     return tr(names[k > TASK_NONE && k < TASK_KINDS ? k : TASK_NONE]);
 }
 
 const char *task_risk(TaskKind k)
 {
-    static const StrId risks[TASK_KINDS] = {S_TK_NONE, S_TK_RISK, S_TK_RISK, S_TK_RISK_VAULT, S_TK_RISK, S_TK_RISK_SUPPLY, S_TK_RISK_RAIN};
+    static const StrId risks[TASK_KINDS] = {S_TK_NONE, S_TK_RISK, S_TK_RISK, S_TK_RISK_VAULT, S_TK_RISK, S_TK_RISK_SUPPLY, S_TK_RISK_RAIN, S_TK_RISK, S_TK_RISK_WATCH, S_TK_RISK_MODULE};
     return tr(risks[k > TASK_NONE && k < TASK_KINDS ? k : TASK_NONE]);
+}
+
+const char *task_words(TaskKind k)
+{
+    switch (k) {
+    case TASK_RAIN: return tr(S_TK_WORDS_RAIN);
+    case TASK_VAULT: return tr(S_TK_WORDS_VAULT);
+    case TASK_WATCH: return tr(S_TK_WORDS_WATCH);
+    case TASK_MODULE: return tr(S_TK_WORDS_MODULE);
+    default: return tr(S_TK_WORDS);
+    }
 }
 
 static void marks_rule(const Task *t, char *out, size_t size)
@@ -47,6 +58,9 @@ void task_rule(const Arena *a, char *out, size_t size)
     switch (t->kind) {
     case TASK_VAULT: snprintf(out, size, tr(S_TK_VAULT_RULE), t->marks); break;
     case TASK_SUPPLY: snprintf(out, size, tr(S_TK_SUPPLY_RULE), material_name((Matter)t->goods)); break;
+    case TASK_PAIR: snprintf(out, size, tr(S_TK_PAIR_RULE), t->goods); break;
+    case TASK_WATCH: snprintf(out, size, tr(S_TK_WATCH_RULE), t->marks, t->goods); break;
+    case TASK_MODULE: snprintf(out, size, tr(S_TK_MODULE_RULE), t->goods, t->every, t->rest); break;
     case TASK_RAIN:
         times(t->across, 'x', across);
         times(t->down, 'y', down);

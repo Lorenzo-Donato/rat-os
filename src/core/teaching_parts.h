@@ -38,5 +38,12 @@ extern const Teaching algorithm_teachings[ALGORITHM_TEACHINGS];
 extern const Teaching bridge_teachings[BRIDGE_TEACHINGS];
 #define MEMORY_BRIDGE_TEACHINGS 5
 extern const Teaching memory_bridge_teachings[MEMORY_BRIDGE_TEACHINGS];
+/* Texts by hand and arrays of structs; more on networks; two more sorts. */
+#define RECORD_TEACHINGS 3
+extern const Teaching record_teachings[RECORD_TEACHINGS];
+#define NETWORK_TEACHINGS 3
+extern const Teaching network_teachings[NETWORK_TEACHINGS];
+#define SORT_TEACHINGS 2
+extern const Teaching sort_teachings[SORT_TEACHINGS];
 
 #endif

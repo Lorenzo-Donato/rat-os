@@ -279,6 +279,18 @@ static void draw_to_write(const ArenaSession *s, Grid *g, int x, int y, int w)
     }
 }
 
+/* How much of the rule a program can know. */
+static const char *not_told(TaskKind k)
+{
+    switch (k) {
+    case TASK_RAIN: return tr(S_RN_NOT_TOLD_RAIN);
+    case TASK_PAIR: return tr(S_RN_NOT_TOLD_SUM);
+    case TASK_WATCH: return tr(S_RN_NOT_TOLD_WATCH);
+    case TASK_MODULE: return tr(S_RN_NOT_TOLD_MODULE);
+    default: return tr(S_RN_NOT_TOLD);
+    }
+}
+
 static void draw_task(const ArenaSession *s, Grid *g)
 {
     enum { TASK_W = 60 };
@@ -301,7 +313,7 @@ static void draw_task(const ArenaSession *s, Grid *g)
     int row = y + 9;
     task_rule(a, text, sizeof text);
     row += grid_print_wrapped(g, x + 3, row, w - 6, 5, text, st[ST_TEXT]);
-    grid_print_wrapped(g, x + 3, row + 1, w - 6, 3, tr(t->kind == TASK_RAIN ? S_RN_NOT_TOLD_RAIN : S_RN_NOT_TOLD), st[ST_DIM]);
+    grid_print_wrapped(g, x + 3, row + 1, w - 6, 3, not_told(t->kind), st[ST_DIM]);
     draw_to_write(s, g, x + 3, y + h - 6, w - 6);
     grid_print_n(g, x + 3, y + h - 2, tr(S_RN_ENTER_WRITES), w - 6, st[ST_SEL]);
     draw_rival(s, g, x + w + 1, y, TABLE_W - w - 3, h);

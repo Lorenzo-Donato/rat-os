@@ -29,7 +29,7 @@ uint32_t run_same_luck(uint32_t luck, uint32_t seed, uint32_t other)
     return ((seed * SEED_MIX) ^ (luck * LUCK_MIX) ^ (other * SEED_MIX)) * undo;
 }
 
-void run_begin(Arena *a, uint32_t luck)
+void run_begin(Arena *a, uint32_t luck, bool six_kinds)
 {
     uint32_t mix = (a->seed * SEED_MIX) ^ (luck * LUCK_MIX) ^ 0x5bd1e995u;
     a->run = true;
@@ -37,7 +37,7 @@ void run_begin(Arena *a, uint32_t luck)
     for (int i = 0; i < 8; i++) {
         run_random(a); /* near numbers begin alike */
     }
-    a->deck = run_random(a);
+    a->deck = run_random(a) | (six_kinds ? 0 : DECK_NINE);
     a->round_every = RUN_LENGTH(a->w);
     a->max_turns = RUN_ROUNDS * a->round_every;
     a->now = a->next = ROUND_CALM;

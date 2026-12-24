@@ -541,6 +541,7 @@ static bool sound(const MatchStart *start, const Arena *a, int turns)
 /* The rules of the version that wrote it. */
 static void old_rules(const Header *h, const Arena *kept, MatchStart *start)
 {
+    start->setup.six_kinds = start->setup.run; /* nine came after these saves */
     if (h->arena != ARENA_V3) {
         start->setup.classic = 1;
         start->setup.lesson = 0;

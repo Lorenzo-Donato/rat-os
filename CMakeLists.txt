@@ -171,6 +171,9 @@ add_library(ratos_core STATIC
   src/core/teaching_structures.c
   src/core/teaching_indexes.c
   src/core/teaching_algorithms.c
+  src/core/teaching_records.c
+  src/core/teaching_networks.c
+  src/core/teaching_sorts.c
   src/core/diagram.c
   src/core/diagram_pen.c
   src/core/diagram_boards.c
@@ -188,6 +191,9 @@ add_library(ratos_core STATIC
   src/core/campaign_chains.c
   src/core/campaign_indexes.c
   src/core/campaign_algorithms.c
+  src/core/campaign_records.c
+  src/core/campaign_networks.c
+  src/core/campaign_sorts.c
   src/core/brain.c
   src/core/farm.c
   src/core/worktree.c
@@ -232,12 +238,14 @@ add_library(ratos_core STATIC
   src/arena/run.c
   src/arena/modules.c
   src/arena/tasks.c
+  src/arena/task_proof.c
   src/arena/task_draw.c
   src/arena/task_words.c
   src/arena/run_lib.c
   src/core/code_text.c
   src/arena/run_modules.c
   src/arena/run_tasks.c
+  src/arena/run_proof.c
   src/arena/run_rival.c
   src/arena/run_files.c
   src/arena/match_save.c
@@ -270,6 +278,7 @@ add_library(ratos_core STATIC
   src/arena/drill_works.c
   src/arena/drill_items.c
   src/arena/drill_rounds.c
+  src/arena/drill_events.c
   src/arena/drill_field.c
   src/arena/drill_news.c
   src/arena/drill_modules.c
@@ -539,6 +548,7 @@ if(RATOS_BUILD_TESTS)
     tests/test_rivals.c
     tests/test_conquest.c
     tests/test_run.c
+    tests/test_tasks.c
     tests/test_waste.c
     tests/test_ledger.c
     tests/test_bench.c

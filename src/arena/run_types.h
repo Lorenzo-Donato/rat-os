@@ -37,6 +37,9 @@ typedef enum {
     TASK_CLOCK,       /* press them only on certain turns */
     TASK_SUPPLY,      /* take a material to them */
     TASK_RAIN,        /* stay away from some cells */
+    TASK_PAIR,        /* press, together, the two that add up to a number */
+    TASK_WATCH,       /* keep a rat on each for some turns */
+    TASK_MODULE,      /* use the module taken last, on certain turns */
     TASK_KINDS
 } TaskKind;
 
@@ -45,6 +48,7 @@ typedef enum { WANT_ALL, WANT_EVEN, WANT_ODD, WANT_THREES, WANT_BIG, WANT_LEANIN
 /* What comes first. */
 typedef enum { FIRST_ANY, FIRST_SMALL, FIRST_LARGE, FIRST_LAST_DIGIT, FIRST_DIGIT_SUM, FIRST_COUNT } First;
 
+#define DECK_NINE (1u << 31) /* above the bits that are drawn */
 #define TASK_MARKS 6
 #define RAIN_SPARES 6      /* hits a colony may take and still win the prize */
 
@@ -54,7 +58,7 @@ typedef struct {
     First first;
     int every, rest;       /* of the turn, to press; every 0: any turn */
     int across, down;      /* the rain: (across*x + down*y + turn) % every == rest */
-    int goods;             /* a Matter */
+    int goods;             /* a Matter; the sum of a pair, the turns of a watch, the uses of a module */
     int marks;
     int x[TASK_MARKS], y[TASK_MARKS]; /* the player's; the rival's are mirrored */
     int value[TASK_MARKS]; /* the number on it; what a supply asks for */
@@ -67,7 +71,7 @@ typedef struct {
     unsigned modules;      /* MODULE_BITs */
     int offer[RUN_CARDS];  /* Modules to choose from; MOD_NONE where there is no card */
     int seals;             /* tasks solved */
-    int lit[TASK_MARKS];   /* marks done; in a supply, what was brought */
+    int lit[TASK_MARKS];   /* marks done; in a supply, what was brought; in a watch, turns in a row; [0]: uses of the module */
     int solved;            /* the turn, 0 if it is not */
     int slips;             /* wrong presses, or hits of the rain, in this round */
     unsigned rounds;       /* bit r: round r's task was solved */
