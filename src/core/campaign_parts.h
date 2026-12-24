@@ -108,5 +108,7 @@ extern const Mission device_missions[DEVICE_MISSIONS];
 extern const Mission kmemory_missions[KMEMORY_MISSIONS];
 #define KTASK_MISSIONS 2
 extern const Mission ktask_missions[KTASK_MISSIONS];
+#define KSHELL_MISSIONS 3
+extern const Mission kshell_missions[KSHELL_MISSIONS];
 
 #endif

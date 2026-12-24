@@ -132,4 +132,33 @@ const Trial kernel_trials[KERNEL_TRIALS] = {
      "    for (int i = 0; i < n; i++) { if (t[i].estado == PRONTA || (t[i].estado == DORMINDO && t[i].acorda <= agora)) { return i; } }\n"
      "    return -1;\n}\n",
      "3, 0, 50, 0, 90, 0"},
+    {"edita",
+     {EDIT_ANSWER,
+      "#include \"comandos.h\"\nint edita(char *linha, int n, int max, char c) {\n    char *fim = linha + n;\n"
+      "    if (c != APAGA && n < max - 1) { *fim++ = c; }\n    else if (c == APAGA && fim > linha) { fim--; }\n"
+      "    *fim = 0;\n    return (int)(fim - linha);\n}\n"},
+     "#include \"comandos.h\"\nint edita(char *linha, int n, int max, char c) {\n    if (c == APAGA) { return n > 0 ? n - 1 : 0; }\n"
+     "    if (n + 1 < max) { linha[n++] = c; linha[n] = 0; }\n    return n;\n}\n",
+     "8, 3, 111, 105, 8"},
+    {"separa",
+     {SPLIT_ANSWER,
+      "#include \"comandos.h\"\nint separa(char *linha, char **palavras, int max) {\n    int n = 0;\n    char antes = ' ';\n"
+      "    for (int i = 0; linha[i] != 0; i++) {\n        char c = linha[i];\n"
+      "        if (c == ' ') { linha[i] = 0; }\n        else if (antes == ' ') {\n            if (n == max) { return n; }\n"
+      "            palavras[n++] = &linha[i];\n        }\n        antes = c;\n    }\n    return n;\n}\n"},
+     "#include \"comandos.h\"\nint separa(char *linha, char **palavras, int max) {\n    int n = 0;\n    char antes = ' ';\n"
+     "    for (int i = 0; linha[i] != 0; i++) {\n        if (linha[i] != ' ' && antes == ' ' && n < max) { palavras[n++] = &linha[i]; }\n"
+     "        antes = linha[i];\n    }\n    return n;\n}\n",
+     "8, 6, 101, 99, 111, 32, 111, 105"},
+    {"executa",
+     {RUN_ANSWER,
+      "#include \"comandos.h\"\nbool executa(const Comando *tabela, int total, int n, char **palavras) {\n"
+      "    for (const Comando *c = tabela; c < tabela + total; c++) {\n        int i = 0;\n"
+      "        while (c->nome[i] == palavras[0][i]) {\n            if (c->nome[i] == 0) { c->roda(n, palavras); return true; }\n"
+      "            i++;\n        }\n    }\n    return false;\n}\n"},
+     "#include \"comandos.h\"\nbool executa(const Comando *tabela, int total, int n, char **palavras) {\n"
+     "    for (int i = 0; i < total; i++) {\n        int k = 0;\n"
+     "        while (palavras[0][k] != 0 && palavras[0][k] == tabela[i].nome[k]) { k++; }\n"
+     "        if (palavras[0][k] == 0) { tabela[i].roda(n, palavras); return true; }\n    }\n    return false;\n}\n",
+     "4, 1, 2"},
 };
