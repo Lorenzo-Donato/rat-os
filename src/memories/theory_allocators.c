@@ -103,7 +103,8 @@ const char *const theory_kingdom[LANG_COUNT] = {
 
 const char *const theory_beyond[LANG_COUNT] = {
     "jemalloc, mimalloc e TLSF são bibliotecas reais, em C. A RatVM não roda nenhuma delas: aqui você simula as "
-    "ideias, uma por vez, em modelos pequenos.\n"
+    "ideias, uma por vez, em modelos pequenos. O jemalloc de verdade está no laboratório nativo: tecla N, no "
+    "arquivo.\n"
     "# Classes de tamanho\n"
     "O pedido é arredondado para uma classe, e cada classe tem as suas páginas. No jemalloc, há quatro classes por "
     "dobra:\n"
@@ -126,7 +127,8 @@ const char *const theory_beyond[LANG_COUNT] = {
     "- Um prazo que não pode falhar: TLSF.\n"
     "- Um padrão que você conhece: arena ou pool, que costumam bater os três no seu caso.",
     "jemalloc, mimalloc and TLSF are real libraries, in C. The RatVM runs none of them: here you simulate the "
-    "ideas, one at a time, in small models.\n"
+    "ideas, one at a time, in small models. The real jemalloc is in the native laboratory: key N, in the "
+    "archive.\n"
     "# Size classes\n"
     "The request is rounded to a class, and each class has its own pages. In jemalloc, there are four classes per "
     "doubling:\n"

@@ -85,6 +85,10 @@ key PgDn
 key PgDn
 key PgDn
 key PgDn
+key PgDn
+key PgDn
+key PgDn
+key PgDn
 key Down
 wait 10
 key Enter

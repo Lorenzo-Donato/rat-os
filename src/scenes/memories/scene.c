@@ -64,12 +64,14 @@ void memories_leave(App *app)
         if (memories_view.place == PLACE_EXERCISE) {
             memories_keep_source(true);
         }
+        native_stop(&memories_view.native);
         memories_save();
     }
 }
 
 void memories_reset(void)
 {
+    native_stop(&memories_view.native);
     editor_view_free(&memories_view.ed);
     memset(&memories_view, 0, sizeof memories_view);
 }
@@ -80,10 +82,12 @@ void memories_update(App *app, double dt)
         app->next_scene = SCENE_DESK;
         return;
     }
+    native_watch(app);
     switch (memories_view.place) {
     case PLACE_ARCHIVE: archive_input(app); break;
     case PLACE_EXERCISE: exercise_input(app, dt); break;
     case PLACE_LAB: lab_input(app); break;
+    case PLACE_NATIVE: native_input(app); break;
     }
 }
 
@@ -134,5 +138,6 @@ void memories_draw(App *app)
     case PLACE_ARCHIVE: archive_draw(g); break;
     case PLACE_EXERCISE: exercise_draw(g); break;
     case PLACE_LAB: lab_draw(g); break;
+    case PLACE_NATIVE: native_draw(g); break;
     }
 }
