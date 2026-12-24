@@ -1,0 +1,68 @@
+# The guided Handbook: a new game shows only the pages that are no lesson,
+# and each module reveals its subjects to all the others.
+key F9
+wait 2
+expect Guiado
+expect tópicos serão revelados
+expect Comandos do terminal
+absent C: ponteiros
+# nothing is forbidden: the search says what is there, and Tab shows it
+type ponteiros
+wait 2
+expect Tab mostra: C: ponteiros e
+key Tab
+wait 2
+expect C: ponteiros
+expect Ainda não apresentado
+key Tab
+key Esc
+key Esc
+wait 2
+# opening a mission presents its subject
+type estudio
+key Enter
+wait 5
+expect RATSTUDIO
+key F9
+wait 2
+type printf
+wait 2
+expect C: variáveis e printf
+expect Descoberto · assunto atual
+key Esc
+key Esc
+wait 2
+key Esc
+wait 5
+# and so does an exercise of Rat Memories, whose page is the one that opens
+type memorias
+key Enter
+wait 5
+key Enter
+wait 5
+key Enter
+wait 5
+key F9
+wait 2
+expect Memória 1: First Bytes
+expect assunto atual
+key Esc
+wait 2
+key Esc
+wait 5
+key Esc
+wait 5
+# the Arena is free: everything is open there, whatever was studied
+type arena
+key Enter
+wait 5
+expect RATS: ARENA
+key F9
+wait 2
+absent serão revelados
+type ponteiros
+wait 2
+expect C: ponteiros
+key Esc
+key Esc
+wait 2

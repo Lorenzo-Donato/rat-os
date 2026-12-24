@@ -6,6 +6,7 @@
 #include "arena/scenarios.h"
 #include "core/battles.h"
 #include "core/i18n.h"
+#include "core/knowledge.h"
 #include "core/progress.h"
 #include "core/radio.h"
 #include "core/story.h"
@@ -124,6 +125,11 @@ static void first_visit(App *app)
         session_play_turn(&arena_session, app);
     }
     ready = true;
+    if (story_active() >= 0) {
+        knowledge_present(ACTIVITY_CHAPTER, story_active());
+    } else {
+        knowledge_present(ACTIVITY_FIELD, arena_session.field);
+    }
 }
 
 bool arena_shows_text(void)

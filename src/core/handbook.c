@@ -62,18 +62,20 @@ static const HandbookPage last_pages[] = {
 static const struct {
     const HandbookPage *first;
     int count;
+    const HandbookPage *(*list)(void); /* in place of first, for pages made from another module */
 } parts[] = {
-    {handbook_guide_pages, HANDBOOK_GUIDE_PAGES},
-    {handbook_tool_pages, HANDBOOK_TOOL_PAGES},
-    {handbook_basics_pages, HANDBOOK_BASICS_PAGES},
-    {handbook_memory_pages, HANDBOOK_MEMORY_PAGES},
-    {handbook_advanced_pages, HANDBOOK_ADVANCED_PAGES},
-    {handbook_arena_pages, HANDBOOK_ARENA_PAGES},
-    {handbook_run_pages, HANDBOOK_RUN_PAGES},
-    {handbook_colony_pages, HANDBOOK_COLONY_PAGES},
-    {handbook_battle_pages, HANDBOOK_BATTLE_PAGES},
-    {handbook_pattern_pages, HANDBOOK_PATTERN_PAGES},
-    {last_pages, LAST_PAGES},
+    {handbook_guide_pages, HANDBOOK_GUIDE_PAGES, NULL},
+    {handbook_tool_pages, HANDBOOK_TOOL_PAGES, NULL},
+    {handbook_basics_pages, HANDBOOK_BASICS_PAGES, NULL},
+    {handbook_memory_pages, HANDBOOK_MEMORY_PAGES, NULL},
+    {handbook_advanced_pages, HANDBOOK_ADVANCED_PAGES, NULL},
+    {handbook_arena_pages, HANDBOOK_ARENA_PAGES, NULL},
+    {handbook_run_pages, HANDBOOK_RUN_PAGES, NULL},
+    {handbook_colony_pages, HANDBOOK_COLONY_PAGES, NULL},
+    {handbook_battle_pages, HANDBOOK_BATTLE_PAGES, NULL},
+    {handbook_pattern_pages, HANDBOOK_PATTERN_PAGES, NULL},
+    {NULL, HANDBOOK_MEMORIES_PAGES, handbook_memories_pages},
+    {last_pages, LAST_PAGES, NULL},
 };
 
 int handbook_count(void)
@@ -91,7 +93,7 @@ const HandbookPage *handbook_page(int i)
     while (i >= parts[part].count) {
         i -= parts[part++].count;
     }
-    return &parts[part].first[i];
+    return parts[part].list != NULL ? &parts[part].list()[i] : &parts[part].first[i];
 }
 
 int handbook_index(const char *id)

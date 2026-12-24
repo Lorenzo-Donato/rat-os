@@ -25,7 +25,7 @@ O boot termina na tela inicial: **Continuar**, **Novo jogo**, **Tutorial**, **Ca
 
 - **Saves:** seis espaços, cada um com nome, missões, fazenda e tempo de jogo. O jogo salva sozinho; código da missão, campanha, fazenda e projeto da Arena ficam juntos no save. O progresso de versões antigas vira um save na primeira vez que o jogo abre.
 - **Tutorial:** um modo à parte, de uns cinco minutos, só com o essencial da RatStudio e da Arena. Cada passo espera você fazer de verdade, e R-07 reage ao erro que aconteceu. Nada do que se faz nele conta no jogo: nenhum save fica aberto. `Ctrl+H` esconde R-07; `Ctrl+Q` volta à tela inicial, e `ESC` pergunta antes. Dentro de um jogo, o comando `tutorial` salva e leva para lá.
-- **Manual (F9):** abre por cima de qualquer tela, com busca: teclas, C em exemplos curtos, o que cada erro quer dizer e o que fazer quando travar.
+- **Manual (F9):** abre por cima de qualquer tela, com busca: teclas, C em exemplos curtos, o que cada erro quer dizer e o que fazer quando travar. A visão **guiada**, que é a padrão, mostra os assuntos já apresentados em qualquer módulo e o da atividade atual; **Tab** abre a referência **completa**. Nada fica trancado: a busca da visão guiada avisa o que existe na completa, e na Arena o manual abre sempre completo.
 
 ### RatStudio
 

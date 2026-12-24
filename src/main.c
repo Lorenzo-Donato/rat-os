@@ -17,7 +17,9 @@
 #include "app/script.h"
 #include "app/startup.h"
 #include "app/window.h"
+#include "core/handbook.h"
 #include "core/i18n.h"
+#include "core/knowledge.h"
 #include "core/prefs.h"
 #include "core/radio.h"
 #include "core/saves.h"
@@ -141,8 +143,19 @@ static void open_handbook(App *app)
         [SCENE_MEMORIES] = "heap",
         [SCENE_API] = "guia-arena",
     };
-    handbook_open(page[app->scene], app->scene == SCENE_STUDIO ? studio_hint() : NULL);
+    const char *lesson = app->scene == SCENE_MEMORIES ? knowledge_page_now(ACTIVITY_EXERCISE) : NULL;
+    handbook_open(app, lesson != NULL ? lesson : page[app->scene], app->scene == SCENE_STUDIO ? studio_hint() : NULL);
     tutorial_event(&app->tutorial, TE_HANDBOOK);
+}
+
+/* Says once, in a moment's line, which page an activity just revealed. */
+static void tell_news(App *app)
+{
+    const char *page = knowledge_news();
+    if (page != NULL && !app->tutorial.on) {
+        snprintf(app->notice, sizeof app->notice, tr(S_HB_NEWS), handbook_page(handbook_index(page))->title[i18n_lang()]);
+        app->notice_until = app->time + 3.0;
+    }
 }
 
 static bool open_window(const StartOptions *start, int scale)
@@ -248,6 +261,7 @@ static void update(App *app, double dt)
         leave_scene(app);
         enter_scene(app, app->next_scene);
     }
+    tell_news(app);
     if (app->start.script == NULL) {
         show_cursor(split_hold());
     }

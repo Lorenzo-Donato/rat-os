@@ -72,7 +72,11 @@ key F9
 expect Travou? Comece aqui
 expect Dica desta missão
 type funcoes
+expect Tab mostra: C: funções
+key Tab
+wait 2
 expect C: funções e arquivos
+key Tab
 key Esc
 key Esc
 expect RATSTUDIO

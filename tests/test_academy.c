@@ -216,6 +216,10 @@ void test_guide_and_tracks(void)
     CHECK(prefs_load(path, &in));
     CHECK(in.settings.onboarded && in.settings.term_level == 1 && in.settings.editor_level == 2 &&
           in.settings.code_level == 2);
+    /* the full Handbook: what was chosen, or what the experience suggests in an older file */
+    CHECK(!in.settings.handbook_full);
+    CHECK(file_write(path, "code_level=2\n") && prefs_load(path, &in) && in.settings.handbook_full);
+    CHECK(file_write(path, "code_level=1\n") && prefs_load(path, &in) && !in.settings.handbook_full);
     file_remove_all(path);
 
     grid_free(&g);

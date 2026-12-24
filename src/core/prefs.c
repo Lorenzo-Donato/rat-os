@@ -35,10 +35,12 @@ void prefs_format(const Preferences *prefs, char out[PREFS_TEXT_BYTES])
     snprintf(out, PREFS_TEXT_BYTES,
              "# RatOS preferences\nlang=%s\ncrt=%d\ncrt_rest=%d\nreduce_motion=%d\nhigh_contrast=%d\naudio=%d\nmusic=%d\n"
              "volume=%d\nmusic_volume=%d\nsfx_volume=%d\nmusic_mode=%d\nmusic_intensity=%d\nctrl_keys=%d\ncrt_level=%d\n"
-             "window_scale=%d\nonboarded=%d\nterm_level=%d\neditor_level=%d\ncode_level=%d\n",
+             "window_scale=%d\nonboarded=%d\nterm_level=%d\neditor_level=%d\ncode_level=%d\n"
+             "handbook_full=%d\n",
              prefs->lang == LANG_EN ? "en" : "pt", s->crt, s->crt_rest, s->reduce_motion, s->high_contrast, s->audio,
              s->music, s->volume, s->music_volume, s->sfx_volume, s->music_mode, s->music_intensity,
-             s->ctrl_keys, s->crt_level, s->window_scale, s->onboarded, s->term_level, s->editor_level, s->code_level);
+             s->ctrl_keys, s->crt_level, s->window_scale, s->onboarded, s->term_level, s->editor_level, s->code_level,
+             s->handbook_full);
 }
 
 bool prefs_save(const char *path, const Preferences *prefs)
@@ -104,6 +106,10 @@ bool prefs_load(const char *path, Preferences *prefs)
             parse_level(value, 0, FAMILIARITY_LEVELS - 1, &prefs->settings.editor_level);
         } else if (strcmp(line, "code_level") == 0) {
             parse_level(value, 0, FAMILIARITY_LEVELS - 1, &prefs->settings.code_level);
+            /* files from before handbook_full; its own line comes after this one */
+            prefs->settings.handbook_full = prefs->settings.code_level == FAMILIARITY_LEVELS - 1;
+        } else if (strcmp(line, "handbook_full") == 0 && parse_bool(value, &b)) {
+            prefs->settings.handbook_full = b;
         }
     }
     return true;

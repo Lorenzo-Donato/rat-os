@@ -122,6 +122,11 @@ int brain_mastery(const Brain *b, Concept c)
     return count > 0 ? sum / count : 0;
 }
 
+bool brain_solid(const Brain *b, int mission)
+{
+    return mission_mastery(&b->missions[mission]) >= SOLID_MASTERY;
+}
+
 static int first_open(const Brain *b)
 {
     for (int i = 0; i < mission_count(); i++) {

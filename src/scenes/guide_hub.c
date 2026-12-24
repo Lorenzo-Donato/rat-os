@@ -28,6 +28,9 @@ static void checkin_commit(App *app, int choice)
         guide_state.checkin_choice = app->settings.code_level;
     } else if (guide_state.checkin_step == 2) {
         app->settings.code_level = choice;
+        if (!app->settings.onboarded) {
+            app->settings.handbook_full = choice == FAMILIARITY_LEVELS - 1; /* Tab in the Handbook changes it */
+        }
         app->settings.onboarded = true;
         guide_state.checkin_step = 3;
     } else {
