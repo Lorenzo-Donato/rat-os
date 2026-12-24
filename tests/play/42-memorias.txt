@@ -8,7 +8,7 @@ type memorias
 key Enter
 wait 3
 expect RAT MEMORIES
-expect ARQUIVO · 0/107
+expect ARQUIVO · 0/111
 expect 01 First Bytes
 key PgDn
 key PgDn
@@ -127,14 +127,14 @@ expect Lembrança recuperada
 # it is kept, and so is the place
 key Esc
 wait 2
-expect ARQUIVO · 3/107
+expect ARQUIVO · 3/111
 key Esc
 wait 3
 expect operador
 type memories
 key Enter
 wait 3
-expect ARQUIVO · 3/107
+expect ARQUIVO · 3/111
 key Enter
 wait 2
 expect int *p = malloc(16);
@@ -245,4 +245,4 @@ wait 2
 expect página da sua classe
 key Esc
 wait 2
-expect ARQUIVO · 3/107
+expect ARQUIVO · 3/111

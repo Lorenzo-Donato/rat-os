@@ -185,6 +185,30 @@ static const DiagramMeta metas[DIAG_COUNT] = {
              "2/2 Each system goes through all the rats and does one thing only. The order matters."},
         },
     },
+    [DIAG_PASSING] = {
+        .frames = 3,
+        .title = {"Lousa: Valor, endereço e int **", "Whiteboard: Value, address and int **"},
+        .captions = {
+            {"1/3 Por valor: a função muda a cópia dela. A resposta só volta pelo return.",
+             "1/3 By value: the function changes its copy. The answer only comes back by return."},
+            {"2/3 Por endereço: a cópia do endereço leva ao mesmo lugar. *x muda o a de lá.",
+             "2/3 By address: a copy of the address leads to the same place. *x changes a there."},
+            {"3/3 Para mudar a seta de quem chamou, o endereço da seta: mais um asterisco.",
+             "3/3 To change the caller's arrow, the address of the arrow: one more star."},
+        },
+    },
+    [DIAG_TEXTS] = {
+        .frames = 3,
+        .title = {"Lousa: Textos, char * e char **", "Whiteboard: Texts, char * and char **"},
+        .captions = {
+            {"1/3 O texto acaba no primeiro 0. As casas depois dele não contam.",
+             "1/3 The text ends at the first 0. The cells after it do not count."},
+            {"2/3 Um char * pode apontar para o meio: dali em diante, é outro texto.",
+             "2/3 A char * may point at the middle: from there on, it is another text."},
+            {"3/3 Uma fila de char * é um char **. Trocar de lugar é trocar endereços.",
+             "3/3 A row of char * is a char **. Changing places is swapping addresses."},
+        },
+    },
 };
 
 int diagram_frame_count(DiagramId id)
@@ -213,16 +237,23 @@ DiagramId diagram_for_mission(const char *id)
     if (strcmp(id, "tipos") == 0 || strcmp(id, "acordar") == 0 || strcmp(id, "racao") == 0)
         return DIAG_TYPES;
     if (strcmp(id, "soma_v") == 0 || strcmp(id, "inverter") == 0 || strcmp(id, "buscar") == 0 ||
-        strcmp(id, "ordenar") == 0 || strcmp(id, "ponteiro_v") == 0 || strcmp(id, "apelido") == 0 ||
-        strcmp(id, "recado") == 0 || strcmp(id, "cracha") == 0 || strcmp(id, "selecao") == 0 ||
+        strcmp(id, "ordenar") == 0 || strcmp(id, "ponteiro_v") == 0 || strcmp(id, "selecao") == 0 ||
         strcmp(id, "esteira") == 0)
         return DIAG_ARRAYS;
     if (strcmp(id, "grade") == 0 || strcmp(id, "mapa_din") == 0 || strcmp(id, "transposta") == 0 ||
         strcmp(id, "tela") == 0)
         return DIAG_MATRIX;
-    if (strcmp(id, "endereco") == 0 || strcmp(id, "troca") == 0 || strcmp(id, "extremos") == 0 ||
+    if (strcmp(id, "endereco") == 0 || strcmp(id, "extremos") == 0 ||
         strcmp(id, "ficha") == 0 || strcmp(id, "turma") == 0)
         return DIAG_POINTERS;
+    if (strcmp(id, "valor") == 0 || strcmp(id, "troca") == 0 || strcmp(id, "formas") == 0 ||
+        strcmp(id, "seta") == 0 || strcmp(id, "cresce") == 0)
+        return DIAG_PASSING;
+    if (strcmp(id, "tamanho") == 0 || strcmp(id, "grita") == 0 || strcmp(id, "depois") == 0 ||
+        strcmp(id, "nomes") == 0 || strcmp(id, "batismo") == 0 || strcmp(id, "apelido") == 0 ||
+        strcmp(id, "recado") == 0 || strcmp(id, "cracha") == 0 || strcmp(id, "chamada") == 0 ||
+        strcmp(id, "comando") == 0)
+        return DIAG_TEXTS;
     if (strcmp(id, "duplica") == 0 || strcmp(id, "zerado") == 0 || strcmp(id, "filtro") == 0 ||
         strcmp(id, "lista") == 0 || strcmp(id, "intercala") == 0 || strcmp(id, "linhas") == 0 ||
         strcmp(id, "pascal") == 0)
@@ -372,6 +403,18 @@ void diagram_draw_compact(Grid *g, int x, int y, int w, int h,
         pen_print(g, ix, y + 2, lang == LANG_EN ? "SoA id     [1][2][3][4].." : "SoA id   [1][2][3][4]..", diagram_ink(PAL_DIM), x, y, w, h);
         pen_print(g, ix, y + 3, lang == LANG_EN ? "    hunger [3][7][1][9].." : "    fome [3][7][1][9]..", diagram_ink(PAL_SIGNAL), x, y, w, h);
         pen_print(g, ix, y + 4, lang == LANG_EN ? "rat i is cell i of them all" : "o rato i é a casa i de todas", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
+        break;
+    case DIAG_PASSING:
+        pen_print(g, ix, y + 1, lang == LANG_EN ? "f(a)    int x    its own copy" : "f(a)    int x    muda a cópia", diagram_ink(PAL_AMBER), x, y, w, h);
+        pen_print(g, ix, y + 2, lang == LANG_EN ? "f(&a)   int *x   *x is a" : "f(&a)   int *x   *x é o a", diagram_ink(PAL_SIGNAL), x, y, w, h);
+        pen_print(g, ix, y + 3, lang == LANG_EN ? "f(&p)   int **x  *x is arrow p" : "f(&p)   int **x  *x é a seta p", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
+        pen_print(g, ix, y + 4, lang == LANG_EN ? "every parameter is a copy" : "todo parâmetro é uma cópia", diagram_ink(PAL_DIM), x, y, w, h);
+        break;
+    case DIAG_TEXTS:
+        pen_print(g, ix, y + 1, "[r][a][t][o][0]   0 = '\\0'", diagram_ink(PAL_SIGNAL), x, y, w, h);
+        pen_print(g, ix, y + 2, " s     s + 2 ──> \"to\"", diagram_ink(PAL_AMBER), x, y, w, h);
+        pen_print(g, ix, y + 3, lang == LANG_EN ? "names[1]     a text: char *" : "nomes[1]     um texto: char *", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
+        pen_print(g, ix, y + 4, lang == LANG_EN ? "names[1][0]  a letter: char" : "nomes[1][0]  uma letra: char", diagram_ink(PAL_DIM), x, y, w, h);
         break;
     default: break;
     }

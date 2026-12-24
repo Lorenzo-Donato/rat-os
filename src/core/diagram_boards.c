@@ -318,6 +318,8 @@ void diagram_draw_full(Grid *g, int x, int y, int w, int h,
     case DIAG_BITS:         draw_full_bits(g, &board); break;
     case DIAG_CALLBACKS:    draw_full_callbacks(g, &board); break;
     case DIAG_DATA:         draw_full_data(g, &board); break;
+    case DIAG_PASSING:      draw_full_passing(g, &board); break;
+    case DIAG_TEXTS:        draw_full_texts(g, &board); break;
     default: break;
     }
 

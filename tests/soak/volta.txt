@@ -94,7 +94,7 @@ wait 60
 type memorias
 key Enter
 wait 60
-expect ARQUIVO · 1/107
+expect ARQUIVO · 1/111
 key Enter
 wait 60
 key F5

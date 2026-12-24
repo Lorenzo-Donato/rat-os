@@ -8,7 +8,7 @@ O jogador não deve sair dali achando que `malloc` é ruim, ou que um alocador e
 
 ## Os capítulos
 
-São 107 exercícios em 16 capítulos.
+São 111 exercícios em 16 capítulos.
 
 | Capítulo | Conteúdo | Exercícios |
 | --- | --- | --- |

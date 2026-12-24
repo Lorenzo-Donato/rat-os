@@ -17,6 +17,9 @@ typedef struct {
 /* Bits, callbacks, Data-Oriented Design and the rest of advanced C. */
 #define ADVANCED_TRIALS 23
 extern const Trial advanced_trials[ADVANCED_TRIALS];
+/* What a function receives; char * and char **. */
+#define POINTING_TRIALS 11
+extern const Trial pointing_trials[POINTING_TRIALS];
 /* The player's part of the RatKernel. */
 #define KERNEL_TRIALS 17
 extern const Trial kernel_trials[KERNEL_TRIALS];

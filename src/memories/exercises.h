@@ -9,7 +9,7 @@
 extern const MemoryExercise memories_first_bytes[MEMORIES_FIRST];
 #define MEMORIES_STACK 10
 extern const MemoryExercise memories_stack[MEMORIES_STACK];
-#define MEMORIES_POINT 8
+#define MEMORIES_POINT 12
 extern const MemoryExercise memories_point[MEMORIES_POINT];
 #define MEMORIES_RENT 5
 extern const MemoryExercise memories_rent[MEMORIES_RENT];

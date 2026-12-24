@@ -45,5 +45,7 @@ void draw_full_threads(Grid *g, const Board *b);
 void draw_full_bits(Grid *g, const Board *b);
 void draw_full_callbacks(Grid *g, const Board *b);
 void draw_full_data(Grid *g, const Board *b);
+void draw_full_passing(Grid *g, const Board *b);
+void draw_full_texts(Grid *g, const Board *b);
 
 #endif
