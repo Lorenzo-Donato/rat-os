@@ -45,7 +45,8 @@ memlab
   Used by the native laboratory of Rat Memories. It measures real allocators
   (jemalloc among them) with loads of its own, never with your code.
 
-docs/       manual, Arena and roadmap
+README.md   about the game, in Portuguese
+docs/       player's guide, reference and architecture, in Portuguese
 licenses/   licenses of what is bundled
 """
 
@@ -74,12 +75,9 @@ def stage(a):
         if not win:
             os.chmod(os.path.join(root, tool), 0o755)
     shutil.copytree(os.path.join(ROOT, "docs"), os.path.join(root, "docs"))
-    copy(os.path.join(ROOT, "BETA_READINESS.md"), os.path.join(root, "BETA_READINESS.md"))
-    # Keep the existing docs/README.md location and its links relative to it.
-    with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as source:
-        readme = source.read().replace("](docs/", "](").replace("](BETA_READINESS.md)", "](../BETA_READINESS.md)")
-    with open(os.path.join(root, "docs", "README.md"), "w", encoding="utf-8") as output:
-        output.write(readme)
+    # Beside docs/, as in the repository, so the links between them hold.
+    for page in ("README.md", "BETA_READINESS.md"):
+        copy(os.path.join(ROOT, page), os.path.join(root, page))
     copy(os.path.join(ROOT, "assets", "fonts", "OFL.txt"), os.path.join(root, "licenses", "FONT-OFL.txt"))
     copy(os.path.join(ROOT, "third_party", "jemalloc", "COPYING"), os.path.join(root, "licenses", "JEMALLOC-COPYING.txt"))
     for lic in ("LICENSE", "LICENSE.txt"):
