@@ -40,7 +40,7 @@ static const Topic topics[] = {
      .fields = "reflexos papeis", .chapters = "cap08"},
     {"dados", .missions = "colunas sistemas lotes", .memories = "15"},
     {"avancado", .missions = "quadrado generica carga termometro carta diario"},
-    {"kernel", .missions = "celula escreve numero rola panico entrada relogio tecla"},
+    {"kernel", .missions = "celula escreve numero rola panico entrada relogio tecla paginas quadro kmalloc kfree"},
     {"pilha", .missions = "pilha rede ilhas fila labirinto boot", .fields = "fio busca", .chapters = "cap05",
      .problems = "cp_parens cp_trap_rain cp_warmer cp_billboard cp_window_peak"},
     {"lista", .missions = "lista"},

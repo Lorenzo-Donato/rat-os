@@ -164,6 +164,10 @@ M indica missão da RatStudio e C indica campo da Arena. Os números sugerem eta
 | 116 | M | entrada | 111 | Um endereço de 32 bits em duas metades. Quem chama esta rotina? |
 | 117 | M | relogio | 113 | Batidas em horas. Por que cada parte tem sempre dois algarismos? |
 | 118 | M | tecla | 111, 116 | Tabela e estado entre chamadas. O que o teclado avisa ao soltar uma tecla? |
+| 119 | M | paginas | 111, 116 | Arredondar para cima e para baixo. Por que tamanho / PAGINA conta demais? |
+| 120 | M | quadro | 34, 119 | Um bit por página. Quem garante que uma página tem um dono só? |
+| 121 | M | kmalloc | 43, 120 | Cabeçalhos dentro da própria memória. Por que cortar a sobra? |
+| 122 | M | kfree | 121 | Devolver e juntar. O que acontece num programa que nunca termina? |
 
 Pontos a observar no playtest incluem a passagem de vetor para matriz de vizinhança, o reingresso no fim da fila, a recursão na árvore e a comparação de complexidade. Para uma matriz, leia primeiro a linha, depois a coluna. As filas de fila e busca avançam em um vetor com espaço suficiente. Numa fila circular, o índice seguinte volta a zero ao atingir a capacidade e é preciso distinguir cheio de vazio. O heap de prioridade mantém um extremo na raiz. O heap de alocação guarda os blocos pedidos ao programa. Para estudar custo, repita o mesmo algoritmo com entradas ordenadas, invertidas e repetidas. Dobrar a entrada de um laço linear tende a dobrar seu trabalho. Dois laços completos aninhados tendem a quadruplicá-lo. O contador da VM mede uma execução específica.
 

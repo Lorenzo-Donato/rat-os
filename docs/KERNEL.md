@@ -4,8 +4,8 @@ O destino da trilha: o jogador inicia no QEMU um kernel que usa o código dele. 
 
 ## Como se joga
 
-1. O ato 11 da RatStudio tem oito missões. Cinco são da tela: `celula` monta uma célula da tela, `escreve` põe um texto na memória da tela, `numero` transforma um número em texto, `rola` sobe a tela uma linha e `panico` mostra o motivo e o lugar de um erro sem volta. Três são das interrupções: `entrada` preenche uma linha da tabela, `relogio` transforma batidas em horas e `tecla` transforma o número de uma tecla em letra.
-2. Na mesa, `kernel` mostra o estado de cada peça. Com todas aceitas, o jogo escreve a pasta `ratkernel-N`, na pasta de dados do jogo (N é o número do save), e copia o comando que a compila.
+1. O ato 11 da RatStudio tem doze missões. Cinco são da tela: `celula` monta uma célula da tela, `escreve` põe um texto na memória da tela, `numero` transforma um número em texto, `rola` sobe a tela uma linha e `panico` mostra o motivo e o lugar de um erro sem volta. Três são das interrupções: `entrada` preenche uma linha da tabela, `relogio` transforma batidas em horas e `tecla` transforma o número de uma tecla em letra. Quatro são da memória: `paginas` conta as páginas livres, `quadro` escolhe uma, `kmalloc` a reparte e `kfree` recebe de volta.
+2. Na mesa, `kernel` mostra o estado de cada peça. Com as duas primeiras aceitas, o jogo escreve a pasta `ratkernel-N`, na pasta de dados do jogo (N é o número do save), e copia o comando que a compila.
 3. No terminal do computador, esse comando compila o kernel e abre o QEMU.
 
 | Sistema | Instalar | Rodar, na pasta |
@@ -20,11 +20,30 @@ Para ver o pânico, passe `-append panic` ao `build.sh`, ou `-Append panic` ao `
 
 O comando `kernel` pode ser repetido. As peças seguem a RatStudio, e a versão anterior de cada uma fica ao lado, como `.bak`. Os outros arquivos só são escritos se faltam: o que o jogador mudou é dele. Apagar o save não apaga a pasta.
 
+## Uma peça de cada vez
+
+O kernel liga com `celula` e `escreve`. No lugar das outras, `kernel/spare.c` tem funções `weak`, o mais simples que deixa o kernel ligar; quando a peça do jogador entra na pasta, o ligador fica com ela.
+
+| Peça | Sem ela | Com ela |
+| --- | --- | --- |
+| `numero` | os números saem como `?` | decimal e hexadecimal |
+| `rola` | cabem só 8 bits na lista, e o que passa do fim cai na última linha | a lista vai a 32 bits e a tela sobe |
+| `panico` | só o motivo, no meio do texto antigo | tela vermelha, com arquivo e linha |
+| `entrada` | sem interrupções: o kernel mostra a tela e dorme | erros do processador, relógio e teclado |
+| `relogio` | `????????` no canto | as horas |
+| `tecla` | `?` a cada tecla | a letra |
+| `paginas` | `Paginas livres: 0` | quantas a máquina tem |
+| `quadro` | o kernel não guarda nada | Enter tenta guardar a linha |
+| `kmalloc` | `Sem memoria para guardar.` | o endereço da linha guardada |
+| `kfree` | os bytes livres só diminuem | da quinta linha em diante, os endereços se repetem |
+
+Uma peça que deixou de ser aceita não entra na pasta: a versão boa que estava lá continua.
+
 ## A fronteira com a RatVM
 
 O jogo continua sem entregar o código do jogador a um compilador. Ele julga as peças na RatVM e escreve uma pasta. Compilar é um passo do jogador, fora do jogo.
 
-Para uma peça aceita na RatVM também compilar para o kernel, as missões do ato 11 recusam o que precisa de um sistema embaixo: `printf`, `malloc`, `strlen` e afins, `ler()`, threads e os cabeçalhos deles (`NEED_FREESTANDING`). Sobram os cabeçalhos que só definem nomes, como `stdint.h`. Antes de escrever a pasta, o jogo ainda compila todas juntas na RatVM, porque duas funções auxiliares com o mesmo nome só brigam quando se encontram.
+Para uma peça aceita na RatVM também compilar para o kernel, as missões do ato 11 recusam o que precisa de um sistema embaixo: `printf`, `malloc`, `strlen` e afins, `ler()`, threads e os cabeçalhos deles (`NEED_FREESTANDING`). Sobram os cabeçalhos que só definem nomes, como `stdint.h`. Antes de escrever a pasta, o jogo ainda compila as prontas juntas na RatVM, porque duas funções auxiliares com o mesmo nome só brigam quando se encontram.
 
 Uma peça aceita ainda pode dar um aviso do compilador que a RatVM não dá. A RatVM também define casos que C deixa em aberto; veja [as divergências](C17.md#divergências-em-relação-ao-c17).
 
@@ -40,7 +59,7 @@ Uma peça aceita ainda pode dar um aviso do compilador que a RatVM não dá. A R
 | `src/scenes/terminal_kernel.c` | o comando `kernel` | só o resultado de `build.c` |
 | `src/core/campaign_kernel.c`, `teaching_kernel.c` | as missões e o que R-07 ensina nelas | como as outras missões |
 
-O contrato entre o kernel e o jogador são `kernel/video.h`, para a tela, e `kernel/aparelhos.h`, para as interrupções. Uma peça nova pede uma função num deles, uma missão e uma linha em `parts.c`.
+O contrato entre o kernel e o jogador são `kernel/video.h`, para a tela, `kernel/aparelhos.h`, para as interrupções, e `kernel/memoria.h`, para a memória. Uma peça nova pede uma função num deles, uma missão, uma linha em `parts.c` e o mais simples dela em `spare.c`.
 
 Os comentários de `kernel/` vêm nos dois idiomas, em linhas marcadas com `@pt` e `@en`, e a pasta do jogador só recebe um deles.
 
@@ -52,4 +71,6 @@ O console (`console.c`) guarda o cursor e decide quando rolar; `rola` só move a
 
 Daí em diante, dorme e só acorda quando um aparelho chama. `interrupts.c` monta a tabela e não conhece aparelho nenhum: `clock.c` e `keyboard.c` registram nele as suas funções. A interrupção do teclado põe letras numa fila circular, e o laço do kernel as tira; o relógio só soma. Um erro do processador, como uma instrução inválida, vira pânico com o número da exceção e o endereço. O teste também digita no QEMU e lê a memória da tela por fora.
 
-A tabela de teclas é a do teclado americano, sem acentos, e o shift só muda as letras. O kernel ainda não apaga letras nem administra memória; isso fica para as próximas etapas do roadmap.
+A tabela de teclas é a do teclado americano, sem acentos, e o shift só muda as letras. O kernel ainda não apaga letras.
+
+`memory.c` lê o mapa do Multiboot, separa até 1024 páginas depois do fim do kernel e pede uma a `quadro` para ser o heap. `notes.c` é quem usa: a cada Enter guarda a linha no heap e devolve a mais antiga das quatro. O heap tem uma página só, sem paginação: todo endereço é físico.

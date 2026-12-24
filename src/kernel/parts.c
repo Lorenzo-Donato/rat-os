@@ -8,11 +8,12 @@
 
 static const char *const missions[KERNEL_PARTS] = {
     "celula", "escreve", "numero", "rola", "panico", "entrada", "relogio", "tecla",
+    "paginas", "quadro", "kmalloc", "kfree",
 };
 
 /* The headers the parts share with the kernel. */
-enum { CONTRACTS = 2 };
-static const char *const contracts[CONTRACTS] = {"video.h", "aparelhos.h"};
+enum { CONTRACTS = 3 };
+static const char *const contracts[CONTRACTS] = {"video.h", "aparelhos.h", "memoria.h"};
 
 int kernel_part_mission(int part)
 {
@@ -62,7 +63,7 @@ bool kernel_parts_link(const char *const sources[KERNEL_PARTS], VmDiag *diag)
     }
     for (int i = 0; i < KERNEL_PARTS; i++) {
         kernel_part_file(i, names[i], sizeof names[i]);
-        files[count++] = (VmFile){names[i], sources[i]};
+        files[count++] = (VmFile){names[i], sources[i] != NULL ? sources[i] : mission_at(kernel_part_mission(i))->starter};
     }
     files[count++] = (VmFile){"kernel.c", "int main(void) { return 0; }\n"};
     if (vm_compile(files, count, &host, &result) != 0) {

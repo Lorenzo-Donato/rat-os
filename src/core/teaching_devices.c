@@ -114,7 +114,7 @@ const Teaching device_teachings[DEVICE_TEACHINGS] = {
       "The keyboard does not send letters. It sends key numbers, and the system decides that 30 is an 'a'. That is why the same keyboard serves different languages: just change the table."},
      {"*shift sempre reflete o último aviso de um shift, e só ele muda entre chamadas. O índice só chega a TECLADO depois de conferido contra TECLAS.",
       "*shift always reflects the last notice from a shift, and only it changes between calls. The index only reaches TECLADO after being checked against TECLAS."},
-     {"Use duas tabelas, uma sem shift e outra com, e escolha pela segunda. Assim o shift também muda os números e a pontuação. Com as peças prontas, digite kernel na mesa.",
-      "Use two tables, one without shift and one with, and pick by it. Then shift also changes digits and punctuation. With the parts ready, type kernel at the desk."},
+     {"Use duas tabelas, uma sem shift e outra com, e escolha pela segunda. Assim o shift também muda os números e a pontuação. Digite kernel na mesa e veja a sua letra chegar.",
+      "Use two tables, one without shift and one with, and pick by it. Then shift also changes digits and punctuation. Type kernel at the desk and see your letter arrive."},
      SLIPS(tecla_slips), tecla_explain, true},
 };

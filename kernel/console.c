@@ -16,6 +16,16 @@ void console_clear(void)
     cursor = 0;
 }
 
+bool console_scrolls(void)
+{
+    console_clear();
+    screen[COLUNAS] = celula('^', WHITE);
+    rola(screen, WHITE);
+    bool moved = (screen[0] & 0xFF) == '^';
+    console_clear();
+    return moved;
+}
+
 /* @pt escreve para no fim da tela. Por isso as letras vão uma a uma: antes */
 /* @pt de cada uma ainda dá tempo de rolar. */
 /* @en escreve stops at the end of the screen. So the letters go one by one: */

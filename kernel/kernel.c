@@ -1,9 +1,9 @@
 /* @pt O RatKernel. Não há sistema operacional embaixo dele: nem printf, nem */
 /* @pt malloc, nem para onde voltar. Tudo o que aparece na tela passa pelas */
-/* @pt funções de video.h e aparelhos.h, que você escreveu na RatStudio. */
+/* @pt funções de video.h e aparelhos.h, suas, da RatStudio. */
 /* @en The RatKernel. There is no operating system under it: no printf, no */
 /* @en malloc, nowhere to return to. All that shows on the screen goes through */
-/* @en the functions of video.h and aparelhos.h, which you wrote in RatStudio. */
+/* @en the functions of video.h and aparelhos.h, yours, from RatStudio. */
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -13,22 +13,13 @@
 #include "cpu.h"
 #include "interrupts.h"
 #include "keyboard.h"
+#include "memory.h"
 #include "messages.h"
+#include "multiboot.h"
+#include "notes.h"
 #include "panic.h"
 #include "serial.h"
 #include "video.h"
-
-enum { MULTIBOOT = 0x2BADB002, HAS_MEMORY = 1, HAS_COMMAND = 4 };
-
-/* @pt O começo do que o Multiboot deixa na memória para o kernel. */
-/* @en The beginning of what Multiboot leaves in memory for the kernel. */
-typedef struct {
-    uint32_t flags;
-    uint32_t lower_kib;
-    uint32_t upper_kib;
-    uint32_t boot_device;
-    const char *command;
-} BootInfo;
 
 /* @pt Se word aparece em text. */
 /* @en Whether word appears in text. */
@@ -46,11 +37,9 @@ static bool contains(const char *text, const char *word)
     return false;
 }
 
-/* @pt Os 32 bits de um número não cabem em 25 linhas: a tela tem de rolar. */
-/* @en The 32 bits of a number do not fit in 25 rows: the screen has to scroll. */
-static void show_bits(void)
+static void show_bits(int count)
 {
-    for (int i = 0; i < 32; i++) {
+    for (int i = 0; i < count; i++) {
         say("bit ", WHITE);
         say_number((uint32_t)i, 10);
         say(": 0x", WHITE);
@@ -61,7 +50,7 @@ static void show_bits(void)
     }
 }
 
-static void greet(const BootInfo *info)
+static void greet(const BootInfo *info, bool listening)
 {
     say("\n  (\\_/)\n  (o.o)  ", GREEN);
     say(SAY_TITLE, WHITE);
@@ -75,7 +64,10 @@ static void greet(const BootInfo *info)
         say_number(info->upper_kib, 10);
         say("\n", WHITE);
     }
-    say(SAY_END, GREEN);
+    say(SAY_PAGES, WHITE);
+    say_number((uint32_t)memory_start(info), 10);
+    say("\n", WHITE);
+    say(listening ? SAY_TYPE : SAY_SLEEP, GREEN);
 }
 
 /* @pt No canto de cima, sem passar pelo cursor. */
@@ -100,18 +92,19 @@ _Noreturn static void live(void)
         } else {
             cpu_on();
             say(letter, WHITE);
+            notes_type(letter[0]);
         }
     }
 }
 
 /* @pt Pedidos feitos em -append, para ver o kernel falhar. */
 /* @en Requests made in -append, to see the kernel fail. */
-static void obey(const char *command)
+static void obey(const char *command, bool listening)
 {
     if (contains(command, "panic")) {
         PANIC(SAY_ASKED);
     }
-    if (contains(command, "fault")) {
+    if (contains(command, "fault") && listening) {
         /* @pt Uma instrução que não existe. */
         /* @en An instruction that does not exist. */
         __asm__ volatile("ud2");
@@ -127,16 +120,20 @@ void kernel_main(uint32_t magic, const BootInfo *info)
     if (magic != MULTIBOOT) {
         PANIC(SAY_NO_LOADER);
     }
-    interrupts_start();
-    show_bits();
+    const bool listening = interrupts_start();
+    /* @pt Os 32 bits de um número não cabem em 25 linhas: sem rolar, só um byte. */
+    /* @en The 32 bits of a number do not fit in 25 rows: with no scrolling, a byte. */
+    show_bits(console_scrolls() ? 32 : 8);
     /* @pt O QEMU passa ao kernel o que você põe em -append. */
     /* @en QEMU hands the kernel what you put in -append. */
     if ((info->flags & HAS_COMMAND) != 0) {
-        obey(info->command);
+        obey(info->command, listening);
     }
-    greet(info);
+    greet(info, listening);
     console_mirror();
-    clock_start();
-    keyboard_start();
-    live();
+    if (listening) {
+        clock_start();
+        keyboard_start();
+        live();
+    }
 }
