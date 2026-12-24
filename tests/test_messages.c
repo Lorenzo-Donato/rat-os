@@ -160,7 +160,7 @@ void test_messages(void)
                                           "vm/lexer_macros.c", "vm/lexer_text.c", "vm/machine.c", "vm/machine_calls.c", "vm/machine_trace.c",
                                           "vm/machine_values.c", "vm/memory.c", "vm/memory_faults.c", "vm/memory_heap.c", "vm/parser.c",
                                           "vm/parser_jumps.c", "vm/parser_statements.c", "vm/pp_expr.c", "vm/types.c", "vm/decl.c", "vm/print.c", "vm/lib.c",
-                                          "vm/source.c", "vm/symbols.c", "vm/vm.c", "arena/bot.c", "arena/bot_api.c", "arena/bot_tests.c", "core/mission.c"};
+                                          "vm/source.c", "vm/symbols.c", "vm/threads.c", "vm/varargs.c", "vm/vm.c", "arena/bot.c", "arena/bot_api.c", "arena/bot_tests.c", "core/mission.c"};
     test_table();
     int found = 0;
     for (size_t i = 0; i < sizeof sources / sizeof sources[0]; i++) {

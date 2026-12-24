@@ -1,0 +1,34 @@
+# A table of functions: an index past its end is caught on its line, and
+# the check before the call solves it.
+expect missao-despacho.c
+key Ctrl+A
+type #include <stdio.h>
+key Enter
+type int a(int e, int v) { return e + v; }
+key Enter
+type int b(int e, int v) { return e - v; }
+key Enter
+type int c(int e, int v) { return e + 1; }
+key Enter
+type int (*const t[])(int, int) = {a, b, c};
+key Enter
+type int main(void) { int e = 10, g = 0; for (int n = ler(); n > 0; n--) { int o = ler(), v = ler(); if (o > 3) { g++; continue; } e = t[o](e, v); } printf("Energia: %d\nIgnoradas: %d\n", e, g); return 0; }
+key F5
+wait 10
+expect MEMÓRIA
+key Ctrl+Z
+key Ctrl+A
+type #include <stdio.h>
+key Enter
+type int a(int e, int v) { return e + v; }
+key Enter
+type int b(int e, int v) { return e - v; }
+key Enter
+type int c(int e, int v) { return e + 1; }
+key Enter
+type int (*const t[])(int, int) = {a, b, c};
+key Enter
+type int main(void) { int e = 10, g = 0; for (int n = ler(); n > 0; n--) { int o = ler(), v = ler(); if (o < 0 || o >= 3) { g++; continue; } e = t[o](e, v); } printf("Energia: %d\nIgnoradas: %d\n", e, g); return 0; }
+key F5
+wait 10
+expect Casos certos: 48

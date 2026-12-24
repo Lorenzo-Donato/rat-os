@@ -30,6 +30,19 @@
     "    return look(my_x() + dx(d), my_y() + dy(d));\n" \
     "}\n"
 
+#define BITES \
+    "// Morde o inimigo ao lado. Devolve 1 se havia um.\n" \
+    "int morde(void) {\n" \
+    "    for (int d = 0; d < 4; d++) {\n" \
+    "        if (unit_at(my_x() + dx(d), my_y() + dy(d))\n" \
+    "            == ENEMY) {\n" \
+    "            attack(d);\n" \
+    "            return 1;\n" \
+    "        }\n" \
+    "    }\n" \
+    "    return 0;\n" \
+    "}\n"
+
 #define BESIDE \
     "// A direção em que 'isto' está ao lado, ou -1.\n" \
     "int ao_lado(int isto) {\n" \
@@ -84,6 +97,12 @@ extern const char *const code_alarme_en;
 extern const ArenaScenario map_planos;
 extern const char *const code_planos;
 extern const char *const code_planos_en;
+extern const ArenaScenario map_reflexos;
+extern const char *const code_reflexos;
+extern const char *const code_reflexos_en;
+extern const ArenaScenario map_papeis;
+extern const char *const code_papeis;
+extern const char *const code_papeis_en;
 extern const ArenaScenario map_achados;
 extern const char *const code_achados;
 extern const char *const code_achados_en;

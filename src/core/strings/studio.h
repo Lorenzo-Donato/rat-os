@@ -83,6 +83,12 @@
                         "The output is right. What this mission trains is missing: give the work to a thread with thrd_create.") \
     X(S_MI_NEED_THREADS, "A saída está certa. Falta o que esta missão treina: dividir o trabalho entre duas threads.", \
                          "The output is right. What this mission trains is missing: split the work between two threads.") \
+    X(S_MI_NEED_BITS, "A saída está certa. Falta o que esta missão treina: os operadores de bits &, |, ^, ~, << e >>.", \
+                      "The output is right. What this mission trains is missing: the bit operators &, |, ^, ~, << and >>.") \
+    X(S_MI_NEED_CALLBACK, "A saída está certa. Falta o que esta missão treina: chamar uma função por um ponteiro guardado.", \
+                          "The output is right. What this mission trains is missing: calling a function through a kept pointer.") \
+    X(S_MI_NEED_NO_PUN, "A RatVM acertou, mas em C este ponteiro convertido é indefinido e o -O2 pode errar. Copie os bytes com memcpy.", \
+                        "The RatVM got it right, but in C this converted pointer is undefined and -O2 may get it wrong. Copy the bytes with memcpy.") \
     X(S_MS_SYNTAX, "SINTAXE", "SYNTAX") \
     X(S_MS_LOGIC, "LÓGICA", "LOGIC") \
     X(S_MS_FORMAT, "FORMATAÇÃO", "FORMATTING") \
@@ -123,6 +129,9 @@
     X(S_CONCEPT_STRUCTURES, "estruturas", "structures") \
     X(S_CONCEPT_ALGORITHMS, "algoritmos", "algorithms") \
     X(S_CONCEPT_THREADS, "threads", "threads") \
+    X(S_CONCEPT_BITS, "bits", "bits") \
+    X(S_CONCEPT_CALLBACKS, "callbacks", "callbacks") \
+    X(S_CONCEPT_DATA, "dados", "data") \
     X(S_WIN_CAMPAIGN, "TRILHA", "TRAIL") \
     X(S_WIN_BRAIN, "RATBRAIN", "RATBRAIN") \
     X(S_BR_NEXT, "Siga com \"%s\". Ideia nova: %s.", "Go on with \"%s\". New idea: %s.") \

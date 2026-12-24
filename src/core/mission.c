@@ -158,6 +158,15 @@ static bool check_need(const Mission *m, MissionReport *rep)
     } else if (m->need == NEED_THREAD || m->need == NEED_THREADS) {
         ok = rep->vm.threads >= (m->need == NEED_THREAD ? 1 : 2);
         why = m->need == NEED_THREAD ? S_MI_NEED_THREAD : S_MI_NEED_THREADS;
+    } else if (m->need == NEED_BITS) {
+        ok = rep->facts.bit_ops > 0;
+        why = S_MI_NEED_BITS;
+    } else if (m->need == NEED_CALLBACK) {
+        ok = rep->facts.indirect_calls > 0;
+        why = S_MI_NEED_CALLBACK;
+    } else if (m->need == NEED_NO_PUN) {
+        ok = rep->facts.type_puns == 0;
+        why = S_MI_NEED_NO_PUN;
     }
     if (!ok) {
         rep->status = MISSION_MISSING_CONCEPT;

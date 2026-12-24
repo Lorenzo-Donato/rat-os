@@ -80,6 +80,8 @@ static void test_lessons(void)
         {"busca", "// TODO: quem foi visto agora entra\n            // no fim da fila.", "fila[fim] = v; fim++;"},
         {"ordens", "// TODO: o rato que pegar agora precisa deixar\n    // a fila pronta para o rato seguinte.", "share(0, proxima + 1);"},
         {"estados", "        estado = ENTREGA;\n    }\n    if (estado == ENTREGA &&", "        estado = VOLTA;\n    }\n    if (estado == VOLTA && estou(5, 5)) { estado = ENTREGA; }\n    if (estado == ENTREGA &&", "        case ENTREGA:\n", "        case VOLTA: anda(5, 5); break;\n        case ENTREGA:\n"},
+        {"reflexos", "    reflexos[estado]();", "    remember(0, reflexos[estado]());"},
+        {"papeis", "papeis[0]()", "papeis[my_id() % 3]()"},
         {"alarme", "// TODO: escreva no mural. Em 0, quando foi:\n    // turn() + 1, porque 0 quer dizer nunca.\n    // Em 1 e 2, onde foi: x e y.", "share(0, turn() + 1); share(1, x); share(2, y);"},
         {"planos", "// TODO: quando vale a pena parar de colher?", "if (enemy_x() >= 0) { return DEFENDE; }"},
         {"forte", "// TODO: reparar / repair", "repair(EAST);", "// TODO: reforçar / reinforce", "reinforce(EAST);"},

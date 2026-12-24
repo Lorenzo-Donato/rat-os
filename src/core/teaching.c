@@ -22,6 +22,12 @@ const Teaching *teaching_for(const Mission *m)
         {pattern_teachings, PATTERN_TEACHINGS},
         {craft_teachings, CRAFT_TEACHINGS},
         {thread_teachings, THREAD_TEACHINGS},
+        {bits_teachings, BITS_TEACHINGS},
+        {fluent_teachings, FLUENT_TEACHINGS},
+        {layout_teachings, LAYOUT_TEACHINGS},
+        {callback_teachings, CALLBACK_TEACHINGS},
+        {behavior_teachings, BEHAVIOR_TEACHINGS},
+        {data_teachings, DATA_TEACHINGS},
     };
     for (size_t p = 0; p < sizeof parts / sizeof parts[0]; p++) {
         for (size_t i = 0; i < parts[p].count; i++) {

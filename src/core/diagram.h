@@ -26,6 +26,9 @@ typedef enum {
     DIAG_FUNCTIONS,       /* Who calls main, what return gives back, static */
     DIAG_PATTERNS,        /* A drawing as a table: line, spaces, stars */
     DIAG_THREADS,         /* create, join, a lost sum and the mutex */
+    DIAG_BITS,            /* What a place is worth, the four gestures, a field */
+    DIAG_CALLBACKS,       /* A pointer to a function, a table of them, trades */
+    DIAG_DATA,            /* AoS and SoA, and systems over columns */
     DIAG_COUNT,
 } DiagramId;
 

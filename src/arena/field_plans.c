@@ -1,19 +1,6 @@
 /* Training grounds on deciding: orders, states, alarms and plans. */
 #include "arena/field_lesson_parts.h"
 
-#define BITES \
-    "// Morde o inimigo ao lado. Devolve 1 se havia um.\n" \
-    "int morde(void) {\n" \
-    "    for (int d = 0; d < 4; d++) {\n" \
-    "        if (unit_at(my_x() + dx(d), my_y() + dy(d))\n" \
-    "            == ENEMY) {\n" \
-    "            attack(d);\n" \
-    "            return 1;\n" \
-    "        }\n" \
-    "    }\n" \
-    "    return 0;\n" \
-    "}\n"
-
 /* --- orders as data --- */
 
 static const char *const rows_ordens[] = {

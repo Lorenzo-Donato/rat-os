@@ -42,5 +42,8 @@ typedef struct {
 void draw_full_functions(Grid *g, const Board *b);
 void draw_full_patterns(Grid *g, const Board *b);
 void draw_full_threads(Grid *g, const Board *b);
+void draw_full_bits(Grid *g, const Board *b);
+void draw_full_callbacks(Grid *g, const Board *b);
+void draw_full_data(Grid *g, const Board *b);
 
 #endif

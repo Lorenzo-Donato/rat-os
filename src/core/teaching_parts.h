@@ -51,5 +51,17 @@ extern const Teaching pattern_teachings[PATTERN_TEACHINGS];
 extern const Teaching craft_teachings[CRAFT_TEACHINGS];
 #define THREAD_TEACHINGS 3
 extern const Teaching thread_teachings[THREAD_TEACHINGS];
+#define BITS_TEACHINGS 6
+extern const Teaching bits_teachings[BITS_TEACHINGS];
+#define FLUENT_TEACHINGS 4
+extern const Teaching fluent_teachings[FLUENT_TEACHINGS];
+#define LAYOUT_TEACHINGS 3
+extern const Teaching layout_teachings[LAYOUT_TEACHINGS];
+#define CALLBACK_TEACHINGS 4
+extern const Teaching callback_teachings[CALLBACK_TEACHINGS];
+#define BEHAVIOR_TEACHINGS 3
+extern const Teaching behavior_teachings[BEHAVIOR_TEACHINGS];
+#define DATA_TEACHINGS 3
+extern const Teaching data_teachings[DATA_TEACHINGS];
 
 #endif

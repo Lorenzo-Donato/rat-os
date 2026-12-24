@@ -4,8 +4,8 @@ expect estruturas
 # the trail scrolls to the stage that is open
 key F6
 wait 2
-expect Um plano para cada hora
-expect Strategy: planos
+expect Um estado por vez
+expect State: estados
 absent Dividir a ração
 key Esc
 # the program as it comes only puts the new one at the end
@@ -100,6 +100,12 @@ type ++++++
 until 14/14
 wait 5
 key F8
+wait 5
+expect missao-despacho.c
+key F6
+wait 2
+key Down
+key Enter
 wait 5
 expect Uma ordem para cada um
 key F2

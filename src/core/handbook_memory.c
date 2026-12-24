@@ -258,7 +258,7 @@ const HandbookPage handbook_memory_pages[HANDBOOK_MEMORY_PAGES] = {
       "typedef struct Rat Rat; gives the type a short name.\n"
       "In the Arena each turn is a new program, and globals start over. Between turns, use remember and share.\n"
       "signed and signed int also declare a 4-byte int.\nunsigned int ranges from 0 to 4294967295. Print with %u. Adding 1u to the maximum wraps to zero.\nIn a union, fields share memory. Write one field at a time.\n_Static_assert(sizeof(int) == 4, \"int\"); checks the size at compile time.\nshort takes 2 bytes, long and float 4 and double 8. Try printf(\"%.2f\", 3.0 / 2).\nWith void heal(Rat r), only the copy changes. Use Rat *r to change the original.\nint apply(int (*op)(int), int x) { return op(x); } takes a function. Outside a function, int (*choice)(int) = twice; keeps one.\ngoto end; jumps to the line marked end: in the same function. It helps to leave two loops or to free everything in one place. To repeat, prefer a loop.\n# Not in the RatVM yet\n"
-      "long long, the comma operator and tables of function pointers."},
+      "long long, bit-fields and the comma operator. More on pointers to functions in callbacks."},
      true},
     {"threads", {"C: threads e mutex", "C: threads and mutex"},
      {"Uma thread é uma função que roda ao mesmo tempo que a main, na mesma memória. Em C17 ela vem de <threads.h>.\n"

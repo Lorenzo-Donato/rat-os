@@ -274,7 +274,7 @@ static void test_files(void)
     CHECK(prints("struct P{int x;}; int get(struct P p){return p.x;} int (*op)(struct P) = get;"
                  "int main(void){struct P p={7}; printf(\"%d\",op(p)); return 0;}", "7"));
     CHECK(refuses("int f(int n){return n;} int main(void){int (*p)(void)=f;return 0;}", "assinatura"));
-    CHECK(refuses("int main(void){int (*p)(int)=0;return 0;}", "função do projeto"));
+    CHECK(prints("int main(void){int (*p)(int)=0; if (!p) printf(\"NULL\"); return 0;}", "NULL"));
     CHECK(refuses("int f(int n){return n;} int main(void){int (*p)(int)=f; p=3;return 0;}", "função do projeto"));
     CHECK(refuses("int f(int n){return n;} int main(void){int (*p)(int)=f;return p+1;}", "ponteiro"));
     CHECK(prints("#define DOBRO(x) ((x) * 2)\nint main(void) { printf(\"%d\", DOBRO(DOBRO(1+2))); return 0; }", "12"));

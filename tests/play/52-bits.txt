@@ -1,0 +1,20 @@
+# Bits: the board, a wrong shift, and the answer that passes.
+expect missao-terminal.c
+key Ctrl+E
+wait 5
+expect Lousa do R-07
+key Ctrl+E
+key Ctrl+A
+type #include <stdio.h>
+key Enter
+type int main(void) { int n = ler(), c = 0; for (int i = 0; i < n; i++) { c = (c | ler()) << 1; } printf("Codigo: %d\n", c); return 0; }
+key F5
+wait 10
+expect LÓGICA
+key Ctrl+A
+type #include <stdio.h>
+key Enter
+type int main(void) { int n = ler(), c = 0; for (int i = 0; i < n; i++) { c = (c << 1) | ler(); } printf("Codigo: %d\n", c); return 0; }
+key F5
+wait 10
+expect Casos certos: 48
