@@ -54,6 +54,7 @@ int main(void)
     test_brain_repetition();
     test_vm_project();
     test_vm_memory();
+    test_vm_threads();
     test_vm_types();
     test_worktree();
     test_arena();

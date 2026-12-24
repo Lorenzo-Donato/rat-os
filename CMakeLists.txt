@@ -92,6 +92,7 @@ add_library(ratos_core STATIC
   src/vm/decl.c
   src/vm/print.c
   src/vm/lib.c
+  src/vm/threads.c
   src/vm/facts.c
   src/vm/parser.c
   src/vm/parser_statements.c
@@ -464,6 +465,7 @@ if(RATOS_BUILD_TESTS)
     tests/test_arena.c
     tests/test_match.c
     tests/test_vm_memory.c
+    tests/test_vm_threads.c
     tests/test_vm_types.c
     tests/test_shell.c
     tests/test_versions.c

@@ -6,6 +6,7 @@
 #include "vm/lib.h"
 #include "vm/machine_parts.h"
 #include "vm/memory.h"
+#include "vm/threads.h"
 
 int vm_calls[VM_CALL_DEPTH]; /* indices in vm_prog.funcs */
 int vm_call_depth;
@@ -244,6 +245,7 @@ void vm_exec(int idx)
 void vm_machine_reset(int limit)
 {
     mem_reset();
+    thr_reset();
     vm_call_depth = 0;
     vm_steps = 0;
     vm_in_print = vm_printed_variable = false;
@@ -277,6 +279,7 @@ void vm_machine_run(int func, const int32_t *args, int argc)
         run_inits(vm_prog.globals[i].inits, vm_prog.globals[i].address);
     }
     vm_return_value = vm_call_function(func, args, NULL, argc, -1, &from);
+    thr_finish();
 }
 
 void vm_machine_report(VmResult *out, bool ok)
@@ -285,6 +288,7 @@ void vm_machine_report(VmResult *out, bool ok)
     out->steps = vm_steps;
     out->peak_heap_bytes = mem_heap_peak();
     out->heap_requests = mem_heap_requests();
+    out->threads = thr_created();
     out->printed_variable = vm_printed_variable;
     out->trace_count = vm_trace_count;
     out->trace_truncated = vm_trace_truncated;

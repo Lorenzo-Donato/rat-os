@@ -4,6 +4,7 @@
 
 #include "vm/machine_parts.h"
 #include "vm/memory.h"
+#include "vm/threads.h"
 
 double vm_rounded(double x, VmType type, const Node *n)
 {
@@ -274,6 +275,7 @@ int32_t vm_eval(int idx)
     case N_HOST: return vm_eval_call(n);
     case N_ALLOC: return vm_eval_alloc(n);
     case N_FREE: return vm_eval_free(n);
+    case N_THREAD: return thr_call(n);
     default: return 0;
     }
 }

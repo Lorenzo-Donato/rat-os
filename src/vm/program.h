@@ -93,6 +93,7 @@ typedef enum {
     S_COPY,     /* the struct at address a = the one at b; value: bytes */
     S_SWITCH,   /* a: value; b: statements and their S_CASE labels */
     S_CASE,     /* value; listed when it is the default */
+    N_THREAD,   /* value: ThreadCall; b: arguments */
 } NodeKind;
 
 /* Which function asked, in the value of N_ALLOC. */

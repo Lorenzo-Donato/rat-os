@@ -22,7 +22,8 @@
  *
  * Also supported: short (2 bytes), long and float (4), double (8),
  * record arguments by value, typed callback parameters and variadic macros.
- * No goto.
+ * No goto. The beginning of <threads.h>: thrd_create, thrd_join and plain
+ * mutexes; see threads.h.
  *
  * Memory is explicit: int and pointers take 4 bytes and char and _Bool take 1;
  * the stack starts at VM_STACK_BASE, globals at VM_GLOBAL_BASE, the heap
@@ -56,6 +57,8 @@
 #define VM_MAX_PARAMS 6
 #define VM_MAX_FILES 32
 #define VM_CALL_DEPTH 48
+#define VM_MAX_THREADS 8     /* created by one run */
+#define VM_MAX_MUTEXES 16
 #define VM_STACK_SLOTS 4096  /* 4-byte cells of the stack */
 #define VM_FRAME_CELLS 1100  /* cells of one function's variables */
 #define VM_MAX_ARRAY 1024    /* elements of one array */
@@ -136,6 +139,7 @@ typedef enum {
     FAULT_WILD,          /* an address that is nothing */
     FAULT_LEAK,          /* ended with blocks still allocated */
     FAULT_READ_ONLY,     /* wrote on a quoted text */
+    FAULT_RACE,          /* two threads on the same memory, in no order */
     FAULT_COUNT
 } VmFault;
 
@@ -166,6 +170,7 @@ typedef struct {
     VmSnapshot last;    /* the memory when the run stopped */
     int peak_heap_bytes; /* maximum simultaneously allocated payload, excluding padding */
     int heap_requests;   /* calls to malloc, calloc and realloc, refused ones too */
+    int threads;         /* created with thrd_create */
     bool printed_variable; /* a printf argument evaluated a variable or indirect access */
     int leaked_blocks;  /* malloc without free, when ok */
     VmDiag leak;        /* the first of them: where it was allocated */
