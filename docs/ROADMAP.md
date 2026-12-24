@@ -255,6 +255,7 @@ O conhecimento é descoberto aos poucos, mas nunca proibido. Os módulos só avi
 
 - [x] Visão guiada e referência completa, alternadas com Tab
 - [x] Assuntos revelados por qualquer módulo: RatStudio, Arena, Modo História, Catálogo e Rat Memories
+- [x] Modo História ensina ponteiros (cap. 6), structs (cap. 7), funções como valores (cap. 8) e bits (cap. 9)
 - [x] Estados: não apresentado, descoberto, praticado e consolidado (três atividades sem muitas falhas, ou todas, quando há menos)
 - [x] Capítulos do Rat Memories como páginas do manual
 - [x] Arena e treino da API sempre com o manual completo

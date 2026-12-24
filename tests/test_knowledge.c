@@ -100,6 +100,9 @@ static void test_states(void)
     CHECK(strcmp(knowledge_page_now(ACTIVITY_EXERCISE), "heap") == 0);
     knowledge_present(ACTIVITY_CHAPTER, 4);
     CHECK(state("pilha") == KNOWLEDGE_DISCOVERED);
+    CHECK(state("ponteiros") == KNOWLEDGE_NEW);
+    knowledge_present(ACTIVITY_CHAPTER, 5); /* the story teaches pointers too */
+    CHECK(state("ponteiros") == KNOWLEDGE_DISCOVERED);
 
     /* a topic with one activity is consolidated by it, unless it took many failures */
     const int list = mission_find("lista");

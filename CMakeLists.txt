@@ -158,6 +158,7 @@ add_library(ratos_core STATIC
   src/core/story_drama.c
   src/core/story_code_pt.c
   src/core/story_code_en.c
+  src/core/story_team.c
   src/core/story_chapters.c
   src/core/catalog.c
   src/core/catalog_easy.c

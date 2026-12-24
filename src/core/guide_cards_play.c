@@ -101,11 +101,11 @@ static const GuideCard mod_story_cards[] = {
                     "1. Sector 7 Chronicles: From Zero to Full BFS!"},
         .diagram = {
             "  ATO 1 · Sobrevivência (Cap 1–3)  move, gather, drop, attack, recruit\n"
-            "  ATO 2 · Navegação     (Cap 4–6)  paredes -> BFS COMPLETA -> fazendas\n"
-            "  ATO 3 · Domínio       (Cap 7–10) torres, esquadrões, clima, ORÁCULO",
+            "  ATO 2 · Navegação     (Cap 4–7)  BFS COMPLETA, ponteiros, structs\n"
+            "  ATO 3 · Domínio       (Cap 8–10) funções como valores, bits, ORÁCULO",
             "  ACT 1 · Survival      (Ch 1-3)   move, gather, drop, attack, recruit\n"
-            "  ACT 2 · Navigation    (Ch 4-6)   walls -> FULL BFS -> farms & depots\n"
-            "  ACT 3 · Mastery       (Ch 7-10)  towers, squads, storms, THE ORACLE"},
+            "  ACT 2 · Navigation    (Ch 4-7)   FULL BFS, pointers, structs\n"
+            "  ACT 3 · Mastery       (Ch 8-10)  functions as values, bits, THE ORACLE"},
         .body = {
             "O Modo História é uma campanha linear de 10 capítulos com personagens (R-07, Keith, Corvo e Oráculo). "
             "Ele foi feito para você aprender programação de batalha aos poucos: cada capítulo introduz 1 ou 2 comandos novos "

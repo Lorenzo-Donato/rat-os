@@ -166,19 +166,16 @@ const StoryChapter story_chapters[STORY_CHAPTERS] = {
     {
         .id = "cap06", .act = 2, .speaker = "Vex",
         .title = {"6. Economia e Fazendas", "6. Economy and Farms"},
-        .concept = {"FARM, GROVE e vocação", "FARM, GROVE, vocation"},
-        .briefing = {
-            "Vex: A Coletora enche o setor de fazendas e nos vence nos números. Só colher migalhas "
-            "não basta: colha madeira em GROVE, erga fazendas e escolha uma vocação.",
-            "Vex: The Gatherer fills the sector with farms and beats us on numbers. Just picking crumbs "
-            "is not enough: harvest wood at GROVE, build farms and adopt a vocation."
-        },
+        .concept = {"ponteiros",
+                    "pointers"},
+        .briefing = {"Vex: A Coletora enche o setor de fazendas e nos vence nos números. Nossos ratos até sabem construir, mas não acham nada: a função que procura precisa responder x e y, e return devolve um valor só. Use ponteiros.",
+                     "Vex: The Gatherer fills the sector with farms and beats us on numbers. Our rats can build, but they find nothing: the function that searches must answer x and y, and return gives back only one value. Use pointers."},
         .objective = {"Vença a colônia Coletora num mapa 12x12.", "Beat the Gatherer colony on a 12x12 map."},
-        .commands = {"build(dir, FARM)  work_left(x, y)  GROVE  stock(WOOD)  adopt(FORESTERS)",
-                     "build(dir, FARM)  work_left(x, y)  GROVE  stock(WOOD)  adopt(FORESTERS)"},
-        .hint = {"Adote FORESTERS no turno 1, construa 1-2 FARM ao lado do ninho e continue recrutando.",
-                 "Adopt FORESTERS on turn 1, build 1-2 FARM near the nest, and keep recruiting."},
-        .is_battle = true,
+        .commands = {"perto(what, &x, &y)  *x = ...  nearest_x(GROVE)  obra(FARM)  stock(WOOD)",
+                     "near(what, &x, &y)  *x = ...  nearest_x(GROVE)  works(FARM)  stock(WOOD)"},
+        .hint = {"Em perto(): *x = nearest_x(what); *y = nearest_y(what); return *x >= 0; Depois, tire do comentário a linha de obra(FARM).",
+                 "In near(): *x = nearest_x(what); *y = nearest_y(what); return *x >= 0; Then take the works(FARM) line out of the comment."},
+        .is_battle = true, .team = true,
         .setup = {.size = 12, .terrain = TERRAIN_PLAIN, .pace = PACE_CALM,
                   .start = {{12, T_BIT(TECH_CHEEKS), false}, {0, 0, false}}},
         .rival = 1, /* Coletora */
@@ -187,19 +184,16 @@ const StoryChapter story_chapters[STORY_CHAPTERS] = {
     {
         .id = "cap07", .act = 2, .speaker = "Vex",
         .title = {"7. Muralha e Armadilhas", "7. Rampart and Traps"},
-        .concept = {"TOWER, alarme e defesa", "TOWER, alarm, defense"},
-        .briefing = {
-            "Vex: O Enxame ataca cedo direto no nosso ninho! Use on_enemy_detected() como alarme "
-            "no mural shared(), erga torres de guarda e forme soldados no quartel.",
-            "Vex: The Swarm rushes straight for our nest! Use on_enemy_detected() as a shared() "
-            "blackboard alarm, raise guard towers and train soldiers at a barracks."
-        },
+        .concept = {"structs",
+                    "structs"},
+        .briefing = {"Vex: O Enxame ataca cedo, direto no nosso ninho! Um alarme é um turno e um lugar, e os três números só servem juntos: por isso são uma struct. Publique o alarme no mural e erga as defesas.",
+                     "Vex: The Swarm strikes early, straight at our nest! An alarm is a turn and a place, and the three numbers only help together: that is why they are a struct. Post the alarm on the board and raise the defenses."},
         .objective = {"Resista e vença o Enxame em Ruínas 32x32.", "Hold off and defeat the Swarm in 32x32 Ruins."},
-        .commands = {"build(TOWER)  build(BARRACKS)  recruit(SOLDIER)  set_trap()  on_enemy_detected()",
-                     "build(TOWER)  build(BARRACKS)  recruit(SOLDIER)  set_trap()  on_enemy_detected()"},
-        .hint = {"Erga TOWER e FARM cedo, grave (turn()+1, x, y) no mural ao ver inimigos e mande soldados.",
-                 "Build a TOWER and FARM early, log (turn()+1, x, y) on enemy sight and rally soldiers."},
-        .is_battle = true,
+        .commands = {"a.turno  a.x  a.y  share(i, v)  obra(FARM)  obra(BARRACKS)  obra(TOWER)",
+                     "a.turn  a.x  a.y  share(i, v)  works(FARM)  works(BARRACKS)  works(TOWER)"},
+        .hint = {"Em publica(): share(0, a.turno); share(1, a.x); share(2, a.y); E antes de colher: if (my_id() % 2 == 0 && my_cargo() == 0 && (obra(FARM) || obra(BARRACKS) || obra(TOWER))) return;",
+                 "In post(): share(0, a.turn); share(1, a.x); share(2, a.y); And before gathering: if (my_id() % 2 == 0 && my_cargo() == 0 && (works(FARM) || works(BARRACKS) || works(TOWER))) return;"},
+        .is_battle = true, .team = true,
         .setup = {.size = 32, .terrain = TERRAIN_RUINS, .pace = PACE_CALM,
                   .start = {{12, T_BIT(TECH_TEETH), false}, {0, 0, false}}},
         .rival = 3, /* Enxame */
@@ -208,19 +202,16 @@ const StoryChapter story_chapters[STORY_CHAPTERS] = {
     {
         .id = "cap08", .act = 3, .speaker = "Keith",
         .title = {"8. Esquadrão Tático", "8. Tactical Squad"},
-        .concept = {"papéis, LAB e rotas", "roles, LAB and routing"},
-        .briefing = {
-            "Keith: Nas cavernas da Aranha há teias e gargalos. Especialize seus ratos com my_kind(), "
-            "construa um LAB, pesquise CARTOGRAPHY e desarme armadilhas no caminho.",
-            "Keith: Spider's caves are laced with traps and choke points. Specialize your rats with my_kind(), "
-            "build a LAB, research CARTOGRAPHY and disarm traps along the route."
-        },
+        .concept = {"funções: papéis",
+                    "function roles"},
+        .briefing = {"Keith: Nas cavernas da Aranha há teias e gargalos, e um rato que faz de tudo não faz nada bem. Em C, uma função também é um valor: escolha uma para cada rato, guarde numa variável e chame.",
+                     "Keith: Spider's caves are laced with traps and choke points, and a rat that does everything does nothing well. In C, a function is a value too: choose one for each rat, keep it in a variable and call it."},
         .objective = {"Vença a colônia Aranha em Cavernas 32x32.", "Defeat the Spider colony in 32x32 Caves."},
-        .commands = {"my_kind()  LAB  research(CARTOGRAPHY)  route(x, y)  trap_at()  disarm()",
-                     "my_kind()  LAB  research(CARTOGRAPHY)  route(x, y)  trap_at()  disarm()"},
-        .hint = {"Pesquise CARTOGRAPHY para ativar route(), desarme trap_at() > 0 e divida colheita e obras.",
-                 "Research CARTOGRAPHY to unlock route(), disarm trap_at() > 0 and split gathering and building."},
-        .is_battle = true,
+        .commands = {"typedef void (*Papel)(void)  return guarda;  papel();  my_kind()  my_id()",
+                     "typedef void (*Role)(void)  return guard;  role();  my_kind()  my_id()"},
+        .hint = {"Em escolhe(): if (my_kind() == SOLDIER) return guarda; if (my_id() % 3 == 0) return obreiro; return coletor; E no fim do turno: papel();",
+                 "In choose(): if (my_kind() == SOLDIER) return guard; if (my_id() % 3 == 0) return builder; return gatherer; And at the end of the turn: role();"},
+        .is_battle = true, .team = true,
         .setup = {.size = 32, .terrain = TERRAIN_CAVES, .pace = PACE_CALM,
                   .start = {{14, T_BIT(TECH_MAP), false}, {0, 0, false}}},
         .rival = 4, /* Aranha */
@@ -229,19 +220,16 @@ const StoryChapter story_chapters[STORY_CHAPTERS] = {
     {
         .id = "cap09", .act = 3, .speaker = "Ada-9",
         .title = {"9. Tempestade de Rodadas", "9. Storm of Rounds"},
-        .concept = {"eventos e estratégia", "events and strategy"},
-        .briefing = {
-            "Ada-9: Impressa, operador — você chegou longe. Mas o sistema oscila: frio, seca e "
-            "interferência mudam o mapa a cada rodada. Adapte seu plano em on_round_started().",
-            "Ada-9: Impressive, operator — you made it far. Yet the machine shifts: cold, drought and "
-            "jamming reshape the map every round. Adapt your plan in on_round_started()."
-        },
+        .concept = {"bits e eventos",
+                    "bits and events"},
+        .briefing = {"Ada-9: Impressionante, operador — você chegou longe. Mas o sistema oscila, e na interferência seus ratos esquecem onde havia comida. Junte x e y nos bits de um número só e deixe no mural.",
+                     "Ada-9: Impressive, operator — you made it far. Yet the machine shifts, and under jamming your rats forget where food was. Pack x and y into the bits of one number and leave it on the board."},
         .objective = {"Vença a Cartógrafa sob rodadas ativas (32x32).", "Beat the Cartographer with active rounds (32x32)."},
-        .commands = {"on_round_started(ev)  event()  breath()  WORKSHOP  craft()  shared()",
-                     "on_round_started(ev)  event()  breath()  WORKSHOP  craft()  shared()"},
-        .hint = {"Salve coordenadas de depósitos em shared() para não parar em JAMMING; erga FARM e LAB.",
-                 "Cache deposit coordinates in shared() to survive JAMMING; build FARM and LAB."},
-        .is_battle = true,
+        .commands = {"x | (y << 8)  p & 255  p >> 8  share(10, p)  on_round_started(ev)  event()",
+                     "x | (y << 8)  p & 255  p >> 8  share(10, p)  on_round_started(ev)  event()"},
+        .hint = {"Em junta(): return x | (y << 8); Em lugar_y(): return p >> 8; O mapa tem 32 casas de lado: 8 bits sobram para cada número.",
+                 "In pack(): return x | (y << 8); In place_y(): return p >> 8; The map is 32 cells wide: 8 bits are plenty for each number."},
+        .is_battle = true, .team = true,
         .setup = {.size = 32, .terrain = TERRAIN_RUINS, .pace = PACE_NORMAL,
                   .start = {{16, T_BIT(TECH_MAP) | T_BIT(TECH_CHEEKS), false}, {0, 0, false}}},
         .rival = 6, /* Cartógrafa */
@@ -260,8 +248,8 @@ const StoryChapter story_chapters[STORY_CHAPTERS] = {
         .objective = {"Vença o Oráculo no confronto final (32x32).", "Defeat the Oracle in the final showdown (32x32)."},
         .commands = {"Síntese completa: economia, rotas/BFS, pesquisa, obras, armadilhas e rodadas",
                      "Full synthesis: economy, BFS/routing, research, buildings, traps and rounds"},
-        .hint = {"Combine fazendas, LAB+pesquisas, oficina com BAG/BOOTS, soldados e defesa de ninho.",
-                 "Combine farms, LAB+research, workshop with BAG/BOOTS, soldiers and nest defense."},
+        .hint = {"Combine fazendas, LAB+pesquisas, oficina com BAG/BOOTS, soldados e defesa. Os papéis do cap. 8 e o mural do cap. 9 servem aqui.",
+                 "Combine farms, LAB+research, workshop with BAG/BOOTS, soldiers and defense. The roles of ch. 8 and the board of ch. 9 help here."},
         .is_battle = true,
         .setup = {.size = 32, .terrain = TERRAIN_PLAIN, .pace = PACE_NORMAL,
                   .start = {{24, T_BIT(TECH_MAP) | T_BIT(TECH_CHEEKS) | T_BIT(TECH_TEETH) | T_BIT(TECH_CLOCK), false}, {0, 0, false}}},
