@@ -78,6 +78,150 @@ const MemoryExercise memories_stack[MEMORIES_STACK] = {
         },
     },
     {
+        .mode = MEM_LEARN,
+        .why = {"O endereço conta de que segmento veio um ponteiro, e isso ajuda a ler o relatório de um depurador. "
+                "Num PC há também o segmento do código, que a RatVM não mostra, e o sistema sorteia os endereços a "
+                "cada execução para dificultar ataques. Por isso, não escreva um programa que dependa desses "
+                "números.",
+                "The address tells which segment a pointer came from, and that helps when reading a debugger's "
+                "report. A PC also has the code segment, which the RatVM does not show, and the system shuffles the "
+                "addresses at each run to make attacks harder. So do not write a program that depends on these "
+                "numbers."},
+        .mission = {
+            .id = "mem_segments", .concept = CONCEPT_POINTERS,
+            .title = {"O mapa do programa", "The map of the program"},
+            .brief = {"Um programa na memória é dividido em segmentos. Este mostra um endereço de cada um. Rode e "
+                      "compare os números: quem mora perto de quem? Depois avance e encontre cada endereço no F3.",
+                      "A program in memory is divided into segments. This one prints an address from each. Run it "
+                      "and compare the numbers: who lives near whom? Then step through and find each address in F3."},
+            .hint = {"total e vezes ficam lado a lado, embora só uma tenha sido declarada fora de main. O texto "
+                     "entre aspas mora longe dos outros.",
+                     "total and times are side by side, although only one was declared outside main. The quoted "
+                     "text lives far from the others."},
+            .starter = "#include <stdio.h>\n"
+                       "#include <stdlib.h>\n"
+                       "\n"
+                       "int total = 7; // dados: existe do começo ao fim\n"
+                       "\n"
+                       "int main(void)\n"
+                       "{\n"
+                       "    static int vezes = 0; // dados também, mas só main a vê\n"
+                       "    int local = 3; // pilha\n"
+                       "    const char *texto = \"rato\"; // o ponteiro mora na pilha, e as letras, nos textos\n"
+                       "    int *bloco = malloc(4 * sizeof(int)); // heap\n"
+                       "    if (bloco == NULL) {\n"
+                       "        return 1;\n"
+                       "    }\n"
+                       "    printf(\"%p\\n\", (void *)&local);\n"
+                       "    printf(\"%p\\n\", (void *)&total);\n"
+                       "    printf(\"%p\\n\", (void *)&vezes);\n"
+                       "    printf(\"%p\\n\", (void *)bloco);\n"
+                       "    printf(\"%p\\n\", (void *)texto);\n"
+                       "    printf(\"%p\\n\", (void *)&bloco); // e o ponteiro do bloco?\n"
+                       "    free(bloco);\n"
+                       "    return 0;\n"
+                       "}\n",
+            .starter_en = "#include <stdio.h>\n"
+                          "#include <stdlib.h>\n"
+                          "\n"
+                          "int total = 7; // data: exists from start to end\n"
+                          "\n"
+                          "int main(void)\n"
+                          "{\n"
+                          "    static int times = 0; // data too, but only main sees it\n"
+                          "    int local = 3; // stack\n"
+                          "    const char *text = \"rato\"; // the pointer lives on the stack, and the letters, among the texts\n"
+                          "    int *block = malloc(4 * sizeof(int)); // heap\n"
+                          "    if (block == NULL) {\n"
+                          "        return 1;\n"
+                          "    }\n"
+                          "    printf(\"%p\\n\", (void *)&local);\n"
+                          "    printf(\"%p\\n\", (void *)&total);\n"
+                          "    printf(\"%p\\n\", (void *)&times);\n"
+                          "    printf(\"%p\\n\", (void *)block);\n"
+                          "    printf(\"%p\\n\", (void *)text);\n"
+                          "    printf(\"%p\\n\", (void *)&block); // and the pointer to the block?\n"
+                          "    free(block);\n"
+                          "    return 0;\n"
+                          "}\n",
+            .expect = memories_no_answer, .accepts = memories_any_output,
+        },
+    },
+    {
+        .mode = MEM_PREDICT,
+        .ask = ASK_PEAK_BYTES,
+        .why = {"Um ponteiro pode apontar para qualquer segmento, e o asterisco não diz qual. O que decide é de "
+                "onde veio o endereço. Só o que veio de malloc, calloc ou realloc vai para free: passar o endereço "
+                "de tabela ou de local seria um erro.",
+                "A pointer can point into any segment, and the asterisk does not say which. What decides is where "
+                "the address came from. Only what came from malloc, calloc or realloc goes to free: passing the "
+                "address of table or of local would be a mistake."},
+        .mission = {
+            .id = "mem_who_heap", .concept = CONCEPT_HEAP,
+            .title = {"Quem mora no heap?", "Who lives on the heap?"},
+            .brief = {"Há vetores, structs, textos e ponteiros, mas nem tudo está no heap. Sem rodar: quantos bytes "
+                      "o programa chega a ter alocados no heap ao mesmo tempo? Um ponteiro ocupa 4 bytes aqui.",
+                      "There are arrays, structs, texts and pointers, but not everything is on the heap. Without "
+                      "running it: how many bytes does the program reach at once, allocated on the heap? A pointer "
+                      "takes 4 bytes here."},
+            .hint = {"Só malloc, calloc e realloc pedem ao heap. Ache os dois pedidos e calcule o tamanho de Ficha: "
+                     "um ponteiro e quatro inteiros.",
+                     "Only malloc, calloc and realloc ask the heap. Find the two requests and work out the size of "
+                     "Record: a pointer and four integers."},
+            .starter = "#include <stdlib.h>\n"
+                       "\n"
+                       "typedef struct {\n"
+                       "    const char *nome;\n"
+                       "    int notas[4];\n"
+                       "} Ficha;\n"
+                       "\n"
+                       "static int tabela[50];\n"
+                       "\n"
+                       "int main(void)\n"
+                       "{\n"
+                       "    char copia[] = \"Keith\";\n"
+                       "    Ficha local;\n"
+                       "    local.nome = copia;\n"
+                       "    int *p = tabela;\n"
+                       "    int *q = malloc(6 * sizeof(int));\n"
+                       "    Ficha *g = malloc(sizeof(Ficha));\n"
+                       "    if (q != NULL && g != NULL) {\n"
+                       "        g->nome = local.nome;\n"
+                       "        q[0] = p[0];\n"
+                       "    }\n"
+                       "    free(g);\n"
+                       "    free(q);\n"
+                       "    return 0;\n"
+                       "}\n",
+            .starter_en = "#include <stdlib.h>\n"
+                          "\n"
+                          "typedef struct {\n"
+                          "    const char *name;\n"
+                          "    int marks[4];\n"
+                          "} Record;\n"
+                          "\n"
+                          "static int table[50];\n"
+                          "\n"
+                          "int main(void)\n"
+                          "{\n"
+                          "    char copy[] = \"Keith\";\n"
+                          "    Record local;\n"
+                          "    local.name = copy;\n"
+                          "    int *p = table;\n"
+                          "    int *q = malloc(6 * sizeof(int));\n"
+                          "    Record *g = malloc(sizeof(Record));\n"
+                          "    if (q != NULL && g != NULL) {\n"
+                          "        g->name = local.name;\n"
+                          "        q[0] = p[0];\n"
+                          "    }\n"
+                          "    free(g);\n"
+                          "    free(q);\n"
+                          "    return 0;\n"
+                          "}\n",
+            .expect = memories_no_answer, .accepts = memories_any_output,
+        },
+    },
+    {
         .mode = MEM_PREDICT,
         .ask = ASK_OUTPUT,
         .why = {"Uma static dentro da função guarda estado entre as chamadas. É prática para contadores e reservas "
@@ -201,6 +345,51 @@ const MemoryExercise memories_stack[MEMORIES_STACK] = {
                           "    return 0;\n"
                           "}\n",
             .make = trial_dead_frame_make, .expect = trial_dead_frame_expect,
+        },
+    },
+    {
+        .mode = MEM_REPAIR,
+        .why = {"char *p = \"rato\" guarda um endereço. char v[] = \"rato\" cria um vetor e copia as letras. Se "
+                "você só vai ler, use const char *: não há cópia, e o compilador avisa quem tentar escrever. Se vai "
+                "mudar, use o vetor. Num PC, escrever no texto costuma derrubar o programa.",
+                "char *p = \"rato\" keeps an address. char v[] = \"rato\" creates an array and copies the letters. "
+                "If you will only read, use const char *: there is no copy, and the compiler warns whoever tries to "
+                "write. If you will change it, use the array. On a PC, writing to the text usually brings the "
+                "program down."},
+        .mission = {
+            .id = "mem_read_only", .concept = CONCEPT_POINTERS,
+            .title = {"Só para leitura", "Read only"},
+            .brief = {"O programa lê uma posição e o código de uma letra, e devia trocar essa letra da palavra e "
+                      "mostrar o resultado. A máquina recusa a troca.\n"
+                      "Entrada 0 112 → pato",
+                      "The program reads a position and the code of a letter, and should change that letter of the "
+                      "word and print the result. The machine refuses the change.\n"
+                      "Input 0 112 → pato"},
+            .hint = {"O texto entre aspas mora num segmento que não aceita escrita, e palavra só aponta para ele. "
+                     "Peça uma cópia sua: char palavra[] = \"rato\";",
+                     "The quoted text lives in a segment that takes no writing, and word only points to it. Ask for "
+                     "a copy of your own: char word[] = \"rato\";"},
+            .starter = "#include <stdio.h>\n"
+                       "\n"
+                       "int main(void)\n"
+                       "{\n"
+                       "    char *palavra = \"rato\";\n"
+                       "    int posicao = ler();\n"
+                       "    palavra[posicao] = ler();\n"
+                       "    printf(\"%s\\n\", palavra);\n"
+                       "    return 0;\n"
+                       "}\n",
+            .starter_en = "#include <stdio.h>\n"
+                          "\n"
+                          "int main(void)\n"
+                          "{\n"
+                          "    char *word = \"rato\";\n"
+                          "    int position = ler();\n"
+                          "    word[position] = ler();\n"
+                          "    printf(\"%s\\n\", word);\n"
+                          "    return 0;\n"
+                          "}\n",
+            .make = trial_read_only_make, .expect = trial_read_only_expect,
         },
     },
     {
@@ -380,6 +569,38 @@ const MemoryExercise memories_stack[MEMORIES_STACK] = {
                           "    return 0;\n"
                           "}\n",
             .make = trial_scratch_make, .expect = trial_scratch_expect,
+        },
+    },
+    {
+        .mode = MEM_BUILD,
+        .why = {"É mais ou menos o que acontece num acesso inválido: o processador não acha permissão para o "
+                "endereço, e o sistema encerra o programa com segmentation fault. No Linux, dá para ver o mapa em "
+                "/proc/self/maps. Ele trabalha com páginas inteiras, e por isso um pequeno estouro muitas vezes "
+                "passa sem aviso.",
+                "This is more or less what happens on an invalid access: the processor finds no permission for the "
+                "address, and the system ends the program with a segmentation fault. On Linux, you can see the map "
+                "in /proc/self/maps. It works with whole pages, and that is why a small overflow often goes "
+                "unnoticed."},
+        .mission = {
+            .id = "mem_map", .concept = CONCEPT_FUNCTIONS,
+            .title = {"De quem é este endereço?", "Whose address is this?"},
+            .brief = {"O sistema guarda um mapa com as faixas de memória de cada programa. Escreva segmento(mapa, "
+                      "n, endereco): a letra da faixa a que o endereço pertence, ou '?' se não pertence a nenhuma.\n"
+                      "Uma faixa que começa em 100 e tem 50 bytes vai do 100 ao 149.",
+                      "The system keeps a map with the memory ranges of each program. Write segmento(mapa, n, "
+                      "endereco): the letter of the range the address belongs to, or '?' if it belongs to none.\n"
+                      "A range that starts at 100 and has 50 bytes goes from 100 to 149."},
+            .hint = {"O endereço está na faixa se não vem antes do início e se vem antes de inicio + bytes.",
+                     "The address is in the range if it does not come before the start and does come before inicio "
+                     "+ bytes."},
+            .starter = "#include \"mapa.h\"\n"
+                       "\n"
+                       "char segmento(const Faixa *mapa, int n, int endereco)\n"
+                       "{\n"
+                       "    return '?';\n"
+                       "}\n",
+            .function = "segmento",
+            TRIAL(map),
         },
     },
 };

@@ -8,25 +8,25 @@ O jogador não deve sair dali achando que `malloc` é ruim, ou que um alocador e
 
 ## Os capítulos
 
-São 88 exercícios em 16 capítulos.
+São 107 exercícios em 16 capítulos.
 
 | Capítulo | Conteúdo | Exercícios |
 | --- | --- | --- |
-| 01 First Bytes | bytes, `sizeof`, ordem dos bytes | 6 |
-| 02 Beneath the Stack | pilha, memória estática e heap | 6 |
+| 01 First Bytes | bytes, `sizeof`, ordem dos bytes, arquivos de outra máquina | 7 |
+| 02 Beneath the Stack | pilha, memória estática, heap e segmentos | 10 |
 | 03 Point of No Return | ponteiros e a conta dos endereços | 8 |
 | 04 Memory for Rent | `malloc` | 5 |
 | 05 Zero State | `calloc` | 3 |
 | 06 Growing Pains | `realloc` | 6 |
-| 07 Letting Go | `free` e a vida de um bloco | 3 |
-| 08 Ghost Bytes | vazamentos, ponteiros pendentes e `free` duplo | 4 |
-| 09 Broken Memories | estouro de buffer e uso depois do `free` | 4 |
-| 10 Perfect Alignment | alinhamento, espaços vazios e fragmentação | 8 |
+| 07 Letting Go | `free`, a vida de um bloco e contagem de donos | 4 |
+| 08 Ghost Bytes | vazamentos, ponteiros pendentes, `free` duplo e ciclos | 6 |
+| 09 Broken Memories | estouro de buffer, tamanhos vindos de fora e uso depois do `free` | 5 |
+| 10 Perfect Alignment | alinhamento, espaços vazios, serialização, fragmentação e mapa de bits | 10 |
 | 11 The Arena | Arena Allocator | 8 |
-| 12 The Pool | Pool e Slab | 5 |
-| 13 Memory Kingdom | Stack, Free List e Buddy | 7 |
+| 12 The Pool | Pool, Slab, tamanho das vagas e endereços alinhados | 7 |
+| 13 Memory Kingdom | Stack, Free List e Buddy, com divisão e junção | 8 |
 | 14 Beyond malloc | as ideias de jemalloc, mimalloc e TLSF | 6 |
-| 15 Allocation Wars | medição, cache e desempenho | 4 |
+| 15 Allocation Wars | medição, cache, AoS e SoA | 9 |
 | 16 The Architect | um alocador próprio | 5 |
 
 O capítulo 14 não roda jemalloc, mimalloc nem TLSF. A RatVM simula as ideias deles em modelos pequenos, e os textos dizem isso. O jemalloc de verdade está no [laboratório nativo](#laboratório-nativo).
@@ -99,7 +99,7 @@ Os limites da máquina estão em [C17.md](C17.md).
 ## Onde fica no código
 
 - `src/memories/`: exercícios, teoria, avaliador, histórico do heap, progresso, sandbox e a leitura do que o `memlab` mede, sem raylib.
-- `src/memories/trials_*.c`: os casos e as respostas dos exercícios dos capítulos 01 a 03 e do 10 em diante, à parte dos textos.
+- `src/memories/trials_*.c`: os casos e as respostas dos exercícios dos capítulos 01 a 03, dos novos do 07 ao 09 e do 10 em diante, à parte dos textos.
 - `src/memlab/`: o programa do laboratório nativo. `src/core/process.c` é quem o inicia e o encerra.
 - `src/scenes/memories/`: as telas.
 - `src/core/strings/memories.h`: os textos da interface, PT e EN.

@@ -302,6 +302,59 @@ const MemoryExercise memories_align[MEMORIES_ALIGN] = {
     },
     {
         .mode = MEM_BUILD,
+        .why = {"Gravar a struct inteira é uma linha, e serve a um arquivo temporário lido pelo mesmo programa. Ela "
+                "leva junto o lixo dos espaços vazios, a ordem de bytes da máquina e o arranjo do compilador. Se o "
+                "arquivo vai durar ou mudar de máquina, grave campo a campo e comece por um número de versão. "
+                "Ponteiros nunca vão: o endereço não vale na próxima execução.",
+                "Writing the whole struct is one line, and suits a temporary file read by the same program. It "
+                "carries along the garbage in the empty spaces, the machine's byte order and the compiler's layout. "
+                "If the file will last or change machines, write field by field and start with a version number. "
+                "Pointers never go: the address means nothing in the next run."},
+        .mission = {
+            .id = "mem_save", .concept = CONCEPT_STRUCTURES,
+            .title = {"Gravar e voltar", "Save and come back"},
+            .brief = {"Um Rato ocupa 12 bytes na memória, com espaços vazios. No arquivo ele deve ocupar 7: tipo "
+                      "(1), vida (4) e nivel (2), nesta ordem, com o byte que vale menos primeiro.\n"
+                      "Escreva grava(r, saida), que devolve quantos bytes escreveu, e le(entrada, r), que refaz o "
+                      "rato. vida e nivel podem ser negativos.",
+                      "A Rato takes 12 bytes in memory, with empty spaces. In the file it must take 7: tipo (1), "
+                      "vida (4) and nivel (2), in this order, with the least significant byte first.\n"
+                      "Write grava(r, saida), which returns how many bytes it wrote, and le(entrada, r), which "
+                      "rebuilds the rat. vida and nivel may be negative."},
+            .hint = {"Para gravar, use deslocamentos de 0, 8, 16 e 24 bits. Para ler, junte com | os bytes & 255. "
+                     "Em nivel, guarde os dois bytes juntos numa variável short, e o sinal volta sozinho.",
+                     "To save, use shifts of 0, 8, 16 and 24 bits. To load, join the bytes & 255 with |. For nivel, "
+                     "keep the two bytes together in a short variable, and the sign comes back on its own."},
+            .starter = "#include \"rato.h\"\n"
+                       "\n"
+                       "int grava(const Rato *r, char *saida)\n"
+                       "{\n"
+                       "    // tipo, vida e nivel, sem os espaços vazios\n"
+                       "    return 0;\n"
+                       "}\n"
+                       "\n"
+                       "void le(const char *entrada, Rato *r)\n"
+                       "{\n"
+                       "    // o caminho de volta\n"
+                       "}\n",
+            .starter_en = "#include \"rato.h\"\n"
+                          "\n"
+                          "int grava(const Rato *r, char *saida)\n"
+                          "{\n"
+                          "    // tipo, vida and nivel, without the empty spaces\n"
+                          "    return 0;\n"
+                          "}\n"
+                          "\n"
+                          "void le(const char *entrada, Rato *r)\n"
+                          "{\n"
+                          "    // the way back\n"
+                          "}\n",
+            .function = "grava",
+            TRIAL(save),
+        },
+    },
+    {
+        .mode = MEM_BUILD,
         .why = {"Em C, aligned_alloc(a, bytes) faz isto, com bytes múltiplo de a, e free devolve. No Windows o par "
                 "é _aligned_malloc e _aligned_free. malloc já serve para os tipos comuns. Peça mais só com motivo: "
                 "instruções vetoriais, linhas de cache ou páginas.",
@@ -403,6 +456,63 @@ const MemoryExercise memories_align[MEMORIES_ALIGN] = {
                           "    return 0;\n"
                           "}\n",
             .expect = memories_no_answer, .accepts = memories_any_output,
+        },
+    },
+    {
+        .mode = MEM_BUILD,
+        .why = {"Um bit por bloco é a anotação mais barata que existe: com blocos de 4096 bytes, 4 bytes de mapa "
+                "cuidam de 128 KB. Vizinhos livres já aparecem juntos, sem código para uni-los. Em troca, pedir "
+                "percorre o mapa, e quem devolve precisa lembrar o tamanho. Sistemas de arquivos usam mapas assim "
+                "para o disco.",
+                "One bit per block is the cheapest record there is: with blocks of 4096 bytes, 4 bytes of map take "
+                "care of 128 KB. Free neighbors already show up together, with no code to join them. In exchange, "
+                "asking walks the map, and whoever gives back must remember the size. File systems use maps like "
+                "this for the disk."},
+        .mission = {
+            .id = "mem_fragmented", .concept = CONCEPT_HEAP,
+            .title = {"A Memória Fragmentada", "The Fragmented Memory"},
+            .brief = {"A região tem 32 blocos, e um inteiro sem sinal cuida de todos: o bit i ligado diz que o "
+                      "bloco i está em uso. Escreva pede_blocos(mapa, n), que toma os primeiros n blocos livres em "
+                      "sequência e devolve o número do primeiro, ou -1 se não há tantos juntos, e "
+                      "devolve_blocos(mapa, inicio, n), que os libera. n vai de 1 a 32.\n"
+                      "A prova mostra o mapa em quatro números, um para cada 8 blocos.",
+                      "The region has 32 blocks, and one unsigned integer takes care of them all: bit i turned on "
+                      "says that block i is in use. Write pede_blocos(mapa, n), which takes the first n free blocks "
+                      "in a row and returns the number of the first, or -1 if there are not that many together, and "
+                      "devolve_blocos(mapa, inicio, n), which frees them. n goes from 1 to 32.\n"
+                      "The trial prints the map as four numbers, one for each 8 blocks."},
+            .hint = {"Uma máscara com n bits ligados é (1u << n) - 1, mas deslocar 32 bits não vale em C: trate n "
+                     "== 32 à parte, com ~0u. Leve a máscara a cada início possível, até 32 - n, e use & para saber "
+                     "se há alguém ali.",
+                     "A mask with n bits on is (1u << n) - 1, but shifting by 32 bits is not valid in C: treat n == "
+                     "32 apart, with ~0u. Move the mask to each possible start, up to 32 - n, and use & to know "
+                     "whether anyone is there."},
+            .starter = "#include \"blocos.h\"\n"
+                       "\n"
+                       "int pede_blocos(unsigned int *mapa, int n)\n"
+                       "{\n"
+                       "    // procure n bits desligados em sequência\n"
+                       "    return -1;\n"
+                       "}\n"
+                       "\n"
+                       "void devolve_blocos(unsigned int *mapa, int inicio, int n)\n"
+                       "{\n"
+                       "    // desligue os n bits a partir de inicio\n"
+                       "}\n",
+            .starter_en = "#include \"blocos.h\"\n"
+                          "\n"
+                          "int pede_blocos(unsigned int *mapa, int n)\n"
+                          "{\n"
+                          "    // look for n bits turned off in a row\n"
+                          "    return -1;\n"
+                          "}\n"
+                          "\n"
+                          "void devolve_blocos(unsigned int *mapa, int inicio, int n)\n"
+                          "{\n"
+                          "    // turn off the n bits from inicio on\n"
+                          "}\n",
+            .function = "pede_blocos",
+            TRIAL(fragmented),
         },
     },
     {

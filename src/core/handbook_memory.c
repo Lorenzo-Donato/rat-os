@@ -105,7 +105,7 @@ const HandbookPage handbook_memory_pages[HANDBOOK_MEMORY_PAGES] = {
       "3. Não faça free duas vezes.\n"
       "4. Escreva em cada posição antes de ler.\n"
       "# Para praticar\n"
-      "Digite memorias no terminal: 88 exercícios só de memória, um sandbox com seis alocadores e um laboratório que mede o jemalloc real.",
+      "Digite memorias no terminal: 107 exercícios só de memória, um sandbox com seis alocadores e um laboratório que mede o jemalloc real.",
       "The heap is memory you request and later release. In this exercise use 1 to 100 integers. Check the size and the pointer before reading v[0].\n"
       "  int n = ler();\n"
       "  if (n < 1 || n > 100) { return 0; }\n"
@@ -130,7 +130,7 @@ const HandbookPage handbook_memory_pages[HANDBOOK_MEMORY_PAGES] = {
       "3. Do not free twice.\n"
       "4. Write each position before reading it.\n"
       "# To practice\n"
-      "Type memories in the terminal: 88 exercises about memory alone, a sandbox with six allocators and a laboratory that measures the real jemalloc."},
+      "Type memories in the terminal: 107 exercises about memory alone, a sandbox with six allocators and a laboratory that measures the real jemalloc."},
      true},
     {"textos", {"C: char e textos", "C: char and text"},
      {"Um char guarda um byte: um número pequeno que costuma ser uma letra.\n"

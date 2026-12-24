@@ -244,4 +244,51 @@ const MemoryExercise memories_first_bytes[MEMORIES_FIRST] = {
             TRIAL(copy_bytes),
         },
     },
+    {
+        .mode = MEM_BUILD,
+        .why = {"Imagens TIFF usam esta mesma marca, e os protocolos da internet gravam primeiro o byte que vale "
+                "mais. Montar o número com deslocamentos funciona em qualquer máquina, sem perguntar qual é a ordem "
+                "dela. Copiar os quatro bytes com memcpy só serve quando quem gravou e quem lê usam a mesma ordem.",
+                "TIFF images use this very mark, and internet protocols write the most significant byte first. "
+                "Building the number with shifts works on any machine, without asking what its order is. Copying "
+                "the four bytes with memcpy only works when writer and reader use the same order."},
+        .mission = {
+            .id = "mem_decode", .concept = CONCEPT_POINTERS,
+            .title = {"Quem gravou o arquivo?", "Who wrote the file?"},
+            .brief = {"Dois computadores gravaram inteiros em ordens opostas. O arquivo começa com uma marca: 'I' "
+                      "'I' quer dizer que o byte que vale menos vem primeiro, e 'M' 'M', que ele vem por último. "
+                      "Depois vêm um byte com a quantidade e quatro bytes por número.\n"
+                      "Escreva decodifica(arquivo, valores), que põe os números em valores e devolve quantos são, "
+                      "ou -1 se a marca é outra.",
+                      "Two computers wrote integers in opposite orders. The file starts with a mark: 'I' 'I' means "
+                      "that the least significant byte comes first, and 'M' 'M', that it comes last. Then come one "
+                      "byte with the count and four bytes for each number.\n"
+                      "Write decodifica(arquivo, valores), which puts the numbers in valores and returns how many "
+                      "there are, or -1 if the mark is another one."},
+            .hint = {"Leia cada byte com & 255, porque char tem sinal. O valor junta os quatro com deslocamentos de "
+                     "0, 8, 16 e 24 bits. Só a ordem em que você os pega muda.",
+                     "Read each byte with & 255, because char is signed. The value joins the four with shifts of 0, "
+                     "8, 16 and 24 bits. Only the order you take them in changes."},
+            .starter = "#include \"arquivo.h\"\n"
+                       "\n"
+                       "int decodifica(const char *arquivo, int *valores)\n"
+                       "{\n"
+                       "    // 1. confira a marca\n"
+                       "    // 2. leia a quantidade\n"
+                       "    // 3. monte cada número com os seus quatro bytes\n"
+                       "    return -1;\n"
+                       "}\n",
+            .starter_en = "#include \"arquivo.h\"\n"
+                          "\n"
+                          "int decodifica(const char *arquivo, int *valores)\n"
+                          "{\n"
+                          "    // 1. check the mark\n"
+                          "    // 2. read the count\n"
+                          "    // 3. build each number from its four bytes\n"
+                          "    return -1;\n"
+                          "}\n",
+            .function = "decodifica",
+            TRIAL(decode),
+        },
+    },
 };

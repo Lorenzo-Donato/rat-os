@@ -3,6 +3,7 @@
 
 #include "core/campaign_parts.h"
 #include "memories/exercises.h"
+#include "memories/trials.h"
 
 /* Letters travel as numbers: 0 is 'a'. */
 static void add_letters(MissionInput *in, uint32_t *rng, int n)
@@ -313,6 +314,82 @@ const MemoryExercise memories_broken[MEMORIES_BROKEN] = {
             .function = "copiar",
             FILES(copy_files),
             .make = copy_make, .expect = copy_expect,
+        },
+    },
+    {
+        .mode = MEM_REPAIR,
+        .why = {"A falha Heartbleed, de 2014, era isto: o servidor acreditava no tamanho escrito no pedido e "
+                "devolvia a memória vizinha, com senhas dentro. Todo número que vem de fora precisa ser conferido "
+                "contra o que de fato chegou e contra o espaço que você tem. Dentro do programa, onde você controla "
+                "os dois lados, um assert basta.",
+                "The Heartbleed flaw, of 2014, was this: the server believed the size written in the request and "
+                "sent back the memory next to it, with passwords inside. Every number that comes from outside must "
+                "be checked against what really arrived and against the room you have. Inside the program, where "
+                "you control both sides, an assert is enough."},
+        .mission = {
+            .id = "mem_trusted_size", .concept = CONCEPT_HEAP,
+            .title = {"O tamanho que o arquivo diz", "The size the file claims"},
+            .brief = {"Um arquivo guarda um nome: um byte com o tamanho e depois as letras. O programa lê quantos "
+                      "bytes chegaram e os bytes, e mostra o nome. Um arquivo cortado ou mal-intencionado mente no "
+                      "tamanho. Nesse caso, ou se o nome não cabe em nome com o zero do fim, mostre -1.\n"
+                      "Entrada 4 3 114 97 116 → rat\n"
+                      "Entrada 2 50 114 → -1",
+                      "A file keeps a name: one byte with the size and then the letters. The program reads how many "
+                      "bytes arrived and the bytes, and prints the name. A cut or malicious file lies about the "
+                      "size. In that case, or if the name does not fit in name with the zero at the end, print -1.\n"
+                      "Input 4 3 114 97 116 → rat\n"
+                      "Input 2 50 114 → -1"},
+            .hint = {"Chegaram n bytes, e um deles é o tamanho: sobram n - 1 letras. nome tem 8 casas, e uma é do "
+                     "zero. Confira os dois limites antes do laço, e recuse tamanhos negativos.",
+                     "n bytes arrived, and one of them is the size: n - 1 letters are left. name has 8 cells, and "
+                     "one is for the zero. Check both limits before the loop, and refuse negative sizes."},
+            .starter = "#include <stdio.h>\n"
+                       "#include <stdlib.h>\n"
+                       "\n"
+                       "int main(void)\n"
+                       "{\n"
+                       "    char nome[8];\n"
+                       "    int n = ler();\n"
+                       "    char *arquivo = malloc(n);\n"
+                       "    if (arquivo == NULL) {\n"
+                       "        return 1;\n"
+                       "    }\n"
+                       "    for (int i = 0; i < n; i++) {\n"
+                       "        arquivo[i] = ler();\n"
+                       "    }\n"
+                       "    int tamanho = arquivo[0];\n"
+                       "    for (int i = 0; i < tamanho; i++) {\n"
+                       "        nome[i] = arquivo[1 + i];\n"
+                       "    }\n"
+                       "    nome[tamanho] = 0;\n"
+                       "    printf(\"%s\\n\", nome);\n"
+                       "    free(arquivo);\n"
+                       "    return 0;\n"
+                       "}\n",
+            .starter_en = "#include <stdio.h>\n"
+                          "#include <stdlib.h>\n"
+                          "\n"
+                          "int main(void)\n"
+                          "{\n"
+                          "    char name[8];\n"
+                          "    int n = ler();\n"
+                          "    char *file = malloc(n);\n"
+                          "    if (file == NULL) {\n"
+                          "        return 1;\n"
+                          "    }\n"
+                          "    for (int i = 0; i < n; i++) {\n"
+                          "        file[i] = ler();\n"
+                          "    }\n"
+                          "    int size = file[0];\n"
+                          "    for (int i = 0; i < size; i++) {\n"
+                          "        name[i] = file[1 + i];\n"
+                          "    }\n"
+                          "    name[size] = 0;\n"
+                          "    printf(\"%s\\n\", name);\n"
+                          "    free(file);\n"
+                          "    return 0;\n"
+                          "}\n",
+            .make = trial_trusted_size_make, .expect = trial_trusted_size_expect,
         },
     },
 };

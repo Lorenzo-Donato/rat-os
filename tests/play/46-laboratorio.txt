@@ -65,7 +65,7 @@ key Up
 key Enter
 key Esc
 wait 2
-expect ARQUIVO · 1/88
+expect ARQUIVO · 1/107
 key Esc
 wait 3
 expect operador

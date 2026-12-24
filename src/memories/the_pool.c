@@ -361,6 +361,47 @@ const MemoryExercise memories_pool[MEMORIES_POOL] = {
     },
     {
         .mode = MEM_BUILD,
+        .why = {"Vagas pequenas gastam em controle, e as grandes, em sobra interna. O melhor tamanho depende dos "
+                "pedidos, e não há um número bom para todo programa. Anote os tamanhos que o seu pede de verdade e "
+                "faça esta conta com eles. Se há dois grupos bem diferentes, dois pools costumam gastar menos que "
+                "um.",
+                "Small slots spend on bookkeeping, and large ones, on internal waste. The best size depends on the "
+                "requests, and no number is good for every program. Record the sizes yours really asks for and do "
+                "this sum with them. If there are two very different groups, two pools usually spend less than one."},
+        .mission = {
+            .id = "mem_slot_size", .concept = CONCEPT_FUNCTIONS,
+            .title = {"O tamanho da vaga", "The size of the slot"},
+            .brief = {"Um pool entrega vagas de um só tamanho, e um pedido grande toma várias seguidas. Cada vaga "
+                      "custa o seu tamanho mais 4 bytes de controle. Escreva custo(pedidos, n, vaga), o total de "
+                      "bytes gastos com todos os pedidos, e melhor_vaga(pedidos, n, opcoes, m), a opção que gasta "
+                      "menos. No empate, vale a que vem antes.\n"
+                      "Para 10 e 20 com vagas de 16: 3 vagas, 60 bytes.",
+                      "A pool hands out slots of a single size, and a large request takes several in a row. Each "
+                      "slot costs its size plus 4 bytes of bookkeeping. Write custo(pedidos, n, vaga), the total "
+                      "bytes spent on all the requests, and melhor_vaga(pedidos, n, opcoes, m), the option that "
+                      "spends the least. On a tie, the earlier one counts.\n"
+                      "For 10 and 20 with slots of 16: 3 slots, 60 bytes."},
+            .hint = {"As vagas de um pedido são (bytes + vaga - 1) / vaga. melhor_vaga chama custo para cada opção "
+                     "e guarda a menor.",
+                     "The slots of a request are (bytes + vaga - 1) / vaga. melhor_vaga calls custo for each option "
+                     "and keeps the lowest."},
+            .starter = "#include \"vagas.h\"\n"
+                       "\n"
+                       "int custo(const int *pedidos, int n, int vaga)\n"
+                       "{\n"
+                       "    return 0;\n"
+                       "}\n"
+                       "\n"
+                       "int melhor_vaga(const int *pedidos, int n, const int *opcoes, int m)\n"
+                       "{\n"
+                       "    return opcoes[0];\n"
+                       "}\n",
+            .function = "custo",
+            TRIAL(slot_size),
+        },
+    },
+    {
+        .mode = MEM_BUILD,
         .why = {"Preencher primeiro as páginas mais baixas junta os objetos e deixa as outras vazias, prontas para "
                 "voltar ao sistema. Um slab serve quando há vários tamanhos fixos e cada um cresce por páginas. "
                 "Para um tamanho só e um máximo conhecido, o pool simples basta.",
@@ -409,6 +450,56 @@ const MemoryExercise memories_pool[MEMORIES_POOL] = {
                           "}\n",
             .function = "slab_pede",
             TRIAL(slab),
+        },
+    },
+    {
+        .mode = MEM_BUILD,
+        .why = {"Por isso os alocadores alinham as suas páginas: no free, uma máscara leva do bloco às anotações da "
+                "página, sem busca e sem cabeçalho em cada bloco. O mimalloc acha o começo do segmento assim. A "
+                "máscara só vale para potências de dois, e arredondar os pedidos para elas pode quase dobrar o "
+                "gasto. As classes do capítulo 14 suavizam isso.",
+                "This is why allocators align their pages: on free, a mask goes from the block to the page's "
+                "records, with no search and no header in each block. mimalloc finds the start of the segment this "
+                "way. The mask only works for powers of two, and rounding requests up to them can almost double the "
+                "spending. The classes of chapter 14 soften that."},
+        .mission = {
+            .id = "mem_keith", .concept = CONCEPT_FUNCTIONS,
+            .title = {"O Alocador de Keith", "Keith's Allocator"},
+            .brief = {"Keith não escreve cabeçalhos: tudo o que ele precisa saber está no endereço. As páginas têm "
+                      "4096 bytes e começam em múltiplos de 4096, e as vagas têm tamanhos em potências de dois. "
+                      "Escreva:\n"
+                      "- potencia(bytes): a menor potência de dois em que o pedido cabe, e no mínimo 16.\n"
+                      "- pagina(endereco): onde começa a página dele.\n"
+                      "- vaga(endereco, tamanho): o número da vaga dentro da página, mesmo que o endereço seja do "
+                      "meio dela.",
+                      "Keith writes no headers: everything he needs to know is in the address. The pages have 4096 "
+                      "bytes and start at multiples of 4096, and the slots have sizes in powers of two. Write:\n"
+                      "- potencia(bytes): the smallest power of two the request fits in, and at least 16.\n"
+                      "- pagina(endereco): where its page starts.\n"
+                      "- vaga(endereco, tamanho): the number of the slot within the page, even if the address is in "
+                      "the middle of it."},
+            .hint = {"4096 - 1 tem os 12 bits de baixo ligados. endereco & ~4095 apaga a posição dentro da página, "
+                     "e endereco & 4095 fica só com ela.",
+                     "4096 - 1 has the 12 lower bits on. endereco & ~4095 erases the position within the page, and "
+                     "endereco & 4095 keeps only that."},
+            .starter = "#include \"keith.h\"\n"
+                       "\n"
+                       "int potencia(int bytes)\n"
+                       "{\n"
+                       "    return 16;\n"
+                       "}\n"
+                       "\n"
+                       "int pagina(int endereco)\n"
+                       "{\n"
+                       "    return 0;\n"
+                       "}\n"
+                       "\n"
+                       "int vaga(int endereco, int tamanho)\n"
+                       "{\n"
+                       "    return 0;\n"
+                       "}\n",
+            .function = "potencia",
+            TRIAL(keith),
         },
     },
 };

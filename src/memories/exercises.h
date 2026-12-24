@@ -5,9 +5,9 @@
 
 /* The exercises, a file for each chapter. chapters.c has their order. */
 
-#define MEMORIES_FIRST 6
+#define MEMORIES_FIRST 7
 extern const MemoryExercise memories_first_bytes[MEMORIES_FIRST];
-#define MEMORIES_STACK 6
+#define MEMORIES_STACK 10
 extern const MemoryExercise memories_stack[MEMORIES_STACK];
 #define MEMORIES_POINT 8
 extern const MemoryExercise memories_point[MEMORIES_POINT];
@@ -17,23 +17,23 @@ extern const MemoryExercise memories_rent[MEMORIES_RENT];
 extern const MemoryExercise memories_zero[MEMORIES_ZERO];
 #define MEMORIES_GROW 6
 extern const MemoryExercise memories_grow[MEMORIES_GROW];
-#define MEMORIES_LETGO 3
+#define MEMORIES_LETGO 4
 extern const MemoryExercise memories_letgo[MEMORIES_LETGO];
-#define MEMORIES_GHOSTS 4
+#define MEMORIES_GHOSTS 6
 extern const MemoryExercise memories_ghosts[MEMORIES_GHOSTS];
-#define MEMORIES_BROKEN 4
+#define MEMORIES_BROKEN 5
 extern const MemoryExercise memories_broken[MEMORIES_BROKEN];
-#define MEMORIES_ALIGN 8
+#define MEMORIES_ALIGN 10
 extern const MemoryExercise memories_align[MEMORIES_ALIGN];
 #define MEMORIES_ARENA 8
 extern const MemoryExercise memories_arena[MEMORIES_ARENA];
-#define MEMORIES_POOL 5
+#define MEMORIES_POOL 7
 extern const MemoryExercise memories_pool[MEMORIES_POOL];
-#define MEMORIES_KINGDOM 7
+#define MEMORIES_KINGDOM 8
 extern const MemoryExercise memories_kingdom[MEMORIES_KINGDOM];
 #define MEMORIES_BEYOND 6
 extern const MemoryExercise memories_beyond[MEMORIES_BEYOND];
-#define MEMORIES_WARS 4
+#define MEMORIES_WARS 9
 extern const MemoryExercise memories_wars[MEMORIES_WARS];
 #define MEMORIES_ARCHITECT 5
 extern const MemoryExercise memories_architect[MEMORIES_ARCHITECT];
