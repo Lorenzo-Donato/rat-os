@@ -17,7 +17,7 @@ Reescrever todas de uma vez seria um risco para o jogo e para os saves. Sem um l
 - **O que já passava do limite fica em `tools/complexity.txt`**, com o número de cada função. Esse número pode diminuir, nunca crescer, e a função sai da lista quando fica simples.
 - `python3 tools/archcheck.py --update` atualiza a lista depois de uma simplificação. Ele se recusa a acrescentar uma função ou a aumentar um número.
 
-A primeira rodada simplificou 17 funções. A lista começa com 126.
+A primeira rodada simplificou 19 funções, entre elas a de 78 caminhos. A lista começa com 124.
 
 ## Consequências
 
