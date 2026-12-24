@@ -17,20 +17,23 @@ static const Mission *const ordered[] = {
     /* Act 6 */
     &pointer_missions[2], &memory_bridge_missions[2], &pointer_missions[3], &memory_bridge_missions[3],
     /* Act 7 */
-    &structure_missions[0], &structure_missions[1], &chain_missions[0],
-    &chain_missions[1], &chain_missions[2], &memory_bridge_missions[4],
+    &structure_missions[0], &record_missions[0], &record_missions[1],
+    &structure_missions[1], &record_missions[2],
+    &chain_missions[0], &chain_missions[1], &network_missions[0],
+    &chain_missions[2], &memory_bridge_missions[4], &network_missions[1],
     &index_missions[0], &index_missions[1], &index_missions[2],
     &index_missions[3], &index_missions[4], &index_missions[5],
+    &network_missions[2],
     /* Act 9 */
-    &algorithm_missions[0], &algorithm_missions[1], &algorithm_missions[2],
-    &algorithm_missions[3], &algorithm_missions[4], &algorithm_missions[5],
+    &algorithm_missions[0], &sort_missions[0], &algorithm_missions[1], &algorithm_missions[2],
+    &algorithm_missions[3], &algorithm_missions[4], &algorithm_missions[5], &sort_missions[1],
     &algorithm_missions[6],
 };
 
 _Static_assert((int)(sizeof ordered / sizeof ordered[0]) ==
                    BASIC_MISSIONS + FUNCTION_MISSIONS + POINTER_MISSIONS + STRUCTURE_MISSIONS +
                        CHAIN_MISSIONS + INDEX_MISSIONS + ALGORITHM_MISSIONS + BRIDGE_MISSIONS +
-                       MEMORY_BRIDGE_MISSIONS,
+                       MEMORY_BRIDGE_MISSIONS + RECORD_MISSIONS + NETWORK_MISSIONS + SORT_MISSIONS,
                "ordered[] must list every mission exactly once");
 
 int mission_count(void)

@@ -1,6 +1,6 @@
 # RatOS: roadmap
 
-A revisão para o beta valida as 63 etapas (incluindo as 9 pontes pedagógicas intermediárias), a Lousa Viva dos Ratinhos, a recuperação de projetos e o diagnóstico de turnos com [tarefas de playtest](TREINO.md). Consulte a [validação local](VALIDACAO.md) e o [balanço de partidas](VALIDACAO-ARENA.md). As fases futuras abaixo continuam fora deste ciclo.
+A revisão para o beta valida as 71 etapas (incluindo as 9 pontes pedagógicas intermediárias), a Lousa Viva dos Ratinhos, a recuperação de projetos e o diagnóstico de turnos com [tarefas de playtest](TREINO.md). Consulte a [validação local](VALIDACAO.md) e o [balanço de partidas](VALIDACAO-ARENA.md). As fases futuras abaixo continuam fora deste ciclo.
 
 Resumo que acompanha o código. A versão completa, com o diagrama, fica no projeto. O subconjunto de C da RatVM está em [C17.md](C17.md), e a validação automatizada, em [VALIDACAO.md](VALIDACAO.md).
 
@@ -79,7 +79,7 @@ O universo é o mesmo de *The Rats in the (seg)Fault*. R-07 e Keith podem aparec
 - [ ] Estender a localização de erros a todos os campos de estruturas e matrizes
 - [x] Booleanos com _Bool e stdbool.h, macros com até seis parâmetros e comparação com programas C17 gerados
 - [x] RatVM v3: `char`, strings, structs, `enum`, `typedef`, `switch`, variáveis globais, vetores de mais de uma dimensão, operadores de bits e `#define` sem parâmetros
-- [ ] Missões que ensinem strings e structs (hoje só o manual ensina)
+- [x] Missões que ensinam strings e structs: `apelido`, `recado`, `cracha`, `ficha` e `turma`
 
 ## Primeira experiência: checklist
 
@@ -97,7 +97,7 @@ O universo é o mesmo de *The Rats in the (seg)Fault*. R-07 e Keith podem aparec
 
 ## Trilha pedagógica e batalha interativa: checklist
 
-- [x] Uma trilha de 63 etapas que alterna missões e campos da Arena, com pontes intermediárias suaves para tipos, vetores, matrizes 2D, ponteiros, heap dinâmico e BFS na grade
+- [x] Uma trilha de 71 etapas que alterna missões e campos da Arena, com pontes intermediárias suaves para tipos, vetores, matrizes 2D, ponteiros, heap dinâmico e BFS na grade
 - [x] 7 campos curtos antes do setor 7, cada um com a solução ensinada verificada por teste
 - [x] Ensaio com as setas, que escreve a chamada em C de cada tecla
 - [x] Turno animado na ordem das regras: mordidas, passos, carga
@@ -151,7 +151,7 @@ Implementado e coberto por testes automáticos:
 - [x] Cinco feitiços por formação, com preço, efeito ruim e resposta da rival
 - [x] Pensar pouco rende carga, e cada rodada sugere uma ideia de estrutura ou padrão (os contratos, que cobravam estruturas como uma prova, saíram)
 - [x] Batalhas correm sozinhas e param na virada da rodada ou num erro
-- [x] Ato 7: doze missões sobre textos, registros, DFS, BFS na grade (`labirinto`), Dijkstra, A*, pilha, fila, tabela de espalhamento, lista, árvore e heap, e quatro lições na Arena que usam as ideias num mapa
+- [x] Ato 7: dezoito missões sobre textos, registros, DFS, componentes, ordem topológica, BFS na grade (`labirinto`), Dijkstra, A*, árvore geradora, pilha, fila, tabela de espalhamento, lista, árvore e heap, e quatro lições na Arena que usam as ideias num mapa
 - [x] Rivais antecipam entregas com pouco fôlego. O campeonato separa esperas de recusas e permite ensaios por duração.
 - [x] Ato 8 com quatro padrões (Command, State, Observer, Strategy) e cinco oficinas de defesa, armadilhas, fôlego, logística e eventos de rodada
 - [x] Valor da colônia: bytes parados valem metade, e o programa de exemplo deixou de vencer sozinho
@@ -164,7 +164,7 @@ Falta:
 
 - [ ] Playtest do ritmo das rodadas e dos preços
 - [x] Ordenação e memoização nas missões (Ato 9)
-- [ ] Grafos nas missões (o resto da F5)
+- [x] Grafos nas missões: `rede`, `ilhas` (componentes), `boot` (ordem topológica), `pesos`, `estrela` e `cabos` (árvore geradora mínima)
 - [ ] Textos das lições e missões novas lidos por quem está aprendendo
 
 ## Ofícios, replay e versões: checklist
@@ -188,10 +188,10 @@ Falta:
 - [x] Arquivo: memória pedida e devolvida pelo programa, que dura entre turnos
 - [x] Cinco vocações e seis jeitos de vencer
 - [x] Rivais que colhem materiais, fabricam peças e erguem monumento pelas mesmas regras
-- [x] Ato 9 da RatStudio: bolha, inserção, shell, merge, quick, contagem e memoização
+- [x] Ato 9 da RatStudio: bolha, seleção, inserção, shell, merge, quick, contagem, baldes e memoização
 - [x] O jogo explica as funções `on_` e a diferença entre Arena e Batalha; ajuda por palavra no editor
 - [ ] Rivais que buscam cada vitória de propósito (o Oráculo já venceu pelo saber pontualmente, e a Muralha e a Engenheira buscam monumento em certas condições; falta um plano declarado por vitória)
-- [ ] Missões próprias para seleção e baldes (aparecem como outro caminho nas lições)
+- [x] Missões próprias para seleção (`selecao`) e baldes (`baldes`)
 - [ ] Playtest: os preços saíram de simulação
 
 ## A run, programar durante a partida: checklist

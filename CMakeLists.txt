@@ -158,6 +158,9 @@ add_library(ratos_core STATIC
   src/core/teaching_structures.c
   src/core/teaching_indexes.c
   src/core/teaching_algorithms.c
+  src/core/teaching_records.c
+  src/core/teaching_networks.c
+  src/core/teaching_sorts.c
   src/core/diagram.c
   src/core/diagram_pen.c
   src/core/diagram_boards.c
@@ -175,6 +178,9 @@ add_library(ratos_core STATIC
   src/core/campaign_chains.c
   src/core/campaign_indexes.c
   src/core/campaign_algorithms.c
+  src/core/campaign_records.c
+  src/core/campaign_networks.c
+  src/core/campaign_sorts.c
   src/core/brain.c
   src/core/farm.c
   src/core/worktree.c

@@ -256,7 +256,7 @@ const HandbookPage handbook_colony_pages[HANDBOOK_COLONY_PAGES] = {
       "  baldes          900      900      900      900\n"
       "  contagem        750      820      750      470\n"
       "Com 20 partes, a inserção ganha quase sempre: o simples basta quando há pouco. Merge pede um vetor emprestado com malloc, e quem esquece o free vaza. Baldes e contagem só servem porque nenhuma parte passa de 99. Bolha numa pilha grande ao contrário estoura o turno em mapas pequenos.\n"
-      "Conte as descidas antes de ordenar (uma volta só) e escolha: é o padrão Strategy. No RatStudio, o Ato 9 ensina bolha, inserção, shell, merge, quick, contagem e memoização.",
+      "Conte as descidas antes de ordenar (uma volta só) e escolha: é o padrão Strategy. No RatStudio, o Ato 9 ensina bolha, seleção, inserção, shell, merge, quick, contagem, baldes e memoização.",
       "With a finished WORKSHOP, craft() puts a piece on the bench. It takes some 10 turns and waits in the nest until a rat wears it with equip(dir, PIECE). Each rat wears only one.\n"
       "             price                  plain    fine 1 to 3\n"
       "  BAG     3 wood                    load +2   +4 +5 +6\n"
@@ -290,7 +290,7 @@ const HandbookPage handbook_colony_pages[HANDBOOK_COLONY_PAGES] = {
       "  bucket          900      900      900      900\n"
       "  counting        750      820      750      470\n"
       "With 20 parts, insertion nearly always wins: simple is enough when there is little. Merge borrows an array with malloc, and whoever forgets free leaks. Buckets and counting work only because no part goes over 99. Bubble on a large reversed pile runs out of steps on small maps.\n"
-      "Count the descents before sorting (a single pass) and choose: that is the Strategy pattern. In RatStudio, Act 9 teaches bubble, insertion, shell, merge, quick, counting and memoization."},
+      "Count the descents before sorting (a single pass) and choose: that is the Strategy pattern. In RatStudio, Act 9 teaches bubble, selection, insertion, shell, merge, quick, counting, buckets and memoization."},
      false},
     {"achados", {"Batalha: achados e notas", "Battles: finds and notes"},
      {"Há peças no chão. Umas estão no mapa desde o começo, em cantos longe dos dois ninhos; caem outras a cada rodada; quem morre larga a que vestia. Elas vêm em pares espelhados: o que existe do seu lado existe do lado da rival.\n"

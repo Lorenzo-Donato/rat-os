@@ -145,12 +145,13 @@ DiagramId diagram_for_mission(const char *id)
     if (strcmp(id, "tipos") == 0 || strcmp(id, "acordar") == 0 || strcmp(id, "racao") == 0)
         return DIAG_TYPES;
     if (strcmp(id, "soma_v") == 0 || strcmp(id, "inverter") == 0 || strcmp(id, "buscar") == 0 ||
-        strcmp(id, "ordenar") == 0 || strcmp(id, "ponteiro_v") == 0 || strcmp(id, "apelido") == 0)
+        strcmp(id, "ordenar") == 0 || strcmp(id, "ponteiro_v") == 0 || strcmp(id, "apelido") == 0 ||
+        strcmp(id, "recado") == 0 || strcmp(id, "cracha") == 0 || strcmp(id, "selecao") == 0)
         return DIAG_ARRAYS;
     if (strcmp(id, "grade") == 0 || strcmp(id, "mapa_din") == 0)
         return DIAG_MATRIX;
     if (strcmp(id, "endereco") == 0 || strcmp(id, "troca") == 0 || strcmp(id, "extremos") == 0 ||
-        strcmp(id, "ficha") == 0)
+        strcmp(id, "ficha") == 0 || strcmp(id, "turma") == 0)
         return DIAG_POINTERS;
     if (strcmp(id, "duplica") == 0 || strcmp(id, "zerado") == 0 || strcmp(id, "filtro") == 0 ||
         strcmp(id, "lista") == 0 || strcmp(id, "intercala") == 0)
@@ -158,11 +159,12 @@ DiagramId diagram_for_mission(const char *id)
     if (strcmp(id, "pilha") == 0 || strcmp(id, "arvore") == 0)
         return DIAG_MEMORY_MAP;
     if (strcmp(id, "fila") == 0 || strcmp(id, "labirinto") == 0 || strcmp(id, "rede") == 0 ||
-        strcmp(id, "pesos") == 0 || strcmp(id, "estrela") == 0)
+        strcmp(id, "pesos") == 0 || strcmp(id, "estrela") == 0 || strcmp(id, "ilhas") == 0 ||
+        strcmp(id, "boot") == 0)
         return DIAG_BFS;
     if (strcmp(id, "mdc") == 0 || strcmp(id, "degraus") == 0 || strcmp(id, "bolha") == 0 ||
         strcmp(id, "encaixe") == 0 || strcmp(id, "salto") == 0 || strcmp(id, "pivo") == 0 ||
-        strcmp(id, "gavetas") == 0)
+        strcmp(id, "gavetas") == 0 || strcmp(id, "baldes") == 0)
         return DIAG_TRADEOFFS;
     return DIAG_NONE;
 }

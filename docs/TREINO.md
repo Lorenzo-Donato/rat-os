@@ -79,36 +79,44 @@ M indica missão da RatStudio e C indica campo da Arena. Os números sugerem eta
 | 31 | C | migalhas | 6, 26 | Integração. Como reagir quando um depósito acaba? |
 | 32 | C | desvio | 11, 21 | Orientação local. Qual parede acompanhar na curva? |
 | 33 | M | apelido | 7, 17 | Texto em vetor de char. Onde termina a sequência? |
-| 34 | M | ficha | 12, 33 | Struct. Quais campos pertencem ao mesmo registro? |
-| 35 | M | pilha | 17 | Último a entrar, primeiro a sair. Onde está o topo? |
-| 36 | M | rede | 35 | Grafo e DFS. Como evitar voltar em círculo? |
-| 37 | C | fio | 21, 35 | Pilha de passos. Qual direção desfaz a última? |
-| 38 | M | fila | 14, 17 | Ordem de chegada. Quem volta ao fim da fila? |
-| 39 | M | labirinto | 20, 30, 38 | BFS completa na grade em C puro (`dist[y][x]` + fila FIFO). Por que a 1ª visita garante menor caminho? |
-| 40 | C | busca | 15, 36, 39 | BFS na grade da Arena. Como preservar o primeiro passo? |
-| 41 | M | tabela | 14, 17 | Hash. Como distinguir colisão de repetição? |
-| 42 | M | lista | 27, 34 | Encadeamento. Como chegar ao próximo nó? |
-| 43 | M | arvore | 12, 42 | Recursão. Qual é o caso de parada? |
-| 44 | M | triagem | 17, 43 | Heap de prioridade. Qual elemento fica na raiz? |
-| 45 | M | pesos | 36, 40 | Caminho mínimo. Menos arestas implica custo menor? |
-| 46 | M | estrela | 45 | A*. Qual parcela do custo é uma estimativa? |
-| 47 | C | achados | 10, 12 | Função de avaliação. O que muda ao trocar as notas? |
-| 48 | C | ordens | 38 | Fila compartilhada. Qual rato avança o índice? |
-| 49 | C | estados | 6, 32 | Estados. Como distinguir ida e volta na mesma casa? |
-| 50 | C | alarme | 26, 48 | Eventos. Como distinguir um aviso antigo de um novo? |
-| 51 | C | planos | 11, 49 | Estratégia. O que dispara a mudança de plano? |
-| 52 | C | forte | 51 | Obra e reparo. Quando é permitido reforçar? |
-| 53 | C | vigia | 47, 51 | Armadilhas e itens. O que indica o sinal de trap_at? |
-| 54 | C | folego | 6 | Energia. Quando entregar antes de encher? |
-| 55 | C | remessa | 54 | Estoque e recrutamento. Quanto está disponível agora? |
-| 56 | C | rodadas | 32, 50 | Memória e eventos. O que fazer sem a busca? |
-| 57 | M | bolha | 19 | Trocas. Quando uma passagem basta? |
-| 58 | M | encaixe | 19 | Inserção. Que prefixo permanece ordenado? |
-| 59 | M | salto | 58 | Shell. O que muda ao reduzir o intervalo? |
-| 60 | M | intercala | 29, 58 | Merge. Quanta memória auxiliar fica viva? |
-| 61 | M | pivo | 19, 43 | Partição. Como tratar valores iguais ao pivô? |
-| 62 | M | gavetas | 17, 41 | Contagem. De quanto espaço o intervalo precisa? |
-| 63 | M | degraus | 17, 43 | Memoização e custo. Quantas chamadas repetidas são evitadas? |
+| 34 | M | recado | 33 | Texto percorrido até o 0. Onde começa uma palavra? |
+| 35 | M | cracha | 34 | Texto montado num vetor. Quem põe o 0 do fim? |
+| 36 | M | ficha | 12, 33 | Struct. Quais campos pertencem ao mesmo registro? |
+| 37 | M | turma | 24, 36 | Vetor de structs. O endereço é da ficha ou de uma cópia? |
+| 38 | M | pilha | 17 | Último a entrar, primeiro a sair. Onde está o topo? |
+| 39 | M | rede | 38 | Grafo e DFS. Como evitar voltar em círculo? |
+| 40 | M | ilhas | 39 | Componentes de um grafo. Quem visita o que a sala 0 não alcança? |
+| 41 | C | fio | 21, 38 | Pilha de passos. Qual direção desfaz a última? |
+| 42 | M | fila | 14, 17 | Ordem de chegada. Quem volta ao fim da fila? |
+| 43 | M | labirinto | 20, 30, 42 | BFS completa na grade em C puro (`dist[y][x]` + fila FIFO). Por que a 1ª visita garante menor caminho? |
+| 44 | C | busca | 15, 39, 43 | BFS na grade da Arena. Como preservar o primeiro passo? |
+| 45 | M | boot | 39, 42 | Ordenação topológica. O que muda para quem esperava? |
+| 46 | M | tabela | 14, 17 | Hash. Como distinguir colisão de repetição? |
+| 47 | M | lista | 27, 36 | Encadeamento. Como chegar ao próximo nó? |
+| 48 | M | arvore | 12, 47 | Recursão. Qual é o caso de parada? |
+| 49 | M | triagem | 17, 48 | Heap de prioridade. Qual elemento fica na raiz? |
+| 50 | M | pesos | 39, 44 | Caminho mínimo. Menos arestas implica custo menor? |
+| 51 | M | estrela | 50 | A*. Qual parcela do custo é uma estimativa? |
+| 52 | M | cabos | 40, 48 | Árvore geradora mínima com grupos. Por que o cabo que fecha uma volta fica de fora? |
+| 53 | C | achados | 10, 12 | Função de avaliação. O que muda ao trocar as notas? |
+| 54 | C | ordens | 42 | Fila compartilhada. Qual rato avança o índice? |
+| 55 | C | estados | 6, 32 | Estados. Como distinguir ida e volta na mesma casa? |
+| 56 | C | alarme | 26, 54 | Eventos. Como distinguir um aviso antigo de um novo? |
+| 57 | C | planos | 11, 55 | Estratégia. O que dispara a mudança de plano? |
+| 58 | C | forte | 57 | Obra e reparo. Quando é permitido reforçar? |
+| 59 | C | vigia | 53, 57 | Armadilhas e itens. O que indica o sinal de trap_at? |
+| 60 | C | folego | 6 | Energia. Quando entregar antes de encher? |
+| 61 | C | remessa | 60 | Estoque e recrutamento. Quanto está disponível agora? |
+| 62 | C | rodadas | 32, 56 | Memória e eventos. O que fazer sem a busca? |
+| 63 | M | bolha | 19 | Trocas. Quando uma passagem basta? |
+| 64 | M | selecao | 63 | Seleção. Quantas trocas bastam? |
+| 65 | M | encaixe | 19 | Inserção. Que prefixo permanece ordenado? |
+| 66 | M | salto | 65 | Shell. O que muda ao reduzir o intervalo? |
+| 67 | M | intercala | 29, 65 | Merge. Quanta memória auxiliar fica viva? |
+| 68 | M | pivo | 19, 48 | Partição. Como tratar valores iguais ao pivô? |
+| 69 | M | gavetas | 17, 46 | Contagem. De quanto espaço o intervalo precisa? |
+| 70 | M | baldes | 65, 69 | Baldes por faixa. Por que ordenar só dentro de cada um? |
+| 71 | M | degraus | 17, 48 | Memoização e custo. Quantas chamadas repetidas são evitadas? |
 
 Pontos a observar no playtest incluem a passagem de vetor para matriz de vizinhança, o reingresso no fim da fila, a recursão na árvore e a comparação de complexidade. Para uma matriz, leia primeiro a linha, depois a coluna. As filas de fila e busca avançam em um vetor com espaço suficiente. Numa fila circular, o índice seguinte volta a zero ao atingir a capacidade e é preciso distinguir cheio de vazio. O heap de prioridade mantém um extremo na raiz. O heap de alocação guarda os blocos pedidos ao programa. Para estudar custo, repita o mesmo algoritmo com entradas ordenadas, invertidas e repetidas. Dobrar a entrada de um laço linear tende a dobrar seu trabalho. Dois laços completos aninhados tendem a quadruplicá-lo. O contador da VM mede uma execução específica.
 
