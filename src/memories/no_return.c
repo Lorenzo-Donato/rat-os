@@ -66,6 +66,89 @@ const MemoryExercise memories_point[MEMORIES_POINT] = {
     {
         .mode = MEM_PREDICT,
         .ask = ASK_OUTPUT,
+        .why = {"Em C, todo parâmetro é uma cópia, até o endereço. Por isso a função alcança x com *x, mas não "
+                "consegue mudar para onde o ponteiro de quem chamou aponta. \"Por referência\" é um nome de outras "
+                "linguagens: em C, o que existe é passar o endereço por valor. Prefira o valor quando basta ler.",
+                "In C, every parameter is a copy, even an address. That is why the function reaches x with *x, but "
+                "cannot change where the caller's pointer points. \"By reference\" is a name from other languages: "
+                "in C, what exists is passing the address by value. Prefer the value when reading is enough."},
+        .mission = {
+            .id = "mem_three_ways", .concept = CONCEPT_POINTERS,
+            .title = {"Quem muda de verdade?", "Who really changes?"},
+            .brief = {"Três funções recebem três variáveis. Uma recebe o valor, outra escreve no endereço, a "
+                      "terceira muda o próprio endereço. Quais são os três números?",
+                      "Three functions get three variables. One gets the value, another writes to the address, the "
+                      "third changes the address itself. What are the three numbers?"},
+            .hint = {"O parâmetro é sempre uma cópia. Pergunte, em cada função: esta linha escreve na cópia ou no "
+                     "lugar para onde ela aponta?",
+                     "The parameter is always a copy. Ask, in each function: does this line write to the copy or to "
+                     "the place it points at?"},
+            .starter = "#include <stdio.h>\n"
+                       "\n"
+                       "void valor(int x)\n"
+                       "{\n"
+                       "    x = 9;\n"
+                       "}\n"
+                       "\n"
+                       "void endereco(int *x)\n"
+                       "{\n"
+                       "    *x = 9;\n"
+                       "}\n"
+                       "\n"
+                       "void outro_lugar(int *x)\n"
+                       "{\n"
+                       "    int nove = 9;\n"
+                       "    x = &nove;\n"
+                       "    *x = *x + 1;\n"
+                       "}\n"
+                       "\n"
+                       "int main(void)\n"
+                       "{\n"
+                       "    int a = 1;\n"
+                       "    int b = 2;\n"
+                       "    int c = 3;\n"
+                       "    valor(a);\n"
+                       "    endereco(&b);\n"
+                       "    outro_lugar(&c);\n"
+                       "    printf(\"%d %d %d\\n\", a, b, c);\n"
+                       "    return 0;\n"
+                       "}\n",
+            .starter_en = "#include <stdio.h>\n"
+                          "\n"
+                          "void value(int x)\n"
+                          "{\n"
+                          "    x = 9;\n"
+                          "}\n"
+                          "\n"
+                          "void address(int *x)\n"
+                          "{\n"
+                          "    *x = 9;\n"
+                          "}\n"
+                          "\n"
+                          "void another_place(int *x)\n"
+                          "{\n"
+                          "    int nine = 9;\n"
+                          "    x = &nine;\n"
+                          "    *x = *x + 1;\n"
+                          "}\n"
+                          "\n"
+                          "int main(void)\n"
+                          "{\n"
+                          "    int a = 1;\n"
+                          "    int b = 2;\n"
+                          "    int c = 3;\n"
+                          "    value(a);\n"
+                          "    address(&b);\n"
+                          "    another_place(&c);\n"
+                          "    printf(\"%d %d %d\\n\", a, b, c);\n"
+                          "    return 0;\n"
+                          "}\n",
+            .expect = memories_no_answer, .accepts = memories_any_output,
+        },
+    },
+    {
+        .mode = MEM_PREDICT,
+        .ask = ASK_OUTPUT,
         .why = {"v[i] é só outro jeito de escrever *(v + i), e por isso p[-1] existe. A conta só vale dentro do "
                 "mesmo vetor, ou uma casa depois do fim. Prefira índices quando deixam o código claro: o compilador "
                 "costuma gerar o mesmo.",
@@ -123,6 +206,80 @@ const MemoryExercise memories_point[MEMORIES_POINT] = {
                        "    int b = (*p)++;\n"
                        "    printf(\"%d %d \", a, b);\n"
                        "    printf(\"%d %d %d\\n\", v[0], v[1], (int)(p - v));\n"
+                       "    return 0;\n"
+                       "}\n",
+            .expect = memories_no_answer, .accepts = memories_any_output,
+        },
+    },
+    {
+        .mode = MEM_PREDICT,
+        .ask = ASK_OUTPUT,
+        .why = {"char a[] é dono de uma cópia do texto, e pode mudá-la. char *p só sabe onde um texto está: se for "
+                "entre aspas, ele é só para leitura, e const char * deixa isso escrito. Num PC de 64 bits, sizeof p "
+                "seria 8. Para saber quantas letras há, use strlen, e não sizeof.",
+                "char a[] owns a copy of the text, and may change it. char *p only knows where a text is: if it is "
+                "one in quotes, it is read-only, and const char * puts that in writing. On a 64-bit PC, sizeof p "
+                "would be 8. To know how many letters there are, use strlen, not sizeof."},
+        .mission = {
+            .id = "mem_text_or_arrow", .concept = CONCEPT_POINTERS,
+            .title = {"O texto e a seta", "The text and the arrow"},
+            .brief = {"a é um vetor com o texto dentro. p é um ponteiro para um texto que mora em outro lugar. O que "
+                      "o programa mostra?",
+                      "a is an array with the text inside. p is a pointer to a text that lives somewhere else. What "
+                      "does the program print?"},
+            .hint = {"sizeof a conta as letras e o \\0. sizeof p é o tamanho de um endereço, 4 bytes na RatVM. "
+                     "Depois de p = a, há dois nomes para o mesmo texto.",
+                     "sizeof a counts the letters and the \\0. sizeof p is the size of an address, 4 bytes in the "
+                     "RatVM. After p = a, there are two names for the same text."},
+            .starter = "#include <stdio.h>\n"
+                       "#include <string.h>\n"
+                       "\n"
+                       "int main(void)\n"
+                       "{\n"
+                       "    char a[] = \"ratos\";\n"
+                       "    char *p = \"queijo\";\n"
+                       "    printf(\"%d %d \", (int)sizeof a, (int)sizeof p);\n"
+                       "    printf(\"%d \", (int)strlen(p));\n"
+                       "    p = a;\n"
+                       "    p[0] = 'g';\n"
+                       "    p++;\n"
+                       "    printf(\"%s %s\\n\", a, p);\n"
+                       "    return 0;\n"
+                       "}\n",
+            .expect = memories_no_answer, .accepts = memories_any_output,
+        },
+    },
+    {
+        .mode = MEM_PREDICT,
+        .ask = ASK_OUTPUT,
+        .why = {"Uma fila de char * custa pouco: ordenar ou trocar dois textos mexe só em endereços. É assim que "
+                "argv chega à main. Quando todos os textos têm um tamanho máximo pequeno e vão mudar, uma matriz de "
+                "char guarda tudo num bloco só e é mais simples.",
+                "A row of char * costs little: sorting or swapping two texts only moves addresses. That is how argv "
+                "reaches main. When all the texts have a small maximum size and will change, a matrix of char keeps "
+                "everything in a single block and is simpler."},
+        .mission = {
+            .id = "mem_row_of_texts", .concept = CONCEPT_POINTERS,
+            .title = {"Uma fila de textos", "A row of texts"},
+            .brief = {"nomes é uma fila de char *, e p, um char **, anda por ela. Onde o + 1 anda um texto, e onde "
+                      "anda uma letra? Escreva o que sai.",
+                      "nomes is a row of char *, and p, a char **, walks through it. Where does + 1 move by a text, "
+                      "and where by a letter? Write what comes out."},
+            .hint = {"*p é um texto, e p + 1 é o texto seguinte. *p + 1 é o mesmo texto, sem a primeira letra. **p é "
+                     "uma letra só.",
+                     "*p is a text, and p + 1 is the next text. *p + 1 is the same text, without its first letter. "
+                     "**p is a single letter."},
+            .starter = "#include <stdio.h>\n"
+                       "\n"
+                       "int main(void)\n"
+                       "{\n"
+                       "    char *nomes[] = {\"rita\", \"caco\", \"nina\"};\n"
+                       "    char **p = nomes;\n"
+                       "    printf(\"%s \", *(p + 1));\n"
+                       "    printf(\"%s \", *p + 1);\n"
+                       "    p++;\n"
+                       "    printf(\"%c \", **p);\n"
+                       "    printf(\"%c\\n\", p[1][2]);\n"
                        "    return 0;\n"
                        "}\n",
             .expect = memories_no_answer, .accepts = memories_any_output,
@@ -246,6 +403,82 @@ const MemoryExercise memories_point[MEMORIES_POINT] = {
                           "    return 0;\n"
                           "}\n",
             .make = trial_nowhere_make, .expect = trial_nowhere_expect,
+        },
+    },
+    {
+        .mode = MEM_REPAIR,
+        .why = {"A função só muda o que alcança pelo endereço. Para entregar um bloco novo, há dois caminhos: "
+                "receber int ** e escrever em *v, ou devolver o ponteiro com return. Com uma resposta só, devolver é "
+                "mais claro. Com ** sobra o return para dizer se deu certo.",
+                "A function only changes what it reaches through the address. To hand over a new block, there are "
+                "two ways: getting an int ** and writing to *v, or giving the pointer back with return. With a "
+                "single answer, returning is clearer. With ** the return is free to say whether it worked."},
+        .mission = {
+            .id = "mem_lost_block", .concept = CONCEPT_HEAP,
+            .title = {"O bloco que não chegou", "The block that never arrived"},
+            .brief = {"cria pede um bloco e o preenche com os quadrados, mas a main continua com NULL. Conserte, sem "
+                      "usar uma variável global. O programa lê n e mostra a soma dos quadrados de 0 até n - "
+                      "1.\nEntrada 4 → 14",
+                      "make asks for a block and fills it with the squares, but main still has NULL. Repair it, "
+                      "without a global variable. The program reads n and prints the sum of the squares from 0 to n "
+                      "- 1.\nInput 4 → 14"},
+            .hint = {"v = malloc(...) muda a cópia do ponteiro. Passe &v, receba int **v, e use *v e (*v)[i].",
+                     "v = malloc(...) changes the copy of the pointer. Pass &v, take int **v, and use *v and (*v)[i]."},
+            .starter = "#include <stdio.h>\n"
+                       "#include <stdlib.h>\n"
+                       "\n"
+                       "void cria(int *v, int n)\n"
+                       "{\n"
+                       "    v = malloc(n * sizeof(int));\n"
+                       "    if (v == NULL) {\n"
+                       "        return;\n"
+                       "    }\n"
+                       "    for (int i = 0; i < n; i++) {\n"
+                       "        v[i] = i * i;\n"
+                       "    }\n"
+                       "}\n"
+                       "\n"
+                       "int main(void)\n"
+                       "{\n"
+                       "    int n = ler();\n"
+                       "    int *v = NULL;\n"
+                       "    cria(v, n);\n"
+                       "    int soma = 0;\n"
+                       "    for (int i = 0; i < n; i++) {\n"
+                       "        soma += v[i];\n"
+                       "    }\n"
+                       "    printf(\"%d\\n\", soma);\n"
+                       "    free(v);\n"
+                       "    return 0;\n"
+                       "}\n",
+            .starter_en = "#include <stdio.h>\n"
+                          "#include <stdlib.h>\n"
+                          "\n"
+                          "void make(int *v, int n)\n"
+                          "{\n"
+                          "    v = malloc(n * sizeof(int));\n"
+                          "    if (v == NULL) {\n"
+                          "        return;\n"
+                          "    }\n"
+                          "    for (int i = 0; i < n; i++) {\n"
+                          "        v[i] = i * i;\n"
+                          "    }\n"
+                          "}\n"
+                          "\n"
+                          "int main(void)\n"
+                          "{\n"
+                          "    int n = ler();\n"
+                          "    int *v = NULL;\n"
+                          "    make(v, n);\n"
+                          "    int sum = 0;\n"
+                          "    for (int i = 0; i < n; i++) {\n"
+                          "        sum += v[i];\n"
+                          "    }\n"
+                          "    printf(\"%d\\n\", sum);\n"
+                          "    free(v);\n"
+                          "    return 0;\n"
+                          "}\n",
+            .make = trial_lost_block_make, .expect = trial_lost_block_expect, .need = NEED_HEAP,
         },
     },
     {

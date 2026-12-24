@@ -100,7 +100,9 @@ A linha do alto da mesa diz onde R-07 sugere continuar, e `rota` mostra a ordem 
 
 ### A trilha, na RatStudio e na Arena
 
-Missões da RatStudio e campos da Arena formam uma sequência só, de 127 etapas. Cada etapa apresenta uma ideia nova: aprende-se na oficina (com a Lousa Viva do R-07 em `Ctrl+E`) e usa-se logo depois comandando um rato. F8 segue para a próxima, e F6 (na RatStudio) ou C (na Arena) mostra a trilha inteira. Nada fica trancado.
+Missões da RatStudio e campos da Arena formam uma sequência só, de 139 etapas. Cada etapa apresenta uma ideia nova: aprende-se na oficina (com a Lousa Viva do R-07 em `Ctrl+E`) e usa-se logo depois comandando um rato. F8 segue para a próxima, e F6 (na RatStudio) ou C (na Arena) mostra a trilha inteira. Nada fica trancado.
+
+Os parâmetros e os textos voltam em vários atos, cada vez um passo adiante: a cópia (3), o texto que acaba em `'\0'` (4), por valor e por endereço, `char *`, `int **` e `char **` (5), textos e vetores que crescem no heap (6), `argc` e `argv` (7). O campo Os bilhetes do guia usa um `char **` como roteiro de um rato.
 
 Os atos 7, 8 e 9 preparam para as batalhas. No 7, cada estrutura aparece numa missão e várias voltam num mapa: a pilha lembra o caminho de volta, a fila acha o caminho mais curto, e uma função de avaliação escolhe qual peça no chão vale o desvio. No 8, quatro lições mostram um padrão de projeto cada uma (Command, State, Observer e Strategy), sempre a partir do problema que ele resolve. No 9, nove missões ensinam a ordenar e a não refazer contas, o que a oficina das batalhas recompensa. O 10 apresenta threads em três missões: esperar, dividir o trabalho e proteger uma variável com um mutex. O 11 sai do jogo: cada missão é uma peça do [RatKernel](KERNEL.md), um kernel que roda no QEMU.
 
@@ -108,12 +110,12 @@ Os atos 7, 8 e 9 preparam para as batalhas. No 7, cada estrutura aparece numa mi
 
 ![O relatório depois de uma solução correta](img/explica.jpg)
 
-Na mesa, digite `estudio`. São 104 missões, nesta ordem geral:
+Na mesa, digite `estudio`. São 115 missões, nesta ordem geral:
 
 | Assunto | O que aparece |
 | --- | --- |
 | Primeiros programas | variáveis, `main` e `return 0`, tipos primitivos (`char`, `int`, `double`, `sizeof`), desenhos com laços, funções e variáveis `static` |
-| Memória | vetores 1D, matrizes 2D, ponteiros e a aritmética deles, `malloc`, `calloc` e `free`, grades dinâmicas achatadas (`y*w+x`) |
+| Memória | vetores 1D, matrizes 2D, ponteiros e a aritmética deles, passagem por valor e por endereço, textos, `int **` e `char **`, `malloc`, `calloc` e `free`, grades dinâmicas achatadas (`y*w+x`) |
 | Estruturas de dados | pilha, fila, tabela de espalhamento, lista encadeada, árvore, heap e grafos, com BFS na grade |
 | Ordenação e reúso | bolha, seleção, inserção, shell, merge, quick, contagem, baldes e memoização |
 | Bits e callbacks | máscaras, flags, campos e bitsets; tabelas de despacho, máquinas de estados, eventos e polimorfismo |
@@ -225,7 +227,7 @@ O F3 mostra os componentes e o progresso de vitória no inventário e as espéci
 
 ## Rat Memories
 
-Digite `memorias` no terminal. É um módulo à parte, só de gerenciamento de memória em C: 107 exercícios em 16 capítulos, dos bytes e ponteiros a um alocador próprio, passando por `malloc`, `free`, arenas, pools, buddy e as ideias do jemalloc. Não é preciso avançar na campanha.
+Digite `memorias` no terminal. É um módulo à parte, só de gerenciamento de memória em C: 111 exercícios em 16 capítulos, dos bytes e ponteiros a um alocador próprio, passando por `malloc`, `free`, arenas, pools, buddy e as ideias do jemalloc. Não é preciso avançar na campanha.
 
 São cinco modalidades: aprender, prever, consertar, construir e otimizar. O módulo tem inspetor de heap, depurador, um sandbox que compara seis alocadores e um laboratório que mede o jemalloc real no seu computador. Os capítulos e as teclas estão em [Rat Memories](MEMORIAS.md).
 

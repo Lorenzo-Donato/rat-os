@@ -1,0 +1,28 @@
+# Pointers to pointers and lists of texts, in RatStudio: the arrow that stays
+# where it was, the two == that compare addresses, and R-07's whiteboard.
+expect missao-seta.c
+key Ctrl+E
+wait 2
+expect **
+key Ctrl+E
+key F5
+wait 10
+expect LÓGICA
+key Ctrl+A
+type void aponta(int *v, int n, int **onde) { *onde = v; for (int *p = v; p < v + n; p++) { if (*p > **onde) { *onde = p; } } }
+key F5
+wait 10
+expect Casos certos: 48
+key F8
+wait 5
+expect missao-nomes.c
+key F5
+wait 10
+expect LÓGICA
+key Ctrl+A
+type #include <string.h>
+key Enter
+type int acha(char **s, int n, char *a) { for (int i = 0; i < n; i++) { if (strcmp(s[i], a) == 0) { return i; } } return -1; }
+key F5
+wait 10
+expect Casos certos: 48

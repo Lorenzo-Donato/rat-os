@@ -374,7 +374,8 @@ int parse_place(void)
     int line = vm_tok.line;
     int col = vm_tok.col;
     int e = parse_unary();
-    if (vm_node(e)->kind != N_LOAD && vm_node(e)->kind != N_CALL) {
+    const int kind = (int)vm_node(e)->kind;
+    if (kind != N_LOAD && kind != N_CALL && kind != N_SET && kind != N_PUT) {
         vm_fail_at(line, col, "expressão sem efeito: só '*p', 'v[i]' ou uma variável recebem valor");
     }
     return e;

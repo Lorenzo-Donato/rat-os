@@ -29,7 +29,7 @@ Registro de 20/12. Validação local em Windows e Ubuntu x86-64. O roteiro 18-ru
 
 ## P1: experiência e ensino
 
-- [x] Missões de `main` e `return 0`, desenhos com laços, funções, `static`, tipos primitivos, vetores, matrizes 2D, ponteiros, heap dinâmico, strings, structs, grafo, BFS na grade, bitwise, ponteiros para função e callbacks, C avançado, Data-Oriented Design e threads: a trilha tem 127 etapas (104 missões + 23 campos).
+- [x] Missões de `main` e `return 0`, desenhos com laços, funções, `static`, tipos primitivos, vetores, matrizes 2D, ponteiros, ponteiro para ponteiro, passagem por valor e por endereço, heap dinâmico, strings, `char **`, structs, grafo, BFS na grade, bitwise, ponteiros para função e callbacks, C avançado, Data-Oriented Design e threads: a trilha tem 139 etapas (115 missões + 24 campos).
 - [x] Catálogo da API no F4, gerado da própria tabela do jogo, e fichas de memória, ações, leitura do mundo e eventos `on_`.
 - [x] `explain`/`inspect` no terminal: cartão de qualquer palavra da API, com teste que exige todas.
 - [x] Ponte explícita entre a pilha em vetor e a pilha no mural.

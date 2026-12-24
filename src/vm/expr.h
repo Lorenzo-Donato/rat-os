@@ -10,7 +10,8 @@ int parse_expr(void);
 int parse_call(const char *name, int line, int col); /* at '(' */
 int parse_indirect_call(int target, int line, int col); /* at '(', after a pointer to a function */
 void use_function(int f, int line, int col); /* it must be defined somewhere */
-int parse_place(void);     /* what can be assigned: *p, v[i], s.x; an N_LOAD. Or an N_CALL, as (*op)(3) */
+int parse_place(void);     /* what can be assigned: *p, v[i], s.x; an N_LOAD. Or an
+                            * N_CALL, as (*op)(3), or an N_PUT, as (*p)++ */
 int parse_index(int base); /* zero or more [i], .x, ->x and (...) after base */
 int new_load(int address, int line, int col);
 int variable_node(const VarEntry *v, int line, int col); /* read, or to be given a value */
