@@ -113,6 +113,7 @@ A validação de pacote cobre a árvore do runner, não uma máquina limpa de ve
 - um link interno ou uma âncora de Markdown não existe (a única exceção é `../../releases`, que aponta para a página de Releases do GitHub, fora do repositório);
 - uma contagem dita nos documentos diverge do que o código tem: etapas da trilha, missões, campos e lições, classes, obras, itens, vocações, jeitos de vencer, pesquisas, rodadas, feitiços, rivais, programas de `tests/c`, roteiros de `tests/play` e testes de balanceamento;
 - `docs/C17.md` deixa de citar um limite `VM_*` de `src/vm/vm.h` (ou cita outro valor), uma função `vm_*` da API do hospedeiro, uma função da biblioteca ou um formato de `printf`;
+- um documento de `docs/` ou um ADR não está no índice da sua pasta;
 - um documento atual deixa de apontar para [C17](C17.md) ou para este arquivo, ou uma frase antiga que já foi corrigida volta.
 
 Ele confere consistência dos documentos com o código e entre eles; não executa o jogo.
