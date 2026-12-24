@@ -124,7 +124,7 @@ jobs:
       - name: Mesa, for a runner without a graphics card
         shell: bash
         run: |
-          mkdir -p window && cp build/Release/ratos.exe window/
+          mkdir -p window && cp build/Release/ratos.exe build/Release/memlab.exe window/
           sh scripts/ci_mesa.sh window
       - name: Play the game (title, tutorial, saves, editor)
         shell: bash
