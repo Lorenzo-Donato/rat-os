@@ -21,6 +21,18 @@
     "    int pos = escreve(tela, 0, motivo, PANICO);\n    pos = escreve(tela, pos, \"\\n\", PANICO);\n" \
     "    pos = escreve(tela, pos, arquivo, PANICO);\n    pos = escreve(tela, pos, \":\", PANICO);\n" \
     "    numero(linha, 10, texto);\n    escreve(tela, pos, texto, PANICO);\n}\n"
-#define KERNEL_ANSWERS {CELL_ANSWER, WRITE_ANSWER, NUMBER_ANSWER, SCROLL_ANSWER, PANIC_ANSWER}
+#define ENTRY_ANSWER "#include \"aparelhos.h\"\nvoid entrada(Entrada *e, uint32_t rotina) {\n" \
+    "    e->baixo = rotina & 0xFFFF;\n    e->seletor = CODIGO;\n    e->tipo = INTERRUPCAO;\n    e->alto = rotina >> 16;\n}\n"
+#define CLOCK_ANSWER "#include \"aparelhos.h\"\nvoid relogio(unsigned batidas, char *out) {\n" \
+    "    unsigned s = batidas / BATIDAS;\n    unsigned partes[3] = {s / 3600 % 24, s / 60 % 60, s % 60};\n" \
+    "    for (int i = 0; i < 3; i++) {\n        *out++ = '0' + partes[i] / 10;\n        *out++ = '0' + partes[i] % 10;\n" \
+    "        *out++ = i < 2 ? ':' : 0;\n    }\n}\n"
+#define KEY_ANSWER "#include \"aparelhos.h\"\nchar tecla(int codigo, bool *shift) {\n" \
+    "    bool soltou = codigo & SOLTOU;\n    codigo &= ~SOLTOU;\n" \
+    "    if (codigo == SHIFT_ESQUERDO || codigo == SHIFT_DIREITO) { *shift = !soltou; return 0; }\n" \
+    "    if (soltou || codigo >= TECLAS) { return 0; }\n    char c = TECLADO[codigo];\n    if (c == SEM_LETRA) { return 0; }\n" \
+    "    return *shift && c >= 'a' && c <= 'z' ? c - 'a' + 'A' : c;\n}\n"
+#define KERNEL_ANSWERS \
+    {CELL_ANSWER, WRITE_ANSWER, NUMBER_ANSWER, SCROLL_ANSWER, PANIC_ANSWER, ENTRY_ANSWER, CLOCK_ANSWER, KEY_ANSWER}
 
 #endif

@@ -18,7 +18,7 @@ typedef struct {
 #define ADVANCED_TRIALS 23
 extern const Trial advanced_trials[ADVANCED_TRIALS];
 /* The player's part of the RatKernel. */
-#define KERNEL_TRIALS 5
+#define KERNEL_TRIALS 8
 extern const Trial kernel_trials[KERNEL_TRIALS];
 
 #endif

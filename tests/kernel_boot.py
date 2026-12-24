@@ -7,26 +7,31 @@ The folder comes from kernel_export, with a player's functions in it,
 and is compiled by its own build script. The kernel reads its screen back
 and sends it over the serial port, so what is compared here is what those
 functions left in the memory of the screen: once after a whole start, which
-scrolls, and once after a panic. Without the tools it needs, it
+scrolls, and once after a panic. Then it types on the keyboard, looks at the
+clock twice and runs an instruction that does not exist. Without the tools it needs, it
 exits with 77 (skipped); with --require, it fails.
 """
+import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 
 WINDOWS = os.name == "nt"
 # Regular expressions, each for a line of the screen.
 WANTED = {
-    "pt": [r"\(o\.o\)  RatKernel 0\.2$", "^bit 31: 0x80000000 = 2147483648$", "passou pelo seu codigo", "Tela de texto em 0xB8000$", r"Memoria alta \(KiB\): \d{4,}$",
-           "O processador dorme"],
-    "en": [r"\(o\.o\)  RatKernel 0\.2$", "^bit 31: 0x80000000 = 2147483648$", "went through your code", "Text screen at 0xB8000$", r"Upper memory \(KiB\): \d{4,}$",
-           "The processor sleeps"],
+    "pt": [r"\(o\.o\)  RatKernel 0\.3$", "^bit 31: 0x80000000 = 2147483648$", "passou pelo seu codigo", "Tela de texto em 0xB8000$", r"Memoria alta \(KiB\): \d{4,}$",
+           "Digite: cada tecla"],
+    "en": [r"\(o\.o\)  RatKernel 0\.3$", "^bit 31: 0x80000000 = 2147483648$", "went through your code", "Text screen at 0xB8000$", r"Upper memory \(KiB\): \d{4,}$",
+           "Type: each key"],
 }
 SCROLLED_AWAY = "^bit 0:"
+EXCEPTION = {"pt": "Excecao 6 em 0x", "en": "Exception 6 at 0x"}
 REASON = {"pt": "Panico pedido em -append.", "en": "A panic was asked for in -append."}
 
 
@@ -45,21 +50,64 @@ def build(folder, path):
         fail(f"the build has warnings:\n{done.stdout}{done.stderr}")
 
 
+class Machine:
+    """The kernel running in QEMU: its serial port, and its monitor."""
+
+    def __init__(self, folder, *options):
+        self.monitor_path = os.path.join(folder, "qmp")
+        self.qemu = subprocess.Popen(
+            ["qemu-system-i386", "-kernel", "ratkernel.elf", "-serial", "stdio", "-display", "none", "-no-reboot",
+             "-qmp", f"unix:{self.monitor_path},server=on,wait=off", *options],
+            cwd=folder, stdout=subprocess.PIPE, stdin=subprocess.DEVNULL)
+        self.alarm = threading.Timer(60, self.qemu.kill)
+        self.alarm.start()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *error):
+        self.alarm.cancel()
+        self.qemu.kill()
+        self.qemu.wait()
+
+    def boot(self):
+        """What came out of the serial port, up to the line that ends the screen."""
+        lines = []
+        for raw in self.qemu.stdout:
+            lines.append(raw.decode("ascii", "replace").rstrip())
+            if lines[-1] == "[RatKernel]":
+                break
+        return lines
+
+    def monitor(self, *commands):
+        """Runs commands of the QEMU monitor and returns what they print."""
+        answers = []
+        with socket.socket(socket.AF_UNIX) as link:
+            link.connect(self.monitor_path)
+            stream = link.makefile("rw")
+            requests = [{"execute": "qmp_capabilities"}] + [
+                {"execute": "human-monitor-command", "arguments": {"command-line": c}} for c in commands]
+            stream.readline()  # the greeting
+            for request in requests:
+                stream.write(json.dumps(request) + "\n")
+                stream.flush()
+                answer = {}
+                while "return" not in answer and "error" not in answer:  # events come in between
+                    answer = json.loads(stream.readline())
+                answers.append(answer.get("return"))
+        return answers[1:]
+
+    def screen(self):
+        """The 25 rows, straight from the memory of the screen."""
+        dump = self.monitor("xp /2000hx 0xb8000")[0]
+        cells = [int(c, 16) & 0xFF for line in dump.splitlines() for c in line.split(":")[1].split()]
+        text = "".join(map(chr, cells))
+        return [text[i:i + 80] for i in range(0, 2000, 80)]
+
+
 def boot(folder, *options):
-    """What came out of the serial port, up to the line that ends the screen."""
-    qemu = subprocess.Popen(["qemu-system-i386", "-kernel", "ratkernel.elf", "-serial", "stdio", "-display", "none", "-no-reboot", *options],
-                            cwd=folder, stdout=subprocess.PIPE, stdin=subprocess.DEVNULL)
-    alarm = threading.Timer(60, qemu.kill)
-    alarm.start()
-    lines = []
-    for raw in qemu.stdout:
-        lines.append(raw.decode("ascii", "replace").rstrip())
-        if lines[-1] == "[RatKernel]":
-            break
-    alarm.cancel()
-    qemu.kill()
-    qemu.wait()
-    return lines
+    with Machine(folder, *options) as machine:
+        return machine.boot()
 
 
 def without_clang(folder):
@@ -91,6 +139,33 @@ def check_panic(folder, lang):
         fail("this is not the panic screen:\n" + "\n".join(screen))
 
 
+def check_devices(folder):
+    """Typed keys show on the screen, and the clock in the corner moves."""
+    with Machine(folder) as machine:
+        machine.boot()
+        for key in ("r", "a", "t", "shift-o", "s", "7", "ret", "o", "k"):
+            machine.monitor(f"sendkey {key} 20")
+            time.sleep(0.05)
+        times = []
+        for _ in range(60):
+            rows = machine.screen()
+            clock = rows[0][-8:]
+            if re.fullmatch(r"\d\d:\d\d:\d\d", clock) and clock not in times:
+                times.append(clock)
+            typed = [row.rstrip() for row in rows if row.startswith(("ratOs7", "ok"))]
+            if typed == ["ratOs7", "ok"] and len(times) >= 3 and times == sorted(times):
+                return
+            time.sleep(0.1)
+        fail(f"clock: {times}, screen:\n" + "\n".join(rows))
+
+
+def check_fault(folder, lang):
+    """An exception of the processor becomes a panic that says where."""
+    screen = boot(folder, "-append", "fault")
+    if not re.fullmatch(re.escape(EXCEPTION[lang]) + "1[0-9A-F]{5}", screen[0]) or not screen[1].startswith("interrupts.c:"):
+        fail("this is not the panic of an exception:\n" + "\n".join(screen))
+
+
 def main():
     export = os.path.abspath(sys.argv[1])
     clang = WINDOWS or (shutil.which("clang") and shutil.which("ld.lld"))
@@ -110,6 +185,8 @@ def main():
             if starts:
                 check_screen(folder, lang)
                 check_panic(folder, lang)
+                check_fault(folder, lang)
+                check_devices(folder)
             tools = "clang" if clang and i % len(paths) == 0 else "gcc"
             print(f"ok   {lang}, {tools}: {'started in QEMU' if starts else 'built'}")
 

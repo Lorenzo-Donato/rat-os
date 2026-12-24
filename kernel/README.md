@@ -1,6 +1,6 @@
 # RatKernel
 
-A real kernel, small enough to read in an afternoon. The functions that work on the screen are yours: `celula.c`, `escreve.c`, `numero.c`, `rola.c` and `panico.c` came from RatStudio.
+A real kernel, small enough to read in an afternoon. The functions behind the screen, the clock and the keyboard are yours: `celula.c`, `escreve.c`, `numero.c`, `rola.c`, `panico.c`, `entrada.c`, `relogio.c` and `tecla.c` came from RatStudio.
 
 ## Running it
 
@@ -10,9 +10,9 @@ Here your code leaves the game and goes to a compiler and a virtual machine on y
 - **Ubuntu and Debian**: `sudo apt install clang lld qemu-system-x86`, then `sh build.sh`.
 - **macOS**: `brew install llvm lld qemu`, then `sh build.sh`.
 
-The QEMU window shows the kernel's screen. The terminal shows a copy, which the kernel read back and sent through the serial port.
+The QEMU window shows the kernel's screen. Click on it and type; Ctrl+Alt+G lets the mouse go. The terminal shows a copy, which the kernel read back and sent through the serial port.
 
-To see your panic, pass `-append panic` to `build.sh` or `-Append panic` to `build.ps1`.
+To see your panic, pass `-append panic` to `build.sh` or `-Append panic` to `build.ps1`. With `fault` instead of `panic`, it is the processor that complains.
 
 ## What to read first
 
@@ -23,7 +23,9 @@ To see your panic, pass `-append panic` to `build.sh` or `-Append panic` to `bui
 | `kernel.c` | what the kernel does when it wakes up |
 | `console.c` | the cursor, and when to scroll the screen |
 | `panic.h`, `panic.c` | stopping, and telling at which line |
-| `video.h` | the contract between the kernel and your functions |
+| `interrupts.c`, `vectors.S` | the interrupt table, and what answers each one |
+| `clock.c`, `keyboard.c` | the two devices that interrupt |
+| `video.h`, `aparelhos.h` | the contract between the kernel and your functions |
 | `serial.c`, `ports.h` | talking to a device, through ports |
 | `support.c` | `memcpy` and friends, which the compiler expects to find |
 
@@ -33,5 +35,6 @@ To see your panic, pass `-append panic` to `build.sh` or `-Append panic` to `bui
 2. Show `lower_kib`, the memory below 1 MiB.
 3. Put a `PANIC("here")` on a line of `kernel.c`. What does the screen say?
 4. Take out the call to `rola` in `console.c`. What goes missing, and why?
+5. Change `BATIDAS` in `aparelhos.h` to 20. Does the clock run slow?
 
 The game's `kernel` command brings your RatStudio functions again. What you change in the other files stays as it is. To get the original of one of them back, delete it and repeat the command.
