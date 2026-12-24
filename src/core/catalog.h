@@ -12,8 +12,8 @@
  * inspired by LeetCode / CSES / Codeforces benchmarks, graded by RatVM.
  * Strictly for Achievements & Badges — never gates Story, Studio or Arena. */
 
-#define CATALOG_PROBLEMS 20
-#define CATALOG_ACHIEVEMENTS 8
+#define CATALOG_PROBLEMS 50
+#define CATALOG_ACHIEVEMENTS 10
 #define CATALOG_FORMAT 1
 
 typedef enum {
@@ -34,9 +34,14 @@ typedef enum {
     CTAG_DP      = 1u << 7,
     CTAG_MATH    = 1u << 8,
     CTAG_BITWISE = 1u << 9,
+    CTAG_TEXT    = 1u << 10,
+    CTAG_SORT    = 1u << 11,
+    CTAG_GRID    = 1u << 12,
+    CTAG_GRAPH   = 1u << 13,
+    CTAG_BACKTRACK = 1u << 14,
 } CatalogTag;
 
-#define CATALOG_TAG_COUNT 10
+#define CATALOG_TAG_COUNT 15
 
 typedef struct {
     CatalogDiff diff;
@@ -73,6 +78,8 @@ typedef struct {
 int catalog_count(void);
 const CatalogProblem *catalog_at(int i);
 int catalog_find(const char *id);
+/* How many there are of a difficulty; all of them with -1. */
+int catalog_total(int diff_filter);
 
 const char *catalog_diff_name(CatalogDiff d, Lang lang);
 const char *catalog_tag_name(int tag_index, Lang lang);

@@ -260,6 +260,7 @@ CLAIMS = [
     ("README.md", r"linear de (\d+) capítulos", "story_chapters"),
     ("README.md", r"(\d+) problemas clássicos", "catalog_problems"),
     ("README.md", r"e (\d+) conquistas puras", "catalog_achievements"),
+    ("docs/CATALOGO.md", r"São (\d+) problemas", "catalog_problems"),
     ("README.md", r"com (\d+) faixas originais", "radio_tracks"),
     ("README.md", r"memória em C: (\d+) exercícios", "memories"),
     ("docs/MEMORIAS.md", r"São (\d+) exercícios", "memories"),
