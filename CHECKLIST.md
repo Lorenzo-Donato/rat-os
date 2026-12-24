@@ -22,7 +22,7 @@ Registro de 20/12. Validação local em Windows e Ubuntu x86-64. O roteiro 18-ru
 - [x] Sanitização no CI: ASan + UBSan rodando `unit` e `generated`, com detecção de vazamento.
 - [x] Aviso de estouro em conta com sinal, uma vez por linha, sem mudar o resultado.
 - [x] Divergências entre a RatVM e o C17 documentadas em `docs/C17.md`.
-- [~] Sessões prolongadas: soak de 7.000 partidas com a memória privada estável em ~11,9 MB, e uma sessão gráfica de duas horas em um só processo, com CRT e áudio, no Linux ([relatório](BETA_READINESS.md)); outra de duas horas passou em um PC com Windows 11; falta repetir com a versão do beta.
+- [x] Sessões prolongadas: soak de 7.000 partidas com a memória privada estável em ~11,9 MB, e uma sessão gráfica de duas horas em um só processo, com CRT e áudio, no Linux ([relatório](BETA_READINESS.md)); outra de duas horas passou em um PC com Windows 11, e a versão do beta repetiu as duas horas nos dois sistemas.
 - [x] Retomada de run sem run.dat principal com uma geração selada .bak ou .tmp. O teste gráfico cobre os dois caminhos separadamente.
 - [x] Validação da missão sem main() indica missao.c no editor. O relógio de replay acumula frações e processa até oito turnos por quadro, com teste de 200 turnos/s a 60 quadros/s.
 - [ ] Playtests com pessoas reais. Bloqueado: precisa de gente.
