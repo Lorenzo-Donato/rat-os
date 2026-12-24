@@ -2,15 +2,12 @@
 #include <stdio.h>
 
 #include "app/keys.h"
-#include "core/catalog.h"
 #include "core/difficulty.h"
 #include "core/guide.h"
 #include "core/i18n.h"
-#include "core/progress.h"
-#include "core/story.h"
-#include "core/trail.h"
 #include "scenes/guide_parts.h"
 #include "scenes/scenes.h"
+#include "scenes/next_step.h"
 #include "term/split.h"
 
 /* --- input ---------------------------------------------------------------------- */
@@ -78,44 +75,6 @@ void guide_checkin_input(App *app)
     key_discard_text();
 }
 
-static GuideStartPlan guide_current_plan(const App *app)
-{
-    return guide_start_plan(app->settings.term_level, app->settings.editor_level, app->settings.code_level,
-                            level_now(), trail_done_count(progress()), story_progress()->cleared,
-                            catalog_solved_count(catalog_progress(), -1));
-}
-
-static void launch_plan(App *app)
-{
-    GuideStartPlan p = guide_current_plan(app);
-    beeper_play(&app->beeper, BEEP_TICK);
-    switch (p.route) {
-    case GUIDE_ROUTE_TUTORIAL:
-        guide_state.mod = p.tutorial_module;
-        guide_state.view = GD_CARD;
-        guide_state.card = 0;
-        guide_state.diag_frame = 0;
-        guide_state.diag_timer = 0.0;
-        guide_state.quiz_pick = -1;
-        guide_state.quiz_solved = false;
-        guide_state.visited_mask |= (1u << guide_state.mod);
-        break;
-    case GUIDE_ROUTE_STUDIO:
-        catalog_set_active(-1);
-        app->next_scene = SCENE_STUDIO;
-        break;
-    case GUIDE_ROUTE_STORY:
-        app->next_scene = SCENE_STORY;
-        break;
-    case GUIDE_ROUTE_ARENA:
-        arena_open_practice(app);
-        break;
-    case GUIDE_ROUTE_CATALOG:
-        app->next_scene = SCENE_CATALOG;
-        break;
-    }
-}
-
 void guide_hub_input(App *app)
 {
     int count = guide_module_count();
@@ -132,7 +91,11 @@ void guide_hub_input(App *app)
         guide_state.mod = (guide_state.mod + 1) % count;
         beeper_play(&app->beeper, BEEP_KEY);
     } else if (IsKeyPressed(KEY_S) && !key_ctrl()) {
-        launch_plan(app);
+        beeper_play(&app->beeper, BEEP_TICK);
+        next_step_open(app, next_step_now(app));
+    } else if (IsKeyPressed(KEY_R) && !key_ctrl()) {
+        beeper_play(&app->beeper, BEEP_KEY);
+        guide_route_begin(app, true);
     } else if (IsKeyPressed(KEY_P) && !key_ctrl()) {
         guide_state.view = GD_CHECKIN;
         guide_state.checkin_step = 0;
@@ -318,16 +281,16 @@ static void draw_plan(App *app, int rx, int ry, int rw)
 {
     Grid *g = &app->grid;
     Lang lang = i18n_lang();
-    GuideStartPlan plan = guide_current_plan(app);
-    char phead[140];
-    snprintf(phead, sizeof phead,
-             lang == LANG_EN ? "[S] Suggested start: %s" : "[S] Por onde começar: %s",
-             plan.where[lang]);
+    const NextStep now = next_step_now(app);
+    char name[120];
+    char phead[160];
+    next_step_name(now, name, sizeof name);
+    snprintf(phead, sizeof phead, "[S] %s: %s", lang == LANG_EN ? "Suggested" : "Sugestão", name);
     int plan_y = g->rows - 6;
     if (plan_y > ry + 1) {
         grid_hline(g, rx, plan_y++, rw, 0x2500, guide_ink(PAL_DIM));
         grid_print_n(g, rx, plan_y++, phead, rw, guide_ink(PAL_SIGNAL));
-        grid_print_wrapped(g, rx, plan_y, rw, 2, plan.rationale[lang], guide_ink(PAL_DIM));
+        grid_print_wrapped(g, rx, plan_y, rw, 2, next_step_why(now), guide_ink(PAL_DIM));
     } else if (g->rows - 4 >= ry) {
         /* a newcomer's longer welcome leaves no room for the reason,
          * but where S leads has to be on the screen */

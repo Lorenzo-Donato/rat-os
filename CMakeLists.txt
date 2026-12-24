@@ -370,6 +370,7 @@ add_library(ratos_core STATIC
   src/core/topics.c
   src/core/knowledge.c
   src/core/trail.c
+  src/core/route.c
   src/core/progress.c
   src/arena/fields.c
   src/arena/field_basics.c
@@ -435,6 +436,8 @@ if(RATOS_BUILD_GAME)
     src/scenes/drill/panel.c
     src/scenes/guide.c
     src/scenes/guide_hub.c
+    src/scenes/guide_route.c
+    src/scenes/next_step.c
     src/scenes/guide_card.c
     src/scenes/guide_sandbox.c
     src/scenes/terminal.c
@@ -607,6 +610,7 @@ if(RATOS_BUILD_TESTS)
     tests/test_saves.c
     tests/test_handbook.c
     tests/test_knowledge.c
+    tests/test_route.c
     tests/test_academy.c
     tests/test_modes.c
     tests/test_trail.c

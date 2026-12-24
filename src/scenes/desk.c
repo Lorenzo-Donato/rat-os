@@ -6,6 +6,7 @@
 #include "core/saves.h"
 #include "core/story.h"
 #include "scenes/scenes.h"
+#include "scenes/next_step.h"
 #include "term/split.h"
 #include "scenes/terminal.h"
 #include "term/utf8.h"
@@ -203,6 +204,20 @@ static void bars_draw(App *app)
     grid_print(g, 1, g->rows - 1, tr(S_HELPBAR), bar_dim);
 }
 
+/* The free row over the windows: where to go next, and how to see why. */
+static void suggestion_draw(App *app)
+{
+    Grid *g = &app->grid;
+    char name[120];
+    char line[200];
+    const char *key = tr(S_RT_HINT_KEY);
+    const int key_x = g->cols - 1 - (int)utf8_length(key);
+    next_step_name(next_step_now(app), name, sizeof name);
+    snprintf(line, sizeof line, tr(S_RT_HINT), name);
+    grid_print_n(g, 1, 1, line, key_x - 3, style_of(PAL_AMBER, PAL_BG, ATTR_NONE));
+    grid_print(g, key_x, 1, key, style_of(PAL_DIM, PAL_BG, ATTR_NONE));
+}
+
 void desk_reset(void)
 {
     terminal_reset();
@@ -234,6 +249,7 @@ void desk_draw(App *app)
     const SplitRow columns = desk_columns(g);
     grid_clear(g, style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
     bars_draw(app);
+    suggestion_draw(app);
     terminal_draw(g, TERM_X, TERM_Y, columns.size[0], lines.size[0]);
     mem_draw(app);
     hall_draw(app);

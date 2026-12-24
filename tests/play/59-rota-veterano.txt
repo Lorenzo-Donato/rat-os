@@ -1,0 +1,49 @@
+# Who already programs in C goes past its basics, straight to the rats; and
+# a victory in the story moves the suggestion on.
+type perfil
+key Enter
+wait 5
+type 3
+wait 2
+type 3
+wait 2
+type 3
+wait 2
+key Enter
+wait 3
+expect Sugestão: História
+key Esc
+wait 5
+expect R-07 sugere: História · Capítulo 1: colher e entregar (0/1)
+type rota
+key Enter
+wait 5
+expect É aqui que R-07 sugere continuar
+key Up
+wait 2
+expect Opcional: você disse
+key S
+wait 5
+expect 0 de 10
+key Enter
+wait 5
+key F2
+wait 2
+key Ctrl+A
+type void on_turn_started(void) { if (my_cargo() < cargo_max()) { if (look(my_x() + 1, my_y()) == CRUMBS) gather(EAST); else move(EAST); } else { if (look(my_x() - 1, my_y()) == NEST) drop(WEST); else move(WEST); } }
+key F5
+wait 3
+key F1
+type ++++++
+key M
+key M
+wait 400
+expect 6/6
+key Esc
+wait 5
+key Enter
+wait 5
+expect 1 de 10
+key Esc
+wait 5
+expect R-07 sugere: História · Capítulo 2: patrulha (0/1)

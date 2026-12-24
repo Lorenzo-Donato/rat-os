@@ -22,10 +22,13 @@ void notice_draw(App *app)
         return;
     }
     int width = (int)utf8_length(app->notice);
+    if (width > app->grid.cols - 4) {
+        width = app->grid.cols - 4;
+    }
     int x = (app->grid.cols - width) / 2;
     Style st = style_of(PAL_BG, PAL_SIGNAL, ATTR_NONE);
     grid_hline(&app->grid, x - 2, app->grid.rows - 1, width + 4, ' ', st);
-    grid_print(&app->grid, x, app->grid.rows - 1, app->notice, st);
+    grid_print_n(&app->grid, x, app->grid.rows - 1, app->notice, width, st);
 }
 
 /* Non-intrusive RAT-FM "Now Playing" toast shown when a track starts or
