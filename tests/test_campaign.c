@@ -8,19 +8,7 @@
 #include "core/mission.h"
 #include "term/font.h"
 #include "term/utf8.h"
-
-#define MAIN(body) "#include <stdio.h>\n#include <stdlib.h>\nint main(void) {\n" body "\nreturn 0;\n}\n"
-#define READ "int n = ler(); int v[20]; for (int i = 0; i < n; i++) { v[i] = ler(); }\n"
-#define SHOW "for (int i = 0; i < n; i++) { printf(\"%d \", v[i]); } printf(\"\\n\");"
-
-/* For each mission: two programs that think differently and both pass,
- * and one that is almost right, with what the feedback must mention. */
-typedef struct {
-    const char *id;
-    const char *good[2];
-    const char *wrong;
-    const char *mentions;
-} Trial;
+#include "trials.h"
 
 #define PATH_TEST(priority) MAIN("int w[9], d[9], done[9]={0}; for(int i=0;i<9;i++){ w[i]=ler(); d[i]=99; } d[0]=0;" \
     "while(!done[8]) { int u=-1, best=999; for(int i=0;i<9;i++){ int p=" priority "; " \
@@ -389,7 +377,8 @@ static bool drawable(const char *s)
 
 void test_campaign(void)
 {
-    const int count = (int)(sizeof trials / sizeof trials[0]);
+    const int basic = (int)(sizeof trials / sizeof trials[0]);
+    const int count = basic + ADVANCED_TRIALS;
     CHECK(mission_count() == count + 1); /* the first one has its own test */
     VmDiag missing = {0};
     CHECK(!mission_compiles(mission_at(0), "int dobro(int x) { return x * 2; }", &missing));
@@ -418,7 +407,7 @@ void test_campaign(void)
         }
     }
     for (int i = 0; i < count; i++) {
-        const Trial *t = &trials[i];
+        const Trial *t = i < basic ? &trials[i] : &advanced_trials[i - basic];
         int m = mission_find(t->id);
         CHECK(m >= 0);
         for (int k = 0; k < 2; k++) {

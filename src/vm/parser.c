@@ -17,6 +17,7 @@ typedef struct {
     int param_lines[VM_MAX_PARAMS];
     int param_cols[VM_MAX_PARAMS];
     int param_count;
+    bool variadic;
 } Signature;
 
 /* "int n", "int *v" or "int v[]", which is the same as "int *v". */
@@ -36,8 +37,11 @@ static void parse_param(Signature *sig)
         Param *p = &sig->params[pos];
         sig->param_lines[pos] = vm_tok.line;
         sig->param_cols[pos] = vm_tok.col;
-        p->type = T_INT;
-        p->callback = callback_decl(type, p->name, &p->fixed) + 1;
+        Callback c;
+        parse_callback(type, true, &c);
+        vm_copy_name(p->name, c.name);
+        p->fixed = c.fixed;
+        p->type = c.sized ? pointer_to(c.type, c.line, c.col) : c.type; /* int (*t[])(int) */
         return;
     }
     if (type == T_VOID || vm_tok.kind != TK_IDENT) {
@@ -67,6 +71,10 @@ static void parse_params(Signature *sig)
         return;
     }
     do {
+        if (sig->param_count > 0 && parse_ellipsis()) {
+            sig->variadic = true;
+            break;
+        }
         parse_param(sig);
     } while (tok_accept(","));
     tok_expect(")");
@@ -85,12 +93,11 @@ static void parse_signature(Signature *sig)
 
 static bool same_signature(const FuncEntry *fn, const Signature *sig)
 {
-    if (fn->returns != sig->returns || fn->param_count != sig->param_count) {
+    if (fn->returns != sig->returns || fn->param_count != sig->param_count || fn->variadic != sig->variadic) {
         return false;
     }
     for (int i = 0; i < sig->param_count; i++) {
-        if (fn->params[i].type != sig->params[i].type || fn->params[i].row != sig->params[i].row ||
-            fn->params[i].callback != sig->params[i].callback) {
+        if (fn->params[i].type != sig->params[i].type || fn->params[i].row != sig->params[i].row) {
             return false;
         }
     }
@@ -119,6 +126,7 @@ static int declare_function(const Signature *sig)
     memcpy(fn->params, sig->params, sizeof fn->params);
     fn->returns = sig->returns;
     fn->param_count = sig->param_count;
+    fn->variadic = sig->variadic;
     fn->body = -1;
     fn->unit = sig->is_static ? sym_unit() : -1;
     fn->file = vm_tok.file;
@@ -145,7 +153,6 @@ static void parse_body(int f, const Signature *sig)
     for (int i = 0; i < sig->param_count; i++) {
         VarEntry *v = sym_declare(sig->params[i].name, sig->params[i].type, 0, 0, sig->param_lines[i], sig->param_cols[i]);
         fn->params[i].slot = v->slot;
-        v->callback = sig->params[i].callback;
         v->constant = sig->params[i].fixed;
         v->row = sig->params[i].row;
         v->assigned = true;
@@ -175,10 +182,18 @@ static bool parse_function(Signature *sig)
 static Storage parse_storage(void)
 {
     Storage how = {false, false, false};
-    while (tok_word("static") || tok_word("extern")) {
+    int line = 0, col = 0;
+    while (tok_word("static") || tok_word("extern") || tok_word("inline")) {
+        if (tok_word("inline")) {
+            line = vm_tok.line;
+            col = vm_tok.col;
+        }
         how.is_static = how.is_static || tok_word("static");
         how.is_extern = how.is_extern || tok_word("extern");
         vm_next_token();
+    }
+    if (line > 0 && !how.is_static) {
+        vm_fail_at(line, col, "escreva static inline: sozinho, em C, inline não garante que a função exista para o linker");
     }
     how.is_const = tok_word("const");
     return how;
@@ -207,7 +222,7 @@ static void parse_outside(void)
         sig.is_static = how.is_static;
         if (tok_is("(")) { /* a global pointer to a function */
             parse_global_callback(sig.returns, how);
-            break;
+            continue;
         }
         if (vm_tok.kind != TK_IDENT) {
             vm_fail_at(vm_tok.line, vm_tok.col, "esperado o nome da função antes de '%s'", tok_desc());

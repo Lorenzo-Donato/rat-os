@@ -8,6 +8,7 @@ typedef struct {
     const char *name;
     VmType type;
     int length, row;
+    bool sized;         /* its [] came inside, as in (*name[4])(int) */
     NodeList values;    /* S_INIT */
 } Declared;
 
@@ -64,7 +65,7 @@ static void init_item(Declared *d, VmType type, int offset, const char *what)
 /* "{1, 2, 3}", or a list of rows. Returns how many elements came. */
 static int init_array(Declared *d, VmType type, int length, int row, int offset, const char *name)
 {
-    if (row == 0 && type == T_CHAR && vm_tok.kind == TK_STR) {
+    if (row == 0 && (type == T_CHAR || type == T_UCHAR) && vm_tok.kind == TK_STR) {
         return init_text(d, offset, length, name);
     }
     int line = vm_tok.line;
@@ -114,6 +115,9 @@ static void init_struct(Declared *d, VmType type, int offset)
             vm_fail_at(vm_tok.line, vm_tok.col, "'%s' tem %d campo(s), e aqui há valores a mais", type_name(type), s->field_count);
         }
         const VmField *f = &s->fields[next++];
+        if (f->flexible) {
+            vm_fail_at(vm_tok.line, vm_tok.col, "'%s[]' não tem espaço aqui: peça struct e vetor juntos ao malloc", f->name);
+        }
         if (f->length > 0) {
             init_array(d, f->type, f->length, f->row, offset + f->offset, f->name);
         } else {
@@ -130,14 +134,19 @@ static void init_struct(Declared *d, VmType type, int offset)
  * true if there were any. */
 static bool parse_shape(Declared *d, int line, int col)
 {
-    if (!tok_is("[")) {
+    if (!tok_is("[") && !d->sized) {
         if (!vm_is_struct(d->type) || !tok_accept("=")) {
             return false;
         }
         init_item(d, d->type, 0, d->name);
         return true;
     }
-    parse_dimensions(&d->length, &d->row);
+    if (!d->sized) {
+        parse_dimensions(&d->length, &d->row);
+    }
+    if (vm_is_struct(d->type) && vm_prog.structs[d->type / 4 - BASE_STRUCT].flexible) {
+        vm_fail_at(line, col, "'%s' termina num vetor sem tamanho: não cabe em outra struct nem num vetor, só atrás de um ponteiro", type_name(d->type));
+    }
     bool given = tok_accept("=");
     if (given) {
         int count = init_array(d, d->type, d->length, d->row, 0, d->name);
@@ -226,9 +235,11 @@ static void static_values(Declared *d, int line, int col)
     check_constants(&d->values);
 }
 
-void parse_global(VmType type, const char *name, Storage how, int line, int col)
+static void declare_global(const Declared *shape, Storage how, int line, int col)
 {
-    Declared d = {name, type, 0, 0, {-1, -1}};
+    Declared d = *shape;
+    const VmType type = d.type;
+    const char *name = d.name;
     if (type == T_VOID) {
         vm_fail_at(line, col, "uma variável é 'int', 'int *' ou 'int **', não '%s'", type_name(type));
     }
@@ -263,29 +274,20 @@ void parse_global(VmType type, const char *name, Storage how, int line, int col)
     }
 }
 
+void parse_global(VmType type, const char *name, Storage how, int line, int col)
+{
+    declare_global(&(Declared){.name = name, .type = type, .values = {-1, -1}}, how, line, col);
+}
+
 void parse_global_callback(VmType returns, Storage how)
 {
-    const int line = vm_tok.line, col = vm_tok.col;
-    char name[VM_NAME_BYTES];
-    bool fixed;
+    Callback c;
     tok_expect("(");
-    const int signature = callback_decl(returns, name, &fixed);
-    int init = -1;
-    if (tok_accept("=")) {
-        init = callback_target(signature, line, col);
-    }
-    parse_global(T_INT, name, how, line, col);
-    const int g = find_global(name, how.is_static ? sym_unit() : -1);
-    if (g >= 0 && init >= 0) {
-        vm_prog.globals[g].inits = init;
-    }
-    VarEntry *v = sym_var(name);
-    if (v != NULL) {
-        v->callback = signature + 1;
-        v->constant = fixed || how.is_const;
-    }
-    if (tok_is(",")) {
-        vm_fail_at(line, col, "declare um ponteiro de função por linha");
+    parse_callback(returns, true, &c);
+    declare_global(&(Declared){.name = c.name, .type = c.type, .length = c.length, .sized = c.sized, .values = {-1, -1}}, how, c.line, c.col);
+    VarEntry *v = sym_var(c.name);
+    if (v != NULL && c.fixed) {
+        v->constant = true;
     }
 }
 
@@ -301,9 +303,8 @@ void link_globals(void)
 }
 
 /* "static int n = 0;" inside a function: a global only it can name. */
-static int parse_static_local(VmType type, const char *name, int line, int col)
+static int parse_static_local(Declared d, int line, int col)
 {
-    Declared d = {name, type, 0, 0, {-1, -1}};
     static_values(&d, line, col);
     int g = new_global(&d, sym_unit(), line, col);
     vm_prog.globals[g].unit = -2 - g; /* not to be found by others */
@@ -315,19 +316,25 @@ static int parse_static_local(VmType type, const char *name, int line, int col)
 
 /* --- inside functions ---------------------------------------------------------- */
 
-/* The variable is visible only after its initializer, as in C. */
-static int parse_local(VmType type, const char *name, bool constant, int line, int col)
+/* As in C, a plain variable is already visible in its initializer, for
+ * "int *p = malloc(sizeof *p)"; reading its value there is a mistake. */
+static int parse_local(Declared d, bool constant, int line, int col)
 {
-    Declared d = {name, type, 0, 0, {-1, -1}};
+    const VmType type = d.type;
+    const char *name = d.name;
     bool listed = parse_shape(&d, line, col);
     int init = -1;
+    VarEntry *v = NULL;
     if (!listed && d.length == 0 && tok_accept("=")) {
+        v = sym_declare(name, type, 0, 0, line, col);
         init = parse_expr();
         char what[VM_NAME_BYTES + 4];
         snprintf(what, sizeof what, "'%s'", name);
         check_assignable(type, init, line, col, what);
     }
-    VarEntry *v = sym_declare(name, type, d.length, d.row, line, col);
+    if (v == NULL) {
+        v = sym_declare(name, type, d.length, d.row, line, col);
+    }
     bool plain = d.length == 0 && !vm_is_struct(type);
     v->assigned = !plain || init >= 0; /* each element or field is checked while running */
     v->constant = constant && !vm_is_pointer(type);
@@ -346,103 +353,15 @@ static int parse_local(VmType type, const char *name, bool constant, int line, i
     return n;
 }
 
-/* No native addresses. Only an in-scope RatVM function may supply the
- * index, and even a binding never called must have a definition. */
-int callback_target(int signature, int line, int col)
-{
-    bool address = tok_accept("&");
-    VarEntry *v = vm_tok.kind == TK_IDENT ? sym_var(vm_tok.text) : NULL;
-    if (!address && v && v->callback) {
-        if (!same_callback(&vm_prog.funcs[v->callback - 1], &vm_prog.funcs[signature]))
-            vm_fail_at(line, col, "assinatura de função incompatível");
-        int ref = variable_node(v, line, col); /* a local slot or a global */
-        v->read = true;
-        vm_next_token();
-        return ref;
-    }
-    int f = vm_tok.kind == TK_IDENT && !sym_var(vm_tok.text) ? sym_visible_func(vm_tok.text) : -1;
-    if (f < 0) vm_fail_at(line, col, "use o nome de uma função do projeto");
-    FuncEntry *fn = &vm_prog.funcs[f];
-    if (signature >= 0 && !same_callback(fn, &vm_prog.funcs[signature]))
-        vm_fail_at(line, col, "assinatura de função incompatível");
-    if (!fn->used) {
-        fn->used = true;
-        fn->use_file = vm_tok.file;
-        fn->use_line = line;
-        fn->use_col = col;
-    }
-    vm_next_token();
-    int target = node_new(N_NUM, line, col);
-    vm_node(target)->type = T_INT;
-    vm_node(target)->value = f;
-    return target;
-}
-
-int callback_decl(VmType returns, char *name, bool *fixed)
-{
-    int line = vm_tok.line, col = vm_tok.col;
-    tok_expect("*");
-    *fixed = tok_word("const");
-    if (*fixed) vm_next_token();
-    if (vm_tok.kind != TK_IDENT) vm_fail_at(line, col, "use o nome de uma função do projeto");
-    vm_copy_name(name, vm_tok.text);
-    vm_next_token();
-    tok_expect(")");
-    tok_expect("(");
-    FuncEntry signature = {.returns = returns};
-    vm_copy_name(signature.name, name);
-    if (!tok_is(")")) {
-        do {
-            if (signature.param_count >= VM_MAX_PARAMS || !at_type())
-                vm_fail_at(line, col, "assinatura de função incompatível");
-            VmType t = parse_type();
-            if (t == T_VOID && !signature.param_count && tok_is(")")) break;
-            if (t == T_VOID) vm_fail_at(line, col, "assinatura de função incompatível");
-            Param *p = &signature.params[signature.param_count++];
-            p->type = t;
-            if (vm_tok.kind == TK_IDENT) {
-                vm_copy_name(p->name, vm_tok.text);
-                vm_next_token();
-            }
-        } while (tok_accept(","));
-    }
-    tok_expect(")");
-    for (int i = 0; i < vm_prog.signature_count; i++) {
-        if (same_callback(&signature, &vm_prog.funcs[VM_MAX_FUNCS + i])) return VM_MAX_FUNCS + i;
-    }
-    if (vm_prog.signature_count >= VM_MAX_FUNCS)
-        vm_fail_at(line, col, "funções demais (limite de %d)", VM_MAX_FUNCS);
-    int index = VM_MAX_FUNCS + vm_prog.signature_count++;
-    vm_prog.funcs[index] = signature;
-    return index;
-}
-
-static int parse_callback(VmType returns)
-{
-    int line = vm_tok.line, col = vm_tok.col;
-    char name[VM_NAME_BYTES];
-    bool fixed;
-    int signature = callback_decl(returns, name, &fixed);
-    tok_expect("=");
-    VarEntry *v = sym_declare(name, T_INT, 0, 0, line, col);
-    int init = callback_target(signature, line, col);
-    v->callback = signature + 1;
-    v->constant = fixed;
-    v->assigned = true;
-    int n = node_new(S_DECL, line, col);
-    vm_node(n)->slot = v->slot;
-    vm_node(n)->cells = 1;
-    vm_node(n)->bytes = 4;
-    vm_node(n)->a = init;
-    vm_node(n)->type = T_INT;
-    vm_copy_name(vm_node(n)->name, name);
-    return n;
-}
-
 static int parse_declarator(VmType base, bool is_static, bool constant)
 {
     VmType type = parse_stars(base);
-    if (!is_static && !constant && tok_accept("(")) return parse_callback(type);
+    if (tok_accept("(")) {
+        Callback c;
+        parse_callback(type, true, &c);
+        Declared d = {.name = c.name, .type = c.type, .length = c.length, .sized = c.sized, .values = {-1, -1}};
+        return is_static ? parse_static_local(d, c.line, c.col) : parse_local(d, constant || c.fixed, c.line, c.col);
+    }
     if (vm_tok.kind != TK_IDENT) {
         vm_fail_at(vm_tok.line, vm_tok.col, "esperado um nome de variável antes de '%s'", tok_desc());
     }
@@ -457,7 +376,8 @@ static int parse_declarator(VmType base, bool is_static, bool constant)
     if (type == T_VOID) {
         vm_fail_at(line, col, "uma variável é 'int', 'int *' ou 'int **', não '%s'", type_name(type));
     }
-    return is_static ? parse_static_local(type, name, line, col) : parse_local(type, name, constant, line, col);
+    Declared d = {.name = name, .type = type, .values = {-1, -1}};
+    return is_static ? parse_static_local(d, line, col) : parse_local(d, constant, line, col);
 }
 
 int parse_decl(void)

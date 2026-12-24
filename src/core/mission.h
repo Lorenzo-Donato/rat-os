@@ -25,6 +25,9 @@ typedef enum {
     CONCEPT_STRUCTURES,
     CONCEPT_ALGORITHMS,
     CONCEPT_THREADS,
+    CONCEPT_BITS,
+    CONCEPT_CALLBACKS,
+    CONCEPT_DATA,
     CONCEPT_COUNT
 } Concept;
 
@@ -41,6 +44,9 @@ typedef enum {
     NEED_GROWTH,          /* asks for memory more than once, as the data arrives */
     NEED_THREAD,          /* gives work to a thread */
     NEED_THREADS,         /* to two of them, at least */
+    NEED_BITS,            /* works on bits: & | ^ ~ << >> */
+    NEED_CALLBACK,        /* calls through a pointer to a function */
+    NEED_NO_PUN,          /* reads no value through the address of another type */
 } MissionNeed;
 
 typedef struct {

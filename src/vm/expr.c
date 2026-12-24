@@ -9,6 +9,9 @@ static int parse_expr_inner(void);
 static bool assignable(VmType want, int value)
 {
     VmType got = vm_node(value)->type;
+    if (vm_is_callback(want)) {
+        return want == got || is_null(value);
+    }
     if (want == got) {
         return want != T_VOID && vm_node(value)->row == 0;
     }
@@ -43,6 +46,14 @@ void check_assignable(VmType want, int value, int line, int col, const char *wha
         vm_fail_at(line, col, "uma matriz é feita de linhas: use m[i] para uma linha, ou um parâmetro int m[][%d]", vm_node(value)->row);
     }
     if (want == T_BOOL && vm_is_pointer(vm_node(value)->type)) return;
+    if (vm_is_callback(want) && vm_is_callback(vm_node(value)->type) && want != vm_node(value)->type) {
+        vm_fail_at(line, col, "assinatura de função incompatível: %s é '%s' e recebeu '%s'", vm_text(what), type_name(want),
+                   type_name(vm_node(value)->type));
+    }
+    if (vm_is_callback(want) && !assignable(want, value)) {
+        vm_fail_at(line, col, "%s é um ponteiro de função: use o nome de uma função do projeto, e não um '%s'", vm_text(what),
+                   type_name(vm_node(value)->type));
+    }
     if (!assignable(want, value)) {
         vm_fail_at(line, col, "tipos incompatíveis: %s é '%s' e recebeu '%s'", vm_text(what), type_name(want),
                    type_name(vm_node(value)->type));
@@ -77,6 +88,9 @@ int new_load(int address, int line, int col)
     VmType t = vm_node(address)->type;
     if (t == T_VOID_PTR) {
         vm_fail_at(line, col, "'void *' não diz o tipo do que guarda: passe para um 'int *' antes de usar");
+    }
+    if (vm_is_callback(t)) {
+        return address; /* (*op)(3) is op(3) */
     }
     if (!vm_is_pointer(t)) {
         vm_fail_at(line, col, "só um ponteiro pode ser seguido com '*' ou '[]', e isto é '%s'", type_name(t));
@@ -125,7 +139,7 @@ int new_field(int struct_address, VmType record, const char *name, int line, int
     vm_node(n)->cells = type_bytes(record);
     vm_node(n)->record = record;
     vm_node(n)->field = (int)(f - vm_prog.structs[record / 4 - BASE_STRUCT].fields);
-    if (f->length == 0) {
+    if (f->length == 0 && !f->flexible) {
         return new_load(n, line, col);
     }
     vm_node(n)->row = f->row;
@@ -169,6 +183,9 @@ void check_new_value(VmType type, BinOp op, int value, int line, int col, const 
     if (op == OP_NONE) {
         check_assignable(type, value, line, col, what);
         return;
+    }
+    if (vm_is_callback(type)) {
+        vm_fail_at(line, col, "um ponteiro de função só recebe outra função, com '='");
     }
     if (vm_is_struct(type)) {
         vm_fail_at(line, col, "uma struct ou union inteira não serve aqui: escolha um campo, com '.' ou '->'");
@@ -345,10 +362,13 @@ static int new_binary(BinOp op, const char *text, int left, int right, int line,
     if (compares && (is_quoted(left) || is_quoted(right))) {
         parse_warn(line, col, "'%s' compara endereços; para comparar textos, use strcmp", text);
     }
-    if (pointers && compares) {
+    const bool callbacks = vm_is_callback(vm_node(left)->type) || vm_is_callback(vm_node(right)->type);
+    if ((pointers && compares) || (callbacks && (op == OP_EQ || op == OP_NE))) {
         if (!assignable(vm_node(left)->type, right) && !assignable(vm_node(right)->type, left)) {
             vm_fail_at(line, col, "comparação entre '%s' e '%s'", type_name(vm_node(left)->type), type_name(vm_node(right)->type));
         }
+    } else if (callbacks && !logic) {
+        vm_fail_at(line, col, "um ponteiro de função serve para chamar, guardar e comparar, não para contas");
     } else if (!logic) {
         need_int(left, line, col, text);
         need_int(right, line, col, text);

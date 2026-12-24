@@ -22,6 +22,7 @@ void test_arena(void);
 void test_match(void);
 void test_vm_memory(void);
 void test_vm_threads(void);
+void test_vm_callbacks(void);
 void test_vm_types(void);
 void test_shell(void);
 void test_campaign(void);

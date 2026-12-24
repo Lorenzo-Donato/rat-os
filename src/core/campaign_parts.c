@@ -78,3 +78,9 @@ void case_canvas(const MissionInput *in, bool rows, bool columns, bool rat, char
         put_char('\n', out, size);
     }
 }
+
+int case_drawn(int *seed, int limit)
+{
+    *seed = (*seed * 75 + 74) % 65537;
+    return *seed % limit;
+}

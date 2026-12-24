@@ -24,6 +24,7 @@ typedef struct {
 #define HANDBOOK_TOOL_PAGES 4
 #define HANDBOOK_BASICS_PAGES 7
 #define HANDBOOK_MEMORY_PAGES 6
+#define HANDBOOK_ADVANCED_PAGES 4
 #define HANDBOOK_ARENA_PAGES 5
 #define HANDBOOK_RUN_PAGES 6
 #define HANDBOOK_MOST_PAGES 64 /* room for all the parts together */
@@ -34,6 +35,7 @@ extern const HandbookPage handbook_guide_pages[HANDBOOK_GUIDE_PAGES];
 extern const HandbookPage handbook_tool_pages[HANDBOOK_TOOL_PAGES];
 extern const HandbookPage handbook_basics_pages[HANDBOOK_BASICS_PAGES];
 extern const HandbookPage handbook_memory_pages[HANDBOOK_MEMORY_PAGES];
+extern const HandbookPage handbook_advanced_pages[HANDBOOK_ADVANCED_PAGES];
 extern const HandbookPage handbook_arena_pages[HANDBOOK_ARENA_PAGES];
 extern const HandbookPage handbook_run_pages[HANDBOOK_RUN_PAGES];
 extern const HandbookPage handbook_colony_pages[HANDBOOK_COLONY_PAGES];

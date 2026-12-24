@@ -164,11 +164,12 @@ static void call(int program, const char *name, const int32_t *args, int argc, i
         vm_fail_in(vm_prog.funcs[f].file, vm_prog.funcs[f].line, vm_prog.funcs[f].col,
                 "'%s' precisa receber %d argumento(s), mas o jogo chama com %d", name, vm_prog.funcs[f].param_count, argc);
     }
-    if (vm_real(vm_prog.funcs[f].returns) || vm_is_struct(vm_prog.funcs[f].returns))
+    if (vm_real(vm_prog.funcs[f].returns) || vm_is_struct(vm_prog.funcs[f].returns) || vm_is_callback(vm_prog.funcs[f].returns) ||
+        vm_prog.funcs[f].variadic)
         vm_fail_in(vm_prog.funcs[f].file, vm_prog.funcs[f].line, vm_prog.funcs[f].col, "assinatura de função incompatível");
     for (int i = 0; i < argc; i++) {
         const Param *p = &vm_prog.funcs[f].params[i];
-        if (p->callback || vm_real(p->type) || vm_is_struct(p->type))
+        if (vm_is_callback(p->type) || vm_real(p->type) || vm_is_struct(p->type))
             vm_fail_in(vm_prog.funcs[f].file, vm_prog.funcs[f].line, vm_prog.funcs[f].col,
                        "assinatura de função incompatível");
     }
@@ -176,7 +177,7 @@ static void call(int program, const char *name, const int32_t *args, int argc, i
     if (cells != NULL) {
         lent[0] = mem_lend(cells, count);
     }
-    vm_machine_run(f, cells != NULL ? lent : args, argc);
+    vm_machine_run(f, cells != NULL ? lent : args);
     if (cells != NULL) {
         mem_take_back(cells, count);
     }

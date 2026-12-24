@@ -29,6 +29,10 @@ void case_print(const int32_t *v, int n, char *out, size_t size);
 void case_line(int blanks, char c, int n, char *out, size_t size);
 void case_canvas(const MissionInput *in, bool rows, bool columns, bool rat, char *out, size_t size);
 
+/* What sorteia(limit) draws in the programs with hundreds of rats: the
+ * same numbers from the same seed. */
+int case_drawn(int *seed, int limit);
+
 /* Lists that missions of other files read too. */
 void maior_make(int i, uint32_t *rng, MissionInput *in);
 void inverter_make(int i, uint32_t *rng, MissionInput *in);
@@ -79,5 +83,21 @@ extern const Mission pattern_missions[PATTERN_MISSIONS];
 extern const Mission craft_missions[CRAFT_MISSIONS];
 #define THREAD_MISSIONS 3
 extern const Mission thread_missions[THREAD_MISSIONS];
+
+/* Bits (acts 2 to 7); what the language lets you say (acts 3 to 8); one
+ * place in memory seen in two ways (act 7). */
+#define BITS_MISSIONS 6
+extern const Mission bits_missions[BITS_MISSIONS];
+#define FLUENT_MISSIONS 4
+extern const Mission fluent_missions[FLUENT_MISSIONS];
+#define LAYOUT_MISSIONS 3
+extern const Mission layout_missions[LAYOUT_MISSIONS];
+/* Pointers to functions (acts 5 to 9); Data-Oriented Design (act 9). */
+#define CALLBACK_MISSIONS 4
+extern const Mission callback_missions[CALLBACK_MISSIONS];
+#define BEHAVIOR_MISSIONS 3
+extern const Mission behavior_missions[BEHAVIOR_MISSIONS];
+#define DATA_MISSIONS 3
+extern const Mission data_missions[DATA_MISSIONS];
 
 #endif

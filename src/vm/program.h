@@ -13,6 +13,9 @@ typedef int VmType;
 enum {
     BASE_VOID, BASE_INT, BASE_CHAR, BASE_UINT, BASE_BOOL, BASE_SHORT, BASE_USHORT, BASE_LONG, BASE_ULONG, BASE_FLOAT, BASE_DOUBLE,
     BASE_STRUCT,   /* BASE_STRUCT + i is vm_prog.structs[i] */
+    /* A player's record keeps hashes of these numbers: new ones go last. */
+    BASE_FUNC = BASE_STRUCT + VM_MAX_STRUCTS, /* BASE_FUNC + i: the address of a function like vm_prog.funcs[VM_MAX_FUNCS + i] */
+    BASE_UCHAR = BASE_FUNC + VM_MAX_FUNCS,
 };
 
 enum {
@@ -24,12 +27,14 @@ enum {
     T_SHORT = BASE_SHORT * 4, T_USHORT = BASE_USHORT * 4,
     T_LONG = BASE_LONG * 4, T_ULONG = BASE_ULONG * 4,
     T_FLOAT = BASE_FLOAT * 4, T_DOUBLE = BASE_DOUBLE * 4,
+    T_UCHAR = BASE_UCHAR * 4,
     VM_MAX_STARS = 2,
 };
 
 static inline bool vm_is_pointer(VmType t) { return t % 4 > 0; }
-static inline bool vm_is_struct(VmType t) { return t % 4 == 0 && t / 4 >= BASE_STRUCT; }
-static inline bool vm_is_byte(VmType t) { return t == T_CHAR || t == T_BOOL; }
+static inline bool vm_is_struct(VmType t) { return t % 4 == 0 && t / 4 >= BASE_STRUCT && t / 4 < BASE_FUNC; }
+static inline bool vm_is_callback(VmType t) { return t % 4 == 0 && t / 4 >= BASE_FUNC && t / 4 < BASE_UCHAR; }
+static inline bool vm_is_byte(VmType t) { return t == T_CHAR || t == T_BOOL || t == T_UCHAR; }
 static inline bool vm_real(VmType t) { return t == T_FLOAT || t == T_DOUBLE; }
 static inline bool vm_is_short(VmType t) { return t == T_SHORT || t == T_USHORT; }
 static inline bool vm_is_long(VmType t) { return t == T_LONG || t == T_ULONG; }
@@ -38,6 +43,16 @@ static inline bool vm_arithmetic(VmType t) { return vm_is_number(t) || vm_real(t
 static inline int vm_scalar_bytes(VmType t) { return vm_is_byte(t) ? 1 : vm_is_short(t) ? 2 : t == T_DOUBLE ? 8 : 4; }
 static inline bool vm_unsigned_rank(VmType t) { return t == T_UINT || t == T_ULONG; }
 static inline VmType vm_promote(VmType t) { return vm_is_byte(t) || vm_is_short(t) ? T_INT : t; }
+/* The same integer, with a sign: C lets each one read the other's memory. */
+static inline VmType vm_signed(VmType t) { return t == T_UINT ? T_INT : t == T_USHORT ? T_SHORT : t == T_ULONG ? T_LONG : t; }
+/* True if "(want)p", with p of type got, sees one kind of number as another
+ * through its address, which strict aliasing forbids. Bytes may see all. */
+static inline bool vm_puns(VmType want, VmType got)
+{
+    const VmType a = want - 1, b = got - 1;
+    return vm_is_pointer(want) && vm_is_pointer(got) && vm_arithmetic(a) && vm_arithmetic(b) &&
+           !vm_is_byte(a) && !vm_is_byte(b) && vm_signed(a) != vm_signed(b);
+}
 
 typedef enum {
     OP_NONE,
@@ -73,7 +88,7 @@ typedef enum {
     N_FIELD,    /* the address a of a struct, moved to the field at byte value */
     N_OFFSET,   /* pointer a moved by b elements of value bytes; op OP_ADD or OP_SUB */
     N_DISTANCE, /* elements of value bytes between pointers a and b */
-    N_CAST,     /* a as another type */
+    N_CAST,     /* a as another type; value: 1 if strict aliasing forbids it */
     N_BIN, N_NEG, N_NOT,
     N_COND,     /* a ? b : c */
     N_SET,      /* slot op= a, as a value; the old one when value is 1 (x++) */
@@ -97,6 +112,7 @@ typedef enum {
     S_LABEL,    /* name; a: the statement it marks; listed when a goto uses it */
     S_GOTO,     /* name; value: its S_LABEL */
     N_THREAD,   /* value: ThreadCall; b: arguments */
+    N_VARARG,   /* value: VarCall; a: address of the va_list; b: of the one it copies */
 } NodeKind;
 
 /* Which function asked, in the value of N_ALLOC. */
@@ -126,7 +142,7 @@ typedef struct {
     int a, b, c, d;     /* children; -1 when absent */
     int next;           /* next statement, or next argument; -1 at the end */
     int last;           /* of a statement: the last node inside it, for goto */
-    bool indirect;      /* N_CALL takes a checked function index from slot */
+    bool indirect;      /* N_CALL: a is the function's address; value, a signature */
     int argc;           /* S_PRINTF, N_CALL, N_HOST: number of arguments */
     char fmt[256];      /* S_PRINTF: format string */
     char name[VM_NAME_BYTES]; /* S_DECL: variable name; S_LABEL, S_GOTO: label */
@@ -136,8 +152,7 @@ typedef struct {
     char name[VM_NAME_BYTES];
     VmType type;
     int row;            /* int m[][row] */
-    int callback;       /* 1 + signature index, never a native address */
-    bool fixed;
+    bool fixed;         /* a const pointer to a function */
     int slot;           /* record arguments may occupy several cells */
 } Param;
 
@@ -145,6 +160,7 @@ typedef struct {
     char name[VM_NAME_BYTES];
     VmType type;        /* of one element */
     int length, row;    /* 0 when it is not an array, or not a matrix */
+    bool flexible;      /* "int v[]", the last one: as long as its block */
     int offset;         /* bytes from the start of the struct */
 } VmField;
 
@@ -152,6 +168,7 @@ typedef struct {
     char name[VM_NAME_BYTES];   /* the tag, or the typedef's name */
     int alignment;      /* strictest member, including nested records */
     bool is_union;      /* members share the same storage */
+    bool flexible;      /* its last field is */
     VmField fields[VM_MAX_FIELDS];
     int field_count;
     int bytes;          /* 0 while only mentioned */
@@ -184,6 +201,7 @@ typedef struct {
     char name[VM_NAME_BYTES];
     VmType returns;
     int param_count;
+    bool variadic;     /* "..." after them */
     Param params[VM_MAX_PARAMS];  /* slots assigned when parsing the definition */
     int unit;          /* the only file that sees a static one, or -1 */
     int body;          /* block node, or -1 while only declared */
@@ -195,10 +213,9 @@ typedef struct {
 
 static inline bool same_callback(const FuncEntry *a, const FuncEntry *b)
 {
-    if (a->returns != b->returns || a->param_count != b->param_count) return false;
+    if (a->returns != b->returns || a->param_count != b->param_count || a->variadic != b->variadic) return false;
     for (int i = 0; i < a->param_count; ++i) {
-        if (a->params[i].type != b->params[i].type || a->params[i].row != b->params[i].row ||
-            a->params[i].callback != b->params[i].callback) return false;
+        if (a->params[i].type != b->params[i].type || a->params[i].row != b->params[i].row) return false;
     }
     return true;
 }
@@ -206,8 +223,8 @@ static inline bool same_callback(const FuncEntry *a, const FuncEntry *b)
 typedef struct {
     Node nodes[VM_MAX_NODES];
     int node_count;
-    /* The upper half contains only callback signatures, outside func_count.
-     * No name lookup or runtime call can target one. */
+    /* The upper half contains only the signatures pointers to functions
+     * have, outside func_count. No name lookup or call can target one. */
     FuncEntry funcs[2 * VM_MAX_FUNCS];
     int signature_count;
     int func_count;
@@ -232,6 +249,21 @@ extern VmProgram vm_programs[2];
 static inline Node *vm_node(int node)
 {
     return &vm_prog.nodes[node];
+}
+
+/* What a pointer to a function holds: never a native address, and never 0. */
+enum { VM_CODE_STEP = 16 };
+static inline int32_t vm_code_address(int func) { return VM_CODE_BASE + func * VM_CODE_STEP; }
+/* The function there, or -1. */
+static inline int vm_code_function(int32_t address)
+{
+    const int32_t at = address - VM_CODE_BASE;
+    return address >= VM_CODE_BASE && at % VM_CODE_STEP == 0 && at / VM_CODE_STEP < vm_prog.func_count ? at / VM_CODE_STEP : -1;
+}
+
+static inline const FuncEntry *vm_signature(VmType callback)
+{
+    return &vm_prog.funcs[VM_MAX_FUNCS + callback / 4 - BASE_FUNC];
 }
 
 int vm_lookup_func(const char *name, int unit); /* as that file sees it; index or -1 */

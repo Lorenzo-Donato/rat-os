@@ -3,19 +3,6 @@
 #include "arena/field_lesson_parts.h"
 #include "arena/field_lesson_parts_en.h"
 
-#define EN_BITES \
-    "// Bites the enemy beside. Returns 1 if any.\n" \
-    "int morde(void) {\n" \
-    "    for (int d = 0; d < 4; d++) {\n" \
-    "        if (unit_at(my_x() + dx(d), my_y() + dy(d))\n" \
-    "            == ENEMY) {\n" \
-    "            attack(d);\n" \
-    "            return 1;\n" \
-    "        }\n" \
-    "    }\n" \
-    "    return 0;\n" \
-    "}\n"
-
 const char *const code_ordens_en =
     EN_SIDES
     "\n"

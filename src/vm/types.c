@@ -5,7 +5,7 @@
 
 #include "vm/expr.h"
 
-#define MAX_TYPEDEFS (VM_MAX_NAMES / 2)
+#define MAX_TYPEDEFS (VM_MAX_NAMES / 2 + 1) /* and size_t, which every file knows */
 
 static struct {
     char name[VM_NAME_BYTES];
@@ -23,7 +23,9 @@ static bool complete[VM_MAX_STRUCTS]; /* this file has seen its fields */
 
 void types_unit_begin(void)
 {
-    typedef_count = 0;
+    vm_copy_name(typedefs[0].name, "size_t");
+    typedefs[0].type = T_UINT;
+    typedef_count = 1;
     constant_count = 0;
     memset(complete, 0, sizeof complete);
 }
@@ -37,13 +39,30 @@ static const VmStruct *struct_of(VmType t)
 
 const char *type_name(VmType t)
 {
-    static char buffers[4][VM_NAME_BYTES + 16]; /* one message may name several */
+    enum { NAMES = 32 }; /* one message may name two signatures, and each names every parameter */
+    static char buffers[NAMES][96];
     static int turn;
     static const char *const stars[] = {"", " *", " **", " ***"};
     static const char *const basic[] = {"void", "int", "char", "unsigned int", "_Bool", "short", "unsigned short", "long", "unsigned long", "float", "double"};
-    char *out = buffers[turn = (turn + 1) % 4];
+    char whole[96];
+    if (t / 4 >= BASE_FUNC && t / 4 < BASE_UCHAR) {
+        const FuncEntry *fn = vm_signature(t - t % 4);
+        size_t used = (size_t)snprintf(whole, sizeof whole, "%s (*%s)(", type_name(fn->returns), stars[t % 4] + (t % 4 > 0));
+        for (int i = 0; i < fn->param_count && used < sizeof whole; i++) {
+            used += (size_t)snprintf(whole + used, sizeof whole - used, "%s%s", i > 0 ? ", " : "", type_name(fn->params[i].type));
+        }
+        if (used < sizeof whole) {
+            snprintf(whole + used, sizeof whole - used, "%s", fn->variadic ? ", ...)" : fn->param_count == 0 ? "void)" : ")");
+        }
+        char *named = buffers[turn = (turn + 1) % NAMES];
+        memcpy(named, whole, sizeof whole);
+        return named;
+    }
+    char *out = buffers[turn = (turn + 1) % NAMES];
     int base = t / 4;
-    if (base < BASE_STRUCT) {
+    if (base == BASE_UCHAR) {
+        snprintf(out, sizeof buffers[0], "unsigned char%s", stars[t % 4]);
+    } else if (base < BASE_STRUCT) {
         snprintf(out, sizeof buffers[0], "%s%s", basic[base], stars[t % 4]);
     } else {
         const char *name = struct_of(t)->name;
@@ -109,8 +128,7 @@ int type_alignment(VmType t)
 
 VmType pointer_to(VmType t, int line, int col)
 {
-    int most = t / 4 == BASE_VOID ? 1 : VM_MAX_STARS;
-    if (t % 4 >= most) {
+    if (t % 4 >= VM_MAX_STARS) {
         vm_fail_at(line, col, "a RatVM conhece até '%s'", type_name(t));
     }
     return t + 1;
@@ -153,32 +171,53 @@ static int find_struct(const char *name, bool is_union)
 
 static void add_field(VmStruct *s, VmType type)
 {
-    if (vm_tok.kind != TK_IDENT) {
+    Callback call = {.sized = false};
+    if (tok_accept("(")) {
+        parse_callback(type, true, &call);
+        type = call.type;
+    } else if (vm_tok.kind != TK_IDENT) {
         vm_fail_at(vm_tok.line, vm_tok.col, "esperado o nome do campo antes de '%s'", tok_desc());
     }
     if (s->field_count == VM_MAX_FIELDS) {
         vm_fail_at(vm_tok.line, vm_tok.col, "campos demais (limite de %d)", VM_MAX_FIELDS);
     }
+    if (s->flexible) {
+        vm_fail_at(vm_tok.line, vm_tok.col, "'%s[]' não tem tamanho: só pode ser o último campo da struct", s->fields[s->field_count - 1].name);
+    }
+    const bool plain = call.name[0] == 0;
+    const char *name = plain ? vm_tok.text : call.name;
     for (int i = 0; i < s->field_count; i++) {
-        if (strcmp(s->fields[i].name, vm_tok.text) == 0) {
-            vm_fail_at(vm_tok.line, vm_tok.col, "o campo '%s' aparece duas vezes", vm_tok.text);
+        if (strcmp(s->fields[i].name, name) == 0) {
+            vm_fail_at(vm_tok.line, vm_tok.col, "o campo '%s' aparece duas vezes", name);
         }
     }
     VmField *f = &s->fields[s->field_count++];
-    vm_copy_name(f->name, vm_tok.text);
+    vm_copy_name(f->name, name);
     f->type = type;
-    vm_next_token();
+    if (plain) {
+        vm_next_token();
+    }
     int size = type_bytes(type);
-    if (tok_is("[")) {
-        parse_dimensions(&f->length, &f->row);
-        if (f->length == 0) {
+    if (vm_is_struct(type) && struct_of(type)->flexible) {
+        vm_fail_at(vm_tok.line, vm_tok.col, "'%s' termina num vetor sem tamanho: não cabe em outra struct nem num vetor, só atrás de um ponteiro", type_name(type));
+    }
+    if (tok_is(":")) {
+        vm_fail_at(vm_tok.line, vm_tok.col, "campos de bits ('%s : 3') não existem na RatVM: use máscaras e deslocamentos num unsigned", f->name);
+    }
+    if (tok_is("[") || call.sized) {
+        f->length = call.length;
+        if (!call.sized) {
+            parse_dimensions(&f->length, &f->row);
+        }
+        if (f->length == 0 && (s->is_union || s->field_count == 1 || f->row > 0)) {
             vm_fail_at(vm_tok.line, vm_tok.col, "falta o tamanho de '%s': int %s[8]", f->name, f->name);
         }
+        f->flexible = s->flexible = f->length == 0;
     }
     int align = type_alignment(type);
     if (align > s->alignment) s->alignment = align;
     f->offset = s->is_union ? 0 : (s->bytes + align - 1) / align * align;
-    int64_t end = f->offset + (int64_t)size * (f->length > 0 ? f->length : 1) * (f->row > 0 ? f->row : 1);
+    int64_t end = f->flexible ? f->offset : f->offset + (int64_t)size * (f->length > 0 ? f->length : 1) * (f->row > 0 ? f->row : 1);
     if (end > INT32_MAX - 3) {
         vm_fail_at(vm_tok.line, vm_tok.col, "o campo '%s' excede o limite de tamanho da RatVM", f->name);
     }
@@ -232,6 +271,7 @@ static void define_struct(int index, const VmStruct *fields, int line, int col)
     memcpy(s->fields, fields->fields, sizeof s->fields);
     s->field_count = fields->field_count;
     s->alignment = fields->alignment;
+    s->flexible = fields->flexible;
     s->bytes = fields->bytes;
     s->file = vm_tok.file;
     s->line = line;
@@ -324,25 +364,143 @@ static VmType parse_enum(void)
     return T_INT;
 }
 
+bool parse_ellipsis(void)
+{
+    if (!tok_accept(".")) {
+        return false;
+    }
+    tok_expect(".");
+    tok_expect(".");
+    return true;
+}
+
+VmType callback_type(const FuncEntry *fn)
+{
+    int i = 0;
+    while (i < vm_prog.signature_count && !same_callback(fn, &vm_prog.funcs[VM_MAX_FUNCS + i])) {
+        i++;
+    }
+    if (i == VM_MAX_FUNCS) {
+        vm_fail_at(vm_tok.line, vm_tok.col, "funções demais (limite de %d)", VM_MAX_FUNCS);
+    }
+    if (i == vm_prog.signature_count) {
+        FuncEntry *entry = &vm_prog.funcs[VM_MAX_FUNCS + vm_prog.signature_count++];
+        *entry = *fn;
+        entry->body = -1;
+        entry->used = false;
+    }
+    return (BASE_FUNC + i) * 4;
+}
+
+/* One parameter of a signature; its name says nothing here. */
+static void parse_signature_param(FuncEntry *fn)
+{
+    int line = vm_tok.line, col = vm_tok.col;
+    if (fn->param_count == VM_MAX_PARAMS) {
+        vm_fail_at(line, col, "parâmetros demais (limite de %d)", VM_MAX_PARAMS);
+    }
+    if (!at_type()) {
+        vm_fail_at(line, col, "parâmetros são 'int nome' (encontrei '%s')", tok_desc());
+    }
+    VmType type = parse_type();
+    if (type == T_VOID && fn->param_count == 0 && tok_is(")")) {
+        return; /* (void) */
+    }
+    if (type == T_VOID && !tok_is("(")) {
+        vm_fail_at(line, col, "esperado o nome do parâmetro antes de '%s'", tok_desc());
+    }
+    Param *p = &fn->params[fn->param_count++];
+    if (tok_accept("(")) {
+        Callback inner;
+        parse_callback(type, false, &inner);
+        type = inner.type;
+    } else if (vm_tok.kind == TK_IDENT) {
+        vm_copy_name(p->name, vm_tok.text);
+        vm_next_token();
+    }
+    if (tok_is("[")) {
+        int length;
+        parse_dimensions(&length, &p->row);
+        type = pointer_to(type, line, col);
+    }
+    p->type = type;
+}
+
+void parse_callback(VmType returns, bool named, Callback *out)
+{
+    memset(out, 0, sizeof *out);
+    out->line = vm_tok.line;
+    out->col = vm_tok.col;
+    tok_expect("*");
+    out->fixed = tok_word("const");
+    if (out->fixed) {
+        vm_next_token();
+    }
+    if (vm_tok.kind == TK_IDENT) {
+        vm_copy_name(out->name, vm_tok.text);
+        vm_next_token();
+    } else if (named) {
+        vm_fail_at(out->line, out->col, "um ponteiro de função se escreve int (*nome)(int)");
+    }
+    if (tok_is("[")) {
+        int row;
+        parse_dimensions(&out->length, &row);
+        if (row > 0) {
+            vm_fail_at(out->line, out->col, "uma tabela de funções tem uma dimensão só");
+        }
+        out->sized = true;
+    }
+    tok_expect(")");
+    tok_expect("(");
+    if (++vm_src.depth.record > 16) {
+        vm_fail_at(out->line, out->col, "aninhamento excessivo (limite de %d níveis)", 16);
+    }
+    FuncEntry signature = {.returns = returns};
+    vm_copy_name(signature.name, out->name);
+    if (!tok_is(")")) {
+        do {
+            if (signature.param_count > 0 && parse_ellipsis()) {
+                signature.variadic = true;
+                break;
+            }
+            parse_signature_param(&signature);
+        } while (tok_accept(","));
+    }
+    tok_expect(")");
+    --vm_src.depth.record;
+    out->type = callback_type(&signature);
+}
+
 void parse_typedef(void)
 {
     if (!at_type()) {
         vm_fail_at(vm_tok.line, vm_tok.col, "esperado um tipo antes de '%s'", tok_desc());
     }
     VmType type = parse_type();
-    if (vm_tok.kind != TK_IDENT) {
+    Callback call = {.sized = false};
+    if (tok_accept("(")) {
+        parse_callback(type, true, &call);
+        if (call.sized) {
+            vm_fail_at(call.line, call.col, "um typedef dá nome a um ponteiro de função, não a uma tabela deles");
+        }
+        type = call.type;
+    } else if (vm_tok.kind != TK_IDENT) {
         vm_fail_at(vm_tok.line, vm_tok.col, "esperado um nome antes de '%s'", tok_desc());
     }
-    int known = find_typedef(vm_tok.text);
-    if (known >= 0 && typedefs[known].type != type) {
-        vm_fail_at(vm_tok.line, vm_tok.col, "redeclaração de '%s' no mesmo escopo", vm_tok.text);
+    const bool plain = call.name[0] == 0;
+    const char *name = plain ? vm_tok.text : call.name;
+    int known = find_typedef(name);
+    if (known > 0 && typedefs[known].type != type) {
+        vm_fail_at(vm_tok.line, vm_tok.col, "redeclaração de '%s' no mesmo escopo", name);
     }
     if (typedef_count == MAX_TYPEDEFS) {
-        vm_fail_at(vm_tok.line, vm_tok.col, "nomes demais neste arquivo (limite de %d)", MAX_TYPEDEFS);
+        vm_fail_at(vm_tok.line, vm_tok.col, "nomes demais neste arquivo (limite de %d)", MAX_TYPEDEFS - 1);
     }
-    vm_copy_name(typedefs[typedef_count].name, vm_tok.text);
+    vm_copy_name(typedefs[typedef_count].name, name);
     typedefs[typedef_count++].type = type;
-    vm_next_token();
+    if (plain) {
+        vm_next_token();
+    }
     tok_expect(";");
 }
 
@@ -360,19 +518,21 @@ VmType parse_base(void)
     VmType t;
     skip_const();
     if (tok_word("signed") || tok_word("unsigned") || tok_word("int") || tok_word("short") || tok_word("long")) {
-        bool sign = false, uns = false, integer = false, narrow = false, wide = false;
+        bool sign = false, uns = false, integer = false, narrow = false, wide = false, letter = false;
         for (;;) {
             if (!sign && (tok_word("signed") || tok_word("unsigned"))) {
                 sign = true;
                 uns = tok_word("unsigned");
-            } else if (!integer && tok_word("int")) integer = true;
+            } else if (sign && !integer && !narrow && !wide && !letter && tok_word("char")) letter = true;
+            else if (letter) break;
+            else if (!integer && tok_word("int")) integer = true;
             else if (!narrow && !wide && tok_word("long")) wide = true;
             else if (!narrow && !wide && tok_word("short")) narrow = true;
             else break;
             vm_next_token();
             skip_const();
         }
-        t = narrow ? (uns ? T_USHORT : T_SHORT) : wide ? (uns ? T_ULONG : T_LONG) : (uns ? T_UINT : T_INT);
+        t = letter ? (uns ? T_UCHAR : T_CHAR) : narrow ? (uns ? T_USHORT : T_SHORT) : wide ? (uns ? T_ULONG : T_LONG) : (uns ? T_UINT : T_INT);
     } else if (tok_word("float") || tok_word("double")) {
         t = tok_word("float") ? T_FLOAT : T_DOUBLE;
         vm_next_token();

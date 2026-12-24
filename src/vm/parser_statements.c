@@ -63,9 +63,14 @@ static int copy_struct(int place, int value, int line, int col)
     return n;
 }
 
-/* *p = e, v[i] = e, s.x = e */
+/* *p = e, v[i] = e, s.x = e; or a call through one of them */
 static int assign_place(int place, int line, int col)
 {
+    if (vm_node(place)->kind == N_CALL) { /* rat->act(rat); */
+        int call = node_new(S_CALL, line, col);
+        vm_node(call)->a = place;
+        return call;
+    }
     if (vm_node(place)->kind != N_LOAD) {
         vm_fail_at(line, col, "expressão sem efeito: só '*p', 'v[i]' ou uma variável recebem valor");
     }
@@ -119,45 +124,23 @@ static int parse_assign(void)
         vm_fail_at(line, col, "'%s' não foi declarado neste escopo", vm_tok.text);
     }
     vm_next_token();
-    if (v->callback) {
-        if (tok_is("(")) {
-            int call = parse_call(v->name, line, col);
-            int s = node_new(S_CALL, line, col);
-            vm_node(s)->a = call;
-            return s;
-        }
-        if (v->constant) vm_fail_at(line, col, "'%s' é const: só recebe valor na declaração", v->name);
-        tok_expect("=");
-        int value = callback_target(v->callback - 1, line, col);
-        int s = node_new(v->address != 0 ? S_STORE : S_ASSIGN, line, col);
-        vm_node(s)->type = T_INT;
-        vm_node(s)->op = OP_NONE;
-        if (v->address != 0) { /* a global lives at an address, not in a slot */
-            int place = variable_node(v, line, col);
-            vm_node(s)->a = vm_node(place)->a;
-            vm_node(s)->b = value;
-        } else {
-            vm_node(s)->slot = v->slot;
-            vm_node(s)->a = value;
-        }
-        return s;
-    }
-    bool postfix = tok_is("[") || tok_is(".") || tok_is("->");
+    bool postfix = tok_is("[") || tok_is(".") || tok_is("->") || (tok_is("(") && vm_is_callback(v->type));
     if (!postfix && v->address == 0 && !vm_is_struct(v->type)) {
         return assign_variable(v, line, col);
     }
     if (v->length > 0 && !postfix) {
         return assign_variable(v, line, col); /* says why not */
     }
-    if (v->constant) {
-        vm_fail_at(line, col, "'%s' é const: só recebe valor na declaração", v->name);
-    }
     if (!v->assigned) {
         parse_warn(line, col, "'%s' pode não ter sido inicializada", v->name);
     }
     v->assigned = true;
     v->read = true;
-    return assign_place(parse_index(variable_node(v, line, col)), line, col);
+    const int place = parse_index(variable_node(v, line, col));
+    if (v->constant && vm_node(place)->kind != N_CALL) {
+        vm_fail_at(line, col, "'%s' é const: só recebe valor na declaração", v->name);
+    }
+    return assign_place(place, line, col);
 }
 
 int parse_loops_open;   /* around the statement being parsed */
@@ -388,6 +371,12 @@ static int parse_call_statement(void)
         vm_fail_at(line, col, "'%s' não foi declarado neste escopo (use: int %s = ...;)", name, name);
     }
     int call = parse_call(name, line, col);
+    const int whole = parse_index(call); /* pick(n)(x); or find(n)->x = 1; */
+    if (whole != call) {
+        int s = assign_place(whole, line, col);
+        tok_expect(";");
+        return s;
+    }
     if (vm_node(call)->kind == N_ALLOC) {
         parse_warn(line, col, "o endereço que '%s' devolveu se perdeu: guarde num ponteiro", name);
     }

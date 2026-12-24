@@ -6,8 +6,9 @@
 
 static const char *const keywords[] = {
     "int", "short", "long", "float", "double", "signed", "unsigned", "void", "if", "else", "while", "for", "return", "printf", "sizeof",
-    "do", "break", "continue", "goto", "puts", "char", "struct", "union", "_Bool", "bool", "true", "false", "_Alignof", "_Static_assert", "enum", "typedef", "const", "static", "extern",
+    "do", "break", "continue", "goto", "puts", "char", "struct", "union", "_Bool", "bool", "true", "false", "_Alignof", "_Static_assert", "enum", "typedef", "const", "static", "inline", "extern",
     "switch", "case", "default", "putchar", "strlen", "strcmp", "strcpy", "strcat", "malloc", "calloc", "realloc", "free",
+    "memcpy", "memset", "offsetof", "va_list", "va_start", "va_arg", "va_end",
 };
 
 int highlight_keyword_count(void)

@@ -19,7 +19,11 @@ static int32_t element(const Region *r, const Object *o, int i)
         uint16_t half = (uint16_t)((uint32_t)cell >> (8 * (byte % 4)));
         return o->unsigned_values ? (int)half : (int)(int16_t)half;
     }
-    return o->unit == 1 ? mem_byte_of(cell, byte % 4) : cell;
+    if (o->unit == 1) {
+        const int8_t value = mem_byte_of(cell, byte % 4);
+        return o->unsigned_values ? (int)(uint8_t)value : (int)value;
+    }
+    return cell;
 }
 
 static bool element_written(const Region *r, const Object *o, int i)

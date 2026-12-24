@@ -4,6 +4,7 @@
 
 #include "vm/expr.h"
 #include "vm/expr_parts.h"
+#include "vm/lib.h"
 
 /* Where a variable is. */
 static int variable_address(const VarEntry *v, int line, int col)
@@ -48,7 +49,7 @@ int variable_node(const VarEntry *v, int line, int col)
 /* A variable in an expression. */
 static int variable_value(VarEntry *v, int line, int col)
 {
-    if (tok_is("(")) {
+    if (tok_is("(") && (!vm_is_callback(v->type) || v->length > 0)) {
         vm_fail_at(line, col, "'%s' é uma variável, não uma função", v->name);
     }
     bool target = tok_is("="); /* "x = 1" used as a value: x gets one, it is not read */
@@ -63,6 +64,37 @@ static int variable_value(VarEntry *v, int line, int col)
     return variable_node(v, line, col);
 }
 
+/* A function without its (): what a pointer to it holds. */
+static int function_address(int f, int line, int col)
+{
+    use_function(f, line, col);
+    const int n = new_typed(N_NUM, callback_type(&vm_prog.funcs[f]), line, col);
+    vm_node(n)->value = vm_code_address(f);
+    return n;
+}
+
+/* "offsetof(struct S, field)": how many bytes come before it. */
+static int parse_offsetof(int line, int col)
+{
+    tok_expect("(");
+    if (!at_type()) {
+        vm_fail_at(vm_tok.line, vm_tok.col, "esperado um tipo antes de '%s'", tok_desc());
+    }
+    const VmType t = parse_type();
+    tok_expect(",");
+    if (!vm_is_struct(t)) {
+        vm_fail_at(line, col, "'%s' não tem campos: use uma struct ou union", type_name(t));
+    }
+    const VmField *f = vm_tok.kind == TK_IDENT ? type_field(t, vm_tok.text) : NULL;
+    if (f == NULL) {
+        vm_fail_at(vm_tok.line, vm_tok.col, "'%s' não tem um campo '%s'", type_name(t), tok_desc());
+    }
+    const int n = new_number(f->offset, line, col);
+    vm_next_token();
+    tok_expect(")");
+    return n;
+}
+
 static int parse_name(void)
 {
     char name[32];
@@ -72,14 +104,13 @@ static int parse_name(void)
     vm_next_token();
     VarEntry *v = sym_var(name);
     if (v != NULL) {
-        if (v->callback) {
-            if (!tok_is("(")) vm_fail_at(line, col, "use o ponteiro para chamar a função");
-            return parse_call(name, line, col);
-        }
         return variable_value(v, line, col);
     }
     if (tok_is("(")) {
-        return parse_call(name, line, col);
+        return strcmp(name, "offsetof") == 0 && sym_visible_func(name) < 0 ? parse_offsetof(line, col) : parse_call(name, line, col);
+    }
+    if (sym_visible_func(name) >= 0) {
+        return function_address(sym_visible_func(name), line, col);
     }
     int32_t constant;
     if (type_constant(name, &constant)) {
@@ -94,6 +125,9 @@ static int parse_name(void)
         vm_node(n)->type = T_VOID_PTR;
         return n;
     }
+    if (sym_host_func(name) >= 0 || lib_find(name) >= 0) {
+        vm_fail_at(line, col, "'%s' é da biblioteca: um ponteiro de função guarda uma função sua, que pode chamar esta", name);
+    }
     vm_fail_at(line, col, "'%s' não foi declarado neste escopo (use: int %s = ...;)", name, name);
 }
 
@@ -105,13 +139,19 @@ static int parse_cast(int line, int col)
     int e = parse_unary();
     need_value(e);
     VmType got = vm_node(e)->type;
-    bool both_pointers = vm_is_pointer(want) && (vm_is_pointer(got) || is_null(e));
+    const bool puns = vm_puns(want, got);
+    if (puns) {
+        parse_warn(line, col, "strict aliasing: em C, ler um '%s' pelo endereço de um '%s' é indefinido; copie os bytes com memcpy",
+                   type_name(want - 1), type_name(got - 1));
+    }
+    bool both_pointers = (vm_is_pointer(want) || vm_is_callback(want)) && ((vm_is_pointer(want) && vm_is_pointer(got)) || is_null(e));
     bool both_numbers = vm_arithmetic(want) && (vm_arithmetic(got) || (want == T_BOOL && vm_is_pointer(got)));
     if (want == T_VOID || (want != got && !both_pointers && !both_numbers)) {
         vm_fail_at(line, col, "conversão de '%s' para '%s' não existe na RatVM", type_name(got), type_name(want));
     }
     int n = new_typed(N_CAST, want, line, col);
     vm_node(n)->a = e;
+    vm_node(n)->value = puns;
     return n;
 }
 
@@ -248,6 +288,8 @@ int parse_index(int base)
             base = parse_element(base, line, col);
         } else if (tok_is(".") || tok_is("->")) {
             base = parse_member(base, line, col);
+        } else if (tok_is("(") && vm_is_callback(vm_node(base)->type)) {
+            base = parse_indirect_call(base, line, col);
         } else {
             return base;
         }
@@ -265,6 +307,9 @@ static int32_t sizeof_operand(void)
     int e = parse_unary();
     if (vm_node(e)->whole > 0) {
         return vm_node(e)->whole;
+    }
+    if (vm_node(e)->kind == N_FIELD) { /* only a flexible one stays an address */
+        vm_fail_at(vm_node(e)->line, vm_node(e)->col, "um vetor sem tamanho no fim da struct não tem sizeof: quem sabe quantos são é o seu programa");
     }
     return type_bytes(vm_node(e)->type);
 }
@@ -292,6 +337,11 @@ int parse_sizeof(int line, int col)
 int parse_address_of(int line, int col)
 {
     VarEntry *v = vm_tok.kind == TK_IDENT ? sym_var(vm_tok.text) : NULL;
+    if (vm_tok.kind == TK_IDENT && v == NULL && sym_visible_func(vm_tok.text) >= 0) {
+        const int f = sym_visible_func(vm_tok.text);
+        vm_next_token();
+        return function_address(f, line, col);
+    }
     if (vm_tok.kind == TK_IDENT && v == NULL) {
         vm_fail_at(vm_tok.line, vm_tok.col, "'%s' não foi declarado neste escopo", vm_tok.text);
     }
@@ -324,7 +374,7 @@ int parse_place(void)
     int line = vm_tok.line;
     int col = vm_tok.col;
     int e = parse_unary();
-    if (vm_node(e)->kind != N_LOAD) {
+    if (vm_node(e)->kind != N_LOAD && vm_node(e)->kind != N_CALL) {
         vm_fail_at(line, col, "expressão sem efeito: só '*p', 'v[i]' ou uma variável recebem valor");
     }
     return e;

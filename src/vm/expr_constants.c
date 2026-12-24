@@ -51,7 +51,7 @@ bool fold(int node, int32_t *value)
         return vm_is_number(n->type);
     case N_CAST:
         if (!vm_is_number(n->type) || !fold(n->a, &x)) return false;
-        *value = n->type == T_BOOL ? x != 0 : n->type == T_CHAR ? (int8_t)x :
+        *value = n->type == T_BOOL ? x != 0 : n->type == T_CHAR ? (int8_t)x : n->type == T_UCHAR ? (uint8_t)x :
                  n->type == T_SHORT ? (int16_t)x : n->type == T_USHORT ? (uint16_t)x : x;
         return true;
     case N_NEG:

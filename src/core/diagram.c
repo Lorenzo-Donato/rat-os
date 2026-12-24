@@ -151,6 +151,40 @@ static const DiagramMeta metas[DIAG_COUNT] = {
              "3/3 A mutex is a door with a single key: read, add and write, one thread at a time."},
         },
     },
+    [DIAG_BITS] = {
+        .frames = 3,
+        .title = {"Lousa: Bits, flags e campos", "Whiteboard: Bits, flags and fields"},
+        .captions = {
+            {"1/3 Um número é uma fila de bits. 1 << k é a casa k acesa, sozinha: uma máscara.",
+             "1/3 A number is a row of bits. 1 << k is place k lit, alone: a mask."},
+            {"2/3 Os quatro gestos das flags. Os bits fora da máscara ficam como estavam.",
+             "2/3 The four gestures of flags. The bits outside the mask stay as they were."},
+            {"3/3 Vários campos num número só: >> encosta o campo na casa 0, & corta o resto.",
+             "3/3 Several fields in one number: >> brings the field to place 0, & cuts the rest."},
+        },
+    },
+    [DIAG_CALLBACKS] = {
+        .frames = 3,
+        .title = {"Lousa: Funções como Valores", "Whiteboard: Functions as Values"},
+        .captions = {
+            {"1/3 O nome de uma função é um endereço. Quem o guarda pode chamá-la depois.",
+             "1/3 The name of a function is an address. Whoever keeps it can call it later."},
+            {"2/3 Tabela de despacho: o número escolhe a função. Confira o índice antes.",
+             "2/3 Dispatch table: the number chooses the function. Check the index first."},
+            {"3/3 Polimorfismo em C: cada rato aponta para a tabela de funções do seu ofício.",
+             "3/3 Polymorphism in C: each rat points to the table of functions of its trade."},
+        },
+    },
+    [DIAG_DATA] = {
+        .frames = 2,
+        .title = {"Lousa: AoS, SoA e Sistemas", "Whiteboard: AoS, SoA and Systems"},
+        .captions = {
+            {"1/2 Quem só olha a fome lê a coluna inteira, sem carregar id, energia e x junto.",
+             "1/2 Whoever looks only at hunger reads the whole column, without carrying the rest."},
+            {"2/2 Cada sistema passa por todos os ratos e faz uma coisa só. A ordem importa.",
+             "2/2 Each system goes through all the rats and does one thing only. The order matters."},
+        },
+    },
 };
 
 int diagram_frame_count(DiagramId id)
@@ -209,6 +243,19 @@ DiagramId diagram_for_mission(const char *id)
         return DIAG_PATTERNS;
     if (strcmp(id, "turno") == 0 || strcmp(id, "metades") == 0 || strcmp(id, "cofre") == 0)
         return DIAG_THREADS;
+    if (strcmp(id, "terminal") == 0 || strcmp(id, "portas") == 0 || strcmp(id, "habilidades") == 0 ||
+        strcmp(id, "frequencia") == 0 || strcmp(id, "colonia") == 0 || strcmp(id, "visitadas") == 0)
+        return DIAG_BITS;
+    if (strcmp(id, "cada") == 0 || strcmp(id, "despacho") == 0 || strcmp(id, "maquina") == 0 ||
+        strcmp(id, "eventos") == 0 || strcmp(id, "cerebro") == 0 || strcmp(id, "oficio") == 0 ||
+        strcmp(id, "comparador") == 0)
+        return DIAG_CALLBACKS;
+    if (strcmp(id, "colunas") == 0 || strcmp(id, "sistemas") == 0 || strcmp(id, "lotes") == 0)
+        return DIAG_DATA;
+    if (strcmp(id, "carta") == 0)
+        return DIAG_DYNAMIC;
+    if (strcmp(id, "carga") == 0 || strcmp(id, "termometro") == 0 || strcmp(id, "generica") == 0)
+        return DIAG_TYPES;
     return DIAG_NONE;
 }
 
@@ -307,6 +354,24 @@ void diagram_draw_compact(Grid *g, int x, int y, int w, int h,
         pen_print(g, ix, y + 2, "          └─ thread ─┘", diagram_ink(PAL_AMBER), x, y, w, h);
         pen_print(g, ix, y + 3, lang == LANG_EN ? "lock > one at a time > unlock" : "lock > uma por vez > unlock", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
         pen_print(g, ix, y + 4, lang == LANG_EN ? "no order = data race" : "sem ordem = corrida de dados", diagram_ink(PAL_FAULT), x, y, w, h);
+        break;
+    case DIAG_BITS:
+        pen_print(g, ix, y + 1, lang == LANG_EN ? "rat |=  f   lights" : "rato |=  f   acende", diagram_ink(PAL_SIGNAL), x, y, w, h);
+        pen_print(g, ix, y + 2, lang == LANG_EN ? "rat &= ~f   puts out" : "rato &= ~f   apaga", diagram_ink(PAL_AMBER), x, y, w, h);
+        pen_print(g, ix, y + 3, lang == LANG_EN ? "rat ^=  f   flips" : "rato ^=  f   inverte", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
+        pen_print(g, ix, y + 4, lang == LANG_EN ? "x >> 4 & 7  takes a field out" : "x >> 4 & 7   tira um campo", diagram_ink(PAL_DIM), x, y, w, h);
+        break;
+    case DIAG_CALLBACKS:
+        pen_print(g, ix, y + 1, lang == LANG_EN ? "int (*f)(int) = twice;" : "int (*f)(int) = dobra;", diagram_ink(PAL_AMBER), x, y, w, h);
+        pen_print(g, ix, y + 2, lang == LANG_EN ? "f [ 0x100 ] ──> twice(x)" : "f [ 0x100 ] ──> dobra(x)", diagram_ink(PAL_SIGNAL), x, y, w, h);
+        pen_print(g, ix, y + 3, lang == LANG_EN ? "f(3)         calls the function" : "f(3)          chama a função", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
+        pen_print(g, ix, y + 4, lang == LANG_EN ? "table[order](r)     chooses" : "tabela[ordem](r)   escolhe", diagram_ink(PAL_DIM), x, y, w, h);
+        break;
+    case DIAG_DATA:
+        pen_print(g, ix, y + 1, lang == LANG_EN ? "AoS [id HUNGER x][id HUNGER x]" : "AoS [id FOME x][id FOME x]..", diagram_ink(PAL_AMBER), x, y, w, h);
+        pen_print(g, ix, y + 2, lang == LANG_EN ? "SoA id     [1][2][3][4].." : "SoA id   [1][2][3][4]..", diagram_ink(PAL_DIM), x, y, w, h);
+        pen_print(g, ix, y + 3, lang == LANG_EN ? "    hunger [3][7][1][9].." : "    fome [3][7][1][9]..", diagram_ink(PAL_SIGNAL), x, y, w, h);
+        pen_print(g, ix, y + 4, lang == LANG_EN ? "rat i is cell i of them all" : "o rato i é a casa i de todas", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
         break;
     default: break;
     }

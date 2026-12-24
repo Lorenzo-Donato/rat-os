@@ -8,29 +8,35 @@ static const Mission *const ordered[] = {
     &basic_missions[0], &basic_missions[1], &basic_missions[2], &craft_missions[0], &bridge_missions[0],
     /* Act 2 */
     &basic_missions[3], &basic_missions[4], &basic_missions[5], &pattern_missions[0], &pattern_missions[1],
+    &bits_missions[0],
     /* Act 3 */
     &craft_missions[1], &function_missions[0], &function_missions[1], &function_missions[2],
-    &pattern_missions[2], &craft_missions[2],
+    &pattern_missions[2], &craft_missions[2], &fluent_missions[0], &bits_missions[1],
     /* Act 4 */
     &bridge_missions[1], &function_missions[3], &bridge_missions[2], &craft_missions[3], &function_missions[4],
-    &bridge_missions[3], &craft_missions[4], &pattern_missions[3],
+    &bridge_missions[3], &craft_missions[4], &pattern_missions[3], &bits_missions[2], &bits_missions[3],
     /* Act 5 */
     &memory_bridge_missions[0], &pointer_missions[0], &pointer_missions[1], &memory_bridge_missions[1],
+    &callback_missions[0],
     /* Act 6 */
     &pointer_missions[2], &memory_bridge_missions[2], &pointer_missions[3], &memory_bridge_missions[3],
-    &craft_missions[5], &craft_missions[6],
+    &craft_missions[5], &craft_missions[6], &fluent_missions[1],
     /* Act 7 */
     &structure_missions[0], &record_missions[0], &record_missions[1],
-    &structure_missions[1], &record_missions[2],
-    &chain_missions[0], &chain_missions[1], &network_missions[0],
-    &chain_missions[2], &memory_bridge_missions[4], &network_missions[1],
+    &structure_missions[1], &record_missions[2], &layout_missions[0], &layout_missions[1], &layout_missions[2],
+    &bits_missions[4], &chain_missions[0], &chain_missions[1], &network_missions[0],
+    &chain_missions[2], &memory_bridge_missions[4], &bits_missions[5], &network_missions[1],
     &index_missions[0], &index_missions[1], &index_missions[2],
     &index_missions[3], &index_missions[4], &index_missions[5],
     &network_missions[2],
+    /* Act 8, before the fields on the same patterns */
+    &callback_missions[1], &fluent_missions[2], &callback_missions[2], &callback_missions[3],
+    &behavior_missions[1], &behavior_missions[0], &fluent_missions[3],
     /* Act 9 */
     &algorithm_missions[0], &sort_missions[0], &algorithm_missions[1], &algorithm_missions[2],
     &algorithm_missions[3], &algorithm_missions[4], &algorithm_missions[5], &sort_missions[1],
-    &algorithm_missions[6],
+    &behavior_missions[2], &algorithm_missions[6],
+    &data_missions[0], &data_missions[1], &data_missions[2],
     /* Act 10 */
     &thread_missions[0], &thread_missions[1], &thread_missions[2],
 };
@@ -39,7 +45,8 @@ _Static_assert((int)(sizeof ordered / sizeof ordered[0]) ==
                    BASIC_MISSIONS + FUNCTION_MISSIONS + POINTER_MISSIONS + STRUCTURE_MISSIONS +
                        CHAIN_MISSIONS + INDEX_MISSIONS + ALGORITHM_MISSIONS + BRIDGE_MISSIONS +
                        MEMORY_BRIDGE_MISSIONS + RECORD_MISSIONS + NETWORK_MISSIONS + SORT_MISSIONS +
-                       PATTERN_MISSIONS + CRAFT_MISSIONS + THREAD_MISSIONS,
+                       PATTERN_MISSIONS + CRAFT_MISSIONS + THREAD_MISSIONS + BITS_MISSIONS + FLUENT_MISSIONS +
+                       LAYOUT_MISSIONS + CALLBACK_MISSIONS + BEHAVIOR_MISSIONS + DATA_MISSIONS,
                "ordered[] must list every mission exactly once");
 
 int mission_count(void)

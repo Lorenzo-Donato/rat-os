@@ -171,7 +171,7 @@ static Place access_at(int32_t addr, int bytes, const Node *at)
         p.object->unsigned_values = true;
     }
     if (p.region == &mem_heap && (bytes == 1 || bytes == 2)) {
-        p.object->unsigned_values = at && at->type == T_USHORT;
+        p.object->unsigned_values = at && (at->type == T_USHORT || at->type == T_UCHAR);
         p.object->real = false;
         p.object->unit = bytes; /* malloc does not say what a block is for; its use does */
     }

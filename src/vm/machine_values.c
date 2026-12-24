@@ -5,6 +5,7 @@
 #include "vm/machine_parts.h"
 #include "vm/memory.h"
 #include "vm/threads.h"
+#include "vm/varargs.h"
 
 double vm_rounded(double x, VmType type, const Node *n)
 {
@@ -22,9 +23,9 @@ static int32_t vm_integral(double x, VmType type, const Node *n)
 {
     if (type == T_BOOL) return x != 0;
     x = trunc(x);
-    bool uns = vm_unsigned_rank(type) || type == T_USHORT;
+    bool uns = vm_unsigned_rank(type) || type == T_USHORT || type == T_UCHAR;
     double low = uns ? 0 : type == T_CHAR ? INT8_MIN : type == T_SHORT ? INT16_MIN : INT32_MIN;
-    double high = type == T_CHAR ? INT8_MAX : type == T_SHORT ? INT16_MAX :
+    double high = type == T_CHAR ? INT8_MAX : type == T_UCHAR ? UINT8_MAX : type == T_SHORT ? INT16_MAX :
                   type == T_USHORT ? UINT16_MAX : uns ? (double)UINT32_MAX : (double)INT32_MAX;
     if (!isfinite(x) || x < low || x > high) vm_fail_node(n, "número decimal inválido ou fora do intervalo");
     return (int32_t)(int64_t)x;
@@ -166,6 +167,7 @@ double vm_eval_real(int idx)
     case N_COND: value = vm_eval_real(vm_truth(n->a) ? n->b : n->c); break;
     case N_SET: case N_PUT: return vm_change_real(n);
     case N_CALL: vm_eval_call(n); value = vm_real_return; break;
+    case N_VARARG: value = va_next_real(n); break;
     default: vm_fail_node(n, "número decimal inválido ou fora do intervalo");
     }
     return vm_rounded(value, n->type, n);
@@ -276,6 +278,7 @@ int32_t vm_eval(int idx)
     case N_ALLOC: return vm_eval_alloc(n);
     case N_FREE: return vm_eval_free(n);
     case N_THREAD: return thr_call(n);
+    case N_VARARG: return va_call(n);
     default: return 0;
     }
 }

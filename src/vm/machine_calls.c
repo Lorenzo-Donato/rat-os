@@ -2,9 +2,11 @@
 #include "vm/lib.h"
 #include "vm/machine_parts.h"
 #include "vm/memory.h"
+#include "vm/memory_parts.h"
 #include "vm/types.h"
+#include "vm/varargs.h"
 
-int32_t vm_call_function(int f, const int32_t *args, const double *reals, int argc, int result_slot, const Node *from)
+int32_t vm_call_function(int f, const int32_t *args, const double *reals, const VarArgs *more, int result_slot, const Node *from)
 {
     const FuncEntry *fn = &vm_prog.funcs[f];
     if (vm_call_depth >= VM_CALL_DEPTH) {
@@ -26,11 +28,14 @@ int32_t vm_call_function(int f, const int32_t *args, const double *reals, int ar
         vm_fail_node(from, "a pilha de chamadas estourou: sem espaço para as variáveis de '%s'", fn->name);
     }
     int mark = mem_scope_mark();
+    if (fn->variadic) {
+        va_enter(vm_call_depth, more);
+    }
     vm_calls[vm_call_depth++] = f;
     if (vm_coverage != NULL && f >= 0 && f < VM_MAX_FUNCS && vm_coverage->calls[f] < UINT16_MAX) {
         vm_coverage->calls[f]++;
     }
-    for (int i = 0; i < argc; i++) {
+    for (int i = 0; i < fn->param_count; i++) {
         const Param *p = &fn->params[i];
         if (vm_real(p->type)) {
             mem_declare_record(p, vm_scalar_bytes(p->type));
@@ -71,25 +76,57 @@ static void spend_bytes(int bytes, const Node *n)
     }
 }
 
+/* The function a pointer holds the address of. */
+int vm_checked_function(int32_t address, const Node *n)
+{
+    if (address == 0) {
+        mem_fault(FAULT_NULL, n, "chamada por um ponteiro de função NULL: ele não guarda nenhuma função");
+    }
+    const int f = vm_code_function(address);
+    if (f < 0 || vm_prog.funcs[f].body < 0) {
+        mem_fault(FAULT_WILD, n, "o endereço 0x%X não é de nenhuma função", (unsigned)address);
+    }
+    return f;
+}
+
+/* The arguments of the "...": first is the first of them, or -1. */
+static int32_t call_variadic(int f, const int32_t *args, const double *reals, int first, const Node *n)
+{
+    VarArgs more = {0};
+    for (int a = first; a >= 0; a = vm_node(a)->next) {
+        const VmType type = va_promoted(vm_node(a)->type);
+        more.type[more.count] = type;
+        if (vm_real(type)) more.real[more.count] = vm_rounded(vm_eval_real(a), type, n);
+        else more.whole[more.count] = vm_eval(a);
+        more.count++;
+    }
+    vm_tick(n);
+    return vm_call_function(n->indirect ? vm_checked_function(vm_eval(n->a), n) : f, args, reals, &more, n->result, n);
+}
+
 int32_t vm_eval_call(const Node *n)
 {
     int32_t args[VM_MAX_PARAMS];
     double reals[VM_MAX_PARAMS];
     int argc = 0;
-    for (int a = n->b; a >= 0 && argc < VM_MAX_PARAMS; a = vm_node(a)->next) {
+    int a = n->b;
+    const int named = n->kind == N_CALL ? vm_prog.funcs[n->value].param_count : VM_MAX_PARAMS;
+    for (; a >= 0 && argc < named; a = vm_node(a)->next) {
         VmType type = n->kind == N_CALL ? vm_prog.funcs[n->value].params[argc].type : T_INT;
         if (vm_real(type)) reals[argc] = vm_rounded(vm_eval_real(a), type, n);
         else args[argc] = vm_converted(a, type);
         argc++;
     }
+    if (n->kind == N_CALL && vm_prog.funcs[n->value].variadic) {
+        return call_variadic(n->value, args, reals, a, n);
+    }
     vm_tick(n);
     if (n->kind == N_CALL) {
-        int f = n->indirect ? vm_eval(n->a) : n->value;
-        if (n->indirect && (f < 0 || f >= vm_prog.func_count || vm_prog.funcs[f].body < 0 ||
-                            !same_callback(&vm_prog.funcs[f], &vm_prog.funcs[n->value]))) {
+        const int f = n->indirect ? vm_checked_function(vm_eval(n->a), n) : n->value;
+        if (n->indirect && !same_callback(&vm_prog.funcs[f], &vm_prog.funcs[n->value])) {
             vm_fail_in(n->file, n->line, n->col, "assinatura de função incompatível");
         }
-        return vm_call_function(f, args, reals, argc, n->result, n);
+        return vm_call_function(f, args, reals, NULL, n->result, n);
     }
     if (n->kind == N_LIB) {
         int work = 0;

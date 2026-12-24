@@ -37,8 +37,10 @@ void vm_tick(const Node *n);
 double vm_rounded(double x, VmType type, const Node *n);
 bool vm_truth(int idx);
 int32_t vm_converted(int idx, VmType type);
-int32_t vm_call_function(int f, const int32_t *args, const double *reals, int argc, int result_slot, const Node *from);
+struct VarArgs; /* varargs.h */
+int32_t vm_call_function(int f, const int32_t *args, const double *reals, const struct VarArgs *more, int result_slot, const Node *from);
 int32_t vm_eval_call(const Node *n);
+int vm_checked_function(int32_t address, const Node *n); /* stops the program if there is none */
 int32_t vm_eval_alloc(const Node *n);
 int32_t vm_eval_free(const Node *n);
 double vm_change_real(const Node *n);
@@ -59,6 +61,7 @@ static inline int32_t vm_fit(VmType t, int32_t value)
     if (t == T_SHORT) return (int16_t)(uint16_t)value;
     if (t == T_USHORT) return (uint16_t)value;
     if (t == T_BOOL) return value != 0;
+    if (t == T_UCHAR) return (uint8_t)value;
     return t == T_CHAR ? (int8_t)(uint8_t)((uint32_t)value & 0xFFu) : value;
 }
 

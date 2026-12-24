@@ -13,6 +13,19 @@ bool at_type(void);        /* the current token starts a type */
 VmType parse_base(void);   /* int, char, struct S, a typedef...; "const" is skipped */
 VmType parse_stars(VmType base); /* the '*' of one declarator */
 VmType parse_type(void);   /* both */
+/* "(*name)(int, int)", after a type and its '(': a pointer to a function. */
+typedef struct {
+    char name[VM_NAME_BYTES]; /* "" when it may have none */
+    VmType type;
+    bool fixed;               /* "(*const name)" */
+    bool sized;               /* "(*name[4])": an array of them; length 0 for "[]" */
+    int length;
+    int line, col;
+} Callback;
+void parse_callback(VmType returns, bool named, Callback *out);
+VmType callback_type(const FuncEntry *fn); /* of the address of this function */
+bool parse_ellipsis(void);  /* "..." */
+
 void parse_typedef(void);  /* after the word, up to its ';' */
 
 const char *type_name(VmType t);

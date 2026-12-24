@@ -96,6 +96,7 @@ add_library(ratos_core STATIC
   src/vm/print.c
   src/vm/lib.c
   src/vm/threads.c
+  src/vm/varargs.c
   src/vm/facts.c
   src/vm/parser.c
   src/vm/parser_statements.c
@@ -179,10 +180,17 @@ add_library(ratos_core STATIC
   src/core/teaching_patterns.c
   src/core/teaching_craft.c
   src/core/teaching_threads.c
+  src/core/teaching_bits.c
+  src/core/teaching_fluent.c
+  src/core/teaching_layouts.c
+  src/core/teaching_callbacks.c
+  src/core/teaching_behaviors.c
+  src/core/teaching_data.c
   src/core/diagram.c
   src/core/diagram_pen.c
   src/core/diagram_boards.c
   src/core/diagram_functions.c
+  src/core/diagram_advanced.c
   src/core/battles.c
   src/core/wrap.c
   src/core/starters.c
@@ -203,6 +211,12 @@ add_library(ratos_core STATIC
   src/core/campaign_patterns.c
   src/core/campaign_craft.c
   src/core/campaign_threads.c
+  src/core/campaign_bits.c
+  src/core/campaign_fluent.c
+  src/core/campaign_layouts.c
+  src/core/campaign_callbacks.c
+  src/core/campaign_behaviors.c
+  src/core/campaign_data.c
   src/core/brain.c
   src/core/farm.c
   src/core/worktree.c
@@ -316,6 +330,7 @@ add_library(ratos_core STATIC
   src/core/handbook_tools.c
   src/core/handbook_basics.c
   src/core/handbook_memory.c
+  src/core/handbook_advanced.c
   src/core/handbook_arena.c
   src/core/handbook_guides.c
   src/core/handbook_battle.c
@@ -329,6 +344,8 @@ add_library(ratos_core STATIC
   src/arena/field_lessons.c
   src/arena/field_searches.c
   src/arena/field_searches_en.c
+  src/arena/field_behaviors.c
+  src/arena/field_behaviors_en.c
   src/arena/field_plans.c
   src/arena/field_plans_en.c
   src/arena/field_works.c
@@ -541,6 +558,8 @@ if(RATOS_BUILD_TESTS)
     tests/test_match.c
     tests/test_vm_memory.c
     tests/test_vm_threads.c
+    tests/test_vm_callbacks.c
+    tests/trials_advanced.c
     tests/test_vm_types.c
     tests/test_shell.c
     tests/test_versions.c
