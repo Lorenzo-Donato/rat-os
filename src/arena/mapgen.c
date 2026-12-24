@@ -347,7 +347,7 @@ void arena_generate(Arena *a, const BattleSetup *setup, uint32_t seed)
     place_rats(a);
     rounds_begin(a, setup->run ? PACE_STILL : setup->pace);
     if (setup->run) {
-        run_begin(a, setup->luck);
+        run_begin(a, setup->luck, setup->six_kinds);
     }
     gear_begin(a); /* after the marks of the first task */
     traps_begin(a);

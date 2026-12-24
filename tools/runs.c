@@ -101,7 +101,7 @@ static void write_code(const Player *p, BotProgram *bot)
     }
     for (int m = MOD_NONE + 1; m < MOD_COUNT && p->modules; m++) {
         if (module_owned(a, SIDE_COLONY, (Module)m)) {
-            module_code((Module)m, CODE_WHOLE, text, sizeof text);
+            module_code_for(a, SIDE_COLONY, (Module)m, p->tasks ? PART_SOLVES : PART_IGNORES, text, sizeof text);
             wt_write(&wt, module_file((Module)m), text);
         }
     }

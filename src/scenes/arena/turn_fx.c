@@ -348,6 +348,7 @@ static void draw_event(const Fx *fx, const ArenaEvent *ev)
             c->style = arena_stamp(PAL_AMBER);
         }
         break;
+    case EV_PROOF:
     case EV_MARK: draw_mark(fx, ev, c); break;
     case EV_SLIP: draw_slip(fx, c); break;
     case EV_TILE:

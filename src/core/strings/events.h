@@ -252,10 +252,13 @@
     X(S_EV_SLIP, "%s errou na marca %d: %s.", "%s got mark %d wrong: %s.") \
     X(S_EV_SOLVED, "%s resolveu a tarefa da rodada: +%d bytes e um selo.", "%s solved the round's task: +%d bytes and a seal.") \
     X(S_EV_TILE, "Uma telha acertou %s.", "A tile hit %s.") \
+    X(S_EV_PROOF, "O módulo foi usado no turno certo: %d.", "The module was used at the right turn: %d.") \
     X(S_SLIP_WANT, "essa marca não entra na regra", "that mark is not in the rule") \
     X(S_SLIP_FIRST, "havia outra antes dela", "another one came before it") \
     X(S_SLIP_TURN, "não era o turno", "it was not the turn") \
     X(S_SLIP_ALONE, "faltou gente nas outras marcas", "the other marks were empty") \
-    X(S_SLIP_GOODS, "o material não é esse", "that is not the material")
+    X(S_SLIP_GOODS, "o material não é esse", "that is not the material") \
+    X(S_SLIP_SUM, "os números não dão a soma", "the numbers do not add up to it") \
+    X(S_SLIP_MODULE, "O módulo foi usado fora do turno: a conta voltou a 0.", "The module was used at the wrong turn: the count is back to 0.")
 
 #endif

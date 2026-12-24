@@ -57,6 +57,7 @@ static const FeedbackRule rules[] = {
     [EV_MARK] = {ABOUT_ROUND, TONE_WARM, 0, 0},
     [EV_SLIP] = {ABOUT_ROUND, TONE_FAULT, 0, 0},
     [EV_SOLVED] = {ABOUT_ROUND, TONE_WARM, 0, 0},
+    [EV_PROOF] = {ABOUT_ROUND, TONE_WARM, 0, 0},
     [EV_TILE] = {ABOUT_ROUND, TONE_FAULT, 0, 0},
     [EV_FIND] = {ABOUT_WORK, TONE_WARM, 0, 0},
     [EV_TOOK] = {ABOUT_WORK, TONE_WARM, 3, 0},

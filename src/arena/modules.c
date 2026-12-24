@@ -113,7 +113,7 @@ int module_words(Module m, char *out, size_t size)
 
 /* --- what the rules refuse ------------------------------------------------------- */
 
-static Module of_kind(Kind k)
+Module module_of_kind(Kind k)
 {
     switch (k) {
     case BUILD_MONUMENT: return MOD_MONUMENT;
@@ -143,7 +143,7 @@ bool run_locked(const Arena *a, Side side, const Intent *in)
 {
     Module m = in->kind == ACT_DIG     ? MOD_TUNNELS
                : in->kind == ACT_TRAIN ? MOD_SCHOOL
-               : in->kind == ACT_BUILD ? of_kind((Kind)in->what)
+               : in->kind == ACT_BUILD ? module_of_kind((Kind)in->what)
                                        : MOD_NONE;
     return side_is_colony(side) && !module_owned(a, side, m);
 }
@@ -153,7 +153,7 @@ void run_screen(Arena *a, ColonyOrder orders[COLONIES], ArenaLog *log)
     for (int c = 0; a->run && c < COLONIES; c++) {
         const Side side = (Side)c;
         ColonyOrder *o = &orders[c];
-        if (o->recruit != 0 && !module_owned(a, side, of_kind((Kind)o->recruit))) {
+        if (o->recruit != 0 && !module_owned(a, side, module_of_kind((Kind)o->recruit))) {
             works_refusal(a, side, o->recruit, REFUSE_LOCKED, o->line, log);
             o->recruit = 0;
         }

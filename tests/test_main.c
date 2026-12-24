@@ -26,6 +26,7 @@ int main(void)
     test_trail();
     test_battle();
     test_run();
+    test_tasks();
     test_waste();
     test_ledger();
     test_notices();

@@ -90,6 +90,21 @@ static const char *const tasks[TASK_KINDS][ART_ROWS] = {
                    "    /=/   /=/    ",
                    "   '  _  '       ",
                    "    (o.o)  /=/   "},
+    [TASK_PAIR] = {"                 ",
+                   "  [17]     [25]  ",
+                   "     \\     /     ",
+                   "      = 42       ",
+                   "                 "},
+    [TASK_WATCH] = {"      _   _      ",
+                    "     (o)_(o)     ",
+                    "     ( o.o )     ",
+                    "      > ^ <      ",
+                    "     [[___]]     "},
+    [TASK_MODULE] = {"    _________    ",
+                     "   |  [x] 2  |   ",
+                     "   |  [x] 6  |   ",
+                     "   |  [ ] 10 |   ",
+                     "   |_________|   "},
 };
 
 const char *const *module_art(Module m)

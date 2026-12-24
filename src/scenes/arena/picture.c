@@ -204,7 +204,7 @@ void picture_marks(const Arena *a, Picture *p)
         }
         task_mark(a, SIDE_COLONY, i, &x, &y);
         const int lit = c->run.lit[i];
-        const bool done = c->run.solved > 0 || (supply ? lit >= a->task.value[i] : lit > 0);
+        const bool done = task_lit(a, SIDE_COLONY, i);
         const int shown = supply && !done ? a->task.value[i] - lit : a->task.value[i];
         p->cells[y][x] = (CellLook){(uint32_t)('0' + shown / 10 % 10), (uint32_t)('0' + shown % 10),
                                     done ? arena_stamp(PAL_AMBER) : style_of(PAL_AMBER, PAL_CIRCUIT, ATTR_NONE), WEIGHT_MARK};

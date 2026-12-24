@@ -305,7 +305,7 @@ bool desk_tell(ArenaSession *s, App *app, unsigned triggers)
     } else if (theirs != NULL) {
         session_say(s, tr(S_RN_THEY_SOLVED), s->foe_name);
         beeper_play(&app->beeper, BEEP_BOOT);
-    } else if (event_of(m, EV_MARK, SIDE_COLONY) != NULL) {
+    } else if (event_of(m, EV_MARK, SIDE_COLONY) != NULL || event_of(m, EV_PROOF, SIDE_COLONY) != NULL) {
         beeper_play(&app->beeper, BEEP_TICK);
     }
     return slip != NULL && (triggers & s->play.stops & STOP_SLIP) != 0;

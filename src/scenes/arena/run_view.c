@@ -113,7 +113,7 @@ int run_words_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int rows
     if (!level_rules(level_now())->advice) {
         return 0;
     }
-    return grid_print_wrapped(g, x, y, w, rows, tr(k == TASK_RAIN ? S_TK_WORDS_RAIN : k == TASK_VAULT ? S_TK_WORDS_VAULT : S_TK_WORDS), arena_styles()[ST_DIM]);
+    return grid_print_wrapped(g, x, y, w, rows, task_words(k), arena_styles()[ST_DIM]);
 }
 
 /* --- the end ------------------------------------------------------------------------- */

@@ -238,12 +238,13 @@ static void coach(const Match *m, const Programs *p)
     const RivalSlips *s = &m->start.slips;
     if (a->run && p->ally != NULL) {
         /* it looks after the colony; the task is the player's to read. But
-         * a tile on any rat counts: from those, it gets its own away */
-        run_rival_adapt(p->ally, m->start.ally - 1, a, SIDE_COLONY, a->task.kind == TASK_RAIN);
+         * a tile on any rat counts: from those, it gets its own away. And a
+         * module used at the wrong time spoils it: it leaves that one be */
+        run_rival_adapt(p->ally, m->start.ally - 1, a, SIDE_COLONY, a->task.kind == TASK_RAIN ? PART_SOLVES : PART_SPARES);
     }
     if (a->run && p->rival != NULL) {
         const bool understands = luck(m, a->round * 1000, -7) >= s->lost;
-        run_rival_adapt(p->rival, m->start.rival, a, SIDE_RIVAL, understands && a->turn % a->round_every >= s->writing);
+        run_rival_adapt(p->rival, m->start.rival, a, SIDE_RIVAL, understands && a->turn % a->round_every >= s->writing ? PART_SOLVES : PART_IGNORES);
     }
 }
 

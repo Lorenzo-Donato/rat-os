@@ -44,8 +44,7 @@ static bool mark_text(const Arena *a, int x, int y, char *out, size_t size)
     if (i < 0) {
         return false;
     }
-    const RunSide *r = &a->colony[SIDE_COLONY].run;
-    const bool done = r->solved > 0 || (a->task.kind == TASK_SUPPLY ? r->lit[i] >= a->task.value[i] : r->lit[i] > 0);
+    const bool done = task_lit(a, SIDE_COLONY, i);
     snprintf(out, size, tr(S_RN_MARK), i, a->task.value[i], tr(done ? S_RN_MARK_DONE : S_RN_MARK_OPEN));
     return true;
 }

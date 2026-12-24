@@ -199,6 +199,7 @@ typedef enum {
     EV_SLIP,             /* pressed wrong; value: TaskSlip; other: the number */
     EV_SOLVED,           /* the round's task; value: the prize */
     EV_TILE,             /* the rain hit a rat */
+    EV_PROOF,            /* the module was used at the right time; value: how many times */
     EV_FIND,             /* an item came into sight. other: the Item; value: its quality */
     EV_TOOK,             /* the same, off the ground */
     EV_HANDED,           /* to the nest or an ally */
@@ -433,7 +434,7 @@ typedef struct {
     uint32_t rng;
     bool run;          /* the battle is a run: see run.h */
     uint32_t luck;     /* draws its cards and tasks */
-    uint32_t deck;     /* which tasks come, from the start */
+    uint32_t deck;     /* which tasks come, from the start; DECK_NINE: out of all the kinds */
     Task task;         /* of this round */
     Outcome outcome;
     Way way;           /* how it was decided; battles */

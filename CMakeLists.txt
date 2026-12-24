@@ -216,12 +216,14 @@ add_library(ratos_core STATIC
   src/arena/run.c
   src/arena/modules.c
   src/arena/tasks.c
+  src/arena/task_proof.c
   src/arena/task_draw.c
   src/arena/task_words.c
   src/arena/run_lib.c
   src/arena/run_text.c
   src/arena/run_modules.c
   src/arena/run_tasks.c
+  src/arena/run_proof.c
   src/arena/run_rival.c
   src/arena/run_files.c
   src/arena/match_save.c
@@ -487,6 +489,7 @@ if(RATOS_BUILD_TESTS)
     tests/test_rivals.c
     tests/test_conquest.c
     tests/test_run.c
+    tests/test_tasks.c
     tests/test_waste.c
     tests/test_ledger.c
     tests/test_bench.c

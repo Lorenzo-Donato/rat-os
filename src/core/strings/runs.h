@@ -41,6 +41,9 @@
     X(S_TK_CLOCK, "Relógio", "Clock") \
     X(S_TK_SUPPLY, "Encomenda", "Supply") \
     X(S_TK_RAIN, "Chuva de telhas", "Rain of tiles") \
+    X(S_TK_PAIR, "Dupla", "Pair") \
+    X(S_TK_WATCH, "Vigília", "Watch") \
+    X(S_TK_MODULE, "Prova do módulo", "Module test") \
     X(S_TK_PRESS, "Aperte %s%s.", "Press %s%s.") \
     X(S_TK_ALL, "todas as marcas", "every mark") \
     X(S_TK_EVEN, "só as marcas de número par", "only the marks with an even number") \
@@ -58,14 +61,21 @@
     X(S_TK_VAULT_RULE, "Há %d marcas. Ponha um rato em cada uma e aperte todas no mesmo turno.", "There are %d marks. Put a rat on each and press them all in the same turn.") \
     X(S_TK_SUPPLY_RULE, "Leve %s até as marcas. O número é quanto cada uma pede: em cima dela, press() solta a carga.", "Take %s to the marks. The number is how much each asks for: standing on it, press() leaves the load.") \
     X(S_TK_RAIN_RULE, "Do turno %d ao %d cai telha em toda célula em que (%s + %s + turn()) %% %d == %d. Leve no máximo %d.", "From turn %d to %d a tile falls on every cell where (%s + %s + turn()) %% %d == %d. Take %d at most.") \
+    X(S_TK_PAIR_RULE, "Só duas marcas têm números que somam %d. Aperte as duas no mesmo turno, e nenhuma outra.", "Only two marks have numbers that add up to %d. Press both in the same turn, and no other.") \
+    X(S_TK_WATCH_RULE, "Há %d marcas. Mantenha um rato em cima de cada uma por %d turnos seguidos. Não precisa apertar.", "There are %d marks. Keep a rat on each of them for %d turns in a row. No need to press.") \
+    X(S_TK_MODULE_RULE, "Use o último módulo que você pegou em %d turnos, e só quando o resto de turn() por %d é %d. tarefa.c diz o que conta como usar.", "Use the last module you took in %d turns, and only when turn() divided by %d leaves %d. tarefa.c says what counts as using it.") \
     X(S_TK_RISK, "Apertar errado apaga as marcas acesas e fere o rato.", "A wrong press puts the marks out and hurts the rat.") \
     X(S_TK_RISK_VAULT, "Apertar com uma marca vazia fere quem apertou.", "Pressing while a mark is empty hurts whoever pressed.") \
     X(S_TK_RISK_SUPPLY, "Soltar outro material fere o rato.", "Leaving another material hurts the rat.") \
     X(S_TK_RISK_RAIN, "Cada telha tira um ponto de vida.", "Each tile takes a point of health.") \
+    X(S_TK_RISK_WATCH, "Se um rato sai, a marca dele volta a contar do zero.", "If a rat leaves, its mark counts from zero again.") \
+    X(S_TK_RISK_MODULE, "Usar o módulo em outro turno zera a conta.", "Using the module in another turn takes the count to zero.") \
     X(S_TK_HEAD, "Rodada %d: %s.", "Round %d: %s.") \
     X(S_TK_WORDS, "Você tem marks(), mark_x(i), mark_y(i), mark_value(i), mark_done(i), press(), stay(), e claim(i) e on_mark(i) em lib.c.", "You have marks(), mark_x(i), mark_y(i), mark_value(i), mark_done(i), press(), stay(), and claim(i) and on_mark(i) in lib.c.") \
     X(S_TK_WORDS_VAULT, "Você tem marks(), mark_x(i), mark_y(i), mark_taken(i), press(), stay(), e claim(i) e on_mark(i) em lib.c.", "You have marks(), mark_x(i), mark_y(i), mark_taken(i), press(), stay(), and claim(i) and on_mark(i) in lib.c.") \
     X(S_TK_WORDS_RAIN, "Você tem turn(), my_x(), my_y(), move(d), stay(), e can_step(d), dx(d) e dy(d) em lib.c.", "You have turn(), my_x(), my_y(), move(d), stay(), and can_step(d), dx(d) and dy(d) in lib.c.") \
+    X(S_TK_WORDS_WATCH, "Você tem marks(), mark_x(i), mark_y(i), mark_done(i), stay(), e claim(i), on_mark(i) e enemy_beside() em lib.c.", "You have marks(), mark_x(i), mark_y(i), mark_done(i), stay(), and claim(i), on_mark(i) and enemy_beside() in lib.c.") \
+    X(S_TK_WORDS_MODULE, "Você tem turn(), task_open(), stay(), as palavras do módulo, claim(i) em lib.c e put_up(kind, many) em obras.c.", "You have turn(), task_open(), stay(), the words of the module, claim(i) in lib.c and put_up(kind, many) in obras.c.") \
     X(S_RN_TITLE, "RODADA %d DE %d", \
       "ROUND %d OF %d") \
     X(S_RN_POINTS, "pontos", \
@@ -99,6 +109,12 @@
       "No function tells the program the rule: mark_value(i) gives a mark's number, and the rest is yours to write.") \
     X(S_RN_NOT_TOLD_RAIN, "Nenhuma função conta a regra ao programa: a conta é você quem escreve.", \
       "No function tells the program the rule: the sum is yours to write.") \
+    X(S_RN_NOT_TOLD_SUM, "Nenhuma função conta a regra ao programa: mark_value(i) dá os números, e achar a dupla é com você.", \
+      "No function tells the program the rule: mark_value(i) gives the numbers, and finding the pair is up to you.") \
+    X(S_RN_NOT_TOLD_WATCH, "mark_done(i) conta há quantos turnos seguidos há um rato na marca i.", \
+      "mark_done(i) counts for how many turns in a row there has been a rat on mark i.") \
+    X(S_RN_NOT_TOLD_MODULE, "O arquivo do módulo também roda todo turno. Se ele usar o módulo fora de hora, a conta volta a zero: olhe os dois.", \
+      "The module's file runs every turn too. If it uses the module at the wrong time, the count goes back to zero: look at both.") \
     X(S_RN_TO_WRITE, "Para escrever agora:", \
       "To write now:") \
     X(S_RN_ALL_WRITTEN, "Nada por escrever: confira se ainda serve.", \

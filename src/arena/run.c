@@ -17,7 +17,7 @@ uint32_t run_random(Arena *a)
     return x >> 8;
 }
 
-void run_begin(Arena *a, uint32_t luck)
+void run_begin(Arena *a, uint32_t luck, bool six_kinds)
 {
     uint32_t mix = (a->seed * 2654435761u) ^ (luck * 2246822519u) ^ 0x5bd1e995u;
     a->run = true;
@@ -25,7 +25,7 @@ void run_begin(Arena *a, uint32_t luck)
     for (int i = 0; i < 8; i++) {
         run_random(a); /* near numbers begin alike */
     }
-    a->deck = run_random(a);
+    a->deck = run_random(a) | (six_kinds ? 0 : DECK_NINE);
     a->round_every = RUN_LENGTH(a->w);
     a->max_turns = RUN_ROUNDS * a->round_every;
     a->now = a->next = ROUND_CALM;
