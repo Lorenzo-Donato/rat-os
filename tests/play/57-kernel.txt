@@ -61,7 +61,7 @@ wait 4
 expect [ok] celula.c
 expect [ok] escreve.c
 expect [!!] numero.c
-expect Peças que faltam: 6
+expect Peças que faltam: 10
 expect Kernel montado em:
 type estudio
 key Enter
@@ -149,6 +149,70 @@ type char c = TECLADO[codigo]; if (c == SEM_LETRA) return 0; return *shift && c 
 key F5
 wait 10
 expect Casos certos: 48
+key F8
+wait 4
+expect missao-paginas.c
+key F5
+wait 10
+expect No papel
+key Ctrl+A
+type #include "memoria.h"
+key Enter
+type int paginas(const Regiao *r, int n) { int soma = 0; for (int i = 0; i < n; i++) { int a = (r[i].inicio + PAGINA - 1) / PAGINA;
+key Enter
+type int b = (r[i].inicio + r[i].tamanho) / PAGINA; if (r[i].tipo == LIVRE && b > a) soma += b - a; } return soma; }
+key F5
+wait 10
+expect Casos certos: 48
+key F8
+wait 4
+expect missao-quadro.c
+key F5
+wait 10
+expect 2 2 2
+key Ctrl+A
+type #include "memoria.h"
+key Enter
+type int quadro(uint8_t *mapa, int total) { for (int i = 0; i < total; i++) if (!(mapa[i / 8] >> i % 8 & 1)) { mapa[i / 8] |= 1 << i % 8; return i; } return -1; }
+key F5
+wait 10
+expect Casos certos: 48
+key F8
+wait 4
+expect missao-kmalloc.c
+key F5
+wait 10
+expect 16: NULL
+key Ctrl+A
+type #include "memoria.h"
+key Enter
+type void *kmalloc(Cabecalho *primeiro, char *fim, int bytes) { bytes = (bytes + 7) / 8 * 8; Cabecalho *c = primeiro;
+key Enter
+type while ((char *)c < fim) { if (c->livre && c->tamanho >= bytes) { int sobra = c->tamanho - bytes;
+key Enter
+type if (sobra >= 16) { Cabecalho *v = (Cabecalho *)((char *)(c + 1) + bytes); v->tamanho = sobra - 8; v->livre = 1; c->tamanho = bytes; }
+key Enter
+type c->livre = 0; return c + 1; } c = (Cabecalho *)((char *)(c + 1) + c->tamanho); } return 0; }
+key F5
+wait 10
+expect Casos certos: 48
+key F8
+wait 4
+expect missao-kfree.c
+key F5
+wait 10
+expect 16U 8U
+key Ctrl+A
+type #include "memoria.h"
+key Enter
+type void kfree(Cabecalho *primeiro, char *fim, void *p) { if (p == 0) return; ((Cabecalho *)p - 1)->livre = 1; Cabecalho *c = primeiro;
+key Enter
+type while ((char *)c < fim) { Cabecalho *v = (Cabecalho *)((char *)(c + 1) + c->tamanho);
+key Enter
+type if (c->livre && (char *)v < fim && v->livre) c->tamanho += 8 + v->tamanho; else c = v; } }
+key F5
+wait 10
+expect Casos certos: 48
 key Ctrl+E
 wait 4
 expect Fim da trilha
@@ -163,6 +227,10 @@ expect [ok] panico.c
 expect [ok] entrada.c
 expect [ok] relogio.c
 expect [ok] tecla.c
+expect [ok] paginas.c
+expect [ok] quadro.c
+expect [ok] kmalloc.c
+expect [ok] kfree.c
 expect Kernel montado em:
 expect ratkernel-1
 expect LEIAME.md

@@ -3,6 +3,7 @@
 /* @en The place of the parts that do not exist yet. Here is the simplest that */
 /* @en lets the kernel start; when yours arrives, the linker keeps that one. */
 #include "aparelhos.h"
+#include "memoria.h"
 #include "video.h"
 
 /* @pt weak: vale só se ninguém mais definir a função. */
@@ -57,4 +58,37 @@ WEAK char tecla(int codigo, bool *shift)
 {
     (void)shift;
     return (codigo & SOLTOU) != 0 ? 0 : '?';
+}
+
+WEAK int paginas(const Regiao *regioes, int n)
+{
+    (void)regioes;
+    (void)n;
+    return 0;
+}
+
+/* @pt Nenhuma página: o kernel fica sem heap. */
+/* @en No page: the kernel is left without a heap. */
+WEAK int quadro(uint8_t *mapa, int total)
+{
+    (void)mapa;
+    (void)total;
+    return -1;
+}
+
+WEAK void *kmalloc(Cabecalho *primeiro, char *fim, int bytes)
+{
+    (void)primeiro;
+    (void)fim;
+    (void)bytes;
+    return 0;
+}
+
+/* @pt Nada volta: a memória livre só diminui. */
+/* @en Nothing comes back: the free memory only shrinks. */
+WEAK void kfree(Cabecalho *primeiro, char *fim, void *p)
+{
+    (void)primeiro;
+    (void)fim;
+    (void)p;
 }

@@ -1,6 +1,6 @@
 # RatKernel
 
-A real kernel, small enough to read in an afternoon. The functions behind the screen, the clock and the keyboard are yours: `celula.c`, `escreve.c`, `numero.c`, `rola.c`, `panico.c`, `entrada.c`, `relogio.c` and `tecla.c` came from RatStudio.
+A real kernel, small enough to read in an afternoon. The functions behind the screen, the clock, the keyboard and the memory are yours: `celula.c`, `escreve.c`, `numero.c`, `rola.c`, `panico.c`, `entrada.c`, `relogio.c`, `tecla.c`, `paginas.c`, `quadro.c`, `kmalloc.c` and `kfree.c` came from RatStudio.
 
 ## Running it
 
@@ -25,7 +25,9 @@ To see your panic, pass `-append panic` to `build.sh` or `-Append panic` to `bui
 | `panic.h`, `panic.c` | stopping, and telling at which line |
 | `interrupts.c`, `vectors.S` | the interrupt table, and what answers each one |
 | `clock.c`, `keyboard.c` | the two devices that interrupt |
-| `video.h`, `aparelhos.h` | the contract between the kernel and your functions |
+| `memory.c`, `multiboot.h` | the memory map, the pages and the heap |
+| `notes.c` | keeps the lines you type |
+| `video.h`, `aparelhos.h`, `memoria.h` | the contract between the kernel and your functions |
 | `serial.c`, `ports.h` | talking to a device, through ports |
 | `spare.c` | the simplest thing in the place of missing parts |
 | `support.c` | `memcpy` and friends, which the compiler expects to find |
@@ -37,5 +39,6 @@ To see your panic, pass `-append panic` to `build.sh` or `-Append panic` to `bui
 3. Put a `PANIC("here")` on a line of `kernel.c`. What does the screen say?
 4. Take out the call to `rola` in `console.c`. What goes missing, and why?
 5. Change `BATIDAS` in `aparelhos.h` to 20. Does the clock run slow?
+6. Type lines until an address comes back. Why did it?
 
 The kernel starts with `celula.c` and `escreve.c`. Each new part changes something you can see: repeat the game's `kernel` command after each mission. It brings your RatStudio functions again. What you change in the other files stays as it is. To get the original of one of them back, delete it and repeat the command.

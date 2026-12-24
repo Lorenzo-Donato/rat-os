@@ -73,4 +73,45 @@ const Trial kernel_trials[KERNEL_TRIALS] = {
      "    if (codigo >= TECLAS) { return 0; }\n    char c = TECLADO[codigo];\n    if (c == SEM_LETRA) { return 0; }\n"
      "    return *shift && c >= 'a' && c <= 'z' ? c - 'a' + 'A' : c;\n}\n",
      "7, 42, 19, 147, 170, 30, 158, 20"},
+    {"paginas",
+     {PAGES_ANSWER,
+      "#include \"memoria.h\"\nint paginas(const Regiao *regioes, int n) {\n    int soma = 0;\n"
+      "    for (const Regiao *r = regioes; r < regioes + n; r++) {\n        int fim = (r->inicio + r->tamanho) & ~(PAGINA - 1);\n"
+      "        int p = (r->inicio + PAGINA - 1) & ~(PAGINA - 1);\n"
+      "        if (r->tipo == LIVRE && fim > p) { soma += (fim - p) / PAGINA; }\n    }\n    return soma;\n}\n"},
+     "#include \"memoria.h\"\nint paginas(const Regiao *r, int n) {\n    int soma = 0;\n    for (int i = 0; i < n; i++) {\n"
+     "        int a = (r[i].inicio + PAGINA - 1) / PAGINA, b = (r[i].inicio + r[i].tamanho) / PAGINA;\n"
+     "        if (r[i].tipo == LIVRE) { soma += b - a; }\n    }\n    return soma;\n}\n",
+     "1, 5000, 100, 1"},
+    {"quadro",
+     {FRAME_ANSWER,
+      "#include \"memoria.h\"\nint quadro(uint8_t *mapa, int total) {\n    for (int b = 0; b * 8 < total; b++) {\n"
+      "        if (mapa[b] == 0xFF) { continue; }\n        int i = 0;\n        while (mapa[b] & 1 << i) { i++; }\n"
+      "        if (b * 8 + i >= total) { return -1; }\n        mapa[b] |= 1 << i;\n        return b * 8 + i;\n    }\n    return -1;\n}\n"},
+     "#include \"memoria.h\"\nint quadro(uint8_t *mapa, int total) {\n    for (int i = 0; i < 48; i++) {\n"
+     "        if (!(mapa[i / 8] & 1 << i % 8)) { mapa[i / 8] |= 1 << i % 8; return i; }\n    }\n    return -1;\n}\n",
+     "4, 4, 0, 1, 2, 3"},
+    {"kmalloc",
+     {KMALLOC_ANSWER,
+      "#include \"memoria.h\"\nstatic Cabecalho *depois(Cabecalho *c, int bytes) { return (Cabecalho *)((char *)c + 8 + bytes); }\n"
+      "void *kmalloc(Cabecalho *primeiro, char *fim, int bytes) {\n    int n = bytes % 8 ? bytes + 8 - bytes % 8 : bytes;\n"
+      "    for (Cabecalho *c = primeiro; (char *)c < fim; c = depois(c, c->tamanho)) {\n"
+      "        if (!c->livre || c->tamanho < n) { continue; }\n        if (c->tamanho >= n + 16) {\n"
+      "            Cabecalho *resto = depois(c, n);\n            resto->tamanho = c->tamanho - n - 8;\n            resto->livre = 1;\n            c->tamanho = n;\n        }\n"
+      "        c->livre = 0;\n        return (char *)c + 8;\n    }\n    return 0;\n}\n"},
+     "#include \"memoria.h\"\nvoid *kmalloc(Cabecalho *primeiro, char *fim, int bytes) {\n"
+     "    for (Cabecalho *c = primeiro; (char *)c < fim; c = (Cabecalho *)((char *)(c + 1) + c->tamanho)) {\n"
+     "        if (c->livre && c->tamanho >= bytes) { c->livre = 0; return c + 1; }\n    }\n    return 0;\n}\n",
+     "2, 16, 24"},
+    {"kfree",
+     {KFREE_ANSWER,
+      "#include \"memoria.h\"\nstatic Cabecalho *depois(Cabecalho *c) { return (Cabecalho *)((char *)c + 8 + c->tamanho); }\n"
+      "void kfree(Cabecalho *primeiro, char *fim, void *p) {\n    if (!p) { return; }\n    Cabecalho *este = (Cabecalho *)((char *)p - 8);\n"
+      "    este->livre = 1;\n    Cabecalho *antes = primeiro;\n    while (antes < este && depois(antes) != este) { antes = depois(antes); }\n"
+      "    if ((char *)depois(este) < fim && depois(este)->livre) { este->tamanho += 8 + depois(este)->tamanho; }\n"
+      "    if (antes < este && antes->livre) { antes->tamanho += 8 + este->tamanho; }\n}\n"},
+     "#include \"memoria.h\"\nvoid kfree(Cabecalho *primeiro, char *fim, void *p) {\n    if (!p) { return; }\n"
+     "    Cabecalho *c = (Cabecalho *)p - 1;\n    c->livre = 1;\n    Cabecalho *v = (Cabecalho *)((char *)p + c->tamanho);\n"
+     "    if ((char *)v < fim && v->livre) { c->tamanho += 8 + v->tamanho; }\n}\n",
+     "3, 2, 16, 8, 24, 1, 2"},
 };
