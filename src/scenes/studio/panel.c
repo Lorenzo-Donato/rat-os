@@ -82,9 +82,9 @@ static void draw_diff(Pen *pen, const Mission *m, const MissionReport *rep)
     pen_text(pen, 1, line, PAL_PHOSPHOR);
     bool spaces = d->kind == DIFF_SPACES || m->drawing;
     draw_side(pen, tr(S_DF_WANT), d->want_ended ? tr(S_DF_EXTRA_LINE) : d->want, d->want_ended ? -1 : d->want_col,
-              spaces, pen_ink(PAL_SIGNAL));
-    draw_side(pen, tr(S_DF_GOT), d->got_ended ? tr(S_DF_NO_LINE) : d->got, d->got_ended ? -1 : d->got_col, spaces,
-              pen_ink(PAL_FAULT));
+              spaces && !d->want_ended, pen_ink(PAL_SIGNAL));
+    draw_side(pen, tr(S_DF_GOT), d->got_ended ? tr(S_DF_NO_LINE) : d->got, d->got_ended ? -1 : d->got_col,
+              spaces && !d->got_ended, pen_ink(PAL_FAULT));
     if (d->kind == DIFF_VALUES) {
         const Teaching *t = teaching_for(m);
         if (t != NULL && t->explain != NULL) {
