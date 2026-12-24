@@ -44,6 +44,10 @@ void rewind_leave(Rewind *r, const Programs *p);
  * the real match. p says who else plays; its colony program is not used. */
 void rewind_to(Rewind *r, const Match *real, int turn, const Programs *p, Match *m);
 
+/* The program that ran in a turn, built if it is not the one at hand; NULL
+ * if it is not known or does not build. */
+BotProgram *rewind_program(Rewind *r, int turn);
+
 /* The code of every take as text, for a match left in the middle: bytes
  * needed without the NUL, like snprintf. Loading forgets what there was;
  * false, with nothing kept, if the text is not whole. */

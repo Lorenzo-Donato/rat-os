@@ -169,15 +169,15 @@ static void change(ArenaSession *s, int dir)
 void setup_input(ArenaSession *s, App *app)
 {
     bool play = false;
+    if (bench_view_input(s, &play) && !play) {
+        league_view_close();
+        return;
+    }
     if (battles()->free) {
-        if (bench_view_input(s, &play) && !play) {
-            league_view_close();
-            return;
-        }
         if (!play && league_view_input(s)) {
             return;
         }
-    } else if (IsKeyPressed(KEY_L) || IsKeyPressed(KEY_V) || IsKeyPressed(KEY_C)) {
+    } else if (IsKeyPressed(KEY_L) || IsKeyPressed(KEY_V)) {
         session_say(s, "%s", tr(S_BT_LEAGUE_FREE));
     }
     if (key_hit(KEY_UP)) next_row(-1);
@@ -298,9 +298,9 @@ void setup_draw(const ArenaSession *s, Grid *g)
     const Battles next = battle_next();
     const Battles *b = &next;
     static Split split;
-    const SplitRow columns = split_columns(&split, 0, SCREEN_COLS, 0, 2, (SplitPane[]){{48, 36}, {0, 24}});
+    const SplitRow columns = split_columns(&split, 0, g->cols, 0, 2, (SplitPane[]){{48, 36}, {0, 24}});
     const int w = columns.size[0];
-    grid_pane(g, 0, 1, w, SCREEN_ROWS - 3, tr(S_BT_TITLE), BOX_SINGLE, st[ST_FRAME]);
+    grid_pane(g, 0, 1, w, g->rows - 3, tr(S_BT_TITLE), BOX_SINGLE, st[ST_FRAME]);
     int y = 3 + grid_print_wrapped(g, 2, 2, w - 4, 5, tr(S_BT_INTRO), st[ST_TEXT]);
     for (int i = 0; i < ROW_COUNT; i++) {
         if (!row_shown(i)) {
@@ -317,9 +317,9 @@ void setup_draw(const ArenaSession *s, Grid *g)
         y++;
     }
     draw_notes(b, g, 2, y + 1, w - 4);
-    grid_print_n(g, 2, SCREEN_ROWS - 4, tr(S_BT_LEGEND), w - 4, st[ST_FRAME]);
-    if (!league_view_draw(g, w, 1, SCREEN_COLS - w, SCREEN_ROWS - 3)) {
-        board_draw_preview(&setup.preview, g, w, 1, SCREEN_COLS - w, SCREEN_ROWS - 3);
+    grid_print_n(g, 2, g->rows - 4, tr(S_BT_LEGEND), w - 4, st[ST_FRAME]);
+    if (!league_view_draw(g, w, 1, g->cols - w, g->rows - 3)) {
+        board_draw_preview(&setup.preview, g, w, 1, g->cols - w, g->rows - 3);
     }
-    split_show(g, &columns, 1, SCREEN_ROWS - 3);
+    split_show(g, &columns, 1, g->rows - 3);
 }

@@ -13,6 +13,8 @@
 static About about;
 static int back;  /* how many of those shown are newer than the chosen one */
 
+static int page = 1;  /* lines the window holds */
+
 static int picked[MATCH_EVENTS];
 
 static int pick(const Match *m)
@@ -38,7 +40,7 @@ void events_input(ArenaSession *s, App *app)
         told_input(s, app);
         return;
     }
-    back += key_hit(KEY_UP) - key_hit(KEY_DOWN) - reading_delta(TAB_H - 4);
+    back += key_hit(KEY_UP) - key_hit(KEY_DOWN) - reading_delta(page);
     const int n = pick(&s->match);
     if (n > 0 && key_enter()) {
         const PastEvent *p = match_event(&s->match, picked[n - 1 - back]);
@@ -52,10 +54,11 @@ void events_draw(ArenaSession *s, Grid *g)
     const Style *st = arena_styles();
     const Match *m = &s->match;
     const int n = pick(m);
+    page = tab_height(g) - 4;
     char text[220];
     char line[240];
     snprintf(line, sizeof line, tr(S_MO_WIN_EVENTS), n);
-    grid_window(g, 0, TAB_Y, SCREEN_COLS, TAB_H, line, BOX_SINGLE, st[ST_FRAME]);
+    grid_window(g, 0, TAB_Y, g->cols, tab_height(g), line, BOX_SINGLE, st[ST_FRAME]);
     int x = 2;
     for (int i = 0; i < ABOUTS; i++) {
         snprintf(line, sizeof line, " %s ", tr(names[i]));
@@ -66,14 +69,15 @@ void events_draw(ArenaSession *s, Grid *g)
         return;
     }
     if (n == 0) {
-        grid_print_n(g, 2, TAB_Y + 3, tr(S_MO_EV_NONE), SCREEN_COLS - 4, st[ST_DIM]);
+        grid_print_n(g, 2, TAB_Y + 3, tr(S_MO_EV_NONE), g->cols - 4, st[ST_DIM]);
         return;
     }
-    enum { TEXT_X = 8, TEXT_W = SCREEN_COLS - TEXT_X - 2 };
+    enum { TEXT_X = 8 };
+    const int text_w = g->cols - TEXT_X - 2;
     const int at = n - 1 - back;
     arena_event_text(&m->arena, &match_event(m, picked[at])->ev, text, sizeof text);
-    const int tall = grid_print_slice(NULL, 0, 0, TEXT_W, 0, 3, text, st[ST_SEL]); /* the chosen one shows whole */
-    const int rows = TAB_H - 4 - (tall - 1);
+    const int tall = grid_print_slice(NULL, 0, 0, text_w, 0, 3, text, st[ST_SEL]); /* the chosen one shows whole */
+    const int rows = tab_height(g) - 4 - (tall - 1);
     int last = at + rows / 2 < n - 1 ? at + rows / 2 : n - 1;
     const int first = last - rows + 1 > 0 ? last - rows + 1 : 0;
     last = first + rows - 1 < n - 1 ? first + rows - 1 : n - 1;
@@ -83,12 +87,12 @@ void events_draw(ArenaSession *s, Grid *g)
         const Style row = i == at ? st[ST_SEL] : arena_event_style(p->ev.kind);
         arena_event_text(&m->arena, &p->ev, text, sizeof text);
         snprintf(line, sizeof line, "%4d", p->turn);
-        grid_fill(g, 1, y, SCREEN_COLS - 2, i == at ? tall : 1, ' ', i == at ? row : st[ST_TEXT]);
+        grid_fill(g, 1, y, g->cols - 2, i == at ? tall : 1, ' ', i == at ? row : st[ST_TEXT]);
         grid_print(g, 2, y, line, row);
         if (i == at) {
-            grid_print_wrapped(g, TEXT_X, y, TEXT_W, tall, text, row);
+            grid_print_wrapped(g, TEXT_X, y, text_w, tall, text, row);
         } else {
-            grid_print_n(g, TEXT_X, y, text, TEXT_W, row);
+            grid_print_n(g, TEXT_X, y, text, text_w, row);
         }
     }
 }

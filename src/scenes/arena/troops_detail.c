@@ -267,7 +267,7 @@ static void draw_structure(const Arena *a, const Unit *u, Grid *g)
     int x = troops_panes.text_x, y = TAB_Y + 2;
     grid_print(g, x, y, tr(title), st[ST_WARM]);
     grid_print_wrapped(g, x, y + 1, troops_panes.text_w, 2, tr(rule), st[ST_TEXT]);
-    grid_print(g, x, TAB_Y + TAB_H - 2, tr(S_MO_STRUCT_KEYS), st[ST_DIM]);
+    grid_print(g, x, TAB_Y + tab_height(g) - 2, tr(S_MO_STRUCT_KEYS), st[ST_DIM]);
     int count = arena_memory(u), first = 0;
     char line[96];
     if (troops_tab != VECTOR) {
@@ -304,7 +304,7 @@ static void draw_structure(const Arena *a, const Unit *u, Grid *g)
 static void draw_history(const ArenaSession *s, const Unit *u, Grid *g)
 {
     const Style *st = arena_styles();
-    DetailPen pen = {g, TAB_Y + 1, TAB_Y + TAB_H - 2};
+    DetailPen pen = {g, TAB_Y + 1, TAB_Y + tab_height(g) - 2};
     const MemoryHistory *h = &s->waste.memory;
     char line[180];
     snprintf(line, sizeof line, tr(S_MO_HISTORY), u->id);
@@ -344,7 +344,7 @@ static void draw_recent(const ArenaSession *s, const Unit *u, Grid *g)
 {
     const RatWindow *w = &s->waste.recent[s->rat];
     const Style *st = arena_styles();
-    DetailPen pen = {g, TAB_Y + 1, TAB_Y + TAB_H - 2};
+    DetailPen pen = {g, TAB_Y + 1, TAB_Y + tab_height(g) - 2};
     char line[160];
     if (s->replaying || w->unit != u->id || w->last != s->match.arena.turn || !w->count) {
         put(&pen, tr(S_MO_LIVE), st[ST_DIM]);
@@ -399,7 +399,7 @@ void troops_draw_detail(const ArenaSession *s, Grid *g)
     const Unit *u = s->rat < m->arena.unit_count ? &m->arena.units[s->rat] : NULL;
     char title[48];
     snprintf(title, sizeof title, tr(S_AR_WIN_DETAIL), u != NULL ? u->id : 0);
-    grid_pane(g, troops_panes.list_w, TAB_Y, SCREEN_COLS - troops_panes.list_w, TAB_H, title, BOX_SINGLE, st[ST_FRAME]);
+    grid_pane(g, troops_panes.list_w, TAB_Y, g->cols - troops_panes.list_w, tab_height(g), title, BOX_SINGLE, st[ST_FRAME]);
     if (u == NULL) {
         return;
     }
@@ -416,8 +416,8 @@ void troops_draw_detail(const ArenaSession *s, Grid *g)
         return;
     }
     const BotReport *r = &m->reports[s->rat];
-    const int bottom = TAB_Y + TAB_H - 1 - STEP_H;
-    DetailPen pen = {g, TAB_Y + 1, TAB_Y + TAB_H - 2};
+    const int bottom = TAB_Y + tab_height(g) - 1 - STEP_H;
+    DetailPen pen = {g, TAB_Y + 1, TAB_Y + tab_height(g) - 2};
     if (monitor_has_reports(s)) {
         draw_decision(bot, r, bot_budget(&m->arena, SIDE_COLONY), &pen);
         if (r->unit_id == u->id) {

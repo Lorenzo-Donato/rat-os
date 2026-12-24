@@ -17,9 +17,21 @@ uint32_t run_random(Arena *a)
     return x >> 8;
 }
 
+#define SEED_MIX 2654435761u
+#define LUCK_MIX 2246822519u
+
+uint32_t run_same_luck(uint32_t luck, uint32_t seed, uint32_t other)
+{
+    uint32_t undo = LUCK_MIX; /* its inverse: each step doubles the bits that are right */
+    for (int i = 0; i < 5; i++) {
+        undo *= 2u - LUCK_MIX * undo;
+    }
+    return ((seed * SEED_MIX) ^ (luck * LUCK_MIX) ^ (other * SEED_MIX)) * undo;
+}
+
 void run_begin(Arena *a, uint32_t luck)
 {
-    uint32_t mix = (a->seed * 2654435761u) ^ (luck * 2246822519u) ^ 0x5bd1e995u;
+    uint32_t mix = (a->seed * SEED_MIX) ^ (luck * LUCK_MIX) ^ 0x5bd1e995u;
     a->run = true;
     a->luck = mix != 0 ? mix : 1;
     for (int i = 0; i < 8; i++) {
