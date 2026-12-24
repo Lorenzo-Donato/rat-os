@@ -144,6 +144,7 @@ enum { REPERTOIRE_BUILD = 0, REPERTOIRE_SPELL = BUILD_END, REPERTOIRE_ITEM = (in
 /* run.c, modules.c, tasks.c */
 #define RUN_LENGTH(w) ((w) <= 12 ? 40 : (w) <= 32 ? 50 : 70) /* turns in a round */
 void run_begin(Arena *a, uint32_t luck);
+uint32_t run_same_luck(uint32_t luck, uint32_t seed, uint32_t other); /* what draws on map other what luck draws on seed */
 void run_round(Arena *a);                                 /* the round just turned */
 void run_screen(Arena *a, ColonyOrder orders[COLONIES], ArenaLog *log); /* what is locked */
 bool run_locked(const Arena *a, Side side, const Intent *in);

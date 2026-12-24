@@ -87,7 +87,7 @@ void viewer_draw(Grid *g)
     const Arena *a = &arena_viewer->frame;
     snprintf(title, sizeof title, tr(S_IMPORT_TITLE), a->turn, arena_viewer->record.arena.turn,
              playback_rate(&arena_viewer->play), a->colony[0].stored, a->colony[1].stored);
-    grid_print_n(g, 1, 0, title, SCREEN_COLS - 2, st[ST_TEXT]);
-    board_draw_preview(a, g, 0, 1, SCREEN_COLS, SCREEN_ROWS - 2);
-    grid_print_n(g, 1, SCREEN_ROWS - 1, tr(S_IMPORT_KEYS), SCREEN_COLS - 2, st[ST_BAR_DIM]);
+    grid_print_n(g, 1, 0, title, g->cols - 2, st[ST_TEXT]);
+    board_draw_preview(a, g, 0, 1, g->cols, g->rows - 2);
+    grid_print_n(g, 1, g->rows - 1, tr(S_IMPORT_KEYS), g->cols - 2, st[ST_BAR_DIM]);
 }

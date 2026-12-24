@@ -92,24 +92,24 @@ static void draw_places(const ArenaSession *s, Grid *g)
     const int first = view.row >= at.rows ? view.row - at.rows + 1 : 0;
     char line[160];
     snprintf(line, sizeof line, tr(S_MO_WIN_RANKING), tr(orders[view.by]));
-    grid_pane(g, 0, TAB_Y, SCREEN_COLS, at.rank_h, line, BOX_SINGLE, st[ST_FRAME]);
-    grid_print_n(g, 2, TAB_Y + 1, tr(S_MO_RANKING_HEAD), SCREEN_COLS - 4, st[ST_DIM]);
+    grid_pane(g, 0, TAB_Y, g->cols, at.rank_h, line, BOX_SINGLE, st[ST_FRAME]);
+    grid_print_n(g, 2, TAB_Y + 1, tr(S_MO_RANKING_HEAD), g->cols - 4, st[ST_DIM]);
     if (n == 0) {
-        grid_print_n(g, 2, TAB_Y + 3, tr(S_MO_RANKING_NONE), SCREEN_COLS - 4, st[ST_DIM]);
+        grid_print_n(g, 2, TAB_Y + 3, tr(S_MO_RANKING_NONE), g->cols - 4, st[ST_DIM]);
     }
     for (int i = first; i < n && i - first < at.rows; i++) {
         const RatTally *r = places[i].rat;
         const int y = TAB_Y + 2 + i - first;
         const Style row = st[i == view.row ? ST_SEL : r->alive ? ST_TEXT : ST_DIM];
-        grid_hline(g, 1, y, SCREEN_COLS - 2, ' ', row);
+        grid_hline(g, 1, y, g->cols - 2, ' ', row);
         snprintf(line, sizeof line, "%2d  r%d%s", i + 1, r->id, r->alive ? "" : " †");
         grid_print_n(g, 2, y, line, 11, row);
         grid_print_n(g, 14, y, kind_name(r->kind), 11, row);
         snprintf(line, sizeof line, "%6d %6d%% %6d %6d %6d %6d %7d %6d %6d%% %5d", r->turns, ledger_busy(r), r->did[DID_WALK],
                  r->did[DID_HAUL], r->did[DID_WORK], r->did[DID_FIGHT], r->delivered, per_hundred(r->delivered, r), per_hundred(places[i].lost, r), r->hurt);
-        grid_print_n(g, 25, y, line, SCREEN_COLS - 27, row);
+        grid_print_n(g, 25, y, line, g->cols - 27, row);
     }
-    grid_print_n(g, 2, TAB_Y + at.rank_h - 2, tr(S_MO_RANKING_HOW), SCREEN_COLS - 4, st[ST_DIM]);
+    grid_print_n(g, 2, TAB_Y + at.rank_h - 2, tr(S_MO_RANKING_HOW), g->cols - 4, st[ST_DIM]);
 }
 
 static void draw_match_row(Grid *g, int y, const char *label, const MatchSummary *m, Style st)
@@ -196,8 +196,8 @@ static void draw_turns(const Match *m, Grid *g)
 {
     const Style *st = arena_styles();
     const int x = at.match_w + 2;
-    const int w = SCREEN_COLS - at.match_w - 4;
-    grid_pane(g, at.match_w, at.low_y, SCREEN_COLS - at.match_w, at.low_h, tr(S_AR_WIN_HISTORY), BOX_SINGLE, st[ST_FRAME]);
+    const int w = g->cols - at.match_w - 4;
+    grid_pane(g, at.match_w, at.low_y, g->cols - at.match_w, at.low_h, tr(S_AR_WIN_HISTORY), BOX_SINGLE, st[ST_FRAME]);
     grid_print_n(g, x, at.low_y + 1, tr(S_AR_D_HIST_HEAD), w, st[ST_DIM]);
     grid_print_wrapped(g, x, at.low_y + at.low_h - 3, w, 2, tr(S_AR_D_LEGEND), st[ST_DIM]);
     int rows = at.low_h - 5;
@@ -217,8 +217,8 @@ static void draw_turns(const Match *m, Grid *g)
 void ranking_draw(ArenaSession *s, Grid *g)
 {
     static Split lines_split, low_split;
-    const SplitRow lines = split_lines(&lines_split, TAB_Y, TAB_H, 0, 2, (SplitPane[]){{15, 6}, {0, 7}});
-    const SplitRow low = split_columns(&low_split, 0, SCREEN_COLS, 0, 2, (SplitPane[]){{58, 24}, {0, 20}});
+    const SplitRow lines = split_lines(&lines_split, TAB_Y, tab_height(g), 0, 2, (SplitPane[]){{tab_share(g, 15), 6}, {0, 7}});
+    const SplitRow low = split_columns(&low_split, 0, g->cols, 0, 2, (SplitPane[]){{58, 24}, {0, 20}});
     at.rank_h = lines.size[0];
     at.rows = at.rank_h - 4;
     at.low_y = lines.at[1];
@@ -231,6 +231,6 @@ void ranking_draw(ArenaSession *s, Grid *g)
         draw_comparison(s, g);
     }
     draw_turns(&s->match, g);
-    split_show(g, &lines, 0, SCREEN_COLS - 1);
-    split_show(g, &low, at.low_y, TAB_Y + TAB_H - 1);
+    split_show(g, &lines, 0, g->cols - 1);
+    split_show(g, &low, at.low_y, TAB_Y + tab_height(g) - 1);
 }

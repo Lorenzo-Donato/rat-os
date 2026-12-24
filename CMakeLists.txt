@@ -241,6 +241,7 @@ add_library(ratos_core STATIC
   src/arena/run_rival.c
   src/arena/run_files.c
   src/arena/match_save.c
+  src/arena/match_old.c
   src/arena/round_words.c
   src/arena/spells.c
   src/arena/mapgen.c
@@ -322,6 +323,7 @@ add_library(ratos_core STATIC
   src/core/conquest.c
   src/core/difficulty.c
   src/core/bench.c
+  src/core/run_script.c
   src/core/matches.c
   src/core/league.c
   src/core/line_diff.c
@@ -576,6 +578,10 @@ if(RATOS_BUILD_TESTS)
   target_link_libraries(vm_generated PRIVATE ratos_core)
   ratos_warnings(vm_generated)
   add_test(NAME generated COMMAND vm_generated)
+  add_executable(old_saves tests/old_saves.c)
+  target_link_libraries(old_saves PRIVATE ratos_core)
+  ratos_warnings(old_saves)
+  add_test(NAME old_saves COMMAND old_saves ${CMAKE_SOURCE_DIR}/tests/saves)
   add_test(NAME unit COMMAND ratos_tests)
   # The documents against the source, when Python is around: links,
   # anchors, stated counts and the RatVM reference.

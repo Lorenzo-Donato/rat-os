@@ -69,7 +69,7 @@ static void draw_items(const ArenaSession *s, Grid *g)
     const Style *st = arena_styles();
     const Arena *a = &s->match.arena;
     const int y = TAB_Y + at.home_h;
-    const int h = TAB_H - at.home_h;
+    const int h = tab_height(g) - at.home_h;
     char line[120];
     grid_pane(g, 0, y, at.home_w, h, tr(S_MO_WIN_ITEMS), BOX_SINGLE, st[ST_FRAME]);
     grid_print_n(g, 2, y + 1, tr(S_MO_ITEMS_HEAD), at.home_w - 4, st[ST_DIM]);
@@ -166,9 +166,9 @@ static void draw_finds(const ArenaSession *s, Grid *g)
 void stores_draw(ArenaSession *s, Grid *g)
 {
     static Split columns_split, home_split, away_split;
-    const SplitRow columns = split_columns(&columns_split, 0, SCREEN_COLS, 0, 2, (SplitPane[]){{48, 24}, {0, 26}});
-    const SplitRow home = split_lines(&home_split, TAB_Y, TAB_H, 0, 2, (SplitPane[]){{8, 4}, {0, 6}});
-    const SplitRow away = split_lines(&away_split, TAB_Y, TAB_H, 0, 2, (SplitPane[]){{0, 4}, {9, 4}});
+    const SplitRow columns = split_columns(&columns_split, 0, g->cols, 0, 2, (SplitPane[]){{48, 24}, {0, 26}});
+    const SplitRow home = split_lines(&home_split, TAB_Y, tab_height(g), 0, 2, (SplitPane[]){{8, 4}, {0, 6}});
+    const SplitRow away = split_lines(&away_split, TAB_Y, tab_height(g), 0, 2, (SplitPane[]){{0, 4}, {9, 4}});
     at.home_w = columns.size[0];
     at.away_x = columns.at[1];
     at.away_w = columns.size[1];
@@ -179,7 +179,7 @@ void stores_draw(ArenaSession *s, Grid *g)
     draw_items(s, g);
     draw_away(s, g);
     draw_finds(s, g);
-    split_show(g, &columns, TAB_Y, TAB_Y + TAB_H - 1);
+    split_show(g, &columns, TAB_Y, TAB_Y + tab_height(g) - 1);
     split_show(g, &home, 0, at.home_w - 1);
-    split_show(g, &away, at.away_x, SCREEN_COLS - 1);
+    split_show(g, &away, at.away_x, g->cols - 1);
 }

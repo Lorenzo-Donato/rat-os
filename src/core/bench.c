@@ -65,14 +65,28 @@ uint32_t bench_seed(const Bench *b, int map)
     return seed != 0 ? seed : 1;
 }
 
+/* Both runs meet the rival, the ally and the slips of the last one: only
+ * the cards and the tasks are each one's own. */
+static MatchStart start_of(const Bench *b, BenchSide side, uint32_t seed)
+{
+    if (!b->scripted) {
+        return battle_start(&b->battle, seed);
+    }
+    MatchStart start = run_script_start(&b->script[BENCH_NOW], seed);
+    start.setup.luck = run_script_start(&b->script[side], seed).setup.luck;
+    return start;
+}
+
 static void next_game(Bench *b)
 {
     if (b->now < b->maps * BENCH_SIDES) {
-        const MatchStart start = battle_start(&b->battle, bench_seed(b, b->now / BENCH_SIDES));
+        const BenchSide side = (BenchSide)(b->now % BENCH_SIDES);
+        const MatchStart start = start_of(b, side, bench_seed(b, b->now / BENCH_SIDES));
         match_restart(b->match, &start, 0);
         memset(b->foe.last, 0, sizeof b->foe.last); /* nobody brings anything from the game before */
         memset(b->ally.last, 0, sizeof b->ally.last);
-        memset(b->bot[b->now % BENCH_SIDES].last, 0, sizeof b->bot[0].last);
+        memset(b->bot[side].last, 0, sizeof b->bot[0].last);
+        run_script_rewind(&b->script[side]);
         b->rat_turns = 0;
     } else {
         free(b->match);
@@ -80,23 +94,53 @@ static void next_game(Bench *b)
     }
 }
 
+static int maps_of(int asked)
+{
+    return asked < 1 ? 1 : asked > BENCH_MOST ? BENCH_MOST : asked;
+}
+
+/* The others of the battle, and the first game. */
+static bool begin(Bench *b)
+{
+    const bool others = commander_build(b->battle.foe, &b->foe) && (b->battle.ally.by == BY_NOBODY || commander_build(b->battle.ally, &b->ally));
+    b->match = others ? calloc(1, sizeof *b->match) : NULL;
+    if (b->match != NULL) {
+        next_game(b);
+    }
+    return b->match != NULL;
+}
+
+bool bench_start_run(Bench *b, RunOther against, int maps)
+{
+    bench_free(b);
+    for (int i = 0; i < BENCH_SIDES; i++) {
+        run_script_init(&b->script[i]);
+    }
+    b->scripted = true;
+    b->against = against;
+    b->maps = maps_of(maps);
+    RunScript *last = &b->script[BENCH_NOW];
+    RunScript *other = &b->script[BENCH_OTHER];
+    b->broken[BENCH_NOW] = !run_script_load(last, SCRIPT_LAST);
+    /* its rounds have the turns of its size */
+    b->broken[BENCH_OTHER] = !run_script_load(other, against == RUN_BEFORE ? SCRIPT_BEFORE : SCRIPT_LAST) || other->start.setup.size != last->start.setup.size;
+    if (b->broken[BENCH_NOW] || b->broken[BENCH_OTHER]) {
+        return false;
+    }
+    b->battle = (Battles){.setup = last->start.setup, .seed = last->start.seed, .foe = {BY_RIVAL, last->start.rival},
+                          .ally = last->start.ally > 0 ? (Commander){BY_RIVAL, last->start.ally - 1} : (Commander){BY_NOBODY, 0}};
+    return begin(b);
+}
+
 bool bench_start(Bench *b, const Battles *battle, const Worktree *project, Commander other, int maps)
 {
     bench_free(b);
     b->battle = *battle;
     b->other = other;
-    b->maps = maps < 1 ? 1 : maps > BENCH_MOST ? BENCH_MOST : maps;
+    b->maps = maps_of(maps);
     b->broken[BENCH_NOW] = !bot_build(&b->bot[BENCH_NOW], project);
     b->broken[BENCH_OTHER] = !build_other(other, &b->bot[BENCH_OTHER]);
-    const bool others = commander_build(battle->foe, &b->foe) && (battle->ally.by == BY_NOBODY || commander_build(battle->ally, &b->ally));
-    b->match = calloc(1, sizeof *b->match);
-    if (b->match == NULL || !others || b->broken[BENCH_NOW] || b->broken[BENCH_OTHER]) {
-        free(b->match);
-        b->match = NULL;
-        return false;
-    }
-    next_game(b);
-    return true;
+    return !b->broken[BENCH_NOW] && !b->broken[BENCH_OTHER] && begin(b);
 }
 
 void bench_free(Bench *b)
@@ -104,6 +148,7 @@ void bench_free(Bench *b)
     free(b->match);
     for (int i = 0; i < BENCH_SIDES; i++) {
         bot_free(&b->bot[i]);
+        run_script_free(&b->script[i]);
     }
     bot_free(&b->foe);
     bot_free(&b->ally);
@@ -145,19 +190,29 @@ static void write_result(BenchGame *g, const Arena *a, long long rat_turns)
     }
 }
 
+/* Who decides for the colony in the turn about to be played. */
+static BotProgram *player(Bench *b)
+{
+    const int side = b->now % BENCH_SIDES;
+    Match *m = b->match;
+    BotProgram *bot = &b->bot[side];
+    if (b->scripted) {
+        run_script_turn(&b->script[side], m, side == BENCH_OTHER && b->against == RUN_ONCE, &bot);
+    } else if (run_offered(&m->arena, SIDE_COLONY)) {
+        /* The cards are taken between rounds: the bench has no one to
+         * choose, so it takes the first offered, the same for both. */
+        m->inputs[m->arena.turn].pick[SIDE_COLONY] = 1;
+    }
+    return bot;
+}
+
 bool bench_step(Bench *b, int turns)
 {
     for (int i = 0; i < turns && b->match != NULL; i++) {
         const Arena *a = &b->match->arena;
         BenchGame *g = &b->at[b->now / BENCH_SIDES][b->now % BENCH_SIDES];
         b->rat_turns += arena_colony_alive(a);
-        /* In a run the cards are taken between rounds: the bench has no
-         * one to choose, so it takes the first offered, the same for both
-         * programs being compared. */
-        if (run_offered(a, SIDE_COLONY)) {
-            b->match->inputs[a->turn].pick[SIDE_COLONY] = 1;
-        }
-        match_play_turn(b->match, &(Programs){&b->bot[b->now % BENCH_SIDES], b->battle.ally.by != BY_NOBODY ? &b->ally : NULL, &b->foe});
+        match_play_turn(b->match, &(Programs){player(b), b->battle.ally.by != BY_NOBODY ? &b->ally : NULL, &b->foe});
         for (int j = 0; j < b->match->log.count; j++) {
             const ArenaEvent *ev = &b->match->log.events[j];
             if (ev->side != SIDE_COLONY || ev->other <= 0 || ev->other >= BUG_COUNT) continue;

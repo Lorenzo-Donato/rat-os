@@ -1,0 +1,86 @@
+# The bench of a run: the last one finished, on other maps, with the code
+# it had in each round.
+type batalha
+key Enter
+wait 5
+expect C bancada
+key Down
+key Down
+key Left
+wait 2
+expect 12 x 12
+# there is nothing to repeat yet
+key C
+wait 2
+expect Termine uma run primeiro
+key Enter
+wait 5
+key Enter
+wait 5
+# the first round goes with the code as it came
+key F1
+key M
+type ++++++
+key Space
+until RODADA 2 DE 5
+# a TODO is told once, and then it plays
+key 1
+key Enter
+wait 5
+key Enter
+wait 5
+key F1
+key Space
+wait 3
+key Space
+until RODADA 3 DE 5
+key 1
+key Enter
+wait 5
+key Enter
+wait 5
+key F1
+key Space
+wait 3
+key Space
+until RODADA 4 DE 5
+key 1
+key Enter
+wait 5
+key Enter
+wait 5
+key F1
+key Space
+wait 3
+key Space
+until RODADA 5 DE 5
+key Enter
+wait 5
+key F1
+key Space
+wait 3
+key Space
+until RELATÓRIO DA BATALHA
+# and now there is a run to repeat
+key B
+wait 3
+key C
+wait 2
+expect BANCADA DA RUN · contra Distraída
+expect < código da rodada 1 >
+type -
+until MAPAS · 8 de 8
+expect em até
+# one run only: there is no other to compare with
+key Right
+wait 2
+expect Não há outra run do mesmo tamanho
+expect < código da rodada 1 >
+# a run draws its own cards, so none begins from here
+key Enter
+wait 3
+expect BANCADA DA RUN
+key Esc
+wait 2
+absent BANCADA
+expect Adversário
