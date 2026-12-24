@@ -6,11 +6,19 @@
 #include "core/files.h"
 #include "core/mission.h"
 #include "core/saves.h"
+#include "kernel/stamps.h"
 
 static bool same_text(const char *path, const char *text)
 {
     static char there[KERNEL_FILE_BYTES + KERNEL_SOURCE_BYTES];
     return file_read(path, there, sizeof there) && strcmp(there, text) == 0;
+}
+
+/* The file is as the game left it, maybe in an older version. */
+static bool untouched(const Stamps *stamps, const char *name, const char *path)
+{
+    static char there[KERNEL_FILE_BYTES + KERNEL_SOURCE_BYTES];
+    return file_read(path, there, sizeof there) && stamps_fit(stamps, name, there);
 }
 
 static bool write_parts(const char *folder, const char *const sources[KERNEL_PARTS])
@@ -33,6 +41,8 @@ static bool write_parts(const char *folder, const char *const sources[KERNEL_PAR
 static bool write_ready_files(const char *folder, Lang lang, KernelBuild *out)
 {
     static char text[KERNEL_FILE_BYTES];
+    static Stamps stamps;
+    stamps_load(&stamps, folder);
     for (int i = 0; i < kernel_embedded_count; i++) {
         char name[KERNEL_NAME_BYTES];
         char path[800];
@@ -40,17 +50,20 @@ static bool write_ready_files(const char *folder, Lang lang, KernelBuild *out)
             continue;
         }
         snprintf(path, sizeof path, "%s/%s", folder, name);
-        if (!file_exists(path)) {
+        if (!same_text(path, text)) {
+            if (file_exists(path) && !untouched(&stamps, name, path)) {
+                if (out->kept++ == 0) {
+                    snprintf(out->kept_name, sizeof out->kept_name, "%s", name);
+                }
+                continue;
+            }
             if (!file_write(path, text)) {
                 return false;
             }
-        } else if (!same_text(path, text)) {
-            if (out->kept++ == 0) {
-                snprintf(out->kept_name, sizeof out->kept_name, "%s", name);
-            }
         }
+        stamps_put(&stamps, name, text);
     }
-    return true;
+    return stamps_save(&stamps, folder);
 }
 
 void kernel_write(const char *folder, const char *const sources[KERNEL_PARTS], Lang lang, KernelBuild *out)

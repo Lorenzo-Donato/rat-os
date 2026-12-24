@@ -3,6 +3,7 @@
 /* @en The place of the parts that do not exist yet. Here is the simplest that */
 /* @en lets the kernel start; when yours arrives, the linker keeps that one. */
 #include "aparelhos.h"
+#include "comandos.h"
 #include "memoria.h"
 #include "tarefas.h"
 #include "video.h"
@@ -111,4 +112,37 @@ WEAK int proxima(const Tarefa *tarefas, int n, int atual, unsigned agora)
     (void)n;
     (void)agora;
     return atual;
+}
+
+/* @pt Só junta: o que se digita errado fica. */
+/* @en It only adds: what is typed wrong stays. */
+WEAK int edita(char *linha, int n, int max, char c)
+{
+    if (c == APAGA || n + 1 >= max) {
+        return n;
+    }
+    linha[n] = c;
+    linha[n + 1] = 0;
+    return n + 1;
+}
+
+/* @pt Nenhuma palavra: o kernel ainda não tem comandos. */
+/* @en No word: the kernel has no commands yet. */
+WEAK int separa(char *linha, char **palavras, int max)
+{
+    (void)linha;
+    (void)palavras;
+    (void)max;
+    return 0;
+}
+
+/* @pt Não conhece comando nenhum. */
+/* @en Knows no command at all. */
+WEAK bool executa(const Comando *tabela, int total, int n, char **palavras)
+{
+    (void)tabela;
+    (void)total;
+    (void)n;
+    (void)palavras;
+    return false;
 }

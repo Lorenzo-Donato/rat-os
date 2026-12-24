@@ -9,7 +9,7 @@ and sends it over the serial port, so what is compared here is what those
 functions left in the memory of the screen: once after a whole start, which
 scrolls, and once after a panic. Then it types on the keyboard, looks at the
 clock twice, fills and empties the heap,
-watches the rats and runs an instruction that does not exist. At last, the kernel
+watches the rats, talks to the shell and runs an instruction that does not exist. At last, the kernel
 starts with only the first parts, and then with one more at a time. Without the tools it needs, it
 exits with 77 (skipped); with --require, it fails.
 """
@@ -27,14 +27,28 @@ import time
 WINDOWS = os.name == "nt"
 # Regular expressions, each for a line of the screen.
 WANTED = {
-    "pt": [r"\(o\.o\)  RatKernel 0\.5$", "^bit 31: 0x80000000 = 2147483648$", "passou pelo seu codigo", "Tela de texto em 0xB8000$", r"Memoria alta \(KiB\): \d{4,}$", r"Paginas livres: \d{4,}$",
+    "pt": [r"\(o\.o\)  RatKernel 0\.6$", "^bit 31: 0x80000000 = 2147483648$", "passou pelo seu codigo", "Tela de texto em 0xB8000$", r"Memoria alta \(KiB\): \d{4,}$", r"Paginas livres: \d{4,}$",
            "Digite: cada tecla"],
-    "en": [r"\(o\.o\)  RatKernel 0\.5$", "^bit 31: 0x80000000 = 2147483648$", "went through your code", "Text screen at 0xB8000$", r"Upper memory \(KiB\): \d{4,}$", r"Free pages: \d{4,}$",
+    "en": [r"\(o\.o\)  RatKernel 0\.6$", "^bit 31: 0x80000000 = 2147483648$", "went through your code", "Text screen at 0xB8000$", r"Upper memory \(KiB\): \d{4,}$", r"Free pages: \d{4,}$",
            "Type: each key"],
+}
+# How to keep a note, a talk with the shell, what it leaves on the screen, and
+# the command that panics.
+SHELL = {
+    "pt": ("guarda ", "limpa\nabx<c\n  eco oi  rato\nguarda dois ratos\nnotas\n",
+           ["rato> abc", "Nao conheco: abc", "rato>   eco oi  rato", "oi rato", "rato> guarda dois ratos", "Guardei em 0x", "rato> notas",
+            "dois ratos", "rato>"], "panico\n", "Panico pedido no shell."),
+    "en": ("keep ", "clear\nabx<c\n  echo hi  rat\nkeep two rats\nnotes\n",
+           ["rat> abc", "I do not know: abc", "rat>   echo hi  rat", "hi rat", "rat> keep two rats", "Kept at 0x", "rat> notes",
+            "two rats", "rat>"], "panic\n", "A panic was asked for in the shell."),
 }
 SCROLLED_AWAY = "^bit 0:"
 EXCEPTION = {"pt": "Excecao 6 em 0x", "en": "Exception 6 at 0x"}
 REASON = {"pt": "Panico pedido em -append.", "en": "A panic was asked for in -append."}
+
+
+PROMPT = r"(?:rato> |rat> )?"
+KEYS = {" ": "spc", "\n": "ret", "<": "backspace"}
 
 
 def fail(message):
@@ -154,29 +168,33 @@ def check_devices(folder):
             clock = rows[0][-8:]
             if re.fullmatch(r"\d\d:\d\d:\d\d", clock) and clock not in times:
                 times.append(clock)
-            typed = [row.rstrip() for row in rows if row.startswith(("ratOs7", "ok"))]
-            if typed == ["ratOs7", "ok"] and len(times) >= 3 and times == sorted(times):
+            typed = [row.rstrip() for row in rows if re.fullmatch(PROMPT + "(ratOs7|ok) *", row)]
+            if [row.split()[-1] for row in typed] == ["ratOs7", "ok"] and len(times) >= 3 and times == sorted(times):
                 return
             time.sleep(0.1)
         fail(f"clock: {times}, screen:\n" + "\n".join(rows))
 
 
-def kept_lines(machine, count):
+def type_keys(machine, text):
+    """Each letter is a key; "<" is backspace."""
+    for c in text:
+        machine.monitor(f"sendkey {KEYS.get(c, c)} 20")
+        time.sleep(0.05)
+    time.sleep(0.4)
+
+
+def kept_lines(machine, count, command=""):
     """Types that many lines; address and bytes left for each one kept."""
-    for i in range(count):
-        for key in (chr(ord("a") + i), "ret"):
-            machine.monitor(f"sendkey {key} 20")
-            time.sleep(0.05)
-    time.sleep(0.3)
+    type_keys(machine, "".join(f"{command}{chr(ord('a') + i)}\n" for i in range(count)))
     found = [re.match(r"(?:Guardei em|Kept at) 0x([0-9A-F]+), bytes (?:livres|free): (\d+)", row) for row in machine.screen()]
     return [(int(m[1], 16), int(m[2])) for m in found if m]
 
 
-def check_heap(folder):
+def check_heap(folder, keep):
     """Four lines are kept; the fifth takes the block the first gave back."""
     with Machine(folder) as machine:
         machine.boot()
-        kept = kept_lines(machine, 6)
+        kept = kept_lines(machine, 6, keep)
     addresses = [address for address, _ in kept]
     if len(kept) != 6 or len(set(addresses[:4])) != 4 or addresses[4:] != addresses[:2] or kept[5][1] != kept[3][1]:
         fail(f"the heap does not give blocks back: {kept}")
@@ -193,7 +211,7 @@ def rat_places(machine, looks):
     return seen
 
 
-def check_tasks(folder):
+def check_tasks(folder, keep):
     """The three rats run, and the kernel still hears the keyboard."""
     with Machine(folder) as machine:
         machine.boot()
@@ -201,8 +219,24 @@ def check_tasks(folder):
         seen = rat_places(machine, 30)
         if any(-1 in places or len(places) < 3 for places in seen):
             fail(f"the rats should be running: {seen}")
-        if len(kept_lines(machine, 2)) != 2:
+        if len(kept_lines(machine, 2, keep)) != 2:
             fail("with the rats running, the keyboard went silent")
+
+
+def check_shell(folder, lang):
+    """Backspace, an unknown command, two words, a note and its list."""
+    _, talk, wanted, stop, reason = SHELL[lang]
+    with Machine(folder) as machine:
+        machine.boot()
+        type_keys(machine, talk)
+        # The first row starts after the "\\n" of the Enter; the corner has the clock and the rats.
+        rows = [row[:60].rstrip() for row in machine.screen()[:len(wanted)]]
+        if not all(got.startswith(want) for got, want in zip(rows, wanted)) or rows[-1] != wanted[-1]:
+            fail("the shell answered otherwise:\n" + "\n".join(rows))
+        type_keys(machine, stop)
+        rows = machine.screen()
+        if not rows[0].startswith(reason) or not rows[1].startswith("commands.c:"):
+            fail("the panic of the shell is wrong:\n" + "\n".join(rows))
 
 
 def check_fault(folder, lang):
@@ -238,13 +272,13 @@ def check_growth(root, export, path, first, total):
             if parts >= 6:
                 time.sleep(0.3)
                 rats = [{-1}] * 3 if parts < 13 else [{60}] * 3
-                if rat_places(machine, 5) != rats:
+                if parts < 14 and rat_places(machine, 5) != rats:
                     fail(f"with {parts} parts, the rats should be {'still' if parts == 13 else 'missing'}")
                 machine.monitor("sendkey r 20")
                 time.sleep(0.5)
                 rows = machine.screen()
                 clock = r"\d\d:\d\d:\d\d" if parts >= 7 else r"\?{8}"
-                if not re.search(clock + "$", rows[0]) or not any(row.rstrip() == ("r" if parts >= 8 else "?") for row in rows):
+                if not re.search(clock + "$", rows[0]) or not any(row.rstrip() == ("rato> " if parts >= 16 else "") + ("r" if parts >= 8 else "?") for row in rows):
                     fail(f"with {parts} parts, the clock or the key is wrong:\n" + "\n".join(rows))
             if parts >= 10:
                 machine.monitor("sendkey ret 20")
@@ -254,6 +288,11 @@ def check_growth(root, export, path, first, total):
                 kept = kept_lines(machine, 6) if parts == 11 else []
                 if parts == 11 and (len(kept) < 6 or [left for _, left in kept] != sorted((left for _, left in kept), reverse=True)):
                     fail(f"without kfree, the memory should only shrink: {kept}")
+            if parts >= 14:
+                type_keys(machine, "ra<oi\n")
+                rows = [row[:60].rstrip() for row in machine.screen()]
+                if {14: "raoi", 15: "roi"}.get(parts, "rato> roi") not in rows or ("Nao conheco: roi" in rows) != (parts == 16):
+                    fail(f"with {parts} parts, the line typed is wrong:\n" + "\n".join(rows))
         panic = boot(folder, "-append", "panic")
         if not panic[0].startswith(REASON["pt"]) or (panic[1:2] == [""]) or len(panic) != 26:
             fail(f"with {parts} parts, the panic is wrong:\n" + "\n".join(panic))
@@ -280,13 +319,14 @@ def main():
                 check_panic(folder, lang)
                 check_fault(folder, lang)
                 check_devices(folder)
-                check_heap(folder)
-                check_tasks(folder)
+                check_heap(folder, SHELL[lang][0])
+                check_tasks(folder, SHELL[lang][0])
+                check_shell(folder, lang)
             tools = "clang" if clang and i % len(paths) == 0 else "gcc"
             print(f"ok   {lang}, {tools}: {'started in QEMU' if starts else 'built'}")
         if starts:
-            check_growth(root, export, paths[0], 2, 14)
-            print("ok   from 2 to 13 parts: started in QEMU")
+            check_growth(root, export, paths[0], 2, 17)
+            print("ok   from 2 to 16 parts: started in QEMU")
 
 
 if __name__ == "__main__":

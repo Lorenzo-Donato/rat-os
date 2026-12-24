@@ -4,27 +4,32 @@
 #include "memory.h"
 #include "messages.h"
 
-enum { KEPT = 4, LONGEST = 80 };
+enum { KEPT = 4 };
 
-static char line[LONGEST];
-static int length;
 static char *kept[KEPT];
 static int next;
 
 /* @pt A mais antiga das quatro devolve o seu bloco antes de a nova pedir. */
 /* @en The oldest of the four gives its block back before the new one asks. */
-static void keep(void)
+void notes_keep(const char *text)
 {
+    if (!memory_heap()) {
+        return;
+    }
+    int size = 1;
+    while (text[size - 1] != 0) {
+        size++;
+    }
     memory_give(kept[next]);
-    char *copy = memory_take(length + 1);
+    char *copy = memory_take(size);
     kept[next] = copy;
     next = (next + 1) % KEPT;
     if (copy == 0) {
         say(SAY_NO_ROOM, AMBER);
         return;
     }
-    for (int i = 0; i <= length; i++) {
-        copy[i] = line[i];
+    for (int i = 0; i < size; i++) {
+        copy[i] = text[i];
     }
     say(SAY_KEPT, GREEN);
     say_number((uint32_t)copy, 16);
@@ -33,17 +38,13 @@ static void keep(void)
     say("\n", GREEN);
 }
 
-void notes_type(char c)
+void notes_show(void)
 {
-    if (c != '\n') {
-        if (length < LONGEST - 1) {
-            line[length++] = c;
+    for (int i = 0; i < KEPT; i++) {
+        const char *note = kept[(next + i) % KEPT];
+        if (note != 0) {
+            say(note, WHITE);
+            say("\n", WHITE);
         }
-        return;
     }
-    line[length] = 0;
-    if (length > 0 && memory_heap()) {
-        keep();
-    }
-    length = 0;
 }

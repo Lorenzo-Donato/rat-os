@@ -70,7 +70,7 @@ set(RATOS_KERNEL_KIT
   vectors.S cpu.h interrupts.h interrupts.c clock.h clock.c keyboard.h keyboard.c
   serial.h serial.c ports.h support.c spare.c
   multiboot.h memory.h memory.c notes.h notes.c
-  tasks.h tasks.c rats.h rats.c messages.pt.h messages.en.h
+  tasks.h tasks.c rats.h rats.c comandos.h shell.h shell.c commands.h commands.c messages.pt.h messages.en.h
   build.sh build.ps1 LEIAME.md README.md)
 list(TRANSFORM RATOS_KERNEL_KIT PREPEND "${CMAKE_SOURCE_DIR}/kernel/")
 ratos_embed(${CMAKE_BINARY_DIR}/kernel_embedded.c ${RATOS_KERNEL_KIT})
@@ -80,6 +80,7 @@ add_library(ratos_core STATIC
   src/kernel/files.c
   src/kernel/parts.c
   src/kernel/build.c
+  src/kernel/stamps.c
   src/core/i18n.c
   src/term/utf8.c
   src/term/grid.c
@@ -209,6 +210,7 @@ add_library(ratos_core STATIC
   src/core/teaching_devices.c
   src/core/teaching_kmemory.c
   src/core/teaching_ktasks.c
+  src/core/teaching_kshell.c
   src/core/diagram.c
   src/core/diagram_pen.c
   src/core/diagram_boards.c
@@ -248,6 +250,8 @@ add_library(ratos_core STATIC
   src/core/kernel_memory.c
   src/core/campaign_ktasks.c
   src/core/kernel_tasks.c
+  src/core/campaign_kshell.c
+  src/core/kernel_shell.c
   src/core/brain.c
   src/core/farm.c
   src/core/worktree.c

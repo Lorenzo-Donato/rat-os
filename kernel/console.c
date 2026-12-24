@@ -52,6 +52,16 @@ void say_number(uint32_t n, int base)
     say(digits, AMBER);
 }
 
+void console_erase(void)
+{
+    uint32_t before = cpu_lock();
+    if (cursor > 0) {
+        cursor--;
+        screen[cursor] = celula(' ', WHITE);
+    }
+    cpu_unlock(before);
+}
+
 /* @pt Lê a tela de volta e a manda pela serial, sem os espaços do fim. */
 /* @en Reads the screen back and sends it over serial, without trailing blanks. */
 void console_mirror(void)
