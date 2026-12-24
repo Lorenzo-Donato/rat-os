@@ -66,7 +66,7 @@ endfunction()
 # --- core library (no raylib: logic that tests can run headless) -----------
 include(cmake/embed.cmake)
 set(RATOS_KERNEL_KIT
-  boot.S kernel.ld kernel.c video.h serial.h serial.c ports.h support.c messages.pt.h messages.en.h
+  boot.S kernel.ld kernel.c console.h console.c panic.h panic.c video.h serial.h serial.c ports.h support.c messages.pt.h messages.en.h
   build.sh build.ps1 LEIAME.md README.md)
 list(TRANSFORM RATOS_KERNEL_KIT PREPEND "${CMAKE_SOURCE_DIR}/kernel/")
 ratos_embed(${CMAKE_BINARY_DIR}/kernel_embedded.c ${RATOS_KERNEL_KIT})
@@ -169,6 +169,7 @@ add_library(ratos_core STATIC
   src/core/story_drama.c
   src/core/story_code_pt.c
   src/core/story_code_en.c
+  src/core/story_team.c
   src/core/story_chapters.c
   src/core/catalog.c
   src/core/catalog_easy.c

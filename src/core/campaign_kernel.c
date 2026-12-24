@@ -128,6 +128,125 @@ static void numero_expect(const MissionInput *in, char *out, size_t size)
     snprintf(out, size, "%s\n", text);
 }
 
+/* --- rola --------------------------------------------------------------------- */
+
+static const VmFile rola_files[] = {
+    {"video.h", "#pragma once\n"
+                "#include <stdint.h>\n"
+                "enum { COLUNAS = 8, LINHAS = 4 };\n"
+                "uint16_t celula(char c, int cor);\n"
+                "void rola(uint16_t *tela, int cor);\n"},
+    {"celula.c", "#include \"video.h\"\n"
+                 "uint16_t celula(char c, int cor) { return (uint16_t)(cor << 8 | (unsigned char)c); }\n"},
+    {"banco.c", "#include <stdio.h>\n"
+                "#include \"video.h\"\n"
+                "int main(void) {\n"
+                "    uint16_t tela[COLUNAS * LINHAS];\n"
+                "    int cor = ler();\n"
+                "    int letra = ler();\n"
+                "    for (int i = 0; i < COLUNAS * LINHAS; i++) {\n"
+                "        tela[i] = celula((char)('A' + (letra + i) % 26), 1 + i / COLUNAS);\n"
+                "    }\n"
+                "    rola(tela, cor);\n"
+                "    for (int y = 0; y < LINHAS; y++) {\n"
+                "        for (int x = 0; x < COLUNAS; x++) {\n"
+                "            int c = tela[y * COLUNAS + x] & 0xFF;\n"
+                "            putchar(c == ' ' ? '.' : c < 32 ? '?' : c);\n"
+                "        }\n"
+                "        printf(\" cor %d\\n\", tela[y * COLUNAS] >> 8);\n"
+                "    }\n"
+                "    return 0;\n"
+                "}\n"},
+};
+
+static void rola_make(int i, uint32_t *rng, MissionInput *in)
+{
+    static const Fixed cases[] = {{2, {15, 0}}, {2, {10, 5}}, {2, {0x4F, 20}}};
+    if (!FIXED(cases, i, in)) {
+        case_add(in, case_pick(rng, 8, 255));
+        case_add(in, case_pick(rng, 0, 25));
+    }
+}
+
+static void rola_expect(const MissionInput *in, char *out, size_t size)
+{
+    screen_roll(in, ROLL_WHOLE, out, size);
+}
+
+/* --- panico ------------------------------------------------------------------- */
+
+static const VmFile panico_files[] = {
+    {"video.h", "#pragma once\n"
+                "#include <stdint.h>\n"
+                "enum { COLUNAS = 16, LINHAS = 4 };\n"
+                "enum { PANICO = 0x4F };\n"
+                "uint16_t celula(char c, int cor);\n"
+                "int escreve(uint16_t *tela, int pos, const char *s, int cor);\n"
+                "void numero(unsigned n, int base, char *out);\n"
+                "void panico(uint16_t *tela, const char *motivo,\n"
+                "            const char *arquivo, int linha);\n"},
+    {"tela.c", "#include \"video.h\"\n"
+               "uint16_t celula(char c, int cor) { return (uint16_t)(cor << 8 | (unsigned char)c); }\n"
+               "int escreve(uint16_t *tela, int pos, const char *s, int cor) {\n"
+               "    for (; *s != 0 && pos < COLUNAS * LINHAS; s++) {\n"
+               "        if (*s == '\\n') { pos = (pos / COLUNAS + 1) * COLUNAS; }\n"
+               "        else { tela[pos++] = celula(*s, cor); }\n"
+               "    }\n"
+               "    return pos;\n"
+               "}\n"
+               "void numero(unsigned n, int base, char *out) {\n"
+               "    int k = 1;\n"
+               "    for (unsigned m = n; m >= (unsigned)base; m /= base) { k++; }\n"
+               "    out[k] = 0;\n"
+               "    while (k > 0) { out[--k] = \"0123456789ABCDEF\"[n % base]; n /= base; }\n"
+               "}\n"},
+    {"banco.c", "#include <stdio.h>\n"
+                "#include \"video.h\"\n"
+                "int main(void) {\n"
+                "    static const char *const arquivos[] = {\"a.c\", \"disco.c\", \"kernel.c\"};\n"
+                "    uint16_t tela[COLUNAS * LINHAS];\n"
+                "    char motivo[COLUNAS];\n"
+                "    int linha = ler();\n"
+                "    int arquivo = ler();\n"
+                "    int n = ler();\n"
+                "    int fora = 0;\n"
+                "    for (int i = 0; i < n; i++) { motivo[i] = (char)ler(); }\n"
+                "    motivo[n] = 0;\n"
+                "    for (int i = 0; i < COLUNAS * LINHAS; i++) { tela[i] = celula('x', 10); }\n"
+                "    panico(tela, motivo, arquivos[arquivo], linha);\n"
+                "    for (int i = 0; i < COLUNAS * LINHAS; i++) {\n"
+                "        int c = tela[i] & 0xFF;\n"
+                "        putchar(c == ' ' ? '.' : c < 32 ? '?' : c);\n"
+                "        if (i % COLUNAS == COLUNAS - 1) { putchar('\\n'); }\n"
+                "        fora += tela[i] >> 8 != PANICO;\n"
+                "    }\n"
+                "    printf(\"Fora da cor: %d\\n\", fora);\n"
+                "    return 0;\n"
+                "}\n"},
+};
+
+static void panico_make(int i, uint32_t *rng, MissionInput *in)
+{
+    static const Fixed cases[] = {
+        {8, {42, 2, 5, 'D', 'I', 'S', 'C', 'O'}}, {6, {7, 0, 3, 'R', 'A', 'T'}}, {7, {1987, 1, 4, 'F', 'I', 'M', '!'}},
+    };
+    if (FIXED(cases, i, in)) {
+        return;
+    }
+    case_add(in, case_pick(rng, 1, 9999));
+    case_add(in, case_pick(rng, 0, 2));
+    int n = case_pick(rng, 1, PANIC_COLUMNS - 1);
+    case_add(in, n);
+    for (int k = 0; k < n; k++) {
+        case_add(in, case_pick(rng, 'A', 'Z'));
+    }
+}
+
+static void panico_expect(const MissionInput *in, char *out, size_t size)
+{
+    screen_panic(in, (PanicHabit){.clears = true, .breaks = true, .where = true}, out, size);
+}
+
 const Mission kernel_missions[KERNEL_MISSIONS] = {
     {
         .id = "celula", .act = 11, .concept = CONCEPT_BITS,
@@ -223,5 +342,71 @@ const Mission kernel_missions[KERNEL_MISSIONS] = {
                       "}\n",
         FILES(numero_files),
         .make = numero_make, .expect = numero_expect, .need = NEED_FREESTANDING, .par = 110,
+    },
+    {
+        .id = "rola", .act = 11, .concept = CONCEPT_ARRAYS,
+        .title = {"A tela rola", "The screen scrolls"},
+        .brief = {"Peça 4. A tela encheu, e ainda há o que dizer. Escreva rola(tela, cor): cada linha sobe uma, a primeira "
+                  "some, e a última fica em branco, com celula(' ', cor) em todas as COLUNAS. Aqui a tela tem 8 x 4.",
+                  "Part 4. The screen is full, and there is more to say. Write rola(tela, color): each row moves up one, the "
+                  "first is gone, and the last is blank, with celula(' ', color) in all COLUNAS. Here the screen is 8 x 4."},
+        .hint = {"A célula de baixo de i é i + COLUNAS. Copie de cima para baixo, só até a penúltima linha, e depois limpe de "
+                 "COLUNAS * (LINHAS - 1) até o fim.",
+                 "The cell below i is i + COLUNAS. Copy from top to bottom, only up to the row before last, and then clear "
+                 "from COLUNAS * (LINHAS - 1) to the end."},
+        .starter = "#include \"video.h\"\n"
+                   "\n"
+                   "void rola(uint16_t *tela, int cor) {\n"
+                   "    int fim = COLUNAS * (LINHAS - 1);\n"
+                   "    for (int i = 0; i < fim; i++) {\n"
+                   "        tela[i] = tela[i + COLUNAS];\n"
+                   "    }\n"
+                   "    // E a última linha?\n"
+                   "}\n",
+        .starter_en = "#include \"video.h\"\n"
+                      "\n"
+                      "void rola(uint16_t *screen, int color) {\n"
+                      "    int end = COLUNAS * (LINHAS - 1);\n"
+                      "    for (int i = 0; i < end; i++) {\n"
+                      "        screen[i] = screen[i + COLUNAS];\n"
+                      "    }\n"
+                      "    // What about the last row?\n"
+                      "}\n",
+        FILES(rola_files),
+        .make = rola_make, .expect = rola_expect, .need = NEED_FREESTANDING, .par = 600,
+    },
+    {
+        .id = "panico", .act = 11, .concept = CONCEPT_FUNCTIONS,
+        .title = {"Pânico no kernel", "Kernel panic"},
+        .brief = {"Peça 5. Num erro sem volta, o kernel para e diz onde. Em panico, pinte a tela com celula(' ', PANICO). "
+                  "O motivo, que sempre cabe, vai na linha 1; arquivo:linha, como kernel.c:42, na 2.",
+                  "Part 5. At an error with no way back, the kernel stops and says where. In panico, paint the screen with "
+                  "celula(' ', PANICO). The reason, which always fits, goes on row 1; file:line, as in kernel.c:42, on 2."},
+        .hint = {"escreve devolve onde parou: pos = escreve(tela, pos, \"\\n\", PANICO) vai para a linha seguinte. Depois vêm o "
+                 "arquivo, \":\" e o texto que numero(linha, 10, texto) deixa num char texto[33].",
+                 "escreve returns where it stopped: pos = escreve(screen, pos, \"\\n\", PANICO) goes to the next row. Then come "
+                 "the file, \":\" and the text that numero(line, 10, text) leaves in a char text[33]."},
+        .starter = "#include \"video.h\"\n"
+                   "\n"
+                   "void panico(uint16_t *tela, const char *motivo,\n"
+                   "            const char *arquivo, int linha) {\n"
+                   "    for (int i = 0; i < COLUNAS * LINHAS; i++) {\n"
+                   "        tela[i] = celula(' ', PANICO);\n"
+                   "    }\n"
+                   "    escreve(tela, 0, motivo, PANICO);\n"
+                   "    // Falta dizer onde: arquivo:linha\n"
+                   "}\n",
+        .starter_en = "#include \"video.h\"\n"
+                      "\n"
+                      "void panico(uint16_t *screen, const char *reason,\n"
+                      "            const char *file, int line) {\n"
+                      "    for (int i = 0; i < COLUNAS * LINHAS; i++) {\n"
+                      "        screen[i] = celula(' ', PANICO);\n"
+                      "    }\n"
+                      "    escreve(screen, 0, reason, PANICO);\n"
+                      "    // Still to say where: file:line\n"
+                      "}\n",
+        FILES(panico_files),
+        .make = panico_make, .expect = panico_expect, .need = NEED_FREESTANDING, .par = 1400,
     },
 };

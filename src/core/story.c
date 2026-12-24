@@ -190,6 +190,11 @@ void story_starter_project(int chapter, Worktree *wt)
     if (c->is_battle) {
         battle_starter_project(wt); /* gives lib.h and lib.c */
     }
+    if (c->team) {
+        const StoryTeam *t = &story_team[i18n_lang()];
+        wt_write(wt, t->header, t->header_text);
+        wt_write(wt, t->source, t->source_text);
+    }
     const char *src = (i18n_lang() == LANG_EN && c->starter_en != NULL) ? c->starter_en : c->starter;
     wt_write(wt, "bot.c", src);
 }

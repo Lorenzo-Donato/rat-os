@@ -55,6 +55,7 @@ typedef struct {
     BattleSetup setup;             /* when is_battle */
     int rival;                     /* index in rivals.h, when is_battle */
     uint32_t seed;
+    bool team;                     /* the project also has story_team's files */
     const char *starter;           /* bot.c (Portuguese) */
     const char *starter_en;        /* bot.c (English variables + comments) */
 } StoryChapter;

@@ -6,7 +6,7 @@
 #include "core/mission.h"
 #include "kernel/files.h"
 
-static const char *const missions[KERNEL_PARTS] = {"celula", "escreve", "numero"};
+static const char *const missions[KERNEL_PARTS] = {"celula", "escreve", "numero", "rola", "panico"};
 
 int kernel_part_mission(int part)
 {

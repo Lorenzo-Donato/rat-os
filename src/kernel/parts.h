@@ -9,7 +9,7 @@
  * missions of the trail, judged by the RatVM as any other. Nothing here
  * runs a compiler of the player's computer. */
 
-#define KERNEL_PARTS 3
+#define KERNEL_PARTS 5
 #define KERNEL_SOURCE_BYTES 16384
 
 typedef enum {

@@ -352,8 +352,63 @@ static const char sol_cap10_grand[] =
     "    else walk_to(map_width() / 2, map_height() / 2);\n"
     "}\n";
 
+/* Chapters 6 to 9 teach an idea of C each: the starter loses, and writing
+ * only what its comments ask for wins, in both languages. */
+typedef struct {
+    int chapter;
+    const char *from[LANG_COUNT];
+    const char *to[LANG_COUNT];
+} StoryEdit;
+
+static const StoryEdit edits[] = {
+    {5, {"*x = my_x();", "*x = my_x();"}, {"*x = nearest_x(what);", "*x = nearest_x(what);"}},
+    {5, {"*y = my_y();", "*y = my_y();"}, {"*y = nearest_y(what);", "*y = nearest_y(what);"}},
+    {5, {"return 1;", "return 1;"}, {"return *x >= 0;", "return *x >= 0;"}},
+    {5, {"// if (my_cargo()", "// if (my_cargo()"}, {"if (my_cargo()", "if (my_cargo()"}},
+    {6, {"// share(1, a.x);", "// share(1, a.x);"},
+        {"share(0, a.turno); share(1, a.x);", "share(0, a.turn); share(1, a.x);"}},
+    {6, {"    if (stock(WOOD)", "    if (stock(WOOD)"},
+        {"    if (my_id() % 2 == 0 && my_cargo() == 0 && (obra(FARM) || obra(BARRACKS) || obra(TOWER))) return;\n    if (stock(WOOD)",
+         "    if (my_id() % 2 == 0 && my_cargo() == 0 && (works(FARM) || works(BARRACKS) || works(TOWER))) return;\n    if (stock(WOOD)"}},
+    {7, {"    return coletor;", "    return gatherer;"},
+        {"    if (my_kind() == SOLDIER) return guarda;\n    if (my_id() % 3 == 0) return obreiro;\n    return coletor;",
+         "    if (my_kind() == SOLDIER) return guard;\n    if (my_id() % 3 == 0) return builder;\n    return gatherer;"}},
+    {7, {"// TODO: chame o papel: papel();", "// TODO: call the role: role();"}, {"papel();", "role();"}},
+    {8, {"    return x;", "    return x;"}, {"    return x | (y << 8);", "    return x | (y << 8);"}},
+    {8, {"    return 0;", "    return 0;"}, {"    return p >> 8;", "    return p >> 8;"}},
+};
+
+static void test_ideas_of_c(void)
+{
+    static char code[8192], next[8192];
+    for (int lang = 0; lang < LANG_COUNT; lang++) {
+        i18n_set_lang((Lang)lang);
+        for (int chap = 5; chap <= 8; chap++) {
+            Outcome outcome = OUTCOME_RUNNING;
+            int turns = 0;
+            snprintf(code, sizeof code, "%s", lang == LANG_EN ? story_at(chap)->starter_en : story_at(chap)->starter);
+            CHECK(run_story_chapter(chap, NULL, &outcome, &turns) && outcome != OUTCOME_WON);
+            for (size_t e = 0; e < sizeof edits / sizeof edits[0]; e++) {
+                if (edits[e].chapter != chap) continue;
+                const char *at = strstr(code, edits[e].from[lang]);
+                CHECK(at != NULL);
+                if (at == NULL) continue;
+                snprintf(next, sizeof next, "%.*s%s%s", (int)(at - code), code, edits[e].to[lang],
+                         at + strlen(edits[e].from[lang]));
+                memcpy(code, next, sizeof code);
+            }
+            CHECK(run_story_chapter(chap, code, &outcome, &turns) && outcome == OUTCOME_WON);
+            if (outcome != OUTCOME_WON) {
+                fprintf(stderr, "  story chapter %d, language %d: outcome %d in %d turns\n", chap + 1, lang, (int)outcome, turns);
+            }
+        }
+    }
+    i18n_set_lang(LANG_PT);
+}
+
 void test_story_mode(void)
 {
+    test_ideas_of_c();
     CHECK(story_count() == STORY_CHAPTERS);
 
     /* 1. All bilingual strings fit in the Terminus font */

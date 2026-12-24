@@ -42,4 +42,11 @@ extern const char cap09_bot_en[];
 extern const char cap10_bot_en[];
 extern const StoryChapter story_chapters[STORY_CHAPTERS];
 
+/* Ready-made files beside bot.c, in the chapters about one idea of C. */
+typedef struct {
+    const char *header, *source;            /* their names */
+    const char *header_text, *source_text;
+} StoryTeam;
+extern const StoryTeam story_team[LANG_COUNT];
+
 #endif
