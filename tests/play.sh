@@ -84,6 +84,7 @@ play 22-autonoma.txt autonoma --scene desk
 play 23-aliado.txt aliado --scene desk
 play 24-aliado-de-volta.txt aliado --scene desk # the same run, from the save
 play 25-bancada.txt bancada --scene desk
+play 45-bancada-run.txt bancada-run --scene desk
 play 26-achados.txt achados --scene desk
 play 27-paradas.txt paradas --scene studio --mission acordar
 play 28-diagnosticos.txt diagnosticos --scene arena --field passo

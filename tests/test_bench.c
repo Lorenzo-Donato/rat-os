@@ -3,7 +3,9 @@
 #include <string.h>
 
 #include "arena/rivals.h"
+#include "arena/run_code.h"
 #include "core/bench.h"
+#include "core/difficulty.h"
 #include "core/files.h"
 #include "core/matches.h"
 #include "core/saves.h"
@@ -94,6 +96,103 @@ static void test_games(void)
     wt_free(&wt);
 }
 
+/* A run played by hand of another colony's, its code written again each
+ * round, and kept. */
+static void play_run(Match *m, int size, uint32_t seed, int like)
+{
+    static BotProgram bot, foe;
+    static Rewind past;
+    const MatchStart start = {.setup = {.size = size, .run = true, .luck = 4}, .seed = seed, .slips = level_rules(LEVEL_INTERMEDIATE)->slips, .rival = 1};
+    bot_free(&bot);
+    bot_free(&foe);
+    rewind_init(&past);
+    match_restart(m, &start, 0);
+    const Programs programs = {.colony = &bot, .rival = &foe};
+    CHECK(commander_build((Commander){BY_RIVAL, 1}, &foe));
+    while (m->arena.outcome == OUTCOME_RUNNING) {
+        match_pick(m, run_rival_card(like, &m->arena, SIDE_COLONY));
+        run_rival_adapt(&bot, like, &m->arena, SIDE_COLONY, m->arena.turn % m->arena.round_every > 5);
+        CHECK(m->arena.turn > 0 || !run_script_keep(m, &past)); /* it is not over */
+        rewind_note(&past, m, &programs);
+        match_play_turn(m, &programs);
+    }
+    CHECK(past.take_count >= 5 && run_script_keep(m, &past));
+    rewind_free(&past);
+    bot_free(&bot);
+    bot_free(&foe);
+}
+
+static void rules_of_rounds(const MatchStart *start, const RunScript *s, Task out[RUN_ROUNDS])
+{
+    static Match m;
+    match_restart(&m, start, 0);
+    for (int r = 0; r < RUN_ROUNDS; r++) {
+        m.arena.round = r;
+        if (r > 0) {
+            m.arena.luck = s->luck[r - 1];
+            run_round(&m.arena);
+        }
+        out[r] = m.arena.task;
+    }
+}
+
+static void test_runs(void)
+{
+    static Match first, last;
+    static RunScript s;
+    static Task here[RUN_ROUNDS], there[RUN_ROUNDS];
+    char path[SAVE_PATH_BYTES];
+    CHECK(file_make_dir("bench_test_data") && saves_init("bench_test_data", "x"));
+    saves_delete(0);
+    CHECK(saves_create(0, "Ana", 2));
+    run_script_init(&s);
+    CHECK(!bench_start_run(&bench, RUN_ONCE, 2) && bench.broken[BENCH_NOW] && !bench_step(&bench, 1));
+    play_run(&first, 12, 21, 2);
+    CHECK(bench_start_run(&bench, RUN_ONCE, 2) && !run_script_load(&s, SCRIPT_BEFORE));
+    play_out();
+    /* on its own map it is the run that was played, to the point */
+    CHECK(bench.at[0][BENCH_NOW].mine == arena_score(&first.arena, SIDE_COLONY) && bench.at[0][BENCH_NOW].theirs == arena_score(&first.arena, SIDE_RIVAL));
+    CHECK(bench.at[0][BENCH_NOW].turns == first.arena.turn && bench_seed(&bench, 0) == 21);
+    /* the code of one round only is the same in that round, and then not */
+    CHECK(bench_parting(&bench, 0) > first.arena.round_every || first.arena.turn <= first.arena.round_every);
+    CHECK(bench_duel(&bench).same < 2);
+    /* there is no run before it */
+    CHECK(!bench_start_run(&bench, RUN_BEFORE, 2) && !bench.broken[BENCH_NOW] && bench.broken[BENCH_OTHER]);
+    play_run(&last, 12, 22, 3);
+    CHECK(bench_start_run(&bench, RUN_BEFORE, 2));
+    play_out();
+    CHECK(bench.at[0][BENCH_NOW].mine == arena_score(&last.arena, SIDE_COLONY) && bench_seed(&bench, 0) == 22);
+    /* on another map, the same tasks and other places */
+    CHECK(run_script_load(&s, SCRIPT_BEFORE) && s.start.seed == 21 && memcmp(s.took, first.arena.colony[SIDE_COLONY].run.took, sizeof s.took) == 0);
+    const MatchStart same = run_script_start(&s, 21);
+    CHECK(same.setup.luck == s.start.setup.luck);
+    rules_of_rounds(&same, &s, here);
+    int moved = 0;
+    for (uint32_t seed = 30; seed < 40; seed++) {
+        const MatchStart other = run_script_start(&s, seed);
+        rules_of_rounds(&other, &s, there);
+        for (int r = 0; r < RUN_ROUNDS; r++) {
+            CHECK(there[r].kind == here[r].kind && there[r].want == here[r].want && there[r].first == here[r].first && there[r].every == here[r].every);
+            moved += memcmp(there[r].x, here[r].x, sizeof here[r].x) != 0;
+        }
+    }
+    CHECK(moved > 0);
+    /* rounds of another length do not compare */
+    play_run(&last, 32, 23, 3);
+    CHECK(!bench_start_run(&bench, RUN_BEFORE, 1) && bench.broken[BENCH_OTHER] && bench_start_run(&bench, RUN_ONCE, 1));
+    /* a file that is not whole is no run, nor does one driven by hand stay */
+    first.by_hand = true;
+    CHECK(!run_script_keep(&first, &s.code));
+    CHECK(save_file_path("run-anterior.dat", path, sizeof path));
+    file_remove_all(path);
+    CHECK(file_write_record(path, "match 5 nothing\ntakes 1\n") && !run_script_load(&s, SCRIPT_BEFORE) && s.code.take_count == 0);
+    /* and a deleted save takes them with it */
+    CHECK(saves_delete(0) && !file_exists(path) && saves_create(0, "Bia", 2));
+    CHECK(!run_script_load(&s, SCRIPT_LAST) && saves_delete(0));
+    run_script_free(&s);
+    bench_free(&bench);
+}
+
 static void test_story(void)
 {
     char path[SAVE_PATH_BYTES];
@@ -147,5 +246,6 @@ void test_bench(void)
 {
     test_luck();
     test_games();
+    test_runs();
     test_story();
 }

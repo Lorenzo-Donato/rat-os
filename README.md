@@ -72,7 +72,7 @@ Parênteses, chaves e aspas fecham sozinhos, e um erro de compilação aparece m
 
 
 - C17 + [raylib](https://www.raylib.com/) 6.2, build com CMake. A raylib é baixada automaticamente.
-- A mesa e o manual ajustam a grade de 100 × 30 até 144 × 48 ao redimensionar a janela. A RatStudio também aceita 80 colunas e mantém o painel de ajuda com 40. A abertura, os menus, o tutorial e F1, F2 e F4 da Arena acompanham a janela. O RatMonitor e algumas telas de configuração ainda usam 100 × 30. Cada célula usa a fonte bitmap Terminus (8 × 16 pixels, OFL 1.1).
+- A mesa e o manual ajustam a grade de 100 × 30 até 144 × 48 ao redimensionar a janela. A RatStudio também aceita 80 colunas e mantém o painel de ajuda com 40. A abertura, os menus, o tutorial e todas as telas da Arena acompanham a janela, incluindo o RatMonitor. Cada célula usa a fonte bitmap Terminus (8 × 16 pixels, OFL 1.1).
 - Paleta oficial em índices, com variante de alto contraste.
 - Efeito CRT opcional como pós-processamento: persistência do fósforo, brilho, scanlines, curvatura, vinheta e um leve tremor. Tem três intensidades (suave, normal, forte). Desligado, a tela mostra exatamente a mesma informação.
 - Sequência de boot animada (BIOS, teste de memória, dispositivos, setor 7 falhando, logo) e uma primeira "mesa": terminal, memória do setor 7 se desfazendo e R-07 andando pelo corredor.
@@ -123,7 +123,7 @@ Na mesa, digite `batalha` (ou tecle B na Arena). Duas colônias, o mesmo mapa es
 
 A rival tem as mesmas palavras, a mesma tarefa, e também escreve a cada rodada; a carta que ela pega aparece para você. Quem sai no meio continua de onde parou. **A conquista** é feita de runs: oito setores em fila, e a colônia leva adiante o que pesquisou.
 
-**O modo livre** é a batalha com todas as palavras desde o começo, para testar um programa que joga sozinho. A liga e o código de outras pessoas ficam nele, e também a **bancada** (C): dois programas seus em até 64 mapas iguais, para saber se a mudança melhorou o código ou se foi sorte do mapa.
+**O modo livre** é a batalha com todas as palavras desde o começo, para testar um programa que joga sozinho. A liga e o código de outras pessoas ficam nele, e também a **bancada** (C): dois programas seus em até 64 mapas iguais, para saber se a mudança melhorou o código ou se foi sorte do mapa. Na run, a mesma tecla repete a última run terminada em outros mapas, com o código que você escreveu em cada rodada.
 
 **A partida autônoma** é para escrever uma vez e assistir: no primeiro turno o programa é lacrado, e reage sozinho ao que o jogo avisa (`on_rat_lost`, `on_work_lost`, `on_nest_hit`, `on_hungry`, `on_enemy_spell`, `on_item_found`, `on_round_started`...). A tela acompanha o que acontece, e no fim F3 mostra os avisos que nenhuma função ouviu.
 
@@ -288,6 +288,7 @@ src/
 ├── core/brain.*        RatBrain: domínio, erros recorrentes e sugestões
 ├── core/battles.*, conquest.*, league.*  o que está montado para a próxima batalha, a conquista e a liga
 ├── core/bench.*, matches.*  a bancada (duas versões em muitos mapas) e as últimas partidas
+├── core/run_script.*   uma run terminada, guardada para ser repetida em outros mapas
 ├── core/history.*      versões de um projeto
 ├── core/difficulty.*   o que cada dificuldade muda
 ├── core/farm.*         a fazenda: uma parcela por missão

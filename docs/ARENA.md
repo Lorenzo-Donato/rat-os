@@ -141,7 +141,8 @@ Na mesa, `batalha`; na Arena, B. As regras completas, com preços e chamadas, es
 - **Partida autônoma** (`session_sealed`, `director.*`): as regras do modo livre, com o programa lacrado do primeiro turno ao último. F5 só confere o que está no editor, e a mudança vale na próxima; a rodada não pode ser retomada. A tela segue o rato mais perto do acontecimento de maior peso do turno, por alguns turnos, e diz se o programa tem função para ele; Tab a faz esperar. Tem contagem própria de partidas e vitórias.
 - **Avisos** (`deliver_news` em `bot.c`, `reactions.*`): `on_rat_lost`, `on_work_lost`, `on_nest_hit`, `on_hungry` e `on_enemy_spell` chegam à colônia no turno seguinte, depois de `on_round_started` e antes de `on_colony_turn`, nas batalhas e nas runs, para os dois lados. Com aliado, cada programa dirige a colônia em turnos alternados e ouve os avisos dos dois. O jogo conta quantas vezes cada aviso foi ouvido ou não tinha função; aparece em F3, Eventos, avisos. A contagem continua numa run retomada do save.
 - **Liga** (`core/league.*`): o programa atual contra todos os adversários, no mesmo mapa (L), ou contra as versões anteriores do próprio projeto (V). Cada batalha guarda o código que lutou, até dez.
-- **Bancada** (`core/bench.*`, `bench_view.*`): C, no modo livre. O programa de agora contra o inicial, o campeão ou uma versão, em 8 a 64 mapas seguidos a partir da seed, com o mesmo rival e os mesmos deslizes. As partidas são as mesmas que se jogam na tela (`battle_start` serve às duas). Compara aos pares, mapa por mapa, com o teste do sinal: só diz que um é melhor se a sorte explicaria a diferença em até 5 de 100 comparações. Mostra a vantagem turno a turno e onde os placares se separam; Enter joga no mapa escolhido. Numa run, mantém um código só e pega a primeira carta oferecida a cada rodada, igual para os dois programas: compara estratégias de código com os mesmos módulos.
+- **Bancada** (`core/bench.*`, `bench_view.*`): C, no modo livre. O programa de agora contra o inicial, o campeão ou uma versão, em 8 a 64 mapas seguidos a partir da seed, com o mesmo rival e os mesmos deslizes. As partidas são as mesmas que se jogam na tela (`battle_start` serve às duas). Compara aos pares, mapa por mapa, com o teste do sinal: só diz que um é melhor se a sorte explicaria a diferença em até 5 de 100 comparações. Mostra a vantagem turno a turno e onde os placares se separam; Enter joga no mapa escolhido. 
+- **Bancada da run** (`core/run_script.*`): C, no modo run ou na conquista. Cada run terminada fica no save (`run-ultima.dat`, e a de antes em `run-anterior.dat`) com o código em vigor a cada turno e os módulos escolhidos. A bancada a repete em outros mapas do mesmo tamanho, contra o mesmo rival, e compara com a run anterior ou com o código da rodada 1 levado até o fim. Em cada mapa as rodadas pedem as mesmas tarefas e oferecem os mesmos módulos; mudam o terreno, o lugar das marcas e os números. No mapa original o placar é o da própria run. Quando a rodada anterior ficou sem solução naquele mapa e o módulo não veio entre as cartas, a run fica com os bytes, e o código que dependia dele tem as ações recusadas. Enter não começa uma partida dali: uma run sorteia as próprias cartas. Runs em que alguém dirigiu um rato à mão não são guardadas.
 - **Últimas partidas** (`core/matches.*`, arquivo `partidas.dat` do save): as 40 mais recentes, com placar, turnos perdidos, custo e versão do código; aparecem em F3, Analytics. Numa run a versão fica vazia, porque foram várias.
 - **Adversários de gente:** o código de outro save deste computador, ou um arquivo recebido (`export`, `import`, `desafiar`).
 
@@ -255,7 +256,7 @@ Dois ajustes vieram dessa simulação:
 
 | Item | Estado | Observação |
 | --- | --- | --- |
-| Replay em arquivo | não | O replay existe na partida aberta e some com ela. As intenções gravadas já bastam para salvar. |
+| Replay em arquivo | sim | Ctrl+J exporta a partida terminada para `replay.txt` no save, e Ctrl+I a abre. |
 | Breakpoint no meio do turno | parcial | A partida para no fim do turno; o passo a passo do F3 mostra até 150 passos dele. |
 | C da RatVM | parcial | Falta `goto`. Veja `docs/C17.md`. |
 | Duas pessoas ao mesmo tempo | adiado | Hoje cada uma escreve no próprio save, ou manda um arquivo. Não há rede. |
@@ -263,7 +264,7 @@ Dois ajustes vieram dessa simulação:
 | Reescrever sozinho pela rival | não | A rival troca de plano pelo programa que já tem; ela não escreve código novo durante a partida. |
 | Fazenda e batalhas | adiado | Vencer batalhas não rende nada na fazenda da RatStudio. |
 | Survival, Resource Wars, Optimization Trials | não | A liga e a conquista cobrem parte da ideia. |
-| Layout dividido para telas grandes | não | A grade é fixa em 100×30. |
+| Layout dividido para telas grandes | sim | A grade vai de 100×30 a 144×48 com a janela, e os painéis têm divisórias que se arrastam. |
 | Integração com *The Rats in the (seg)Fault* | não | Ver abaixo. |
 
 ## Rats ↔ RatOS: viabilidade de um núcleo compartilhado

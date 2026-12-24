@@ -3,11 +3,15 @@
 
 #include "arena/match.h"
 #include "core/battles.h"
+#include "core/run_script.h"
 
 /* Two programs of the player's on the same maps, against the same rival
  * with the same luck: the code as it is now, and another one. One map
  * proves little; many, side by side, tell a better program from a map
- * that suited it. Runs in small steps, without drawing. */
+ * that suited it. Runs in small steps, without drawing.
+ *
+ * A run asks for other code each round, so there it is a finished run that
+ * is repeated on other maps: see run_script.h. */
 
 #define BENCH_MOST 64       /* maps */
 
@@ -43,6 +47,9 @@ typedef struct {
     int luck;  /* in a hundred: equal programs would differ as much at most so often */
 } BenchDuel;
 
+/* What the last run is compared with. */
+typedef enum { RUN_ONCE, RUN_BEFORE } RunOther; /* itself with the first round's code to the end; the run before it */
+
 typedef struct {
     Battles battle;
     Commander other;        /* BY_NOBODY: the project the game gives at first */
@@ -54,6 +61,9 @@ typedef struct {
     Match *match;           /* while it runs */
     BotProgram bot[BENCH_SIDES];
     BotProgram foe, ally;
+    bool scripted;          /* runs, not programs: script plays instead of bot */
+    RunOther against;
+    RunScript script[BENCH_SIDES];
 } Bench;
 
 /* How a battle begins at the level of the open save. */
@@ -66,6 +76,10 @@ Commander bench_next_other(Commander c, int dir);
 
 /* False if a program does not build (see broken) or there is no memory. */
 bool bench_start(Bench *b, const Battles *battle, const Worktree *project, Commander other, int maps);
+
+/* The last run of the open save on maps of its size, against its rival.
+ * False if there is none, or none to compare with. */
+bool bench_start_run(Bench *b, RunOther against, int maps);
 void bench_free(Bench *b);
 bool bench_step(Bench *b, int turns);  /* true while there is more */
 

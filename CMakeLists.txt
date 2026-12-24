@@ -297,6 +297,7 @@ add_library(ratos_core STATIC
   src/core/conquest.c
   src/core/difficulty.c
   src/core/bench.c
+  src/core/run_script.c
   src/core/matches.c
   src/core/league.c
   src/core/line_diff.c

@@ -251,6 +251,8 @@ const HandbookPage handbook_run_pages[HANDBOOK_RUN_PAGES] = {
       "3. Rode a bancada contra a versão guardada.\n"
       "4. Piorou? Escolha o mapa de maior diferença, veja em que turno o placar se separa, jogue nele e abra o F3 nesse turno.\n"
       "5. Depois troque a seed e o adversário. Quem só melhora nos mapas em que foi ajustado decorou os mapas.\n"
+      "# A bancada de uma run\n"
+      "Numa run o código muda a cada rodada. Por isso, com a Partida em run ou conquista, C repete a última run terminada em outros mapas: as mesmas tarefas e módulos, o código que você tinha em cada turno, e outros lugares e números. ← → comparam com a run anterior, se for do mesmo tamanho, ou com o código da rodada 1 levado até o fim. Se os dois empatam, o que você escreveu nas rodadas seguintes não fez diferença.\n"
       "# De uma partida para a outra\n"
       "Em F3, Analytics, ficam as últimas partidas do save, com os turnos perdidos, o custo e a versão de cada uma.",
       "You changed a line and won. Did the program get better, or did the map help? One match cannot tell. In free mode, the C key on the battle screen (B) opens the bench: two programs of yours on the same maps, against the same rival, with the same luck.\n"
@@ -271,6 +273,8 @@ const HandbookPage handbook_run_pages[HANDBOOK_RUN_PAGES] = {
       "3. Run the bench against the version you kept.\n"
       "4. Worse? Choose the map with the largest difference, see at which turn the scores part, play it and open F3 at that turn.\n"
       "5. Then change the seed and the opponent. What only gets better on the maps it was tuned on has learned the maps by heart.\n"
+      "# The bench of a run\n"
+      "In a run the code changes every round. So, with the Match set to run or conquest, C repeats the last finished run on other maps: the same tasks and modules, the code you had at each turn, and other places and numbers. ← → compare with the run before it, if it is of the same size, or with the code of round 1 kept to the end. If the two tie, what you wrote in the later rounds made no difference.\n"
       "# From one match to the next\n"
       "F3, Analytics, has the last matches of the save, with the lost turns, the cost and the version of each one."},
      false},

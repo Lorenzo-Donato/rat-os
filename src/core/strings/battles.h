@@ -109,6 +109,22 @@
       "The other one is better here: it went further on %d of %d maps. By luck, that would come up in at most %d of 100 comparisons.") \
     X(S_BN_UNSURE, "Não dá para dizer: agora foi mais longe em %d de %d mapas, e a sorte sozinha faz isso em até %d de 100 comparações. + joga mais mapas.", \
       "Too close to call: now went further on %d of %d maps, and luck alone does that in up to %d of 100 comparisons. + plays more maps.") \
+    X(S_BR_TITLE, "BANCADA DA RUN · contra %s · mapa de %d", "RUN BENCH · against %s · %d-cell map") \
+    X(S_BR_NONE, "Termine uma run primeiro: a bancada repete a última em outros mapas.", \
+      "Finish a run first: the bench repeats the last one on other maps.") \
+    X(S_BR_ONLY_ONE, "Não há outra run do mesmo tamanho para comparar: fica só o código da rodada 1.", \
+      "There is no earlier run of the same size to compare with: the code of round 1 stays.") \
+    X(S_BR_ONCE, "código da rodada 1", "round 1 code only") \
+    X(S_BR_BEFORE, "run anterior", "the run before") \
+    X(S_BR_MAPS_HEAD, "    seed  última   outro     diferença", "    seed    last   other    difference") \
+    X(S_BR_NOW, "última", "last") \
+    X(S_BR_SAME, "Dão o mesmo placar nos %d mapas: o que mudou no código nunca entra em jogo.", \
+      "They give the same score on all %d maps: what changed in the code never comes into play.") \
+    X(S_BR_BETTER, "A última run é melhor aqui: foi mais longe em %d de %d mapas. Por sorte, isso sairia em até %d de cada 100 comparações.", \
+      "The last run is better here: it went further on %d of %d maps. By luck, that would come up in at most %d of 100 comparisons.") \
+    X(S_BR_UNSURE, "Não dá para dizer: a última foi mais longe em %d de %d mapas, e a sorte sozinha faz isso em até %d de 100 comparações. + joga mais mapas.", \
+      "Too close to tell: the last run went further on %d of %d maps, and luck alone does that in up to %d of 100 comparisons. + plays more maps.") \
+    X(S_BR_HELP, "← → comparar com  + - mapas  ↑ ↓ mapa  E ecologia  C ou ESC volta", "← → compare with  + - maps  ↑ ↓ map  E ecology  C or ESC goes back") \
     X(S_BN_HELP, "← → comparar com  + - mapas  ↑ ↓ mapa  Enter joga neste mapa  ESC volta", "← → compare with  + - maps  ↑ ↓ map  Enter plays this map  ESC goes back") \
     X(S_HI_TITLE, "ÚLTIMAS PARTIDAS", "LAST MATCHES") \
     X(S_HI_HEAD, "partida  contra     mapa placar turno perda custo vers", "match    against    map   score turns  lost  cost  ver") \
