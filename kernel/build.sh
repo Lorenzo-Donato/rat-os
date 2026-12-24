@@ -1,7 +1,9 @@
 #!/bin/sh
 # @pt Compila o RatKernel e o inicia no QEMU. Com --build-only, só compila.
+# @pt O resto vai para o QEMU: -append panic faz o kernel entrar em pânico.
 # @pt Precisa de clang e lld, ou de gcc e ld (binutils), e do qemu-system-i386.
 # @en Compiles RatKernel and starts it in QEMU. With --build-only, only compiles.
+# @en The rest goes to QEMU: -append panic makes the kernel panic.
 # @en Needs clang and lld, or gcc and ld (binutils), and qemu-system-i386.
 set -e
 cd "$(dirname "$0")"

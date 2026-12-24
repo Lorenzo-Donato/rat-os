@@ -1,6 +1,6 @@
 # RatKernel
 
-Um kernel de verdade, pequeno o bastante para ler numa tarde. As três funções que põem texto na tela são suas: `celula.c`, `escreve.c` e `numero.c` vieram da RatStudio.
+Um kernel de verdade, pequeno o bastante para ler numa tarde. As funções que mexem na tela são suas: `celula.c`, `escreve.c`, `numero.c`, `rola.c` e `panico.c` vieram da RatStudio.
 
 ## Rodar
 
@@ -12,6 +12,8 @@ Aqui o código sai do jogo e vai para um compilador e uma máquina virtual do se
 
 A janela do QEMU mostra a tela do kernel. No terminal aparece uma cópia, que o kernel leu de volta e mandou pela porta serial.
 
+Para ver o seu pânico, passe `-append panic` ao `build.sh` ou `-Append panic` ao `build.ps1`.
+
 ## O que ler primeiro
 
 | Arquivo | O que faz |
@@ -19,7 +21,9 @@ A janela do QEMU mostra a tela do kernel. No terminal aparece uma cópia, que o 
 | `boot.S` | os primeiros passos, em assembly: cabeçalho Multiboot, pilha e a chamada de `kernel_main` |
 | `kernel.ld` | onde cada parte mora na memória |
 | `kernel.c` | o que o kernel faz ao acordar |
-| `video.h` | o contrato entre o kernel e as suas três funções |
+| `console.c` | o cursor, e a hora de rolar a tela |
+| `panic.h`, `panic.c` | parar e dizer em que linha |
+| `video.h` | o contrato entre o kernel e as suas funções |
 | `serial.c`, `ports.h` | a conversa com um aparelho, por portas |
 | `support.c` | `memcpy` e companhia, que o compilador espera encontrar |
 
@@ -27,6 +31,7 @@ A janela do QEMU mostra a tela do kernel. No terminal aparece uma cópia, que o 
 
 1. Em `messages.h`, faça o kernel dizer o seu nome.
 2. Mostre `lower_kib`, a memória abaixo de 1 MiB.
-3. Escreva mais de 25 linhas. O que falta para a tela rolar?
+3. Ponha um `PANIC("aqui")` numa linha de `kernel.c`. O que a tela diz?
+4. Tire a chamada de `rola` em `console.c`. O que some, e por quê?
 
-O comando `kernel` do jogo traz de novo as suas três funções da RatStudio. O que você mudar nos outros arquivos fica como está. Para receber a versão original de um deles, apague-o e repita o comando.
+O comando `kernel` do jogo traz de novo as suas funções da RatStudio. O que você mudar nos outros arquivos fica como está. Para receber a versão original de um deles, apague-o e repita o comando.

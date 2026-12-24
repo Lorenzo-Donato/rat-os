@@ -123,6 +123,8 @@ static const Step steps[] = {
     {STAGE_MISSION, "celula", 11, {"uma célula da tela", "a cell of the screen"}},
     {STAGE_MISSION, "escreve", 11, {"a tela é memória", "the screen is memory"}},
     {STAGE_MISSION, "numero", 11, {"número sem printf", "number, no printf"}},
+    {STAGE_MISSION, "rola", 11, {"rolar a tela", "scrolling the screen"}},
+    {STAGE_MISSION, "panico", 11, {"parar e dizer onde", "stop and say where"}},
 };
 
 int trail_count(void)

@@ -3,10 +3,11 @@
 
 usage: kernel_boot.py path/to/kernel_export [--require] [--build-only]
 
-The folder comes from kernel_export, with a player's three functions in it,
+The folder comes from kernel_export, with a player's functions in it,
 and is compiled by its own build script. The kernel reads its screen back
 and sends it over the serial port, so what is compared here is what those
-functions left in the memory of the screen. Without the tools it needs, it
+functions left in the memory of the screen: once after a whole start, which
+scrolls, and once after a panic. Without the tools it needs, it
 exits with 77 (skipped); with --require, it fails.
 """
 import os
@@ -20,11 +21,13 @@ import threading
 WINDOWS = os.name == "nt"
 # Regular expressions, each for a line of the screen.
 WANTED = {
-    "pt": [r"\(o\.o\)  RatKernel 0\.1$", "passou pelo seu codigo", "Tela de texto em 0xB8000$", r"Memoria alta \(KiB\): \d{4,}$",
+    "pt": [r"\(o\.o\)  RatKernel 0\.2$", "^bit 31: 0x80000000 = 2147483648$", "passou pelo seu codigo", "Tela de texto em 0xB8000$", r"Memoria alta \(KiB\): \d{4,}$",
            "O processador dorme"],
-    "en": [r"\(o\.o\)  RatKernel 0\.1$", "went through your code", "Text screen at 0xB8000$", r"Upper memory \(KiB\): \d{4,}$",
+    "en": [r"\(o\.o\)  RatKernel 0\.2$", "^bit 31: 0x80000000 = 2147483648$", "went through your code", "Text screen at 0xB8000$", r"Upper memory \(KiB\): \d{4,}$",
            "The processor sleeps"],
 }
+SCROLLED_AWAY = "^bit 0:"
+REASON = {"pt": "Panico pedido em -append.", "en": "A panic was asked for in -append."}
 
 
 def fail(message):
@@ -42,9 +45,9 @@ def build(folder, path):
         fail(f"the build has warnings:\n{done.stdout}{done.stderr}")
 
 
-def boot(folder):
+def boot(folder, *options):
     """What came out of the serial port, up to the line that ends the screen."""
-    qemu = subprocess.Popen(["qemu-system-i386", "-kernel", "ratkernel.elf", "-serial", "stdio", "-display", "none", "-no-reboot"],
+    qemu = subprocess.Popen(["qemu-system-i386", "-kernel", "ratkernel.elf", "-serial", "stdio", "-display", "none", "-no-reboot", *options],
                             cwd=folder, stdout=subprocess.PIPE, stdin=subprocess.DEVNULL)
     alarm = threading.Timer(60, qemu.kill)
     alarm.start()
@@ -75,6 +78,17 @@ def check_screen(folder, lang):
             fail(f"'{line}' is not on the screen:\n" + "\n".join(screen))
     if len(screen) != 26:
         fail(f"{len(screen)} lines came out, not the 25 of the screen and its end")
+    if any(re.search(SCROLLED_AWAY, got) for got in screen):
+        fail("the first lines should have scrolled away:\n" + "\n".join(screen))
+
+
+def check_panic(folder, lang):
+    """The reason, the line of kernel.c that asked for it, and nothing else."""
+    with open(os.path.join(folder, "kernel.c"), encoding="utf-8") as source:
+        line = next(n for n, text in enumerate(source, 1) if "PANIC(SAY_ASKED)" in text)
+    screen = boot(folder, "-append", "panic")
+    if screen != [REASON[lang], f"kernel.c:{line}"] + [""] * 23 + ["[RatKernel]"]:
+        fail("this is not the panic screen:\n" + "\n".join(screen))
 
 
 def main():
@@ -95,6 +109,7 @@ def main():
             build(folder, paths[i % len(paths)])
             if starts:
                 check_screen(folder, lang)
+                check_panic(folder, lang)
             tools = "clang" if clang and i % len(paths) == 0 else "gcc"
             print(f"ok   {lang}, {tools}: {'started in QEMU' if starts else 'built'}")
 
