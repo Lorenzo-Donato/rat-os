@@ -75,7 +75,8 @@ static void test_games(void)
     CHECK(bench_start(&bench, &b, &wt, first, 8));
     play_out();
     d = bench_duel(&bench);
-    CHECK(d.other == 8 && d.luck == 1 && bench_sum(&bench, BENCH_NOW).mean < bench_sum(&bench, BENCH_OTHER).mean);
+    /* the rival may close one map so early that the idle colony is less behind */
+    CHECK(d.other == 7 && d.now == 1 && d.luck == 8 && bench_sum(&bench, BENCH_NOW).mean < bench_sum(&bench, BENCH_OTHER).mean);
     CHECK(bench_parting(&bench, 0) > 0 && bench_sum(&bench, BENCH_NOW).wasted == 0);
     /* what does not build is said, and which of the two */
     CHECK(wt_write(&wt, "bot.c", "void on_turn_started(void) { x }\n") == WT_OK);

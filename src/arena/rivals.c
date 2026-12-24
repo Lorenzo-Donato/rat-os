@@ -64,6 +64,8 @@ void rival_project(int i, Worktree *wt)
     write_code(wt, "taticas.c", rival_tactics_c, "");
     write_code(wt, "ordens.c", rival_orders_c, "");
     write_code(wt, "colonia.c", rival_colony_c, "");
+    write_code(wt, "trilha.h", rival_trail_h, "");
+    write_code(wt, "trilha.c", rival_trail_c, "");
 }
 
 void battle_starter_project(Worktree *wt)
@@ -93,5 +95,11 @@ bool rival_notes(int i, Worktree *wt)
     if (!wt_is_dir(wt, "rivais") && wt_mkdir(wt, "rivais") != WT_OK) return false;
     if (wt_write(wt, path, text) != WT_OK) return false;
     snprintf(path, sizeof path, "rivais/%s-taticas.txt", files[i]);
-    return wt_find(wt, path) >= 0 || write_code(wt, path, rival_tactics_c, "") == WT_OK;
+    if (wt_find(wt, path) >= 0) return true;
+    t = code_text(text, sizeof text);
+    code_put(&t, "// taticas.c\n");
+    code_put(&t, rival_tactics_c);
+    code_put(&t, "\n// trilha.c\n");
+    code_put(&t, rival_trail_c);
+    return wt_write(wt, path, text) == WT_OK;
 }

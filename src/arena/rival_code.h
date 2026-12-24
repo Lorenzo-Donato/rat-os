@@ -10,6 +10,8 @@ extern const char rival_works_h[];
 extern const char rival_works_c[];
 extern const char rival_orders_c[];
 extern const char rival_colony_c[];
+extern const char rival_trail_h[];
+extern const char rival_trail_c[];
 extern const char rival_plan_h[];
 extern const char rival_plan_distraida[];
 extern const char rival_plan_coletora[];

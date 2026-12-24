@@ -235,6 +235,7 @@ add_library(ratos_core STATIC
   src/arena/rivals.c
   src/arena/rival_library.c
   src/arena/rival_colony.c
+  src/arena/rival_trail.c
   src/arena/rival_plans.c
   src/arena/rival_parts.c
   src/arena/bot.c

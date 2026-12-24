@@ -151,6 +151,8 @@ void test_battle(void)
     test_rival_search();
     test_rival_supply();
     test_rival_repairs();
+    test_rival_trail();
+    test_rival_savings();
     test_conquest();
     test_first_sectors();
     test_fair_ties();
