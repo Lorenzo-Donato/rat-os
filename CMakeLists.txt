@@ -201,6 +201,15 @@ add_library(ratos_core STATIC
   src/arena/traps_acts.c
   src/arena/vocations.c
   src/arena/api_words.c
+  src/arena/words_rat.c
+  src/arena/words_map.c
+  src/arena/words_acts.c
+  src/arena/words_colony.c
+  src/arena/words_works.c
+  src/arena/words_items.c
+  src/arena/words_wilds.c
+  src/arena/words_rounds.c
+  src/arena/words_callbacks.c
   src/arena/word_help.c
   src/arena/word_card.c
   src/arena/victory.c
