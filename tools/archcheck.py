@@ -4,6 +4,7 @@
 Fitness tests, all from the repository only:
 
   * layers: each folder of src/ includes only the folders LAYERS allows;
+  * a header named *_parts.h stays inside its folder;
   * no cycles: no file includes itself through others;
   * raylib stays in the window, the terminal renderer and the sound;
   * the operating system is reached from a few files, and only one of them
@@ -81,6 +82,12 @@ LAYER_DEBTS = {
     ("src/core/story.h", "arena"),
     ("src/core/topics.c", "memories"),
     ("src/core/trail.c", "arena"),
+}
+
+# A *_parts.h seen from outside its folder: the header, and who may.
+PARTS_DEBTS = {
+    ("src/core/campaign_parts.h", "memories"),
+    ("src/arena/bot_parts.h", "scenes"),
 }
 
 WINDOW = ("src/main.c", "src/app/", "src/fx/", "src/scenes/", "src/term/render.")
@@ -205,6 +212,20 @@ def check_layers(files, debts):
                                 f"{', '.join(sorted(DOORS[here, there]))}, not {target}")
     for path, there in sorted(debts - owed):
         problems.append(f"{path}: no longer includes {there}/; take it out of LAYER_DEBTS")
+    return problems
+
+
+def check_parts(files, debts):
+    problems = []
+    owed = set()
+    for path, targets in sorted(include_graph(files).items()):
+        for target in targets:
+            if target.endswith("_parts.h") and folder(target) != folder(path):
+                owed.add((target, folder(path)))
+                if (target, folder(path)) not in debts:
+                    problems.append(f"{path}: {target} is internal to {folder(target)}/")
+    for target, here in sorted(debts - owed):
+        problems.append(f"{target}: {here}/ no longer includes it; take it out of PARTS_DEBTS")
     return problems
 
 
@@ -340,7 +361,7 @@ def main(arguments):
     elif arguments:
         print("usage: archcheck.py [--update]")
         return 2
-    problems = (check_layers(files, LAYER_DEBTS) + check_cycles(files) + check_borders(files) +
+    problems = (check_layers(files, LAYER_DEBTS) + check_parts(files, PARTS_DEBTS) + check_cycles(files) + check_borders(files) +
                 check_kernel(kernel, files) + check_built(files, (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")) +
                 check_forgotten(files) + check_complexity(found, debts))
     for problem in problems:

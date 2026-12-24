@@ -80,10 +80,11 @@ flowchart TD
 
 | Regra | Como se garante hoje |
 | --- | --- |
-| A raylib só aparece em `main.c`, `app/`, `fx/`, `scenes/` e `term/render.*` | `ratos_core` compila sem ela, e a CI faz isso sem rede |
-| O núcleo não inclui `app/`, `fx/` nem `scenes/` | convenção, conferida na leitura dos `#include` |
-| `vm/` só conhece `core/i18n.h` | convenção |
-| `memlab/` só conhece `memories/native_names.h` | é um executável separado, sem ligação com `ratos_core` |
+| A raylib só aparece em `main.c`, `app/`, `fx/`, `scenes/` e `term/render.*` | `ratos_core` compila sem ela, e a CI faz isso sem rede; teste `architecture` |
+| O núcleo não inclui `app/`, `fx/` nem `scenes/` | teste `architecture` |
+| `vm/` só conhece `core/i18n.h` | teste `architecture` |
+| `memlab/` só conhece `memories/native_names.h` | é um executável separado, sem ligação com `ratos_core`; teste `architecture` |
+| Uma função nova tem no máximo 15 caminhos | teste `architecture` ([ADR 0016](adr/0016-limite-de-complexidade.md)) |
 
 ## Um quadro na tela
 

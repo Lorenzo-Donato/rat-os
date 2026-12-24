@@ -125,7 +125,7 @@ Ele confere consistência dos documentos com o código e entre eles; não execut
 
 `tools/archcheck.py` lê o código e falha quando uma mudança quebra uma destas regras:
 
-- **Camadas:** cada pasta de `src/` só inclui as que a tabela `LAYERS` permite. `term/` não conhece ninguém, e `vm/` só conhece os textos (`core/i18n.h`).
+- **Camadas:** cada pasta de `src/` só inclui as que a tabela `LAYERS` permite. `term/` não conhece ninguém, e `vm/` só conhece os textos (`core/i18n.h`). Um cabeçalho `*_parts.h` é interno à sua pasta.
 - **Ciclos:** nenhum arquivo inclui a si mesmo por meio de outros.
 - **Fronteiras:** a raylib fica na janela, no desenho do terminal e no som; o sistema operacional, em quatro arquivos; e só `src/core/process.c` inicia outro programa. O código do jogador roda sempre na RatVM.
 - **Partidas repetíveis:** `src/vm/` e `src/arena/` não leem o relógio nem usam `rand()`.
@@ -134,7 +134,7 @@ Ele confere consistência dos documentos com o código e entre eles; não execut
 - **Compilação:** todo `.c` de `src/` pertence a algum alvo do CMake.
 - **Complexidade:** uma função nova tem no máximo 15 caminhos (complexidade ciclomática, com um `switch` valendo um).
 
-O que já quebrava uma regra quando ela foi escrita é uma dívida conhecida: as inclusões em `LAYER_DEBTS`, no próprio arquivo, e as funções em `tools/complexity.txt`. Uma dívida pode diminuir, nunca crescer. Depois de simplificar uma função da lista, rode `python3 tools/archcheck.py --update`.
+As decisões estão nos ADRs [0015](adr/0015-dependencias-entre-modulos.md) e [0016](adr/0016-limite-de-complexidade.md). O que já quebrava uma regra quando ela foi escrita é uma dívida conhecida: as inclusões em `LAYER_DEBTS` e `PARTS_DEBTS`, no próprio arquivo, e as funções em `tools/complexity.txt`. Uma dívida pode diminuir, nunca crescer. Depois de simplificar uma função da lista, rode `python3 tools/archcheck.py --update`.
 
 ## Limites do que foi validado
 

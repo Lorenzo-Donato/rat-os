@@ -48,6 +48,13 @@ class Rules(unittest.TestCase):
     def test_new_folder(self):
         self.assert_one(archcheck.check_layers({"src/net/a.c": ""}, set()), "not in LAYERS")
 
+    def test_parts(self):
+        files = {"src/arena/a.c": '#include "core/b_parts.h"\n', "src/core/b_parts.h": ""}
+        self.assert_one(archcheck.check_parts(files, set()), "internal to core/")
+        debt = {("src/core/b_parts.h", "arena")}
+        self.assertEqual(archcheck.check_parts(files, debt), [])
+        self.assert_one(archcheck.check_parts({"src/core/b_parts.h": ""}, debt), "take it out")
+
     def test_cycles(self):
         files = {"src/core/a.h": '#include "core/b.h"\n', "src/core/b.h": '#include "a.h"\n'}
         self.assert_one(archcheck.check_cycles(files), "src/core/a.h -> src/core/b.h -> src/core/a.h")
