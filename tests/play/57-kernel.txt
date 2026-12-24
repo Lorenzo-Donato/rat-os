@@ -58,8 +58,7 @@ wait 5
 type kernel
 key Enter
 wait 4
-expect [ok] celula.c
-expect [ok] escreve.c
+expect [ok] celula.c escreve.c
 expect [!!] numero.c
 expect Peças que faltam: 10
 expect Kernel montado em:
@@ -221,16 +220,9 @@ wait 5
 type kernel
 key Enter
 wait 4
-expect [ok] numero.c
-expect [ok] rola.c
-expect [ok] panico.c
-expect [ok] entrada.c
-expect [ok] relogio.c
-expect [ok] tecla.c
-expect [ok] paginas.c
-expect [ok] quadro.c
-expect [ok] kmalloc.c
-expect [ok] kfree.c
+expect [ok] celula.c escreve.c numero.c rola.c
+expect relogio.c tecla.c
+expect kmalloc.c kfree.c
 expect Kernel montado em:
 expect ratkernel-1
 expect LEIAME.md

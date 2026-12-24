@@ -8,26 +8,44 @@
 #include "kernel/build.h"
 #include "scenes/terminal_parts.h"
 
-/* Of the parts never written, only the first: it is the next step. */
-static void print_parts(const KernelBuild *b)
+/* The ready parts share lines: only their names, so the list never pushes the
+ * rest of the answer off the screen. */
+static void print_ready(const KernelBuild *b)
 {
-    static const StrId ids[] = {
-        [KERNEL_PART_EMPTY] = S_KN_EMPTY, [KERNEL_PART_FAILS] = S_KN_FAILS, [KERNEL_PART_READY] = S_KN_READY,
-    };
-    static const PaletteIndex colors[] = {
-        [KERNEL_PART_EMPTY] = PAL_DIM, [KERNEL_PART_FAILS] = PAL_FAULT, [KERNEL_PART_READY] = PAL_SIGNAL,
-    };
+    enum { ROW = 48 };
+    char names[ROW + KERNEL_NAME_BYTES + 2] = "";
+    char line[200];
+    size_t used = 0;
+    for (int i = 0; i < KERNEL_PARTS; i++) {
+        if (b->parts[i] == KERNEL_PART_READY) {
+            char name[KERNEL_NAME_BYTES];
+            kernel_part_file(i, name, sizeof name);
+            used += (size_t)snprintf(names + used, sizeof names - used, " %s", name);
+        }
+        if (used > ROW - 10 || (used > 0 && i == KERNEL_PARTS - 1)) {
+            snprintf(line, sizeof line, tr(S_KN_READY), names);
+            terminal_print(line, PAL_SIGNAL);
+            used = 0;
+        }
+    }
+}
+
+/* Of the parts never written, only the first: it is the next step. */
+static void print_unready(const KernelBuild *b)
+{
     bool empty = false;
     for (int i = 0; i < KERNEL_PARTS; i++) {
-        if (b->parts[i] == KERNEL_PART_EMPTY && empty) {
+        bool never = b->parts[i] == KERNEL_PART_EMPTY;
+        if (b->parts[i] == KERNEL_PART_READY || (never && empty)) {
             continue;
         }
-        empty = empty || b->parts[i] == KERNEL_PART_EMPTY;
+        empty = empty || never;
         char name[KERNEL_NAME_BYTES];
         char line[200];
         kernel_part_file(i, name, sizeof name);
-        snprintf(line, sizeof line, tr(ids[b->parts[i]]), name, mission_at(kernel_part_mission(i))->title[i18n_lang()]);
-        terminal_print(line, colors[b->parts[i]]);
+        snprintf(line, sizeof line, tr(never ? S_KN_EMPTY : S_KN_FAILS), name,
+                 mission_at(kernel_part_mission(i))->title[i18n_lang()]);
+        terminal_print(line, never ? PAL_DIM : PAL_FAULT);
     }
 }
 
@@ -67,7 +85,8 @@ void terminal_kernel(App *app)
         return;
     }
     terminal_print(tr(S_KN_TITLE), PAL_SIGNAL);
-    print_parts(&b);
+    print_ready(&b);
+    print_unready(&b);
     switch (b.state) {
     case KERNEL_CLASH: {
         char where[VM_MSG_BYTES + 96];

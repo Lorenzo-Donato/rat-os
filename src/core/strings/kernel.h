@@ -9,7 +9,7 @@
                               "The output is right, but the kernel has no library. Take out printf, malloc, strlen and the like, ler() and their #includes.") \
     X(S_KN_TITLE, "RATKERNEL: as peças vêm das missões do ato 11 da RatStudio.", \
                   "RATKERNEL: its parts come from the missions of act 11 of RatStudio.") \
-    X(S_KN_READY, "  [ok] %s: %s", "  [ok] %s: %s") \
+    X(S_KN_READY, "  [ok]%s", "  [ok]%s") \
     X(S_KN_FAILS, "  [!!] %s: %s. A missão ainda não aceita este código.", \
                   "  [!!] %s: %s. The mission does not accept this code yet.") \
     X(S_KN_EMPTY, "  [  ] %s: %s. É a próxima.", "  [  ] %s: %s. This one is next.") \
