@@ -216,3 +216,113 @@ void trial_slab_expect(const MissionInput *in, char *out, size_t size)
     }
     snprintf(out + at, size - (size_t)at, "= %d\n", empty);
 }
+
+/* --- the size of a slot ------------------------------------------------------------------------- */
+
+const VmFile trial_slot_size_files[2] = {
+    {"vagas.h", "int custo(const int *pedidos, int n, int vaga);\n"
+                "int melhor_vaga(const int *pedidos, int n, const int *opcoes, int m);\n"},
+    {"prova.c", "#include <stdio.h>\n"
+                "#include \"vagas.h\"\n"
+                "int main(void)\n"
+                "{\n"
+                "    int pedidos[16];\n"
+                "    int opcoes[5];\n"
+                "    int n = ler();\n"
+                "    for (int i = 0; i < n; i++) {\n"
+                "        pedidos[i] = ler();\n"
+                "    }\n"
+                "    int m = ler();\n"
+                "    for (int i = 0; i < m; i++) {\n"
+                "        opcoes[i] = ler();\n"
+                "    }\n"
+                "    for (int i = 0; i < m; i++) {\n"
+                "        printf(\"%d \", custo(pedidos, n, opcoes[i]));\n"
+                "    }\n"
+                "    printf(\"= %d\\n\", melhor_vaga(pedidos, n, opcoes, m));\n"
+                "    return 0;\n"
+                "}\n"},
+};
+
+static int slot_cost(const MissionInput *in, int slot)
+{
+    int cost = 0;
+    for (int i = 1; i <= in->v[0]; i++) {
+        cost += ((int)in->v[i] + slot - 1) / slot * (slot + 4);
+    }
+    return cost;
+}
+
+/* How many requests, and them; how many sizes, and them. */
+void trial_slot_size_make(int i, uint32_t *rng, MissionInput *in)
+{
+    static const Fixed cases[] = {{5, {2, 10, 20, 1, 16}}, {6, {2, 32, 32, 2, 16, 32}}, {5, {1, 8, 2, 32, 8}},
+                                  {5, {1, 24, 2, 12, 28}}};
+    if (!FIXED(cases, i, in)) {
+        const int n = case_pick(rng, 1, 15), m = case_pick(rng, 2, 5);
+        const int most = 1 << case_pick(rng, 4, 8);
+        case_add(in, n);
+        for (int k = 0; k < n; k++) {
+            case_add(in, case_pick(rng, 1, most));
+        }
+        case_add(in, m);
+        for (int k = 0; k < m; k++) {
+            case_add(in, 8 * case_pick(rng, 1, 16));
+        }
+    }
+}
+
+void trial_slot_size_expect(const MissionInput *in, char *out, size_t size)
+{
+    const int first = (int)in->v[0] + 2;
+    int best = (int)in->v[first], at = 0;
+    for (int i = first; i < in->count; i++) {
+        const int slot = (int)in->v[i];
+        at += snprintf(out + at, size - (size_t)at, "%d ", slot_cost(in, slot));
+        best = slot_cost(in, slot) < slot_cost(in, best) ? slot : best;
+    }
+    snprintf(out + at, size - (size_t)at, "= %d\n", best);
+}
+
+/* --- everything in the address -------------------------------------------------------------------- */
+
+const VmFile trial_keith_files[2] = {
+    {"keith.h", "int potencia(int bytes);\n"
+                "int pagina(int endereco);\n"
+                "int vaga(int endereco, int tamanho);\n"},
+    {"prova.c", "#include <stdio.h>\n"
+                "#include \"keith.h\"\n"
+                "int main(void)\n"
+                "{\n"
+                "    int bytes = ler();\n"
+                "    int endereco = ler();\n"
+                "    int tamanho = potencia(bytes);\n"
+                "    printf(\"%d %d\", tamanho, pagina(endereco));\n"
+                "    if (tamanho >= 16) {\n"
+                "        printf(\" %d\", vaga(endereco, tamanho));\n"
+                "    }\n"
+                "    printf(\"\\n\");\n"
+                "    return 0;\n"
+                "}\n"},
+};
+
+/* A request, and an address in one of the pages of its size. */
+void trial_keith_make(int i, uint32_t *rng, MissionInput *in)
+{
+    static const Fixed cases[] = {{2, {100, 8192}}, {2, {128, 8447}}, {2, {1, 4095}}, {2, {4096, 12288}}, {2, {17, 4129}},
+                                  {2, {65, 20607}}};
+    if (!FIXED(cases, i, in)) {
+        case_add(in, case_pick(rng, 1, 1 << case_pick(rng, 3, 12)));
+        case_add(in, case_pick(rng, 0, 1000000));
+    }
+}
+
+void trial_keith_expect(const MissionInput *in, char *out, size_t size)
+{
+    const int address = (int)in->v[1];
+    int bytes = 16;
+    while (bytes < in->v[0]) {
+        bytes *= 2;
+    }
+    snprintf(out, size, "%d %d %d\n", bytes, address - address % 4096, address % 4096 / bytes);
+}

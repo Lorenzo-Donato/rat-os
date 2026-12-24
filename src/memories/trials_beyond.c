@@ -1,5 +1,6 @@
 /* What tries the exercises of Beyond malloc and of Allocation Wars. */
 #include <stdio.h>
+#include <string.h>
 
 #include "core/campaign_parts.h"
 #include "core/code_text.h"
@@ -259,4 +260,191 @@ void trial_worst_expect(const MissionInput *in, char *out, size_t size)
         sorted[at] = in->v[1 + i];
     }
     snprintf(out, size, "%d %d\n", (int)sorted[(n - 1) / 2], (int)sorted[n - 1]);
+}
+
+/* --- a small cache ------------------------------------------------------------------------------------- */
+
+const VmFile trial_cache_files[2] = {
+    {"cache.h", "int faltas(const int *enderecos, int n, int casas);\n"},
+    {"prova.c", "#include <stdio.h>\n"
+                "#include \"cache.h\"\n"
+                "int main(void)\n"
+                "{\n"
+                "    int enderecos[64];\n"
+                "    int casas = ler();\n"
+                "    int ratos = ler();\n"
+                "    int bytes = ler();\n"
+                "    int separados = ler();\n"
+                "    // " TWO("lê dois campos de cada rato: numa struct, e em dois vetores", "reads two fields of each rat: in a struct, and in two arrays") "\n"
+                "    for (int i = 0; i < ratos; i++) {\n"
+                "        enderecos[2 * i] = i * bytes;\n"
+                "        enderecos[2 * i + 1] = i * bytes + bytes / 2;\n"
+                "    }\n"
+                "    printf(\"%d \", faltas(enderecos, 2 * ratos, casas));\n"
+                "    for (int i = 0; i < ratos; i++) {\n"
+                "        enderecos[2 * i] = i * 4;\n"
+                "        enderecos[2 * i + 1] = separados + i * 4;\n"
+                "    }\n"
+                "    printf(\"%d\\n\", faltas(enderecos, 2 * ratos, casas));\n"
+                "    return 0;\n"
+                "}\n"},
+};
+
+enum { CACHE_LINE = 64, CACHE_PLACES = 8 };
+
+/* The lines in the cache, by their place; true if this one had to come. */
+static bool cache_misses(int *place, int places, int address)
+{
+    const int line = address / CACHE_LINE;
+    const bool miss = place[line % places] != line;
+    place[line % places] = line;
+    return miss;
+}
+
+/* The places, the rats, the bytes of each, and where the second array starts. */
+void trial_cache_make(int i, uint32_t *rng, MissionInput *in)
+{
+    static const Fixed cases[] = {{4, {4, 16, 32, 64}}, {4, {4, 16, 32, 256}}, {4, {1, 8, 128, 1024}}, {4, {8, 32, 64, 128}}};
+    if (!FIXED(cases, i, in)) {
+        case_add(in, case_pick(rng, 1, CACHE_PLACES));
+        case_add(in, case_pick(rng, 1, 32));
+        case_add(in, 8 * case_pick(rng, 1, 32));
+        case_add(in, 128 + 32 * case_pick(rng, 0, 30));
+    }
+}
+
+void trial_cache_expect(const MissionInput *in, char *out, size_t size)
+{
+    int misses[2] = {0, 0};
+    for (int way = 0; way < 2; way++) {
+        int place[CACHE_PLACES];
+        memset(place, -1, sizeof place);
+        for (int i = 0; i < in->v[1]; i++) {
+            const int first = i * (way == 0 ? (int)in->v[2] : 4);
+            const int second = first + (int)(way == 0 ? in->v[2] / 2 : in->v[3]);
+            misses[way] += cache_misses(place, (int)in->v[0], first);
+            misses[way] += cache_misses(place, (int)in->v[0], second);
+        }
+    }
+    snprintf(out, size, "%d %d\n", misses[0], misses[1]);
+}
+
+/* --- arrays of one field --------------------------------------------------------------------------------- */
+
+const VmFile trial_soa_files[2] = {
+    {"ratos.h", "typedef struct {\n"
+                "    int x;\n"
+                "    int vida;\n"
+                "    char nome[24];\n"
+                "} Rato;\n"
+                "typedef struct {\n"
+                "    int n;\n"
+                "    int x[16];\n"
+                "    int vida[16];\n"
+                "} Ratos;\n"
+                "void separa(const Rato *v, int n, Ratos *r);\n"
+                "void anda(Ratos *r, int dx);\n"},
+    {"prova.c", "#include <stdio.h>\n"
+                "#include \"ratos.h\"\n"
+                "int main(void)\n"
+                "{\n"
+                "    static Rato v[16];\n"
+                "    static Ratos r;\n"
+                "    int dx = ler();\n"
+                "    int n = ler();\n"
+                "    for (int i = 0; i < n; i++) {\n"
+                "        v[i].x = ler();\n"
+                "        v[i].vida = ler();\n"
+                "    }\n"
+                "    separa(v, n, &r);\n"
+                "    anda(&r, dx);\n"
+                "    printf(\"%d:\", r.n);\n"
+                "    for (int i = 0; i < r.n && i < 16; i++) {\n"
+                "        printf(\" %d/%d\", r.x[i], r.vida[i]);\n"
+                "    }\n"
+                "    printf(\"\\n\");\n"
+                "    return 0;\n"
+                "}\n"},
+};
+
+/* The step, how many rats, and the x and health of each. */
+void trial_soa_make(int i, uint32_t *rng, MissionInput *in)
+{
+    static const Fixed cases[] = {{6, {5, 2, 10, 3, 20, 0}}, {2, {1, 0}}, {4, {-3, 1, 0, 1}}};
+    if (!FIXED(cases, i, in)) {
+        const int n = case_pick(rng, 1, 11);
+        case_add(in, case_pick(rng, -9, 9));
+        case_add(in, n);
+        for (int k = 0; k < n; k++) {
+            case_add(in, case_pick(rng, 0, 100));
+            case_add(in, case_pick(rng, -2, 5));
+        }
+    }
+}
+
+void trial_soa_expect(const MissionInput *in, char *out, size_t size)
+{
+    int at = snprintf(out, size, "%d:", (int)in->v[1]);
+    for (int i = 2; i + 1 < in->count; i += 2) {
+        const int32_t step = in->v[i + 1] > 0 ? in->v[0] : 0;
+        at += snprintf(out + at, size - (size_t)at, " %d/%d", (int)(in->v[i] + step), (int)in->v[i + 1]);
+    }
+    snprintf(out + at, size - (size_t)at, "\n");
+}
+
+/* --- only the living ---------------------------------------------------------------------------------------- */
+
+const VmFile trial_dense_files[2] = {
+    {"vivos.h", "typedef struct {\n"
+                "    int n;\n"
+                "    int numero[24];\n"
+                "    int vida[24];\n"
+                "} Vivos;\n"
+                "int enterra(Vivos *r);\n"},
+    {"prova.c", "#include <stdio.h>\n"
+                "#include \"vivos.h\"\n"
+                "int main(void)\n"
+                "{\n"
+                "    static Vivos r;\n"
+                "    int total = ler();\n"
+                "    r.n = total;\n"
+                "    for (int i = 0; i < total; i++) {\n"
+                "        r.numero[i] = i;\n"
+                "        r.vida[i] = ler();\n"
+                "    }\n"
+                "    int fora = enterra(&r);\n"
+                "    printf(\"%d %d:\", fora, r.n);\n"
+                "    for (int k = 0; k < total; k++) { // " TWO("em qualquer ordem", "in any order") "\n"
+                "        for (int i = 0; i < r.n && i < 24; i++) {\n"
+                "            if (r.numero[i] == k) {\n"
+                "                printf(\" %d/%d\", k, r.vida[i]);\n"
+                "            }\n"
+                "        }\n"
+                "    }\n"
+                "    printf(\"\\n\");\n"
+                "    return 0;\n"
+                "}\n"},
+};
+
+void trial_dense_make(int i, uint32_t *rng, MissionInput *in)
+{
+    static const Fixed cases[] = {{5, {4, 3, 0, 2, 0}}, {4, {3, 0, 0, 0}}, {1, {0}}, {4, {3, 1, 2, 3}}, {3, {2, 5, -1}}};
+    if (!FIXED(cases, i, in)) {
+        case_list(in, rng, case_pick(rng, 2, 22), -3, 4);
+    }
+}
+
+void trial_dense_expect(const MissionInput *in, char *out, size_t size)
+{
+    int living = 0;
+    for (int i = 1; i < in->count; i++) {
+        living += in->v[i] > 0;
+    }
+    int at = snprintf(out, size, "%d %d:", (int)in->v[0] - living, living);
+    for (int i = 1; i < in->count; i++) {
+        if (in->v[i] > 0) {
+            at += snprintf(out + at, size - (size_t)at, " %d/%d", i - 1, (int)in->v[i]);
+        }
+    }
+    snprintf(out + at, size - (size_t)at, "\n");
 }

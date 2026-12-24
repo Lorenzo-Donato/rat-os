@@ -265,3 +265,125 @@ void trial_buddy_expect(const MissionInput *in, char *out, size_t size)
     }
     snprintf(out + at, size - (size_t)at, "\n");
 }
+
+/* --- buddy_pede -------------------------------------------------------------------------------------- */
+
+const VmFile trial_buddy_split_files[2] = {
+    {"buddy.h", "/* " TWO("a região tem 256 bytes, e o menor bloco, 16", "the region has 256 bytes, and the smallest block, 16") " */\n"
+                "/* " TWO("livres[i]: tamanho do bloco livre que começa no byte i * 16, ou 0", "livres[i]: size of the free block that starts at byte i * 16, or 0") " */\n"
+                "int buddy_pede(int *livres, int bytes);\n"},
+    {"prova.c", "#include <stdio.h>\n"
+                "#include \"buddy.h\"\n"
+                "int main(void)\n"
+                "{\n"
+                "    int livres[16];\n"
+                "    for (int i = 0; i < 16; i++) {\n"
+                "        livres[i] = 0;\n"
+                "    }\n"
+                "    livres[0] = 256;\n"
+                "    int inicio[20];\n"
+                "    int tamanho[20];\n"
+                "    int feitos = 0;\n"
+                "    int n = ler();\n"
+                "    for (int i = 0; i < n; i++) {\n"
+                "        int x = ler();\n"
+                "        if (x < 0) { // " TWO("devolve um bloco, sem juntar", "gives a block back, without joining") "\n"
+                "            livres[inicio[-x - 1] / 16] = tamanho[-x - 1];\n"
+                "            continue;\n"
+                "        }\n"
+                "        inicio[feitos] = buddy_pede(livres, x);\n"
+                "        printf(\"%d \", inicio[feitos]);\n"
+                "        tamanho[feitos] = 16;\n"
+                "        while (tamanho[feitos] < x) {\n"
+                "            tamanho[feitos] *= 2;\n"
+                "        }\n"
+                "        feitos++;\n"
+                "    }\n"
+                "    printf(\"=\");\n"
+                "    for (int i = 0; i < 16; i++) {\n"
+                "        if (livres[i] != 0) {\n"
+                "            printf(\" %d:%d\", i * 16, livres[i]);\n"
+                "        }\n"
+                "    }\n"
+                "    printf(\"\\n\");\n"
+                "    return 0;\n"
+                "}\n"},
+};
+
+/* n > 0 asks for n bytes; -k gives back what the k-th request took, and
+ * nothing is joined. */
+typedef struct {
+    int open[UNITS];
+    int start[MISSION_INPUTS], size[MISSION_INPUTS];
+    int made;
+} Split;
+
+/* The front half goes on, so the back halves are all there is to record. */
+static int split_ask(Split *s, int bytes)
+{
+    int need = UNIT, best = -1;
+    while (need < bytes) {
+        need *= 2;
+    }
+    for (int k = UNITS - 1; k >= 0; k--) {
+        best = s->open[k] >= need && (best < 0 || s->open[k] <= s->open[best]) ? k : best;
+    }
+    if (best >= 0) {
+        for (int half = s->open[best] / 2; half >= need; half /= 2) {
+            s->open[best + half / UNIT] = half;
+        }
+        s->open[best] = 0;
+    }
+    s->start[s->made] = best;
+    s->size[s->made++] = need;
+    return best < 0 ? -1 : best * UNIT;
+}
+
+static void split_return(Split *s, int k)
+{
+    s->open[s->start[k]] = s->size[k];
+    s->start[k] = -1;
+}
+
+void trial_buddy_split_make(int i, uint32_t *rng, MissionInput *in)
+{
+    static const Fixed cases[] = {{2, {1, 60}}, {4, {3, 16, 128, 16}}, {3, {2, 256, 1}}, {5, {4, 100, 10, 60, 32}},
+                                  {6, {5, 128, 16, -1, 16, 16}}, {2, {1, 257}}};
+    if (FIXED(cases, i, in)) {
+        return;
+    }
+    Split s = {.open = {REGION}};
+    const int n = case_pick(rng, 4, 18), most = 1 << case_pick(rng, 4, 8);
+    case_add(in, n);
+    for (int k = 0; k < n; k++) {
+        const int back = s.made > 0 ? case_pick(rng, 0, s.made - 1) : 0;
+        if (s.made > 0 && s.start[back] >= 0 && case_pick(rng, 0, 1) == 0) {
+            split_return(&s, back);
+            case_add(in, -back - 1);
+        } else {
+            const int bytes = case_pick(rng, 1, most);
+            split_ask(&s, bytes);
+            case_add(in, bytes);
+        }
+    }
+}
+
+void trial_buddy_split_expect(const MissionInput *in, char *out, size_t size)
+{
+    Split s = {.open = {REGION}};
+    int at = 0;
+    for (int i = 1; i < in->count; i++) {
+        if (in->v[i] < 0) {
+            split_return(&s, (int)-in->v[i] - 1);
+        } else {
+            at += snprintf(out + at, size - (size_t)at, "%d ", split_ask(&s, (int)in->v[i]));
+        }
+    }
+    at += snprintf(out + at, size - (size_t)at, "=");
+    for (int k = 0; k < UNITS; k++) {
+        if (s.open[k] != 0) {
+            at += snprintf(out + at, size - (size_t)at, " %d:%d", k * UNIT, s.open[k]);
+        }
+    }
+    snprintf(out + at, size - (size_t)at, "\n");
+}

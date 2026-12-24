@@ -3,6 +3,7 @@
 
 #include "core/campaign_parts.h"
 #include "memories/exercises.h"
+#include "memories/trials.h"
 
 static const VmFile release_files[] = {
     {"lista.h", "struct No {\n"
@@ -188,6 +189,73 @@ const MemoryExercise memories_letgo[MEMORIES_LETGO] = {
             .function = "soltar",
             FILES(release_files),
             .make = release_make, .expect = release_expect,
+        },
+    },
+    {
+        .mode = MEM_BUILD,
+        .why = {"Contar referências serve quando o fim não tem hora marcada: texturas, arquivos abertos, dados que "
+                "várias partes dividem. O preço é lembrar de cada pega e de cada solta, e com threads a conta "
+                "precisa ser atômica. Se um dono só vive mais que todos os outros, deixe o free com ele e empreste "
+                "o ponteiro.",
+                "Reference counting suits cases where the end has no set time: textures, open files, data that "
+                "several parts share. The price is remembering every pega and every solta, and with threads the "
+                "count must be atomic. If a single owner outlives all the others, leave the free to that one and "
+                "lend the pointer."},
+        .mission = {
+            .id = "mem_refcount", .concept = CONCEPT_HEAP,
+            .title = {"Quem sai por último", "The last one out"},
+            .brief = {"Vários ratos usam a mesma lanterna, e ninguém sabe quem termina por último. Ela guarda "
+                      "quantos donos tem. Escreva três funções:\n"
+                      "- acende(luz) cria a lanterna com um dono, ou devolve NULL.\n"
+                      "- pega(l) soma um dono e devolve a mesma lanterna.\n"
+                      "- solta(l) tira um dono, libera a lanterna quando não resta nenhum e devolve quantos restam. "
+                      "Com NULL, devolve 0.",
+                      "Several rats use the same lantern, and nobody knows who finishes last. It keeps how many "
+                      "owners it has. Write three functions:\n"
+                      "- acende(luz) creates the lantern with one owner, or returns NULL.\n"
+                      "- pega(l) adds an owner and returns the same lantern.\n"
+                      "- solta(l) removes an owner, frees the lantern when none is left and returns how many are "
+                      "left. With NULL, it returns 0."},
+            .hint = {"Em solta, guarde a conta numa variável antes do free. Depois dele, l->donos já não existe.",
+                     "In solta, keep the count in a variable before the free. After it, l->donos no longer exists."},
+            .starter = "#include <stdlib.h>\n"
+                       "#include \"lanterna.h\"\n"
+                       "\n"
+                       "Lanterna *acende(int luz)\n"
+                       "{\n"
+                       "    return NULL;\n"
+                       "}\n"
+                       "\n"
+                       "Lanterna *pega(Lanterna *l)\n"
+                       "{\n"
+                       "    return l;\n"
+                       "}\n"
+                       "\n"
+                       "int solta(Lanterna *l)\n"
+                       "{\n"
+                       "    // quando o último dono sai, a lanterna apaga\n"
+                       "    return 0;\n"
+                       "}\n",
+            .starter_en = "#include <stdlib.h>\n"
+                          "#include \"lanterna.h\"\n"
+                          "\n"
+                          "Lanterna *acende(int luz)\n"
+                          "{\n"
+                          "    return NULL;\n"
+                          "}\n"
+                          "\n"
+                          "Lanterna *pega(Lanterna *l)\n"
+                          "{\n"
+                          "    return l;\n"
+                          "}\n"
+                          "\n"
+                          "int solta(Lanterna *l)\n"
+                          "{\n"
+                          "    // when the last owner leaves, the lantern goes out\n"
+                          "    return 0;\n"
+                          "}\n",
+            .function = "solta",
+            TRIAL(refcount),
         },
     },
 };

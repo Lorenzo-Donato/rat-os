@@ -521,6 +521,57 @@ const MemoryExercise memories_kingdom[MEMORIES_KINGDOM] = {
     },
     {
         .mode = MEM_BUILD,
+        .why = {"Pegar o menor bloco que serve poupa os grandes para quem precisa deles. Cada divisão deixa um "
+                "parceiro livre, e é ele que o próximo exercício vai procurar na devolução. Dividir custa no máximo "
+                "um passo por tamanho: numa região de 1 GB com blocos de 4 KB, são 18.",
+                "Taking the smallest block that will do saves the large ones for whoever needs them. Each split "
+                "leaves a free buddy, and that is the one the next exercise will look for on the way back. "
+                "Splitting costs at most one step per size: in a region of 1 GB with blocks of 4 KB, that is 18."},
+        .mission = {
+            .id = "mem_buddy_split", .concept = CONCEPT_HEAP,
+            .title = {"Dividir ao meio", "Splitting in half"},
+            .brief = {"Escreva buddy_pede(livres, bytes). O pedido sobe para a potência de dois seguinte, e no "
+                      "mínimo 16. Entre os blocos livres em que ele cabe, pegue o menor e, no empate, o que vem "
+                      "antes. Enquanto o bloco tiver o dobro do necessário, parta-o: a metade da frente segue, e a "
+                      "de trás fica livre. Devolva o byte em que ele começa, ou -1. Juntar fica para o próximo "
+                      "exercício.\n"
+                      "livres[i] é o tamanho do bloco livre que começa no byte i * 16, ou 0.\n"
+                      "Com 256 bytes livres, pedir 60 dá 0 e deixa livres 64:64 e 128:128.",
+                      "Write buddy_pede(livres, bytes). The request goes up to the next power of two, and at least "
+                      "16. Among the free blocks it fits in, take the smallest and, on a tie, the earlier one. "
+                      "While the block is twice what is needed or more, split it: the front half goes on, and the "
+                      "back half stays free. Return the byte where it starts, or -1. Joining is left for the next "
+                      "exercise.\n"
+                      "livres[i] is the size of the free block that starts at byte i * 16, or 0.\n"
+                      "With 256 bytes free, asking for 60 gives 0 and leaves 64:64 and 128:128 free."},
+            .hint = {"Zere a entrada do bloco escolhido. Depois, enquanto tamanho > preciso, divida tamanho por 2 e "
+                     "anote a metade de trás em livres[(inicio + tamanho) / 16].",
+                     "Zero the entry of the chosen block. Then, while the size is greater than needed, divide it by "
+                     "2 and record the back half in livres[(start + size) / 16]."},
+            .starter = "#include \"buddy.h\"\n"
+                       "\n"
+                       "int buddy_pede(int *livres, int bytes)\n"
+                       "{\n"
+                       "    // 1. arredonde para uma potência de dois\n"
+                       "    // 2. ache o menor bloco livre que serve\n"
+                       "    // 3. parta ao meio até chegar ao tamanho\n"
+                       "    return -1;\n"
+                       "}\n",
+            .starter_en = "#include \"buddy.h\"\n"
+                          "\n"
+                          "int buddy_pede(int *livres, int bytes)\n"
+                          "{\n"
+                          "    // 1. round up to a power of two\n"
+                          "    // 2. find the smallest free block that will do\n"
+                          "    // 3. split in half until it is the right size\n"
+                          "    return -1;\n"
+                          "}\n",
+            .function = "buddy_pede",
+            TRIAL(buddy_split),
+        },
+    },
+    {
+        .mode = MEM_BUILD,
         .why = {"Um XOR acha o parceiro, sem busca, e juntar leva no máximo um passo por tamanho. Dois vizinhos que "
                 "não nasceram da mesma divisão não se juntam, mesmo livres. O buddy serve bem a blocos grandes em "
                 "potências de dois. O Linux usa um para páginas de memória.",

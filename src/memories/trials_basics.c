@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "core/campaign_parts.h"
+#include "core/code_text.h"
 #include "memories/trials.h"
 
 /* --- chapter 01 ------------------------------------------------------------------ */
@@ -380,4 +381,154 @@ void trial_two_stars_expect(const MissionInput *in, char *out, size_t size)
         }
     }
     case_print(kept, n, out, size);
+}
+
+/* --- a file of integers, in either order --------------------------------------------- */
+
+const VmFile trial_decode_files[2] = {
+    {"arquivo.h", "int decodifica(const char *arquivo, int *valores);\n"},
+    {"prova.c", "#include <stdio.h>\n"
+                "#include \"arquivo.h\"\n"
+                "int main(void)\n"
+                "{\n"
+                "    char arquivo[24];\n"
+                "    int valores[5];\n"
+                "    int marca = ler();\n"
+                "    int n = ler();\n"
+                "    arquivo[0] = marca;\n"
+                "    arquivo[1] = marca;\n"
+                "    arquivo[2] = n;\n"
+                "    for (int i = 0; i < n; i++) {\n"
+                "        unsigned int v = ler();\n"
+                "        for (int k = 0; k < 4; k++) {\n"
+                "            int bits = marca == 'M' ? 24 - 8 * k : 8 * k;\n"
+                "            arquivo[3 + 4 * i + k] = v >> bits & 255;\n"
+                "        }\n"
+                "    }\n"
+                "    int lidos = decodifica(arquivo, valores);\n"
+                "    printf(\"%d\", lidos);\n"
+                "    for (int i = 0; i < lidos && i < 5; i++) {\n"
+                "        printf(\" %d\", valores[i]);\n"
+                "    }\n"
+                "    printf(\"\\n\");\n"
+                "    return 0;\n"
+                "}\n"},
+};
+
+/* The mark, how many, and the numbers. */
+void trial_decode_make(int i, uint32_t *rng, MissionInput *in)
+{
+    static const Fixed cases[] = {{4, {'I', 2, 1, 1000}}, {4, {'M', 2, 1, 1000}}, {3, {'X', 1, 7}}, {2, {'M', 0}},
+                                  {4, {'I', 2, -1, 200}}, {4, {'M', 2, -200, 40000}}};
+    if (!FIXED(cases, i, in)) {
+        const int n = case_pick(rng, 1, 5);
+        case_add(in, case_pick(rng, 0, 1) == 0 ? 'I' : 'M');
+        case_add(in, n);
+        for (int k = 0; k < n; k++) {
+            case_add(in, case_pick(rng, -1000000000, 1000000000));
+        }
+    }
+}
+
+void trial_decode_expect(const MissionInput *in, char *out, size_t size)
+{
+    if (in->v[0] != 'I' && in->v[0] != 'M') {
+        snprintf(out, size, "-1\n");
+        return;
+    }
+    int at = snprintf(out, size, "%d", (int)in->v[1]);
+    for (int i = 2; i < in->count; i++) {
+        at += snprintf(out + at, size - (size_t)at, " %d", (int)in->v[i]);
+    }
+    snprintf(out + at, size - (size_t)at, "\n");
+}
+
+/* --- a letter of a text ---------------------------------------------------------------- */
+
+void trial_read_only_make(int i, uint32_t *rng, MissionInput *in)
+{
+    static const Fixed cases[] = {{2, {0, 'p'}}, {2, {3, 'a'}}, {2, {2, 'm'}}};
+    if (!FIXED(cases, i, in)) {
+        case_add(in, case_pick(rng, 0, 3));
+        case_add(in, case_pick(rng, 'a', 'z'));
+    }
+}
+
+void trial_read_only_expect(const MissionInput *in, char *out, size_t size)
+{
+    char word[] = "rato";
+    word[in->v[0]] = (char)in->v[1];
+    snprintf(out, size, "%s\n", word);
+}
+
+/* --- the map of the segments ------------------------------------------------------------- */
+
+const VmFile trial_map_files[2] = {
+    {"mapa.h", "typedef struct {\n"
+               "    int inicio;\n"
+               "    int bytes;\n"
+               "    char letra;\n"
+               "} Faixa;\n"
+               "char segmento(const Faixa *mapa, int n, int endereco);\n"},
+    {"prova.c", "#include <stdio.h>\n"
+                "#include \"mapa.h\"\n"
+                "int main(void)\n"
+                "{\n"
+                "    Faixa mapa[4];\n"
+                "    char letras[] = \"CDHP\"; // " TWO("código, dados, heap e pilha", "code, data, heap and stack") "\n"
+                "    int n = ler();\n"
+                "    for (int i = 0; i < n; i++) {\n"
+                "        mapa[i].inicio = ler();\n"
+                "        mapa[i].bytes = ler();\n"
+                "        mapa[i].letra = letras[i];\n"
+                "    }\n"
+                "    int perguntas = ler();\n"
+                "    for (int i = 0; i < perguntas; i++) {\n"
+                "        printf(\"%c\", segmento(mapa, n, ler()));\n"
+                "    }\n"
+                "    printf(\"\\n\");\n"
+                "    return 0;\n"
+                "}\n"},
+};
+
+/* How many ranges, the start and size of each; how many addresses, and them. */
+void trial_map_make(int i, uint32_t *rng, MissionInput *in)
+{
+    static const Fixed cases[] = {{8, {1, 100, 50, 4, 100, 149, 150, 99}}, {8, {2, 10, 10, 20, 10, 2, 19, 20}}};
+    if (FIXED(cases, i, in)) {
+        return;
+    }
+    const int n = case_pick(rng, 2, 4);
+    int end = case_pick(rng, 50, 100);
+    case_add(in, n);
+    for (int k = 0; k < n; k++) {
+        const int start = end + case_pick(rng, 0, 2) * 100;
+        const int bytes = case_pick(rng, 1, 400);
+        case_add(in, start);
+        case_add(in, bytes);
+        end = start + bytes;
+    }
+    const int asked = 12;
+    case_add(in, asked);
+    for (int k = 0; k < asked; k++) { /* most of them at the edges */
+        const int range = case_pick(rng, 0, n - 1);
+        const int start = (int)in->v[1 + 2 * range];
+        const int bytes = (int)in->v[2 + 2 * range];
+        case_add(in, k % 4 == 0 ? case_pick(rng, 0, end + 100) : start + (k % 4 == 1 ? 0 : k % 4 == 2 ? bytes : bytes - 1));
+    }
+}
+
+void trial_map_expect(const MissionInput *in, char *out, size_t size)
+{
+    const int n = (int)in->v[0];
+    int at = 0;
+    for (int i = 2 + 2 * n; i < in->count; i++) {
+        char letter = '?';
+        for (int k = 0; k < n; k++) {
+            const int32_t past = in->v[i] - in->v[1 + 2 * k];
+            letter = past >= 0 && past < in->v[2 + 2 * k] ? "CDHP"[k] : letter;
+        }
+        at += snprintf(out + at, size - (size_t)at, "%c", letter);
+    }
+    snprintf(out + at, size - (size_t)at, "\n");
 }

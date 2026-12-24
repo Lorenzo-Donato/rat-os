@@ -133,6 +133,7 @@ add_library(ratos_core STATIC
   src/memories/wars.c
   src/memories/architect.c
   src/memories/trials_basics.c
+  src/memories/trials_owners.c
   src/memories/trials_alignment.c
   src/memories/trials_arena.c
   src/memories/trials_pool.c
