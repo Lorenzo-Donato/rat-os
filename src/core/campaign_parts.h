@@ -117,5 +117,7 @@ extern const Mission text_missions[TEXT_MISSIONS];
 extern const Mission kernel_missions[KERNEL_MISSIONS];
 #define DEVICE_MISSIONS 3
 extern const Mission device_missions[DEVICE_MISSIONS];
+#define KMEMORY_MISSIONS 4
+extern const Mission kmemory_missions[KMEMORY_MISSIONS];
 
 #endif

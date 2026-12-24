@@ -52,13 +52,17 @@ static void move_lines(void)
     port_write(SECOND + 1, 0xFF);
 }
 
-void interrupts_start(void)
+bool interrupts_start(void)
 {
     for (int i = 0; i < VECTORS; i++) {
         entrada(&table[i], (uint32_t)(vectors + i * VECTOR_BYTES));
     }
+    if (table[0].tipo != INTERRUPCAO) {
+        return false;
+    }
     move_lines();
     cpu_table(table, sizeof table);
+    return true;
 }
 
 void interrupts_on(int line, void (*handler)(void))

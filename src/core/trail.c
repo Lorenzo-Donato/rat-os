@@ -140,6 +140,10 @@ static const Step steps[] = {
     {STAGE_MISSION, "entrada", 11, {"quem atende", "who answers"}},
     {STAGE_MISSION, "relogio", 11, {"contar batidas", "counting ticks"}},
     {STAGE_MISSION, "tecla", 11, {"da tecla à letra", "from key to letter"}},
+    {STAGE_MISSION, "paginas", 11, {"o mapa da memória", "the memory map"}},
+    {STAGE_MISSION, "quadro", 11, {"um bit por página", "one bit per page"}},
+    {STAGE_MISSION, "kmalloc", 11, {"repartir uma página", "sharing out a page"}},
+    {STAGE_MISSION, "kfree", 11, {"devolver e juntar", "give back and join"}},
 };
 
 int trail_count(void)

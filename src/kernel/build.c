@@ -18,6 +18,9 @@ static bool write_parts(const char *folder, const char *const sources[KERNEL_PAR
     for (int i = 0; i < KERNEL_PARTS; i++) {
         char name[KERNEL_NAME_BYTES];
         char path[800];
+        if (sources[i] == NULL) {
+            continue;
+        }
         kernel_part_file(i, name, sizeof name);
         snprintf(path, sizeof path, "%s/%s", folder, name);
         if (!same_text(path, sources[i]) && !file_write(path, sources[i])) {
@@ -69,7 +72,7 @@ void kernel_build(Lang lang, KernelBuild *out)
         out->state = KERNEL_NO_SAVE;
         return;
     }
-    bool ready = true;
+    bool starts = true;
     for (int i = 0; i < KERNEL_PARTS; i++) {
         char name[64];
         char path[700];
@@ -77,9 +80,13 @@ void kernel_build(Lang lang, KernelBuild *out)
         bool found = save_file_path(name, path, sizeof path) && file_read_or_backup(path, texts[i], sizeof texts[i]);
         sources[i] = found ? texts[i] : NULL;
         out->parts[i] = kernel_part_state(i, sources[i]);
-        ready = ready && out->parts[i] == KERNEL_PART_READY;
+        if (out->parts[i] != KERNEL_PART_READY) {
+            sources[i] = NULL;
+            out->missing++;
+            starts = starts && i >= KERNEL_FIRST_PARTS;
+        }
     }
-    if (!ready) {
+    if (!starts) {
         out->state = KERNEL_PARTS_OPEN;
     } else if (!kernel_parts_link(sources, &out->diag)) {
         out->state = KERNEL_CLASH;

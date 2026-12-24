@@ -1,6 +1,7 @@
 #ifndef CONSOLE_H
 #define CONSOLE_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 enum { GREEN = 0x0A, AMBER = 0x0E, WHITE = 0x0F };
@@ -10,6 +11,10 @@ enum { GREEN = 0x0A, AMBER = 0x0E, WHITE = 0x0F };
 extern uint16_t *const screen;
 
 void console_clear(void);
+
+/* @pt Se rola já sobe as linhas. Limpa a tela. */
+/* @en Whether rola moves the rows up yet. Clears the screen. */
+bool console_scrolls(void);
 
 /* @pt Escrevem a partir do cursor. Se a tela acabou, ela rola. */
 /* @en They write from the cursor on. If the screen has ended, it scrolls. */

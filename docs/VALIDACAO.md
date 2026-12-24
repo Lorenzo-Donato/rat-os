@@ -51,7 +51,7 @@ A simulação cobre interrupções de processo por arquivo. Ela não desliga o c
 | `save_faults` | CTest com Python | Falhas de gravação, retomada em processo novo e nova tentativa |
 | `unit` | CTest, Linux e Windows | a suíte unitária: RatVM, memória, tipos, Arena, batalhas, run, replay, worktree, saves, missões, trilha, editor, manual, ferramentas |
 | `generated` | CTest, Linux e Windows | programas C17 gerados em sementes fixas, rodados na RatVM |
-| `differential` | CTest, só Linux | os 28 programas de `tests/c` na RatVM e no compilador do sistema, com `-fsanitize=address,undefined` e `-fwrapv`, comparando saída e retorno |
+| `differential` | CTest, só Linux | os 29 programas de `tests/c` na RatVM e no compilador do sistema, com `-fsanitize=address,undefined` e `-fwrapv`, comparando saída e retorno |
 | `kernel_boot` | CTest com QEMU e um compilador; na CI Linux, obrigatório | monta o RatKernel como o jogo faz, compila com clang e com gcc, inicia no QEMU e confere o que as funções do jogador deixaram na tela. No Windows, a CI só compila, pelo `build.ps1` |
 | `sanitizers` | CI Linux | `unit` e `generated` compilados com ASan + UBSan (`-fno-sanitize-recover`), com detecção de vazamento e pilha no erro |
 | `docs` | CTest, quando há Python | este conjunto de documentos: links, âncoras, contagens que o código determina e a referência da RatVM |

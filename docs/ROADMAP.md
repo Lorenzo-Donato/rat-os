@@ -1,6 +1,6 @@
 # RatOS: roadmap
 
-A revisão para o beta valida as 118 etapas (incluindo as 9 pontes pedagógicas intermediárias), a Lousa Viva dos Ratinhos, a recuperação de projetos e o diagnóstico de turnos com [tarefas de playtest](TREINO.md). Consulte a [validação local](VALIDACAO.md) e o [balanço de partidas](VALIDACAO-ARENA.md). As fases futuras abaixo continuam fora deste ciclo.
+A revisão para o beta valida as 134 etapas (incluindo as 9 pontes pedagógicas intermediárias), a Lousa Viva dos Ratinhos, a recuperação de projetos e o diagnóstico de turnos com [tarefas de playtest](TREINO.md). Consulte a [validação local](VALIDACAO.md) e o [balanço de partidas](VALIDACAO-ARENA.md). As fases futuras abaixo continuam fora deste ciclo.
 
 Resumo que acompanha o código. A versão completa, com o diagrama, fica no projeto. O subconjunto de C da RatVM está em [C17.md](C17.md), e a validação automatizada, em [VALIDACAO.md](VALIDACAO.md).
 
@@ -88,12 +88,12 @@ O jogador leva o próprio C até um kernel que inicia no QEMU. O desenho, a fron
 - [x] Etapa 1, tela: ato 11 com `celula`, `escreve` e `numero`; o comando `kernel` monta a pasta; o kernel inicia no QEMU com o código do jogador, e a CI confere o que ele deixou na tela
 - [x] Etapa 2, rolagem e pânico: missões `rola` e `panico`; a tela rola quando enche, e `PANIC(motivo)` para o kernel e mostra arquivo e linha; a CI confere as duas telas no QEMU
 - [x] Etapa 3, interrupções: missões `entrada`, `relogio` e `tecla`; o kernel monta a tabela, conta as batidas, mostra o que se digita e transforma um erro do processador em pânico; a CI digita no QEMU e confere a tela
-- [ ] Etapa 4, memória: mapa do Multiboot, páginas físicas e um `kmalloc` a partir do alocador do Rat Memories
+- [x] Etapa 4, memória: missões `paginas`, `quadro`, `kmalloc` e `kfree`; o kernel lê o mapa do Multiboot, separa páginas e guarda num heap as linhas digitadas, com os cabeçalhos e as regras do capítulo 16 do Rat Memories
 - [ ] Etapa 5, tarefas: troca de contexto e um escalonador que reveza ratos
 - [ ] Etapa 6, shell: comandos do jogador dentro do kernel
 - [ ] Etapa 7, bootloader: o setor de boot que hoje o QEMU dispensa
 - [ ] Decidir se o jogo pode chamar o compilador e o QEMU sozinho. Hoje ele só monta a pasta, porque o código do jogador nunca vai a um compilador por conta do jogo
-- [ ] Decidir se o kernel pode ser montado com só parte das peças. Hoje o comando `kernel` espera por todas, e cada etapa acrescenta algumas
+- [x] Uma peça de cada vez: o kernel liga com `celula` e `escreve`, e cada missão seguinte muda algo que se vê; a CI inicia no QEMU o kernel com cada número de peças
 - [ ] Playtest: alguém que terminou o ato 10 inicia o próprio kernel sem ajuda
 
 ## Primeira experiência: checklist
@@ -112,7 +112,7 @@ O jogador leva o próprio C até um kernel que inicia no QEMU. O desenho, a fron
 
 ## Trilha pedagógica e batalha interativa: checklist
 
-- [x] Uma trilha de 118 etapas que alterna missões e campos da Arena, com pontes intermediárias suaves para tipos, vetores, matrizes 2D, ponteiros, heap dinâmico e BFS na grade
+- [x] Uma trilha de 134 etapas que alterna missões e campos da Arena, com pontes intermediárias suaves para tipos, vetores, matrizes 2D, ponteiros, heap dinâmico e BFS na grade
 - [x] 7 campos curtos antes do setor 7, cada um com a solução ensinada verificada por teste
 - [x] Ensaio com as setas, que escreve a chamada em C de cada tecla
 - [x] Turno animado na ordem das regras: mordidas, passos, carga
@@ -166,7 +166,7 @@ Implementado e coberto por testes automáticos:
 - [x] Cinco feitiços por formação, com preço, efeito ruim e resposta da rival
 - [x] Pensar pouco rende carga, e cada rodada sugere uma ideia de estrutura ou padrão (os contratos, que cobravam estruturas como uma prova, saíram)
 - [x] Batalhas correm sozinhas e param na virada da rodada ou num erro
-- [x] Ato 7: 23 missões sobre textos, registros, uniões, strict aliasing, vetores flexíveis, estados em 2 bits, bitset, DFS, componentes, ordem topológica, BFS na grade (`labirinto`), Dijkstra, A*, árvore geradora, pilha, fila, tabela de espalhamento, lista, árvore e heap, e quatro lições na Arena que usam as ideias num mapa
+- [x] Ato 7: 25 missões sobre textos, listas de textos (`char **`), `argc`/`argv`, registros, uniões, strict aliasing, vetores flexíveis, estados em 2 bits, bitset, DFS, componentes, ordem topológica, BFS na grade (`labirinto`), Dijkstra, A*, árvore geradora, pilha, fila, tabela de espalhamento, lista, árvore e heap, e quatro lições na Arena que usam as ideias num mapa
 - [x] Rivais antecipam entregas com pouco fôlego. O campeonato separa esperas de recusas e permite ensaios por duração.
 - [x] Ato 8 com seis campos de padrões (Command, State, Observer, Strategy, tabela de estados e um papel por rato) e cinco oficinas de defesa, armadilhas, fôlego, logística e eventos de rodada
 - [x] Valor da colônia: bytes parados valem metade, e o programa de exemplo deixou de vencer sozinho

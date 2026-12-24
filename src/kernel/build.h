@@ -12,7 +12,7 @@
 
 typedef enum {
     KERNEL_NO_SAVE,     /* nothing is saved in this game, so there is no folder */
-    KERNEL_PARTS_OPEN,  /* see parts */
+    KERNEL_PARTS_OPEN,  /* one of the first parts is not ready: see parts */
     KERNEL_CLASH,       /* the parts do not go together: see diag */
     KERNEL_NOT_WRITTEN, /* the disk refused */
     KERNEL_WRITTEN,
@@ -21,6 +21,7 @@ typedef enum {
 typedef struct {
     KernelBuildState state;
     KernelPartState parts[KERNEL_PARTS];
+    int missing;                       /* parts not ready; the kernel starts without them */
     VmDiag diag;
     char folder[700];
     int kept;                          /* files the player changed there, left alone */
@@ -28,7 +29,7 @@ typedef struct {
 } KernelBuild;
 
 /* Writes into folder, which is made if missing. The player's parts replace
- * the ones there (the old ones stay as .bak); a ready file that is there
+ * the ones there (the old ones stay as .bak), and a NULL one is left as it is; a ready file that is there
  * already, and is different, belongs to the player now. Fills state, kept
  * and folder. */
 void kernel_write(const char *folder, const char *const sources[KERNEL_PARTS], Lang lang, KernelBuild *out);

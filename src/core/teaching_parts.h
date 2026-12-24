@@ -71,5 +71,7 @@ extern const Teaching device_teachings[DEVICE_TEACHINGS];
 extern const Teaching passing_teachings[PASSING_TEACHINGS];
 #define TEXT_TEACHINGS 7
 extern const Teaching text_teachings[TEXT_TEACHINGS];
+#define KMEMORY_TEACHINGS 4
+extern const Teaching kmemory_teachings[KMEMORY_TEACHINGS];
 
 #endif

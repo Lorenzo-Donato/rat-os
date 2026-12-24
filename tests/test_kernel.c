@@ -57,9 +57,15 @@ static void test_parts(void)
      * only shows when they come together */
     const char *const clash[KERNEL_PARTS] = {"int extra(void) { return 1; }\n" CELL_ANSWER, WRITE_ANSWER,
                                              "int extra(void) { return 2; }\n" NUMBER_ANSWER,
-                                             SCROLL_ANSWER, PANIC_ANSWER, ENTRY_ANSWER, CLOCK_ANSWER, KEY_ANSWER};
+                                             SCROLL_ANSWER, PANIC_ANSWER, ENTRY_ANSWER, CLOCK_ANSWER, KEY_ANSWER,
+                                             PAGES_ANSWER, FRAME_ANSWER, KMALLOC_ANSWER, KFREE_ANSWER};
     CHECK(kernel_part_state(0, clash[0]) == KERNEL_PART_READY && kernel_part_state(2, clash[2]) == KERNEL_PART_READY);
     CHECK(!kernel_parts_link(clash, &diag) && strstr(diag.msg, "extra") != NULL);
+    /* with only the first parts, or with a hole in the middle */
+    const char *partial[KERNEL_PARTS] = {CELL_ANSWER, WRITE_ANSWER};
+    CHECK(kernel_parts_link(partial, &diag));
+    partial[KERNEL_PARTS - 1] = KFREE_ANSWER;
+    CHECK(kernel_parts_link(partial, &diag));
     /* right answers that a kernel could not have */
     static MissionReport rep;
     static const char *const hosted[] = {"#include <string.h>\n" CELL_ANSWER, "#include <stdio.h>\n" CELL_ANSWER,
@@ -109,7 +115,8 @@ static void test_folder(void)
     /* the player's change to the kernel stays, and is told */
     path_of("kernel.c", path, sizeof path);
     CHECK(file_write(path, "/* mine */\n"));
-    const char *const newer[KERNEL_PARTS] = {"/* 2 */\n" CELL_ANSWER, WRITE_ANSWER, NUMBER_ANSWER, SCROLL_ANSWER, PANIC_ANSWER, ENTRY_ANSWER, CLOCK_ANSWER, KEY_ANSWER};
+    const char *const newer[KERNEL_PARTS] = {"/* 2 */\n" CELL_ANSWER, WRITE_ANSWER, NUMBER_ANSWER, SCROLL_ANSWER, PANIC_ANSWER, ENTRY_ANSWER, CLOCK_ANSWER, KEY_ANSWER,
+                                             PAGES_ANSWER, FRAME_ANSWER, KMALLOC_ANSWER, KFREE_ANSWER};
     kernel_write(folder, newer, LANG_PT, &built);
     CHECK(built.state == KERNEL_WRITTEN && built.kept == 1 && strcmp(built.kept_name, "kernel.c") == 0);
     CHECK(file_read(path, text, sizeof text) && strcmp(text, "/* mine */\n") == 0);
@@ -118,6 +125,15 @@ static void test_folder(void)
     CHECK(file_read(path, text, sizeof text) && strcmp(text, newer[0]) == 0);
     snprintf(bak, sizeof bak, "%s.bak", path);
     CHECK(file_read(bak, text, sizeof text) && strcmp(text, CELL_ANSWER) == 0);
+    /* a part that is not ready any more leaves the good one there */
+    const char *const less[KERNEL_PARTS] = {CELL_ANSWER, WRITE_ANSWER};
+    kernel_write(folder, less, LANG_PT, &built);
+    CHECK(built.state == KERNEL_WRITTEN);
+    path_of("kfree.c", path, sizeof path);
+    CHECK(file_read(path, text, sizeof text) && strcmp(text, KFREE_ANSWER) == 0);
+    clean();
+    kernel_write(folder, less, LANG_PT, &built);
+    CHECK(built.state == KERNEL_WRITTEN && !file_exists(path));
     kernel_write("ratos_no_such/folder", answers, LANG_PT, &built);
     CHECK(built.state == KERNEL_NOT_WRITTEN);
     clean();
