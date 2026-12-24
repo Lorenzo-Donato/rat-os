@@ -41,8 +41,8 @@ CASES = {
     "story code, never run": (STORY + "type /* marca */\n" + AUTOSAVED, STORY.replace("key Ctrl+A\n", "expect marca"), "pt"),
     "catalog code, never run": (CATALOG + "type /* marca */\n" + AUTOSAVED,
                                 CATALOG.replace("key Ctrl+A\n", "expect marca"), "pt"),
-    "memories answer": (MEMORIES + "key PgDn\n" * 7 + "key Down\nwait 2\nkey Enter\nwait 2\ntype 1 2 0\nkey Enter\nwait 2\n"
-                        "expect Resposta da máquina: 1 2 0\n", MEMORIES + "expect ARQUIVO · 1/60", "pt"),
+    "memories answer": (MEMORIES + "key PgDn\n" * 11 + "key Down\nwait 2\nkey Enter\nwait 2\ntype 1 2 0\nkey Enter\nwait 2\n"
+                        "expect Resposta da máquina: 1 2 0\n", MEMORIES + "expect ARQUIVO · 1/88", "pt"),
     "api drill": (DRILLS + "key Ctrl+A\ntype void on_turn_started(void) { share(0, my_x()); share(1, my_y()); }\nkey F5\nwait 3\n",
                   "type treino-api\nkey Enter\nwait 5\nexpect 1/103", "pt"),
     "api code, never run": (DRILLS + "key Ctrl+A\ntype /* marca */\n" + AUTOSAVED, DRILLS + "expect marca", "pt"),

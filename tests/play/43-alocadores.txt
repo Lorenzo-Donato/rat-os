@@ -11,6 +11,10 @@ key PgDn
 key PgDn
 key PgDn
 key PgDn
+key PgDn
+key PgDn
+key PgDn
+key PgDn
 wait 2
 expect 12 The Pool
 expect SETOR 12

@@ -9,6 +9,9 @@ option(RATOS_WERROR "Treat warnings as errors" OFF)
 option(RATOS_USE_SYSTEM_RAYLIB "Use an installed raylib instead of downloading it" OFF)
 option(RATOS_BUILD_TESTS "Build the unit tests" ON)
 option(RATOS_BUILD_GAME "Build the game window; OFF needs neither raylib nor the network" ON)
+include(CMakeDependentOption)
+cmake_dependent_option(RATOS_JEMALLOC "Download jemalloc for the native laboratory of Rat Memories" ON
+                       "RATOS_BUILD_GAME;NOT RATOS_USE_SYSTEM_RAYLIB" OFF)
 
 set(RATOS_RAYLIB_VERSION 6.2)
 
@@ -106,21 +109,28 @@ add_library(ratos_core STATIC
   src/core/diff.c
   src/core/mission.c
   src/memories/chapters.c
+  src/memories/theory_basics.c
   src/memories/theory_heap.c
   src/memories/theory_faults.c
   src/memories/theory_allocators.c
+  src/memories/first_bytes.c
+  src/memories/beneath.c
+  src/memories/no_return.c
   src/memories/rent.c
   src/memories/zero.c
   src/memories/grow.c
   src/memories/letgo.c
   src/memories/ghosts.c
   src/memories/broken.c
+  src/memories/alignment.c
   src/memories/the_arena.c
   src/memories/the_pool.c
   src/memories/kingdom.c
   src/memories/beyond.c
   src/memories/wars.c
   src/memories/architect.c
+  src/memories/trials_basics.c
+  src/memories/trials_alignment.c
   src/memories/trials_arena.c
   src/memories/trials_pool.c
   src/memories/trials_kingdom.c
@@ -130,6 +140,7 @@ add_library(ratos_core STATIC
   src/memories/ledger.c
   src/memories/progress.c
   src/memories/sandbox.c
+  src/memories/native.c
   src/core/dnb.c
   src/core/radio.c
   src/core/radio_tracks.c
@@ -262,6 +273,7 @@ add_library(ratos_core STATIC
   src/arena/scenarios.c
   src/core/project.c
   src/core/files.c
+  src/core/process.c
   src/core/saves.c
   src/core/tutorial.c
   src/core/guide.c
@@ -333,6 +345,7 @@ if(RATOS_BUILD_GAME)
     src/scenes/memories/inspector.c
     src/scenes/memories/archive.c
     src/scenes/memories/lab.c
+    src/scenes/memories/native.c
     src/scenes/drill/scene.c
     src/scenes/drill/draw.c
     src/scenes/drill/panel.c
@@ -440,15 +453,44 @@ target_link_libraries(ratvm PRIVATE ratos_core)
 target_compile_definitions(ratvm PRIVATE RATOS_VERSION="${PROJECT_VERSION}")
 ratos_warnings(ratvm)
 
+# --- memlab: real allocators, measured outside the game ------------------------
+# The native laboratory of Rat Memories starts it. It only runs the loads
+# written in src/memlab, never the player's code. jemalloc is built where the
+# headers of third_party/jemalloc fit; elsewhere memlab says it is missing.
+add_executable(memlab src/memlab/main.c src/memlab/loads.c src/memlab/allocators.c src/memlab/os.c)
+target_include_directories(memlab PRIVATE src)
+ratos_warnings(memlab)
+string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" processor)
+if(RATOS_JEMALLOC AND CMAKE_SIZEOF_VOID_P EQUAL 8 AND processor MATCHES "^(x86_64|amd64)$" AND
+   CMAKE_SYSTEM_NAME MATCHES "^(Linux|Windows)$")
+  add_subdirectory(third_party/jemalloc)
+  target_link_libraries(memlab PRIVATE ratos_jemalloc)
+  target_compile_definitions(memlab PRIVATE RATOS_JEMALLOC)
+else()
+  message(STATUS "RatOS: memlab without jemalloc")
+endif()
+if(WIN32)
+  target_link_libraries(memlab PRIVATE psapi)
+else()
+  find_package(Threads REQUIRED)
+  target_link_libraries(memlab PRIVATE Threads::Threads)
+endif()
+if(NOT MSVC)
+  # In a build with sanitizers it would measure their malloc, not the system's.
+  target_compile_options(memlab PRIVATE -fno-sanitize=all)
+  target_link_options(memlab PRIVATE -fno-sanitize=all)
+endif()
+
 # --- install (cmake --install) ----------------------------------------------
 include(GNUInstallDirs)
 if(RATOS_BUILD_GAME)
   install(TARGETS ratos RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 endif()
-install(TARGETS ratvm RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(TARGETS ratvm memlab RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES README.md BETA_READINESS.md LICENSE.txt DESTINATION ${CMAKE_INSTALL_DOCDIR} OPTIONAL)
 install(DIRECTORY docs/ DESTINATION ${CMAKE_INSTALL_DOCDIR}/docs)
 install(FILES assets/fonts/OFL.txt DESTINATION ${CMAKE_INSTALL_DOCDIR}/licenses RENAME FONT-OFL.txt)
+install(FILES third_party/jemalloc/COPYING DESTINATION ${CMAKE_INSTALL_DOCDIR}/licenses RENAME JEMALLOC-COPYING.txt)
 
 # --- tests ------------------------------------------------------------------
 if(RATOS_BUILD_TESTS)
@@ -505,9 +547,13 @@ if(RATOS_BUILD_TESTS)
     tests/test_story.c
     tests/test_catalog.c
     tests/test_memories.c
+    tests/test_native.c
     tests/test_drills.c)
   target_link_libraries(ratos_tests PRIVATE ratos_core)
-  target_compile_definitions(ratos_tests PRIVATE RATOS_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+  target_compile_definitions(ratos_tests PRIVATE RATOS_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
+                             RATOS_MEMLAB_DIR="$<TARGET_FILE_DIR:memlab>"
+                             $<$<TARGET_EXISTS:ratos_jemalloc>:RATOS_JEMALLOC>)
+  add_dependencies(ratos_tests memlab)
   if(UNIX)
     target_link_libraries(ratos_tests PRIVATE m)
   endif()
