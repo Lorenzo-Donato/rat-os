@@ -220,7 +220,7 @@ void panel_draw(Grid *g, const PanelData *d)
         pen_text(&pen, 1, line, PAL_AMBER);
         catalog_format_tags(cp->tags, lang, line, sizeof line);
         pen_text(&pen, 1, line, PAL_NOTE);
-        pen_text(&pen, 7, m->brief[lang], PAL_PHOSPHOR);
+        pen_text(&pen, 9, m->brief[lang], PAL_PHOSPHOR);
         pen_text(&pen, 2, cp->example[lang], PAL_DIM);
         if (d->report != NULL) {
             if (d->old_report) {
