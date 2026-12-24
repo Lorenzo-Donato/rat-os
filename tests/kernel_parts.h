@@ -58,8 +58,21 @@
     "    for (int k = 1; k <= n; k++) {\n        int i = (atual + k) % n;\n" \
     "        bool acordou = tarefas[i].estado == DORMINDO && tarefas[i].acorda <= agora;\n" \
     "        if (tarefas[i].estado == PRONTA || acordou) { return i; }\n    }\n    return -1;\n}\n"
+#define EDIT_ANSWER "#include \"comandos.h\"\nint edita(char *linha, int n, int max, char c) {\n" \
+    "    if (c == APAGA) {\n        if (n > 0) { n--; }\n    } else if (n + 1 < max) {\n        linha[n++] = c;\n    }\n" \
+    "    linha[n] = 0;\n    return n;\n}\n"
+#define SPLIT_ANSWER "#include \"comandos.h\"\nint separa(char *linha, char **palavras, int max) {\n    int n = 0;\n" \
+    "    while (n < max) {\n        while (*linha == ' ') { linha++; }\n        if (*linha == 0) { break; }\n" \
+    "        palavras[n++] = linha;\n        while (*linha != 0 && *linha != ' ') { linha++; }\n" \
+    "        if (*linha == ' ') { *linha++ = 0; }\n    }\n    return n;\n}\n"
+#define RUN_ANSWER "#include \"comandos.h\"\nstatic bool iguais(const char *a, const char *b) {\n" \
+    "    while (*a != 0 && *a == *b) { a++; b++; }\n    return *a == *b;\n}\n" \
+    "bool executa(const Comando *tabela, int total, int n, char **palavras) {\n" \
+    "    for (int i = 0; i < total; i++) {\n        if (iguais(tabela[i].nome, palavras[0])) {\n" \
+    "            tabela[i].roda(n, palavras);\n            return true;\n        }\n    }\n    return false;\n}\n"
 #define KERNEL_ANSWERS \
     {CELL_ANSWER, WRITE_ANSWER, NUMBER_ANSWER, SCROLL_ANSWER, PANIC_ANSWER, ENTRY_ANSWER, CLOCK_ANSWER, KEY_ANSWER, \
-     PAGES_ANSWER, FRAME_ANSWER, KMALLOC_ANSWER, KFREE_ANSWER, PREPARE_ANSWER, NEXT_ANSWER}
+     PAGES_ANSWER, FRAME_ANSWER, KMALLOC_ANSWER, KFREE_ANSWER, PREPARE_ANSWER, NEXT_ANSWER, \
+    EDIT_ANSWER, SPLIT_ANSWER, RUN_ANSWER}
 
 #endif

@@ -21,6 +21,10 @@ bool console_scrolls(void);
 void say(const char *s, int color);
 void say_number(uint32_t n, int base);
 
+/* @pt Volta uma célula e a limpa. */
+/* @en Goes back one cell and wipes it. */
+void console_erase(void);
+
 /* @pt Manda uma cópia da tela pela porta serial. */
 /* @en Sends a copy of the screen through the serial port. */
 void console_mirror(void);

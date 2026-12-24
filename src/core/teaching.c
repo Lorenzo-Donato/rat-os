@@ -34,6 +34,7 @@ const Teaching *teaching_for(const Mission *m)
         {device_teachings, DEVICE_TEACHINGS},
         {kmemory_teachings, KMEMORY_TEACHINGS},
         {ktask_teachings, KTASK_TEACHINGS},
+        {kshell_teachings, KSHELL_TEACHINGS},
     };
     for (size_t p = 0; p < sizeof parts / sizeof parts[0]; p++) {
         for (size_t i = 0; i < parts[p].count; i++) {

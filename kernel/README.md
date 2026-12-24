@@ -1,6 +1,6 @@
 # RatKernel
 
-A real kernel, small enough to read in an afternoon. The functions behind the screen, the clock, the keyboard, the memory and the tasks are yours: `celula.c`, `escreve.c`, `numero.c`, `rola.c`, `panico.c`, `entrada.c`, `relogio.c`, `tecla.c`, `paginas.c`, `quadro.c`, `kmalloc.c`, `kfree.c`, `prepara.c` and `proxima.c` came from RatStudio.
+A real kernel, small enough to read in an afternoon. The functions behind the screen, the clock, the keyboard, the memory, the tasks and the shell are yours: `celula.c`, `escreve.c`, `numero.c`, `rola.c`, `panico.c`, `entrada.c`, `relogio.c`, `tecla.c`, `paginas.c`, `quadro.c`, `kmalloc.c`, `kfree.c`, `prepara.c`, `proxima.c`, `edita.c`, `separa.c` and `executa.c` came from RatStudio.
 
 ## Running it
 
@@ -27,8 +27,9 @@ To see your panic, pass `-append panic` to `build.sh` or `-Append panic` to `bui
 | `clock.c`, `keyboard.c` | the two devices that interrupt |
 | `memory.c`, `multiboot.h` | the memory map, the pages and the heap |
 | `tasks.c`, `rats.c` | changing tasks, and three rats that use it |
-| `notes.c` | keeps the lines you type |
-| `video.h`, `aparelhos.h`, `memoria.h`, `tarefas.h` | the contract between the kernel and your functions |
+| `shell.c`, `commands.c` | the line you type, and what each command does |
+| `notes.c` | keeps notes in the heap |
+| `video.h`, `aparelhos.h`, `memoria.h`, `tarefas.h`, `comandos.h` | the contract between the kernel and your functions |
 | `serial.c`, `ports.h` | talking to a device, through ports |
 | `spare.c` | the simplest thing in the place of missing parts |
 | `support.c` | `memcpy` and friends, which the compiler expects to find |
@@ -40,7 +41,8 @@ To see your panic, pass `-append panic` to `build.sh` or `-Append panic` to `bui
 3. Put a `PANIC("here")` on a line of `kernel.c`. What does the screen say?
 4. Take out the call to `rola` in `console.c`. What goes missing, and why?
 5. Change `BATIDAS` in `aparelhos.h` to 20. Does the clock run slow?
-6. Type lines until an address comes back. Why did it?
+6. Keep notes with `keep` until an address comes back. Why did it?
 7. In `rats.c`, trade `task_sleep` for a long empty loop. Do the other rats stop?
+8. Make a command in `commands.c`: a function and a line in the table. What about one that tells how long the kernel has been on?
 
-The kernel starts with `celula.c` and `escreve.c`. Each new part changes something you can see: repeat the game's `kernel` command after each mission. It brings your RatStudio functions again. What you change in the other files stays as it is. To get the original of one of them back, delete it and repeat the command.
+The kernel starts with `celula.c` and `escreve.c`. Each new part changes something you can see: repeat the game's `kernel` command after each mission. It brings your RatStudio functions again. The other files follow the game, except the ones you change: those stay as they are. To get the original of one of them back, delete it and repeat the command.

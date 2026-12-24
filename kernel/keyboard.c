@@ -4,6 +4,9 @@
 #include "interrupts.h"
 #include "ports.h"
 
+/* @pt A tecla de apagar não tem letra na tabela do teclado. */
+/* @en The backspace key has no letter in the keyboard table. */
+enum { BACKSPACE = 14 };
 enum { DATA = 0x60, STATUS = 0x64, HAS_DATA = 1, ROOM = 32 };
 
 /* @pt Uma fila circular entre a interrupção, que só mexe em written, e o */
@@ -17,7 +20,8 @@ static volatile unsigned taken;
 static void key(void)
 {
     static bool shift;
-    char c = tecla(port_read(DATA), &shift);
+    int code = port_read(DATA);
+    char c = code == BACKSPACE ? APAGA : tecla(code, &shift);
     if (c != 0 && written - taken < ROOM) {
         queue[written % ROOM] = c;
         written++;
