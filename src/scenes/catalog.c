@@ -172,7 +172,8 @@ void catalog_update(App *app, double dt)
         open_problem(app, list[p->selected]);
         return;
     }
-    if (pointer_opens(app, p, count, cat_columns(&app->grid).size[0])) {
+    const SplitRow columns = cat_columns(&app->grid);
+    if (pointer_opens(app, p, count, columns.size[0])) {
         open_problem(app, list[p->selected]);
         return;
     }
