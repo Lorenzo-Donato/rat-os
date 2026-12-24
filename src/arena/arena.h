@@ -146,6 +146,7 @@ typedef struct {
     Pace pace;
     HeadStart start[COLONIES]; /* all zero: the same for both */
     bool run;             /* pace and faults do not matter then */
+    bool six_kinds;       /* a run saved when there were six kinds of task */
     uint32_t luck;        /* another number, other cards and tasks on the same map */
 } BattleSetup;
 

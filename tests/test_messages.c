@@ -104,7 +104,7 @@ static bool first_literal(const char *p, char *out, size_t size)
 /* Every message the sources write has its English. Returns how many. */
 static int check_source(const char *name)
 {
-    static const char *const writers[] = {"vm_fail_at(", "vm_fail_in(", "fail_node(", "fault(FAULT_", "parse_warn(",
+    static const char *const writers[] = {"vm_fail_at(", "vm_fail_in(", "fail_node(", "fault(FAULT_", "parse_warn(", "warn_node(",
                                           "vm_host_fail(", "refuse(p", "vm_text("};
     char path[512];
     snprintf(path, sizeof path, "%s/src/%s", RATOS_SOURCE_DIR, name);
@@ -156,7 +156,10 @@ static void test_english(void)
 
 void test_messages(void)
 {
-    static const char *const sources[] = {"vm/expr.c", "vm/lexer.c", "vm/machine.c", "vm/memory.c", "vm/parser.c", "vm/types.c", "vm/decl.c", "vm/print.c", "vm/lib.c",
+    static const char *const sources[] = {"vm/expr.c", "vm/expr_calls.c", "vm/expr_constants.c", "vm/expr_places.c", "vm/lexer.c", "vm/lexer_directives.c",
+                                          "vm/lexer_macros.c", "vm/lexer_text.c", "vm/machine.c", "vm/machine_calls.c", "vm/machine_trace.c",
+                                          "vm/machine_values.c", "vm/memory.c", "vm/memory_faults.c", "vm/memory_heap.c", "vm/parser.c",
+                                          "vm/parser_jumps.c", "vm/parser_statements.c", "vm/pp_expr.c", "vm/types.c", "vm/decl.c", "vm/print.c", "vm/lib.c",
                                           "vm/source.c", "vm/symbols.c", "vm/vm.c", "arena/bot.c", "arena/bot_api.c", "arena/bot_tests.c", "core/mission.c"};
     test_table();
     int found = 0;

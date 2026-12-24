@@ -1,5 +1,51 @@
 # RatOS | Revisão do balanceamento
 
+## Rivais que executam o próprio plano (23/12/2026)
+
+Os planos dos rivais já pediam fazenda, quartel e monumento, mas a colônia típica da 12 × 12 terminava com 2 a 4 ratos e parava no segundo ou terceiro passo. A causa estava na execução, não nas regras, que continuam iguais.
+
+**Defeitos corrigidos**
+
+1. **O rato carregado se perdia na volta.** Sem cartografia, `walk_to` anda por tentativa. Em 1.732 entregas na 12 × 12, o caminho mais curto tinha em média 3,1 passos e a volta levava 8,3 turnos; agora leva 5,5. `trilha.c` guarda no mural a distância até os dois ninhos e a corrige a cada passo.
+2. **O preço da obra escolhida era gasto em ratos e pesquisa.** A obra era abandonada depois de 22 turnos. Agora o valor fica guardado.
+3. **A colônia com menos de três operários não se recuperava.** Agora ela busca comida e recruta antes de voltar às obras.
+
+**Mudanças de estratégia:** com um monumento rival de pé, a obra ainda não começada dá lugar ao quartel. Muralha (32 × 32 e 64 × 64) e Engenheira (32 × 32) fazem a segunda fazenda antes do monumento, e a Muralha também a oficina. Cartógrafa e Saqueadora adiantam a segunda fazenda na 12 × 12. A Aranha faz o quartel antes do laboratório e só reserva sucata na 12 × 12. A Coletora cresce até seis ratos na 64 × 64.
+
+**Sementes que não foram usadas no ajuste, 2.400 partidas por versão e tamanho**
+
+| Medida | 12 × 12 antes | depois | 32 × 32 antes | depois | 64 × 64 antes | depois |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Partidas no limite | 30,2% | 21,9% | 21,9% | 14,2% | 12,5% | 10,8% |
+| Vitórias por força | 17,5% | 16,0% | 12,2% | 11,0% | 5,7% | 5,8% |
+| Vitórias por monumento | 5,9% | 14,7% | 21,7% | 15,9% | 19,2% | 17,3% |
+| Vitórias por economia | 5,8% | 9,5% | 13,3% | 22,3% | 21,2% | 26,8% |
+| Colônias com segunda fazenda | 10,2% | 20,1% | 26,3% | 48,7% | 40,7% | 48,5% |
+| Colônias com quartel | 31,0% | 35,1% | 37,2% | 39,5% | 36,1% | 38,7% |
+| Soldados recrutados por colônia | 0,37 | 0,49 | 1,08 | 1,18 | 1,65 | 1,57 |
+| Dano a obras e ninhos por colônia | 3,11 | 3,24 | 3,86 | 3,83 | 2,06 | 1,85 |
+
+Sementes 6101 a 6124, 6201 a 6224 e 6301 a 6324. Nenhum perfil além da Distraída teve erro de programa.
+
+**Vitórias por perfil (%), nas mesmas sementes**
+
+| Perfil | 12 × 12 antes | depois | 32 × 32 antes | depois | 64 × 64 antes | depois |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Distraída | 36 | 29 | 15 | 10 | 15 | 14 |
+| Coletora | 65 | 65 | 53 | 54 | 47 | 55 |
+| Muralha | 53 | 58 | 53 | 53 | 70 | 67 |
+| Enxame | 59 | 53 | 61 | 61 | 50 | 49 |
+| Aranha | 53 | 48 | 38 | 35 | 49 | 50 |
+| Saqueadora | 59 | 57 | 54 | 54 | 50 | 49 |
+| Cartógrafa | 32 | 45 | 52 | 47 | 77 | 66 |
+| Engenheira | 51 | 58 | 62 | 65 | 38 | 46 |
+| Parasita | 45 | 48 | 54 | 60 | 47 | 50 |
+| Oráculo | 43 | 39 | 53 | 60 | 57 | 53 |
+
+**Contra os programas de exemplo de jogador** (12 × 12, Intermediário, 180 partidas cada): Aprendiz 65% → 67%, Construtora 74% → 69%, Escultora 73% → 64%, Sábia 73% → 74%.
+
+**O que continua:** a força quase não mudou. Há um pouco mais de quartéis, mas na 12 × 12 os ninhos ainda terminam as partidas do limite com cerca de 39 de 40 pontos. Atacar em dupla e juntar mais operários antes do ataque não ajudaram, e adiantar a segunda fazenda do Enxame e da Parasita levou os dois a 68% de vitórias. Aumentar a força deve exigir mexer em custo, vida ou dano, que são regras.
+
 ## Reta final da 12 × 12 (23/12/2026)
 
 Regra 5 das batalhas livres: nos 20 turnos finais do mapa 12 × 12, a sequência de território também conta com 4 setores, desde que a rival tenha menos. Continuam sendo 6 turnos seguidos, e 5 setores valem a partida inteira. Os mapas 32 × 32 e 64 × 64, a campanha e as runs não mudam. Partidas e replays gravados com a regra 4 continuam com ela.
@@ -266,5 +312,5 @@ No teste separado da Sábia contra a Distraída, em campo no intermediário, see
 - O custo por rato-turno aumentou 17,9%. Os erros de script caíram de 11.787 para 9.786 com a Distraída incluída. Nos outros três perfis, subiram de 32 para 63. O crescimento da fome e o custo das verificações táticas merecem investigação. Não houve teste de desempenho em hardware variado.
 - O ecossistema usa castas e duas melhorias de colmeia, com expansão do raio de coleta. Não cria novas colmeias no mapa. A adaptação usa pressão, danos e posições observadas. Não há árvore genética completa, aprendizagem persistente ou modelo de rotas comerciais de longo prazo. Cupim e Corruptor compartilham o efeito de deterioração. As receitas usam itens e efeitos existentes. As regras biológicas completas ficam fora das runs e dos exercícios.
 - O RatMonitor mostra estoque, sequências e ameaças visíveis. Os eventos alimentam o histórico e os diagnósticos existentes. Ainda não há atribuição causal de cada perda econômica a uma linha de código, histórico persistente de cada colmeia nem análise de todas as métricas por espécie na Bancada.
-- Um save real `match 1` do núcleo anterior foi reproduzido até o turno 100 com o mesmo hash `89416431`. A validação cobre o layout local. A migração não garante portabilidade entre arquiteturas, nem que uma IA interna atualizada tome as mesmas decisões futuras.
+- Um save real `match 1` do núcleo anterior foi reproduzido até o turno 100 com o mesmo hash `89416431`. A validação cobre o layout local. Desde 24/12/2026 a leitura não depende da arquitetura (teste `old_saves`). A migração não garante que uma IA interna atualizada tome as mesmas decisões futuras.
 - Compilação Linux C17 com avisos como erros. CTest passou nas suítes unitária e diferencial, com 63.756 verificações na execução final do núcleo. Passaram também os três testes do comparador, 26 roteiros da interface e 14 verificações gráficas da CI. A suíte instrumentada com ASan e UBSan passou durante a implementação e o teste novo foi executado novamente com esses sanitizadores. Windows não foi testado.

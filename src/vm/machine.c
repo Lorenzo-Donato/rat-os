@@ -15,6 +15,7 @@ bool vm_in_print, vm_printed_variable;
 int vm_step_limit;
 
 Flow vm_flow;
+static int goto_label; /* with FLOW_GOTO: the S_LABEL to go on from */
 double vm_real_return;
 int32_t vm_return_value;
 static char out_buf[VM_OUTPUT_BYTES];
@@ -147,12 +148,66 @@ static void exec_copy(const Node *n)
     mem_copy(to, vm_eval(n->b), n->value, n);
 }
 
+/* --- goto ----------------------------------------------------------------------- */
+
+/* A goto sets FLOW_GOTO, and every statement ends until one of a list
+ * around holds the label. vm_exec on that one, still with FLOW_GOTO, goes
+ * into it without running what comes before the label. */
+static bool holds_label(int s)
+{
+    return s <= goto_label && goto_label <= vm_node(s)->last;
+}
+
+static void skip_decl(int s, bool fresh)
+{
+    for (; s >= 0 && vm_node(s)->kind == S_DECL; s = vm_node(s)->d) {
+        mem_declare_skipped(vm_node(s), fresh);
+    }
+}
+
+/* The statements of a block or a switch, from one of them on; -1 when a
+ * goto is coming in from outside. */
+static void exec_list(int first, int from)
+{
+    int mark = mem_scope_mark();
+    int s = from;
+    int reached = from >= 0 ? from : first; /* declarations before it have had their turn */
+    bool fresh = from < 0;
+    for (int d = first; d >= 0 && d < from; d = vm_node(d)->next) {
+        skip_decl(d, true); /* a case may jump over some too */
+    }
+    while (s >= 0 || vm_flow == FLOW_GOTO) {
+        if (vm_flow == FLOW_GOTO) {
+            int to = first;
+            while (to >= 0 && !holds_label(to)) {
+                to = vm_node(to)->next;
+            }
+            if (to < 0) {
+                break; /* it is further out */
+            }
+            mem_scope_rewind(mark, to);
+            for (int d = reached; d >= 0 && d < to; d = vm_node(d)->next) {
+                skip_decl(d, fresh);
+            }
+            fresh = false;
+            s = to;
+        }
+        reached = vm_node(s)->next;
+        vm_exec(s);
+        if (vm_flow != FLOW_NEXT && vm_flow != FLOW_GOTO) {
+            break;
+        }
+        s = vm_node(s)->next;
+    }
+    mem_scope_end(mark);
+}
+
 /* From the label that matches, or the default, down to a break. */
 static void exec_switch(const Node *n)
 {
-    int32_t value = vm_eval(n->a);
+    int32_t value = vm_flow == FLOW_GOTO ? 0 : vm_eval(n->a);
     int from = -1;
-    for (int s = n->b; s >= 0; s = vm_node(s)->next) {
+    for (int s = vm_flow == FLOW_GOTO ? -1 : n->b; s >= 0; s = vm_node(s)->next) {
         if (vm_node(s)->kind == S_CASE && (vm_node(s)->listed ? from < 0 : vm_node(s)->value == value)) {
             from = s;
             if (!vm_node(s)->listed) {
@@ -160,11 +215,7 @@ static void exec_switch(const Node *n)
             }
         }
     }
-    int mark = mem_scope_mark();
-    for (int s = from; s >= 0 && vm_flow == FLOW_NEXT; s = vm_node(s)->next) {
-        vm_exec(s);
-    }
-    mem_scope_end(mark);
+    exec_list(n->b, from);
     vm_flow = vm_flow == FLOW_BREAK ? FLOW_NEXT : vm_flow;
 }
 
@@ -192,10 +243,12 @@ static bool exec_turn(const Node *loop, int body)
 static void exec_for(const Node *n)
 {
     int mark = mem_scope_mark();
-    if (n->a >= 0) {
+    if (vm_flow == FLOW_GOTO) {
+        skip_decl(n->a, true);
+    } else if (n->a >= 0) {
         vm_exec(n->a);
     }
-    while ((n->b < 0 || vm_truth(n->b)) && exec_turn(n, n->d)) {
+    while ((vm_flow == FLOW_GOTO || n->b < 0 || vm_truth(n->b)) && exec_turn(n, n->d)) {
         if (n->c >= 0) {
             vm_exec(n->c);
         }
@@ -205,20 +258,38 @@ static void exec_for(const Node *n)
 
 static void exec_block(const Node *n)
 {
-    int mark = mem_scope_mark();
-    for (int s = n->b; s >= 0 && vm_flow == FLOW_NEXT; s = vm_node(s)->next) {
-        vm_exec(s);
-    }
-    mem_scope_end(mark);
+    exec_list(n->b, vm_flow == FLOW_GOTO ? -1 : n->b);
+}
+
+static void exec_if(const Node *n)
+{
+    bool yes = vm_flow == FLOW_GOTO ? holds_label(n->b) : vm_truth(n->a);
+    vm_exec(yes ? n->b : n->c);
+}
+
+static void exec_label(const Node *n)
+{
+    vm_exec(n->a);
+}
+
+static void exec_goto(const Node *n)
+{
+    goto_label = n->value;
+    vm_flow = FLOW_GOTO;
 }
 
 void vm_exec(int idx)
 {
-    if (idx < 0 || vm_flow != FLOW_NEXT) {
+    if (idx < 0 || (vm_flow != FLOW_NEXT && vm_flow != FLOW_GOTO)) {
         return;
     }
     const Node *n = vm_node(idx);
-    vm_tick(n);
+    if (vm_flow == FLOW_GOTO && idx == goto_label) {
+        vm_flow = FLOW_NEXT; /* here */
+    }
+    if (vm_flow == FLOW_NEXT) { /* else it is on its way in, and this one already began */
+        vm_tick(n);
+    }
     switch (n->kind) {
     case S_DECL: exec_decl(n); break;
     case S_ASSIGN: {
@@ -232,15 +303,17 @@ void vm_exec(int idx)
     case S_SWITCH: exec_switch(n); break;
     case S_PRINTF: exec_printf(n); break;
     case S_CALL: if (vm_real(vm_node(n->a)->type)) vm_eval_real(n->a); else vm_eval(n->a); break;
-    case S_IF: vm_exec(vm_truth(n->a) ? n->b : n->c); break;
+    case S_IF: exec_if(n); break;
     case S_WHILE:
-        while (vm_truth(n->a) && exec_turn(n, n->b)) {
+        while ((vm_flow == FLOW_GOTO || vm_truth(n->a)) && exec_turn(n, n->b)) {
         }
         break;
     case S_DO:
         while (exec_turn(n, n->b) && vm_truth(n->a)) {
         }
         break;
+    case S_LABEL: exec_label(n); break;
+    case S_GOTO: exec_goto(n); break;
     case S_BREAK: vm_flow = FLOW_BREAK; break;
     case S_CONTINUE: vm_flow = FLOW_CONTINUE; break;
     case S_FOR: exec_for(n); break;

@@ -14,18 +14,20 @@ key Enter
 wait 5
 # the first round has only the task
 expect RODADA 1 DE 5
-expect A TAREFA: Peneira
+expect A TAREFA: Cofre
 key Enter
 wait 5
 expect tarefa.c
 expect TODO
 # the rule, in C
 key Down
+key Down
 key End
 key Backspace
 key Backspace
-type v % 2;
+type 1; for (int k = 0; k < marks(); k++) if (!mark_taken(k)) ready = 0;
 wait 80
+key Up
 key Up
 key Home
 key Shift+End

@@ -1,7 +1,8 @@
 #ifndef RATOS_STRINGS_MEMORIES_H
 #define RATOS_STRINGS_MEMORIES_H
 
-/* Rat Memories: the archive, its exercises and the Memory Sandbox. */
+/* Rat Memories: the archive, its exercises, the Memory Sandbox and the
+ * native laboratory. */
 #define RATOS_STRINGS_MEMORIES(X) \
     X(S_MR_TITLE, "RAT MEMORIES", "RAT MEMORIES") \
     X(S_MR_MOTTO, "Cada byte conta uma história.", "Every byte tells a story.") \
@@ -26,12 +27,11 @@
                  "Under the city there is an archive where the rats keep memories in memory cells. Each chapter brings a sector back.") \
     X(S_MR_RECOVERED, "Setor recuperado.", "Sector recovered.") \
     X(S_MR_PROGRESS, "%d de %d lembranças recuperadas", "%d of %d memories recovered") \
-    X(S_MR_SEALED, "Outros %d setores continuam lacrados.", "Another %d sectors are still sealed.") \
     X(S_MR_FREE, "Nada aqui depende da campanha: comece por onde quiser.", "Nothing here depends on the campaign: start where you like.") \
     X(S_MR_BEST, "Seu melhor: %d pedido(s) ao heap.", "Your best: %d heap request(s).") \
     X(S_MR_BEST_STEPS, "Seu melhor: %d passos da RatVM.", "Your best: %d RatVM steps.") \
-    X(S_MR_HELP_ARCHIVE, "↑↓ escolhe  PgUp/PgDn capítulo  Enter abre  F1 teoria  F8 próximo  S sandbox  F9 manual  ESC sai", \
-                         "↑↓ choose  PgUp/PgDn chapter  Enter opens  F1 theory  F8 next  S sandbox  F9 handbook  ESC leaves") \
+    X(S_MR_HELP_ARCHIVE, "↑↓ escolhe  PgUp/PgDn capítulo  Enter abre  F1 teoria  F8 próximo  S sandbox  N nativo  ESC sai", \
+                         "↑↓ choose  PgUp/PgDn chapter  Enter opens  F1 theory  F8 next  S sandbox  N native  ESC leaves") \
     X(S_MR_HELP_ARCHIVE_THEORY, "PgUp/PgDn rolam  ↑↓ outro capítulo  F1 ou ESC fecha a teoria", \
                                 "PgUp/PgDn scroll  ↑↓ another chapter  F1 or ESC closes the theory") \
     X(S_MR_NEWER, "Este progresso foi gravado por um RatOS mais novo. Ele fica guardado, e nada novo será gravado por cima.", \
@@ -164,6 +164,62 @@
                              "Size classes suit programs with many small, varied objects. It is the idea of jemalloc and mimalloc. The price is half-full pages, tied to their class until they empty.") \
     X(S_MR_LAB_HELP, "1 +64  2 +128  3 +256  4 +100  F libera o primeiro  ←→ bloco  Del libera  Tab troca  R zera  ESC", \
                      "1 +64  2 +128  3 +256  4 +100  F frees the first  ←→ block  Del frees  Tab switches  R resets  ESC") \
+    /* --- the native laboratory --- */ \
+    X(S_MR_NV, "Laboratório nativo", "Native laboratory") \
+    X(S_MR_NV_ABOUT, "Alocadores de verdade, medidos neste computador: o malloc do sistema, o jemalloc, uma arena e um pool.", \
+                     "Real allocators, measured on this computer: the system malloc, jemalloc, an arena and a pool.") \
+    X(S_MR_NV_NOTE, "Execução nativa, em outro processo, só com cargas do próprio jogo. O código que você escreve continua na RatVM.", \
+                    "Native execution, in another process, only with the loads of the game itself. The code you write stays in the RatVM.") \
+    X(S_MR_NV_LOADS, "CARGAS", "LOADS") \
+    X(S_MR_NV_WHAT, "O QUE ESTA CARGA FAZ", "WHAT THIS LOAD DOES") \
+    X(S_MR_NV_TABLE, "MEDIDAS NESTE COMPUTADOR", "MEASURED ON THIS COMPUTER") \
+    X(S_MR_NV_TIME, "Pedir e devolver", "Request and return") \
+    X(S_MR_NV_PEAK, "Pico", "Peak") \
+    X(S_MR_NV_AFTER, "No fim", "At the end") \
+    X(S_MR_NV_ASKED, "Bytes pedidos", "Bytes requested") \
+    X(S_MR_NV_LIVE, "A carga chega a ter %lld KB pedidos e em uso. O resto é o custo de cada alocador.", \
+                    "The load gets to have %lld KB requested and in use. The rest is what each allocator costs.") \
+    X(S_MR_NV_CLASS_FOOT, "Cada número é o que o bloco tem de verdade, em bytes.", \
+                          "Each number is what the block really has, in bytes.") \
+    X(S_MR_NV_SYSTEM, "malloc do sistema", "system malloc") \
+    X(S_MR_NV_ARENA, "Arena", "Arena") \
+    X(S_MR_NV_POOL, "Pool", "Pool") \
+    X(S_MR_NV_IDLE, "Enter mede", "Enter measures") \
+    X(S_MR_NV_WAITING, "na fila", "waiting") \
+    X(S_MR_NV_RUNNING, "medindo...", "measuring...") \
+    X(S_MR_NV_UNFIT, "não serve a esta carga", "does not suit this load") \
+    X(S_MR_NV_MISSING, "não incluído nesta versão do jogo", "not included in this build of the game") \
+    X(S_MR_NV_FAILED, "a medida falhou", "the measurement failed") \
+    X(S_MR_NV_START, "Escolha uma carga. Enter mede com cada alocador, um depois do outro.", \
+                     "Choose a load. Enter measures it with each allocator, one after the other.") \
+    X(S_MR_NV_NO_PROGRAM, "Não consegui usar o memlab, o programa de medidas que fica ao lado do jogo.", \
+                          "Could not use memlab, the measuring program that sits beside the game.") \
+    X(S_MR_NV_VERDICT, "Desta vez, o mais rápido: %s. O que menos tomou memória: %s. Em outro computador, ou em outra carga, pode ser diferente.", \
+                       "This time, the fastest: %s. The least memory taken: %s. On another computer, or with another load, it may differ.") \
+    X(S_MR_NV_FASTEST, "Desta vez, o mais rápido: %s. Em outro computador, ou em outra carga, pode ser diferente.", \
+                       "This time, the fastest: %s. On another computer, or with another load, it may differ.") \
+    X(S_MR_NV_SIZES_READ, "Pronto. A diferença entre o pedido e o recebido é fragmentação interna.", \
+                          "Done. The difference between what was asked and what was given is internal fragmentation.") \
+    X(S_MR_NV_HELP, "↑↓ carga  Enter mede  F9 manual  ESC volta ao arquivo", \
+                    "↑↓ load  Enter measures  F9 handbook  ESC back to the archive") \
+    X(S_MR_NV_SAME, "Blocos iguais", "Equal blocks") \
+    X(S_MR_NV_SAME_ABOUT, "40 mil blocos de 48 bytes, trocados ao acaso. É o caso de um pool: um tamanho só, e cada bloco volta na sua hora. Veja quanto ele ganha dos alocadores gerais. Se for pouco para o seu programa, o malloc basta.", \
+                          "40 thousand blocks of 48 bytes, replaced at random. This is the case for a pool: a single size, and each block comes back in its own time. See how much it gains over the general allocators. If that is little for your program, malloc is enough.") \
+    X(S_MR_NV_MIXED, "Tamanhos variados", "Varied sizes") \
+    X(S_MR_NV_MIXED_ABOUT, "15 mil blocos de 16 bytes a 8 KB, quase todos pequenos, trocados ao acaso. Arena e pool não servem aqui: tamanhos e vidas não têm padrão. É o trabalho de um alocador geral. Compare o tempo com a memória a mais.", \
+                           "15 thousand blocks from 16 bytes to 8 KB, almost all small, replaced at random. Arena and pool do not suit this: sizes and lives have no pattern. It is work for a general allocator. Weigh the time against the extra memory.") \
+    X(S_MR_NV_BURST, "Tudo morre junto", "Everything dies together") \
+    X(S_MR_NV_BURST_ABOUT, "20 quadros, cada um com 20 mil blocos pequenos que acabam juntos. A arena soma para pedir e devolve tudo de uma vez. É o melhor caso dela. Nas outras cargas, em que os blocos voltam fora de ordem, ela não serve.", \
+                           "20 frames, each with 20 thousand small blocks that end together. The arena adds to request and gives everything back at once. It is its best case. In the other loads, where the blocks come back out of order, it does not suit.") \
+    X(S_MR_NV_THREADS, "Quatro threads", "Four threads") \
+    X(S_MR_NV_THREADS_ABOUT, "Quatro threads pedem e devolvem ao mesmo tempo. Depois, cada uma devolve os blocos da vizinha. Alocadores modernos guardam blocos por thread, para que uma não espere pela outra. O preço é memória parada em cada thread.", \
+                             "Four threads request and return at the same time. Then each one returns the blocks of its neighbor. Modern allocators keep blocks for each thread, so that one does not wait for the other. The price is memory sitting idle in each thread.") \
+    X(S_MR_NV_HOLES, "Buracos", "Holes") \
+    X(S_MR_NV_HOLES_ABOUT, "200 mil blocos pequenos, e nove em cada dez voltam. A coluna No fim mostra quanto o processo ainda ocupa com um décimo vivo: o que free recebe nem sempre volta ao sistema. Os espaços ficam prontos para os próximos pedidos.", \
+                           "200 thousand small blocks, and nine in every ten come back. The column At the end shows how much the process still takes with a tenth alive: what free receives does not always go back to the system. The gaps stay ready for the next requests.") \
+    X(S_MR_NV_CLASSES, "Tamanhos reais", "Real sizes") \
+    X(S_MR_NV_CLASSES_ABOUT, "Quantos bytes cada alocador entrega de verdade. No jemalloc aparecem as classes de tamanho que o capítulo 14 ensina. A sobra existe, mas não é sua: escrever além do que pediu continua sendo erro.", \
+                             "How many bytes each allocator really gives. In jemalloc you see the size classes that chapter 14 teaches. The extra is there, but it is not yours: writing past what you asked for is still a mistake.") \
     /* --- the terminal --- */ \
     X(S_HELP_MEMORIES, "  memorias Rat Memories: malloc, free e arenas, à parte", \
                        "  memories Rat Memories: malloc, free and arenas, apart")

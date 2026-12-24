@@ -27,13 +27,13 @@ wait 60
 type memorias
 key Enter
 wait 60
-expect ARQUIVO · 1/60
+expect ARQUIVO · 1/88
 key Esc
 wait 60
 type treino-api
 key Enter
 wait 60
-expect 1/103
+expect 1/111
 key Esc
 wait 60
 type academia

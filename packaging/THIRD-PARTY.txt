@@ -27,4 +27,8 @@ raylib 6.2 (statically linked)
   MIT-0), stb_image and friends (public domain / MIT) and glad (MIT); their
   notices are in the raylib repository under src/external.
 
+jemalloc 5.4.0 (statically linked into memlab, the native laboratory)
+  https://github.com/jemalloc/jemalloc
+  BSD 2-clause license: see JEMALLOC-COPYING.txt.
+
 Font: see FONT-OFL.txt (SIL Open Font License).

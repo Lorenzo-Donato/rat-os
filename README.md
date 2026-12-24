@@ -4,7 +4,7 @@
 
 RatOS é um jogo educacional de programação em C ambientado dentro de um sistema operacional fictício, antigo e parcialmente corrompido, habitado por uma colônia de ratos digitais. Como operador da máquina, você escreve programas em um subconjunto de C17 para restaurar subsistemas e investigar falhas de memória.
 
-**Onde o código roda?** A RatVM interpreta os programas da RatStudio e da Arena. No terminal do jogo, `gcc`, `cc` e `make` são atalhos de `build`. Eles não executam o GCC do computador nem geram um executável nativo. Por exemplo, C17 permite `goto`, mas a RatVM ainda não o aceita. Veja os [limites da RatVM e as diferenças para o GCC](docs/C17.md).
+**Onde o código roda?** A RatVM interpreta os programas da RatStudio e da Arena. No terminal do jogo, `gcc`, `cc` e `make` são atalhos de `build`. Eles não executam o GCC do computador nem geram um executável nativo. Por exemplo, C17 tem `long long`, mas a RatVM ainda não o aceita. Veja os [limites da RatVM e as diferenças para o GCC](docs/C17.md).
 
 *Uma máquina obsoleta. Um sistema impossível. Uma colônia de ratos mantendo tudo vivo.*
 
@@ -31,7 +31,7 @@ O boot termina na tela inicial: **Continuar**, **Novo jogo**, **Tutorial**, **Ca
 
 No editor da RatStudio e em F2 da Arena, clique para posicionar o cursor, arraste para selecionar, use dois cliques para marcar uma palavra e role com a roda do mouse. Na Arena, F3 → 1 → L abre os acessos recentes à memória. V alterna as visualizações de tropas. Consulte os [controles do RatMonitor](docs/ARENA.md#investigar-um-turno).
 
-Na mesa, digite `estudio`. São 56 missões, de variáveis, `main` e `return 0`, tipos primitivos (`char`, `int`, `double`, `sizeof`), desenhos com laços (escada, pirâmide, losango), funções e variáveis `static` até vetores 1D, matrizes 2D, ponteiros, aritmética de ponteiros, `malloc`/`calloc`/`free`, grades dinâmicas achatadas (`y*w+x`), BFS na grade, estruturas de dados (pilha, fila, tabela de espalhamento, lista encadeada, árvore e heap), ordenação (bolha, inserção, shell, merge, quick, contagem), memoização e uma introdução a threads (`<threads.h>`, `thrd_join` e mutex). A primeira missão usa uma entrada. Nas demais são 48, metade delas gerada a partir do próprio texto. Há múltiplas soluções válidas com trade-offs diferentes (clareza, passos da VM e memória). Algumas etapas exigem uma técnica específica, como imprimir uma variável ou alocar memória. Quando a saída difere, o jogo mostra a primeira entrada que falhou. O painel de custo informa o pico de bytes alocados quando há uso do heap. Espaços a mais e a quebra de linha final não contam, a não ser nas missões de desenho, em que os espaços fazem parte da resposta. Gastar menos passos rende mais na fazenda, mas nunca reprova. O que falta em cada fase está no [roadmap](docs/ROADMAP.md).
+Na mesa, digite `estudio`. São 64 missões, de variáveis, `main` e `return 0`, tipos primitivos (`char`, `int`, `double`, `sizeof`), desenhos com laços (escada, pirâmide, losango), funções e variáveis `static` até vetores 1D, matrizes 2D, ponteiros, aritmética de ponteiros, `malloc`/`calloc`/`free`, grades dinâmicas achatadas (`y*w+x`), BFS na grade, estruturas de dados (pilha, fila, tabela de espalhamento, lista encadeada, árvore, heap e grafos), ordenação (bolha, seleção, inserção, shell, merge, quick, contagem, baldes), memoização e uma introdução a threads (`<threads.h>`, `thrd_join` e mutex). A primeira missão usa uma entrada. Nas demais são 48, metade delas gerada a partir do próprio texto. Há múltiplas soluções válidas com trade-offs diferentes (clareza, passos da VM e memória). Algumas etapas exigem uma técnica específica, como imprimir uma variável ou alocar memória. Quando a saída difere, o jogo mostra a primeira entrada que falhou. O painel de custo informa o pico de bytes alocados quando há uso do heap. Espaços a mais e a quebra de linha final não contam, a não ser nas missões de desenho, em que os espaços fazem parte da resposta. Gastar menos passos rende mais na fazenda, mas nunca reprova. O que falta em cada fase está no [roadmap](docs/ROADMAP.md).
 
 Cada missão conhece os enganos mais comuns (acumulador que começa na quantidade, `maior` que começa em 0, uma volta a menos, limite incluído sem querer...). O programa é comparado com cada um deles em todas as entradas, então o diagnóstico depende do que o código faz, não de como foi escrito; um erro desconhecido não recebe diagnóstico inventado. A ajuda cresce: a conta no papel, uma pergunta, o que está acontecendo e, por fim, uma dica com código. Depois de passar, um relatório mostra o invariante, os valores pelos quais a variável principal passou, o custo e outro caminho possível.
 
@@ -72,7 +72,7 @@ Parênteses, chaves e aspas fecham sozinhos, e um erro de compilação aparece m
 
 
 - C17 + [raylib](https://www.raylib.com/) 6.2, build com CMake. A raylib é baixada automaticamente.
-- A mesa e o manual ajustam a grade de 100 × 30 até 144 × 48 ao redimensionar a janela. A RatStudio também aceita 80 colunas e mantém o painel de ajuda com 40. A abertura, os menus, o tutorial e F1, F2 e F4 da Arena acompanham a janela. O RatMonitor e algumas telas de configuração ainda usam 100 × 30. Cada célula usa a fonte bitmap Terminus (8 × 16 pixels, OFL 1.1).
+- A mesa e o manual ajustam a grade de 100 × 30 até 144 × 48 ao redimensionar a janela. A RatStudio também aceita 80 colunas e mantém o painel de ajuda com 40. A abertura, os menus, o tutorial e todas as telas da Arena acompanham a janela, incluindo o RatMonitor. Cada célula usa a fonte bitmap Terminus (8 × 16 pixels, OFL 1.1).
 - Paleta oficial em índices, com variante de alto contraste.
 - Efeito CRT opcional como pós-processamento: persistência do fósforo, brilho, scanlines, curvatura, vinheta e um leve tremor. Tem três intensidades (suave, normal, forte). Desligado, a tela mostra exatamente a mesma informação.
 - Sequência de boot animada (BIOS, teste de memória, dispositivos, setor 7 falhando, logo) e uma primeira "mesa": terminal, memória do setor 7 se desfazendo e R-07 andando pelo corredor.
@@ -81,9 +81,9 @@ Parênteses, chaves e aspas fecham sozinhos, e um erro de compilação aparece m
 
 ### A trilha
 
-Missões da RatStudio e campos da Arena formam uma sequência só, de 77 etapas. Cada etapa apresenta uma ideia nova: aprende-se na oficina (com a Lousa Viva do R-07 em `Ctrl+E`) e usa-se logo depois comandando um rato. F8 segue para a próxima, e F6 (na RatStudio) ou C (na Arena) mostra a trilha inteira. Nada fica trancado.
+Missões da RatStudio e campos da Arena formam uma sequência só, de 85 etapas. Cada etapa apresenta uma ideia nova: aprende-se na oficina (com a Lousa Viva do R-07 em `Ctrl+E`) e usa-se logo depois comandando um rato. F8 segue para a próxima, e F6 (na RatStudio) ou C (na Arena) mostra a trilha inteira. Nada fica trancado.
 
-Os três últimos atos preparam para as batalhas. No 7, cada estrutura aparece numa missão e várias voltam num mapa: a pilha lembra o caminho de volta, a fila acha o caminho mais curto, e uma função de avaliação escolhe qual peça no chão vale o desvio. No 8, quatro lições mostram um padrão de projeto cada uma (Command, State, Observer e Strategy), sempre a partir do problema que ele resolve. No 9, sete missões ensinam a ordenar e a não refazer contas, o que a oficina das batalhas recompensa.
+Os atos 7, 8 e 9 preparam para as batalhas. No 7, cada estrutura aparece numa missão e várias voltam num mapa: a pilha lembra o caminho de volta, a fila acha o caminho mais curto, e uma função de avaliação escolhe qual peça no chão vale o desvio. No 8, quatro lições mostram um padrão de projeto cada uma (Command, State, Observer e Strategy), sempre a partir do problema que ele resolve. No 9, nove missões ensinam a ordenar e a não refazer contas, o que a oficina das batalhas recompensa. O 10 apresenta threads em três missões: esperar, dividir o trabalho e proteger uma variável com um mutex.
 
 ### Rats: Arena
 
@@ -118,12 +118,12 @@ Na mesa, digite `batalha` (ou tecle B na Arena). Duas colônias, o mesmo mapa es
 **A run** é a partida principal, e nela se programa do começo ao fim. São cinco rodadas, e a colônia começa sabendo só andar, colher e erguer fazendas. A cada rodada o jogo para:
 
 1. **Uma carta.** De três módulos sorteados (torres, oficina, feitiços, túneis, atlas...) você fica com um. Ele libera palavras novas da linguagem, e não faz nada até você escrever o código que as usa.
-2. **Uma tarefa.** Uma regra nova aparece no mapa, em palavras: apertar só as marcas ímpares, em certa ordem, em certos turnos, todas juntas, ou desviar de uma chuva de telhas. Passar a regra para C é com você. Resolver dá um selo (10 pontos) e bytes, e quem resolve primeiro ganha mais.
+2. **Uma tarefa.** Uma regra nova aparece no mapa, em palavras: apertar só as marcas ímpares, em certa ordem, em certos turnos, todas juntas, desviar de uma chuva de telhas, ou usar na hora certa o módulo que você pegou. Passar a regra para C é com você. Resolver dá um selo (10 pontos) e bytes, e quem resolve primeiro ganha mais.
 3. **Um ensaio (E).** Até 30 turnos numa cópia, que depois volta. Quantos por rodada, a dificuldade decide.
 
 A rival tem as mesmas palavras, a mesma tarefa, e também escreve a cada rodada; a carta que ela pega aparece para você. Quem sai no meio continua de onde parou. **A conquista** é feita de runs: oito setores em fila, e a colônia leva adiante o que pesquisou.
 
-**O modo livre** é a batalha com todas as palavras desde o começo, para testar um programa que joga sozinho. A liga e o código de outras pessoas ficam nele, e também a **bancada** (C): dois programas seus em até 64 mapas iguais, para saber se a mudança melhorou o código ou se foi sorte do mapa.
+**O modo livre** é a batalha com todas as palavras desde o começo, para testar um programa que joga sozinho. A liga e o código de outras pessoas ficam nele, e também a **bancada** (C): dois programas seus em até 64 mapas iguais, para saber se a mudança melhorou o código ou se foi sorte do mapa. Na run, a mesma tecla repete a última run terminada em outros mapas, com o código que você escreveu em cada rodada.
 
 **A partida autônoma** é para escrever uma vez e assistir: no primeiro turno o programa é lacrado, e reage sozinho ao que o jogo avisa (`on_rat_lost`, `on_work_lost`, `on_nest_hit`, `on_hungry`, `on_enemy_spell`, `on_item_found`, `on_round_started`...). A tela acompanha o que acontece, e no fim F3 mostra os avisos que nenhuma função ouviu.
 
@@ -150,13 +150,13 @@ Para medir o mesmo confronto em duas versões, compile o alvo `balance`, consult
 
 ## Rat Memories
 
-Um módulo à parte, só de gerenciamento de memória em C: 60 exercícios, de `malloc` e `free` a arenas, pools, buddy, as ideias do jemalloc e um alocador próprio, em cinco modalidades (aprender, prever, consertar, construir e otimizar), com inspetor de heap, depurador e um sandbox que compara seis alocadores. Digite `memorias` no terminal; não é preciso avançar na campanha. Veja [docs/MEMORIAS.md](docs/MEMORIAS.md).
+Um módulo à parte, só de gerenciamento de memória em C: 88 exercícios em 16 capítulos, dos bytes e ponteiros a `malloc`, `free`, arenas, pools, buddy, as ideias do jemalloc e um alocador próprio, em cinco modalidades (aprender, prever, consertar, construir e otimizar), com inspetor de heap, depurador, um sandbox que compara seis alocadores e um laboratório que mede o jemalloc real no seu computador. Digite `memorias` no terminal; não é preciso avançar na campanha. Veja [docs/MEMORIAS.md](docs/MEMORIAS.md).
 
 ## Academia R-07, Modo História, Catálogo e RAT-FM
 
 - **Academia R-07 (`guias` / tecla `G`):** check-in de familiaridade (terminal, editor de texto e programação), recomendação contextual (`dica`) e 10 módulos interativos com **Lousa Viva dos Ratinhos** (diagramas animados passo a passo de tipos primitivos, vetores 1D, matrizes 2D, ponteiros, pilha/heap, `malloc`/`calloc`/`free`, BFS, transparência **RatVM vs GCC/Clang** e trade-offs de engenharia), **Sandbox prático do editor** e guia completo de **RatVision, Pilha e Memória (`F7`, `F3`, `V`, `H`)** com tours ao vivo.
 - **Modo História (`historia`):** *Crônicas do Setor 7* — campanha narrativa linear de 10 capítulos em 3 Atos com cutscenes, personagens (R-07, Keith, Corvo e Oráculo) e progressão dos primeiros comandos até Busca em Largura (BFS) completa e batalha de colônias.
-- **Treino da API (`treino-api`):** 103 exercícios curtos que cobrem todas as funções que os ratos podem chamar e todos os eventos `on_` que o jogo chama. Você escreve o programa, o F5 confere em 10 situações e o mapa mostra onde deu errado. Veja [como praticar](docs/TREINO.md#treino-da-api).
+- **Treino da API (`treino-api`):** 111 exercícios curtos que cobrem todas as funções que os ratos podem chamar e todos os eventos `on_` que o jogo chama. Você escreve o programa, o F5 confere em 10 situações e o mapa mostra onde deu errado. Veja [como praticar](docs/TREINO.md#treino-da-api).
 - **Catálogo Competitivo (`catalogo`):** 20 problemas clássicos de algoritmos (8 Fáceis, 8 Médios e 4 Difíceis, com tags e par de passos) e 8 conquistas puras, sem travar a trilha principal.
 - **Painéis redimensionáveis e saída segura:** toda tela com mais de um painel tem divisores arrastáveis, inspirados no Hyprland: um vizinho cresce, o outro encolhe e o resto fica no lugar. Os cantos movem os dois eixos, o botão direito arrasta de qualquer ponto do painel e dois cliques no divisor voltam ao tamanho original (`src/term/split.h`); confirmação ao pressionar `ESC` para evitar saídas acidentais.
 - **Rádio procedural RAT-FM (`radio`, `Alt+N`, `Alt+P`, `Alt+M`):** síntese estéreo 44,1 kHz em callback dedicado de áudio com 10 faixas originais de Atmospheric/Liquid DnB e Jungle (146 a 176 BPM), quatro modos de escuta e exportação reproduzível em `scripts/export_ost.sh`. Veja a [arquitetura de áudio](docs/AUDIO-PIPELINE.md) e o [manifesto de proveniência](docs/AUDIO-PROVENANCE.md).
@@ -186,7 +186,7 @@ Atualizar, reinstalar ou desinstalar **não apaga** essa pasta; para começar do
 
 Requisitos: Windows 10 ou mais novo (validado no runner `windows-latest`) ou Linux x86-64 com glibc 2.35+ (Ubuntu 22.04 ou mais novo), sessão gráfica (X11 ou Wayland com XWayland) e OpenGL 3.3. O instalador e o `.exe` não são assinados digitalmente, então o SmartScreen do Windows pode avisar na primeira execução.
 
-`ratvm arquivo.c` (junto do jogo) roda um arquivo C na mesma VM, sem abrir a janela.
+`ratvm arquivo.c` (junto do jogo) roda um arquivo C na mesma VM, sem abrir a janela. O `memlab`, também junto do jogo, serve ao laboratório nativo do Rat Memories: só roda cargas próprias, nunca o seu código.
 
 ## Para desenvolvedores: compilar e rodar
 
@@ -211,7 +211,7 @@ build\Release\ratos.exe
 
 Testes unitários (não abrem janela): `ctest --test-dir build` (no Windows, acrescente `-C Release`).
 
-Sem a raylib, sem rede e sem os pacotes de X11, dá para compilar e testar o núcleo, a RatVM (`ratvm`) e as ferramentas de balanceamento. Só o executável `ratos` fica de fora:
+Sem a raylib, sem rede e sem os pacotes de X11, dá para compilar e testar o núcleo, a RatVM (`ratvm`) e as ferramentas de balanceamento. Ficam de fora o executável `ratos` e o jemalloc do laboratório nativo:
 
 ```sh
 cmake -S . -B build-headless -DRATOS_BUILD_GAME=OFF
@@ -236,7 +236,7 @@ powershell -File scripts\build-local.ps1 [-SkipTests] [-NoInstaller]
 | AppImage, `.desktop`, menu | `packaging/linux/` |
 | ícones | `tools/make_icons.py` gera `assets/icons/*` e `src/app/icon_data.h` (as saídas são versionadas) |
 | smoke test dos pacotes | `scripts/smoke_test.py`, programas em `tests/smoke/` |
-| `cmake --install build --prefix DIR` | instala `ratos`, `ratvm`, documentação e licenças |
+| `cmake --install build --prefix DIR` | instala `ratos`, `ratvm`, `memlab`, documentação e licenças |
 
 GitHub Actions: o `ci.yml` roda o pacote completo (`package.yml`) a cada push e PR: build, `ctest`, roteiros de jogo sob xvfb, empacotamento, AppImage, instalador, e o smoke test de cada artefato, que compila e roda código de jogador (programa correto, laço infinito barrado pelo limite de passos, erro de sintaxe diagnosticado, `system()` recusada) a partir de outro diretório. No Windows o instalador é instalado, testado e desinstalado, conferindo que `%APPDATA%\RatOS` sobrevive. A janela do jogo só é testada de forma obrigatória no Linux (xvfb); os runners do Windows não têm GPU, então esse passo é "melhor esforço".
 
@@ -288,10 +288,12 @@ src/
 ├── core/brain.*        RatBrain: domínio, erros recorrentes e sugestões
 ├── core/battles.*, conquest.*, league.*  o que está montado para a próxima batalha, a conquista e a liga
 ├── core/bench.*, matches.*  a bancada (duas versões em muitos mapas) e as últimas partidas
+├── core/run_script.*   uma run terminada, guardada para ser repetida em outros mapas
 ├── core/history.*      versões de um projeto
 ├── core/difficulty.*   o que cada dificuldade muda
 ├── core/farm.*         a fazenda: uma parcela por missão
-├── memories/           Rat Memories: exercícios, avaliador, progresso e o sandbox de alocação
+├── memories/           Rat Memories: exercícios, avaliador, progresso, o sandbox de alocação e quem chama o memlab
+├── memlab/             o laboratório nativo: um programa à parte, que mede alocadores reais
 ├── shell/              comandos de arquivos da mesa
 ├── vm/                 RatVM: subconjunto de C, vários arquivos, API do hospedeiro, mensagens PT e EN
 ├── arena/              Rats: Arena: regras determinísticas, API das tropas, setores
@@ -299,6 +301,7 @@ src/
 ├── fx/                 efeito CRT (shaders) e sons sintetizados
 └── scenes/             boot, tela inicial, mesa, RatStudio, Arena, Rat Memories; editor, manual e tutorial compartilhados
 tests/                  testes unitários sem janela; tests/play, roteiros com teclas reais
+third_party/jemalloc/   como o jemalloc do laboratório nativo é compilado
 tools/runs.c            mede as runs: quem escreve uma vez contra quem escreve a cada rodada
 tools/balance.c         mede as batalhas do modo livre; tools/players, os programas que jogam
 tools/ratvm.c           RatVM na linha de comando (testes diferenciais)

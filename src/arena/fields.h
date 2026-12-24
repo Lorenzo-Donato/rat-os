@@ -27,6 +27,9 @@ int field_total(void);               /* all of these */
 const ArenaField *field_at(int i);
 int field_find(const char *id);      /* index or -1 */
 
+/* The first bot.c of a field, in the player's language. */
+const char *field_starter(int field);
+
 /* Fills an empty worktree with the field's bot.c. */
 void field_starter_project(int field, Worktree *wt);
 

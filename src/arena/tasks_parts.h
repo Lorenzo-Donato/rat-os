@@ -1,6 +1,8 @@
 #ifndef RATOS_TASKS_PARTS_H
 #define RATOS_TASKS_PARTS_H
 
+#include "arena/arena.h"
+
 /* What the files of the tasks share. */
 
 /* The task of a round. Both colonies get the same one, mirrored; the first
@@ -21,6 +23,11 @@ enum {
     RAIN_WARNING = 12,      /* turns to write the code and get away */
     RAIN_LASTS = 14,
     SLIP_HURTS = 1,
+    WATCH_TURNS = 6,        /* and one more for each round */
+    MODULE_USES = 2,
 };
+
+/* Counts this turn's use of the module; true when there were enough. */
+bool task_proof(Arena *a, Side side, const Intent *acts, ArenaLog *log);
 
 #endif

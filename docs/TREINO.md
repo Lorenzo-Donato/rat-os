@@ -90,45 +90,53 @@ M indica missão da RatStudio e C indica campo da Arena. Os números sugerem eta
 | 42 | C | migalhas | 6, 35 | Integração. Como reagir quando um depósito acaba? |
 | 43 | C | desvio | 14, 30 | Orientação local. Qual parede acompanhar na curva? |
 | 44 | M | apelido | 8, 23 | Texto em vetor de char. Onde termina a sequência? |
-| 45 | M | ficha | 16, 44 | Struct. Quais campos pertencem ao mesmo registro? |
-| 46 | M | pilha | 23 | Último a entrar, primeiro a sair. Onde está o topo? |
-| 47 | M | rede | 46 | Grafo e DFS. Como evitar voltar em círculo? |
-| 48 | C | fio | 30, 46 | Pilha de passos. Qual direção desfaz a última? |
-| 49 | M | fila | 18, 23 | Ordem de chegada. Quem volta ao fim da fila? |
-| 50 | M | labirinto | 27, 39, 49 | BFS completa na grade em C puro (`dist[y][x]` + fila FIFO). Por que a 1ª visita garante menor caminho? |
-| 51 | C | busca | 21, 47, 50 | BFS na grade da Arena. Como preservar o primeiro passo? |
-| 52 | M | tabela | 18, 23 | Hash. Como distinguir colisão de repetição? |
-| 53 | M | lista | 36, 45 | Encadeamento. Como chegar ao próximo nó? |
-| 54 | M | arvore | 16, 53 | Recursão. Qual é o caso de parada? |
-| 55 | M | triagem | 23, 54 | Heap de prioridade. Qual elemento fica na raiz? |
-| 56 | M | pesos | 47, 51 | Caminho mínimo. Menos arestas implica custo menor? |
-| 57 | M | estrela | 56 | A*. Qual parcela do custo é uma estimativa? |
-| 58 | C | achados | 11, 16 | Função de avaliação. O que muda ao trocar as notas? |
-| 59 | C | ordens | 49 | Fila compartilhada. Qual rato avança o índice? |
-| 60 | C | estados | 6, 43 | Estados. Como distinguir ida e volta na mesma casa? |
-| 61 | C | alarme | 35, 59 | Eventos. Como distinguir um aviso antigo de um novo? |
-| 62 | C | planos | 14, 60 | Estratégia. O que dispara a mudança de plano? |
-| 63 | C | forte | 62 | Obra e reparo. Quando é permitido reforçar? |
-| 64 | C | vigia | 58, 62 | Armadilhas e itens. O que indica o sinal de trap_at? |
-| 65 | C | folego | 6 | Energia. Quando entregar antes de encher? |
-| 66 | C | remessa | 65 | Estoque e recrutamento. Quanto está disponível agora? |
-| 67 | C | rodadas | 43, 61 | Memória e eventos. O que fazer sem a busca? |
-| 68 | M | bolha | 26 | Trocas. Quando uma passagem basta? |
-| 69 | M | encaixe | 26 | Inserção. Que prefixo permanece ordenado? |
-| 70 | M | salto | 69 | Shell. O que muda ao reduzir o intervalo? |
-| 71 | M | intercala | 38, 69 | Merge. Quanta memória auxiliar fica viva? |
-| 72 | M | pivo | 26, 54 | Partição. Como tratar valores iguais ao pivô? |
-| 73 | M | gavetas | 23, 52 | Contagem. De quanto espaço o intervalo precisa? |
-| 74 | M | degraus | 23, 54 | Memoização e custo. Quantas chamadas repetidas são evitadas? |
-| 75 | M | turno | 15, 31 | `thrd_create` e `thrd_join`. A partir de que linha o resultado é seu? |
-| 76 | M | metades | 22, 45, 75 | Dividir sem compartilhar. Por que aqui não é preciso um mutex? |
-| 77 | M | cofre | 76 | Corrida de dados e mutex. Quais são os três passos de `cofre += valor`? |
+| 45 | M | recado | 44 | Texto percorrido até o 0. Onde começa uma palavra? |
+| 46 | M | cracha | 45 | Texto montado num vetor. Quem põe o 0 do fim? |
+| 47 | M | ficha | 16, 44 | Struct. Quais campos pertencem ao mesmo registro? |
+| 48 | M | turma | 33, 47 | Vetor de structs. O endereço é da ficha ou de uma cópia? |
+| 49 | M | pilha | 23 | Último a entrar, primeiro a sair. Onde está o topo? |
+| 50 | M | rede | 49 | Grafo e DFS. Como evitar voltar em círculo? |
+| 51 | M | ilhas | 50 | Componentes de um grafo. Quem visita o que a sala 0 não alcança? |
+| 52 | C | fio | 30, 49 | Pilha de passos. Qual direção desfaz a última? |
+| 53 | M | fila | 18, 23 | Ordem de chegada. Quem volta ao fim da fila? |
+| 54 | M | labirinto | 27, 39, 53 | BFS completa na grade em C puro (`dist[y][x]` + fila FIFO). Por que a 1ª visita garante menor caminho? |
+| 55 | C | busca | 21, 50, 54 | BFS na grade da Arena. Como preservar o primeiro passo? |
+| 56 | M | boot | 50, 53 | Ordenação topológica. O que muda para quem esperava? |
+| 57 | M | tabela | 18, 23 | Hash. Como distinguir colisão de repetição? |
+| 58 | M | lista | 36, 47 | Encadeamento. Como chegar ao próximo nó? |
+| 59 | M | arvore | 16, 58 | Recursão. Qual é o caso de parada? |
+| 60 | M | triagem | 23, 59 | Heap de prioridade. Qual elemento fica na raiz? |
+| 61 | M | pesos | 50, 55 | Caminho mínimo. Menos arestas implica custo menor? |
+| 62 | M | estrela | 61 | A*. Qual parcela do custo é uma estimativa? |
+| 63 | M | cabos | 51, 59 | Árvore geradora mínima com grupos. Por que o cabo que fecha uma volta fica de fora? |
+| 64 | C | achados | 11, 16 | Função de avaliação. O que muda ao trocar as notas? |
+| 65 | C | ordens | 53 | Fila compartilhada. Qual rato avança o índice? |
+| 66 | C | estados | 6, 43 | Estados. Como distinguir ida e volta na mesma casa? |
+| 67 | C | alarme | 35, 65 | Eventos. Como distinguir um aviso antigo de um novo? |
+| 68 | C | planos | 14, 66 | Estratégia. O que dispara a mudança de plano? |
+| 69 | C | forte | 68 | Obra e reparo. Quando é permitido reforçar? |
+| 70 | C | vigia | 64, 68 | Armadilhas e itens. O que indica o sinal de trap_at? |
+| 71 | C | folego | 6 | Energia. Quando entregar antes de encher? |
+| 72 | C | remessa | 71 | Estoque e recrutamento. Quanto está disponível agora? |
+| 73 | C | rodadas | 43, 67 | Memória e eventos. O que fazer sem a busca? |
+| 74 | M | bolha | 26 | Trocas. Quando uma passagem basta? |
+| 75 | M | selecao | 74 | Seleção. Quantas trocas bastam? |
+| 76 | M | encaixe | 26 | Inserção. Que prefixo permanece ordenado? |
+| 77 | M | salto | 76 | Shell. O que muda ao reduzir o intervalo? |
+| 78 | M | intercala | 38, 76 | Merge. Quanta memória auxiliar fica viva? |
+| 79 | M | pivo | 26, 59 | Partição. Como tratar valores iguais ao pivô? |
+| 80 | M | gavetas | 23, 57 | Contagem. De quanto espaço o intervalo precisa? |
+| 81 | M | baldes | 76, 80 | Baldes por faixa. Por que ordenar só dentro de cada um? |
+| 82 | M | degraus | 23, 59 | Memoização e custo. Quantas chamadas repetidas são evitadas? |
+| 83 | M | turno | 15, 31 | `thrd_create` e `thrd_join`. A partir de que linha o resultado é seu? |
+| 84 | M | metades | 22, 47, 83 | Dividir sem compartilhar. Por que aqui não é preciso um mutex? |
+| 85 | M | cofre | 84 | Corrida de dados e mutex. Quais são os três passos de `cofre += valor`? |
 
 Pontos a observar no playtest incluem a passagem de vetor para matriz de vizinhança, o reingresso no fim da fila, a recursão na árvore e a comparação de complexidade. Para uma matriz, leia primeiro a linha, depois a coluna. As filas de fila e busca avançam em um vetor com espaço suficiente. Numa fila circular, o índice seguinte volta a zero ao atingir a capacidade e é preciso distinguir cheio de vazio. O heap de prioridade mantém um extremo na raiz. O heap de alocação guarda os blocos pedidos ao programa. Para estudar custo, repita o mesmo algoritmo com entradas ordenadas, invertidas e repetidas. Dobrar a entrada de um laço linear tende a dobrar seu trabalho. Dois laços completos aninhados tendem a quadruplicá-lo. O contador da VM mede uma execução específica.
 
 ## Treino da API
 
-Digite `treino-api` no terminal. São 103 exercícios em 14 grupos, na ordem em que convém praticar: do primeiro `my_x()` aos módulos de uma run. Juntos, usam todas as funções da API e todos os eventos `on_`. `tests/test_drills.c` percorre a tabela da API e falha se uma função nova ficar sem exercício.
+Digite `treino-api` no terminal. São 111 exercícios em 14 grupos, na ordem em que convém praticar: do primeiro `my_x()` aos módulos de uma run. Juntos, usam todas as funções da API e todos os eventos `on_`. `tests/test_drills.c` percorre a tabela da API e falha se uma função nova ficar sem exercício.
 
 Cada exercício é um programa de verdade da Arena que decide um turno. O F5 roda esse programa e um de referência nas mesmas 10 situações e compara o que cada rato e a colônia pediram. Qualquer caminho até o resultado vale, desde que use as funções do exercício. Se uma situação falha, o mapa abre nela.
 
@@ -206,7 +214,7 @@ Ao final, pergunte “Em que momento ficou confuso?”, “Qual ajuda fez difere
 | Tipos | `int`, `signed`, `signed int`, `unsigned`, `unsigned int`, `char`, `enum`, `struct`, `union`, `typedef`, `_Static_assert`, `_Alignof` | `short` usa 2 bytes, `long` e `float` usam 4 e `double` usa 8. Inicialize um campo por union. |
 | Números | Decimal, hexadecimal, octal, sufixos U e u, formatos %u, %o, %i, %X, `<<=` e `>>=` | `short` tem 16 bits e `long`, 32. Use U em decimais acima de 2147483647. |
 | Memória | Vetores e matrizes, ponteiros, `malloc`, `calloc`, `free` | Dois níveis de ponteiro. Ponteiros para função locais ou globais e parâmetros de callback. Struct e union podem ser copiadas como argumentos. |
-| Controle | `if`, `switch`, laços, `break`, `continue`, `return`, recursão | Sem `goto`. Struct e union passam e voltam por valor. |
+| Controle | `if`, `switch`, laços, `break`, `continue`, `return`, `goto`, recursão | O rótulo fica na mesma função. Struct e union passam e voltam por valor. |
 | Decisões | _Bool e bool com stdbool.h | Zero vira falso. Um valor diferente de zero vira verdadeiro, mesmo se for 256. |
 | Threads | `thrd_create`, `thrd_join` e mutex simples, de `<threads.h>` | Cada thread roda inteira quando é esperada. Corrida de dados e impasse param o programa. |
 | Projeto | Protótipos, arquivos .c e .h, macros com até seis parâmetros, inclusão condicional | Macros variádicas com `__VA_ARGS__`, `#` e `##`. A biblioteca é um subconjunto. |

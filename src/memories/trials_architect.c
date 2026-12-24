@@ -2,6 +2,7 @@
 #include <stdio.h>
 
 #include "core/campaign_parts.h"
+#include "core/code_text.h"
 #include "memories/trials.h"
 
 enum { HEAP_BYTES = 256, HEADER = 8, SMALLEST = 8 };
@@ -54,12 +55,12 @@ static int heap_take(Heap *h, int bytes)
 /* --- o cabeçalho ------------------------------------------------------------------------- */
 
 const VmFile trial_header_files[2] = {
-    {"heap.h", "/* a região: 256 bytes, tomados por blocos vizinhos */\n"
+    {"heap.h", "/* " TWO("a região: 256 bytes, tomados por blocos vizinhos", "the region: 256 bytes, filled with neighboring blocks") " */\n"
                "extern int heap[64];\n"
                "\n"
-               "/* vem antes de cada bloco */\n"
+               "/* " TWO("vem antes de cada bloco", "comes before each block") " */\n"
                "typedef struct {\n"
-               "    int tamanho; /* bytes para quem pediu, sem contar o cabeçalho */\n"
+               "    int tamanho; /* " TWO("bytes para quem pediu, sem contar o cabeçalho", "bytes for whoever asked, header not counted") " */\n"
                "    int livre;\n"
                "} Cabecalho;\n"
                "\n"
@@ -117,12 +118,12 @@ void trial_header_expect(const MissionInput *in, char *out, size_t size)
 /* --- meu_malloc ---------------------------------------------------------------------------- */
 
 const VmFile trial_malloc_files[2] = {
-    {"heap.h", "/* a região: 256 bytes, tomados por blocos vizinhos */\n"
+    {"heap.h", "/* " TWO("a região: 256 bytes, tomados por blocos vizinhos", "the region: 256 bytes, filled with neighboring blocks") " */\n"
                "extern int heap[64];\n"
                "\n"
-               "/* vem antes de cada bloco */\n"
+               "/* " TWO("vem antes de cada bloco", "comes before each block") " */\n"
                "typedef struct {\n"
-               "    int tamanho; /* bytes para quem pediu, sem contar o cabeçalho */\n"
+               "    int tamanho; /* " TWO("bytes para quem pediu, sem contar o cabeçalho", "bytes for whoever asked, header not counted") " */\n"
                "    int livre;\n"
                "} Cabecalho;\n"
                "\n"
@@ -132,7 +133,7 @@ const VmFile trial_malloc_files[2] = {
                 "#include <string.h>\n"
                 "#include \"heap.h\"\n"
                 "int heap[64];\n"
-                "/* n > 0: pede n bytes; -k: marca como livre o que o k-ésimo pedido recebeu */\n"
+                "/* " TWO("n > 0: pede n bytes; -k: marca como livre o que o k-ésimo pedido recebeu", "n > 0: asks for n bytes; -k: marks as free what request number k got") " */\n"
                 "int main(void)\n"
                 "{\n"
                 "    char *dado[24];\n"
@@ -207,12 +208,12 @@ void trial_malloc_expect(const MissionInput *in, char *out, size_t size)
 /* --- meu_free --------------------------------------------------------------------------------- */
 
 const VmFile trial_free_files[2] = {
-    {"heap.h", "/* a região: 256 bytes, tomados por blocos vizinhos */\n"
+    {"heap.h", "/* " TWO("a região: 256 bytes, tomados por blocos vizinhos", "the region: 256 bytes, filled with neighboring blocks") " */\n"
                "extern int heap[64];\n"
                "\n"
-               "/* vem antes de cada bloco */\n"
+               "/* " TWO("vem antes de cada bloco", "comes before each block") " */\n"
                "typedef struct {\n"
-               "    int tamanho; /* bytes para quem pediu, sem contar o cabeçalho */\n"
+               "    int tamanho; /* " TWO("bytes para quem pediu, sem contar o cabeçalho", "bytes for whoever asked, header not counted") " */\n"
                "    int livre;\n"
                "} Cabecalho;\n"
                "\n"
@@ -222,7 +223,7 @@ const VmFile trial_free_files[2] = {
                 "#include \"heap.h\"\n"
                 "int heap[64];\n"
                 "static char *dado[8];\n"
-                "/* os tamanhos de n blocos em uso, que tomam a região, e a ordem das devoluções */\n"
+                "/* " TWO("os tamanhos de n blocos em uso, que tomam a região, e a ordem das devoluções", "the sizes of n blocks in use, which fill the region, and the order they are freed") " */\n"
                 "int main(void)\n"
                 "{\n"
                 "    Cabecalho *c = (Cabecalho *)heap;\n"
@@ -312,12 +313,12 @@ void trial_free_expect(const MissionInput *in, char *out, size_t size)
 /* --- meu_realloc -------------------------------------------------------------------------------- */
 
 const VmFile trial_realloc_files[2] = {
-    {"heap.h", "/* a região: 256 bytes, tomados por blocos vizinhos */\n"
+    {"heap.h", "/* " TWO("a região: 256 bytes, tomados por blocos vizinhos", "the region: 256 bytes, filled with neighboring blocks") " */\n"
                "extern int heap[64];\n"
                "\n"
-               "/* vem antes de cada bloco */\n"
+               "/* " TWO("vem antes de cada bloco", "comes before each block") " */\n"
                "typedef struct {\n"
-               "    int tamanho; /* bytes para quem pediu, sem contar o cabeçalho */\n"
+               "    int tamanho; /* " TWO("bytes para quem pediu, sem contar o cabeçalho", "bytes for whoever asked, header not counted") " */\n"
                "    int livre;\n"
                "} Cabecalho;\n"
                "\n"
@@ -354,7 +355,7 @@ const VmFile trial_realloc_files[2] = {
                 "    Cabecalho *c = (Cabecalho *)((char *)p - 8);\n"
                 "    c->livre = 1;\n"
                 "}\n"
-                "/* um bloco de n bytes muda para m bytes, e depois alguém pede mais 8 */\n"
+                "/* " TWO("um bloco de n bytes muda para m bytes, e depois alguém pede mais 8", "a block of n bytes changes to m bytes, and then someone asks for 8 more") " */\n"
                 "int main(void)\n"
                 "{\n"
                 "    Cabecalho *c = (Cabecalho *)heap;\n"
@@ -410,7 +411,7 @@ void trial_realloc_expect(const MissionInput *in, char *out, size_t size)
 /* --- um alocador inteiro --------------------------------------------------------------------------- */
 
 const VmFile trial_architect_files[2] = {
-    {"heap.h", "/* a região começa toda em zero, e é sua para organizar */\n"
+    {"heap.h", "/* " TWO("a região começa toda em zero, e é sua para organizar", "the region starts all zero, and is yours to organize") " */\n"
                "extern int heap[64]; /* 256 bytes */\n"
                "void *meu_malloc(int bytes);\n"
                "void meu_free(void *p);\n"},
@@ -429,7 +430,7 @@ const VmFile trial_architect_files[2] = {
                 "    }\n"
                 "    return 1;\n"
                 "}\n"
-                "/* no máximo 3 blocos vivos, de até 24 bytes; no fim, um de 200 */\n"
+                "/* " TWO("no máximo 3 blocos vivos, de até 24 bytes; no fim, um de 200", "at most 3 live blocks, of up to 24 bytes; at the end, one of 200") " */\n"
                 "int main(void)\n"
                 "{\n"
                 "    int n = ler();\n"

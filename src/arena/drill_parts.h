@@ -19,6 +19,7 @@ DrillSet drill_set_nest(void);
 DrillSet drill_set_works(void);
 DrillSet drill_set_items(void);
 DrillSet drill_set_rounds(void);
+DrillSet drill_set_events(void);
 DrillSet drill_set_field(void);
 DrillSet drill_set_news(void);
 DrillSet drill_set_modules(void);

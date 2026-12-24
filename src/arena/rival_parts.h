@@ -7,5 +7,6 @@ extern const char rival_round_h[];
 extern const char rival_round_c[];
 extern const char rival_crafts_h[];
 extern const char rival_crafts_c[];
+extern const char rival_wear_c[]; /* goes on from rival_crafts_c, in the same file */
 
 #endif

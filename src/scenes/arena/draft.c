@@ -11,9 +11,13 @@
 #include "scenes/arena/stock_view.h"
 #include "scenes/arena/ui.h"
 
-enum { CARD_W = 32, CARD_H = 18, CARD_Y = 5, GAP = 1, LEFT = 1 };
+enum { CARD_W = 32, CARD_H = 18, GAP = 1,
+       TABLE_W = 100, TABLE_H = 30 }; /* what the cards and the task are laid out for */
 #define DEAL_SECONDS 0.16    /* from one card to the next */
 #define TURN_SECONDS 0.14    /* to turn one over */
+
+/* Where the cards begin: in a larger window the table stays in the middle. */
+static int left = 1, top = 5;
 
 static bool still; /* reduced motion: everything is already on the table */
 
@@ -142,26 +146,26 @@ static void draw_standings(const ArenaSession *s, Grid *g)
     const int theirs = arena_score(a, SIDE_RIVAL);
     char line[200];
     snprintf(line, sizeof line, tr(S_RN_TITLE), a->round + 1, RUN_ROUNDS);
-    grid_print(g, 2, 2, line, st[ST_WARM]);
+    grid_print(g, left + 1, top - 3, line, st[ST_WARM]);
     if (a->round > 0) {
         const unsigned last = 1u << (a->round - 1);
         const bool us = (a->colony[SIDE_COLONY].run.rounds & last) != 0;
         const bool them = (a->colony[SIDE_RIVAL].run.rounds & last) != 0;
-        grid_print_n(g, 2, 3, tr(us && them ? S_RN_BOTH_DID : us ? S_RN_ONLY_YOU : them ? S_RN_ONLY_THEY : S_RN_NOBODY_DID), 60, st[us ? ST_TEXT : ST_FAULT]);
+        grid_print_n(g, left + 1, top - 2, tr(us && them ? S_RN_BOTH_DID : us ? S_RN_ONLY_YOU : them ? S_RN_ONLY_THEY : S_RN_NOBODY_DID), 60, st[us ? ST_TEXT : ST_FAULT]);
     } else {
-        grid_print_n(g, 2, 3, tr(S_RN_FIRST), 60, st[ST_TEXT]);
+        grid_print_n(g, left + 1, top - 2, tr(S_RN_FIRST), 60, st[ST_TEXT]);
     }
     snprintf(line, sizeof line, "%14s", tr(S_RP_YOU));
-    grid_print(g, 62, 2, line, st[ST_TEXT]);
-    draw_seals(a, SIDE_COLONY, g, 78, 2);
+    grid_print(g, left + 61, top - 3, line, st[ST_TEXT]);
+    draw_seals(a, SIDE_COLONY, g, left + 77, top - 3);
     snprintf(line, sizeof line, "%4d", mine);
-    grid_print(g, 89, 2, line, st[mine >= theirs ? ST_WARM : ST_TEXT]);
+    grid_print(g, left + 88, top - 3, line, st[mine >= theirs ? ST_WARM : ST_TEXT]);
     snprintf(line, sizeof line, "%14.14s", s->foe_name);
-    grid_print(g, 62, 3, line, st[ST_TEXT]);
-    draw_seals(a, SIDE_RIVAL, g, 78, 3);
+    grid_print(g, left + 61, top - 2, line, st[ST_TEXT]);
+    draw_seals(a, SIDE_RIVAL, g, left + 77, top - 2);
     snprintf(line, sizeof line, "%4d", theirs);
-    grid_print(g, 89, 3, line, st[theirs > mine ? ST_FAULT : ST_TEXT]);
-    grid_print(g, 94, 2, tr(S_RN_POINTS), st[ST_DIM]);
+    grid_print(g, left + 88, top - 2, line, st[theirs > mine ? ST_FAULT : ST_TEXT]);
+    grid_print(g, left + 93, top - 3, tr(S_RN_POINTS), st[ST_DIM]);
 }
 
 /* --- cards --------------------------------------------------------------------------- */
@@ -198,7 +202,7 @@ static void draw_card(Grid *g, Module m, int number, int x, int y, bool chosen)
 static void draw_dealt(const ArenaSession *s, Grid *g, int i)
 {
     const Module m = (Module)s->match.arena.colony[SIDE_COLONY].run.offer[i];
-    const int x = LEFT + i * (CARD_W + GAP);
+    const int x = left + i * (CARD_W + GAP);
     const bool chosen = s->desk.card == i + 1;
     const double age = still ? 100.0 : s->desk.age - i * DEAL_SECONDS;
     if (age < 0.0) {
@@ -207,15 +211,15 @@ static void draw_dealt(const ArenaSession *s, Grid *g, int i)
     if (age < TURN_SECONDS) {
         const int thin = (int)((double)CARD_W * (1.0 - age / TURN_SECONDS));
         const int w = thin > 4 ? thin : 4;
-        draw_back(g, x + (CARD_W - w) / 2, CARD_Y, w);
+        draw_back(g, x + (CARD_W - w) / 2, top, w);
         return;
     }
     if (m == MOD_NONE) { /* the seal would have bought it */
-        draw_back(g, x, CARD_Y, CARD_W);
-        grid_print_wrapped(g, x + 3, CARD_Y + 7, CARD_W - 6, 4, tr(S_RN_NO_CARD), arena_styles()[ST_FAULT]);
+        draw_back(g, x, top, CARD_W);
+        grid_print_wrapped(g, x + 3, top + 7, CARD_W - 6, 4, tr(S_RN_NO_CARD), arena_styles()[ST_FAULT]);
         return;
     }
-    draw_card(g, m, i + 1, x, CARD_Y, chosen);
+    draw_card(g, m, i + 1, x, top, chosen);
 }
 
 static void draw_cards(const ArenaSession *s, Grid *g)
@@ -229,10 +233,10 @@ static void draw_cards(const ArenaSession *s, Grid *g)
     }
     const bool bytes = s->desk.card == CARD_BYTES;
     snprintf(line, sizeof line, tr(S_RN_BYTES), CARD_BYTES, BYTES_INSTEAD);
-    grid_print_n(g, LEFT + 1, CARD_Y + CARD_H, line, SCREEN_COLS - 4, st[bytes ? ST_SEL : ST_TEXT]);
+    grid_print_n(g, left + 1, top + CARD_H, line, TABLE_W - 4, st[bytes ? ST_SEL : ST_TEXT]);
     task_rule(a, rule, sizeof rule);
     snprintf(line, sizeof line, tr(S_RN_TASK_NEXT), task_name(a->task.kind), rule);
-    grid_print_wrapped(g, LEFT + 1, CARD_Y + CARD_H + 1, SCREEN_COLS - 4, 3, line, st[ST_WARM]);
+    grid_print_wrapped(g, left + 1, top + CARD_H + 1, TABLE_W - 4, 3, line, st[ST_WARM]);
 }
 
 /* --- the task ------------------------------------------------------------------------- */
@@ -275,16 +279,28 @@ static void draw_to_write(const ArenaSession *s, Grid *g, int x, int y, int w)
     }
 }
 
+/* How much of the rule a program can know. */
+static const char *not_told(TaskKind k)
+{
+    switch (k) {
+    case TASK_RAIN: return tr(S_RN_NOT_TOLD_RAIN);
+    case TASK_PAIR: return tr(S_RN_NOT_TOLD_SUM);
+    case TASK_WATCH: return tr(S_RN_NOT_TOLD_WATCH);
+    case TASK_MODULE: return tr(S_RN_NOT_TOLD_MODULE);
+    default: return tr(S_RN_NOT_TOLD);
+    }
+}
+
 static void draw_task(const ArenaSession *s, Grid *g)
 {
     enum { TASK_W = 60 };
     const Style *st = arena_styles();
     const Arena *a = &s->match.arena;
     const Task *t = &a->task;
-    const int x = LEFT;
-    const int y = CARD_Y;
+    const int x = left;
+    const int y = top;
     const int w = TASK_W;
-    const int h = SCREEN_ROWS - 2 - y;
+    const int h = TABLE_H - 7;
     char text[400];
     snprintf(text, sizeof text, tr(S_RN_TASK_TITLE), task_name(t->kind));
     grid_window(g, x, y, w, h, text, BOX_DOUBLE, st[ST_WARM]);
@@ -297,16 +313,18 @@ static void draw_task(const ArenaSession *s, Grid *g)
     int row = y + 9;
     task_rule(a, text, sizeof text);
     row += grid_print_wrapped(g, x + 3, row, w - 6, 5, text, st[ST_TEXT]);
-    grid_print_wrapped(g, x + 3, row + 1, w - 6, 3, tr(t->kind == TASK_RAIN ? S_RN_NOT_TOLD_RAIN : S_RN_NOT_TOLD), st[ST_DIM]);
+    grid_print_wrapped(g, x + 3, row + 1, w - 6, 3, not_told(t->kind), st[ST_DIM]);
     draw_to_write(s, g, x + 3, y + h - 6, w - 6);
     grid_print_n(g, x + 3, y + h - 2, tr(S_RN_ENTER_WRITES), w - 6, st[ST_SEL]);
-    draw_rival(s, g, x + w + 1, y, SCREEN_COLS - x - w - 2, h);
+    draw_rival(s, g, x + w + 1, y, TABLE_W - w - 3, h);
 }
 
 void draft_draw(const ArenaSession *s, Grid *g)
 {
     const Style *st = arena_styles();
-    grid_fill(g, 0, 1, SCREEN_COLS, SCREEN_ROWS - 3, ' ', st[ST_FRAME]);
+    grid_fill(g, 0, 1, g->cols, g->rows - 3, ' ', st[ST_FRAME]);
+    left = 1 + (g->cols - TABLE_W) / 2;
+    top = 5 + (g->rows - TABLE_H) / 2;
     draw_standings(s, g);
     if (s->desk.page == DESK_CARDS) {
         draw_cards(s, g);

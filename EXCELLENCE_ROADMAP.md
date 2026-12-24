@@ -46,7 +46,7 @@ A referência é d17ef05. A [matriz fixa](docs/FRONTIER.md) usa quatro sementes,
 
 Parte da queda nas recusas vem de descansos explícitos. A soma de recusas, bloqueios e pedidos de stay() ficou em 109,39 e 128,32 por mil, respectivamente. O CSV anterior não registrava descansos, então a comparação conservadora considera apenas bloqueios e recusas na referência. O percentil 90 continua no limite em ambos os mapas. O Oráculo venceu 66,25% e 65% das posições e a Saqueadora, 51,25% e 46,25%. Persistem diferenças por perfil e terreno. Não houve erro de programa fora da Distraída.
 
-A trilha reúne 77 etapas. O campo folego do ato 8 ensina a entregar um byte quando o rato fica sem energia. A solução foi executada em seis turnos, inclusive pela interface. O tutorial destaca o limite de uma ação por rato. A dica de dentes preserva o retorno após o ataque. Os testes verificam os projetos iniciais, as soluções e os replays. A clareza para iniciantes ainda depende de observação humana.
+A trilha reúne 85 etapas. O campo folego do ato 8 ensina a entregar um byte quando o rato fica sem energia. A solução foi executada em seis turnos, inclusive pela interface. O tutorial destaca o limite de uma ação por rato. A dica de dentes preserva o retorno após o ataque. Os testes verificam os projetos iniciais, as soluções e os replays. A clareza para iniciantes ainda depende de observação humana.
 
 A [RatVM](docs/C17.md) ganhou _Bool, stdbool.h e macros com parâmetros fixos. A [validação](docs/VALIDACAO.md) inclui comparação com compiladores nativos e ensaios por duração.
 
@@ -90,7 +90,7 @@ A [referência de C17](docs/C17.md) descreve union, _Alignof e _Static_assert. A
 
 A compilação Release do Windows passou em 65676 verificações unitárias e no verificador de documentação. O gerador executou um milhão de programas a partir da semente 2155000. O GCC reproduziu a saída e o retorno dos 13 programas fixos e a saída de 1024 programas gerados a partir de 92001. Os seis testes Python de balanceamento passaram.
 
-A RatVM aceita reais finitos, callbacks tipados, macros variádicas e argumentos de registro por valor. A VM não acompanha o membro ativo da union. Os números das seções seguintes registram etapas anteriores.
+A RatVM aceita reais finitos, callbacks tipados, macros variádicas, argumentos e retornos de registro por valor e `goto`. A VM não acompanha o membro ativo da union. Os números das seções seguintes registram etapas anteriores.
 
 ## P2 • Estratégia, execução prolongada e C17
 
@@ -162,10 +162,10 @@ A RatVM já limita passos e registra memória e diagnósticos. Há testes de pro
 
 ## Incremento de leitura e material didático (§17–18)
 
-- O manual pesquisável F9 já abre por contexto. O percurso de R-07 já funciona sem gravar progresso. A campanha usa missões, trilha, dicas e avaliação comportamental. Preservar os identificadores das 77 etapas e os 13 passos do percurso.
+- O manual pesquisável F9 já abre por contexto. O percurso de R-07 já funciona sem gravar progresso. A campanha usa missões, trilha, dicas e avaliação comportamental. Preservar os identificadores das 85 etapas e os 13 passos do percurso.
 - Corrigido o retorno ao topo no manual. A lista chamava show mesmo com deslocamento zero. O texto longo de R-07 agora guarda a posição por fala. Passos interativos curtos continuam entregando as teclas ao jogo. F7 e replay mantêm a função de percorrer a execução.
 - O terminal passa de 64 linhas deslocadas em memória a 512 em anel. A leitura é ancorada até o descarte da linha mais antiga. O cursor e o histórico de comandos são independentes. Ajuda por categorias, roda, Alt+setas, Ctrl+End e indicadores nos limites. O registro de operações também acompanha a chegada de eventos.
-- Reusar bot_words_complete, word_help, kind_facts e works_full_hp. A ajuda de palavras já consulta dados de classes, itens, técnicas e desbloqueios. Agora uma tabela única em api_words.c reúne nome, assinatura, cor, ajuda e cartão e alimenta o catálogo do F4; as páginas de prosa de doc_pages.c continuam à mão. A assinatura da chamada aparece enquanto se escrevem os argumentos, na Arena e na RatStudio, e a função pedida pela missão fica destacada em âmbar na RatStudio. O custo de cada função ainda precisa de validação conjunta com a RatVM.
+- Reusar bot_words_complete, word_help, kind_facts e works_full_hp. A ajuda de palavras já consulta dados de classes, itens, técnicas e desbloqueios. Agora api_words.c junta as tabelas por assunto (words_*.c), que reúnem nome, assinatura, cor, ajuda e cartão e alimentam o catálogo do F4; as páginas de prosa de doc_pages.c continuam à mão. A assinatura da chamada aparece enquanto se escrevem os argumentos, na Arena e na RatStudio, e a função pedida pela missão fica destacada em âmbar na RatStudio. O custo de cada função ainda precisa de validação conjunta com a RatVM.
 - Os exemplos C marcados no manual passam por compilação e execução com duas entradas de teste. O exemplo de malloc valida tamanho e ponteiro. A oficina de reparo usa o mesmo código nas duas línguas, extraído pelo teste de batalha. A primeira versão validava o reparo gratuito. Para os custos atuais, veja o incremento P1 abaixo. Uma obra terminada pode ter menos que a vida máxima.
 - Reproduzir com cmake --build build, ctest --test-dir build --output-on-failure, python3 -B tests/test_balance.py e xvfb-run -a sh tests/play.sh ./build/ratos. Ver tests/test_player.c, tests/test_battle.c e os roteiros 1 e 5. Os testes de grade variam a altura útil. Ainda testar redimensionamento físico, repetição pelo sistema operacional, roda de alta resolução e leitores de todos os painéis.
 
@@ -176,7 +176,7 @@ O CI do PR #29 expôs duas regressões da base. Em um HOME novo, criar a pasta d
 ## Dependências e aceite dos próximos incrementos
 
 1. **P1 • infraestrutura entregue nas novas batalhas livres.** O relatório já mostra a regra decisiva e os totais da colônia. A primeira resposta tática dos engenheiros foi medida abaixo. Continuar a avaliação de equilíbrio em P3.
-2. **P2 • ensino.** Após estabilizar cada regra, entregar o exercício correspondente em PT e EN com casos válidos, recusas, estratégia alternativa e dica. Cobrir destruição, reconstrução, defesa, reforço, armadilhas, equipamentos e logística. Integrar a consulta por assunto ao registro da API e verificar links por identificador. Revisar as 77 etapas individualmente e testar a investigação de falhas no RatStudio, RatMonitor, replay e bancada. A oficina atual é uma prática no manual, sem nova etapa obrigatória.
+2. **P2 • ensino.** Após estabilizar cada regra, entregar o exercício correspondente em PT e EN com casos válidos, recusas, estratégia alternativa e dica. Cobrir destruição, reconstrução, defesa, reforço, armadilhas, equipamentos e logística. Integrar a consulta por assunto ao registro da API e verificar links por identificador. Revisar as 85 etapas individualmente e testar a investigação de falhas no RatStudio, RatMonitor, replay e bancada. A oficina atual é uma prática no manual, sem nova etapa obrigatória.
 3. **P3 • estratégia.** Já existem rivais, genética, aprendizagem, farms, dificuldade, bancada, séries com seed e replays. Repetir as matrizes pareadas do #27, separar mapas, perfis, fome e condições de vitória e reservar seeds independentes. Medir impacto de reparos na economia e na vantagem persistente.
 4. **P4 • experiência e distribuição.** Há CRT, áudio, controles de acessibilidade e fluxos de CI, pacotes e releases do #28. Inspecionar artefatos e instalação em sistemas limpos, preservação de saves e controle independente dos efeitos. Preparar testes consentidos por nível de experiência, com tempo até a primeira missão, erros, uso da ajuda e transferência de aprendizagem. Nenhum resultado de jogador foi coletado neste ciclo.
 

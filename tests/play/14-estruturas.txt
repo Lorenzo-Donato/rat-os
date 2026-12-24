@@ -59,6 +59,17 @@ type g + h;
 key F5
 wait 5
 expect Missão concluída
+key F8
+wait 5
+expect Menos cabo, tudo ligado
+key Ctrl+Home
+key Down
+key Home
+type while (pai[s] != s) { s = pai[s]; }
+key Enter
+key F5
+wait 5
+expect Missão concluída
 # the next stage is a lesson in the Arena: the file opens at the TODO
 key F8
 wait 5

@@ -85,6 +85,10 @@ key PgDn
 key PgDn
 key PgDn
 key PgDn
+key PgDn
+key PgDn
+key PgDn
+key PgDn
 key Down
 wait 10
 key Enter
@@ -106,7 +110,7 @@ key Ctrl+A
 type void on_turn_started(void) { share(0, my_x()); share(1, my_y()); }
 key F5
 wait 60
-expect 1/103
+expect 1/111
 key Esc
 wait 60
 key Esc

@@ -108,6 +108,12 @@ int field_find(const char *id)
     return -1;
 }
 
+const char *field_starter(int field)
+{
+    const ArenaField *f = field_at(field);
+    return i18n_lang() == LANG_EN && f->starter_en != NULL ? *f->starter_en : *f->starter;
+}
+
 void field_starter_project(int field, Worktree *wt)
 {
     if (field == field_battle()) {
@@ -118,9 +124,7 @@ void field_starter_project(int field, Worktree *wt)
         run_starter_project(wt);
         return;
     }
-    const ArenaField *f = field_at(field);
-    const char *src = (i18n_lang() == LANG_EN && f->starter_en != NULL) ? *f->starter_en : *f->starter;
-    wt_write(wt, "bot.c", src);
+    wt_write(wt, "bot.c", field_starter(field));
 }
 
 void field_file_name(int field, char *out, size_t size)

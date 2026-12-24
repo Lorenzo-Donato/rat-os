@@ -275,7 +275,7 @@ static void test_apart(void)
         bool good = true;
         while (match.arena.outcome == OUTCOME_RUNNING) {
             match_pick(&match, run_rival_card(1, &match.arena, SIDE_COLONY));
-            run_rival_adapt(&bot, 1, &match.arena, SIDE_COLONY, true);
+            run_rival_adapt(&bot, 1, &match.arena, SIDE_COLONY, PART_SOLVES);
             match_play_turn(&match, &programs);
             good = good && apart(&match.arena);
         }
@@ -300,7 +300,7 @@ static void test_whole_run(void)
         const Programs programs = {.colony = &bot, .rival = &foe};
         while (a->outcome == OUTCOME_RUNNING) {
             match_pick(&match, run_rival_card(1, a, SIDE_COLONY));
-            run_rival_adapt(&bot, 1, a, SIDE_COLONY, true);
+            run_rival_adapt(&bot, 1, a, SIDE_COLONY, PART_SOLVES);
             CHECK(bot.ok);
             rewind_note(&back, &match, &programs);
             match_play_turn(&match, &programs);
@@ -464,7 +464,7 @@ static void test_relived(void)
     const Programs programs = {.colony = &bot, .rival = &foe};
     while (match.arena.turn < 97) {
         match_pick(&match, run_rival_card(1, &match.arena, SIDE_COLONY));
-        run_rival_adapt(&bot, 1, &match.arena, SIDE_COLONY, true); /* other code each round */
+        run_rival_adapt(&bot, 1, &match.arena, SIDE_COLONY, PART_SOLVES); /* other code each round */
         rewind_note(&past, &match, &programs);
         match_play_turn(&match, &programs);
         reactions_note(&told, &match);
@@ -519,7 +519,7 @@ static void test_kept(void)
     for (int half = 0; half < 2; half++) {
         for (int i = 0; i < 70; i++) {
             match_pick(&match, run_rival_card(1, &match.arena, SIDE_COLONY));
-            run_rival_adapt(&bot, 1, &match.arena, SIDE_COLONY, true);
+            run_rival_adapt(&bot, 1, &match.arena, SIDE_COLONY, PART_SOLVES);
             match_play_turn(&match, &programs);
         }
         if (half == 0) {
@@ -534,7 +534,7 @@ static void test_kept(void)
     /* a card just taken is not part of any turn yet, and is kept too */
     match = seen;
     while (!run_offered(&match.arena, SIDE_COLONY)) {
-        run_rival_adapt(&bot, 1, &match.arena, SIDE_COLONY, true);
+        run_rival_adapt(&bot, 1, &match.arena, SIDE_COLONY, PART_SOLVES);
         match_play_turn(&match, &programs);
     }
     CHECK(match_pick(&match, 2));
@@ -544,7 +544,7 @@ static void test_kept(void)
     match = seen;
     for (int i = 0; i < 70; i++) {
         match_pick(&match, run_rival_card(1, &match.arena, SIDE_COLONY));
-        run_rival_adapt(&bot, 1, &match.arena, SIDE_COLONY, true);
+        run_rival_adapt(&bot, 1, &match.arena, SIDE_COLONY, PART_SOLVES);
         match_play_turn(&match, &programs);
     }
     CHECK(arena_hash(&match.arena) == end);

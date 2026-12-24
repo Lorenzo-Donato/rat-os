@@ -4,7 +4,7 @@
 #include "core/highlight.h"
 #include "core/i18n.h"
 
-/* One word of the game's API, in the only table that knows it: the name,
+/* One word of the game's API, in the only place that knows it: the name,
  * how it is written, the color of the editor, what it does and the extra
  * lines of its card.
  *
@@ -44,12 +44,13 @@ typedef struct {
     const char *related;            /* the card's "See also", or NULL */
 } ApiWord;
 
-/* The table, in the order of the host: functions, constants, callbacks. */
+/* Every word, in the order of the host: functions, constants, callbacks.
+ * They are written by subject in the words_*.c files. */
 const ApiWord *api_words(int *count);
 const ApiWord *api_word(const char *name);
 
 /* The same words as the editor knows them, for highlight and completion.
- * Built once from the table above. */
+ * Built once from the words above. */
 const KnownWord *bot_words(int *count);
 
 /* For the tests: every name once, every static help in both languages, and

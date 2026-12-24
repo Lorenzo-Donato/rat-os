@@ -120,7 +120,7 @@ void run_base_code(int rival, char *out, size_t size)
     snprintf(out, size, "// %s\n#define FARMS %d\n#define WORKERS %d\n%s", rival_at(rival)->name[LANG_PT], h->farms, h->workers, base);
 }
 
-void run_rival_project(int rival, const Arena *a, Side side, bool knows_task, Worktree *wt)
+void run_rival_project(int rival, const Arena *a, Side side, TaskPart part, Worktree *wt)
 {
     static char text[WT_FILE_MAX];
     run_starter_project(wt);
@@ -128,11 +128,11 @@ void run_rival_project(int rival, const Arena *a, Side side, bool knows_task, Wo
     wt_write(wt, "bot.c", text);
     for (int m = MOD_NONE + 1; m < MOD_COUNT; m++) {
         if (module_owned(a, side, (Module)m)) {
-            module_code((Module)m, CODE_WHOLE, text, sizeof text);
+            module_code_for(a, side, (Module)m, part, text, sizeof text);
             wt_write(wt, module_file((Module)m), text);
         }
     }
-    if (knows_task) {
+    if (part == PART_SOLVES) {
         task_code(a, side, CODE_WHOLE, text, sizeof text);
         wt_write(wt, RUN_TASK_FILE, text);
     }
@@ -152,16 +152,16 @@ int run_rival_card(int rival, const Arena *a, Side side)
     return 0;
 }
 
-void run_rival_adapt(BotProgram *p, int rival, const Arena *a, Side side, bool knows_task)
+void run_rival_adapt(BotProgram *p, int rival, const Arena *a, Side side, TaskPart part)
 {
     const unsigned modules = a->colony[side].run.modules;
-    const uint32_t key = (modules << 5 | (uint32_t)a->round << 2 | (uint32_t)knows_task << 1 | 1u) * 16u + (uint32_t)rival;
+    const uint32_t key = (modules << 6 | (uint32_t)a->round << 3 | (uint32_t)part << 1 | 1u) * 16u + (uint32_t)rival;
     if (p->coached == key && p->ok) {
         return;
     }
     Worktree wt;
     wt_init(&wt);
-    run_rival_project(rival, a, side, knows_task, &wt);
+    run_rival_project(rival, a, side, part, &wt);
     p->locked = bot_locks(a, side);
     bot_build(p, &wt);
     p->coached = key;

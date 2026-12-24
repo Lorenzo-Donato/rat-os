@@ -236,7 +236,7 @@ static int32_t eval_offset(const Node *n)
     int64_t count = vm_eval(n->b);
     if (vm_unsigned_rank(vm_node(n->b)->type)) count = (uint32_t)count;
     if (n->cells > 0) {
-        mem_check_index(count, n->cells, n->strict, n);
+        mem_check_index(pointer, count, n);
     }
     return move_pointer(n->op, pointer, count, n->value, n);
 }
@@ -251,7 +251,7 @@ int32_t vm_eval(int idx)
     case N_ADDR: return mem_slot_address(n->slot);
     case N_STATIC: return n->value;
     case N_LOAD: return vm_is_struct(n->type) ? vm_eval(n->a) : vm_fit(n->type, mem_load(vm_eval(n->a), vm_size_of(n->type), n));
-    case N_FIELD: return mem_field(vm_eval(n->a), n->value, n->cells, n);
+    case N_FIELD: return mem_field(vm_eval(n->a), n);
     case N_CAST: return vm_converted(n->a, n->type);
     case N_OFFSET: return eval_offset(n);
     case N_DISTANCE: {

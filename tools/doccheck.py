@@ -368,14 +368,9 @@ def check_c17():
     if "%%" not in doc:
         fail("docs/C17.md: falta o formato %%")
     sources = "".join(p.read_text(encoding="utf-8") for p in (ROOT / "src/vm").glob("*.c"))
-    for keyword in ("union", "_Static_assert", "_Alignof", "short", "long", "float", "double", "__VA_ARGS__"):
+    for keyword in ("union", "_Static_assert", "_Alignof", "short", "long", "float", "double", "goto", "__VA_ARGS__"):
         if f'"{keyword}"' not in sources or f"`{keyword}`" not in doc:
             fail(f"docs/C17.md e RatVM devem incluir {keyword}")
-    for doc_word, src_word in [("goto", "goto")]:
-        if doc_word not in doc:
-            fail(f"docs/C17.md: falta a recusa de {doc_word}")
-        if src_word not in sources:
-            fail(f"src/vm: a recusa de '{src_word}' desapareceu; o documento a promete")
     cli = read("tools/ratvm.c")
     for token in ("124", "125", "0xFF"):
         if token not in cli:

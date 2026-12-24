@@ -110,7 +110,7 @@ int project_restart_field(Project *p, int field)
     int chap = story_active();
     if (!p->loaded) return -1;
     if (chap < 0 && (field < 0 || field >= field_count())) return -1;
-    const char *starter = chap >= 0 ? story_at(chap)->starter : *field_at(field)->starter;
+    const char *starter = chap >= 0 ? story_at(chap)->starter : field_starter(field);
     const char *current = wt_read(&p->wt, "bot.c");
     if (chap < 0 && p->wt.count == 1 && current && strcmp(current, starter) == 0) {
         return project_save(p) ? 0 : -1;

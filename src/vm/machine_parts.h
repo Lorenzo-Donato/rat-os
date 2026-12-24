@@ -10,7 +10,7 @@
 /* What the files of the machine share: values, the steps and the calls. */
 
 /* Where the statement just run sends the program. */
-typedef enum { FLOW_NEXT, FLOW_BREAK, FLOW_CONTINUE, FLOW_RETURN } Flow;
+typedef enum { FLOW_NEXT, FLOW_BREAK, FLOW_CONTINUE, FLOW_RETURN, FLOW_GOTO } Flow;
 
 enum { VM_TRACE_TAIL = VM_TRACE_STEPS - VM_TRACE_HEAD, SAMPLE_PERIOD = 16 };
 

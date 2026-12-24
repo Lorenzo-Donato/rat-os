@@ -7,16 +7,17 @@
 #include "core/i18n.h"
 #include "memories/judge.h"
 #include "memories/ledger.h"
+#include "memories/native.h"
 #include "memories/memories.h"
 #include "memories/progress.h"
 #include "memories/sandbox.h"
 #include "scenes/editor_view.h"
 
-/* What the files of the Rat Memories scene share. The scene has three
- * places: the archive (the list of exercises), an exercise and the Memory
- * Sandbox. In all of them F1-F4 are its own, as in the Arena. */
+/* What the files of the Rat Memories scene share. The scene has four
+ * places: the archive (the list of exercises), an exercise, the Memory
+ * Sandbox and the native laboratory. In all of them F1-F4 are its own, as in the Arena. */
 
-typedef enum { PLACE_ARCHIVE, PLACE_EXERCISE, PLACE_LAB } MemoryPlace;
+typedef enum { PLACE_ARCHIVE, PLACE_EXERCISE, PLACE_LAB, PLACE_NATIVE } MemoryPlace;
 typedef enum { TAB_THEORY, TAB_EDITOR, TAB_MEMORY, TAB_DEBUG } MemoryTab;
 
 #define MEMORIES_SOURCE_MAX 16384
@@ -28,7 +29,7 @@ typedef struct {
     Lang lang;              /* of the starting text shown */
     char status[300];
 
-    /* the archive: exercises, and the sandbox after them */
+    /* the archive: exercises, and the sandbox and the laboratory after them */
     int selected;
     bool theory_open;
     int theory_scroll;
@@ -57,6 +58,10 @@ typedef struct {
     /* the sandbox */
     Sandbox lab;
     int lab_block;          /* the one the player points at */
+
+    /* the native laboratory */
+    NativeLab native;
+    int native_load;        /* the one the player points at */
 } MemoriesView;
 
 extern MemoriesView memories_view;
@@ -87,6 +92,10 @@ void exercise_draw(Grid *g);
 void lab_enter(void);
 void lab_input(App *app);
 void lab_draw(Grid *g);
+void native_enter(void);
+void native_input(App *app);
+void native_watch(App *app);             /* once a frame, wherever the player is */
+void native_draw(Grid *g);
 
 /* --- inspector.c: the panels beside the code --- */
 void inspector_draw_heap(Grid *g, int x, int y, int w, int h);

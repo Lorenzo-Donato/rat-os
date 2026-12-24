@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "arena/run_text.h"
+#include "core/code_text.h"
 #include "core/i18n.h"
 
 /* The file of a round's task. A player gets the rule in words and, where
@@ -139,6 +139,77 @@ static void vault_code(CodeText *t, bool whole)
            "}\n");
 }
 
+static void pair_code(CodeText *t, const Task *k, bool whole)
+{
+    char line[96];
+    if (whole) {
+        snprintf(line, sizeof line, "int fits(int a, int b) { return a + b == %d; }\n\n", k->goods);
+        code_put(t, line);
+    } else {
+        code_put(t, TWO("// 1 se os números a e b formam a dupla.\n",
+                        "// 1 if the numbers a and b make the pair.\n")
+                    "int fits(int a, int b) {\n"
+                    TWO("    // TODO: com 0, nenhuma dupla serve.\n",
+                        "    // TODO: with 0, no pair will do.\n")
+                    "    return 0;\n"
+                    "}\n"
+                    "\n");
+    }
+    code_put(t, "void on_task(void) {\n"
+           TWO("    // Todas as duplas: i e, depois dela, k.\n",
+               "    // Every pair: i and, after it, k.\n")
+           "    int one = -1;\n"
+           "    int two = -1;\n"
+           "    for (int i = 0; i < marks(); i++) {\n"
+           "        for (int k = i + 1; k < marks(); k++) {\n"
+           "            if (fits(mark_value(i), mark_value(k))) {\n"
+           "                one = i;\n"
+           "                two = k;\n"
+           "            }\n"
+           "        }\n"
+           "    }\n"
+           "    if (one < 0) { return; }\n"
+           "    int mine = -1;\n"
+           "    if (claim(0)) {\n"
+           "        mine = one;\n"
+           "    } else if (claim(1)) {\n"
+           "        mine = two;\n"
+           "    }\n"
+           "    if (mine < 0) { return; }\n"
+           "    if (!on_mark(mine)) {\n"
+           "        walk_to(mark_x(mine), mark_y(mine));\n"
+           "    } else if (mark_taken(one) && mark_taken(two)) {\n"
+           "        press();\n"
+           "    } else {\n"
+           "        stay();\n"
+           "    }\n"
+           "}\n");
+}
+
+static void watch_code(CodeText *t, bool whole)
+{
+    code_put(t, "void on_task(void) {\n"
+           "    if (!task_open()) { return; }\n"
+           TWO("    // Cada rato reserva uma marca e vai até ela.\n",
+               "    // Each rat books a mark and goes to it.\n")
+           "    for (int i = 0; i < marks(); i++) {\n"
+           "        if (!claim(i)) { continue; }\n"
+           "        if (!on_mark(i)) {\n"
+           "            walk_to(mark_x(i), mark_y(i));\n"
+           "            return;\n"
+           "        }\n");
+    code_put(t, whole ? "        int foe = enemy_beside();\n"
+                        "        if (foe >= 0) { attack(foe); }\n"
+                        "        if (foe < 0) { stay(); }\n"
+                      : TWO("        // TODO: chegou. Quem não faz nada aqui segue\n"
+                            "        // para on_turn_started, que o leva embora.\n",
+                            "        // TODO: it is there. Whoever does nothing here\n"
+                            "        // goes on to on_turn_started, which takes it away.\n"));
+    code_put(t, "        return;\n"
+           "    }\n"
+           "}\n");
+}
+
 static void supply_code(CodeText *t, const Task *k, bool whole)
 {
     const bool wood = k->goods == MAT_WOOD;
@@ -228,11 +299,6 @@ static void rain_code(CodeText *t, const Task *k, Side side, bool whole)
            "}\n");
 }
 
-static void words_for(CodeText *t, TaskKind k)
-{
-    put_comment(t, tr(k == TASK_RAIN ? S_TK_WORDS_RAIN : k == TASK_VAULT ? S_TK_WORDS_VAULT : S_TK_WORDS));
-}
-
 void task_code(const Arena *a, Side side, CodeHelp help, char *out, size_t size)
 {
     const Task *k = &a->task;
@@ -244,7 +310,7 @@ void task_code(const Arena *a, Side side, CodeHelp help, char *out, size_t size)
     put_comment(&t, line);
     put_comment(&t, rule);
     if (help == CODE_WORDS) {
-        words_for(&t, k->kind);
+        put_comment(&t, task_words(k->kind));
     }
     code_put(&t, "#include \"lib.h\"\n\n");
     if (help >= CODE_WORDS) {
@@ -255,6 +321,9 @@ void task_code(const Arena *a, Side side, CodeHelp help, char *out, size_t size)
     switch (k->kind) {
     case TASK_VAULT: vault_code(&t, whole); break;
     case TASK_SUPPLY: supply_code(&t, k, whole); break;
+    case TASK_PAIR: pair_code(&t, k, whole); break;
+    case TASK_WATCH: watch_code(&t, whole); break;
+    case TASK_MODULE: proof_code(&t, a, side, whole); break;
     case TASK_RAIN: rain_code(&t, k, side, whole); break;
     default: marks_code(&t, k, whole); break;
     }

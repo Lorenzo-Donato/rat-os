@@ -14,6 +14,7 @@ typedef struct {
     int number;
     bool active;
     bool failed;
+    bool english;       /* from an "english" line on */
     int wait;
     int held[4];       /* keys down in this frame */
     int held_count;
@@ -21,10 +22,13 @@ typedef struct {
     uint32_t typed;     /* the character of this frame */
     int pause;          /* frames between two typed characters */
     int patience;       /* frames an "until" may still wait */
+    double since;       /* when that wait began */
     GridPointer mouse;  /* as the last lines left it */
 } Script;
 
-enum { UNTIL_FRAMES = 3600 };
+/* An "until" gives up after both. Frames alone will not do: without a clock
+ * to hold them, they may all go by before another program has answered. */
+enum { UNTIL_FRAMES = 3600, UNTIL_SECONDS = 20 };
 
 static Script script;
 
@@ -224,6 +228,7 @@ static void press(GridPointer *pointer)
         script.pause = atoi(arg) - 1;
     } else if (argument("until") != NULL) {
         script.patience = UNTIL_FRAMES;
+        script.since = GetTime();
     }
 }
 
@@ -270,19 +275,49 @@ static bool on_screen(const Grid *grid, const char *text)
     return false;
 }
 
+/* The game's Portuguese gives itself away by its accents, which no text in
+ * English has, or by one of these words. */
+static bool in_portuguese(const Grid *grid)
+{
+    static const char *const words[] = {" para ", " uma ", " com ", " sem ", " ratos ", " turno ", " rodada ", " Dica "};
+    for (int i = 0; i < grid->cols * grid->rows; i++) {
+        const uint32_t cp = grid->cells[i].cp;
+        if (cp >= 0xC0 && cp <= 0xFF && cp != 0xD7 && cp != 0xF7) { /* letters, but for the signs of times and divided by */
+            return true;
+        }
+    }
+    for (size_t i = 0; i < sizeof words / sizeof words[0]; i++) {
+        if (on_screen(grid, words[i])) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void script_check(const Grid *grid)
 {
     if (script.active && !all_drawable(grid)) {
         fail(grid, "the font lacks a character of the screen");
     }
+    if (script.active && script.english && in_portuguese(grid)) {
+        fail(grid, "Portuguese on a screen in English");
+    }
     bool busy = script.held_count > 0 || script.wait > 0 || script.typing != NULL;
     if (!script.active || busy) {
+        return;
+    }
+    if (strcmp(script.line, "english") == 0) {
+        script.english = true;
         return;
     }
     const char *awaited = argument("until");
     if (awaited != NULL) {
         bool there = on_screen(grid, awaited);
-        script.patience = there ? 0 : script.patience - 1;
+        if (there) {
+            script.patience = 0;
+        } else if (script.patience > 1 || GetTime() - script.since >= UNTIL_SECONDS) {
+            script.patience--;
+        }
         if (!there && script.patience == 0) {
             fail(grid, "never came to the screen");
         }

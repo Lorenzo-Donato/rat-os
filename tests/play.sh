@@ -84,6 +84,7 @@ play 22-autonoma.txt autonoma --scene desk
 play 23-aliado.txt aliado --scene desk
 play 24-aliado-de-volta.txt aliado --scene desk # the same run, from the save
 play 25-bancada.txt bancada --scene desk
+play 45-bancada-run.txt bancada-run --scene desk
 play 26-achados.txt achados --scene desk
 play 27-paradas.txt paradas --scene studio --mission acordar
 play 28-diagnosticos.txt diagnosticos --scene arena --field passo
@@ -104,11 +105,16 @@ play 40-divisorias.txt divisorias --scene desk
 play 41-mensagens.txt mensagens --scene desk
 play 42-memorias.txt memorias --scene desk
 play 43-alocadores.txt alocadores --scene desk
+play 46-laboratorio.txt laboratorio --scene desk
 play 41-autonomo.txt autonomo --scene arena --field migalhas
 play 43-treino-api.txt treino-api --scene desk
 play 44-treino-api-volta.txt treino-api --scene api
-play 45-funcoes.txt funcoes --scene studio --mission saida
-play 46-desenhos.txt desenhos --scene studio --mission piramide
-play 47-threads.txt threads --scene studio --mission cofre
+play 49-funcoes.txt funcoes --scene studio --mission saida
+play 50-desenhos.txt desenhos --scene studio --mission piramide
+play 51-threads.txt threads --scene studio --mission cofre
 language=en
 play 39-ingles.txt ingles --scene desk
+play 45-ingles-memorias.txt ingles-memorias --scene desk
+play 46-ingles-arena.txt ingles-arena --scene arena --field curva
+play 47-ingles-run.txt ingles-run --scene desk
+play 48-ingles-treino-api.txt ingles-treino-api --scene desk

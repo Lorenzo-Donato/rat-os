@@ -371,12 +371,6 @@ static bool consulting(void)
     return arena_workspace_open == WS_DOCS || arena_workspace_open == WS_DIAG;
 }
 
-bool arena_flexible(void)
-{
-    if (arena_viewer || arena_workspace_open == WS_DIAG || setup_is_open()) return false;
-    return !draft_is_open(&arena_session) || consulting();
-}
-
 /* The cards and the task are over everything else. */
 static bool table_input(App *app)
 {

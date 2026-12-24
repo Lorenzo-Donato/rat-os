@@ -1,5 +1,6 @@
 # The new modes in English, from a new save: the Academy with its
 # sandbox, Story mode, the Catalog, and RatVision.
+english
 type academy
 key Enter
 wait 5

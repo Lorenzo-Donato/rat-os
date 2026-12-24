@@ -30,6 +30,8 @@ bool battle_ready(BotProgram *p, int who);
 void test_rival_search(void);
 void test_rival_supply(void);
 void test_rival_repairs(void);
+void test_rival_trail(void);
+void test_rival_savings(void);
 void test_battles(void);
 void test_battle_records(void);
 void test_conquest(void);

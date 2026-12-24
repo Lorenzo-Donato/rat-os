@@ -175,7 +175,17 @@ static const VmConst consts[] = {
 #define API_COUNT ((int)(sizeof api / sizeof api[0]))
 #define CONST_COUNT ((int)(sizeof consts / sizeof consts[0]))
 
-/* True if the list above names everything the game offers, in order. */
+const char *bot_word_name(int i)
+{
+    if (i < 0 || i >= API_COUNT + CONST_COUNT + CB_COUNT) {
+        return NULL;
+    }
+    return i < API_COUNT               ? api[i].name
+         : i < API_COUNT + CONST_COUNT ? consts[i - API_COUNT].name
+                                       : bot_callback_name((Callback)(i - API_COUNT - CONST_COUNT));
+}
+
+/* True if the words of the API name everything the game offers, in order. */
 bool bot_words_complete(void)
 {
     int count;
@@ -184,9 +194,7 @@ bool bot_words_complete(void)
         return false;
     }
     for (int i = 0; i < count; i++) {
-        const char *name = i < API_COUNT               ? api[i].name
-                         : i < API_COUNT + CONST_COUNT ? consts[i - API_COUNT].name
-                                                       : bot_callback_name((Callback)(i - API_COUNT - CONST_COUNT));
+        const char *name = bot_word_name(i);
         if (i < API_COUNT) {
             const char *sig = w[i].usage;
             size_t len = strlen(name);

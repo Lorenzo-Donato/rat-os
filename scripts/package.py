@@ -37,6 +37,10 @@ next to {exe}; the game then uses the folder "data" there.
 ratvm {ratvm_usage}
   Runs one C file on the same VM, outside the window (handy for testing).
 
+memlab
+  Used by the native laboratory of Rat Memories. It measures real allocators
+  (jemalloc among them) with loads of its own, never with your code.
+
 docs/       manual, Arena and roadmap
 licenses/   licenses of what is bundled
 """
@@ -61,7 +65,7 @@ def stage(a):
     root = os.path.join(a.out, "RatOS")
     shutil.rmtree(root, ignore_errors=True)
     os.makedirs(root)
-    for tool in ("ratos", "ratvm"):
+    for tool in ("ratos", "ratvm", "memlab"):
         copy(find_binary(a.build_dir, tool + exe), os.path.join(root, tool + exe))
         if not win:
             os.chmod(os.path.join(root, tool), 0o755)
@@ -73,6 +77,7 @@ def stage(a):
     with open(os.path.join(root, "docs", "README.md"), "w", encoding="utf-8") as output:
         output.write(readme)
     copy(os.path.join(ROOT, "assets", "fonts", "OFL.txt"), os.path.join(root, "licenses", "FONT-OFL.txt"))
+    copy(os.path.join(ROOT, "third_party", "jemalloc", "COPYING"), os.path.join(root, "licenses", "JEMALLOC-COPYING.txt"))
     for lic in ("LICENSE", "LICENSE.txt"):
         if os.path.isfile(os.path.join(ROOT, lic)):
             copy(os.path.join(ROOT, lic), os.path.join(root, "licenses", "RatOS-" + lic))

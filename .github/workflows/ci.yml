@@ -75,6 +75,29 @@ jobs:
             ctest --test-dir build --output-on-failure
           '
 
+  other-machines:
+    # Saves of any version are read by value, not as the bytes of a struct:
+    # the same files on 32 bits (ARM) and with the high byte first (s390x).
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        include:
+          - {target: arm-linux-gnueabihf, libc: libc6-dev-armhf-cross, emulator: qemu-arm-static}
+          - {target: s390x-linux-gnu, libc: libc6-dev-s390x-cross, emulator: qemu-s390x-static}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-${{ matrix.target }} ${{ matrix.libc }} qemu-user-static
+      - name: Build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DRATOS_WERROR=ON -DRATOS_BUILD_GAME=OFF \
+            -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_C_COMPILER=${{ matrix.target }}-gcc -DCMAKE_EXE_LINKER_FLAGS=-static
+          cmake --build build -j --target old_saves
+      - name: Old and current saves
+        run: ${{ matrix.emulator }} build/old_saves tests/saves
+
   sanitizers:
     # The same tests and key scripts under AddressSanitizer and
     # UndefinedBehaviorSanitizer: host-side overflows, use-after-free and
@@ -92,12 +115,12 @@ jobs:
           -DCMAKE_C_FLAGS="-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer"
           -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
       - name: Build
-        run: cmake --build build -j --target ratos_tests vm_generated ratos
+        run: cmake --build build -j --target ratos_tests vm_generated old_saves ratos
       - name: Unit and generated tests
         env:
           ASAN_OPTIONS: detect_leaks=1
           UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
-        run: ctest --test-dir build --output-on-failure -R "unit|generated"
+        run: ctest --test-dir build --output-on-failure -R "unit|generated|old_saves"
       - name: Play the game
         env:
           ASAN_OPTIONS: detect_leaks=1
@@ -124,7 +147,7 @@ jobs:
       - name: Mesa, for a runner without a graphics card
         shell: bash
         run: |
-          mkdir -p window && cp build/Release/ratos.exe window/
+          mkdir -p window && cp build/Release/ratos.exe build/Release/memlab.exe window/
           sh scripts/ci_mesa.sh window
       - name: Play the game (title, tutorial, saves, editor)
         shell: bash

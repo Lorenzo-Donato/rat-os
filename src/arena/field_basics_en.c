@@ -13,14 +13,14 @@ const char *const code_passo_en =
 
 const char *const code_curva_en =
     "// (0,0) is the top-left corner. x grows to the\n"
-    "// right and y grows downward. look(x,y) checks a tile.\n"
+    "// right and y grows down. look(x,y) checks a tile.\n"
     "// move takes one step. One action per turn.\n"
     "\n"
     "void on_turn_started(void) {\n"
     "    if (look(my_x() + 1, my_y()) == FLOOR) {\n"
     "        move(EAST);\n"
     "    }\n"
-    "    // TODO: and otherwise? The corridor turns south.\n"
+    "    // TODO: and if not? The corridor turns south.\n"
     "}\n";
 
 const char *const code_entrega_en =

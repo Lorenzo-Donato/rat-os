@@ -103,8 +103,8 @@ static const DiagramMeta metas[DIAG_COUNT] = {
         .captions = {
             {"1/2 RatVM é um interpretador didático de C17: seguro, determinístico e com F7 passo a passo.",
              "1/2 RatVM is a teaching C17 interpreter: safe, deterministic, with F7 step debugging."},
-            {"2/2 Não é 1:1 com GCC (sem goto nem SO, limites fixos), mas seu C transfere direto!",
-             "2/2 Not 1:1 with GCC (no goto or OS, strict bounds), yet your C transfers directly!"},
+            {"2/2 Não é 1:1 com GCC (sem SO, limites fixos), mas seu C transfere direto!",
+             "2/2 Not 1:1 with GCC (no OS, strict bounds), yet your C transfers directly!"},
         },
     },
     [DIAG_TRADEOFFS] = {
@@ -179,14 +179,15 @@ DiagramId diagram_for_mission(const char *id)
     if (strcmp(id, "tipos") == 0 || strcmp(id, "acordar") == 0 || strcmp(id, "racao") == 0)
         return DIAG_TYPES;
     if (strcmp(id, "soma_v") == 0 || strcmp(id, "inverter") == 0 || strcmp(id, "buscar") == 0 ||
-        strcmp(id, "ordenar") == 0 || strcmp(id, "esteira") == 0 || strcmp(id, "ponteiro_v") == 0 ||
-        strcmp(id, "apelido") == 0)
+        strcmp(id, "ordenar") == 0 || strcmp(id, "ponteiro_v") == 0 || strcmp(id, "apelido") == 0 ||
+        strcmp(id, "recado") == 0 || strcmp(id, "cracha") == 0 || strcmp(id, "selecao") == 0 ||
+        strcmp(id, "esteira") == 0)
         return DIAG_ARRAYS;
     if (strcmp(id, "grade") == 0 || strcmp(id, "mapa_din") == 0 || strcmp(id, "transposta") == 0 ||
         strcmp(id, "tela") == 0)
         return DIAG_MATRIX;
     if (strcmp(id, "endereco") == 0 || strcmp(id, "troca") == 0 || strcmp(id, "extremos") == 0 ||
-        strcmp(id, "ficha") == 0)
+        strcmp(id, "ficha") == 0 || strcmp(id, "turma") == 0)
         return DIAG_POINTERS;
     if (strcmp(id, "duplica") == 0 || strcmp(id, "zerado") == 0 || strcmp(id, "filtro") == 0 ||
         strcmp(id, "lista") == 0 || strcmp(id, "intercala") == 0 || strcmp(id, "linhas") == 0 ||
@@ -195,11 +196,12 @@ DiagramId diagram_for_mission(const char *id)
     if (strcmp(id, "pilha") == 0 || strcmp(id, "arvore") == 0)
         return DIAG_MEMORY_MAP;
     if (strcmp(id, "fila") == 0 || strcmp(id, "labirinto") == 0 || strcmp(id, "rede") == 0 ||
-        strcmp(id, "pesos") == 0 || strcmp(id, "estrela") == 0)
+        strcmp(id, "pesos") == 0 || strcmp(id, "estrela") == 0 || strcmp(id, "ilhas") == 0 ||
+        strcmp(id, "boot") == 0)
         return DIAG_BFS;
     if (strcmp(id, "mdc") == 0 || strcmp(id, "degraus") == 0 || strcmp(id, "bolha") == 0 ||
         strcmp(id, "encaixe") == 0 || strcmp(id, "salto") == 0 || strcmp(id, "pivo") == 0 ||
-        strcmp(id, "gavetas") == 0)
+        strcmp(id, "gavetas") == 0 || strcmp(id, "baldes") == 0)
         return DIAG_TRADEOFFS;
     if (strcmp(id, "saida") == 0 || strcmp(id, "area") == 0 || strcmp(id, "limita") == 0 || strcmp(id, "senha") == 0)
         return DIAG_FUNCTIONS;

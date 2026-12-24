@@ -209,7 +209,7 @@ static void draw_curve(const ArenaSession *s, Grid *g)
 static void draw_versions(const ArenaSession *s, Grid *g)
 {
     const Style *st = arena_styles();
-    WasteVersion v[TAB_H];
+    WasteVersion v[TAB_MOST];
     char line[160];
     const int n = waste_versions(&s->waste, v, at.versions_h - 3);
     grid_pane(g, at.side_x, at.versions_y, at.side_w, at.versions_h, tr(S_WV_VERSIONS), BOX_SINGLE, st[ST_FRAME]);
@@ -225,9 +225,9 @@ void waste_view_draw(ArenaSession *s, Grid *g)
 {
     const int count = take_rows(s);
     static Split columns_split, left_split, right_split;
-    const SplitRow columns = split_columns(&columns_split, 0, SCREEN_COLS, 0, 2, (SplitPane[]){{58, 30}, {0, 24}});
-    const SplitRow left = split_lines(&left_split, TAB_Y, TAB_H, 0, 2, (SplitPane[]){{17, 6}, {0, 7}});
-    const SplitRow right = split_lines(&right_split, TAB_Y, TAB_H, 0, 2, (SplitPane[]){{17, 6}, {0, 4}});
+    const SplitRow columns = split_columns(&columns_split, 0, g->cols, 0, 2, (SplitPane[]){{0, 30}, {42, 24}});
+    const SplitRow left = split_lines(&left_split, TAB_Y, tab_height(g), 0, 2, (SplitPane[]){{tab_share(g, 17), 6}, {0, 7}});
+    const SplitRow right = split_lines(&right_split, TAB_Y, tab_height(g), 0, 2, (SplitPane[]){{tab_share(g, 17), 6}, {0, 4}});
     at.list_w = columns.size[0];
     at.list_h = left.size[0];
     at.curve_y = left.at[1];
@@ -241,9 +241,9 @@ void waste_view_draw(ArenaSession *s, Grid *g)
     draw_site(s, g, count);
     draw_curve(s, g);
     draw_versions(s, g);
-    split_show(g, &columns, TAB_Y, TAB_Y + TAB_H - 1);
+    split_show(g, &columns, TAB_Y, TAB_Y + tab_height(g) - 1);
     split_show(g, &left, 0, at.list_w - 1);
-    split_show(g, &right, at.side_x, SCREEN_COLS - 1);
+    split_show(g, &right, at.side_x, g->cols - 1);
 }
 
 bool waste_worst(const ArenaSession *s, int from, int to, char *out, size_t size)

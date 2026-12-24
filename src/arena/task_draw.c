@@ -165,6 +165,51 @@ static void draw_rain(Arena *a, Task *t, int round)
     t->ends = t->begins + RAIN_LASTS;
 }
 
+/* Two of the marks add up to a number that no other two do. */
+static void draw_pair(Arena *a, Task *t, int round)
+{
+    (void)a;
+    t->marks = round > 1 ? 6 : 5;
+}
+
+static bool one_pair(const Task *t)
+{
+    int pairs = 0;
+    for (int i = 0; i < t->marks; i++) {
+        for (int k = 0; k < i; k++) {
+            pairs += t->value[i] + t->value[k] == t->goods;
+        }
+    }
+    return pairs == 1;
+}
+
+static void draw_sum(Arena *a, Task *t)
+{
+    for (int tries = 0; tries < NUMBER_TRIES && t->marks > 1; tries++) {
+        const int i = draw(a, 0, t->marks - 1);
+        const int k = (i + draw(a, 1, t->marks - 1)) % t->marks;
+        t->goods = t->value[i] + t->value[k];
+        if (one_pair(t)) {
+            return;
+        }
+    }
+}
+
+static void draw_watch(Arena *a, Task *t, int round)
+{
+    (void)a;
+    t->marks = round > 1 ? 3 : 2;
+    t->goods = WATCH_TURNS + round;
+}
+
+static void draw_module(Arena *a, Task *t, int round)
+{
+    (void)round;
+    t->every = draw(a, 3, 5);
+    t->rest = draw(a, 0, t->every - 1);
+    t->goods = MODULE_USES;
+}
+
 /* The last round joins two rules. */
 static void draw_last(Arena *a, Task *t)
 {
@@ -179,16 +224,30 @@ static void draw_last(Arena *a, Task *t)
 }
 
 /* The kinds go round in an order that changes from run to run: the first
- * round gets one of the three simplest, and none comes twice in a row. */
+ * round gets one of the simplest, and none comes twice in a row. The
+ * module is asked for only after a colony had one to take. */
 static TaskKind kind_for(const Arena *a, int round)
 {
-    static const TaskKind simple[] = {TASK_SIEVE, TASK_SEQUENCE, TASK_VAULT};
+    static const TaskKind simple[] = {TASK_SIEVE, TASK_SEQUENCE, TASK_VAULT, TASK_WATCH};
     static const TaskKind orders[][RUN_ROUNDS - 1] = {
+        {TASK_MODULE, TASK_SUPPLY, TASK_PAIR, TASK_SEQUENCE},  {TASK_PAIR, TASK_RAIN, TASK_MODULE, TASK_CLOCK},
+        {TASK_CLOCK, TASK_MODULE, TASK_RAIN, TASK_SEQUENCE},   {TASK_RAIN, TASK_PAIR, TASK_SUPPLY, TASK_CLOCK},
+        {TASK_SUPPLY, TASK_MODULE, TASK_WATCH, TASK_SEQUENCE}, {TASK_MODULE, TASK_CLOCK, TASK_RAIN, TASK_SEQUENCE},
+        {TASK_PAIR, TASK_SUPPLY, TASK_MODULE, TASK_CLOCK},     {TASK_RAIN, TASK_MODULE, TASK_SIEVE, TASK_SEQUENCE},
+        {TASK_SUPPLY, TASK_PAIR, TASK_RAIN, TASK_CLOCK},       {TASK_CLOCK, TASK_WATCH, TASK_MODULE, TASK_SEQUENCE},
+        {TASK_MODULE, TASK_RAIN, TASK_VAULT, TASK_CLOCK},      {TASK_SUPPLY, TASK_CLOCK, TASK_PAIR, TASK_SEQUENCE},
+    };
+    /* runs saved before there were nine kinds go on with their six */
+    static const TaskKind six[][RUN_ROUNDS - 1] = {
         {TASK_CLOCK, TASK_SUPPLY, TASK_RAIN, TASK_SEQUENCE}, {TASK_RAIN, TASK_CLOCK, TASK_SUPPLY, TASK_SEQUENCE},
         {TASK_SUPPLY, TASK_RAIN, TASK_SIEVE, TASK_CLOCK},    {TASK_CLOCK, TASK_RAIN, TASK_VAULT, TASK_SEQUENCE},
         {TASK_RAIN, TASK_SUPPLY, TASK_SEQUENCE, TASK_CLOCK}, {TASK_SUPPLY, TASK_CLOCK, TASK_RAIN, TASK_SEQUENCE},
     };
-    return round == 0 ? simple[a->deck % 3] : orders[a->deck / 3 % 6][round - 1];
+    if ((a->deck & DECK_NINE) == 0) {
+        return round == 0 ? simple[a->deck % 3] : six[a->deck / 3 % 6][round - 1];
+    }
+    const uint32_t deck = a->deck & ~DECK_NINE;
+    return round == 0 ? simple[deck % 4] : orders[deck / 4 % 12][round - 1];
 }
 
 static int prize_of(const Arena *a, int round)
@@ -202,6 +261,7 @@ void task_draw(Arena *a)
     static void (*const drawers[TASK_KINDS])(Arena *, Task *, int) = {
         [TASK_SEQUENCE] = draw_sequence, [TASK_SIEVE] = draw_sieve,   [TASK_VAULT] = draw_vault,
         [TASK_CLOCK] = draw_clock,       [TASK_SUPPLY] = draw_supply, [TASK_RAIN] = draw_rain,
+        [TASK_PAIR] = draw_pair,         [TASK_WATCH] = draw_watch,   [TASK_MODULE] = draw_module,
     };
     const int round = a->round;
     Task t = {.kind = kind_for(a, round), .prize = prize_of(a, round)};
@@ -212,6 +272,9 @@ void task_draw(Arena *a)
     if (t.marks > 0) {
         place_marks(a, &t);
         draw_numbers(a, &t);
+    }
+    if (t.kind == TASK_PAIR) {
+        draw_sum(a, &t);
     }
     for (int i = 0; t.kind == TASK_SUPPLY && i < t.marks; i++) {
         t.value[i] = draw(a, 2, 3) * 3 - draw(a, 0, 1);

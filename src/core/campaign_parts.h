@@ -53,10 +53,17 @@ extern const Mission structure_missions[STRUCTURE_MISSIONS];
 extern const Mission chain_missions[CHAIN_MISSIONS];
 #define INDEX_MISSIONS 6
 extern const Mission index_missions[INDEX_MISSIONS];
+/* Act 7 too: words, badges and an array of structs; islands, orders and cables. */
+#define RECORD_MISSIONS 3
+extern const Mission record_missions[RECORD_MISSIONS];
+#define NETWORK_MISSIONS 3
+extern const Mission network_missions[NETWORK_MISSIONS];
 
 /* Act 9. */
 #define ALGORITHM_MISSIONS 7
 extern const Mission algorithm_missions[ALGORITHM_MISSIONS];
+#define SORT_MISSIONS 2
+extern const Mission sort_missions[SORT_MISSIONS];
 
 /* Stepping stones: into arrays; then into pointers, the heap and grids. */
 #define BRIDGE_MISSIONS 4

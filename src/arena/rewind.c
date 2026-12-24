@@ -189,6 +189,11 @@ static bool run_take_of(Rewind *r, int turn)
     return r->running == k;
 }
 
+BotProgram *rewind_program(Rewind *r, int turn)
+{
+    return run_take_of(r, turn) ? &r->bot : NULL;
+}
+
 static void restore(Rewind *r, const Checkpoint *c, const Match *real, const Programs *p, Match *m)
 {
     *m = *real;

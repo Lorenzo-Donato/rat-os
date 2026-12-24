@@ -15,15 +15,15 @@
  * arrays of one or two dimensions with {...} or "text" initializers;
  * variables inside functions, static and global ones (extern too); all of
  * C's operators but the comma and &&= friends; if/else, switch, while,
- * do, for, break, continue, return; _Static_assert, _Alignof; malloc, calloc, realloc, free; printf with %d,
+ * do, for, break, continue, goto, return; _Static_assert, _Alignof; malloc, calloc, realloc, free; printf with %d,
  * %i, %u, %o, %c, %s, %x, %X, %p, %% and a width; puts, putchar and the functions of
  * lib.h (strlen, strcmp...). #include of project files, #define of a
  * name or a function-like macro, #ifdef, #ifndef, #undef and #pragma once.
  *
  * Also supported: short (2 bytes), long and float (4), double (8),
- * record arguments by value, typed callback parameters and variadic macros.
- * No goto. The beginning of <threads.h>: thrd_create, thrd_join and plain
- * mutexes; see threads.h.
+ * record arguments and returns by value, typed callback parameters and
+ * variadic macros. The beginning of <threads.h>: thrd_create, thrd_join and
+ * plain mutexes; see threads.h.
  *
  * Memory is explicit: int and pointers take 4 bytes and char and _Bool take 1;
  * the stack starts at VM_STACK_BASE, globals at VM_GLOBAL_BASE, the heap
@@ -82,6 +82,7 @@
 #define VM_TRACE_CELLS 40
 #define VM_TRACE_FRAMES 5
 #define VM_LABEL_BYTES 16
+#define VM_PLACE_BYTES 56    /* p.itens[2].peso, in an error */
 #define VM_NAME_BYTES 32
 #define VM_MAX_WARNINGS 8
 
@@ -154,6 +155,7 @@ typedef struct {
     int32_t object_addr; /* nonzero for a known failing memory access */
     int64_t access_index;
     int access_count; /* in units of the access */
+    char place[VM_PLACE_BYTES]; /* what it was, as the program writes it; empty if unknown */
 } VmDiag;
 
 typedef struct {

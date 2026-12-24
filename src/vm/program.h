@@ -93,6 +93,9 @@ typedef enum {
     S_COPY,     /* the struct at address a = the one at b; value: bytes */
     S_SWITCH,   /* a: value; b: statements and their S_CASE labels */
     S_CASE,     /* value; listed when it is the default */
+    /* A player's record keeps hashes of these numbers: new kinds go last. */
+    S_LABEL,    /* name; a: the statement it marks; listed when a goto uses it */
+    S_GOTO,     /* name; value: its S_LABEL */
     N_THREAD,   /* value: ThreadCall; b: arguments */
 } NodeKind;
 
@@ -112,18 +115,21 @@ typedef struct {
     int result;         /* N_CALL: frame slot of the record it returns, or -1 */
     int cells;          /* S_DECL: elements; N_OFFSET: how many there are to index, if known */
     int bytes;          /* S_DECL */
-    int row;            /* a pointer to whole rows: elements in each */
-    int limit;          /* an address inside a struct or a matrix: elements from there on */
+    int row;            /* a pointer to whole rows: elements in each; S_DECL: of a matrix */
+    VmType record;      /* N_FIELD: the struct */
+    int field;          /* N_FIELD: index in it */
+    int limit;          /* an address inside a struct or a matrix: elements from there on; S_DECL: length */
     int whole;          /* an array used as an address: its size in bytes, for sizeof */
     bool array;         /* S_DECL */
     bool strict;        /* N_OFFSET: one past the end is already out of bounds */
     bool listed;        /* S_DECL: has a {...} or text initializer; N_SET, N_PUT: in parentheses */
     int a, b, c, d;     /* children; -1 when absent */
     int next;           /* next statement, or next argument; -1 at the end */
+    int last;           /* of a statement: the last node inside it, for goto */
     bool indirect;      /* N_CALL takes a checked function index from slot */
     int argc;           /* S_PRINTF, N_CALL, N_HOST: number of arguments */
     char fmt[256];      /* S_PRINTF: format string */
-    char name[VM_NAME_BYTES]; /* S_DECL: variable name */
+    char name[VM_NAME_BYTES]; /* S_DECL: variable name; S_LABEL, S_GOTO: label */
 } Node;
 
 typedef struct {

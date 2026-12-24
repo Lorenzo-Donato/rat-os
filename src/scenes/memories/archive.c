@@ -1,4 +1,5 @@
-/* The archive: every exercise by sector, and the sandbox at the end. */
+/* The archive: every exercise by sector, and at the end the sandbox and the
+ * native laboratory. */
 #include <stdio.h>
 
 #include "app/keys.h"
@@ -7,8 +8,8 @@
 #include "scenes/scenes.h"
 #include "term/split.h"
 
-enum { LAB_ITEM = MEMORIES_EXERCISES, ITEMS = MEMORIES_EXERCISES + 1, TOP = 3 };
-/* Each chapter has a heading, and the sandbox one blank line before it. */
+enum { LAB_ITEM = MEMORIES_EXERCISES, NATIVE_ITEM, ITEMS, TOP = 3 };
+/* Each chapter has a heading, and the two last items one blank line before them. */
 enum { ROWS = MEMORIES_CHAPTERS + ITEMS + 1 };
 
 /* The list, and what is told of the item chosen. */
@@ -32,7 +33,7 @@ static int list_rows(const Grid *g)
 /* Where an item is in the whole list, headings counted. */
 static int row_of(int item)
 {
-    return item == LAB_ITEM ? ROWS - 1 : item + memories_chapter_of(item) + 1;
+    return item >= LAB_ITEM ? ROWS - ITEMS + item : item + memories_chapter_of(item) + 1;
 }
 
 static int first_row(const Grid *g)
@@ -62,6 +63,8 @@ static void open_selected(App *app)
     beeper_play(&app->beeper, BEEP_TICK);
     if (v->selected == LAB_ITEM) {
         lab_enter();
+    } else if (v->selected == NATIVE_ITEM) {
+        native_enter();
     } else {
         memories_open(v->selected);
     }
@@ -82,7 +85,7 @@ static void choose(App *app, int item)
 static void move_chapter(App *app, int dir)
 {
     const int selected = memories_view.selected;
-    const int chapter = (selected == LAB_ITEM ? MEMORIES_CHAPTERS : memories_chapter_of(selected)) + dir;
+    const int chapter = (selected >= LAB_ITEM ? MEMORIES_CHAPTERS : memories_chapter_of(selected)) + dir;
     if (chapter >= 0 && chapter < MEMORIES_CHAPTERS) {
         choose(app, memories_first(chapter));
     } else if (chapter == MEMORIES_CHAPTERS && !memories_view.theory_open) {
@@ -131,7 +134,7 @@ void archive_input(App *app)
         } else {
             app->next_scene = SCENE_DESK;
         }
-    } else if (key_f(1) && v->selected != LAB_ITEM) {
+    } else if (key_f(1) && v->selected < LAB_ITEM) {
         v->theory_open = !v->theory_open;
         v->theory_scroll = 0;
     } else if (key_hit(KEY_UP)) {
@@ -139,10 +142,12 @@ void archive_input(App *app)
     } else if (key_hit(KEY_DOWN)) {
         move(app, 1);
     } else if (key_f(8)) {
-        const int next = memories_next(memories_progress(), v->selected == LAB_ITEM ? MEMORIES_EXERCISES - 1 : v->selected);
+        const int next = memories_next(memories_progress(), v->selected >= LAB_ITEM ? MEMORIES_EXERCISES - 1 : v->selected);
         choose(app, next);
     } else if (IsKeyPressed(KEY_S) && !key_ctrl()) {
         lab_enter();
+    } else if (IsKeyPressed(KEY_N) && !key_ctrl()) {
+        native_enter();
     } else if (key_enter()) {
         open_selected(app);
     } else if (v->theory_open) {
@@ -172,11 +177,11 @@ static void draw_item(Grid *g, int item, int y, int w)
 {
     char line[128];
     const bool chosen = item == memories_view.selected;
-    const bool lab = item == LAB_ITEM;
+    const bool lab = item >= LAB_ITEM;
     const bool done = !lab && memories_progress()->entry[item].done;
     const Style ink = chosen ? style_of(PAL_BG, PAL_SIGNAL, ATTR_NONE) : memories_ink(done ? PAL_SIGNAL : PAL_PHOSPHOR);
     if (lab) {
-        snprintf(line, sizeof line, "\xe2\x96\xb8 %s", tr(S_MR_LAB)); /* ▸ */
+        snprintf(line, sizeof line, "\xe2\x96\xb8 %s", tr(item == LAB_ITEM ? S_MR_LAB : S_MR_NV)); /* ▸ */
     } else {
         char label[8];
         memories_label(item, label, sizeof label);
@@ -267,19 +272,18 @@ static void draw_details(Grid *g)
     const int h = list_rows(g) + 2;
     const int item = memories_view.selected;
     char title[48];
-    if (item == LAB_ITEM) {
-        grid_pane(g, x, TOP, w, h, tr(S_MR_LAB), BOX_SINGLE, memories_ink(PAL_PHOSPHOR));
-        const int y = paragraph(g, x + 2, TOP + 2, w - 4, TOP + h - 2, tr(S_MR_LAB_ABOUT), PAL_SIGNAL);
-        paragraph(g, x + 2, y, w - 4, TOP + h - 2, tr(S_MR_LAB_MODEL), PAL_AMBER);
+    if (item >= LAB_ITEM) {
+        const bool lab = item == LAB_ITEM;
+        grid_pane(g, x, TOP, w, h, tr(lab ? S_MR_LAB : S_MR_NV), BOX_SINGLE, memories_ink(PAL_PHOSPHOR));
+        const int y = paragraph(g, x + 2, TOP + 2, w - 4, TOP + h - 2, tr(lab ? S_MR_LAB_ABOUT : S_MR_NV_ABOUT), PAL_SIGNAL);
+        paragraph(g, x + 2, y, w - 4, TOP + h - 2, tr(lab ? S_MR_LAB_MODEL : S_MR_NV_NOTE), PAL_AMBER);
         return;
     }
     snprintf(title, sizeof title, tr(S_MR_SECTOR), memories_chapter(memories_chapter_of(item))->number);
     grid_pane(g, x, TOP, w, h, title, BOX_SINGLE, memories_ink(PAL_PHOSPHOR));
-    const int foot = TOP + h - 5;
+    const int foot = TOP + h - 4;
     draw_exercise(g, x + 2, TOP + 2, w - 4, foot - 2, item);
-    snprintf(title, sizeof title, tr(S_MR_SEALED), MEMORIES_PLANNED_CHAPTERS - MEMORIES_CHAPTERS);
-    grid_print_n(g, x + 2, foot, title, w - 4, memories_ink(PAL_DIM));
-    grid_print_wrapped(g, x + 2, foot + 1, w - 4, 3, tr(S_MR_FREE), memories_ink(PAL_DIM));
+    grid_print_wrapped(g, x + 2, foot, w - 4, 3, tr(S_MR_FREE), memories_ink(PAL_DIM));
 }
 
 void archive_draw(Grid *g)

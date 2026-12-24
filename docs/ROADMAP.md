@@ -1,6 +1,6 @@
 # RatOS: roadmap
 
-A revisão para o beta valida as 77 etapas (incluindo as 9 pontes pedagógicas intermediárias), a Lousa Viva dos Ratinhos, a recuperação de projetos e o diagnóstico de turnos com [tarefas de playtest](TREINO.md). Consulte a [validação local](VALIDACAO.md) e o [balanço de partidas](VALIDACAO-ARENA.md). As fases futuras abaixo continuam fora deste ciclo.
+A revisão para o beta valida as 85 etapas (incluindo as 9 pontes pedagógicas intermediárias), a Lousa Viva dos Ratinhos, a recuperação de projetos e o diagnóstico de turnos com [tarefas de playtest](TREINO.md). Consulte a [validação local](VALIDACAO.md) e o [balanço de partidas](VALIDACAO-ARENA.md). As fases futuras abaixo continuam fora deste ciclo.
 
 Resumo que acompanha o código. A versão completa, com o diagrama, fica no projeto. O subconjunto de C da RatVM está em [C17.md](C17.md), e a validação automatizada, em [VALIDACAO.md](VALIDACAO.md).
 
@@ -76,10 +76,10 @@ O universo é o mesmo de *The Rats in the (seg)Fault*. R-07 e Keith podem aparec
 - [x] Visão de memória (F7): endereços, alvo de cada ponteiro, blocos do heap, o que mudou no passo e barras para vetores
 - [x] Atos 4 a 6, com 6 missões: vetores, ponteiros e heap
 - [x] Marcar leituras sem valor com [?] e mostrar índice e intervalo para acessos fora do vetor com endereço conhecido
-- [ ] Estender a localização de erros a todos os campos de estruturas e matrizes
+- [x] Estender a localização de erros a todos os campos de estruturas e matrizes
 - [x] Booleanos com _Bool e stdbool.h, macros com até seis parâmetros e comparação com programas C17 gerados
 - [x] RatVM v3: `char`, strings, structs, `enum`, `typedef`, `switch`, variáveis globais, vetores de mais de uma dimensão, operadores de bits e `#define` sem parâmetros
-- [ ] Missões que ensinem strings e structs (hoje só o manual ensina)
+- [x] Missões que ensinam strings e structs: `apelido`, `recado`, `cracha`, `ficha` e `turma`
 
 ## Primeira experiência: checklist
 
@@ -97,7 +97,7 @@ O universo é o mesmo de *The Rats in the (seg)Fault*. R-07 e Keith podem aparec
 
 ## Trilha pedagógica e batalha interativa: checklist
 
-- [x] Uma trilha de 77 etapas que alterna missões e campos da Arena, com pontes intermediárias suaves para tipos, vetores, matrizes 2D, ponteiros, heap dinâmico e BFS na grade
+- [x] Uma trilha de 85 etapas que alterna missões e campos da Arena, com pontes intermediárias suaves para tipos, vetores, matrizes 2D, ponteiros, heap dinâmico e BFS na grade
 - [x] 7 campos curtos antes do setor 7, cada um com a solução ensinada verificada por teste
 - [x] Ensaio com as setas, que escreve a chamada em C de cada tecla
 - [x] Turno animado na ordem das regras: mordidas, passos, carga
@@ -130,7 +130,7 @@ Implementado, mas só conferido à mão ou em captura de tela:
 
 Parcial ou adiado:
 
-- [ ] Layout maior que 100×30: o tamanho da letra muda, a quantidade de texto na tela não
+- [x] Layout maior que 100×30: todas as telas ajustam a grade à janela, até 144×48, incluindo o RatMonitor, a preparação da partida, a bancada e as cartas da run
 
 ## P1, batalhas de colônias: checklist
 
@@ -151,7 +151,7 @@ Implementado e coberto por testes automáticos:
 - [x] Cinco feitiços por formação, com preço, efeito ruim e resposta da rival
 - [x] Pensar pouco rende carga, e cada rodada sugere uma ideia de estrutura ou padrão (os contratos, que cobravam estruturas como uma prova, saíram)
 - [x] Batalhas correm sozinhas e param na virada da rodada ou num erro
-- [x] Ato 7: doze missões sobre textos, registros, DFS, BFS na grade (`labirinto`), Dijkstra, A*, pilha, fila, tabela de espalhamento, lista, árvore e heap, e quatro lições na Arena que usam as ideias num mapa
+- [x] Ato 7: dezoito missões sobre textos, registros, DFS, componentes, ordem topológica, BFS na grade (`labirinto`), Dijkstra, A*, árvore geradora, pilha, fila, tabela de espalhamento, lista, árvore e heap, e quatro lições na Arena que usam as ideias num mapa
 - [x] Rivais antecipam entregas com pouco fôlego. O campeonato separa esperas de recusas e permite ensaios por duração.
 - [x] Ato 8 com quatro padrões (Command, State, Observer, Strategy) e cinco oficinas de defesa, armadilhas, fôlego, logística e eventos de rodada
 - [x] Valor da colônia: bytes parados valem metade, e o programa de exemplo deixou de vencer sozinho
@@ -164,7 +164,7 @@ Falta:
 
 - [ ] Playtest do ritmo das rodadas e dos preços
 - [x] Ordenação e memoização nas missões (Ato 9)
-- [ ] Grafos nas missões (o resto da F5)
+- [x] Grafos nas missões: `rede`, `ilhas` (componentes), `boot` (ordem topológica), `pesos`, `estrela` e `cabos` (árvore geradora mínima)
 - [ ] Textos das lições e missões novas lidos por quem está aprendendo
 
 ## Ofícios, replay e versões: checklist
@@ -188,10 +188,10 @@ Falta:
 - [x] Arquivo: memória pedida e devolvida pelo programa, que dura entre turnos
 - [x] Cinco vocações e seis jeitos de vencer
 - [x] Rivais que colhem materiais, fabricam peças e erguem monumento pelas mesmas regras
-- [x] Ato 9 da RatStudio: bolha, inserção, shell, merge, quick, contagem e memoização
+- [x] Ato 9 da RatStudio: bolha, seleção, inserção, shell, merge, quick, contagem, baldes e memoização
 - [x] O jogo explica as funções `on_` e a diferença entre Arena e Batalha; ajuda por palavra no editor
 - [ ] Rivais que buscam cada vitória de propósito (o Oráculo já venceu pelo saber pontualmente, e a Muralha e a Engenheira buscam monumento em certas condições; falta um plano declarado por vitória)
-- [ ] Missões próprias para seleção e baldes (aparecem como outro caminho nas lições)
+- [x] Missões próprias para seleção (`selecao`) e baldes (`baldes`)
 - [ ] Playtest: os preços saíram de simulação
 
 ## A run, programar durante a partida: checklist
@@ -206,7 +206,7 @@ Falta:
 - [x] Medido: do intermediário para cima, escrever uma vez só perde quase sempre
 - [x] Ações perdidas (F3, A): cada turno perdido com motivo, rato, turno e linha do código
 - [x] Comentários dos arquivos da run em inglês
-- [ ] Mais tipos de tarefa, e tarefas que usem o módulo escolhido
+- [x] Mais tipos de tarefa (Dupla e Vigília), e uma que usa o módulo escolhido (Prova do módulo)
 - [x] Aliado numa run (só as colônias do jogo; o programa de outra pessoa, não)
 - [ ] Playtest: ninguém de fora jogou uma run ainda
 
@@ -221,10 +221,10 @@ A ordem é esta de propósito: quanto mais imprevisível o mundo, melhores preci
 - [x] Evento de descoberta de armadilha (`on_trap_found`)
 - [x] Bancada: duas versões nas mesmas seeds, de 8 a 64 mapas, com a conta de quanto a sorte explicaria; histórico das últimas 40 partidas
 - [x] Prêmios contra transporte, medido em `build/runs` (8 runs por rival, nível intermediário): para quem resolve as tarefas, transporte, obras e prêmios dão perto de um terço cada, em 12, 32 e 64. Nada foi mudado
-- [ ] Bancada para runs inteiras: precisaria guardar o código de cada rodada e repeti-lo em outro mapa
+- [x] Bancada para runs inteiras: o save guarda as duas últimas runs terminadas, com o código de cada rodada, e C no modo run as repete em outros mapas com as mesmas tarefas e cartas
 - [x] Equipamento e espólio: peças no chão, queda de quem morre, três que a oficina comum não fabrica, nota escrita pelo jogador (`on_item`), troca entre ratos, lição de função de avaliação
 - [x] Oficina com desarme, mochila e armadilha própria
-- [ ] Exercícios sobre os diferentes eventos de mudança do mapa
+- [x] Exercícios sobre os eventos que mudam o mapa: um para cada evento no treino da API (`drill_events.c`, `drill_rounds.c`)
 - [ ] Decidir com gente jogando: o que se veste e o que há no ninho não conta no valor final da colônia
 
 ## P2, linguagem e ferramentas: checklist
@@ -235,7 +235,7 @@ A ordem é esta de propósito: quanto mais imprevisível o mundo, melhores preci
 - [x] unsigned int de 32 bits, literais U, octal, deslocamentos compostos e formato %u
 - [x] `union` com membros sobrepostos, `_Alignof` e `_Static_assert` com diagnóstico na compilação
 - [x] Macros com parâmetros de aridade fixa, inclusive chamadas aninhadas
-- [~] Reais finitos, callbacks locais e como parâmetros, e argumentos de registro por valor. Faltam `goto` e retorno de registros por valor.
+- [x] Reais finitos, callbacks locais e como parâmetros, argumentos e retornos de registro por valor, e `goto`
 
 ## Rat Memories: checklist
 
@@ -244,10 +244,10 @@ O módulo de gerenciamento de memória, à parte da campanha. O plano inteiro es
 - [x] `realloc` na RatVM, com bytes e blocos vivos a cada passo
 - [x] Capítulos 04 a 09 e 11: `malloc`, `calloc`, `realloc`, `free`, erros de memória e Arena Allocator
 - [x] Memory Sandbox: seis alocadores, em modelos simplificados
-- [ ] Capítulos 01 a 03 e 10: bytes, pilha, ponteiros e alinhamento
+- [x] Capítulos 01 a 03 e 10: bytes, pilha, ponteiros e alinhamento
 - [x] Capítulos 12 e 13: pool, slab, pilha, lista livre e buddy
 - [x] Capítulos 14 a 16: as ideias de jemalloc, mimalloc e TLSF, medições e um alocador próprio
-- [ ] Laboratório de execução nativa controlada, com o jemalloc real
+- [x] Laboratório de execução nativa controlada, com o jemalloc real
 
 ## P3, persistência e competição: checklist
 
@@ -255,7 +255,7 @@ O módulo de gerenciamento de memória, à parte da campanha. O plano inteiro es
 - [x] Código contra código: outro save, arquivo recebido e o próprio campeão
 - [x] Dois programas na mesma colônia
 - [x] Liga contra todos os adversários no mesmo mapa
-- [ ] Replay salvo em arquivo
+- [x] Replay salvo em arquivo: Ctrl+J exporta a partida terminada e Ctrl+I a abre
 - [ ] Batalhas rendendo bônus na fazenda
 - [ ] Partida com duas pessoas ao mesmo tempo
 - [ ] Integração com *The Rats in the (seg)Fault*
