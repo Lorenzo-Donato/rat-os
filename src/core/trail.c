@@ -134,6 +134,9 @@ static const Step steps[] = {
     {STAGE_MISSION, "kfree", 11, {"devolver e juntar", "give back and join"}},
     {STAGE_MISSION, "prepara", 11, {"tarefa é uma pilha", "a task is a stack"}},
     {STAGE_MISSION, "proxima", 11, {"escalonar", "scheduling"}},
+    {STAGE_MISSION, "edita", 11, {"editar uma linha", "editing a line"}},
+    {STAGE_MISSION, "separa", 11, {"argv por dentro", "argv from inside"}},
+    {STAGE_MISSION, "executa", 11, {"tabela de comandos", "a command table"}},
 };
 
 int trail_count(void)

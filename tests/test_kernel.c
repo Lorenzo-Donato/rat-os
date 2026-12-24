@@ -8,6 +8,7 @@
 #include "core/mission.h"
 #include "core/saves.h"
 #include "kernel/build.h"
+#include "kernel/stamps.h"
 #include "kernel_parts.h"
 #include "test.h"
 
@@ -59,13 +60,13 @@ static void test_parts(void)
                                              "int extra(void) { return 2; }\n" NUMBER_ANSWER,
                                              SCROLL_ANSWER, PANIC_ANSWER, ENTRY_ANSWER, CLOCK_ANSWER, KEY_ANSWER,
                                              PAGES_ANSWER, FRAME_ANSWER, KMALLOC_ANSWER, KFREE_ANSWER,
-                                             PREPARE_ANSWER, NEXT_ANSWER};
+                                             PREPARE_ANSWER, NEXT_ANSWER, EDIT_ANSWER, SPLIT_ANSWER, RUN_ANSWER};
     CHECK(kernel_part_state(0, clash[0]) == KERNEL_PART_READY && kernel_part_state(2, clash[2]) == KERNEL_PART_READY);
     CHECK(!kernel_parts_link(clash, &diag) && strstr(diag.msg, "extra") != NULL);
     /* with only the first parts, or with a hole in the middle */
     const char *partial[KERNEL_PARTS] = {CELL_ANSWER, WRITE_ANSWER};
     CHECK(kernel_parts_link(partial, &diag));
-    partial[KERNEL_PARTS - 1] = NEXT_ANSWER;
+    partial[KERNEL_PARTS - 1] = RUN_ANSWER;
     CHECK(kernel_parts_link(partial, &diag));
     /* right answers that a kernel could not have */
     static MissionReport rep;
@@ -101,6 +102,8 @@ static void clean(void)
         path_of(name, path, sizeof path);
         file_remove_all(path);
     }
+    path_of(STAMPS_FILE, path, sizeof path);
+    file_remove_all(path);
     remove(folder);
 }
 
@@ -118,10 +121,23 @@ static void test_folder(void)
     CHECK(file_write(path, "/* mine */\n"));
     const char *const newer[KERNEL_PARTS] = {"/* 2 */\n" CELL_ANSWER, WRITE_ANSWER, NUMBER_ANSWER, SCROLL_ANSWER, PANIC_ANSWER, ENTRY_ANSWER, CLOCK_ANSWER, KEY_ANSWER,
                                              PAGES_ANSWER, FRAME_ANSWER, KMALLOC_ANSWER, KFREE_ANSWER,
-                                             PREPARE_ANSWER, NEXT_ANSWER};
+                                             PREPARE_ANSWER, NEXT_ANSWER, EDIT_ANSWER, SPLIT_ANSWER, RUN_ANSWER};
     kernel_write(folder, newer, LANG_PT, &built);
     CHECK(built.state == KERNEL_WRITTEN && built.kept == 1 && strcmp(built.kept_name, "kernel.c") == 0);
     CHECK(file_read(path, text, sizeof text) && strcmp(text, "/* mine */\n") == 0);
+    /* what the player never touched follows the game: here, its language */
+    path_of("panic.c", path, sizeof path);
+    CHECK(file_read(path, text, sizeof text));
+    size_t before = strlen(text);
+    kernel_write(folder, newer, LANG_EN, &built);
+    CHECK(built.state == KERNEL_WRITTEN && built.kept == 1);
+    CHECK(file_read(path, text, sizeof text) && strlen(text) != before);
+    /* with no stamps, as in a folder from an older game, nothing is lost */
+    path_of(STAMPS_FILE, path, sizeof path);
+    CHECK(file_exists(path));
+    file_remove_all(path);
+    kernel_write(folder, newer, LANG_PT, &built);
+    CHECK(built.state == KERNEL_WRITTEN && built.kept > 1);
     /* a part follows RatStudio, and the old one is beside it */
     path_of("celula.c", path, sizeof path);
     CHECK(file_read(path, text, sizeof text) && strcmp(text, newer[0]) == 0);
@@ -131,8 +147,8 @@ static void test_folder(void)
     const char *const less[KERNEL_PARTS] = {CELL_ANSWER, WRITE_ANSWER};
     kernel_write(folder, less, LANG_PT, &built);
     CHECK(built.state == KERNEL_WRITTEN);
-    path_of("proxima.c", path, sizeof path);
-    CHECK(file_read(path, text, sizeof text) && strcmp(text, NEXT_ANSWER) == 0);
+    path_of("executa.c", path, sizeof path);
+    CHECK(file_read(path, text, sizeof text) && strcmp(text, RUN_ANSWER) == 0);
     clean();
     kernel_write(folder, less, LANG_PT, &built);
     CHECK(built.state == KERNEL_WRITTEN && !file_exists(path));

@@ -32,6 +32,10 @@ enum { BATIDAS = 100 };
 enum { SHIFT_ESQUERDO = 42, SHIFT_DIREITO = 54, TECLAS = 58, SOLTOU = 0x80, SEM_LETRA = '#' };
 #define TECLADO "##1234567890-=##qwertyuiop[]\n#asdfghjkl;'`#\\zxcvbnm,./#*# "
 
+/* @pt A letra que keyboard.c entrega quando se aperta a tecla de apagar. */
+/* @en The letter keyboard.c hands over when backspace is pressed. */
+enum { APAGA = 8 };
+
 /* @pt Estas são suas: vieram das missões do ato 11 da RatStudio. */
 /* @en These are yours: they came from the missions of act 11 of RatStudio. */
 void entrada(Entrada *e, uint32_t rotina);
