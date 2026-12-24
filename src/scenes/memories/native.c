@@ -107,7 +107,8 @@ void native_input(App *app)
     MemoriesView *v = &memories_view;
     const GridPointer *p = &app->pointer;
     const int row = p->y - TOP - 1;
-    const bool on_list = p->x > 0 && p->x < columns_of(&app->grid).size[0] - 1 && row >= 0 && row < NATIVE_LOADS;
+    const SplitRow columns = columns_of(&app->grid);
+    const bool on_list = p->x > 0 && p->x < columns.size[0] - 1 && row >= 0 && row < NATIVE_LOADS;
     if (IsKeyPressed(KEY_ESCAPE)) {
         v->place = PLACE_ARCHIVE;
         v->status[0] = 0;

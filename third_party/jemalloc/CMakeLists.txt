@@ -95,7 +95,8 @@ target_include_directories(ratos_jemalloc PRIVATE ${jemalloc_SOURCE_DIR}/include
 target_compile_definitions(ratos_jemalloc PUBLIC JEMALLOC_EXPORT= PRIVATE JEMALLOC_NO_PRIVATE_NAMESPACE _REENTRANT)
 set_target_properties(ratos_jemalloc PROPERTIES C_EXTENSIONS ON)
 if(MSVC)
-  target_include_directories(ratos_jemalloc PRIVATE ${jemalloc_SOURCE_DIR}/include/msvc_compat)
+  # jemalloc.h includes strings.h, which Visual C++ does not have.
+  target_include_directories(ratos_jemalloc SYSTEM PUBLIC ${jemalloc_SOURCE_DIR}/include/msvc_compat)
   target_compile_options(ratos_jemalloc PRIVATE /w)
 else()
   target_compile_definitions(ratos_jemalloc PRIVATE _GNU_SOURCE)
