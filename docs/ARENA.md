@@ -312,7 +312,7 @@ Uma chamada a `nearest_x` ou `nearest_y` determina as duas coordenadas. Ao pedir
 
 Durante interferência, a busca local dos rivais consulta a memória do mapa em distâncias de 1 a 7. Em cada distância, percorre as colunas da esquerda para a direita e verifica a casa superior antes da inferior. Nas extremidades as duas casas coincidem. Só uma consulta é necessária.
 
-No projeto atual dos rivais, a posição 4 da memória individual indica o primeiro turno em que o engenheiro pode voltar a reparar uma instalação. As posições 5 e 6 guardam a coluna acrescida de um e a linha do recurso. O mural 23 coordena a manutenção entre engenheiros. Projetos antigos já copiados pelo jogador conservam seu código.
+No projeto atual dos rivais, a posição 4 da memória individual indica o primeiro turno em que o engenheiro pode voltar a reparar uma instalação. As posições 5 e 6 guardam a coluna acrescida de um e a linha do recurso. O mural 23 coordena a manutenção entre engenheiros. As posições 100 a 243 guardam a trilha até os dois ninhos (`trilha.c`), e a 24, o alvo do ataque a que ela se refere. Projetos antigos já copiados pelo jogador conservam seu código.
 
 Para comparar um rival nas duas posições, rode `balance csv 3 64 1 1 tools/players 10 2 211 1 rival:7`. O último argumento seleciona a Engenheira, de índice 7. São 19 partidas e 20 participações, pois o confronto espelhado conta para os dois lados. Sem esse argumento, a matriz tem 100 partidas. Compare arquivos com as mesmas configurações usando `python3 -B tools/compare.py antes.csv depois.csv`.
 
