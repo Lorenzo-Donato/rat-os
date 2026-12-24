@@ -9,11 +9,12 @@
 static const char *const missions[KERNEL_PARTS] = {
     "celula", "escreve", "numero", "rola", "panico", "entrada", "relogio", "tecla",
     "paginas", "quadro", "kmalloc", "kfree",
+    "prepara", "proxima",
 };
 
 /* The headers the parts share with the kernel. */
-enum { CONTRACTS = 3 };
-static const char *const contracts[CONTRACTS] = {"video.h", "aparelhos.h", "memoria.h"};
+enum { CONTRACTS = 4 };
+static const char *const contracts[CONTRACTS] = {"video.h", "aparelhos.h", "memoria.h", "tarefas.h"};
 
 int kernel_part_mission(int part)
 {

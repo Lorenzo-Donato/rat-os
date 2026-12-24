@@ -18,7 +18,9 @@
 #include "multiboot.h"
 #include "notes.h"
 #include "panic.h"
+#include "rats.h"
 #include "serial.h"
+#include "tasks.h"
 #include "video.h"
 
 /* @pt Se word aparece em text. */
@@ -76,7 +78,10 @@ static void show_clock(void)
 {
     char text[9];
     relogio(clock_ticks(), text);
-    escreve(screen, COLUNAS - 8, text, GREEN);
+    uint32_t before = cpu_lock();
+    int pos = escreve(screen, COLUNAS - 20, "            ", GREEN);
+    escreve(screen, pos, text, GREEN);
+    cpu_unlock(before);
 }
 
 /* @pt A vida do kernel: dorme, e só acorda quando um aparelho chama. */
@@ -134,6 +139,8 @@ void kernel_main(uint32_t magic, const BootInfo *info)
     if (listening) {
         clock_start();
         keyboard_start();
+        tasks_start();
+        rats_start();
         live();
     }
 }

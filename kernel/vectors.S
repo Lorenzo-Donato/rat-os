@@ -29,7 +29,11 @@ common:
     cld
     push %esp
     call interrupt_handle
-    add $4, %esp
+    /* @pt O C devolve a pilha com que se volta. Se for outra, os registradores */
+    /* @pt e o iret abaixo já são de outra tarefa. */
+    /* @en The C returns the stack to go back with. If it is another, the */
+    /* @en registers and the iret below already belong to another task. */
+    mov %eax, %esp
     popa
     /* @pt Tira o número e o código de erro. */
     /* @en Takes the number and the error code off. */

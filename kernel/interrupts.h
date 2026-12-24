@@ -17,4 +17,10 @@ bool interrupts_start(void);
 /* @en Connects a line to what answers it. */
 void interrupts_on(int line, void (*handler)(void));
 
+/* @pt A cada batida do relógio, change recebe a pilha interrompida e devolve */
+/* @pt aquela com que se volta: a mesma, ou a de outra tarefa. */
+/* @en At each tick of the clock, change gets the interrupted stack and returns */
+/* @en the one to go back with: the same, or that of another task. */
+void interrupts_change(const void *(*change)(const void *stack));
+
 #endif

@@ -4,6 +4,7 @@
 /* @en lets the kernel start; when yours arrives, the linker keeps that one. */
 #include "aparelhos.h"
 #include "memoria.h"
+#include "tarefas.h"
 #include "video.h"
 
 /* @pt weak: vale só se ninguém mais definir a função. */
@@ -91,4 +92,23 @@ WEAK void kfree(Cabecalho *primeiro, char *fim, void *p)
     (void)primeiro;
     (void)fim;
     (void)p;
+}
+
+/* @pt Sem uma pilha pronta, não há tarefa nova. */
+/* @en Without a stack made ready, there is no new task. */
+WEAK uint32_t *prepara(uint32_t *topo, uint32_t rotina)
+{
+    (void)topo;
+    (void)rotina;
+    return 0;
+}
+
+/* @pt A vez nunca passa: só quem já rodava continua. */
+/* @en The turn never passes: only the one already running goes on. */
+WEAK int proxima(const Tarefa *tarefas, int n, int atual, unsigned agora)
+{
+    (void)tarefas;
+    (void)n;
+    (void)agora;
+    return atual;
 }
