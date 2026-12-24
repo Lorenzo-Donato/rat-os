@@ -335,6 +335,8 @@ static int parse_local(VmType type, const char *name, bool constant, int line, i
     vm_node(n)->slot = v->slot;
     vm_node(n)->cells = d.length > 0 ? d.length * (d.row > 0 ? d.row : 1) : 1;
     vm_node(n)->bytes = bytes_of(&d);
+    vm_node(n)->limit = d.length;
+    vm_node(n)->row = d.row;
     vm_node(n)->array = !plain;
     vm_node(n)->listed = listed;
     vm_node(n)->a = init;

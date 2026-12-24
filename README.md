@@ -4,7 +4,7 @@
 
 RatOS é um jogo educacional de programação em C ambientado dentro de um sistema operacional fictício, antigo e parcialmente corrompido, habitado por uma colônia de ratos digitais. Como operador da máquina, você escreve programas em um subconjunto de C17 para restaurar subsistemas e investigar falhas de memória.
 
-**Onde o código roda?** A RatVM interpreta os programas da RatStudio e da Arena. No terminal do jogo, `gcc`, `cc` e `make` são atalhos de `build`. Eles não executam o GCC do computador nem geram um executável nativo. Por exemplo, C17 permite `goto`, mas a RatVM ainda não o aceita. Veja os [limites da RatVM e as diferenças para o GCC](docs/C17.md).
+**Onde o código roda?** A RatVM interpreta os programas da RatStudio e da Arena. No terminal do jogo, `gcc`, `cc` e `make` são atalhos de `build`. Eles não executam o GCC do computador nem geram um executável nativo. Por exemplo, C17 tem `long long`, mas a RatVM ainda não o aceita. Veja os [limites da RatVM e as diferenças para o GCC](docs/C17.md).
 
 *Uma máquina obsoleta. Um sistema impossível. Uma colônia de ratos mantendo tudo vivo.*
 

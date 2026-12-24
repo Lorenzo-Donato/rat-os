@@ -142,27 +142,6 @@ Place mem_locate(int32_t addr, const Node *at)
     return (Place){r, addr - mem_address_of(r, o->first), o};
 }
 
-/* index and count in elements of bytes bytes, the way the access saw it. */
-static RATOS_NORETURN void out_of_bounds(const Place *p, int64_t byte, int bytes, const Node *at)
-{
-    const Object *o = p->object;
-    int count = o->bytes / bytes;
-    int64_t index = byte < 0 ? (byte - bytes + 1) / bytes : byte / bytes;
-    vm_src.diag.object_addr = mem_address_of(p->region, o->first);
-    vm_src.diag.access_index = index;
-    vm_src.diag.access_count = count;
-    if (count == 0) {
-        mem_fault(FAULT_OUT_OF_BOUNDS, at, "o bloco da linha %d tem %d byte(s), menos que um int: faltou '* sizeof(int)' no malloc?",
-              o->line, o->bytes);
-    }
-    if (o->name[0] == 0) {
-        mem_fault(FAULT_OUT_OF_BOUNDS, at, "acesso fora do limite: o bloco da linha %d tem %d elemento(s), índices 0 a %d, e o índice usado foi %lld",
-              o->line, count, count - 1, (long long)index);
-    }
-    mem_fault(FAULT_OUT_OF_BOUNDS, at, "acesso fora do limite: '%s' tem %d elemento(s), índices 0 a %d, e o índice usado foi %lld",
-          o->name, count, count - 1, (long long)index);
-}
-
 static void check_alive(const Object *o, const Node *at)
 {
     if (o->freed) {
@@ -176,7 +155,7 @@ static Place access_at(int32_t addr, int bytes, const Node *at)
     Place p = mem_locate(addr, at);
     check_alive(p.object, at);
     if (p.byte + bytes > p.object->bytes) {
-        out_of_bounds(&p, p.byte, bytes, at);
+        mem_out_of_bounds(&p, p.byte, bytes, at);
     }
     if (bytes == 2 && addr % 2 != 0) {
         mem_fault(FAULT_WILD, at, "o endereço 0x%X não serve para um short: não é múltiplo de 2", (unsigned)addr);
@@ -193,18 +172,6 @@ static Place access_at(int32_t addr, int bytes, const Node *at)
         p.object->unit = bytes; /* malloc does not say what a block is for; its use does */
     }
     return p;
-}
-
-static RATOS_NORETURN void garbage(const Object *o, int byte, int bytes, const Node *at)
-{
-    if (o->record) {
-        mem_fault(FAULT_UNWRITTEN, at, "leitura de lixo: este campo de '%s' ainda não recebeu nenhum valor", o->name);
-    }
-    if (o->name[0] != 0) {
-        mem_fault(FAULT_UNWRITTEN, at, "leitura de lixo: '%s[%d]' ainda não recebeu nenhum valor", o->name, byte / bytes);
-    }
-    mem_fault(FAULT_UNWRITTEN, at, "leitura de lixo: o elemento %d do bloco da linha %d ainda não recebeu nenhum valor",
-          byte / bytes, o->line);
 }
 
 int8_t mem_byte_of(int32_t cell, int byte)
@@ -225,10 +192,7 @@ int32_t mem_load(int32_t addr, int bytes, const Node *at)
     int byte = p.byte % 4;
     int needed = ((1 << bytes) - 1) << byte;
     if ((p.region->written[cell] & needed) != needed) {
-        vm_src.diag.object_addr = mem_address_of(p.region, p.object->first);
-        vm_src.diag.access_index = p.byte / bytes;
-        vm_src.diag.access_count = p.object->bytes / bytes;
-        garbage(p.object, p.byte, bytes, at);
+        mem_garbage(&p, bytes, at);
     }
     if (bytes == 2) return (uint16_t)((uint32_t)p.region->cell[cell] >> (8 * byte));
     return bytes == 1 ? mem_byte_of(p.region->cell[cell], byte) : p.region->cell[cell];
@@ -323,7 +287,7 @@ void mem_copy(int32_t to, int32_t from, int bytes, const Node *at)
     check_writable(&d, at);
     if (bytes < 0 || (int64_t)d.byte + bytes > d.object->bytes || (int64_t)s.byte + bytes > s.object->bytes) {
         const Place *p = bytes < 0 || (int64_t)d.byte + bytes > d.object->bytes ? &d : &s;
-        out_of_bounds(p, bytes < 0 ? (int64_t)(uint32_t)bytes : p->object->bytes, p->object->unit, at);
+        mem_out_of_bounds(p, bytes < 0 ? (int64_t)(uint32_t)bytes : p->object->bytes, p->object->unit, at);
     }
     for (int i = 0; i < bytes; i++) {
         int a = d.object->first * 4 + d.byte + i;
@@ -340,11 +304,11 @@ int32_t mem_offset(int32_t addr, int64_t elements, int bytes, const Node *at)
     check_alive(p.object, at);
     int64_t limit = (INT64_MAX - p.object->bytes) / (bytes > 0 ? bytes : 1);
     if (elements < -limit || elements > limit) {
-        out_of_bounds(&p, elements < 0 ? -((int64_t)p.object->bytes + bytes) : (int64_t)p.object->bytes + bytes, bytes, at);
+        mem_out_of_bounds(&p, elements < 0 ? -((int64_t)p.object->bytes + bytes) : (int64_t)p.object->bytes + bytes, bytes, at);
     }
     int64_t byte = p.byte + elements * bytes;
     if (byte < 0 || byte > p.object->bytes) {
-        out_of_bounds(&p, byte, bytes, at);
+        mem_out_of_bounds(&p, byte, bytes, at);
     }
     return mem_address_of(p.region, p.object->first) + (int32_t)byte;
 }
@@ -359,24 +323,27 @@ int32_t mem_distance(int32_t a, int32_t b, int bytes, const Node *at)
     return (pa.byte - pb.byte) / bytes;
 }
 
-int32_t mem_field(int32_t addr, int offset, int bytes, const Node *at)
+int32_t mem_field(int32_t addr, const Node *at)
 {
+    int bytes = at->cells;
+    if (addr == 0) {
+        mem_fault(FAULT_NULL, at, "acesso ao campo '%s' pelo endereço NULL: este ponteiro não aponta para nada", mem_field_name(at));
+    }
     Place p = mem_locate(addr, at);
-    check_alive(p.object, at);
-    if (p.object->bytes < bytes) {
+    Object *o = p.object;
+    if (o->freed) {
+        mem_fault(FAULT_FREED, at, "uso depois do free: o campo '%s' é do bloco da linha %d, liberado na linha %d",
+              mem_field_name(at), o->line, o->free_line);
+    }
+    if (o->bytes < bytes) {
         mem_fault(FAULT_OUT_OF_BOUNDS, at, "o bloco da linha %d tem %d byte(s), e esta struct ocupa %d: use malloc(sizeof(...))",
-              p.object->line, p.object->bytes, bytes);
+              o->line, o->bytes, bytes);
     }
-    if (p.byte + bytes > p.object->bytes) {
-        out_of_bounds(&p, p.byte, bytes, at);
+    if (p.byte + bytes > o->bytes) {
+        mem_out_of_bounds(&p, p.byte, bytes, at);
     }
-    return addr + offset;
-}
-
-void mem_check_index(int64_t index, int limit, bool strict, const Node *at)
-{
-    if (index < 0 || index > limit || (strict && index == limit)) {
-        mem_fault(FAULT_OUT_OF_BOUNDS, at, "acesso fora do limite: são %d elemento(s), índices 0 a %d, e o índice usado foi %lld",
-              limit, limit - 1, (long long)index);
+    if (p.region == &mem_heap) { /* malloc does not say what a block is for */
+        mem_note_record(o, at->record, p.byte);
     }
+    return addr + at->value;
 }

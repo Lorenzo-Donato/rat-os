@@ -1,4 +1,5 @@
 /* The memory of a program: the calls and what they declare. */
+#include <stdio.h>
 #include <string.h>
 
 #include "vm/memory.h"
@@ -74,26 +75,48 @@ static void mem_describe(Object *o, const char *name, VmType type, int first, in
     o->bytes = bytes;
     o->cells = mem_cells_for(bytes);
     o->unit = vm_scalar_bytes(type);
+    o->type = type;
     o->real = vm_real(type);
     o->unsigned_values = vm_unsigned_rank(type) || type == T_USHORT || type == T_BOOL;
     o->pointers = vm_is_pointer(type);
     o->record = vm_is_struct(type);
 }
 
-static void declare(const char *name, VmType type, int slot, int bytes, bool written)
+static void show(int index)
 {
-    int cell = frame_cell(slot);
-    int index = slot_object(cell);
-    mem_describe(&mem_stack.objects[index], name, type, cell, bytes);
-    mem_claim(&mem_stack, index, written);
     if (mem_shown_count < STACK_OBJECTS) {
         mem_shown[mem_shown_count++] = index;
     }
 }
 
+/* Returns the object. */
+static int declare(const char *name, VmType type, int slot, int bytes, bool written)
+{
+    int cell = frame_cell(slot);
+    int index = slot_object(cell);
+    mem_describe(&mem_stack.objects[index], name, type, cell, bytes);
+    mem_claim(&mem_stack, index, written);
+    show(index);
+    return index;
+}
+
 void mem_declare(const Node *decl, bool written)
 {
-    declare(decl->name, decl->type, decl->slot, decl->bytes, written);
+    int index = declare(decl->name, decl->type, decl->slot, decl->bytes, written);
+    Object *o = &mem_stack.objects[index];
+    o->decl = (int)(decl - vm_prog.nodes);
+    o->length = decl->limit;
+    o->row = decl->row;
+}
+
+void mem_declare_skipped(const Node *decl, bool fresh)
+{
+    int owner = mem_stack.owner[frame_cell(decl->slot)];
+    if (fresh || owner == NO_OWNER) {
+        mem_declare(decl, !decl->array); /* as "int x;" and "int v[4];" do */
+    } else {
+        show(owner);
+    }
 }
 
 void mem_declare_record(const Param *param, int bytes)
@@ -101,10 +124,12 @@ void mem_declare_record(const Param *param, int bytes)
     declare(param->name, param->type, param->slot, bytes, false);
 }
 
-/* An unnamed value the frame keeps, such as a record a call returns. */
-void mem_declare_temp(VmType type, int slot, int bytes)
+/* The record a call returns, kept by the caller's frame as "f()". */
+void mem_declare_temp(const char *from, VmType type, int slot, int bytes)
 {
-    declare("", type, slot, bytes, false);
+    char name[VM_NAME_BYTES];
+    snprintf(name, sizeof name, "%.*s()", VM_NAME_BYTES - 3, from);
+    declare(name, type, slot, bytes, false);
 }
 
 void mem_declare_param(const Param *param, int slot, int32_t value)
@@ -118,6 +143,8 @@ void mem_declare_global(const VmGlobal *g)
 {
     int index = mem_globals.object_count++;
     mem_describe(&mem_globals.objects[index], g->name, g->type, (g->address - VM_GLOBAL_BASE) / 4, g->bytes);
+    mem_globals.objects[index].length = g->length;
+    mem_globals.objects[index].row = g->row;
     mem_claim(&mem_globals, index, true); /* C starts them at zero */
 }
 
@@ -140,4 +167,14 @@ int mem_scope_mark(void)
 void mem_scope_end(int mark)
 {
     mem_shown_count = mark;
+}
+
+void mem_scope_rewind(int mark, int node)
+{
+    for (; mem_shown_count > mark; mem_shown_count--) {
+        int decl = mem_stack.objects[mem_shown[mem_shown_count - 1]].decl;
+        if (decl > 0 && decl < node) { /* 0: a value with no name */
+            break;
+        }
+    }
 }

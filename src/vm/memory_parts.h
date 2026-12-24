@@ -14,10 +14,14 @@
 
 typedef struct {
     char name[VM_NAME_BYTES]; /* empty for heap blocks */
+    int decl;                 /* its S_DECL, or 0 */
     int first;                /* cell */
     int cells;                /* that hold it */
     int bytes;                /* its size, as the program declared it */
-    int unit;                 /* bytes of one element, as messages count them */
+    int unit;                 /* bytes of one element, as the memory view counts them */
+    VmType type;              /* of one element; of a block, the last struct used in it */
+    int length, row;          /* 0 when it is not an array, or not a matrix */
+    int type_byte;            /* of a block: where that struct was */
     bool real;
     bool unsigned_values;     /* display integer elements without a sign */
     bool pointers;
@@ -76,5 +80,11 @@ int8_t mem_byte_of(int32_t cell, int byte);
 void mem_set_byte(int32_t *cell, int byte, int32_t value);
 double mem_unpack_real(uint32_t low, uint32_t high, int bytes);
 int mem_cells_for(int bytes);
+
+/* What went wrong at a place. byte and bytes as the access saw them. */
+RATOS_NORETURN void mem_out_of_bounds(const Place *p, int64_t byte, int bytes, const Node *at);
+RATOS_NORETURN void mem_garbage(const Place *p, int bytes, const Node *at);
+void mem_note_record(Object *block, VmType record, int byte); /* the program found this struct there */
+const char *mem_field_name(const Node *field); /* of an N_FIELD */
 
 #endif

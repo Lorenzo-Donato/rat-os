@@ -90,7 +90,7 @@ A [referência de C17](docs/C17.md) descreve union, _Alignof e _Static_assert. A
 
 A compilação Release do Windows passou em 65676 verificações unitárias e no verificador de documentação. O gerador executou um milhão de programas a partir da semente 2155000. O GCC reproduziu a saída e o retorno dos 13 programas fixos e a saída de 1024 programas gerados a partir de 92001. Os seis testes Python de balanceamento passaram.
 
-A RatVM aceita reais finitos, callbacks tipados, macros variádicas e argumentos de registro por valor. A VM não acompanha o membro ativo da union. Os números das seções seguintes registram etapas anteriores.
+A RatVM aceita reais finitos, callbacks tipados, macros variádicas, argumentos e retornos de registro por valor e `goto`. A VM não acompanha o membro ativo da union. Os números das seções seguintes registram etapas anteriores.
 
 ## P2 • Estratégia, execução prolongada e C17
 

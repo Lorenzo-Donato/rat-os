@@ -95,9 +95,11 @@ add_library(ratos_core STATIC
   src/vm/facts.c
   src/vm/parser.c
   src/vm/parser_statements.c
+  src/vm/parser_jumps.c
   src/vm/memory.c
   src/vm/memory_stack.c
   src/vm/memory_heap.c
+  src/vm/memory_faults.c
   src/vm/memory_snapshot.c
   src/vm/machine.c
   src/vm/machine_trace.c

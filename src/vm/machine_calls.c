@@ -20,7 +20,7 @@ int32_t vm_call_function(int f, const int32_t *args, const double *reals, int ar
             vm_fail_node(from, "'%s' devolve struct ou union, e não há lugar para guardar o retorno", fn->name);
         }
         result_at = mem_slot_address(result_slot);
-        mem_declare_temp(fn->returns, result_slot, record_bytes);
+        mem_declare_temp(fn->name, fn->returns, result_slot, record_bytes);
     }
     if (!mem_push_frame(fn->cells)) {
         vm_fail_node(from, "a pilha de chamadas estourou: sem espaço para as variáveis de '%s'", fn->name);

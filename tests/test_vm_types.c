@@ -107,16 +107,109 @@ static void test_structs(void)
     CHECK(refuses("struct P { int x; };\nint main(void) { struct P p = {1}; if (p) { return 1; } return 0; }", "precisa de um valor"));
     CHECK(refuses("int main(void) { struct Q q; return 0; }", "ainda não tem campos"));
     CHECK(refuses("struct P { int x; };\nint main(void) { struct P p = {1, 2}; return p.x; }", "valores a mais"));
-    CHECK(faults("struct P { int x; int y; };\nint main(void) {\n struct P p;\n p.x = 1;\n return p.y; }", FAULT_UNWRITTEN, 5, "campo de 'p'"));
+    CHECK(faults("struct P { int x; int y; };\nint main(void) {\n struct P p;\n p.x = 1;\n return p.y; }", FAULT_UNWRITTEN, 5, "'p.y'"));
     CHECK(faults("struct P { int x; int y; };\nint main(void) {\n struct P *p = malloc(4);\n p->x = 1;\n return 0; }", FAULT_OUT_OF_BOUNDS, 4, "sizeof"));
     CHECK(faults("struct P { int x; };\nint main(void) {\n struct P *p = NULL;\n return p->x; }", FAULT_NULL, 4, "NULL"));
     CHECK(prints("union U { int x; char c[4]; }; int main(void) { union U u = {0}; u.x = 258; printf(\"%d %d\", u.c[0], u.c[1]); return 0; }", "2 1"));
     CHECK(prints("union U { int x; char c[4]; }; int main(void) { union U u = {0}; u.c[0] = 3; printf(\"%d\", u.x); return 0; }", "3"));
-    CHECK(faults("union U { int x; char c[4]; };\nint main(void) {\n union U u;\n u.c[0] = 1;\n return u.x; }", FAULT_UNWRITTEN, 5, "campo de 'u'"));
+    CHECK(faults("union U { int x; char c[4]; };\nint main(void) {\n union U u;\n u.c[0] = 1;\n return u.x; }", FAULT_UNWRITTEN, 5, "'u.x'"));
     CHECK(refuses("union U { int a; }; int main(void) { union U u; u->a = 2; }", "use '.'"));
     /* inside the struct, but past the field's own array */
-    CHECK(faults("struct P { int v[2]; int x; };\nint main(void) {\n struct P p = {{1, 2}, 3};\n int i = 2;\n return p.v[i]; }", FAULT_OUT_OF_BOUNDS, 5, "são 2"));
+    CHECK(faults("struct P { int v[2]; int x; };\nint main(void) {\n struct P p = {{1, 2}, 3};\n int i = 2;\n return p.v[i]; }", FAULT_OUT_OF_BOUNDS, 5, "'p.v' tem 2"));
     CHECK(refuses("enum { A, B, A };\nint main(void) { return 0; }", "redeclaração de 'A'"));
+}
+
+/* The error names the exact field or element, as the program writes it. */
+static bool places(const char *body, VmFault fault, const char *place, const char *says)
+{
+    char src[900];
+    snprintf(src, sizeof src,
+             "typedef struct { int x, y; } V;\n"
+             "typedef struct { V pos; char nome[4]; double peso; int m[2][3]; union { int n; char c[4]; float f; } u; V rota[2]; } R;\n"
+             "V meia(void) { V v; v.x = 1; return v; }\n"
+             "int ler_em(int m[][3], int y, int x) { return m[y][x]; }\n"
+             "int main(void) { int i = 2; i++; i--;\n%s\nreturn 0; }", body);
+    vm_run(src, &r);
+    bool ok = !r.ok && r.diag.fault == fault && strcmp(r.diag.place, place) == 0 && strstr(r.diag.msg, says) != NULL;
+    if (!ok) {
+        fprintf(stderr, "  %s\n  got ok=%d fault=%d '%s': %s\n", body, r.ok, r.diag.fault, r.diag.place, r.diag.msg);
+    }
+    return ok;
+}
+
+static void test_places(void)
+{
+    static const struct { const char *body, *place; } unwritten[] = {
+        {"R r; r.pos.x = 1; return r.pos.y;", "r.pos.y"},
+        {"R r; return r.m[1][i];", "r.m[1][2]"},
+        {"R r; r.nome[0] = 'a'; return strlen(r.nome);", "r.nome[1]"},
+        {"R v[3]; double d = v[1].peso; return d;", "v[1].peso"},
+        {"R v[2]; return v[1].rota[1].y;", "v[1].rota[1].y"},
+        /* the member of a union that was asked for */
+        {"R r; return r.u.n;", "r.u.n"},
+        {"R r; return r.u.c[2];", "r.u.c[2]"},
+        {"R r; float f = r.u.f; return f;", "r.u.f"},
+        {"int m[2][3]; m[0][0] = 1; return m[1][2];", "m[1][2]"},
+        {"int m[2][3]; return ler_em(m, 1, 1);", "m[1][1]"},
+        {"double d[2]; d[0] = 1; return d[1];", "d[1]"},
+        {"V v; int *p = &v.y; return *p;", "v.y"},
+        {"return meia().y;", "meia().y"},
+        /* a block has no name: the struct used in it says the rest */
+        {"R *p = malloc(sizeof(R)); return p->pos.y;", "->pos.y"},
+        {"R *p = malloc(3 * sizeof(R)); return p[2].m[1][0];", "[2].m[1][0]"},
+        {"R *p = malloc(3 * sizeof(R)); V *q = &p[1].rota[1]; return q->y;", "[1].rota[1].y"},
+    };
+    for (size_t k = 0; k < sizeof unwritten / sizeof unwritten[0]; k++) {
+        CHECK(places(unwritten[k].body, FAULT_UNWRITTEN, unwritten[k].place, unwritten[k].place));
+    }
+    CHECK(places("double *p = malloc(16); p[0] = 1; return p[1];", FAULT_UNWRITTEN, "", "o elemento 1 do bloco"));
+    CHECK(places("struct { char a; int b; } z; z.a = 1; char *c = (char *)&z; return c[2];", FAULT_UNWRITTEN, "", "o byte 2 de 'z'"));
+
+    CHECK(places("R r; return r.m[i][0];", FAULT_OUT_OF_BOUNDS, "r.m[2]", "'r.m' tem 2"));
+    CHECK(places("R r; return r.m[1][i + 1];", FAULT_OUT_OF_BOUNDS, "r.m[1][3]", "'r.m[1]' tem 3"));
+    CHECK(places("R r; r.nome[i * 2] = 0;", FAULT_OUT_OF_BOUNDS, "r.nome[4]", "'r.nome' tem 4"));
+    CHECK(places("R *p = malloc(sizeof(R)); p->rota[i].x = 1;", FAULT_OUT_OF_BOUNDS, "->rota[2]", "'->rota' do bloco da linha 6 tem 2"));
+    /* the row that does not exist, whatever the column */
+    CHECK(places("int m[2][3] = {{0}}; return m[i][0];", FAULT_OUT_OF_BOUNDS, "m[2]", "'m' tem 2"));
+    CHECK(places("int m[2][3] = {{0}}; m[i][2] = 1;", FAULT_OUT_OF_BOUNDS, "m[2]", "'m' tem 2"));
+    CHECK(places("int m[2][3] = {{0}}; return ler_em(m, 2, 1);", FAULT_OUT_OF_BOUNDS, "m[2]", "'m' tem 2"));
+    CHECK(places("V m[2][3]; m[i][1].x = 1;", FAULT_OUT_OF_BOUNDS, "m[2]", "'m' tem 2"));
+    CHECK(places("int m[3][3] = {{0}}; return m[1][i + 1];", FAULT_OUT_OF_BOUNDS, "m[1][3]", "'m[1]' tem 3"));
+    CHECK(places("V v; strcpy((char *)&v, \"0123456789\");", FAULT_OUT_OF_BOUNDS, "", "'v' ocupa 8"));
+    CHECK(prints("int main(void) { int m[2][3] = {{0}}; int n = 0; int *end = &m[2][0];"
+                 "for (int *p = m[0]; p != end; p++) { n++; } printf(\"%d\", n); return 0; }", "6"));
+
+    CHECK(places("R *p = NULL; return p->rota[1].y;", FAULT_NULL, "", "campo 'rota' pelo endereço NULL"));
+    CHECK(places("R *p = malloc(sizeof(R)); free(p); p->peso = 1;", FAULT_FREED, "", "campo 'peso'"));
+}
+
+/* What a correct goto does is in tests/c/goto.c. */
+static void test_goto(void)
+{
+    CHECK(refuses("int main(void) { goto fim; return 0; }", "goto para 'fim'"));
+    CHECK(refuses("int f(void) { fim: return 1; }\nint main(void) { goto fim; }", "goto para 'fim'"));
+    CHECK(refuses("int main(void) { a: ; a: ; goto a; }", "já existe na linha 1"));
+    CHECK(refuses("int main(void) { goto a; a: }", "precisa de uma instrução"));
+    CHECK(refuses("int main(void) { goto a; a: int x = 1; return x; }", "precisa de uma instrução"));
+    CHECK(refuses("int main(void) { goto 3; }", "nome de um rótulo"));
+    CHECK(warns("int main(void) { a: return 0; }", "não é usado por nenhum goto"));
+    /* a misspelled default is a label to C */
+    CHECK(warns("int main(void) { switch (3) { case 1: return 1; defalt: return 2; } return 0; }", "'defalt'"));
+    CHECK(warns("int main(void) { goto a; int x = 3; a: return x; }", "declaração de 'x'"));
+    CHECK(warns("int main(void) { goto a; for (int i = 4; i < 5; i++) { a: ; } return 0; }", "declaração de 'i'"));
+    CHECK(!warns("int main(void) { int x = 3; a: if (x < 5) { int y = 1; x += y; goto a; } return x; }", "declaração de"));
+    CHECK(!warns("int main(void) { { int y = 1; if (y) { goto a; } } a: return 0; }", "declaração de"));
+    CHECK(faults("int main(void) {\n goto a;\n int v[2] = {1, 2};\n a: return v[1]; }", FAULT_UNWRITTEN, 4, "'v[1]'"));
+    vm_run("int main(void) { a: goto a; }", &r);
+    CHECK(!r.ok && r.diag.kind == VM_ERR_STEPS);
+    /* going back, a variable declared further on is not shown twice */
+    vm_run("int main(void) { int n = 0; a: n++; int k = n; if (k < 30) { goto a; } return k; }", &r);
+    CHECK(r.ok && r.exit_code == 30 && r.last.object_count == 0);
+    bool twice = false;
+    for (int i = 0; i < r.trace_count; i++) {
+        twice = twice || r.trace[i].object_count > 2;
+    }
+    CHECK(!twice);
 }
 
 static void test_globals(void)
@@ -125,7 +218,7 @@ static void test_globals(void)
     CHECK(refuses("int f(void) { return 1; }\nint n = f();\nint main(void) { return n; }", "começa com uma constante"));
     CHECK(refuses("int n;\nint main(void) { const int k = 2; k = 3; return k; }", "é const"));
     CHECK(refuses("const int k = 2;\nint main(void) { k++; return k; }", "é const"));
-    CHECK(faults("int m[2][3];\nint main(void) {\n int j = 3;\n return m[0][j]; }", FAULT_OUT_OF_BOUNDS, 4, "são 3"));
+    CHECK(faults("int m[2][3];\nint main(void) {\n int j = 3;\n return m[0][j]; }", FAULT_OUT_OF_BOUNDS, 4, "'m[0]' tem 3"));
     CHECK(faults("int v[2];\nint main(void) {\n return v[2]; }", FAULT_OUT_OF_BOUNDS, 3, "'v' tem 2"));
     CHECK(refuses("int m[2][3];\nint main(void) { m[0] = 1; return 0; }", "expressão sem efeito"));
     CHECK(refuses("int f(int m[][4]) { return m[0][0]; }\nint m[2][3];\nint main(void) { return f(m); }", "linhas de 4"));
@@ -226,6 +319,8 @@ void test_vm_types(void)
     CHECK(prints("#define SAY(...) printf(__VA_ARGS__)\nint main(void){ SAY(\"%d %d\",1,2);return 0;}", "1 2"));
     CHECK(refuses("int main(void){long long n=3;return n;}","esperado"));
     test_structs();
+    test_places();
+    test_goto();
     test_globals();
     test_files();
 }
