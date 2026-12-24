@@ -15,6 +15,7 @@
 #include "scenes/arena/draft.h"
 #include "scenes/arena/monitor.h"
 #include "scenes/arena/ops.h"
+#include "scenes/arena/play_hint.h"
 #include "scenes/arena/run_keep.h"
 #include "scenes/arena/scene_parts.h"
 #include "scenes/arena/setup.h"
@@ -482,6 +483,16 @@ static void draw_top_bar(Grid *g)
     }
 }
 
+/* The lower border of the panels, over the message, is free for the keys of
+ * the turns: except under the tutorial's card, or where Ctrl+P would play
+ * a match that is not on the screen. */
+static bool shows_play_keys(const Grid *g, bool table)
+{
+    const bool covered = arena_workspace_open == WS_OPS && ops_covered();
+    const bool report = session_over(&arena_session) && !arena_session.replaying;
+    return !table && !covered && !report && arena_session.bottom == g->rows - 2;
+}
+
 /* One row above the keys. A long message also takes the row over it, the
  * lower border of the panels, so that its end is read too; the tutorial's
  * card, when it is there, keeps that row. */
@@ -501,6 +512,9 @@ static void draw_bars(Grid *g, bool table)
     const Style *st = arena_styles();
     if (table || !(arena_workspace_open == WS_CODE && code_alone(&arena_session))) {
         draw_top_bar(g);
+    }
+    if (shows_play_keys(g, table)) {
+        play_hint_draw(&arena_session, g, g->rows - 3); /* a long message goes over it */
     }
     bool typing = arena_workspace_open == WS_CODE && arena_session.mistake[0] != 0;
     draw_message(g, typing ? arena_session.mistake : arena_session.status, st[typing ? ST_FAULT : ST_WARM]);

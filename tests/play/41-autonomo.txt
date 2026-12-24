@@ -13,6 +13,7 @@ key M
 wait 2
 expect ▶ AUTÔNOMO
 expect os turnos seguem sozinhos
+expect ■ Ctrl+P pausa
 # no key from here on: 2 turns a second
 until turno 1/
 until turno 2/
@@ -108,3 +109,4 @@ type ++++++
 wait 300
 expect PAUSADO
 expect Tempo esgotado
+expect ▶ Ctrl+P joga de novo

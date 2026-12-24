@@ -140,12 +140,12 @@
       "Enter opens the editor  F3 losses  F4 words  ESC looks at the map first") \
     X(S_RN_LOOKING, "Olhe o mapa à vontade. Espaço volta à mesa.", \
       "Look at the map as long as you like. Space goes back to the table.") \
-    X(S_RN_WRITE, "A regra está à esquerda; onde há TODO, falta código. Ctrl+E ensaia, Ctrl+P joga, F7 anda um turno.", \
-      "The rule is on the left; a TODO is code to write. Ctrl+E rehearses, Ctrl+P plays, F7 steps.") \
-    X(S_RN_WRITE_BOTH, "%s também está aberto, com as palavras novas: Ctrl+Tab. Ctrl+E ensaia, Ctrl+P joga.", \
-      "%s is open too, with the new words: Ctrl+Tab. Ctrl+E rehearses, Ctrl+P plays.") \
-    X(S_RN_WRITE_BOTH_AGAIN, "%s voltou como você deixou na última vez: Ctrl+Tab. Ctrl+E ensaia, Ctrl+P joga.", \
-      "%s is back as you left it last time: Ctrl+Tab. Ctrl+E rehearses, Ctrl+P plays.") \
+    X(S_RN_WRITE, "A regra está à esquerda; onde há TODO, falta código. Ctrl+E ensaia, Ctrl+P roda, F7 anda um turno.", \
+      "The rule is on the left; a TODO is code to write. Ctrl+E rehearses, Ctrl+P runs, F7 steps.") \
+    X(S_RN_WRITE_BOTH, "%s também está aberto, com as palavras novas: Ctrl+Tab. Ctrl+E ensaia, Ctrl+P roda.", \
+      "%s is open too, with the new words: Ctrl+Tab. Ctrl+E rehearses, Ctrl+P runs.") \
+    X(S_RN_WRITE_BOTH_AGAIN, "%s voltou como você deixou na última vez: Ctrl+Tab. Ctrl+E ensaia, Ctrl+P roda.", \
+      "%s is back as you left it last time: Ctrl+Tab. Ctrl+E rehearses, Ctrl+P runs.") \
     X(S_RN_STILL_TODO, "%s ainda tem um TODO, e a rodada começa agora. Jogar de novo vai assim mesmo.", \
       "%s still has a TODO, and the round starts now. Play again to go on as it is.") \
     X(S_RN_SHELVED, "%s usava palavras de módulos que esta run ainda não tem: foi para guardados/, e o inicial voltou.", \
@@ -233,11 +233,11 @@
     X(S_BT_NOTE_FREE, "Modo livre: tudo desbloqueado e o mesmo programa do começo ao fim. É aqui que se joga contra versões suas, outros saves e visitantes, e onde fica a liga.", \
       "Free mode: everything unlocked and one program from start to end. Here you play against your own versions, other saves and visitors, and here is the league.") \
     X(S_AU_NAME, "autônoma", "autonomous") \
-    X(S_AU_NOTE, "Escreva uma vez, compile e assista: do primeiro ao último turno o programa não muda. Ele tem de reagir sozinho ao que o jogo avisa, com as funções on_ e com event().", \
-      "Write once, build and watch: from the first turn to the last the program does not change. It has to react by itself to what the game tells, with the on_ functions and event().") \
+    X(S_AU_NOTE, "Escreva uma vez, compile (F5), rode (Ctrl+P) e assista: do primeiro ao último turno o programa não muda. Ele tem de reagir sozinho ao que o jogo avisa, com as funções on_ e com event().", \
+      "Write once, build (F5), run (Ctrl+P) and watch: from the first turn to the last the program does not change. It has to react by itself to what the game tells, with the on_ functions and event().") \
     X(S_AU_RECORD, "Autônomas: %d até o fim, %d vencida(s).", "Autonomous: %d to the end, %d won.") \
-    X(S_AU_STARTED, "R-07: contra %s, no primeiro turno o programa é lacrado. Espaço no F1 ou Ctrl+P solta.", \
-      "R-07: against %s, at the first turn the program is sealed. Space in F1 or Ctrl+P starts.") \
+    X(S_AU_STARTED, "R-07: contra %s, no primeiro turno o programa é lacrado. Espaço no F1 ou Ctrl+P roda.", \
+      "R-07: against %s, at the first turn the program is sealed. Space in F1 or Ctrl+P runs.") \
     X(S_AU_SEALED, "lacrado até o fim", "sealed to the end") \
     X(S_AU_SEALED_OTHER, "lacrado · código mudou", "sealed · code changed") \
     X(S_AU_BUILT_LATER, "Compila. Esta partida segue com o programa lacrado: a mudança vale na próxima.", \
@@ -268,7 +268,7 @@
       "↑ ↓ choose  ← → change  Enter starts  C bench  ESC goes back") \
     X(S_RN_HELP_OPS, "Espaço joga  F7 turno  E ensaia  M modo  L legenda  +/- ritmo  Z zoom  F10 mapa  Tab rato  H rever", \
       "Space plays  F7 turn  E rehearses  M mode  L legend  +/- speed  Z zoom  F10 map  Tab rat  H replay") \
-    X(S_RN_HELP_CODE, "Ctrl+P joga  Ctrl+E ensaia  F7 turno  Ctrl+Tab aba  F6 erro  F10 foco  F4 palavras  F1 mapa", "Ctrl+P plays  Ctrl+E rehearses  F7 turn  Ctrl+Tab tab  F6 error  F10 focus  F4 words  F1 map") \
+    X(S_RN_HELP_CODE, "Ctrl+P roda  Ctrl+E ensaia  F7 turno  Ctrl+Tab aba  F6 erro  F10 foco  F4 palavras  F1 mapa", "Ctrl+P runs  Ctrl+E rehearses  F7 turn  Ctrl+Tab tab  F6 error  F10 focus  F4 words  F1 map") \
     X(S_EV_QUARRIED, "%s tirou %d de pedra da parede.", "%s got %d stone out of the wall.") \
     X(S_EV_SALVAGED, "%s desmontou: %s. Metade do material voltou.", "%s took apart: %s. Half of the material came back.") \
     X(S_EV_LOOT, "%s recolheu %d de sucata.", "%s picked up %d scrap.") \

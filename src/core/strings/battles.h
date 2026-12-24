@@ -43,7 +43,7 @@
     X(S_AR_STOOD, "Ficou parado.", "Stood still.") \
     X(S_AR_STORY, "Turno %d: %s, em %s. %s", "Turn %d: %s, at %s. %s") \
     X(S_AR_STORY_HAND, "Turno %d: %s. %s", "Turn %d: %s. %s") \
-    X(S_AR_LESSON_BUILD, "Build %d pronta, partida do começo. F7 anda um turno.", "Build %d ready, match from the start. F7 plays a turn.") \
+    X(S_AR_LESSON_BUILD, "Build %d pronta, partida do começo. Ctrl+P roda, F7 anda um turno.", "Build %d ready, match from the start. Ctrl+P runs, F7 plays a turn.") \
     X(S_AR_WON_NEXT, "Campo vencido em %d turnos! F8 segue a trilha: %s.", "Field won in %d turns! F8 follows the trail: %s.") \
     X(S_BT_TITLE, "BATALHA DE COLÔNIAS", "COLONY BATTLE") \
     X(S_BT_INTRO, "Duas colônias no mesmo mapa espelhado, cada uma com o seu programa. A run é onde se escreve código do começo ao fim; o modo livre, onde se testa um programa pronto.", \
@@ -165,7 +165,7 @@
     X(S_BT_RECORD, "Vitórias: %d. Maior vantagem: %d. Menor custo: %s passos/unid.", "Wins: %d. Best lead: %d. Lowest cost: %s steps/unit.") \
     X(S_BT_NO_RECORD, "Você ainda não venceu esta colônia neste tamanho.", "You have not beaten this colony at this size yet.") \
     X(S_BT_HELP, "↑ ↓ escolhem  ← → mudam  Enter começa  C bancada  L liga  V contra as suas versões  ESC volta", "↑ ↓ choose  ← → change  Enter starts  C bench  L league  V against your versions  ESC goes back") \
-    X(S_BT_STARTED, "R-07: %s está do outro lado. F2 abre o programa; Espaço anda um turno.", "R-07: %s is across the map. F2 opens the program; Space plays a turn.") \
+    X(S_BT_STARTED, "R-07: %s está do outro lado. F2 abre o programa; Espaço no F1 ou Ctrl+P roda.", "R-07: %s is across the map. F2 opens the program; Space in F1 or Ctrl+P runs.") \
     X(S_BT_FOE_BROKEN, "O programa do adversário não compila. Escolha outro.", "The opponent's program does not build. Choose another.") \
     X(S_BT_WON, "Vitória por %d a %d. O código do rival está em rivais/, no F2. B monta a próxima.", "Victory, %d to %d. The rival's code is in rivais/, in F2. B sets up the next one.") \
     X(S_BT_WON_BEST, "Vitória com recorde, %d a %d. O código do rival está em rivais/, no F2. B: a próxima.", "A record victory, %d to %d. The rival's code is in rivais/, in F2. B: the next one.") \
@@ -294,14 +294,17 @@
     X(S_AR_VIEW_API, "o que o código vê: look()", "what the code sees: look()") \
     X(S_AR_VIEW_RES, "bytes nos depósitos", "bytes in deposits") \
     X(S_AR_WIN_CELL, "CÉLULA", "CELL") \
-    X(S_AR_WIN_CONTROL, "CONTROLE", "CONTROL") \
+    X(S_AR_WIN_CONTROL, "CONTROLE · +/- muda o ritmo", "CONTROL · +/- sets the pace") \
     X(S_AR_WIN_COLONY, "COLÔNIA · ratos de pé: %d", "COLONY · rats standing: %d") \
     X(S_AR_WIN_EVENTS, "ACONTECIMENTOS", "EVENTS") \
     X(S_AR_MODE_MANUAL, "manual: Espaço resolve um turno", "manual: Space resolves one turn") \
     X(S_AR_MODE_SEMI, "semiauto: para em", "semi-auto: stops at") \
     X(S_AR_MODE_SEMI_ROUNDS, "semiauto: rodada e", "semi-auto: round and") \
     X(S_AR_MODE_AUTO, "autônomo: vai até o fim da partida", "autonomous: runs to the end of the match") \
-    X(S_AR_MODE_AUTO_WAITS, "autônomo, em espera: Espaço ou Ctrl+P solta", "autonomous, waiting: Space or Ctrl+P starts") \
+    X(S_AR_MODE_AUTO_WAITS, "autônomo, em espera: Espaço ou Ctrl+P roda", "autonomous, waiting: Space or Ctrl+P runs") \
+    X(S_AR_KEYS_RUN, " ▶ Ctrl+P roda · F7 um turno ", " ▶ Ctrl+P runs · F7 one turn ") \
+    X(S_AR_KEYS_PAUSE, " ■ Ctrl+P pausa · F7 um turno ", " ■ Ctrl+P pauses · F7 one turn ") \
+    X(S_AR_KEYS_AGAIN, " ▶ Ctrl+P joga de novo ", " ▶ Ctrl+P plays again ") \
     X(S_AR_RUNS_ALONE, "▶ AUTÔNOMO · %d turno(s)/s", "▶ AUTONOMOUS · %d turn(s)/s") \
     X(S_AR_RUNNING, "▶ RODANDO · %d turno(s)/s", "▶ RUNNING · %d turn(s)/s") \
     X(S_AR_STEPPING, "PASSO A PASSO · %d turno(s)/s", "STEP BY STEP · %d turn(s)/s") \
