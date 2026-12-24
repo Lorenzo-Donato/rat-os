@@ -18,6 +18,7 @@
  *   until some text   waits until a line of the screen has it, a minute at most
  *   expect some text  fails if no line of the screen has it
  *   absent some text  fails if a line of the screen has it
+ *   english           from here on, fails if a screen shows Portuguese
  *   # comment
  *
  * The game ends with the script; a failed line is reported with the
