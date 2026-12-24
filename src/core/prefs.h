@@ -32,6 +32,7 @@ typedef struct {
     int term_level;      /* 0..FAMILIARITY_LEVELS-1 (terminal experience) */
     int editor_level;    /* 0..FAMILIARITY_LEVELS-1 (text/code editor experience) */
     int code_level;      /* 0..FAMILIARITY_LEVELS-1 (programming experience) */
+    bool handbook_full;  /* the Handbook shows every page, not only what was met so far */
 } Settings;
 
 /* Saved preferences. The file is plain "key=value" lines; unknown keys

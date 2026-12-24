@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "core/files.h"
+#include "core/knowledge.h"
 #include "core/saves.h"
 #include "scenes/memories/state.h"
 #include "scenes/snapshot_view.h"
@@ -114,6 +115,7 @@ void memories_open(int exercise)
     v->ed.scrolled = v->ed.clicked = v->ed.dragging = v->ed.suggesting = false;
     v->unchecked = false;
     memories_progress()->last = exercise;
+    knowledge_present(ACTIVITY_EXERCISE, exercise);
 }
 
 void memories_check_source(void)

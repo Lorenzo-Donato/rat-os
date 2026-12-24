@@ -249,6 +249,17 @@ O módulo de gerenciamento de memória, à parte da campanha. O plano inteiro es
 - [x] Capítulos 14 a 16: as ideias de jemalloc, mimalloc e TLSF, medições e um alocador próprio
 - [x] Laboratório de execução nativa controlada, com o jemalloc real
 
+## Manual progressivo: checklist
+
+O conhecimento é descoberto aos poucos, mas nunca proibido. Os módulos só avisam qual atividade abriram (`knowledge_present`). O que foi praticado sai do progresso que cada um já guarda, então um save antigo chega com os assuntos certos. A tabela de assuntos e atividades está em `src/core/topics.c`.
+
+- [x] Visão guiada e referência completa, alternadas com Tab
+- [x] Assuntos revelados por qualquer módulo: RatStudio, Arena, Modo História, Catálogo e Rat Memories
+- [x] Estados: não apresentado, descoberto, praticado e consolidado (três atividades sem muitas falhas, ou todas, quando há menos)
+- [x] Capítulos do Rat Memories como páginas do manual
+- [x] Arena e treino da API sempre com o manual completo
+- [ ] Estação de revisão: sugerir o que rever a partir dos erros recentes
+
 ## P3, persistência e competição: checklist
 
 - [x] Conquista: oito setores, com a colônia levando pesquisas e bytes

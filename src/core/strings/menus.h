@@ -180,8 +180,21 @@
     X(S_HB_SEARCH, "buscar: ", "search: ") \
     X(S_HB_SEARCH_EMPTY, "digite para buscar", "type to search") \
     X(S_HB_NONE, "Nada com essa palavra. Tente outra, ou apague para ver tudo.", "Nothing with that word. Try another, or erase it to see everything.") \
-    X(S_HB_HELP, "↑↓ página  PgUp/PgDn ou Alt+←→ ou roda rolam  digite para buscar  ESC fecha", \
-                 "↑↓ page  PgUp/PgDn or Alt+←→ or wheel scroll  type to search  ESC closes") \
+    X(S_HB_HELP, "↑↓ página  PgUp/PgDn ou Alt+←→ rolam  digite busca  Tab guiado/completo  ESC fecha", \
+                 "↑↓ page  PgUp/PgDn or Alt+←→ scroll  type to search  Tab guided/full  ESC closes") \
+    X(S_HB_GUIDED, "Guiado", "Guided") \
+    X(S_HB_FULL, "Completo", "Full") \
+    X(S_HB_COMING, "%d tópicos serão revelados durante a progressão.", "%d topics will be revealed as you progress.") \
+    X(S_HB_HIDDEN, "Tab mostra: %s", "Tab shows: %s") \
+    X(S_HB_HIDDEN_MORE, "Tab mostra: %s e mais %d", "Tab shows: %s and %d more") \
+    X(S_HB_NEWS, "Novo no manual (F9): %s", "New in the Handbook (F9): %s") \
+    X(S_HB_NEW, "Ainda não apresentado na sua jornada. Leia quando quiser.", \
+                "Not yet presented on your journey. Read it whenever you like.") \
+    X(S_HB_DISCOVERED, "Descoberto", "Discovered") \
+    X(S_HB_PRACTICED, "Praticado", "Practiced") \
+    X(S_HB_MASTERED, "Consolidado", "Consolidated") \
+    X(S_HB_DONE, " · atividades feitas: %d", " · activities done: %d") \
+    X(S_HB_CURRENT, " · assunto atual", " · current topic") \
     X(S_HB_HINT, "Dica desta missão: %s", "Hint for this mission: %s") \
     X(S_AR_TITLE, "RATS: ARENA", "RATS: ARENA") \
     X(S_AR_WS_OPS, "F1 Operações", "F1 Operations") \

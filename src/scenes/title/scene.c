@@ -82,7 +82,7 @@ static void act(App *app, Action action)
         saves_view_open();
         title_go(PAGE_LOAD);
         break;
-    case DO_HANDBOOK: handbook_open("travou", NULL); break;
+    case DO_HANDBOOK: handbook_open(app, "travou", NULL); break;
     case DO_OPTIONS: title_go(PAGE_OPTIONS); break;
     default: app->quit = true; break;
     }

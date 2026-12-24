@@ -148,8 +148,7 @@ static void run_radio(App *app, const char *arg)
 
 static void run_handbook(App *app)
 {
-    (void)app;
-    handbook_open("terminal", NULL);
+    handbook_open(app, "terminal", NULL);
 }
 
 static void run_tutorial(App *app)

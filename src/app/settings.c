@@ -26,6 +26,7 @@ Settings settings_default(void)
     s.term_level = 0;
     s.editor_level = 0;
     s.code_level = 0;
+    s.handbook_full = false;
     return s;
 }
 
