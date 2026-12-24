@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "arena/fields.h"
 #include "core/brain.h"
 #include "core/farm.h"
 #include "core/mission.h"
@@ -704,6 +705,15 @@ void test_brain(void)
     memset(&back, 0, sizeof back);
     CHECK(brain_load(path, &back));
     CHECK(memcmp(&back, &b, sizeof b) == 0);
+    /* a whole trail with the largest numbers fits in the file */
+    static Brain full;
+    for (int i = 0; i < mission_count(); i++) {
+        const int most = 1000000;
+        full.missions[i] = (MissionRecord){most, most, most, most, most, most, {~0u, ~0u, ~0u, ~0u}, 0};
+    }
+    full.fields[field_count() - 1].wins = 1; /* the last line of the file */
+    memset(&back, 0, sizeof back);
+    CHECK(brain_save(path, &full) && brain_load(path, &back) && memcmp(&back, &full, sizeof full) == 0);
     /* a damaged file keeps what still makes sense */
     FILE *f = fopen(path, "w");
     CHECK(f != NULL);
@@ -713,6 +723,7 @@ void test_brain(void)
     CHECK(brain_load(path, &back));
     CHECK(back.last == 0 && back.missions[2].passes == 0 && back.missions[1].best_steps == 9);
     remove(path);
+    remove("ratos_test_brain.dat.bak");
 
     for (int i = 0; i < mission_count(); i++) {
         record(&b, i, MISSION_PASSED, VM_ERR_COMPILE, 1);

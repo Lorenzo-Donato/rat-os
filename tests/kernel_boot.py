@@ -8,7 +8,8 @@ and is compiled by its own build script. The kernel reads its screen back
 and sends it over the serial port, so what is compared here is what those
 functions left in the memory of the screen: once after a whole start, which
 scrolls, and once after a panic. Then it types on the keyboard, looks at the
-clock twice and runs an instruction that does not exist. Without the tools it needs, it
+clock twice, fills and empties the heap and runs an instruction that does not exist. At last, the kernel
+starts with only the first parts, and then with one more at a time. Without the tools it needs, it
 exits with 77 (skipped); with --require, it fails.
 """
 import json
@@ -25,9 +26,9 @@ import time
 WINDOWS = os.name == "nt"
 # Regular expressions, each for a line of the screen.
 WANTED = {
-    "pt": [r"\(o\.o\)  RatKernel 0\.3$", "^bit 31: 0x80000000 = 2147483648$", "passou pelo seu codigo", "Tela de texto em 0xB8000$", r"Memoria alta \(KiB\): \d{4,}$",
+    "pt": [r"\(o\.o\)  RatKernel 0\.4$", "^bit 31: 0x80000000 = 2147483648$", "passou pelo seu codigo", "Tela de texto em 0xB8000$", r"Memoria alta \(KiB\): \d{4,}$", r"Paginas livres: \d{4,}$",
            "Digite: cada tecla"],
-    "en": [r"\(o\.o\)  RatKernel 0\.3$", "^bit 31: 0x80000000 = 2147483648$", "went through your code", "Text screen at 0xB8000$", r"Upper memory \(KiB\): \d{4,}$",
+    "en": [r"\(o\.o\)  RatKernel 0\.4$", "^bit 31: 0x80000000 = 2147483648$", "went through your code", "Text screen at 0xB8000$", r"Upper memory \(KiB\): \d{4,}$", r"Free pages: \d{4,}$",
            "Type: each key"],
 }
 SCROLLED_AWAY = "^bit 0:"
@@ -159,11 +160,75 @@ def check_devices(folder):
         fail(f"clock: {times}, screen:\n" + "\n".join(rows))
 
 
+def kept_lines(machine, count):
+    """Types that many lines; address and bytes left for each one kept."""
+    for i in range(count):
+        for key in (chr(ord("a") + i), "ret"):
+            machine.monitor(f"sendkey {key} 20")
+            time.sleep(0.05)
+    time.sleep(0.3)
+    found = [re.match(r"(?:Guardei em|Kept at) 0x([0-9A-F]+), bytes (?:livres|free): (\d+)", row) for row in machine.screen()]
+    return [(int(m[1], 16), int(m[2])) for m in found if m]
+
+
+def check_heap(folder):
+    """Four lines are kept; the fifth takes the block the first gave back."""
+    with Machine(folder) as machine:
+        machine.boot()
+        kept = kept_lines(machine, 6)
+    addresses = [address for address, _ in kept]
+    if len(kept) != 6 or len(set(addresses[:4])) != 4 or addresses[4:] != addresses[:2] or kept[5][1] != kept[3][1]:
+        fail(f"the heap does not give blocks back: {kept}")
+
+
 def check_fault(folder, lang):
     """An exception of the processor becomes a panic that says where."""
     screen = boot(folder, "-append", "fault")
     if not re.fullmatch(re.escape(EXCEPTION[lang]) + "1[0-9A-F]{5}", screen[0]) or not screen[1].startswith("interrupts.c:"):
         fail("this is not the panic of an exception:\n" + "\n".join(screen))
+
+
+# What the screen shows from each number of parts on, and until then.
+GROWS = [
+    (3, r"^bit \d+: 0x[0-9A-F]+ = \d+$", r"^bit \?: 0x\? = \?$"),
+    (2, r"^  \(o\.o\)  RatKernel", None),
+    (4, "^bit 31: ", None),
+    (6, "Digite: cada tecla", "O processador dorme"),
+    (9, r"^Paginas livres: \d{4,}$", r"^Paginas livres: [0?]$"),
+]
+
+
+def check_growth(root, export, path, first, total):
+    """The kernel starts with the first parts, and each new one shows."""
+    for parts in range(first, total):
+        folder = os.path.join(root, f"parts{parts}")
+        if subprocess.run([export, folder, "pt", str(parts)]).returncode != 0:
+            fail(f"kernel_export failed with {parts} parts")
+        build(folder, path)
+        with Machine(folder) as machine:
+            screen = machine.boot()
+            for needs, with_it, without in GROWS:
+                wanted = with_it if parts >= needs else without
+                if wanted and not any(re.search(wanted, got) for got in screen):
+                    fail(f"with {parts} parts, '{wanted}' is not on the screen:\n" + "\n".join(screen))
+            if parts >= 6:
+                machine.monitor("sendkey r 20")
+                time.sleep(0.5)
+                rows = machine.screen()
+                clock = r"\d\d:\d\d:\d\d" if parts >= 7 else r"\?{8}"
+                if not re.search(clock + "$", rows[0]) or not any(row.rstrip() == ("r" if parts >= 8 else "?") for row in rows):
+                    fail(f"with {parts} parts, the clock or the key is wrong:\n" + "\n".join(rows))
+            if parts >= 10:
+                machine.monitor("sendkey ret 20")
+                time.sleep(0.3)
+                if parts == 10 and not any(row.startswith("Sem memoria") for row in machine.screen()):
+                    fail("without kmalloc, there should be no memory")
+                kept = kept_lines(machine, 6) if parts == 11 else []
+                if parts == 11 and (len(kept) < 6 or [left for _, left in kept] != sorted((left for _, left in kept), reverse=True)):
+                    fail(f"without kfree, the memory should only shrink: {kept}")
+        panic = boot(folder, "-append", "panic")
+        if not panic[0].startswith(REASON["pt"]) or (panic[1:2] == [""]) or len(panic) != 26:
+            fail(f"with {parts} parts, the panic is wrong:\n" + "\n".join(panic))
 
 
 def main():
@@ -187,8 +252,12 @@ def main():
                 check_panic(folder, lang)
                 check_fault(folder, lang)
                 check_devices(folder)
+                check_heap(folder)
             tools = "clang" if clang and i % len(paths) == 0 else "gcc"
             print(f"ok   {lang}, {tools}: {'started in QEMU' if starts else 'built'}")
+        if starts:
+            check_growth(root, export, paths[0], 2, 12)
+            print("ok   from 2 to 11 parts: started in QEMU")
 
 
 if __name__ == "__main__":

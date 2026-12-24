@@ -13,7 +13,7 @@
 #define REVIEW_AFTER 4
 #define SOLID_MASTERY 80    /* below this, a concept is worth a review */
 #define HABIT_AFTER 3
-#define FILE_BYTES 12288
+#define FILE_BYTES 24576 /* room for BRAIN_MISSIONS with the largest numbers */
 #define COUNT_CAP 1000000
 
 /* HABIT_COUNT for what says nothing about a habit. */

@@ -32,7 +32,27 @@
     "    if (codigo == SHIFT_ESQUERDO || codigo == SHIFT_DIREITO) { *shift = !soltou; return 0; }\n" \
     "    if (soltou || codigo >= TECLAS) { return 0; }\n    char c = TECLADO[codigo];\n    if (c == SEM_LETRA) { return 0; }\n" \
     "    return *shift && c >= 'a' && c <= 'z' ? c - 'a' + 'A' : c;\n}\n"
+#define PAGES_ANSWER "#include \"memoria.h\"\nint paginas(const Regiao *regioes, int n) {\n    int soma = 0;\n" \
+    "    for (int i = 0; i < n; i++) {\n        uint32_t primeira = (regioes[i].inicio + PAGINA - 1) / PAGINA;\n" \
+    "        uint32_t depois = (regioes[i].inicio + regioes[i].tamanho) / PAGINA;\n" \
+    "        if (regioes[i].tipo == LIVRE && depois > primeira) { soma += depois - primeira; }\n    }\n    return soma;\n}\n"
+#define FRAME_ANSWER "#include \"memoria.h\"\nint quadro(uint8_t *mapa, int total) {\n" \
+    "    for (int i = 0; i < total; i++) {\n        if ((mapa[i / 8] >> i % 8 & 1) == 0) {\n" \
+    "            mapa[i / 8] |= 1 << i % 8;\n            return i;\n        }\n    }\n    return -1;\n}\n"
+#define KMALLOC_ANSWER "#include \"memoria.h\"\nvoid *kmalloc(Cabecalho *primeiro, char *fim, int bytes) {\n" \
+    "    bytes = (bytes + 7) / 8 * 8;\n    Cabecalho *c = primeiro;\n    while ((char *)c < fim) {\n" \
+    "        if (c->livre && c->tamanho >= bytes) {\n            int sobra = c->tamanho - bytes;\n            if (sobra >= 16) {\n" \
+    "                Cabecalho *novo = (Cabecalho *)((char *)(c + 1) + bytes);\n" \
+    "                novo->tamanho = sobra - 8;\n                novo->livre = 1;\n                c->tamanho = bytes;\n            }\n" \
+    "            c->livre = 0;\n            return c + 1;\n        }\n" \
+    "        c = (Cabecalho *)((char *)(c + 1) + c->tamanho);\n    }\n    return 0;\n}\n"
+#define KFREE_ANSWER "#include \"memoria.h\"\nvoid kfree(Cabecalho *primeiro, char *fim, void *p) {\n" \
+    "    if (p == 0) { return; }\n    ((Cabecalho *)p - 1)->livre = 1;\n    Cabecalho *c = primeiro;\n    while ((char *)c < fim) {\n" \
+    "        Cabecalho *vizinho = (Cabecalho *)((char *)(c + 1) + c->tamanho);\n" \
+    "        if (c->livre && (char *)vizinho < fim && vizinho->livre) {\n            c->tamanho += 8 + vizinho->tamanho;\n" \
+    "        } else {\n            c = vizinho;\n        }\n    }\n}\n"
 #define KERNEL_ANSWERS \
-    {CELL_ANSWER, WRITE_ANSWER, NUMBER_ANSWER, SCROLL_ANSWER, PANIC_ANSWER, ENTRY_ANSWER, CLOCK_ANSWER, KEY_ANSWER}
+    {CELL_ANSWER, WRITE_ANSWER, NUMBER_ANSWER, SCROLL_ANSWER, PANIC_ANSWER, ENTRY_ANSWER, CLOCK_ANSWER, KEY_ANSWER, \
+     PAGES_ANSWER, FRAME_ANSWER, KMALLOC_ANSWER, KFREE_ANSWER}
 
 #endif
