@@ -5,12 +5,10 @@
 #include "core/catalog.h"
 #include "core/catalog_parts.h"
 
-/* 20 Classic Competitive Programming Problems:
- *   8 Easy (40%) · 8 Medium (40%) · 4 Hard (20%)
- * Every input fits cleanly in MISSION_INPUTS (24) and runs deterministically
+/* Every input fits cleanly in MISSION_INPUTS (24) and runs deterministically
  * inside RatVM via ler() / printf(). */
 
-/* --- 1. Two Sum (Easy) ------------------------------------------------------- */
+/* --- Two Sum (Easy) ------------------------------------------------------- */
 static void two_sum_make(int i, uint32_t *rng, MissionInput *in)
 {
     static const Fixed cases[] = {
@@ -62,7 +60,7 @@ static bool two_sum_accepts(const MissionInput *in, const char *got)
     return a >= 0 && a < b && b < n && in->v[2 + a] + in->v[2 + b] == target;
 }
 
-/* --- 2. Best Time to Buy & Sell Stock (Easy) --------------------------------- */
+/* --- Best Time to Buy & Sell Stock (Easy) --------------------------------- */
 static void stock_make(int i, uint32_t *rng, MissionInput *in)
 {
     static const Fixed cases[] = {
@@ -88,7 +86,7 @@ static void stock_expect(const MissionInput *in, char *out, size_t size)
     snprintf(out, size, "%d\n", best);
 }
 
-/* --- 3. Valid Parentheses (Easy) --------------------------------------------- */
+/* --- Valid Parentheses (Easy) --------------------------------------------- */
 /* Tokens: 1='(', -1=')', 2='[', -2=']', 3='{', -3='}' */
 static void parens_make(int i, uint32_t *rng, MissionInput *in)
 {
@@ -146,7 +144,7 @@ static void parens_expect(const MissionInput *in, char *out, size_t size)
     snprintf(out, size, "%d\n", top == 0 ? 1 : 0);
 }
 
-/* --- 4. Binary Search (Easy) ------------------------------------------------- */
+/* --- Binary Search (Easy) ------------------------------------------------- */
 static void bsearch_make(int i, uint32_t *rng, MissionInput *in)
 {
     static const Fixed cases[] = {
@@ -183,7 +181,7 @@ static void bsearch_expect(const MissionInput *in, char *out, size_t size)
     snprintf(out, size, "-1\n");
 }
 
-/* --- 5. Maximum Subarray / Kadane (Easy) ------------------------------------- */
+/* --- Maximum Subarray / Kadane (Easy) ------------------------------------- */
 static void kadane_make(int i, uint32_t *rng, MissionInput *in)
 {
     static const Fixed cases[] = {
@@ -209,7 +207,7 @@ static void kadane_expect(const MissionInput *in, char *out, size_t size)
     snprintf(out, size, "%d\n", best);
 }
 
-/* --- 6. Single Number / XOR (Easy) ------------------------------------------- */
+/* --- Single Number / XOR (Easy) ------------------------------------------- */
 static bool holds(const int32_t *a, int n, int32_t value)
 {
     for (int k = 0; k < n; k++) {
@@ -255,7 +253,7 @@ static void single_expect(const MissionInput *in, char *out, size_t size)
     snprintf(out, size, "%d\n", x);
 }
 
-/* --- 7. Climbing Stairs (Easy) ----------------------------------------------- */
+/* --- Climbing Stairs (Easy) ----------------------------------------------- */
 static void stairs_make(int i, uint32_t *rng, MissionInput *in)
 {
     static const Fixed cases[] = {{1, {1}}, {1, {2}}, {1, {3}}, {1, {5}}, {1, {10}}};
@@ -276,7 +274,7 @@ static void stairs_expect(const MissionInput *in, char *out, size_t size)
     snprintf(out, size, "%d\n", b);
 }
 
-/* --- 8. Move Zeroes (Easy) --------------------------------------------------- */
+/* --- Move Zeroes (Easy) --------------------------------------------------- */
 static void move_zeros_make(int i, uint32_t *rng, MissionInput *in)
 {
     static const Fixed cases[] = {
@@ -306,10 +304,8 @@ static void move_zeros_expect(const MissionInput *in, char *out, size_t size)
     case_print(res, n, out, size);
 }
 
-/* --- Problem Catalog Table (8 Easy, 8 Medium, 4 Hard) ------------------------ */
-
 const CatalogProblem catalog_easy[CATALOG_EASY] = {
-    /* 1. Two Sum */
+    /* Two Sum */
     {
         .diff = CAT_EASY, .tags = CTAG_ARRAYS | CTAG_HASH, .complexity = "O(n) / O(n^2)",
         .example = {"Entrada: 4 9  2 7 11 15  ->  Saída: 0 1", "Input: 4 9  2 7 11 15  ->  Output: 0 1"},
@@ -331,7 +327,7 @@ const CatalogProblem catalog_easy[CATALOG_EASY] = {
             .make = two_sum_make, .expect = two_sum_expect, .accepts = two_sum_accepts, .par = 260,
         },
     },
-    /* 2. Stock */
+    /* Stock */
     {
         .diff = CAT_EASY, .tags = CTAG_ARRAYS | CTAG_GREEDY, .complexity = "O(n)",
         .example = {"Entrada: 6  7 1 5 3 6 4  ->  Saída: 5", "Input: 6  7 1 5 3 6 4  ->  Output: 5"},
@@ -353,7 +349,7 @@ const CatalogProblem catalog_easy[CATALOG_EASY] = {
             .make = stock_make, .expect = stock_expect, .par = 220,
         },
     },
-    /* 3. Valid Parentheses */
+    /* Valid Parentheses */
     {
         .diff = CAT_EASY, .tags = CTAG_STACK, .complexity = "O(n)",
         .example = {"Entrada: 6  1 2 -2 3 -3 -1  ->  Saída: 1", "Input: 6  1 2 -2 3 -3 -1  ->  Output: 1"},
@@ -375,7 +371,7 @@ const CatalogProblem catalog_easy[CATALOG_EASY] = {
             .make = parens_make, .expect = parens_expect, .par = 250,
         },
     },
-    /* 4. Binary Search */
+    /* Binary Search */
     {
         .diff = CAT_EASY, .tags = CTAG_BSEARCH | CTAG_ARRAYS, .complexity = "O(log n)",
         .example = {"Entrada: 6 9  -1 0 3 5 9 12  ->  Saída: 4", "Input: 6 9  -1 0 3 5 9 12  ->  Output: 4"},
@@ -397,7 +393,7 @@ const CatalogProblem catalog_easy[CATALOG_EASY] = {
             .make = bsearch_make, .expect = bsearch_expect, .par = 190,
         },
     },
-    /* 5. Maximum Subarray (Kadane) */
+    /* Maximum Subarray (Kadane) */
     {
         .diff = CAT_EASY, .tags = CTAG_DP | CTAG_ARRAYS, .complexity = "O(n)",
         .example = {"Entrada: 6  -2 1 -3 4 -1 2  ->  Saída: 5", "Input: 6  -2 1 -3 4 -1 2  ->  Output: 5"},
@@ -419,7 +415,7 @@ const CatalogProblem catalog_easy[CATALOG_EASY] = {
             .make = kadane_make, .expect = kadane_expect, .par = 220,
         },
     },
-    /* 6. Single Number (XOR) */
+    /* Single Number (XOR) */
     {
         .diff = CAT_EASY, .tags = CTAG_BITWISE | CTAG_ARRAYS, .complexity = "O(n) / O(1) mem",
         .example = {"Entrada: 5  4 1 2 1 2  ->  Saída: 4", "Input: 5  4 1 2 1 2  ->  Output: 4"},
@@ -441,7 +437,7 @@ const CatalogProblem catalog_easy[CATALOG_EASY] = {
             .make = single_make, .expect = single_expect, .par = 150,
         },
     },
-    /* 7. Climbing Stairs */
+    /* Climbing Stairs */
     {
         .diff = CAT_EASY, .tags = CTAG_DP | CTAG_MATH, .complexity = "O(n)",
         .example = {"Entrada: 5  ->  Saída: 8", "Input: 5  ->  Output: 8"},
@@ -463,7 +459,7 @@ const CatalogProblem catalog_easy[CATALOG_EASY] = {
             .make = stairs_make, .expect = stairs_expect, .par = 220,
         },
     },
-    /* 8. Move Zeroes */
+    /* Move Zeroes */
     {
         .diff = CAT_EASY, .tags = CTAG_TWOPTR | CTAG_ARRAYS, .complexity = "O(n)",
         .example = {"Entrada: 5  0 1 0 3 12  ->  Saída: 1 3 12 0 0", "Input: 5  0 1 0 3 12  ->  Output: 1 3 12 0 0"},

@@ -298,9 +298,9 @@ static const GuideStartPlan catalog = {
     .where = {"Catálogo Competitivo (Clássicos de Algoritmos · Conquistas)",
               "Competitive Catalog (Algorithm Classics · Achievements)"},
     .rationale = {
-        "Perfil Purista detectado: o Catálogo reúne 20 problemas clássicos (8 Fáceis, 8 Médios, 4 Difíceis) "
+        "Perfil Purista detectado: o Catálogo reúne 50 problemas clássicos (20 Fáceis, 20 Médios, 10 Difíceis) "
         "com tags de DP, Dois Ponteiros e Busca Binária para testar eficiência pura em C.",
-        "Purist profile detected: the Catalog gathers 20 classic challenges (8 Easy, 8 Medium, 4 Hard) "
+        "Purist profile detected: the Catalog gathers 50 classic challenges (20 Easy, 20 Medium, 10 Hard) "
         "tagged DP, Two Pointers and Binary Search to test pure C algorithmic sharpness.",
     },
     .next_tip = {
@@ -320,8 +320,8 @@ static const GuideStartPlan story_or_arena = {
         "API at full speed, or dive straight into Free Arena and the Competitive Catalog.",
     },
     .next_tip = {
-        "Experimente 'historia', 'batalha' (F3 perfilador) ou 'catalogo' (20 clássicos).",
-        "Try 'story', 'battle' (F3 profiler), or 'catalog' (20 algorithmic classics).",
+        "Experimente 'historia', 'batalha' (F3 perfilador) ou 'catalogo' (50 clássicos).",
+        "Try 'story', 'battle' (F3 profiler), or 'catalog' (50 algorithmic classics).",
     },
 };
 

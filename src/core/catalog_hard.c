@@ -5,7 +5,7 @@
 #include "core/catalog.h"
 #include "core/catalog_parts.h"
 
-/* --- 17. Trapping Rain Water (Hard) ------------------------------------------ */
+/* --- Trapping Rain Water (Hard) ------------------------------------------ */
 static void trap_rain_make(int i, uint32_t *rng, MissionInput *in)
 {
     static const Fixed cases[] = {
@@ -36,7 +36,7 @@ static void trap_rain_expect(const MissionInput *in, char *out, size_t size)
     snprintf(out, size, "%d\n", water);
 }
 
-/* --- 18. Edit Distance / Levenshtein (Hard) ---------------------------------- */
+/* --- Edit Distance / Levenshtein (Hard) ---------------------------------- */
 /* Two integer sequences: lenA, lenB, A[0..lenA-1], B[0..lenB-1] */
 static void edit_dist_make(int i, uint32_t *rng, MissionInput *in)
 {
@@ -76,7 +76,7 @@ static void edit_dist_expect(const MissionInput *in, char *out, size_t size)
     snprintf(out, size, "%d\n", dp[la][lb]);
 }
 
-/* --- 19. Jump Game II / Minimum Jumps (Hard) --------------------------------- */
+/* --- Jump Game II / Minimum Jumps (Hard) --------------------------------- */
 static void min_jump_make(int i, uint32_t *rng, MissionInput *in)
 {
     static const Fixed cases[] = {
@@ -109,7 +109,7 @@ static void min_jump_expect(const MissionInput *in, char *out, size_t size)
     snprintf(out, size, "%d\n", jumps);
 }
 
-/* --- 20. 0/1 Knapsack (Hard) ------------------------------------------------- */
+/* --- 0/1 Knapsack (Hard) ------------------------------------------------- */
 /* Input: n, cap, w[0], v[0], w[1], v[1], ... (max n=10 -> 2 + 20 = 22 ints) */
 static void knapsack_make(int i, uint32_t *rng, MissionInput *in)
 {
@@ -146,7 +146,7 @@ static void knapsack_expect(const MissionInput *in, char *out, size_t size)
 }
 
 const CatalogProblem catalog_hard[CATALOG_HARD] = {
-    /* 17. Trapping Rain Water (Hard) */
+    /* Trapping Rain Water (Hard) */
     {
         .diff = CAT_HARD, .tags = CTAG_TWOPTR | CTAG_STACK, .complexity = "O(n)",
         .example = {"Entrada: 6  4 2 0 3 2 5  ->  Saída: 9", "Input: 6  4 2 0 3 2 5  ->  Output: 9"},
@@ -168,7 +168,7 @@ const CatalogProblem catalog_hard[CATALOG_HARD] = {
             .make = trap_rain_make, .expect = trap_rain_expect, .par = 320,
         },
     },
-    /* 18. Edit Distance (Hard) */
+    /* Edit Distance (Hard) */
     {
         .diff = CAT_HARD, .tags = CTAG_DP, .complexity = "O(la * lb)",
         .example = {"Entrada: 3 2  1 2 3  1 3  ->  Saída: 1", "Input: 3 2  1 2 3  1 3  ->  Output: 1"},
@@ -190,7 +190,7 @@ const CatalogProblem catalog_hard[CATALOG_HARD] = {
             .make = edit_dist_make, .expect = edit_dist_expect, .par = 1100,
         },
     },
-    /* 19. Jump Game II (Hard) */
+    /* Jump Game II (Hard) */
     {
         .diff = CAT_HARD, .tags = CTAG_GREEDY | CTAG_DP, .complexity = "O(n)",
         .example = {"Entrada: 5  2 3 1 1 4  ->  Saída: 2", "Input: 5  2 3 1 1 4  ->  Output: 2"},
@@ -212,7 +212,7 @@ const CatalogProblem catalog_hard[CATALOG_HARD] = {
             .make = min_jump_make, .expect = min_jump_expect, .par = 260,
         },
     },
-    /* 20. 0/1 Knapsack (Hard) */
+    /* 0/1 Knapsack (Hard) */
     {
         .diff = CAT_HARD, .tags = CTAG_DP, .complexity = "O(n * W)",
         .example = {"Entrada: 3 5  (1,6) (2,10) (3,12)  ->  Saída: 22", "Input: 3 5  (1,6) (2,10) (3,12)  ->  Output: 22"},

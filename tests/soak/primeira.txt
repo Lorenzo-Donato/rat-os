@@ -45,7 +45,7 @@ wait 60
 type catalogo
 key Enter
 wait 30
-expect 0/20 AC
+expect 0/50 AC
 key Enter
 wait 60
 key Ctrl+A

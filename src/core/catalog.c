@@ -9,13 +9,15 @@
 
 static const CatalogAchievement achievements[CATALOG_ACHIEVEMENTS] = {
     {"first_ac", {"Primeiro AC", "First AC"}, {"Resolveu o primeiro problema do Catálogo.", "Solved your first Catalog problem."}},
-    {"warmup", {"Aquecimento Completo", "Warm-Up Complete"}, {"Completou todos os 8 problemas Fáceis.", "Cleared all 8 Easy problems."}},
+    {"warmup", {"Aquecimento Completo", "Warm-Up Complete"}, {"Completou 8 problemas Fáceis.", "Cleared 8 Easy problems."}},
     {"competitor", {"Competidor", "Competitor"}, {"Completou 4 problemas Médios.", "Cleared 4 Medium problems."}},
-    {"specialist", {"Especialista", "Specialist"}, {"Completou todos os 8 problemas Médios.", "Cleared all 8 Medium problems."}},
+    {"specialist", {"Especialista", "Specialist"}, {"Completou 8 problemas Médios.", "Cleared 8 Medium problems."}},
     {"master", {"Mestre Algorítmico", "Algorithm Master"}, {"Resolveu seu primeiro problema Difícil.", "Solved your first Hard problem."}},
-    {"grandmaster", {"Grão-Mestre do Setor 7", "Sector 7 Grandmaster"}, {"Completou todos os 4 problemas Difíceis.", "Cleared all 4 Hard problems."}},
+    {"grandmaster", {"Grão-Mestre do Setor 7", "Sector 7 Grandmaster"}, {"Completou 4 problemas Difíceis.", "Cleared 4 Hard problems."}},
     {"par_star", {"Eficiência Cirúrgica", "Surgical Efficiency"}, {"Passou 5 problemas dentro do par de passos.", "Beat the step par on 5 problems."}},
-    {"full_cat", {"Catálogo 100%", "Full Catalog"}, {"Completou todos os 20 desafios clássicos!", "Completed all 20 classic challenges!"}},
+    {"twenty", {"Vinte Clássicos", "Twenty Classics"}, {"Resolveu 20 problemas do Catálogo.", "Solved 20 Catalog problems."}},
+    {"polymath", {"Rato Polímata", "Polymath Rat"}, {"Resolveu ao menos um problema de cada tag.", "Solved at least one problem of every tag."}},
+    {"full_cat", {"Catálogo 100%", "Full Catalog"}, {"Resolveu todos os problemas do Catálogo!", "Solved every problem in the Catalog!"}},
 };
 
 static const char *const tag_names[CATALOG_TAG_COUNT][LANG_COUNT] = {
@@ -29,19 +31,42 @@ static const char *const tag_names[CATALOG_TAG_COUNT][LANG_COUNT] = {
     {"PD", "DP"},
     {"Matemática", "Math"},
     {"Bits", "Bitwise"},
+    {"Texto", "Text"},
+    {"Ordenação", "Sorting"},
+    {"Grade", "Grid"},
+    {"Grafos", "Graphs"},
+    {"Backtracking", "Backtracking"},
 };
 
 static CatalogProgress prog;
 static bool prog_loaded;
+
+static const struct {
+    const CatalogProblem *list;
+    int count;
+} shelves[] = {
+    {catalog_easy, CATALOG_EASY},     {catalog_easy_more, CATALOG_EASY_MORE},
+    {catalog_medium, CATALOG_MEDIUM}, {catalog_medium_more, CATALOG_MEDIUM_MORE},
+    {catalog_hard, CATALOG_HARD},     {catalog_hard_more, CATALOG_HARD_MORE},
+};
 
 int catalog_count(void) { return CATALOG_PROBLEMS; }
 
 const CatalogProblem *catalog_at(int i)
 {
     if (i < 0 || i >= CATALOG_PROBLEMS) i = 0;
-    if (i < CATALOG_EASY) return &catalog_easy[i];
-    i -= CATALOG_EASY;
-    return i < CATALOG_MEDIUM ? &catalog_medium[i] : &catalog_hard[i - CATALOG_MEDIUM];
+    int s = 0;
+    while (i >= shelves[s].count) i -= shelves[s++].count;
+    return &shelves[s].list[i];
+}
+
+int catalog_total(int diff_filter)
+{
+    int n = 0;
+    for (int i = 0; i < CATALOG_PROBLEMS; i++) {
+        if (diff_filter < 0 || (int)catalog_at(i)->diff == diff_filter) n++;
+    }
+    return n;
 }
 
 int catalog_find(const char *id)
@@ -88,12 +113,16 @@ const CatalogAchievement *catalog_achievement_at(int i)
     return (i >= 0 && i < CATALOG_ACHIEVEMENTS) ? &achievements[i] : &achievements[0];
 }
 
+/* Worked out again from what is solved each time a save is read: a number
+ * here never goes up, or players would lose what they have. */
 static unsigned compute_achievements(const CatalogProgress *p)
 {
+    unsigned tags = 0;
     int total = 0, easy = 0, med = 0, hard = 0, par_ok = 0;
     for (int i = 0; i < CATALOG_PROBLEMS; i++) {
         if (!p->entry[i].solved) continue;
         total++;
+        tags |= catalog_at(i)->tags;
         if (catalog_at(i)->diff == CAT_EASY) easy++;
         else if (catalog_at(i)->diff == CAT_MEDIUM) med++;
         else if (catalog_at(i)->diff == CAT_HARD) hard++;
@@ -107,7 +136,9 @@ static unsigned compute_achievements(const CatalogProgress *p)
     if (hard >= 1) mask |= 1u << 4;
     if (hard >= 4) mask |= 1u << 5;
     if (par_ok >= 5) mask |= 1u << 6;
-    if (total >= CATALOG_PROBLEMS) mask |= 1u << 7;
+    if (total >= 20) mask |= 1u << 7;
+    if (tags == (1u << CATALOG_TAG_COUNT) - 1) mask |= 1u << 8;
+    if (total >= CATALOG_PROBLEMS) mask |= 1u << 9;
     return mask;
 }
 

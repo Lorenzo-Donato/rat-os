@@ -37,7 +37,7 @@ CASES = {
                       "type historia\nkey Enter\nwait 5\nexpect 1 de 10\nkey Up\nkey Enter\nwait 5\nkey F2\nwait 3\n"
                       "expect my_cargo() < cargo_max()", "pt"),
     "catalog answer": (CATALOG + PAIRS + "key F5\nwait 5\nexpect Primeiro AC\n",
-                       "type catalogo\nkey Enter\nwait 5\nexpect 1/20 AC\nkey Enter\nwait 5\nexpect int j = n - 1", "pt"),
+                       "type catalogo\nkey Enter\nwait 5\nexpect 1/50 AC\nkey Enter\nwait 5\nexpect int j = n - 1", "pt"),
     "story code, never run": (STORY + "type /* marca */\n" + AUTOSAVED, STORY.replace("key Ctrl+A\n", "expect marca"), "pt"),
     "catalog code, never run": (CATALOG + "type /* marca */\n" + AUTOSAVED,
                                 CATALOG.replace("key Ctrl+A\n", "expect marca"), "pt"),
