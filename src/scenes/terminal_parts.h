@@ -32,5 +32,6 @@ void terminal_print_shell(void *ctx, const char *text, ShellTone tone);
 extern Shell shell;
 const char *terminal_prompt(void);
 void terminal_run(App *app, const char *line);
+void terminal_kernel(App *app); /* terminal_kernel.c */
 
 #endif

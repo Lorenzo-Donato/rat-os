@@ -378,7 +378,7 @@ static bool drawable(const char *s)
 void test_campaign(void)
 {
     const int basic = (int)(sizeof trials / sizeof trials[0]);
-    const int count = basic + ADVANCED_TRIALS;
+    const int count = basic + ADVANCED_TRIALS + KERNEL_TRIALS;
     CHECK(mission_count() == count + 1); /* the first one has its own test */
     VmDiag missing = {0};
     CHECK(!mission_compiles(mission_at(0), "int dobro(int x) { return x * 2; }", &missing));
@@ -407,7 +407,9 @@ void test_campaign(void)
         }
     }
     for (int i = 0; i < count; i++) {
-        const Trial *t = i < basic ? &trials[i] : &advanced_trials[i - basic];
+        const Trial *t = i < basic                     ? &trials[i]
+                         : i < basic + ADVANCED_TRIALS ? &advanced_trials[i - basic]
+                                                       : &kernel_trials[i - basic - ADVANCED_TRIALS];
         int m = mission_find(t->id);
         CHECK(m >= 0);
         for (int k = 0; k < 2; k++) {

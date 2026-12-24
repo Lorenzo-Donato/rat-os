@@ -20,6 +20,7 @@ typedef struct {
     char names[VM_MAX_FILES][VM_FILE_BYTES];
     const char *texts[VM_MAX_FILES]; /* valid only while compiling */
     uint32_t included[VM_MAX_FILES]; /* bit i: this file includes file i */
+    int hosted[VM_MAX_FILES];        /* system headers a freestanding program does not have */
     int count;
     /* Reset together on compilation, including after a diagnostic longjmp. */
     struct { int expr, unary, stmt, record; } depth;

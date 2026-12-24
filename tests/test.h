@@ -39,6 +39,7 @@ void test_player(void);
 void test_catalog_judge(void);
 void test_memories(void);
 void test_native(void);
+void test_kernel(void);
 void test_api_drills(void);
 void test_trail(void);
 void test_battle(void);

@@ -99,5 +99,8 @@ extern const Mission callback_missions[CALLBACK_MISSIONS];
 extern const Mission behavior_missions[BEHAVIOR_MISSIONS];
 #define DATA_MISSIONS 3
 extern const Mission data_missions[DATA_MISSIONS];
+/* Act 11: the player's part of the RatKernel; see kernel/parts.h. */
+#define KERNEL_MISSIONS 3
+extern const Mission kernel_missions[KERNEL_MISSIONS];
 
 #endif

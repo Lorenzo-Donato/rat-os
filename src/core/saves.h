@@ -62,4 +62,8 @@ bool saves_slot_path(int slot, const char *name, char *buf, size_t size);
  * trocas/name.wt, in the data folder. False when saving is off. */
 bool saves_shared_path(const char *name, char *buf, size_t size);
 
+/* The folder of the RatKernel of the open save, in the data folder. It is
+ * the player's own work, outside the game: deleting the save leaves it. */
+bool saves_kernel_path(char *buf, size_t size);
+
 #endif

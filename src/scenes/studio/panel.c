@@ -259,8 +259,12 @@ void panel_draw(Grid *g, const PanelData *d)
         draw_feedback(&pen, m, d->report);
         draw_warnings(&pen, &d->report->vm);
         if (d->report->status == MISSION_PASSED && !d->touring) {
-            Stage next = trail_at(stage + 1); /* the trail ends in the Arena, not here */
-            snprintf(line, sizeof line, tr(next.kind == STAGE_FIELD ? S_STUDIO_NEXT_FIELD : S_STUDIO_NEXT), next.title[lang]);
+            if (stage + 1 < trail_count()) {
+                Stage next = trail_at(stage + 1);
+                snprintf(line, sizeof line, tr(next.kind == STAGE_FIELD ? S_STUDIO_NEXT_FIELD : S_STUDIO_NEXT), next.title[lang]);
+            } else {
+                snprintf(line, sizeof line, "%s", tr(S_KN_NEXT));
+            }
             pen_text(&pen, 3, line, PAL_AMBER);
         }
     }

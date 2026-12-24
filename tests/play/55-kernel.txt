@@ -1,0 +1,76 @@
+# The RatKernel from its first part to its folder: a part that is not
+# written holds it back, a library is refused, and the command tells where
+# the folder is and how to start it.
+expect missao-celula.c
+key Ctrl+A
+type #include "video.h"
+key Enter
+type uint16_t celula(char c, int cor) { return cor << 8 | c; }
+key F5
+wait 10
+expect LÓGICA
+expect celula(130, 10)
+key Ctrl+A
+type #include "video.h"
+key Enter
+type uint16_t celula(char c, int cor) { return cor << 8 | (unsigned char)c; }
+key F5
+wait 10
+expect Casos certos: 48
+key F8
+wait 4
+expect missao-escreve.c
+key F5
+wait 10
+expect MEMÓRIA
+key Ctrl+A
+type #include "video.h"
+key Enter
+type int escreve(uint16_t *tela, int pos, const char *s, int cor) { for (; *s && pos < COLUNAS * LINHAS; s++) { if (*s == '\n') pos = (pos / COLUNAS + 1) * COLUNAS; else tela[pos++] = celula(*s, cor); } return pos; }
+key F5
+wait 10
+expect Casos certos: 48
+key F8
+wait 4
+expect missao-numero.c
+key Ctrl+A
+type #include "video.h"
+key Enter
+type #include <stdio.h>
+key Enter
+type void numero(unsigned n, int base, char *out) { char t[32]; int k = 0; do { t[k++] = "0123456789ABCDEF"[n % base]; n /= base; } while (n > 0); while (k > 0) { *out++ = t[--k]; } *out = 0; }
+key F5
+wait 10
+expect tem biblioteca
+key Esc
+wait 5
+type kernel
+key Enter
+wait 4
+expect [ok] celula.c
+expect [ok] escreve.c
+expect [!!] numero.c
+absent Kernel montado
+type estudio
+key Enter
+wait 4
+expect missao-numero.c
+key Ctrl+A
+type #include "video.h"
+key Enter
+type void numero(unsigned n, int base, char *out) { char t[32]; int k = 0; do { t[k++] = "0123456789ABCDEF"[n % base]; n /= base; } while (n > 0); while (k > 0) { *out++ = t[--k]; } *out = 0; }
+key F5
+wait 10
+expect Casos certos: 48
+key Ctrl+E
+wait 4
+expect Fim da trilha
+key Esc
+wait 5
+type kernel
+key Enter
+wait 4
+expect [ok] numero.c
+expect Kernel montado em:
+expect ratkernel-1
+expect LEIAME.md

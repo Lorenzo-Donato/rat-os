@@ -37,6 +37,10 @@ next to {exe}; the game then uses the folder "data" there.
 ratvm {ratvm_usage}
   Runs one C file on the same VM, outside the window (handy for testing).
 
+RatKernel
+  The "kernel" command in the game writes a folder with a small kernel and
+  your code. Compiling it and starting it in QEMU is up to you: see docs/KERNEL.md.
+
 memlab
   Used by the native laboratory of Rat Memories. It measures real allocators
   (jemalloc among them) with loads of its own, never with your code.

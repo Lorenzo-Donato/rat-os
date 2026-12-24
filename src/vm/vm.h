@@ -244,6 +244,8 @@ typedef struct {
     int bit_ops;          /* & | ^ ~ << >> and their assignments */
     int indirect_calls;   /* calls through a pointer to a function */
     int type_puns;        /* casts that strict aliasing forbids */
+    int hosted_uses;      /* what needs a system underneath: printf, malloc, strlen,
+                           * threads, the host's functions and their headers */
     bool uses_calloc;     /* at least one calloc call */
     bool recursive;       /* a function calls itself directly or indirectly */
     bool nested_loops;    /* a loop inside another loop */

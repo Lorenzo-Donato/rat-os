@@ -167,6 +167,9 @@ static bool check_need(const Mission *m, MissionReport *rep)
     } else if (m->need == NEED_NO_PUN) {
         ok = rep->facts.type_puns == 0;
         why = S_MI_NEED_NO_PUN;
+    } else if (m->need == NEED_FREESTANDING) {
+        ok = rep->facts.hosted_uses == 0;
+        why = S_MI_NEED_FREESTANDING;
     }
     if (!ok) {
         rep->status = MISSION_MISSING_CONCEPT;

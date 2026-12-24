@@ -18,13 +18,15 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl1-mesa-dev xvfb
+          sudo apt-get install -y libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl1-mesa-dev xvfb lld qemu-system-x86
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DRATOS_WERROR=ON
       - name: Build
         run: cmake --build build -j && cmake --build build --target balance -j
       - name: Unit tests
         run: ctest --test-dir build --output-on-failure
+      - name: Start the RatKernel in QEMU
+        run: python3 -B tests/kernel_boot.py build/kernel_export --require
       - name: Generated C17 programs and balance tooling
         run: |
           seed=$((GITHUB_RUN_NUMBER * 100000 % 4000000000))
@@ -142,6 +144,8 @@ jobs:
           ./tools/soak.ps1 -Seconds 2 -Size 12 -Profiles 2 -Rival 1
       - name: Unit tests
         run: ctest --test-dir build -C Release --output-on-failure
+      - name: Compile the RatKernel with its PowerShell script
+        run: python -B tests/kernel_boot.py build/Release/kernel_export.exe --require --build-only
       - name: Pipe and counters of the long session
         run: python -B tools/soak_host.py
       - name: Mesa, for a runner without a graphics card

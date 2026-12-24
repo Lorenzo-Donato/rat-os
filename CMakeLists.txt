@@ -64,7 +64,18 @@ function(ratos_warnings target)
 endfunction()
 
 # --- core library (no raylib: logic that tests can run headless) -----------
+include(cmake/embed.cmake)
+set(RATOS_KERNEL_KIT
+  boot.S kernel.ld kernel.c video.h serial.h serial.c ports.h support.c messages.pt.h messages.en.h
+  build.sh build.ps1 LEIAME.md README.md)
+list(TRANSFORM RATOS_KERNEL_KIT PREPEND "${CMAKE_SOURCE_DIR}/kernel/")
+ratos_embed(${CMAKE_BINARY_DIR}/kernel_embedded.c ${RATOS_KERNEL_KIT})
+
 add_library(ratos_core STATIC
+  ${CMAKE_BINARY_DIR}/kernel_embedded.c
+  src/kernel/files.c
+  src/kernel/parts.c
+  src/kernel/build.c
   src/core/i18n.c
   src/term/utf8.c
   src/term/grid.c
@@ -186,6 +197,7 @@ add_library(ratos_core STATIC
   src/core/teaching_callbacks.c
   src/core/teaching_behaviors.c
   src/core/teaching_data.c
+  src/core/teaching_kernel.c
   src/core/diagram.c
   src/core/diagram_pen.c
   src/core/diagram_boards.c
@@ -217,6 +229,8 @@ add_library(ratos_core STATIC
   src/core/campaign_callbacks.c
   src/core/campaign_behaviors.c
   src/core/campaign_data.c
+  src/core/campaign_kernel.c
+  src/core/kernel_screen.c
   src/core/brain.c
   src/core/farm.c
   src/core/worktree.c
@@ -335,6 +349,7 @@ add_library(ratos_core STATIC
   src/core/handbook_guides.c
   src/core/handbook_battle.c
   src/core/handbook_patterns.c
+  src/core/handbook_kernel.c
   src/core/handbook_run.c src/core/handbook_colony.c
   src/core/trail.c
   src/core/progress.c
@@ -406,6 +421,7 @@ if(RATOS_BUILD_GAME)
     src/scenes/guide_sandbox.c
     src/scenes/terminal.c
     src/scenes/terminal_commands.c
+    src/scenes/terminal_kernel.c
     src/scenes/art.c
     src/scenes/studio/scene.c
     src/scenes/studio/missions.c
@@ -560,6 +576,8 @@ if(RATOS_BUILD_TESTS)
     tests/test_vm_threads.c
     tests/test_vm_callbacks.c
     tests/trials_advanced.c
+    tests/trials_kernel.c
+    tests/test_kernel.c
     tests/test_vm_types.c
     tests/test_shell.c
     tests/test_versions.c
@@ -622,6 +640,9 @@ if(RATOS_BUILD_TESTS)
   ratos_warnings(old_saves)
   add_test(NAME old_saves COMMAND old_saves ${CMAKE_SOURCE_DIR}/tests/saves)
   add_test(NAME unit COMMAND ratos_tests)
+  add_executable(kernel_export tests/kernel_export.c)
+  target_link_libraries(kernel_export PRIVATE ratos_core)
+  ratos_warnings(kernel_export)
   # The documents against the source, when Python is around: links,
   # anchors, stated counts and the RatVM reference.
   find_package(Python3 COMPONENTS Interpreter QUIET)
@@ -632,6 +653,10 @@ if(RATOS_BUILD_TESTS)
     ratos_warnings(save_probe)
     add_test(NAME save_faults COMMAND ${Python3_EXECUTABLE} -B
              ${CMAKE_SOURCE_DIR}/tests/save_faults.py $<TARGET_FILE:save_probe>)
+    # The RatKernel in QEMU; skipped where there is no QEMU or toolchain.
+    add_test(NAME kernel_boot COMMAND ${Python3_EXECUTABLE} -B
+             ${CMAKE_SOURCE_DIR}/tests/kernel_boot.py $<TARGET_FILE:kernel_export>)
+    set_tests_properties(kernel_boot PROPERTIES SKIP_RETURN_CODE 77)
     add_test(NAME docs COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_SOURCE_DIR}/tools/doccheck.py)
   endif()
   add_executable(balance EXCLUDE_FROM_ALL tools/balance.c)

@@ -71,6 +71,7 @@ static int compile(const VmFile *files, int count, const VmHost *with_host, bool
     vm_prog.host = with_host;
     vm_src.count = 0;
     memset(vm_src.included, 0, sizeof vm_src.included);
+    memset(vm_src.hosted, 0, sizeof vm_src.hosted);
     if (setjmp(vm_src.escape) != 0) {
         copy_warnings(out);
         out->diag = vm_src.diag;

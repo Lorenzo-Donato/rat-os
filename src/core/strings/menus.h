@@ -65,7 +65,7 @@
     X(S_HELPBAR, "F1 idioma  F2 CRT  F3 movimento  F4 contraste  F9 manual  F11 tela cheia  ESC menu", \
                  "F1 language  F2 CRT  F3 motion  F4 contrast  F9 handbook  F11 fullscreen  ESC menu") \
     X(S_HELP_6, "  menu     tela inicial: saves e configurações", "  menu     title screen: saves and settings") \
-    X(S_HELP_9, "  manual   o Manual do Operador: teclas, C e o que fazer se travar", \
+    X(S_HELP_9, "  manual   o Manual do Operador: teclas, C e o que trava", \
                 "  handbook the Operator's Handbook: keys, C and what to do when stuck") \
     X(S_HELP_10, "  tutorial o treino com R-07 (salva e sai do jogo)", "  tutorial the practice with R-07 (saves and leaves)") \
     X(S_HELP_11, "  sair     desliga o RatOS", "  exit     shuts RatOS down") \
