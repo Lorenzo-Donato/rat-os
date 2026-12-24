@@ -53,6 +53,9 @@ static const Attempt attempts[] = {
     {"mem_nowhere", "nowhere.primeiro", RIGHT},
     {"mem_nowhere", "nowhere.confere", RIGHT},
     {"mem_nowhere", "nowhere.errado_zero", VERDICT_FAILED, MISSION_VM_ERROR},
+    {"mem_lost_block", "lost_block.duas_estrelas", RIGHT},
+    {"mem_lost_block", "lost_block.devolve", RIGHT},
+    {"mem_lost_block", "lost_block.errado_copia", VERDICT_FAILED, MISSION_VM_ERROR},
     {"mem_range", "range.certo", RIGHT},
     {"mem_range", "range.indice", RIGHT},
     {"mem_range", "range.errado_le_antes", VERDICT_FAILED, MISSION_VM_ERROR},
@@ -287,6 +290,7 @@ static const struct {
 } broken[] = {
     {"mem_narrow", MISSION_WRONG_OUTPUT, FAULT_NONE},         {"mem_dead_frame", MISSION_VM_ERROR, FAULT_DEAD_FRAME},
     {"mem_param_size", MISSION_WRONG_OUTPUT, FAULT_NONE},     {"mem_nowhere", MISSION_VM_ERROR, FAULT_NULL},
+    {"mem_lost_block", MISSION_VM_ERROR, FAULT_NULL},
     {"mem_misaligned", MISSION_VM_ERROR, FAULT_WILD},         {"mem_compare_holes", MISSION_VM_ERROR, FAULT_UNWRITTEN},
     {"mem_sizeof", MISSION_VM_ERROR, FAULT_OUT_OF_BOUNDS},    {"mem_census", MISSION_VM_ERROR, FAULT_UNWRITTEN},
     {"mem_stale", MISSION_VM_ERROR, FAULT_FREED},             {"mem_raise", MISSION_VM_ERROR, FAULT_NULL},
@@ -347,6 +351,8 @@ static const struct {
 } answers[] = {
     {"mem_count_bytes", {"5 4 12 6", "5 4 12 6"}, "4 4 6 6"}, {"mem_little_end", {"232 3 0 0", "232 3 0 0"}, "0 0 3 232"},
     {"mem_static_count", {"11 11 12 11 13 11", "11 11 12 11 13 11"}, "11 11 12 12 13 13"}, {"mem_deep", {"8", "8"}, "14"},
+    {"mem_three_ways", {"1 9 3", "1 9 3"}, "1 9 10"}, {"mem_text_or_arrow", {"6 4 6 gatos atos", "6 4 6 gatos atos"}, "5 4 6 gatos atos"},
+    {"mem_row_of_texts", {"caco ita c n", "caco ita c n"}, "caco caco c n"},
     {"mem_walk", {"40 30 3 12", "40 30 3 12"}, "40 30 3 3"}, {"mem_star_plus", {"5 6 5 7 1", "5 6 5 7 1"}, "6 7 5 6 2"},
     {"mem_reorder", {"20 12", "20 12"}, "12 12"}, {"mem_external", {"88 32 2", "88 32 2"}, "88 88 3"},
     {"mem_bytes", {"29", "29 bytes"}, "24"},   {"mem_zero_end", {"8 oi", " 8  hi "}, "8"},

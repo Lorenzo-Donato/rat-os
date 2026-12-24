@@ -211,11 +211,11 @@ expect Campo vencido em 5 turnos! F8 segue a trilha: A porta térmica
 key F8
 wait 5
 expect missao-porta.c
-expect etapa 4/127
+expect etapa 4/139
 key F8
 wait 5
 expect A curva
-expect etapa 5/127
+expect etapa 5/139
 key Esc
 wait 2
 type estudio
@@ -224,7 +224,7 @@ wait 3
 key F6
 expect ♦ O primeiro passo
 expect ▸ Dividir a ração
-expect 2 de 127 etapas
+expect 2 de 139 etapas
 key Up
 key Up
 key Enter

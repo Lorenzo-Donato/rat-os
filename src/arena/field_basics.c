@@ -1,4 +1,4 @@
-/* The first seven training grounds: their maps and starting programs. */
+/* The first eight training grounds: their maps and starting programs. */
 #include "arena/field_parts.h"
 
 /* --- 1: one call ------------------------------------------------------------- */
@@ -276,4 +276,47 @@ const char *const code_radar =
     "    } else {\n"
     "        drop(d);\n"
     "    }\n"
+    "}\n";
+
+/* --- 8: a row of texts as a script ------------------------------------------------------ */
+
+static const char *const rows_bilhete[] = {
+    "########",
+    "#Nr...##",
+    "#####.##",
+    "#..X#.##",
+    "#.###.##",
+    "#.....##",
+    "########",
+    NULL,
+};
+const ArenaScenario map_bilhete = {
+    .id = "bilhete", .rows = rows_bilhete, .goal_kind = GOAL_REACH, .max_turns = 24,
+};
+const char *const code_bilhete =
+    "// Cada bilhete é um texto: um char *.\n"
+    "// A fila de bilhetes é um char **.\n"
+    "// L leste, S sul, O oeste, N norte.\n"
+    "char *bilhetes[] = {\n"
+    "    \"LLL\", \"SSSS\", \"OOOO\", \"NN\", \"LL\"\n"
+    "};\n"
+    "\n"
+    "int direcao(char letra) {\n"
+    "    if (letra == 'L') { return EAST; }\n"
+    "    if (letra == 'S') { return SOUTH; }\n"
+    "    if (letra == 'O') { return WEST; }\n"
+    "    return NORTH;\n"
+    "}\n"
+    "\n"
+    "void on_turn_started(void) {\n"
+    "    // b diz qual bilhete, e i, qual letra.\n"
+    "    int b = recall(0);\n"
+    "    int i = recall(1);\n"
+    "\n"
+    "    // TODO: e quando o bilhete acaba?\n"
+    "\n"
+    "    char letra = bilhetes[b][i];\n"
+    "    move(direcao(letra));\n"
+    "    remember(0, b);\n"
+    "    remember(1, i + 1);\n"
     "}\n";

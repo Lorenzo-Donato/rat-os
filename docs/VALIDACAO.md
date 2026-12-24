@@ -54,13 +54,13 @@ A simulação cobre interrupções de processo por arquivo. Ela não desliga o c
 | `architecture` | CTest, quando há Python | `tools/archcheck.py`: camadas, ciclos, fronteiras e complexidade ([abaixo](#arquitetura)) |
 | `architecture_rules` | CTest, quando há Python | `tests/test_archcheck.py`: cada regra de arquitetura pega um exemplo que a quebra |
 | `generated` | CTest, Linux e Windows | programas C17 gerados em sementes fixas, rodados na RatVM |
-| `differential` | CTest, só Linux | os 28 programas de `tests/c` na RatVM e no compilador do sistema, com `-fsanitize=address,undefined` e `-fwrapv`, comparando saída e retorno |
+| `differential` | CTest, só Linux | os 29 programas de `tests/c` na RatVM e no compilador do sistema, com `-fsanitize=address,undefined` e `-fwrapv`, comparando saída e retorno |
 | `kernel_boot` | CTest com QEMU e um compilador; na CI Linux, obrigatório | monta o RatKernel como o jogo faz, compila com clang e com gcc, inicia no QEMU e confere o que as funções do jogador deixaram na tela. No Windows, a CI só compila, pelo `build.ps1` |
 | `sanitizers` | CI Linux | `unit` e `generated` compilados com ASan + UBSan (`-fno-sanitize-recover`), com detecção de vazamento e pilha no erro |
 | `docs` | CTest, quando há Python | este conjunto de documentos: links, âncoras, contagens que o código determina e a referência da RatVM |
 | série variável do gerador | CI Linux | `vm_generated` com a semente derivada do número da execução, mais `generated_diff.py` contra GCC e Clang |
 | balanceamento | CI Linux | `tests/test_balance.py`, os oito testes das ferramentas de equilíbrio |
-| roteiros de jogo | CI Linux, sob xvfb, e CI Windows, com OpenGL por software | os 63 roteiros de `tests/play`, com entradas roteirizadas; os cinco em inglês falham se uma tela mostrar português |
+| roteiros de jogo | CI Linux, sob xvfb, e CI Windows, com OpenGL por software | os 65 roteiros de `tests/play`, com entradas roteirizadas; os cinco em inglês falham se uma tela mostrar português |
 | sem janela | CI Linux, sem rede | configuração com `-DRATOS_BUILD_GAME=OFF`, compilação e CTest completo sem raylib |
 | queda do processo | CI Linux, sob xvfb | `tests/crash_recovery.py`: `SIGKILL` depois de cada tipo de progresso e em momentos aleatórios, com a retomada em processo novo |
 | capturas | CI Linux, sob xvfb | 14 capturas de tela do boot à Arena, em PT e EN |

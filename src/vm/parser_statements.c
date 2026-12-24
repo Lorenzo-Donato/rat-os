@@ -63,10 +63,16 @@ static int copy_struct(int place, int value, int line, int col)
     return n;
 }
 
-/* *p = e, v[i] = e, s.x = e; or a call through one of them */
+/* A value just stored, as by "++i" and "(*p)++". */
+static bool stores(int e)
+{
+    return vm_node(e)->kind == N_SET || vm_node(e)->kind == N_PUT;
+}
+
+/* *p = e, v[i] = e, s.x = e; or a call through one of them, or a step */
 static int assign_place(int place, int line, int col)
 {
-    if (vm_node(place)->kind == N_CALL) { /* rat->act(rat); */
+    if (vm_node(place)->kind == N_CALL || stores(place)) { /* rat->act(rat); (*p)++; */
         int call = node_new(S_CALL, line, col);
         vm_node(call)->a = place;
         return call;
@@ -97,7 +103,7 @@ static int parse_prefix_step(void)
     int line = vm_tok.line;
     int col = vm_tok.col;
     int e = parse_expr();
-    if (vm_node(e)->kind != N_SET && vm_node(e)->kind != N_PUT) {
+    if (!stores(e)) {
         vm_fail_at(line, col, "expressão sem efeito: o valor lido nunca é usado");
     }
     int n = node_new(S_CALL, line, col);
