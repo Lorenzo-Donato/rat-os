@@ -20,11 +20,11 @@ static uint32_t word(uint32_t *state)
 }
 
 /* A bounded block of control flow: if/else, a for with an if inside, a
- * switch and a do/while. It is appended to code, and the oracle x does
+ * switch, a do/while and a loop made with goto. It is appended to code, and the oracle x does
  * exactly the same, step by step. place is the variable it works on. */
 static void control(uint32_t *state, uint32_t *x, const char *place, char *code, size_t *used, size_t size)
 {
-    unsigned shape = draw(state) % 4;
+    unsigned shape = draw(state) % 5;
     int n = 0;
     switch (shape) {
     case 0:
@@ -56,6 +56,22 @@ static void control(uint32_t *state, uint32_t *x, const char *place, char *code,
             "switch (%s %% 3u) { case 0: %s += 11u; break; case 1: %s ^= 0x55u; break;"
             " default: %s *= 3u; break; }\n", place, place, place, place);
         break;
+    case 3: {
+        /* goes into the first turn past the middle, and leaves from two loops */
+        unsigned rounds = 1 + draw(state) % 4;
+        unsigned g = 0;
+        bool skip = (*x & 4u) != 0;
+        for (; g < rounds; g++, skip = false) {
+            if (!skip) *x += 7u;
+            *x ^= g + 1u;
+            if (*x % 11u == 0) break;
+        }
+        n = snprintf(code + *used, size - *used,
+            "unsigned g = 0; if (%s & 4u) goto middle; again: while (1) { while (g < %uu) { %s += 7u; middle: %s ^= g + 1u;"
+            " if (%s %% 11u == 0) goto out; g++; goto again; } goto out; } out:;\n",
+            place, rounds, place, place, place);
+        break;
+    }
     default: {
         unsigned rounds = 2 + draw(state) % 3;
         unsigned k = 0;

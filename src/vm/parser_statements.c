@@ -5,7 +5,6 @@
 #include "vm/parser_parts.h"
 #include "vm/print.h"
 
-static int parse_statement(void);
 static int parse_statement_inner(void);
 
 /* An expression whose value is needed: a condition, for instance. */
@@ -312,12 +311,6 @@ static int parse_local_typedef(void)
     return n;
 }
 
-/* Words of C that the RatVM has no meaning for, with a way around them. */
-static int parse_missing_word(void)
-{
-    vm_fail_at(vm_tok.line, vm_tok.col, "a RatVM ainda não conhece '%s': use if/else ou um laço", vm_tok.text);
-}
-
 /* "i++, j--": a block without braces. */
 static int parse_assign_list(void)
 {
@@ -410,12 +403,13 @@ static bool starts_call(void)
            (sym_visible_func(vm_tok.text) >= 0 || sym_host_func(vm_tok.text) >= 0 || sym_host_const(vm_tok.text) < 0);
 }
 
-static int parse_statement(void)
+int parse_statement(void)
 {
     if (++vm_src.depth.stmt > 64)
         vm_fail_at(vm_tok.line, vm_tok.col, "aninhamento excessivo (limite de %d níveis)", 64);
     int result = parse_statement_inner();
     --vm_src.depth.stmt;
+    vm_node(result)->last = vm_prog.node_count - 1;
     return result;
 }
 
@@ -426,12 +420,15 @@ static int parse_statement_inner(void)
         {"for", parse_for}, {"return", parse_return},
         {"do", parse_do}, {"break", parse_jump}, {"continue", parse_jump}, {"puts", parse_puts},
         {"putchar", parse_putchar}, {"switch", parse_switch}, {"typedef", parse_local_typedef},
-        {"case", parse_stray_case}, {"default", parse_stray_case}, {"goto", parse_missing_word},
+        {"case", parse_stray_case}, {"default", parse_stray_case}, {"goto", parse_goto},
     };
     for (size_t i = 0; i < sizeof by_word / sizeof by_word[0]; i++) {
         if (tok_word(by_word[i].word)) {
             return by_word[i].parse();
         }
+    }
+    if (vm_tok.kind == TK_IDENT && vm_before_colon()) {
+        return parse_label();
     }
     if (tok_is("{")) {
         return parse_block();

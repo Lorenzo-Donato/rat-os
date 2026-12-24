@@ -25,6 +25,7 @@ extern Token vm_tok;
 
 void vm_lex_start(int file);
 void vm_next_token(void);
+bool vm_before_colon(void); /* a ':' follows the current token */
 
 /* An error in the file of the current token. */
 RATOS_NORETURN void vm_fail_at(int line, int col, const char *fmt, ...);

@@ -3,8 +3,19 @@
 
 #include "memories/exercises.h"
 
-/* The numbers are those of the whole plan: the gaps are chapters to come. */
 static const MemoryChapter chapters[MEMORIES_CHAPTERS] = {
+    {1, "First Bytes", {"Bytes, tamanhos e o que há dentro de um número", "Bytes, sizes and what is inside a number"},
+     {"A sala dos caracteres. Aqui cada lembrança foi reduzida às menores peças, e ninguém etiquetou as caixas.",
+      "The type room. Here each memory was taken down to its smallest pieces, and nobody labeled the boxes."},
+     theory_first, memories_first_bytes, MEMORIES_FIRST},
+    {2, "Beneath the Stack", {"Pilha, memória estática e heap", "Stack, static memory and heap"},
+     {"O porão das visitas. Quartos montados quando alguém entra e desmontados quando sai.",
+      "The visitors' basement. Rooms put up when someone comes in and taken down when they leave."},
+     theory_stack, memories_stack, MEMORIES_STACK},
+    {3, "Point of No Return", {"Ponteiros e a conta dos endereços", "Pointers and address arithmetic"},
+     {"O corredor das placas. Todas indicam uma porta, e algumas portas nunca existiram.",
+      "The corridor of signs. Each one shows the way to a door, and some doors never existed."},
+     theory_point, memories_point, MEMORIES_POINT},
     {4, "Memory for Rent", {"malloc: pedir memória", "malloc: asking for memory"},
      {"As gavetas da portaria. Quem chega diz quantos bytes quer e recebe uma chave, nunca uma promessa.",
       "The drawers at the front desk. Whoever arrives says how many bytes they want and gets a key, never a promise."},
@@ -29,6 +40,10 @@ static const MemoryChapter chapters[MEMORIES_CHAPTERS] = {
      {"A parede rachada. O que transborda de uma cela estraga a lembrança do vizinho.",
       "The cracked wall. What spills from one cell ruins the neighbor's memory."},
      theory_broken, memories_broken, MEMORIES_BROKEN},
+    {10, "Perfect Alignment", {"Alinhamento, espaços vazios e fragmentação", "Alignment, padding and fragmentation"},
+     {"A estante medida. Os ratos deixam vãos entre as caixas, e juram que é de propósito.",
+      "The measured shelf. The rats leave gaps between the boxes, and swear it is on purpose."},
+     theory_align, memories_align, MEMORIES_ALIGN},
     {11, "The Arena", {"Arena Allocator: uma região, uma devolução", "Arena Allocator: one region, one release"},
      {"O salão aberto. Todos entram em fila, e ao apagar das luzes todos saem juntos.",
       "The open hall. Everyone enters in line, and when the lights go out everyone leaves together."},

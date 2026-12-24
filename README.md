@@ -4,7 +4,7 @@
 
 RatOS é um jogo educacional de programação em C ambientado dentro de um sistema operacional fictício, antigo e parcialmente corrompido, habitado por uma colônia de ratos digitais. Como operador da máquina, você escreve programas em um subconjunto de C17 para restaurar subsistemas e investigar falhas de memória.
 
-**Onde o código roda?** A RatVM interpreta os programas da RatStudio e da Arena. No terminal do jogo, `gcc`, `cc` e `make` são atalhos de `build`. Eles não executam o GCC do computador nem geram um executável nativo. Por exemplo, C17 permite `goto`, mas a RatVM ainda não o aceita. Veja os [limites da RatVM e as diferenças para o GCC](docs/C17.md).
+**Onde o código roda?** A RatVM interpreta os programas da RatStudio e da Arena. No terminal do jogo, `gcc`, `cc` e `make` são atalhos de `build`. Eles não executam o GCC do computador nem geram um executável nativo. Por exemplo, C17 tem `long long`, mas a RatVM ainda não o aceita. Veja os [limites da RatVM e as diferenças para o GCC](docs/C17.md).
 
 *Uma máquina obsoleta. Um sistema impossível. Uma colônia de ratos mantendo tudo vivo.*
 
@@ -150,7 +150,7 @@ Para medir o mesmo confronto em duas versões, compile o alvo `balance`, consult
 
 ## Rat Memories
 
-Um módulo à parte, só de gerenciamento de memória em C: 60 exercícios, de `malloc` e `free` a arenas, pools, buddy, as ideias do jemalloc e um alocador próprio, em cinco modalidades (aprender, prever, consertar, construir e otimizar), com inspetor de heap, depurador e um sandbox que compara seis alocadores. Digite `memorias` no terminal; não é preciso avançar na campanha. Veja [docs/MEMORIAS.md](docs/MEMORIAS.md).
+Um módulo à parte, só de gerenciamento de memória em C: 88 exercícios em 16 capítulos, dos bytes e ponteiros a `malloc`, `free`, arenas, pools, buddy, as ideias do jemalloc e um alocador próprio, em cinco modalidades (aprender, prever, consertar, construir e otimizar), com inspetor de heap, depurador, um sandbox que compara seis alocadores e um laboratório que mede o jemalloc real no seu computador. Digite `memorias` no terminal; não é preciso avançar na campanha. Veja [docs/MEMORIAS.md](docs/MEMORIAS.md).
 
 ## Academia R-07, Modo História, Catálogo e RAT-FM
 
@@ -186,7 +186,7 @@ Atualizar, reinstalar ou desinstalar **não apaga** essa pasta; para começar do
 
 Requisitos: Windows 10 ou mais novo (validado no runner `windows-latest`) ou Linux x86-64 com glibc 2.35+ (Ubuntu 22.04 ou mais novo), sessão gráfica (X11 ou Wayland com XWayland) e OpenGL 3.3. O instalador e o `.exe` não são assinados digitalmente, então o SmartScreen do Windows pode avisar na primeira execução.
 
-`ratvm arquivo.c` (junto do jogo) roda um arquivo C na mesma VM, sem abrir a janela.
+`ratvm arquivo.c` (junto do jogo) roda um arquivo C na mesma VM, sem abrir a janela. O `memlab`, também junto do jogo, serve ao laboratório nativo do Rat Memories: só roda cargas próprias, nunca o seu código.
 
 ## Para desenvolvedores: compilar e rodar
 
@@ -211,7 +211,7 @@ build\Release\ratos.exe
 
 Testes unitários (não abrem janela): `ctest --test-dir build` (no Windows, acrescente `-C Release`).
 
-Sem a raylib, sem rede e sem os pacotes de X11, dá para compilar e testar o núcleo, a RatVM (`ratvm`) e as ferramentas de balanceamento. Só o executável `ratos` fica de fora:
+Sem a raylib, sem rede e sem os pacotes de X11, dá para compilar e testar o núcleo, a RatVM (`ratvm`) e as ferramentas de balanceamento. Ficam de fora o executável `ratos` e o jemalloc do laboratório nativo:
 
 ```sh
 cmake -S . -B build-headless -DRATOS_BUILD_GAME=OFF
@@ -236,7 +236,7 @@ powershell -File scripts\build-local.ps1 [-SkipTests] [-NoInstaller]
 | AppImage, `.desktop`, menu | `packaging/linux/` |
 | ícones | `tools/make_icons.py` gera `assets/icons/*` e `src/app/icon_data.h` (as saídas são versionadas) |
 | smoke test dos pacotes | `scripts/smoke_test.py`, programas em `tests/smoke/` |
-| `cmake --install build --prefix DIR` | instala `ratos`, `ratvm`, documentação e licenças |
+| `cmake --install build --prefix DIR` | instala `ratos`, `ratvm`, `memlab`, documentação e licenças |
 
 GitHub Actions: o `ci.yml` roda o pacote completo (`package.yml`) a cada push e PR: build, `ctest`, roteiros de jogo sob xvfb, empacotamento, AppImage, instalador, e o smoke test de cada artefato, que compila e roda código de jogador (programa correto, laço infinito barrado pelo limite de passos, erro de sintaxe diagnosticado, `system()` recusada) a partir de outro diretório. No Windows o instalador é instalado, testado e desinstalado, conferindo que `%APPDATA%\RatOS` sobrevive. A janela do jogo só é testada de forma obrigatória no Linux (xvfb); os runners do Windows não têm GPU, então esse passo é "melhor esforço".
 
@@ -292,7 +292,8 @@ src/
 ├── core/history.*      versões de um projeto
 ├── core/difficulty.*   o que cada dificuldade muda
 ├── core/farm.*         a fazenda: uma parcela por missão
-├── memories/           Rat Memories: exercícios, avaliador, progresso e o sandbox de alocação
+├── memories/           Rat Memories: exercícios, avaliador, progresso, o sandbox de alocação e quem chama o memlab
+├── memlab/             o laboratório nativo: um programa à parte, que mede alocadores reais
 ├── shell/              comandos de arquivos da mesa
 ├── vm/                 RatVM: subconjunto de C, vários arquivos, API do hospedeiro, mensagens PT e EN
 ├── arena/              Rats: Arena: regras determinísticas, API das tropas, setores
@@ -300,6 +301,7 @@ src/
 ├── fx/                 efeito CRT (shaders) e sons sintetizados
 └── scenes/             boot, tela inicial, mesa, RatStudio, Arena, Rat Memories; editor, manual e tutorial compartilhados
 tests/                  testes unitários sem janela; tests/play, roteiros com teclas reais
+third_party/jemalloc/   como o jemalloc do laboratório nativo é compilado
 tools/runs.c            mede as runs: quem escreve uma vez contra quem escreve a cada rodada
 tools/balance.c         mede as batalhas do modo livre; tools/players, os programas que jogam
 tools/ratvm.c           RatVM na linha de comando (testes diferenciais)

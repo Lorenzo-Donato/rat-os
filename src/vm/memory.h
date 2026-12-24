@@ -25,8 +25,11 @@ int32_t mem_slot_address(int slot);
 /* Starts the life of a variable or array. written false: its cells have
  * no value yet, and reading one is an error. */
 void mem_declare(const Node *decl, bool written);
+/* A goto went past this declaration: the variable is there, with no value.
+ * fresh: its block has just begun; otherwise it keeps what it had. */
+void mem_declare_skipped(const Node *decl, bool fresh);
 void mem_declare_record(const Param *param, int bytes);
-void mem_declare_temp(VmType type, int slot, int bytes);
+void mem_declare_temp(const char *from, VmType type, int slot, int bytes);
 void mem_declare_param(const Param *param, int slot, int32_t value);
 void mem_declare_global(const VmGlobal *g);
 void mem_declare_text(const VmText *t, const char *text);
@@ -34,6 +37,8 @@ void mem_declare_text(const VmText *t, const char *text);
 /* Variables stop being shown when their block ends. */
 int mem_scope_mark(void);
 void mem_scope_end(int mark);
+/* A goto went back to node: what is declared after it is not there yet. */
+void mem_scope_rewind(int mark, int node);
 
 /* --- addresses --- */
 /* bytes is the size of what is read, written or stepped over. */
@@ -44,10 +49,10 @@ void mem_store(int32_t addr, int32_t value, int bytes, const Node *at);
 void mem_copy(int32_t to, int32_t from, int bytes, const Node *at);
 int32_t mem_offset(int32_t addr, int64_t elements, int bytes, const Node *at);
 int32_t mem_distance(int32_t a, int32_t b, int bytes, const Node *at);
-/* The address of a field: the whole struct must be there. */
-int32_t mem_field(int32_t addr, int offset, int bytes, const Node *at);
-/* An index into an array that is part of something larger. */
-void mem_check_index(int64_t index, int limit, bool strict, const Node *at);
+/* The address of the field of an N_FIELD: the whole struct must be there. */
+int32_t mem_field(int32_t addr, const Node *at);
+/* An index into the array at addr, part of something larger; at: its N_OFFSET. */
+void mem_check_index(int32_t addr, int64_t index, const Node *at);
 
 /* --- heap --- */
 int32_t mem_alloc(int64_t bytes, bool zeroed, const Node *at); /* 0 when full */

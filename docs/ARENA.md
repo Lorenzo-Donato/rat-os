@@ -258,7 +258,7 @@ Dois ajustes vieram dessa simulação:
 | --- | --- | --- |
 | Replay em arquivo | sim | Ctrl+J exporta a partida terminada para `replay.txt` no save, e Ctrl+I a abre. |
 | Breakpoint no meio do turno | parcial | A partida para no fim do turno; o passo a passo do F3 mostra até 150 passos dele. |
-| C da RatVM | parcial | Falta `goto`. Veja `docs/C17.md`. |
+| C da RatVM | parcial | Faltam `long long` e o operador vírgula. Veja `docs/C17.md`. |
 | Duas pessoas ao mesmo tempo | adiado | Hoje cada uma escreve no próprio save, ou manda um arquivo. Não há rede. |
 | Padrões de projeto | parcial | Command, State, Observer e Strategy têm uma lição cada; com Template Method, estão também no manual e no código das rivais. O jogo não confere se o jogador os usa. |
 | Reescrever sozinho pela rival | não | A rival troca de plano pelo programa que já tem; ela não escreve código novo durante a partida. |
@@ -280,7 +280,7 @@ Este repositório só tem o RatOS. Nada aqui toca *The Rats in the (seg)Fault*. 
 
 1. Playtest com alguém de fora, pendente desde a F1: a trilha, uma batalha e os três primeiros setores da conquista. É ele que diz se o ritmo das rodadas está certo.
 2. Salvar o replay em arquivo, para mandar junto com o projeto.
-3. Struct por valor e macros com parâmetros na RatVM.
+3. Operador vírgula e `long long` na RatVM.
 4. Protótipo de equivalência com *The Rats in the (seg)Fault*.
 
 ## Defesa de instalações nas novas batalhas livres
@@ -313,7 +313,7 @@ Uma chamada a `nearest_x` ou `nearest_y` determina as duas coordenadas. Ao pedir
 
 Durante interferência, a busca local dos rivais consulta a memória do mapa em distâncias de 1 a 7. Em cada distância, percorre as colunas da esquerda para a direita e verifica a casa superior antes da inferior. Nas extremidades as duas casas coincidem. Só uma consulta é necessária.
 
-No projeto atual dos rivais, a posição 4 da memória individual indica o primeiro turno em que o engenheiro pode voltar a reparar uma instalação. As posições 5 e 6 guardam a coluna acrescida de um e a linha do recurso. O mural 23 coordena a manutenção entre engenheiros. Projetos antigos já copiados pelo jogador conservam seu código.
+No projeto atual dos rivais, a posição 4 da memória individual indica o primeiro turno em que o engenheiro pode voltar a reparar uma instalação. As posições 5 e 6 guardam a coluna acrescida de um e a linha do recurso. O mural 23 coordena a manutenção entre engenheiros. As posições 100 a 243 guardam a trilha até os dois ninhos (`trilha.c`), e a 24, o alvo do ataque a que ela se refere. Projetos antigos já copiados pelo jogador conservam seu código.
 
 Para comparar um rival nas duas posições, rode `balance csv 3 64 1 1 tools/players 10 2 211 1 rival:7`. O último argumento seleciona a Engenheira, de índice 7. São 19 partidas e 20 participações, pois o confronto espelhado conta para os dois lados. Sem esse argumento, a matriz tem 100 partidas. Compare arquivos com as mesmas configurações usando `python3 -B tools/compare.py antes.csv depois.csv`.
 

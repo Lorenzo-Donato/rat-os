@@ -7,7 +7,7 @@
 #include "core/saves.h"
 #include "memories/judge.h"
 
-#define RECORD_BYTES 4096
+#define RECORD_BYTES 8192
 #define RECORD_FILE "memorias.dat"
 #define MAX_COST 1000000
 

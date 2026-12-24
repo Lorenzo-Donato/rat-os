@@ -103,8 +103,8 @@ static const DiagramMeta metas[DIAG_COUNT] = {
         .captions = {
             {"1/2 RatVM é um interpretador didático de C17: seguro, determinístico e com F7 passo a passo.",
              "1/2 RatVM is a teaching C17 interpreter: safe, deterministic, with F7 step debugging."},
-            {"2/2 Não é 1:1 com GCC (sem goto/SO/threads, limites fixos), mas seu C transfere direto!",
-             "2/2 Not 1:1 with GCC (no goto/OS/threads, strict bounds), yet your C transfers directly!"},
+            {"2/2 Não é 1:1 com GCC (sem SO/threads, limites fixos), mas seu C transfere direto!",
+             "2/2 Not 1:1 with GCC (no OS/threads, strict bounds), yet your C transfers directly!"},
         },
     },
     [DIAG_TRADEOFFS] = {

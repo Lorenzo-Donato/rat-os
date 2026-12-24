@@ -123,6 +123,8 @@ int new_field(int struct_address, VmType record, const char *name, int line, int
     vm_node(n)->a = struct_address;
     vm_node(n)->value = f->offset;
     vm_node(n)->cells = type_bytes(record);
+    vm_node(n)->record = record;
+    vm_node(n)->field = (int)(f - vm_prog.structs[record / 4 - BASE_STRUCT].fields);
     if (f->length == 0) {
         return new_load(n, line, col);
     }

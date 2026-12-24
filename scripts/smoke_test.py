@@ -43,10 +43,10 @@ def main():
     a = ap.parse_args()
     game = os.path.abspath(a.dir)
     exe = ".exe" if WIN else ""
-    ratos, ratvm = (os.path.join(game, n + exe) for n in ("ratos", "ratvm"))
+    ratos, ratvm, memlab = (os.path.join(game, n + exe) for n in ("ratos", "ratvm", "memlab"))
 
-    for rel in ("ratos" + exe, "ratvm" + exe, "README.txt", "BETA_READINESS.md", "docs/ARENA.md", "docs/ROADMAP.md",
-                "docs/README.md", "licenses/FONT-OFL.txt", "ratos.png"):
+    for rel in ("ratos" + exe, "ratvm" + exe, "memlab" + exe, "README.txt", "BETA_READINESS.md", "docs/ARENA.md", "docs/ROADMAP.md",
+                "docs/README.md", "licenses/FONT-OFL.txt", "licenses/JEMALLOC-COPYING.txt", "ratos.png"):
         check(os.path.exists(os.path.join(game, rel)), f"packaged: {rel}")
 
     with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as elsewhere:
@@ -75,6 +75,14 @@ def main():
         check(r.returncode == 124 and b"escaped" not in r.stdout + r.stderr.replace(b"echo escaped", b""),
               "system() is refused, host shell is unreachable")
         check(os.listdir(elsewhere) == [], "running player code writes nothing to the working directory")
+
+        # --- the native laboratory: the real jemalloc is in the package ---
+        r = run([memlab, "same", "jemalloc"], env, elsewhere)
+        said = r.stdout.decode().split()
+        check(r.returncode == 0 and "missing" not in said and said[2:4] == ["allocator", "jemalloc"] and said[-1] == "end",
+              f"memlab measures the real jemalloc (exit {r.returncode}, {' '.join(said)!r})")
+        r = run([memlab, os.path.join(SMOKE, "player_ok.c"), "system"], env, elsewhere)
+        check(r.returncode == 2 and r.stdout == b"", "memlab runs nothing but its own loads")
 
         if not WIN or a.gui:
             r = run([ratos, "--version"], env, elsewhere)

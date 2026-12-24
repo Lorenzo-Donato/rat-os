@@ -5,6 +5,12 @@
 
 /* The exercises, a file for each chapter. chapters.c has their order. */
 
+#define MEMORIES_FIRST 6
+extern const MemoryExercise memories_first_bytes[MEMORIES_FIRST];
+#define MEMORIES_STACK 6
+extern const MemoryExercise memories_stack[MEMORIES_STACK];
+#define MEMORIES_POINT 8
+extern const MemoryExercise memories_point[MEMORIES_POINT];
 #define MEMORIES_RENT 5
 extern const MemoryExercise memories_rent[MEMORIES_RENT];
 #define MEMORIES_ZERO 3
@@ -17,6 +23,8 @@ extern const MemoryExercise memories_letgo[MEMORIES_LETGO];
 extern const MemoryExercise memories_ghosts[MEMORIES_GHOSTS];
 #define MEMORIES_BROKEN 4
 extern const MemoryExercise memories_broken[MEMORIES_BROKEN];
+#define MEMORIES_ALIGN 8
+extern const MemoryExercise memories_align[MEMORIES_ALIGN];
 #define MEMORIES_ARENA 8
 extern const MemoryExercise memories_arena[MEMORIES_ARENA];
 #define MEMORIES_POOL 5
@@ -29,17 +37,22 @@ extern const MemoryExercise memories_beyond[MEMORIES_BEYOND];
 extern const MemoryExercise memories_wars[MEMORIES_WARS];
 #define MEMORIES_ARCHITECT 5
 extern const MemoryExercise memories_architect[MEMORIES_ARCHITECT];
-_Static_assert(MEMORIES_RENT + MEMORIES_ZERO + MEMORIES_GROW + MEMORIES_LETGO + MEMORIES_GHOSTS + MEMORIES_BROKEN +
-                   MEMORIES_ARENA + MEMORIES_POOL + MEMORIES_KINGDOM + MEMORIES_BEYOND + MEMORIES_WARS +
-                   MEMORIES_ARCHITECT == MEMORIES_EXERCISES, "an exercise is in no chapter");
+_Static_assert(MEMORIES_FIRST + MEMORIES_STACK + MEMORIES_POINT + MEMORIES_RENT + MEMORIES_ZERO + MEMORIES_GROW +
+                   MEMORIES_LETGO + MEMORIES_GHOSTS + MEMORIES_BROKEN + MEMORIES_ALIGN + MEMORIES_ARENA +
+                   MEMORIES_POOL + MEMORIES_KINGDOM + MEMORIES_BEYOND + MEMORIES_WARS + MEMORIES_ARCHITECT ==
+                   MEMORIES_EXERCISES, "an exercise is in no chapter");
 
 /* The page of each chapter. */
+extern const char *const theory_first[LANG_COUNT];
+extern const char *const theory_stack[LANG_COUNT];
+extern const char *const theory_point[LANG_COUNT];
 extern const char *const theory_rent[LANG_COUNT];
 extern const char *const theory_zero[LANG_COUNT];
 extern const char *const theory_grow[LANG_COUNT];
 extern const char *const theory_letgo[LANG_COUNT];
 extern const char *const theory_ghosts[LANG_COUNT];
 extern const char *const theory_broken[LANG_COUNT];
+extern const char *const theory_align[LANG_COUNT];
 extern const char *const theory_arena[LANG_COUNT];
 extern const char *const theory_pool[LANG_COUNT];
 extern const char *const theory_kingdom[LANG_COUNT];
