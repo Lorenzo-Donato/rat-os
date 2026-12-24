@@ -106,7 +106,7 @@ wait 60
 type treino-api
 key Enter
 wait 60
-expect 1/103
+expect 1/111
 key Enter
 wait 60
 key F5
