@@ -257,7 +257,7 @@ Dois ajustes vieram dessa simulação:
 | --- | --- | --- |
 | Replay em arquivo | não | O replay existe na partida aberta e some com ela. As intenções gravadas já bastam para salvar. |
 | Breakpoint no meio do turno | parcial | A partida para no fim do turno; o passo a passo do F3 mostra até 150 passos dele. |
-| C da RatVM | parcial | Falta `goto`. Veja `docs/C17.md`. |
+| C da RatVM | parcial | Faltam `long long` e o operador vírgula. Veja `docs/C17.md`. |
 | Duas pessoas ao mesmo tempo | adiado | Hoje cada uma escreve no próprio save, ou manda um arquivo. Não há rede. |
 | Padrões de projeto | parcial | Command, State, Observer e Strategy têm uma lição cada; com Template Method, estão também no manual e no código das rivais. O jogo não confere se o jogador os usa. |
 | Reescrever sozinho pela rival | não | A rival troca de plano pelo programa que já tem; ela não escreve código novo durante a partida. |
@@ -279,7 +279,7 @@ Este repositório só tem o RatOS. Nada aqui toca *The Rats in the (seg)Fault*. 
 
 1. Playtest com alguém de fora, pendente desde a F1: a trilha, uma batalha e os três primeiros setores da conquista. É ele que diz se o ritmo das rodadas está certo.
 2. Salvar o replay em arquivo, para mandar junto com o projeto.
-3. Struct por valor e macros com parâmetros na RatVM.
+3. Operador vírgula e `long long` na RatVM.
 4. Protótipo de equivalência com *The Rats in the (seg)Fault*.
 
 ## Defesa de instalações nas novas batalhas livres

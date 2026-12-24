@@ -198,10 +198,10 @@ static const GuideCard mod_honesty_cards[] = {
         .has_whiteboard = true, .whiteboard = DIAG_RATVM_VS_GCC,
         .body = {
             "A RatVM é um interpretador didático de um subconjunto de C17, feito para segurança e visualização (F7). "
-            "Ela barra acessos fora do vetor na hora, fixa tamanhos de tipos e não tem goto nem chamadas ao SO — mas "
+            "Ela barra acessos fora do vetor na hora, fixa tamanhos de tipos e não faz chamadas ao SO — mas "
             "todo raciocínio de tipos, ponteiros, heap e algoritmos que você domina aqui funciona direto no GCC/Clang!",
             "RatVM is a teaching interpreter for a C17 subset built for safety and live inspection (F7). "
-            "It catches out-of-bounds bugs immediately, fixes type widths and omits goto/OS syscalls — yet every skill "
+            "It catches out-of-bounds bugs immediately, fixes type widths and omits OS syscalls — yet every skill "
             "with types, pointers, heap and algorithms you build here transfers straight to real GCC/Clang!"},
     },
     {

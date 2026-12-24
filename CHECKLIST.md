@@ -51,7 +51,7 @@ Registro de 20/12. Validação local em Windows e Ubuntu x86-64. O roteiro 18-ru
 - [~] save.ini em texto com versão, verificação de integridade e migração na gravação. match 5 grava campos em texto com checksum, reproduz as decisões e restaura as memórias. A leitura de versões 1 a 4 ainda exige ABI compatível. Migração ao gravar novamente. Falta testar outras arquiteturas e ordem de bytes.
 - [x] Ctrl+J exporta a partida finalizada em F1. Ctrl+I abre o replay selado do perfil fora de runs e ensaios. O roteiro 15 verifica navegação e volta à partida original.
 - [x] Debugger e profiler: watchpoints por linha e por região de memória (marcada com Shift+W no monitor, limpa com Shift+X), memória marcada, mural, e o profiler conta chamadas e alocações de heap por função, com filtros por alocação e por custo.
-- [~] A RatVM aceita short, long de 32 bits, float e double finitos, argumentos de struct e union por valor, callbacks tipados como parâmetros, macros variádicas e continuação de diretivas. Falta goto. Limites em docs/C17.md.
+- [~] A RatVM aceita short, long de 32 bits, float e double finitos, argumentos e retornos de struct e union por valor, `goto`, callbacks tipados como parâmetros, macros variádicas e continuação de diretivas. Faltam `long long`, o operador vírgula e tabelas de ponteiros para função. Limites em docs/C17.md.
 - [x] F7 preserva os 200 primeiros passos e até 56 amostras recentes, uma a cada 16 passos. Teste de laço longo verifica ordem, início e proximidade do fim.
 - [x] Bancada para runs inteiras: a mesma bancada joga runs completas; nelas o código fica fixo e a primeira carta oferecida é pega a cada rodada, igual para os dois programas comparados (`test_bench`).
 - [ ] Mouse no editor.

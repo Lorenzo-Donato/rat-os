@@ -127,6 +127,12 @@ static bool enter_macro(void)
     return true;
 }
 
+bool vm_before_colon(void)
+{
+    lex_skip_space(false);
+    return lex_peek() == ':';
+}
+
 void vm_next_token(void)
 {
 restart:
