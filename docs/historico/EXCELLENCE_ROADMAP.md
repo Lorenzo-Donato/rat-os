@@ -1,8 +1,10 @@
 # Operação 9.8 • roteiro de consolidação
 
+> Registro histórico das rodadas de consolidação. Os números são de cada época. O estado atual está no [roadmap](../ROADMAP.md) e em [Pendências](../PENDENCIAS.md).
+
 ## Revisão local de 22/12/2026
 
-O [relatório de prontidão](BETA_READINESS.md) registra o ciclo sobre `c6c3f09`. A [matriz da Arena](docs/VALIDACAO-ARENA.md) separa falhas de treino e limites de passos. A [trilha](docs/TREINO.md) liga cada etapa aos pré-requisitos e às tarefas observáveis. A prioridade é repetir os cenários em hardware e com grupos de experiência diferentes. Os resultados abaixo pertencem aos ciclos originais.
+O [relatório de prontidão](../../BETA_READINESS.md) registra o ciclo sobre `c6c3f09`. A [matriz da Arena](../VALIDACAO-ARENA.md) separa falhas de treino e limites de passos. A [trilha](../TREINO.md) liga cada etapa aos pré-requisitos e às tarefas observáveis. A prioridade é repetir os cenários em hardware e com grupos de experiência diferentes. Os resultados abaixo pertencem aos ciclos originais.
 
 ## P1 • As seis condições de vitória, medidas
 
@@ -32,7 +34,7 @@ Antes de mexer em limiar: repetir com mais sementes, rodar o 64 × 64 e decidir 
 
 ## P2 • Duração, fôlego e C17
 
-A referência é d17ef05. A [matriz fixa](docs/FRONTIER.md) usa quatro sementes, os dez perfis dos dois lados e os mesmos limites e condições de vitória. São 400 partidas por tamanho em cada versão. Os rivais passaram a entregar cargas parciais perto do ninho quando cansados, a esperar antes de ataques sem fôlego e a colher quando faltam materiais para construir. Em mapas grandes a Engenheira prioriza o monumento após a oficina.
+A referência é d17ef05. A [matriz fixa](../FRONTIER.md) usa quatro sementes, os dez perfis dos dois lados e os mesmos limites e condições de vitória. São 400 partidas por tamanho em cada versão. Os rivais passaram a entregar cargas parciais perto do ninho quando cansados, a esperar antes de ataques sem fôlego e a colher quando faltam materiais para construir. Em mapas grandes a Engenheira prioriza o monumento após a oficina.
 
 | Indicador | 32 × 32 antes → depois | 64 × 64 antes → depois |
 | --- | --- | --- |
@@ -48,13 +50,13 @@ Parte da queda nas recusas vem de descansos explícitos. A soma de recusas, bloq
 
 A trilha reúne 142 etapas. O campo folego do ato 8 ensina a entregar um byte quando o rato fica sem energia. A solução foi executada em seis turnos, inclusive pela interface. O tutorial destaca o limite de uma ação por rato. A dica de dentes preserva o retorno após o ataque. Os testes verificam os projetos iniciais, as soluções e os replays. A clareza para iniciantes ainda depende de observação humana.
 
-A [RatVM](docs/C17.md) ganhou _Bool, stdbool.h e macros com parâmetros fixos. A [validação](docs/VALIDACAO.md) inclui comparação com compiladores nativos e ensaios por duração.
+A [RatVM](../C17.md) ganhou _Bool, stdbool.h e macros com parâmetros fixos. A [validação](../VALIDACAO.md) inclui comparação com compiladores nativos e ensaios por duração.
 
 ## Etapa anterior • Oráculo, Saqueadora e tipos compostos
 
 ### Arena livre
 
-A referência é a main em 9d4a15d. O PR anterior alterou a documentação e a verificação automática sem mudar a simulação. A [série de dez perfis](docs/FRONTIER.md) mantém os dois lados, os espelhos e as sementes 210, 211, 1997 e 2081. São 400 partidas por tamanho e 80 posições por perfil. O orçamento de ações e os preços são comuns aos dois lados.
+A referência é a main em 9d4a15d. O PR anterior alterou a documentação e a verificação automática sem mudar a simulação. A [série de dez perfis](../FRONTIER.md) mantém os dois lados, os espelhos e as sementes 210, 211, 1997 e 2081. São 400 partidas por tamanho e 80 posições por perfil. O orçamento de ações e os preços são comuns aos dois lados.
 
 O Oráculo reconhece o mapa antes de pesquisar e, em 64, protege a oficina com uma torre. A Saqueadora preserva sucata para a oficina e as lâminas e recruta um engenheiro depois do primeiro soldado. Em 12 mantêm a abertura anterior. A comparação por perfil agora mostra quantas vitórias vieram de cada objetivo.
 
@@ -75,7 +77,7 @@ Os rivais ficaram mais próximos em vitórias. As partidas ficaram mais longas e
 
 ### Séries prolongadas no Windows
 
-O [ensaio sem janela](docs/VALIDACAO.md) usou 10 perfis, nível 1 e as mesmas chaves por versão. O Oráculo participou de 1520 partidas de 32 × 32 por versão, sementes 9101 a 9180. A Saqueadora participou de 684 partidas de 64 × 64 por versão, sementes 12001 a 12036. Ambas as séries usaram a estratégia escolhida antes de simplificar o código da abertura. A repetição da primeira semente de cada série na compilação final preservou vencedor, causa e duração nos 38 confrontos.
+O [ensaio sem janela](../VALIDACAO.md) usou 10 perfis, nível 1 e as mesmas chaves por versão. O Oráculo participou de 1520 partidas de 32 × 32 por versão, sementes 9101 a 9180. A Saqueadora participou de 684 partidas de 64 × 64 por versão, sementes 12001 a 12036. Ambas as séries usaram a estratégia escolhida antes de simplificar o código da abertura. A repetição da primeira semente de cada série na compilação final preservou vencedor, causa e duração nos 38 confrontos.
 
 | Série | Vitórias | Partidas no limite | Desperdício por mil turnos de rato | Turnos da candidata | Duração | Variação da memória privada |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -86,7 +88,7 @@ Sem erros de programa fora do perfil didático nas duas versões. Os processos c
 
 ### RatVM
 
-A [referência de C17](docs/C17.md) descreve union, _Alignof e _Static_assert. A VM distingue tags de struct e union, compartilha os bytes dos membros de uma union e considera o alinhamento de registros aninhados. Os testes cobrem campos sobrepostos, leitura de bytes ainda não escritos, ponteiros, cópia, vetores e asserções constantes. O gerador inclui laços condicionais sobre um campo da union. O verificador de documentação acompanha os três recursos.
+A [referência de C17](../C17.md) descreve union, _Alignof e _Static_assert. A VM distingue tags de struct e union, compartilha os bytes dos membros de uma union e considera o alinhamento de registros aninhados. Os testes cobrem campos sobrepostos, leitura de bytes ainda não escritos, ponteiros, cópia, vetores e asserções constantes. O gerador inclui laços condicionais sobre um campo da union. O verificador de documentação acompanha os três recursos.
 
 A compilação Release do Windows passou em 65676 verificações unitárias e no verificador de documentação. O gerador executou um milhão de programas a partir da semente 2155000. O GCC reproduziu a saída e o retorno dos 13 programas fixos e a saída de 1024 programas gerados a partir de 92001. Os seis testes Python de balanceamento passaram.
 
@@ -98,7 +100,7 @@ A RatVM aceita reais finitos, callbacks tipados, macros variádicas, argumentos 
 
 A Aranha agora prioriza uma segunda fazenda no lugar do radar em mapas de 32 e 64. A Saqueadora mantém a oficina em terceiro lugar e antecipa a segunda fazenda para antes do laboratório. Os planos em 12 permanecem os mesmos. As regras de vitória, o orçamento da VM e os recursos iniciais continuam iguais para os dois lados.
 
-Na matriz de controle, os 1024 registros dos quatro primeiros perfis ficaram idênticos, campo a campo. A [série de dez perfis](docs/FRONTIER.md) usou as sementes 210, 211, 1997 e 2081. Foram 800 partidas por versão, com 400 por tamanho e 80 posições por perfil em cada tamanho. As setas indicam a passagem da base local para a versão escolhida.
+Na matriz de controle, os 1024 registros dos quatro primeiros perfis ficaram idênticos, campo a campo. A [série de dez perfis](../FRONTIER.md) usou as sementes 210, 211, 1997 e 2081. Foram 800 partidas por versão, com 400 por tamanho e 80 posições por perfil em cada tamanho. As setas indicam a passagem da base local para a versão escolhida.
 
 | Indicador | 32 × 32 | 64 × 64 |
 | --- | --- | --- |
@@ -118,7 +120,7 @@ A validação posterior usou 7711 em cavernas sem falhas e 8103 em ruínas com f
 
 ### RatVM e RatStudio
 
-A [matriz de C17](docs/TREINO.md) inclui unsigned int, constantes octais e com sufixo U, deslocamentos compostos e novos formatos de printf. O painel de memória interpreta o sinal ao exibir o vetor e calcular as barras. O teste gráfico 29 exige a exibição de 4294967295 junto com o diagnóstico de índice inválido.
+A [matriz de C17](../TREINO.md) inclui unsigned int, constantes octais e com sufixo U, deslocamentos compostos e novos formatos de printf. O painel de memória interpreta o sinal ao exibir o vetor e calcular as barras. O teste gráfico 29 exige a exibição de 4294967295 junto com o diagnóstico de índice inválido.
 
 O gerador verificou um milhão de programas a partir da semente 125500 em um processo. Uma comparação independente com GCC cobriu 1024 programas gerados a partir de 311. O CI inclui séries variáveis e comparações com GCC e Clang, e a execução 50441393378 passou em Linux e Windows. O ambiente Windows local usou GCC sem sanitizadores. Falta estender o gerador a mais estruturas de controle.
 
@@ -138,11 +140,11 @@ Na introdução das três primeiras oficinas, foram mantidos os identificadores 
 
 Na campanha da Arena, D em F1 alterna a dica. R restaura o projeto inicial com histórico, Shift+R mantém a edição, F5 compila e F7 testa um turno. O roteiro 28 verifica a recuperação por `restore 1` até a execução. F4 pesquisa o registro de palavras e suas explicações. A verificação de assinaturas compara nome e número de parâmetros com a API. Falta verificar sistematicamente os custos e os exemplos de cada função.
 
-RatStudio mostra exemplos na edição, destaca a declaração anterior e mostra o endereço, índice e intervalo de acessos a vetores quando a VM conhece o objeto. O manual ilustra os 12 bytes de três inteiros e a diferença entre somar ao endereço e ao conteúdo. A RatVM aceita `signed` e `signed int`. Veja a [matriz de C17 e o protocolo de playtest](docs/TREINO.md).
+RatStudio mostra exemplos na edição, destaca a declaração anterior e mostra o endereço, índice e intervalo de acessos a vetores quando a VM conhece o objeto. O manual ilustra os 12 bytes de três inteiros e a diferença entre somar ao endereço e ao conteúdo. A RatVM aceita `signed` e `signed int`. Veja a [matriz de C17 e o protocolo de playtest](../TREINO.md).
 
 ### Evidências locais da etapa
 
-Números da etapa em que foram medidos; o estado atual está em [docs/VALIDACAO.md](docs/VALIDACAO.md), e o subconjunto de C da RatVM, em [docs/C17.md](docs/C17.md).
+Números da etapa em que foram medidos; o estado atual está em [VALIDACAO.md](../VALIDACAO.md), e o subconjunto de C da RatVM, em [C17.md](../C17.md).
 
 - Windows Release, 65.511 verificações unitárias sem falha. Os 29 roteiros gráficos passaram com perfis temporários. Os três testes Python das ferramentas de balanceamento passaram.
 - Os 11 programas em `tests/c` tiveram saída e retorno iguais na RatVM e no GCC local sem sanitizadores. Os 39 fontes C modificados passaram na verificação sintática do GCC com os avisos do projeto tratados como erros. O CI Linux ganhou uma comparação adicional com Clang, ainda sem execução neste ambiente.

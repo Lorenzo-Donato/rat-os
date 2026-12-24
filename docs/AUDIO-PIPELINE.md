@@ -61,7 +61,7 @@ To add a new track:
 
 ## 5. Auditory Playtest Protocol (Human Listening Verification)
 
-Because the development agent cannot physically hear audio output, human auditory verification is required alongside the automated EBU R128 / DSP measurements. Recommended listening checklist:
+Automated EBU R128 and DSP measurements cannot judge how the music feels, so a person has to listen to it as well. Recommended listening checklist:
 
 1. **Headphones (Closed-Back / IEM) — 15+ min in RatStudio (`Focus` & `Adaptive` modes):**
    - Confirm hi-hats and rides cause zero harshness or ear fatigue.

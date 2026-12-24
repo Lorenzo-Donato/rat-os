@@ -2,7 +2,7 @@
 
 A revisão para o beta valida as 142 etapas (incluindo as 9 pontes pedagógicas intermediárias), a Lousa Viva dos Ratinhos, a recuperação de projetos e o diagnóstico de turnos com [tarefas de playtest](TREINO.md). Consulte a [validação local](VALIDACAO.md) e o [balanço de partidas](VALIDACAO-ARENA.md). As fases futuras abaixo continuam fora deste ciclo.
 
-Resumo que acompanha o código. A versão completa, com o diagrama, fica no projeto. O subconjunto de C da RatVM está em [C17.md](C17.md), e a validação automatizada, em [VALIDACAO.md](VALIDACAO.md).
+As fases do projeto e o que falta em cada uma. A lista por prioridade está em [Pendências](PENDENCIAS.md). O subconjunto de C da RatVM está em [C17.md](C17.md), e a validação automatizada, em [VALIDACAO.md](VALIDACAO.md).
 
 ## Visão
 
@@ -14,14 +14,10 @@ Objetivo final: levar o jogador do primeiro programa até um sistema operacional
 
 ## Decisões de arquitetura
 
-- **C17 + raylib 6.2**, CMake, grade de caracteres. A simulação fica separada da renderização.
-- **RatVM**: interpretador próprio de um subconjunto crescente de C17, com memória visível, limites de recursos e diagnósticos no estilo gcc. Documenta o modelo de máquina (char 8 bits, int 32 bits, ponteiros 32 bits, little-endian).
-- **Testes diferenciais**: as missões rodam na RatVM e no gcc com `-fsanitize=address,undefined`, e as saídas precisam bater.
-- **Validação semântica**: aceita estratégias equivalentes, usa casos alternativos, testes procedurais e adversariais, invariantes estruturais e verificações de memória. Exige uma técnica específica só quando ela é objetivo pedagógico explícito.
-- **RatBrain**: registra domínio conceitual, pré-requisitos e erros recorrentes, e adapta a revisão.
-- **Farm Engine**: instalações persistentes e interdependentes, automatizadas por código. A qualidade do código afeta a produção.
-- **Economia computacional**: bytes, memória, ciclos, energia e processos.
-- **Acessibilidade**: PT-BR e EN, teclado ABNT2, navegação por teclado, efeitos CRT configuráveis.
+As decisões, com motivos e consequências, estão nos [ADRs](adr/README.md), e os diagramas, em [Arquitetura](ARQUITETURA.md). Duas ideias desta visão ainda guiam o que falta:
+
+- **Fazenda como sistema:** instalações persistentes e interdependentes, automatizadas por código, em que a qualidade do código afeta a produção.
+- **Economia computacional:** bytes, memória, ciclos, energia e processos como recursos do jogo.
 
 ## Fases
 

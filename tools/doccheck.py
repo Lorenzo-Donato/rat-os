@@ -9,8 +9,8 @@ Four things are checked, all from the repository only:
     tests/c programs, play scripts, balance tests) match the source;
   * docs/C17.md lists every VM limit with its value, every vm_* host API
     function, every library function and every printf format;
-  * the current documents link to C17.md and VALIDACAO.md, and phrases
-    already corrected do not come back.
+  * the current documents link to C17.md and VALIDACAO.md, every document
+    is in its index, and phrases already corrected do not come back.
 
 Prints one line per problem and exits nonzero if there is any. Runs as the
 "docs" test of CTest; needs only the Python standard library.
@@ -226,14 +226,14 @@ def number(text):
 
 # (file, pattern with one group, count it must state, every time it appears)
 CLAIMS = [
-    ("README.md", r"São (\d+) missões", "missions"),
-    ("README.md", r"(dez) rivais", "rivals"),
-    ("README.md", r"(cinco) vocações", "vocations"),
-    ("README.md", r"(oito) classes", "units"),
-    ("README.md", r"(quatorze) obras", "buildings"),
-    ("README.md", r"(seis) jeitos de vencer", "ways"),
-    ("README.md", r"São (oito) peças", "items"),
-    ("README.md", r"A oficina comum fabrica (cinco)", "items_made"),
+    ("docs/JOGAR.md", r"São (\d+) missões", "missions"),
+    ("docs/JOGAR.md", r"(dez) rivais", "rivals"),
+    ("docs/JOGAR.md", r"(cinco) vocações", "vocations"),
+    ("docs/JOGAR.md", r"(oito) classes", "units"),
+    ("docs/JOGAR.md", r"(quatorze) obras", "buildings"),
+    ("docs/JOGAR.md", r"(seis) jeitos de vencer", "ways"),
+    ("docs/JOGAR.md", r"São (oito) peças", "items"),
+    ("docs/JOGAR.md", r"A oficina comum fabrica (cinco)", "items_made"),
     ("docs/ARENA.md", r"A trilha tem (\d+) etapas", "trail"),
     ("docs/ARENA.md", r"(quinze) lições", "lessons"),
     ("docs/ARENA.md", r"(quatorze) instalações", "buildings"),
@@ -255,14 +255,14 @@ CLAIMS = [
     ("docs/VALIDACAO.md", r"os (\d+) roteiros", "play"),
     ("docs/VALIDACAO.md", r"os (\w+) testes das ferramentas", "balance_tests"),
     ("docs/VALIDACAO.md", r"(\d+) capturas de tela", "screenshots"),
-    ("EXCELLENCE_ROADMAP.md", r"reúne (\d+) etapas", "trail"),
-    ("README.md", r"e (\d+) módulos interativos", "guide_modules"),
-    ("README.md", r"linear de (\d+) capítulos", "story_chapters"),
-    ("README.md", r"(\d+) problemas clássicos", "catalog_problems"),
-    ("README.md", r"e (\d+) conquistas puras", "catalog_achievements"),
+    ("docs/historico/EXCELLENCE_ROADMAP.md", r"reúne (\d+) etapas", "trail"),
+    ("docs/JOGAR.md", r"e (\d+) módulos interativos", "guide_modules"),
+    ("docs/JOGAR.md", r"linear de (\d+) capítulos", "story_chapters"),
+    ("docs/JOGAR.md", r"(\d+) problemas clássicos", "catalog_problems"),
+    ("docs/JOGAR.md", r"e (\d+) conquistas puras", "catalog_achievements"),
     ("docs/CATALOGO.md", r"São (\d+) problemas", "catalog_problems"),
-    ("README.md", r"com (\d+) faixas originais", "radio_tracks"),
-    ("README.md", r"memória em C: (\d+) exercícios", "memories"),
+    ("docs/JOGAR.md", r"com (\d+) faixas originais", "radio_tracks"),
+    ("docs/JOGAR.md", r"memória em C: (\d+) exercícios", "memories"),
     ("docs/MEMORIAS.md", r"São (\d+) exercícios", "memories"),
     ("docs/MEMORIAS.md", r"exercícios em (\d+) capítulos", "memories_chapters"),
     ("docs/AUDIO-PIPELINE.md", r"all (\d+) tracks", "radio_tracks"),
@@ -277,12 +277,12 @@ GLOBAL = [(r"(\d+) etapas", "trail")]
 
 # Phrases already corrected once; they must not come back.
 FORBIDDEN = [
-    ("README.md", "duas só se acham"),
+    ("docs/JOGAR.md", "duas só se acham"),
     ("docs/ARENA.md", "2048 slots"),
     ("docs/ARENA.md", "`float`, `unsigned`"),
     ("docs/ROADMAP.md", "só a Muralha busca uma vitória especial"),
     ("docs/ROADMAP.md", "três que só se acham"),
-    ("EXCELLENCE_ROADMAP.md", "Faltam os resultados do CI Linux"),
+    ("docs/historico/EXCELLENCE_ROADMAP.md", "Faltam os resultados do CI Linux"),
 ]
 
 
@@ -323,8 +323,8 @@ REQUIRED_LINKS = [
     ("docs/TREINO.md", "VALIDACAO.md"),
     ("docs/FRONTIER.md", "C17.md"),
     ("docs/FRONTIER.md", "VALIDACAO.md"),
-    ("EXCELLENCE_ROADMAP.md", "docs/C17.md"),
-    ("EXCELLENCE_ROADMAP.md", "docs/VALIDACAO.md"),
+    ("docs/historico/EXCELLENCE_ROADMAP.md", "../C17.md"),
+    ("docs/historico/EXCELLENCE_ROADMAP.md", "../VALIDACAO.md"),
     ("docs/VALIDACAO-ARENA.md", "VALIDACAO.md"),
 ]
 
@@ -333,6 +333,17 @@ def check_required_links():
     for rel, target in REQUIRED_LINKS:
         if f"]({target})" not in read(rel):
             fail(f"{rel}: falta o link para {target}")
+
+
+def check_indexes():
+    """Every document is listed in its index, so none is left unreachable."""
+    for index, pattern in [("docs/README.md", "docs/*.md"), ("docs/README.md", "docs/historico/*.md"),
+                           ("docs/adr/README.md", "docs/adr/*.md")]:
+        folder = (ROOT / index).parent
+        for path in sorted(ROOT.glob(pattern)):
+            name = path.relative_to(folder).as_posix()
+            if name != "README.md" and f"]({name}" not in read(index):
+                fail(f"{index}: falta o link para {name}")
 
 
 # --- the RatVM reference against its source ------------------------------------
@@ -418,6 +429,7 @@ def main():
         fail(f"docs/AUDIO-PROVENANCE.md lista {prov_tracks} faixas, e radio.h define {c['radio_tracks']}")
     check_claims(c)
     check_required_links()
+    check_indexes()
     check_c17()
     check_training()
     if problems:

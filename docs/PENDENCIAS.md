@@ -1,28 +1,28 @@
-# RatOS: o que falta
+# Pendências
 
-Revisão local de 22/12/2026 sobre `c6c3f09`. Consulte o [relatório do beta](BETA_READINESS.md) e os [resultados de balanceamento](docs/VALIDACAO-ARENA.md). O registro anterior de 20/12 usa a main 5474d19.
+Revisão local de 22/12/2026 sobre `c6c3f09`. Consulte o [relatório do beta](../BETA_READINESS.md) e os [resultados de balanceamento](VALIDACAO-ARENA.md). O registro anterior de 20/12 usa a main 5474d19.
 Legenda: `[x]` feito e verificado · `[~]` parcial · `[ ]` pendente.
 
 Registro de 20/12. Validação local em Windows e Ubuntu x86-64. O roteiro 18-run (semente 7, mapa 12, turno 40) gerou run.dat idêntico byte a byte nos dois sistemas. Cada sistema retomou o arquivo do outro com 19-run-guardada. No Linux, passaram os 30 roteiros com Xvfb sem áudio e duas repetições da retomada sem o arquivo principal. Na rodada da RatVM a partir da semente 172500000, passaram 500 mil programas gerados e 256 comparações com cada compilador (GCC e Clang), além dos 20 exemplos diferenciais. Esses resultados não medem a compreensão dos jogadores.
 
 - [x] Proteção de bot.c no terminal com restauração e falha de escrita simulada.
 - [x] Testes de código inalcançável em acordar e filtro e de pico de heap.
-- [x] [Matriz das etapas e ficha de avaliação](docs/TREINO.md). A ordem e os pré-requisitos são conferidos por doccheck.
+- [x] [Matriz das etapas e ficha de avaliação](TREINO.md). A ordem e os pré-requisitos são conferidos por doccheck.
 - [~] Mouse no editor com seleção, arraste, rolagem e conversão de coordenadas do CRT. Faltam dispositivos físicos e escalas HiDPI.
 - [ ] Aplicar o roteiro com consentimento aos três grupos e registrar dificuldade e abandono.
 
 ## P0: estabilidade
 
 - [x] Recuperação de cabeçalho danificado. Teste altera cada byte do registro. Runs e replays tentam a próxima geração se a leitura do conteúdo falhar. Roteiro 19 cobre cabeçalho e partida inválida com checksum correto.
-- [x] [Simulação de disco cheio e interrupções de gravação](docs/VALIDACAO.md#falhas-de-gravação) em processos isolados. O teste cobre recuperação e nova tentativa. Falhas físicas de hardware ficam fora da simulação.
+- [x] [Simulação de disco cheio e interrupções de gravação](VALIDACAO.md#falhas-de-gravação) em processos isolados. O teste cobre recuperação e nova tentativa. Falhas físicas de hardware ficam fora da simulação.
 
 - [x] Limites de profundidade para expressões, operadores unários, comandos e definições de registros. O gerador testa entradas profundas e truncadas e recompila após o erro.
 
 - [x] Fuzzing da RatVM: o gerador cobre blocos de controle, e a última retomada passou 51,5 milhões de programas (206 blocos de 250 mil, das sementes 120,25 M a 171,5 M) sem divergência.
 - [x] Sanitização no CI: ASan + UBSan rodando `unit` e `generated`, com detecção de vazamento.
 - [x] Aviso de estouro em conta com sinal, uma vez por linha, sem mudar o resultado.
-- [x] Divergências entre a RatVM e o C17 documentadas em `docs/C17.md`.
-- [x] Sessões prolongadas: soak de 7.000 partidas com a memória privada estável em ~11,9 MB, e uma sessão gráfica de duas horas em um só processo, com CRT e áudio, no Linux ([relatório](BETA_READINESS.md)); outra de duas horas passou em um PC com Windows 11, e a versão do beta repetiu as duas horas nos dois sistemas.
+- [x] Divergências entre a RatVM e o C17 documentadas em [C17.md](C17.md).
+- [x] Sessões prolongadas: soak de 7.000 partidas com a memória privada estável em ~11,9 MB, e uma sessão gráfica de duas horas em um só processo, com CRT e áudio, no Linux ([relatório](../BETA_READINESS.md)); outra de duas horas passou em um PC com Windows 11, e a versão do beta repetiu as duas horas nos dois sistemas.
 - [x] Retomada de run sem run.dat principal com uma geração selada .bak ou .tmp. O teste gráfico cobre os dois caminhos separadamente.
 - [x] Validação da missão sem main() indica missao.c no editor. O relógio de replay acumula frações e processa até oito turnos por quadro, com teste de 200 turnos/s a 60 quadros/s.
 - [ ] Playtests com pessoas reais. Bloqueado: precisa de gente.
@@ -61,7 +61,7 @@ Registro de 20/12. Validação local em Windows e Ubuntu x86-64. O roteiro 18-ru
 ## P3 / fora de escopo agora
 
 - [ ] Multiplayer e torneios assíncronos.
-- [~] RatKernel / sistema operacional educacional: inicia no QEMU com 20 funções do jogador, rola a tela, para com uma mensagem de pânico, atende o relógio e o teclado, reparte a própria memória, com paginação, reveza tarefas e atende comandos num shell. As próximas estão no [roadmap](docs/ROADMAP.md#f6-ratkernel-checklist).
+- [~] RatKernel / sistema operacional educacional: inicia no QEMU com 20 funções do jogador, rola a tela, para com uma mensagem de pânico, atende o relógio e o teclado, reparte a própria memória, com paginação, reveza tarefas e atende comandos num shell. As próximas estão no [roadmap](ROADMAP.md#f6-ratkernel-checklist).
 - [ ] Integração com *The Rats in the (seg)Fault*.
 - [ ] Survival, Resource Wars e Optimization Trials.
 
