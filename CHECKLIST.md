@@ -29,7 +29,7 @@ Registro de 20/12. Validação local em Windows e Ubuntu x86-64. O roteiro 18-ru
 
 ## P1: experiência e ensino
 
-- [x] Missões de tipos primitivos, vetores, matrizes 2D, ponteiros, heap dinâmico, strings, structs, grafo e BFS na grade: a trilha tem 63 etapas (42 missões + 21 campos).
+- [x] Missões de `main` e `return 0`, desenhos com laços, funções, `static`, tipos primitivos, vetores, matrizes 2D, ponteiros, heap dinâmico, strings, structs, grafo, BFS na grade e threads: a trilha tem 77 etapas (56 missões + 21 campos).
 - [x] Catálogo da API no F4, gerado da própria tabela do jogo, e fichas de memória, ações, leitura do mundo e eventos `on_`.
 - [x] `explain`/`inspect` no terminal: cartão de qualquer palavra da API, com teste que exige todas.
 - [x] Ponte explícita entre a pilha em vetor e a pilha no mural.
