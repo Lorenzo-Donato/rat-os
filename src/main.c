@@ -29,6 +29,7 @@
 #include "scenes/leave_box.h"
 #include "scenes/notice.h"
 #include "scenes/scenes.h"
+#include "scenes/next_step.h"
 #include "scenes/tutorial_view.h"
 #include "term/font.h"
 #include "term/split.h"
@@ -262,6 +263,7 @@ static void update(App *app, double dt)
         enter_scene(app, app->next_scene);
     }
     tell_news(app);
+    next_step_watch(app);
     if (app->start.script == NULL) {
         show_cursor(split_hold());
     }

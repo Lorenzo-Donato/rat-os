@@ -58,6 +58,13 @@ void guide_open(App *app, int module_index, bool force_checkin)
     app->next_scene = SCENE_GUIDE;
 }
 
+void guide_open_route(App *app)
+{
+    guide_state.return_scene = app->scene;
+    guide_route_begin(app, false);
+    app->next_scene = SCENE_GUIDE;
+}
+
 void guide_enter(App *app)
 {
     if (guide_state.return_scene == SCENE_GUIDE || guide_state.return_scene == SCENE_BOOT) {
@@ -76,6 +83,8 @@ void guide_update(App *app, double dt)
         guide_hub_input(app);
     } else if (guide_state.view == GD_SANDBOX) {
         guide_sandbox_input(app);
+    } else if (guide_state.view == GD_ROUTE) {
+        guide_route_input(app);
     } else {
         const GuideModule *m = guide_module(guide_state.mod);
         if (m != NULL && guide_state.card >= 0 && guide_state.card < m->card_count &&
@@ -130,6 +139,8 @@ void guide_draw(App *app)
         guide_hub_draw(app);
     } else if (guide_state.view == GD_SANDBOX) {
         guide_sandbox_draw(app);
+    } else if (guide_state.view == GD_ROUTE) {
+        guide_route_draw(app);
     } else {
         guide_card_draw(app);
     }

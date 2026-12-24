@@ -276,6 +276,16 @@ O conhecimento é descoberto aos poucos, mas nunca proibido. Os módulos só avi
 - [x] Arena e treino da API sempre com o manual completo
 - [ ] Estação de revisão: sugerir o que rever a partir dos erros recentes
 
+## Rota sugerida entre os módulos: checklist
+
+A trilha ordena missões e campos; a rota (`src/core/route.c`) diz quando sair dela e para onde. Ela não grava nada: lê o progresso que cada módulo já guarda. `tests/test_route.c` falha se uma missão, capítulo, exercício ou problema ficar fora da rota, ou se um módulo usar um assunto do manual antes de a RatStudio o ensinar.
+
+- [x] Sugestão na mesa, no comando `dica` e na Academia (S)
+- [x] A ordem inteira, com o motivo de cada etapa, no comando `rota` e na Academia (R)
+- [x] Aviso ao concluir uma etapa
+- [x] Fundamentos de C opcionais para quem já programa bem
+- [ ] Ajustar a ordem com o que os playtests mostrarem
+
 ## P3, persistência e competição: checklist
 
 - [x] Conquista: oito setores, com a colônia levando pesquisas e bytes

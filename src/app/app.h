@@ -66,7 +66,7 @@ typedef struct {
     bool quit;
     Tutorial tutorial;   /* of the open save */
     StartOptions start;
-    char notice[96];       /* a short line after a global key, or empty */
+    char notice[200];      /* a short line after a global key, or empty */
     double notice_until;   /* when it goes away */
     char music_toast[96];  /* RAT-FM now-playing toast */
     double music_toast_until;

@@ -1,0 +1,73 @@
+# The suggested order: on the desk, as a list, and as a way into the modules.
+expect R-07 sugere: Academia · O que é Programar?
+type dica
+key Enter
+wait 2
+expect a rota começa na RatStudio
+type rota
+key Enter
+wait 5
+expect ROTA SUGERIDA
+expect PRIMEIROS PROGRAMAS
+expect É aqui que R-07 sugere continuar
+expect Feitas: 0 de 8
+expect É só uma sugestão. Nada fica
+key Down
+wait 2
+expect Capítulo 1: colher e entregar
+expect Mais adiante na rota
+# any step opens, in any order: Rat Memories, on its first exercise
+key Down
+key Down
+key Down
+key Down
+key Down
+key Down
+key Down
+key Down
+key Down
+wait 2
+expect Capítulos 1 a 3: bytes e pilha
+key Enter
+wait 5
+expect SETOR 01
+key Esc
+wait 5
+# S goes to what is suggested: the reading for who never coded, once
+type rota
+key Enter
+wait 5
+key S
+wait 5
+expect Cartão 1/
+key Esc
+key Esc
+wait 5
+expect R-07 sugere: RatStudio · Ato 1: variáveis e decisões (0/8)
+# and then the first mission
+type rota
+key Enter
+wait 5
+key S
+wait 5
+expect RATSTUDIO
+key Ctrl+A
+type int main(void) { int ratos = 2 + 2; printf("Terminal restaurado: %d ratos.\n", ratos); return 0; }
+key F5
+wait 20
+key Esc
+wait 5
+expect (1/8)
+# and from the Academy, R shows the same list; Esc goes back to it
+type guias
+key Enter
+wait 5
+key Esc
+wait 3
+expect Sugestão: RatStudio
+key R
+wait 3
+expect Feitas: 1 de 8
+key Esc
+wait 3
+expect MÓDULOS E TUTORIAIS

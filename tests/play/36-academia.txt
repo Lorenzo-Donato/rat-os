@@ -17,7 +17,7 @@ expect Explorador Iniciante
 key Enter
 wait 3
 expect 1. O que é Programar?
-expect Por onde começar
+expect Sugestão: Academia
 # module 2: up to the sandbox
 key Down
 key Enter

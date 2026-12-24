@@ -14,6 +14,7 @@
 #include "core/strings/memories.h"
 #include "core/strings/drills.h"
 #include "core/strings/kernel.h"
+#include "core/strings/route.h"
 
 typedef enum {
     LANG_PT,
@@ -34,7 +35,8 @@ typedef enum {
     RATOS_STRINGS_PLACES(X) \
     RATOS_STRINGS_MEMORIES(X) \
     RATOS_STRINGS_DRILLS(X) \
-    RATOS_STRINGS_KERNEL(X)
+    RATOS_STRINGS_KERNEL(X) \
+    RATOS_STRINGS_ROUTE(X)
 
 typedef enum {
 #define RATOS_STRING_ID(id, pt, en) id,
