@@ -3,7 +3,7 @@
 type catalogo
 key Enter
 wait 5
-expect 0/20 AC
+expect 0/50 AC
 expect Soma de Dois
 key H
 wait 2
@@ -14,7 +14,7 @@ expect Primeiro AC
 key A
 key D
 wait 2
-expect DESAFIOS CLÁSSICOS (8)
+expect DESAFIOS CLÁSSICOS (20)
 key R
 key Enter
 wait 5
@@ -31,11 +31,32 @@ wait 5
 expect Primeiro AC
 key Esc
 wait 5
-expect 1/20 AC
+expect 1/50 AC
 key Enter
 wait 5
 expect int j = n - 1
 key Esc
 wait 5
+# the longest statement and its hint fit, to the last word
+key D
+key D
+key D
+wait 2
+expect DESAFIOS CLÁSSICOS (10)
+key Down
+key Down
+key Down
+key Down
+key Down
+key Down
+key Down
+key Down
+key Down
+wait 2
+expect em ordem.
+expect Saída: 4500
+key H
+wait 2
+expect d[j+1].
 key Esc
 wait 3

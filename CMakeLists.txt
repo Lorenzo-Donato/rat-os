@@ -178,8 +178,11 @@ add_library(ratos_core STATIC
   src/core/story_chapters.c
   src/core/catalog.c
   src/core/catalog_easy.c
+  src/core/catalog_easy_more.c
   src/core/catalog_medium.c
+  src/core/catalog_medium_more.c
   src/core/catalog_hard.c
+  src/core/catalog_hard_more.c
   src/core/teaching.c
   src/core/teaching_lists.c
   src/core/teaching_basics.c

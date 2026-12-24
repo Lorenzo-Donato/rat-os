@@ -12,81 +12,83 @@
 
 void test_cp_catalog(void)
 {
-    static const char *const sols[CATALOG_PROBLEMS] = {
-        /* 0: Two Sum */
+    static const struct {
+        const char *id, *source;
+    } sols[] = {
+        {"cp_two_sum",
         "#include <stdio.h>\nint main(void){int n=ler(),t=ler(),a[24];for(int i=0;i<n;i++)a[i]=ler();"
         "for(int i=0;i<n;i++)for(int j=i+1;j<n;j++)if(a[i]+a[j]==t){printf(\"%d %d\\n\",i,j);return 0;}"
-        "printf(\"-1 -1\\n\");return 0;}\n",
-        /* 1: Stock */
+        "printf(\"-1 -1\\n\");return 0;}\n"},
+        {"cp_stock",
         "#include <stdio.h>\nint main(void){int n=ler(),low=ler(),best=0;for(int i=1;i<n;i++){int p=ler();"
-        "if(p-low>best)best=p-low;if(p<low)low=p;}printf(\"%d\\n\",best);return 0;}\n",
-        /* 2: Valid Parentheses */
+        "if(p-low>best)best=p-low;if(p<low)low=p;}printf(\"%d\\n\",best);return 0;}\n"},
+        {"cp_parens",
         "#include <stdio.h>\nint main(void){int n=ler(),s[24],top=0;for(int i=0;i<n;i++){int t=ler();"
         "if(t>0)s[top++]=t;else{if(top==0||s[top-1]!=-t){printf(\"0\\n\");return 0;}top--;}}"
-        "printf(\"%d\\n\",top==0?1:0);return 0;}\n",
-        /* 3: Binary Search */
+        "printf(\"%d\\n\",top==0?1:0);return 0;}\n"},
+        {"cp_bsearch",
         "#include <stdio.h>\nint main(void){int n=ler(),t=ler(),a[24];for(int i=0;i<n;i++)a[i]=ler();"
         "int lo=0,hi=n-1;while(lo<=hi){int m=lo+(hi-lo)/2;if(a[m]==t){printf(\"%d\\n\",m);return 0;}"
-        "if(a[m]<t)lo=m+1;else hi=m-1;}printf(\"-1\\n\");return 0;}\n",
-        /* 4: Kadane */
+        "if(a[m]<t)lo=m+1;else hi=m-1;}printf(\"-1\\n\");return 0;}\n"},
+        {"cp_kadane",
         "#include <stdio.h>\nint main(void){int n=ler(),cur=ler(),best=cur;for(int i=1;i<n;i++){int x=ler();"
-        "cur=cur+x>x?cur+x:x;if(cur>best)best=cur;}printf(\"%d\\n\",best);return 0;}\n",
-        /* 5: Single Number */
-        "#include <stdio.h>\nint main(void){int n=ler(),x=0;for(int i=0;i<n;i++)x^=ler();printf(\"%d\\n\",x);return 0;}\n",
-        /* 6: Climbing Stairs */
+        "cur=cur+x>x?cur+x:x;if(cur>best)best=cur;}printf(\"%d\\n\",best);return 0;}\n"},
+        {"cp_single",
+        "#include <stdio.h>\nint main(void){int n=ler(),x=0;for(int i=0;i<n;i++)x^=ler();printf(\"%d\\n\",x);return 0;}\n"},
+        {"cp_stairs",
         "#include <stdio.h>\nint main(void){int n=ler(),a=1,b=1;for(int i=2;i<=n;i++){int c=a+b;a=b;b=c;}"
-        "printf(\"%d\\n\",b);return 0;}\n",
-        /* 7: Move Zeroes */
+        "printf(\"%d\\n\",b);return 0;}\n"},
+        {"cp_move_zeros",
         "#include <stdio.h>\nint main(void){int n=ler(),a[24],pos=0;for(int i=0;i<n;i++){int x=ler();if(x!=0)a[pos++]=x;}"
-        "while(pos<n)a[pos++]=0;for(int i=0;i<n;i++)printf(\"%d%c\",a[i],i+1==n?'\\n':' ');return 0;}\n",
-        /* 8: Container With Most Water */
+        "while(pos<n)a[pos++]=0;for(int i=0;i<n;i++)printf(\"%d%c\",a[i],i+1==n?'\\n':' ');return 0;}\n"},
+        {"cp_water",
         "#include <stdio.h>\nint main(void){int n=ler(),h[24];for(int i=0;i<n;i++)h[i]=ler();"
         "int l=0,r=n-1,best=0;while(l<r){int mn=h[l]<h[r]?h[l]:h[r];int ar=mn*(r-l);if(ar>best)best=ar;"
-        "if(h[l]<h[r])l++;else r--;}printf(\"%d\\n\",best);return 0;}\n",
-        /* 9: Product Except Self */
+        "if(h[l]<h[r])l++;else r--;}printf(\"%d\\n\",best);return 0;}\n"},
+        {"cp_prod_except",
         "#include <stdio.h>\nint main(void){int n=ler(),a[24],out[24];for(int i=0;i<n;i++)a[i]=ler();"
         "int p=1;for(int i=0;i<n;i++){out[i]=p;p*=a[i];}p=1;for(int i=n-1;i>=0;i--){out[i]*=p;p*=a[i];}"
-        "for(int i=0;i<n;i++)printf(\"%d%c\",out[i],i+1==n?'\\n':' ');return 0;}\n",
-        /* 10: House Robber */
+        "for(int i=0;i<n;i++)printf(\"%d%c\",out[i],i+1==n?'\\n':' ');return 0;}\n"},
+        {"cp_robber",
         "#include <stdio.h>\nint main(void){int n=ler(),p2=0,p1=0;for(int i=0;i<n;i++){int t=p2+ler();"
-        "int c=t>p1?t:p1;p2=p1;p1=c;}printf(\"%d\\n\",p1);return 0;}\n",
-        /* 11: Coin Change */
+        "int c=t>p1?t:p1;p2=p1;p1=c;}printf(\"%d\\n\",p1);return 0;}\n"},
+        {"cp_coins",
         "#include <stdio.h>\nint main(void){int n=ler(),amt=ler(),c[8],dp[64];for(int i=0;i<n;i++)c[i]=ler();"
         "for(int a=0;a<=amt;a++)dp[a]=999999;dp[0]=0;for(int a=1;a<=amt;a++)for(int i=0;i<n;i++)"
-        "if(c[i]<=a&&dp[a-c[i]]+1<dp[a])dp[a]=dp[a-c[i]]+1;printf(\"%d\\n\",dp[amt]>=999999?-1:dp[amt]);return 0;}\n",
-        /* 12: LIS */
+        "if(c[i]<=a&&dp[a-c[i]]+1<dp[a])dp[a]=dp[a-c[i]]+1;printf(\"%d\\n\",dp[amt]>=999999?-1:dp[amt]);return 0;}\n"},
+        {"cp_lis",
         "#include <stdio.h>\nint main(void){int n=ler(),a[24],dp[24],best=0;for(int i=0;i<n;i++)a[i]=ler();"
         "for(int i=0;i<n;i++){dp[i]=1;for(int j=0;j<i;j++)if(a[j]<a[i]&&dp[j]+1>dp[i])dp[i]=dp[j]+1;"
-        "if(dp[i]>best)best=dp[i];}printf(\"%d\\n\",best);return 0;}\n",
-        /* 13: Jump Game */
+        "if(dp[i]>best)best=dp[i];}printf(\"%d\\n\",best);return 0;}\n"},
+        {"cp_jump",
         "#include <stdio.h>\nint main(void){int n=ler(),reach=0;for(int i=0;i<n;i++){int j=ler();"
-        "if(i>reach){printf(\"0\\n\");return 0;}if(i+j>reach)reach=i+j;}printf(\"1\\n\");return 0;}\n",
-        /* 14: Subarray Sum Equals K */
+        "if(i>reach){printf(\"0\\n\");return 0;}if(i+j>reach)reach=i+j;}printf(\"1\\n\");return 0;}\n"},
+        {"cp_subarray_k",
         "#include <stdio.h>\nint main(void){int n=ler(),k=ler(),a[24],ans=0;for(int i=0;i<n;i++)a[i]=ler();"
-        "for(int i=0;i<n;i++){int s=0;for(int j=i;j<n;j++){s+=a[j];if(s==k)ans++;}}printf(\"%d\\n\",ans);return 0;}\n",
-        /* 15: Unique Paths */
+        "for(int i=0;i<n;i++){int s=0;for(int j=i;j<n;j++){s+=a[j];if(s==k)ans++;}}printf(\"%d\\n\",ans);return 0;}\n"},
+        {"cp_unique_paths",
         "#include <stdio.h>\nint main(void){int m=ler(),n=ler(),dp[16][16];"
         "for(int r=0;r<m;r++)for(int c=0;c<n;c++)dp[r][c]=(r==0||c==0)?1:dp[r-1][c]+dp[r][c-1];"
-        "printf(\"%d\\n\",dp[m-1][n-1]);return 0;}\n",
-        /* 16: Trapping Rain Water */
+        "printf(\"%d\\n\",dp[m-1][n-1]);return 0;}\n"},
+        {"cp_trap_rain",
         "#include <stdio.h>\nint main(void){int n=ler(),h[24];for(int i=0;i<n;i++)h[i]=ler();"
         "int l=0,r=n-1,lm=0,rm=0,w=0;while(l<r){if(h[l]<h[r]){if(h[l]>=lm)lm=h[l];else w+=lm-h[l];l++;}"
-        "else{if(h[r]>=rm)rm=h[r];else w+=rm-h[r];r--;}}printf(\"%d\\n\",w);return 0;}\n",
-        /* 17: Edit Distance */
+        "else{if(h[r]>=rm)rm=h[r];else w+=rm-h[r];r--;}}printf(\"%d\\n\",w);return 0;}\n"},
+        {"cp_edit_dist",
         "#include <stdio.h>\nint main(void){int la=ler(),lb=ler(),a[12],b[12],dp[16][16];"
         "for(int i=0;i<la;i++)a[i]=ler();for(int i=0;i<lb;i++)b[i]=ler();"
         "for(int i=0;i<=la;i++)dp[i][0]=i;for(int j=0;j<=lb;j++)dp[0][j]=j;"
         "for(int i=1;i<=la;i++)for(int j=1;j<=lb;j++){if(a[i-1]==b[j-1])dp[i][j]=dp[i-1][j-1];"
         "else{int m=dp[i-1][j]<dp[i][j-1]?dp[i-1][j]:dp[i][j-1];if(dp[i-1][j-1]<m)m=dp[i-1][j-1];dp[i][j]=1+m;}}"
-        "printf(\"%d\\n\",dp[la][lb]);return 0;}\n",
-        /* 18: Jump Game II */
+        "printf(\"%d\\n\",dp[la][lb]);return 0;}\n"},
+        {"cp_min_jump",
         "#include <stdio.h>\nint main(void){int n=ler(),a[24];for(int i=0;i<n;i++)a[i]=ler();"
         "int j=0,end=0,far=0;for(int i=0;i<n-1;i++){if(i+a[i]>far)far=i+a[i];if(i==end){j++;end=far;}}"
-        "printf(\"%d\\n\",j);return 0;}\n",
-        /* 19: 0/1 Knapsack */
+        "printf(\"%d\\n\",j);return 0;}\n"},
+        {"cp_knapsack",
         "#include <stdio.h>\nint main(void){int n=ler(),cap=ler(),dp[32];for(int c=0;c<=cap;c++)dp[c]=0;"
         "for(int i=0;i<n;i++){int w=ler(),v=ler();for(int c=cap;c>=w;c--)if(dp[c-w]+v>dp[c])dp[c]=dp[c-w]+v;}"
-        "printf(\"%d\\n\",dp[cap]);return 0;}\n",
+        "printf(\"%d\\n\",dp[cap]);return 0;}\n"},
     };
     CHECK(catalog_count() == CATALOG_PROBLEMS);
     int counts[CAT_DIFF_COUNT] = {0};
@@ -102,15 +104,26 @@ void test_cp_catalog(void)
             VmDiag diag;
             CHECK(mission_compiles(&cp->mission, cp->starter_lang[lang], &diag));
         }
+    }
+    for (size_t i = 0; i < sizeof sols / sizeof sols[0]; i++) {
+        const int at = catalog_find(sols[i].id);
+        CHECK(at >= 0);
+        if (at < 0) continue;
         MissionReport rep;
-        mission_check(&cp->mission, sols[i], &rep);
+        mission_check(&catalog_at(at)->mission, sols[i].source, &rep);
         if (rep.status != MISSION_PASSED) {
-            fprintf(stderr, "  catalog problem %d (%s) failed: status=%d %s\n", i, cp->mission.id, rep.status, rep.feedback);
+            fprintf(stderr, "  catalog problem %s failed: status=%d %s\n", sols[i].id, rep.status, rep.feedback);
         }
         CHECK(rep.status == MISSION_PASSED);
     }
     /* Exact 40% Easy / 40% Medium / 20% Hard pyramid */
-    CHECK(counts[CAT_EASY] == 8 && counts[CAT_MEDIUM] == 8 && counts[CAT_HARD] == 4);
+    int total = 0;
+    for (int d = 0; d < CAT_DIFF_COUNT; d++) {
+        CHECK(catalog_total(d) == counts[d]);
+        total += counts[d];
+    }
+    CHECK(total == CATALOG_PROBLEMS && catalog_total(-1) == total);
+    CHECK(counts[CAT_EASY] * 5 == total * 2 && counts[CAT_MEDIUM] * 5 == total * 2 && counts[CAT_HARD] * 5 == total);
 
     /* Achievements & persistence */
     for (int i = 0; i < catalog_achievement_count(); i++) {

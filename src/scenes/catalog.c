@@ -8,7 +8,7 @@
 #include "term/split.h"
 
 /* Competitive Programming Catalog ("Catálogo"):
- * Pure algorithmic classics (8 Easy · 8 Medium · 4 Hard) organized by
+ * Pure algorithmic classics organized by
  * difficulty and tags. Strictly for Achievements — never gates progression. */
 
 static Split cat_split;
@@ -149,18 +149,19 @@ static void draw_achievements_pane(Grid *g, const CatalogProgress *p, int rx, in
     int ry = 4;
     grid_print_n(g, rx, ry++, tr(S_CAT_ACH_HDR), rw, ink(PAL_AMBER));
     grid_print_n(g, rx, ry++, tr(S_CAT_ACH_NOTE), rw, ink(PAL_DIM));
-    ry++;
+    /* a line of air when every achievement still fits, two lines each */
+    const int air = win_h >= 9 + 2 * catalog_achievement_count() ? 1 : 0;
+    ry += air;
 
     char sums[128];
     snprintf(sums, sizeof sums,
-             lang == LANG_EN ? "Easy %d/8 · Med %d/8 · Hard %d/4 · Total %d/20"
-                             : "Fácil %d/8 · Médio %d/8 · Difícil %d/4 · Total %d/20",
-             catalog_solved_count(p, CAT_EASY),
-             catalog_solved_count(p, CAT_MEDIUM),
-             catalog_solved_count(p, CAT_HARD),
-             catalog_solved_count(p, -1));
+             lang == LANG_EN ? "Easy %d/%d · Med %d/%d · Hard %d/%d"
+                             : "Fácil %d/%d · Médio %d/%d · Difícil %d/%d",
+             catalog_solved_count(p, CAT_EASY), catalog_total(CAT_EASY),
+             catalog_solved_count(p, CAT_MEDIUM), catalog_total(CAT_MEDIUM),
+             catalog_solved_count(p, CAT_HARD), catalog_total(CAT_HARD));
     grid_print_n(g, rx, ry++, sums, rw, ink(PAL_SIGNAL));
-    ry++;
+    ry += air;
 
     for (int i = 0; i < catalog_achievement_count() && ry + 1 < win_h + 2; i++) {
         const CatalogAchievement *a = catalog_achievement_at(i);
@@ -188,16 +189,18 @@ static void draw_catalog_bar(Grid *g, const CatalogProgress *p)
 
 static void draw_filters(Grid *g, const CatalogProgress *p, Lang lang)
 {
-    char filters[160];
+    char filters[160], all[32];
+    snprintf(all, sizeof all, lang == LANG_EN ? "All (%dE/%dM/%dH)" : "Todas (%dF/%dM/%dD)",
+             catalog_total(CAT_EASY), catalog_total(CAT_MEDIUM), catalog_total(CAT_HARD));
     const char *dname = p->filter_diff < 0
-        ? (lang == LANG_EN ? "All (8E/8M/4H)" : "Todas (8F/8M/4D)")
+        ? all
         : catalog_diff_name((CatalogDiff)p->filter_diff, lang);
     const char *tname = p->filter_tag < 0
         ? (lang == LANG_EN ? "All" : "Todas")
         : catalog_tag_name(p->filter_tag, lang);
     snprintf(filters, sizeof filters,
-             lang == LANG_EN ? " [D] Diff: %-16s  [T] Tag: %-14s  [A] Achievements  [R] Reset"
-                             : " [D] Dif: %-17s  [T] Tag: %-14s  [A] Conquistas    [R] Limpar",
+             lang == LANG_EN ? " [D] Diff: %-17s  [T] Tag: %-14s  [A] Achievements  [R] Reset"
+                             : " [D] Dif: %-19s  [T] Tag: %-14s  [A] Conquistas    [R] Limpar",
              dname, tname);
     grid_print_n(g, 0, 1, filters, g->cols - 1, ink(PAL_AMBER));
 }
@@ -263,14 +266,15 @@ static void draw_problem(Grid *g, const CatalogProgress *p, int idx, int right_x
     grid_print_n(g, rx, ry++, tags_buf, rw, ink(PAL_NOTE));
     ry++;
 
-    ry += grid_print_wrapped(g, rx, ry, rw, 2, tr(S_CAT_ACH_NOTE), ink(PAL_DIM)) + 1;
+    /* the hint takes the place of what can wait: a small grid has no room for all */
+    if (!show_hint) ry += grid_print_wrapped(g, rx, ry, rw, 2, tr(S_CAT_ACH_NOTE), ink(PAL_DIM)) + 1;
 
-    ry += grid_print_wrapped(g, rx, ry, rw, 5, cp->mission.brief[lang], ink(PAL_PHOSPHOR)) + 1;
+    ry += grid_print_wrapped(g, rx, ry, rw, 9, cp->mission.brief[lang], ink(PAL_PHOSPHOR)) + 1;
 
     grid_print_n(g, rx, ry++, tr(S_CAT_EXAMPLE), rw, ink(PAL_AMBER));
     ry += grid_print_wrapped(g, rx, ry, rw, 2, cp->example[lang], ink(PAL_SIGNAL)) + 1;
 
-    if (e->solved) {
+    if (e->solved && !show_hint) {
         char rec[128];
         snprintf(rec, sizeof rec, tr(e->under_par ? S_CAT_SOLVED_PAR : S_CAT_SOLVED),
                  e->best_steps, cp->mission.par);
@@ -278,12 +282,12 @@ static void draw_problem(Grid *g, const CatalogProgress *p, int idx, int right_x
         ry++;
     }
 
-    if (show_hint && ry + 3 < win_h + 2) {
+    const int cta_y = g->rows - 3;
+    if (show_hint && ry + 1 < cta_y) {
         grid_print_n(g, rx, ry++, tr(S_CAT_HINT_HDR), rw, ink(PAL_AMBER));
-        ry += grid_print_wrapped(g, rx, ry, rw, 4, cp->mission.hint[lang], ink(PAL_NOTE)) + 1;
+        grid_print_wrapped(g, rx, ry, rw, cta_y - ry, cp->mission.hint[lang], ink(PAL_NOTE));
     }
 
-    int cta_y = g->rows - 3;
     Style cta = style_of(PAL_BG, PAL_AMBER, ATTR_NONE);
     grid_hline(g, rx, cta_y, rw, ' ', cta);
     grid_print_n(g, rx + 2, cta_y, tr(S_CAT_OPEN_CTA), rw - 3, cta);

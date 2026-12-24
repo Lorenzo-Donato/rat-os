@@ -5,7 +5,7 @@
 #include "core/catalog.h"
 #include "core/catalog_parts.h"
 
-/* --- 9. Container With Most Water (Medium) ----------------------------------- */
+/* --- Container With Most Water (Medium) ----------------------------------- */
 static void water_make(int i, uint32_t *rng, MissionInput *in)
 {
     static const Fixed cases[] = {
@@ -33,7 +33,7 @@ static void water_expect(const MissionInput *in, char *out, size_t size)
     snprintf(out, size, "%d\n", best);
 }
 
-/* --- 10. Product of Array Except Self (Medium) ------------------------------- */
+/* --- Product of Array Except Self (Medium) ------------------------------- */
 static void prod_make(int i, uint32_t *rng, MissionInput *in)
 {
     static const Fixed cases[] = {
@@ -63,7 +63,7 @@ static void prod_expect(const MissionInput *in, char *out, size_t size)
     case_print(res, n, out, size);
 }
 
-/* --- 11. House Robber (Medium) ----------------------------------------------- */
+/* --- House Robber (Medium) ----------------------------------------------- */
 static void robber_make(int i, uint32_t *rng, MissionInput *in)
 {
     static const Fixed cases[] = {
@@ -90,7 +90,7 @@ static void robber_expect(const MissionInput *in, char *out, size_t size)
     snprintf(out, size, "%d\n", prev1);
 }
 
-/* --- 12. Coin Change (Medium) ------------------------------------------------ */
+/* --- Coin Change (Medium) ------------------------------------------------ */
 static void coins_make(int i, uint32_t *rng, MissionInput *in)
 {
     static const Fixed cases[] = {
@@ -123,7 +123,7 @@ static void coins_expect(const MissionInput *in, char *out, size_t size)
     snprintf(out, size, "%d\n", dp[amount] >= 999999 ? -1 : dp[amount]);
 }
 
-/* --- 13. Longest Increasing Subsequence (Medium) ----------------------------- */
+/* --- Longest Increasing Subsequence (Medium) ----------------------------- */
 static void lis_make(int i, uint32_t *rng, MissionInput *in)
 {
     static const Fixed cases[] = {
@@ -151,7 +151,7 @@ static void lis_expect(const MissionInput *in, char *out, size_t size)
     snprintf(out, size, "%d\n", best);
 }
 
-/* --- 14. Jump Game (Medium) -------------------------------------------------- */
+/* --- Jump Game (Medium) -------------------------------------------------- */
 static void jump_make(int i, uint32_t *rng, MissionInput *in)
 {
     static const Fixed cases[] = {
@@ -180,7 +180,7 @@ static void jump_expect(const MissionInput *in, char *out, size_t size)
     snprintf(out, size, "1\n");
 }
 
-/* --- 15. Subarray Sum Equals K (Medium) -------------------------------------- */
+/* --- Subarray Sum Equals K (Medium) -------------------------------------- */
 static void subk_make(int i, uint32_t *rng, MissionInput *in)
 {
     static const Fixed cases[] = {
@@ -211,7 +211,7 @@ static void subk_expect(const MissionInput *in, char *out, size_t size)
     snprintf(out, size, "%d\n", ans);
 }
 
-/* --- 16. Unique Paths (Medium) ----------------------------------------------- */
+/* --- Unique Paths (Medium) ----------------------------------------------- */
 static void paths_make(int i, uint32_t *rng, MissionInput *in)
 {
     static const Fixed cases[] = {{2, {3, 7}}, {2, {3, 2}}, {2, {1, 5}}, {2, {4, 4}}};
@@ -234,7 +234,7 @@ static void paths_expect(const MissionInput *in, char *out, size_t size)
 }
 
 const CatalogProblem catalog_medium[CATALOG_MEDIUM] = {
-    /* 9. Container With Most Water (Medium) */
+    /* Container With Most Water (Medium) */
     {
         .diff = CAT_MEDIUM, .tags = CTAG_TWOPTR | CTAG_GREEDY, .complexity = "O(n)",
         .example = {"Entrada: 7  1 8 6 2 5 4 8  ->  Saída: 40", "Input: 7  1 8 6 2 5 4 8  ->  Output: 40"},
@@ -256,7 +256,7 @@ const CatalogProblem catalog_medium[CATALOG_MEDIUM] = {
             .make = water_make, .expect = water_expect, .par = 260,
         },
     },
-    /* 10. Product Except Self (Medium) */
+    /* Product Except Self (Medium) */
     {
         .diff = CAT_MEDIUM, .tags = CTAG_PREFIX | CTAG_ARRAYS, .complexity = "O(n)",
         .example = {"Entrada: 4  1 2 3 4  ->  Saída: 24 12 8 6", "Input: 4  1 2 3 4  ->  Output: 24 12 8 6"},
@@ -278,7 +278,7 @@ const CatalogProblem catalog_medium[CATALOG_MEDIUM] = {
             .make = prod_make, .expect = prod_expect, .par = 260,
         },
     },
-    /* 11. House Robber (Medium) */
+    /* House Robber (Medium) */
     {
         .diff = CAT_MEDIUM, .tags = CTAG_DP, .complexity = "O(n)",
         .example = {"Entrada: 5  2 7 9 3 1  ->  Saída: 12", "Input: 5  2 7 9 3 1  ->  Output: 12"},
@@ -300,7 +300,7 @@ const CatalogProblem catalog_medium[CATALOG_MEDIUM] = {
             .make = robber_make, .expect = robber_expect, .par = 220,
         },
     },
-    /* 12. Coin Change (Medium) */
+    /* Coin Change (Medium) */
     {
         .diff = CAT_MEDIUM, .tags = CTAG_DP, .complexity = "O(n * alvo)",
         .example = {"Entrada: 3 11  1 2 5  ->  Saída: 3", "Input: 3 11  1 2 5  ->  Output: 3"},
@@ -322,7 +322,7 @@ const CatalogProblem catalog_medium[CATALOG_MEDIUM] = {
             .make = coins_make, .expect = coins_expect, .par = 1200,
         },
     },
-    /* 13. Longest Increasing Subsequence (Medium) */
+    /* Longest Increasing Subsequence (Medium) */
     {
         .diff = CAT_MEDIUM, .tags = CTAG_DP | CTAG_BSEARCH, .complexity = "O(n^2) / O(n log n)",
         .example = {"Entrada: 6  10 9 2 5 3 7  ->  Saída: 3", "Input: 6  10 9 2 5 3 7  ->  Output: 3"},
@@ -344,7 +344,7 @@ const CatalogProblem catalog_medium[CATALOG_MEDIUM] = {
             .make = lis_make, .expect = lis_expect, .par = 650,
         },
     },
-    /* 14. Jump Game (Medium) */
+    /* Jump Game (Medium) */
     {
         .diff = CAT_MEDIUM, .tags = CTAG_GREEDY | CTAG_ARRAYS, .complexity = "O(n)",
         .example = {"Entrada: 5  2 3 1 1 4  ->  Saída: 1", "Input: 5  2 3 1 1 4  ->  Output: 1"},
@@ -366,7 +366,7 @@ const CatalogProblem catalog_medium[CATALOG_MEDIUM] = {
             .make = jump_make, .expect = jump_expect, .par = 220,
         },
     },
-    /* 15. Subarray Sum Equals K (Medium) */
+    /* Subarray Sum Equals K (Medium) */
     {
         .diff = CAT_MEDIUM, .tags = CTAG_PREFIX | CTAG_ARRAYS, .complexity = "O(n) / O(n^2)",
         .example = {"Entrada: 3 2  1 1 1  ->  Saída: 2", "Input: 3 2  1 1 1  ->  Output: 2"},
@@ -388,7 +388,7 @@ const CatalogProblem catalog_medium[CATALOG_MEDIUM] = {
             .make = subk_make, .expect = subk_expect, .par = 650,
         },
     },
-    /* 16. Unique Paths (Medium) */
+    /* Unique Paths (Medium) */
     {
         .diff = CAT_MEDIUM, .tags = CTAG_DP | CTAG_MATH, .complexity = "O(m * n)",
         .example = {"Entrada: 3 7  ->  Saída: 28", "Input: 3 7  ->  Output: 28"},

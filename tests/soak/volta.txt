@@ -79,7 +79,7 @@ wait 60
 type catalogo
 key Enter
 wait 60
-expect 1/20 AC
+expect 1/50 AC
 key Enter
 wait 60
 expect int j = n - 1

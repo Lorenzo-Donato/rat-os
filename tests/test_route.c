@@ -119,11 +119,13 @@ static void test_order(void)
             }
         }
     }
-    /* functions, before the first battle; easy problems, before the others */
+    /* functions, before the first battle; easy problems, before the medium and the hard */
     CHECK(step_with(ROUTE_TRAIL, trail_of(STAGE_MISSION, mission_find("area"))) < step_with(ROUTE_STORY, 2));
     for (int i = 0; i < catalog_count(); i++) {
-        const bool early = step_with(ROUTE_CATALOG, i) == step_with(ROUTE_CATALOG, 0);
-        CHECK(early == (catalog_at(i)->diff == CAT_EASY));
+        /* a step for each difficulty, in order */
+        const int step = step_with(ROUTE_CATALOG, i), before = i > 0 ? step_with(ROUTE_CATALOG, i - 1) : step;
+        const bool harder = i > 0 && catalog_at(i)->diff != catalog_at(i - 1)->diff;
+        CHECK(harder ? step > before : step == before);
     }
 }
 

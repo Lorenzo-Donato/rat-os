@@ -82,7 +82,7 @@ wait 5
 type catalog
 key Enter
 wait 5
-expect 0/20 AC
+expect 0/50 AC
 expect Two Sum
 key H
 wait 2
