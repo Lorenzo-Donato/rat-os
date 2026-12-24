@@ -16,6 +16,7 @@ void test_tutorial(void);
 void test_guide_and_tracks(void);
 void test_handbook(void);
 void test_knowledge(void);
+void test_route(void);
 void test_docs(void);
 void test_page_view(void);
 void test_api_words(void);

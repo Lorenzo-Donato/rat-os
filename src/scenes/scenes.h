@@ -50,6 +50,7 @@ void guide_enter(App *app);
 void guide_update(App *app, double dt);
 void guide_draw(App *app);
 void guide_open(App *app, int module_index, bool force_checkin);
+void guide_open_route(App *app);  /* the order suggested across the modules */
 
 void catalog_enter(App *app);
 void catalog_update(App *app, double dt);
@@ -59,9 +60,11 @@ void memories_enter(App *app);
 void memories_leave(App *app);  /* saves the code and the progress */
 void memories_update(App *app, double dt);
 void memories_draw(App *app);
+void memories_open_at(App *app, int exercise);  /* the archive, on this one */
 void drill_enter(App *app);   /* the API training */
 void drill_update(App *app, double dt);
 void drill_draw(App *app);
+void drill_open_at(App *app, int drill);        /* the list, on this one */
 void drill_leave(App *app);   /* saves the program */
 
 /* Forget what belongs to the save that was open, without writing it;

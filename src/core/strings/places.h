@@ -93,8 +93,8 @@
     X(S_PR_HELP, "↑↓ escolher  Enter abrir  Esc fechar", "↑↓ choose  Enter open  Esc close") \
     X(S_HELP_GUIAS, "  guias    Academia do R-07: tutoriais, perfil e dicas", \
                     "  guides   R-07's Academy: tutorials, profile & tips") \
-    X(S_TERM_WELCOME3, "Novo aqui? Digite 'guias' (ou 'historia', 'pratica', 'estudio').", \
-                       "New here? Type 'guides' (or 'story', 'practice', 'studio').") \
+    X(S_TERM_WELCOME3, "Novo aqui? Digite 'guias'. Para saber por onde seguir, 'rota'.", \
+                       "New here? Type 'guides'. To see where to go next, 'route'.") \
     X(S_GD_TITLE, "ACADEMIA DO R-07 · TUTORIAIS E GUIAS INTERATIVOS", \
                   "R-07'S ACADEMY · INTERACTIVE TUTORIALS & GUIDES") \
     X(S_GD_CHECKIN_TITLE, "PERFIL DO OPERADOR · CHECK-IN COM R-07", \
@@ -119,8 +119,8 @@
                         "Includes a live hands-on editor sandbox (fear-free practice!)") \
     X(S_GD_HAS_WHITEBOARD, "Inclui Lousa Viva animada desenhada pelo R-07!", \
                            "Includes animated R-07 Whiteboard diagrams!") \
-    X(S_GD_HUB_HELP, "↑↓ escolher  Enter abrir  S ir ao sugerido  P refazer perfil  F9 manual  Esc voltar", \
-                     "↑↓ choose  Enter open  S go to suggested  P retake profile  F9 manual  Esc back") \
+    X(S_GD_HUB_HELP, "↑↓ escolher  Enter abrir  S ir ao sugerido  R rota  P refazer perfil  F9 manual  Esc voltar", \
+                     "↑↓ choose  Enter open  S go to suggested  R route  P retake profile  F9 manual  Esc back") \
     X(S_GD_CARD_PROGRESS, "Cartão %d/%d", "Card %d/%d") \
     X(S_GD_QUIZ_HDR, "MINI-DESAFIO (aperte 1, 2 ou 3):", "MINI-CHALLENGE (press 1, 2 or 3):") \
     X(S_GD_CARD_HELP, "←→ cartão  Espaço/Tab animar lousa  1-3 desafio  Enter prática/próximo  Esc módulos", \

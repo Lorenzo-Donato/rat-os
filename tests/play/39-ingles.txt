@@ -16,7 +16,7 @@ wait 2
 key Enter
 wait 3
 expect 1. What is Programming?
-expect Suggested start
+expect Suggested: 
 key Down
 key Enter
 wait 2

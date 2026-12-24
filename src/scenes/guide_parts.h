@@ -16,7 +16,7 @@
  * illustrated interactive lessons with mini-challenges, a hands-on Text Editor
  * Sandbox (real EditorView + RatVM), and 1-key launchers for live tours. */
 
-typedef enum { GD_CHECKIN, GD_HUB, GD_CARD, GD_SANDBOX } GuideView;
+typedef enum { GD_CHECKIN, GD_HUB, GD_CARD, GD_SANDBOX, GD_ROUTE } GuideView;
 
 #define SANDBOX_STEPS 5
 
@@ -55,11 +55,14 @@ void guide_checkin_input(App *app);
 void guide_hub_input(App *app);
 void guide_card_input(App *app);
 void guide_sandbox_input(App *app);
+void guide_route_begin(App *app, bool hub); /* hub: Esc goes back there */
+void guide_route_input(App *app);
 void guide_draw_top_bar(App *app, const char *title);
 void guide_draw_bottom_bar(Grid *g, const char *help);
 void guide_checkin_draw(App *app);
 void guide_hub_draw(App *app);
 void guide_card_draw(App *app);
 void guide_sandbox_draw(App *app);
+void guide_route_draw(App *app);
 
 #endif
