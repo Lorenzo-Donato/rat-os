@@ -4,7 +4,7 @@ O destino da trilha: o jogador inicia no QEMU um kernel que usa o código dele. 
 
 ## Como se joga
 
-1. O ato 11 da RatStudio tem doze missões. Cinco são da tela: `celula` monta uma célula da tela, `escreve` põe um texto na memória da tela, `numero` transforma um número em texto, `rola` sobe a tela uma linha e `panico` mostra o motivo e o lugar de um erro sem volta. Três são das interrupções: `entrada` preenche uma linha da tabela, `relogio` transforma batidas em horas e `tecla` transforma o número de uma tecla em letra. Quatro são da memória: `paginas` conta as páginas livres, `quadro` escolhe uma, `kmalloc` a reparte e `kfree` recebe de volta.
+1. O ato 11 da RatStudio tem 14 missões. Cinco são da tela: `celula` monta uma célula da tela, `escreve` põe um texto na memória da tela, `numero` transforma um número em texto, `rola` sobe a tela uma linha e `panico` mostra o motivo e o lugar de um erro sem volta. Três são das interrupções: `entrada` preenche uma linha da tabela, `relogio` transforma batidas em horas e `tecla` transforma o número de uma tecla em letra. Quatro são da memória: `paginas` conta as páginas livres, `quadro` escolhe uma, `kmalloc` a reparte e `kfree` recebe de volta. Duas são das tarefas: `prepara` monta a pilha de uma tarefa nova e `proxima` escolhe quem roda.
 2. Na mesa, `kernel` mostra o estado de cada peça. Com as duas primeiras aceitas, o jogo escreve a pasta `ratkernel-N`, na pasta de dados do jogo (N é o número do save), e copia o comando que a compila.
 3. No terminal do computador, esse comando compila o kernel e abre o QEMU.
 
@@ -36,6 +36,8 @@ O kernel liga com `celula` e `escreve`. No lugar das outras, `kernel/spare.c` te
 | `quadro` | o kernel não guarda nada | Enter tenta guardar a linha |
 | `kmalloc` | `Sem memoria para guardar.` | o endereço da linha guardada |
 | `kfree` | os bytes livres só diminuem | da quinta linha em diante, os endereços se repetem |
+| `prepara` | uma tarefa só, sem ratos | três ratos parados no canto |
+| `proxima` | a vez nunca passa: os ratos sobem com o texto e somem | os ratos correm |
 
 Uma peça que deixou de ser aceita não entra na pasta: a versão boa que estava lá continua.
 
@@ -59,7 +61,7 @@ Uma peça aceita ainda pode dar um aviso do compilador que a RatVM não dá. A R
 | `src/scenes/terminal_kernel.c` | o comando `kernel` | só o resultado de `build.c` |
 | `src/core/campaign_kernel.c`, `teaching_kernel.c` | as missões e o que R-07 ensina nelas | como as outras missões |
 
-O contrato entre o kernel e o jogador são `kernel/video.h`, para a tela, `kernel/aparelhos.h`, para as interrupções, e `kernel/memoria.h`, para a memória. Uma peça nova pede uma função num deles, uma missão, uma linha em `parts.c` e o mais simples dela em `spare.c`.
+O contrato entre o kernel e o jogador são `kernel/video.h`, para a tela, `kernel/aparelhos.h`, para as interrupções, `kernel/memoria.h`, para a memória, e `kernel/tarefas.h`, para as tarefas. Uma peça nova pede uma função num deles, uma missão, uma linha em `parts.c` e o mais simples dela em `spare.c`.
 
 Os comentários de `kernel/` vêm nos dois idiomas, em linhas marcadas com `@pt` e `@en`, e a pasta do jogador só recebe um deles.
 
@@ -74,3 +76,5 @@ Daí em diante, dorme e só acorda quando um aparelho chama. `interrupts.c` mont
 A tabela de teclas é a do teclado americano, sem acentos, e o shift só muda as letras. O kernel ainda não apaga letras.
 
 `memory.c` lê o mapa do Multiboot, separa até 1024 páginas depois do fim do kernel e pede uma a `quadro` para ser o heap. `notes.c` é quem usa: a cada Enter guarda a linha no heap e devolve a mais antiga das quatro. O heap tem uma página só, sem paginação: todo endereço é físico.
+
+`tasks.c` guarda até oito tarefas, cada uma com uma página de pilha. A cada batida do relógio, `interrupts.c` entrega a pilha interrompida e volta com a que `proxima` escolheu; `vectors.S` só troca o ponteiro da pilha. O laço do kernel é a tarefa 0. `rats.c` cria as outras três: a mesma função, com um `x` em cada pilha. Como a troca pode cair no meio de qualquer coisa, quem mexe na tela desliga as interrupções por um instante (`cpu_lock`). As tarefas dividem a mesma memória: não há processos nem modo usuário.

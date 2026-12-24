@@ -114,4 +114,22 @@ const Trial kernel_trials[KERNEL_TRIALS] = {
      "    Cabecalho *c = (Cabecalho *)p - 1;\n    c->livre = 1;\n    Cabecalho *v = (Cabecalho *)((char *)p + c->tamanho);\n"
      "    if ((char *)v < fim && v->livre) { c->tamanho += 8 + v->tamanho; }\n}\n",
      "3, 2, 16, 8, 24, 1, 2"},
+    {"prepara",
+     {PREPARE_ANSWER,
+      "#include \"tarefas.h\"\nuint32_t *prepara(uint32_t *topo, uint32_t rotina) {\n    uint32_t *p = topo - GUARDADOS - 3;\n"
+      "    for (int i = 0; i < GUARDADOS; i++) { p[i] = 0; }\n    p[GUARDADOS] = rotina;\n    p[GUARDADOS + 1] = CODIGO;\n"
+      "    p[GUARDADOS + 2] = LIGADAS;\n    return p;\n}\n"},
+     "#include \"tarefas.h\"\nuint32_t *prepara(uint32_t *topo, uint32_t rotina) {\n    uint32_t *p = topo;\n"
+     "    *--p = LIGADAS;\n    *--p = CODIGO;\n    *--p = rotina;\n    for (int i = 0; i < GUARDADOS; i++) { *--p = 0; }\n    return topo;\n}\n",
+     "14, 1048640"},
+    {"proxima",
+     {NEXT_ANSWER,
+      "#include \"tarefas.h\"\nstatic bool serve(const Tarefa *t, unsigned agora) {\n"
+      "    return t->estado == PRONTA || (t->estado == DORMINDO && t->acorda <= agora);\n}\n"
+      "int proxima(const Tarefa *tarefas, int n, int atual, unsigned agora) {\n    int i = atual;\n"
+      "    do {\n        i = i + 1 < n ? i + 1 : 0;\n        if (serve(&tarefas[i], agora)) { return i; }\n    } while (i != atual);\n    return -1;\n}\n"},
+     "#include \"tarefas.h\"\nint proxima(const Tarefa *t, int n, int atual, unsigned agora) {\n"
+     "    for (int i = 0; i < n; i++) { if (t[i].estado == PRONTA || (t[i].estado == DORMINDO && t[i].acorda <= agora)) { return i; } }\n"
+     "    return -1;\n}\n",
+     "3, 0, 50, 0, 90, 0"},
 };

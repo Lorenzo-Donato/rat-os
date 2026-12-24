@@ -1,6 +1,6 @@
 # RatKernel
 
-Um kernel de verdade, pequeno o bastante para ler numa tarde. As funções que cuidam da tela, do relógio, do teclado e da memória são suas: `celula.c`, `escreve.c`, `numero.c`, `rola.c`, `panico.c`, `entrada.c`, `relogio.c`, `tecla.c`, `paginas.c`, `quadro.c`, `kmalloc.c` e `kfree.c` vieram da RatStudio.
+Um kernel de verdade, pequeno o bastante para ler numa tarde. As funções que cuidam da tela, do relógio, do teclado, da memória e das tarefas são suas: `celula.c`, `escreve.c`, `numero.c`, `rola.c`, `panico.c`, `entrada.c`, `relogio.c`, `tecla.c`, `paginas.c`, `quadro.c`, `kmalloc.c`, `kfree.c`, `prepara.c` e `proxima.c` vieram da RatStudio.
 
 ## Rodar
 
@@ -26,8 +26,9 @@ Para ver o seu pânico, passe `-append panic` ao `build.sh` ou `-Append panic` a
 | `interrupts.c`, `vectors.S` | a tabela de interrupções, e quem atende cada uma |
 | `clock.c`, `keyboard.c` | os dois aparelhos que interrompem |
 | `memory.c`, `multiboot.h` | o mapa da memória, as páginas e o heap |
+| `tasks.c`, `rats.c` | trocar de tarefa, e três ratos que usam isso |
 | `notes.c` | guarda as linhas que você digita |
-| `video.h`, `aparelhos.h`, `memoria.h` | o contrato entre o kernel e as suas funções |
+| `video.h`, `aparelhos.h`, `memoria.h`, `tarefas.h` | o contrato entre o kernel e as suas funções |
 | `serial.c`, `ports.h` | a conversa com um aparelho, por portas |
 | `spare.c` | o mais simples no lugar das peças que faltam |
 | `support.c` | `memcpy` e companhia, que o compilador espera encontrar |
@@ -40,5 +41,6 @@ Para ver o seu pânico, passe `-append panic` ao `build.sh` ou `-Append panic` a
 4. Tire a chamada de `rola` em `console.c`. O que some, e por quê?
 5. Mude `BATIDAS` em `aparelhos.h` para 20. O relógio atrasa?
 6. Digite linhas até ver um endereço se repetir. Por que ele voltou?
+7. Em `rats.c`, troque `task_sleep` por um laço vazio e comprido. Os outros ratos param?
 
 O kernel liga com `celula.c` e `escreve.c`. Cada peça nova muda algo que se vê: repita o comando `kernel` do jogo depois de cada missão. Ele traz de novo as suas funções da RatStudio. O que você mudar nos outros arquivos fica como está. Para receber a versão original de um deles, apague-o e repita o comando.

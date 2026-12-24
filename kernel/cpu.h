@@ -29,6 +29,20 @@ static inline void cpu_sleep(void)
     __asm__ volatile("hlt");
 }
 
+/* @pt Desliga as interrupções e devolve como estavam, para cpu_unlock. */
+/* @en Turns interrupts off and returns how they were, for cpu_unlock. */
+static inline uint32_t cpu_lock(void)
+{
+    uint32_t before;
+    __asm__ volatile("pushf; pop %0; cli" : "=r"(before) : : "memory");
+    return before;
+}
+
+static inline void cpu_unlock(uint32_t before)
+{
+    __asm__ volatile("push %0; popf" : : "r"(before) : "memory", "cc");
+}
+
 /* @pt Conta ao processador onde está a tabela de interrupções. */
 /* @en Tells the processor where the interrupt table is. */
 static inline void cpu_table(const void *table, uint16_t bytes)

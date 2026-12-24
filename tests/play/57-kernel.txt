@@ -60,7 +60,7 @@ key Enter
 wait 4
 expect [ok] celula.c escreve.c
 expect [!!] numero.c
-expect Peças que faltam: 10
+expect Peças que faltam: 12
 expect Kernel montado em:
 type estudio
 key Enter
@@ -212,6 +212,36 @@ type if (c->livre && (char *)v < fim && v->livre) c->tamanho += 8 + v->tamanho; 
 key F5
 wait 10
 expect Casos certos: 48
+key F8
+wait 4
+expect missao-prepara.c
+key F5
+wait 10
+expect topo - 3
+key Ctrl+A
+type #include "tarefas.h"
+key Enter
+type uint32_t *prepara(uint32_t *topo, uint32_t rotina) { *--topo = LIGADAS; *--topo = CODIGO; *--topo = rotina;
+key Enter
+type for (int i = 0; i < GUARDADOS; i++) *--topo = 0; return topo; }
+key F5
+wait 10
+expect Casos certos: 48
+key F8
+wait 4
+expect missao-proxima.c
+key F5
+wait 10
+expect No papel
+key Ctrl+A
+type #include "tarefas.h"
+key Enter
+type int proxima(const Tarefa *t, int n, int atual, unsigned agora) { for (int k = 1; k <= n; k++) { int i = (atual + k) % n;
+key Enter
+type if (t[i].estado == PRONTA || (t[i].estado == DORMINDO && t[i].acorda <= agora)) return i; } return -1; }
+key F5
+wait 10
+expect Casos certos: 48
 key Ctrl+E
 wait 4
 expect Fim da trilha
@@ -222,7 +252,7 @@ key Enter
 wait 4
 expect [ok] celula.c escreve.c numero.c rola.c
 expect relogio.c tecla.c
-expect kmalloc.c kfree.c
+expect kfree.c prepara.c proxima.c
 expect Kernel montado em:
 expect ratkernel-1
 expect LEIAME.md

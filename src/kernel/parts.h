@@ -9,7 +9,7 @@
  * missions of the trail, judged by the RatVM as any other. Nothing here
  * runs a compiler of the player's computer. */
 
-#define KERNEL_PARTS 12
+#define KERNEL_PARTS 14
 #define KERNEL_FIRST_PARTS 2 /* the kernel starts with these; kernel/spare.c stands in for the rest */
 #define KERNEL_SOURCE_BYTES 16384
 
