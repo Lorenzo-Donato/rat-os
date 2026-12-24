@@ -75,6 +75,7 @@ static void test_lessons(void)
         {"rota", "int rota[4] = {EAST, EAST, SOUTH, SOUTH};",
          "int rota[11] = {EAST, EAST, SOUTH, SOUTH, WEST, WEST, SOUTH, SOUTH, EAST, EAST, EAST};"},
         {"radar", "// TODO: entregue x e y\n                // a quem chamou.", "*px = x; *py = y;"},
+        {"bilhete", "// TODO: e quando o bilhete acaba?", "if (bilhetes[b][i] == '\\0') { b++; i = 0; }"},
         {"desvio", "{d, d + 1, d + 3, d + 2}", "{d + 1, d, d + 3, d + 2}"},
         {"fio", "return NORTH;\n}\n\nvoid explora", "int d = shared(topo); share(0, topo - 1); return (d + 2) % 4;\n}\n\nvoid explora"},
         {"busca", "// TODO: quem foi visto agora entra\n            // no fim da fila.", "fila[fim] = v; fim++;"},

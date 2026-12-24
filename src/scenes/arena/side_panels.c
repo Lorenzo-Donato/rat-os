@@ -137,6 +137,8 @@ static const struct {
      {"Consulte uma posição por turno. Confira o tamanho do vetor.", "Read one entry per turn. Check the array length."}},
     {"radar", {"A busca precisa devolver duas coordenadas.", "Return both coordinates from the search."},
      {"Ao achar migalhas, escreva x e y nos endereços recebidos.", "When crumbs appear, write x and y at the given addresses."}},
+    {"bilhete", {"O fim de um texto tem uma marca.", "The end of a text has a mark."},
+     {"Antes de ler a letra, confira se é '\\0'. Se for, comece o próximo bilhete.", "Before reading the letter, check for '\\0'. If it is there, start the next note."}},
     {"migalhas", {"Siga a carga para escolher o destino.", "Choose a target based on cargo."},
      {"Vazio, procure comida. Cheio, volte e descarregue ao lado do ninho.", "Seek food when empty. Return and drop next to the nest when full."}},
     {"desvio", {"Mantenha a mesma parede ao lado.", "Keep the same wall beside you."},

@@ -46,7 +46,7 @@ typedef struct {
 } MemoryChapter;
 
 #define MEMORIES_CHAPTERS 16
-#define MEMORIES_EXERCISES 107
+#define MEMORIES_EXERCISES 111
 
 const MemoryChapter *memories_chapter(int chapter);
 

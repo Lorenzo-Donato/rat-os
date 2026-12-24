@@ -29,6 +29,8 @@ typedef enum {
     DIAG_BITS,            /* What a place is worth, the four gestures, a field */
     DIAG_CALLBACKS,       /* A pointer to a function, a table of them, trades */
     DIAG_DATA,            /* AoS and SoA, and systems over columns */
+    DIAG_PASSING,         /* A copy of the value, of the address, and int ** */
+    DIAG_TEXTS,           /* Where a text ends, char * inside it, char ** */
     DIAG_COUNT,
 } DiagramId;
 

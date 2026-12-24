@@ -10,19 +10,20 @@ static const Mission *const ordered[] = {
     &basic_missions[3], &basic_missions[4], &basic_missions[5], &pattern_missions[0], &pattern_missions[1],
     &bits_missions[0],
     /* Act 3 */
-    &craft_missions[1], &function_missions[0], &function_missions[1], &function_missions[2],
+    &craft_missions[1], &function_missions[0], &passing_missions[0], &function_missions[1], &function_missions[2],
     &pattern_missions[2], &craft_missions[2], &fluent_missions[0], &bits_missions[1],
     /* Act 4 */
     &bridge_missions[1], &function_missions[3], &bridge_missions[2], &craft_missions[3], &function_missions[4],
-    &bridge_missions[3], &craft_missions[4], &pattern_missions[3], &bits_missions[2], &bits_missions[3],
+    &bridge_missions[3], &craft_missions[4], &pattern_missions[3], &text_missions[0], &bits_missions[2], &bits_missions[3],
     /* Act 5 */
-    &memory_bridge_missions[0], &pointer_missions[0], &pointer_missions[1], &memory_bridge_missions[1],
+    &memory_bridge_missions[0], &pointer_missions[0], &passing_missions[1], &pointer_missions[1],
+    &memory_bridge_missions[1], &text_missions[1], &text_missions[2], &passing_missions[2], &text_missions[3],
     &callback_missions[0],
     /* Act 6 */
     &pointer_missions[2], &memory_bridge_missions[2], &pointer_missions[3], &memory_bridge_missions[3],
-    &craft_missions[5], &craft_missions[6], &fluent_missions[1],
+    &craft_missions[5], &craft_missions[6], &text_missions[4], &passing_missions[3], &fluent_missions[1],
     /* Act 7 */
-    &structure_missions[0], &record_missions[0], &record_missions[1],
+    &structure_missions[0], &record_missions[0], &record_missions[1], &text_missions[5], &text_missions[6],
     &structure_missions[1], &record_missions[2], &layout_missions[0], &layout_missions[1], &layout_missions[2],
     &bits_missions[4], &chain_missions[0], &chain_missions[1], &network_missions[0],
     &chain_missions[2], &memory_bridge_missions[4], &bits_missions[5], &network_missions[1],
@@ -54,7 +55,9 @@ _Static_assert((int)(sizeof ordered / sizeof ordered[0]) ==
                        MEMORY_BRIDGE_MISSIONS + RECORD_MISSIONS + NETWORK_MISSIONS + SORT_MISSIONS +
                        PATTERN_MISSIONS + CRAFT_MISSIONS + THREAD_MISSIONS + BITS_MISSIONS + FLUENT_MISSIONS +
                        LAYOUT_MISSIONS + CALLBACK_MISSIONS + BEHAVIOR_MISSIONS + DATA_MISSIONS +
-                       KERNEL_MISSIONS + DEVICE_MISSIONS + KMEMORY_MISSIONS + KTASK_MISSIONS + KSHELL_MISSIONS + KPAGING_MISSIONS,
+                       PASSING_MISSIONS + TEXT_MISSIONS +
+                       KERNEL_MISSIONS + DEVICE_MISSIONS + KMEMORY_MISSIONS + KTASK_MISSIONS + KSHELL_MISSIONS +
+                       KPAGING_MISSIONS,
                "ordered[] must list every mission exactly once");
 
 int mission_count(void)

@@ -38,6 +38,14 @@ void maior_make(int i, uint32_t *rng, MissionInput *in);
 void inverter_make(int i, uint32_t *rng, MissionInput *in);
 int largest(const int32_t *v, int n);
 
+/* The text whose length is at in->v[at], into out (MISSION_INPUTS bytes).
+ * Returns where the next number is. */
+int case_text(const MissionInput *in, int at, char *out);
+/* The names that missions with rows of texts draw by number, in
+ * alphabetical order. */
+#define CASE_NAMES 7
+const char *case_name(int32_t which);
+
 /* The player's file is compiled with these. */
 #define FILES(list) .files = list, .file_count = (int)(sizeof(list) / sizeof(list)[0])
 
@@ -99,6 +107,11 @@ extern const Mission callback_missions[CALLBACK_MISSIONS];
 extern const Mission behavior_missions[BEHAVIOR_MISSIONS];
 #define DATA_MISSIONS 3
 extern const Mission data_missions[DATA_MISSIONS];
+/* What a function receives (acts 3 to 6); char * and char ** (acts 4 to 7). */
+#define PASSING_MISSIONS 4
+extern const Mission passing_missions[PASSING_MISSIONS];
+#define TEXT_MISSIONS 7
+extern const Mission text_missions[TEXT_MISSIONS];
 /* Act 11: the player's part of the RatKernel; see kernel/parts.h. */
 #define KERNEL_MISSIONS 5
 extern const Mission kernel_missions[KERNEL_MISSIONS];

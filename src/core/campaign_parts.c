@@ -45,6 +45,17 @@ void case_print(const int32_t *v, int n, char *out, size_t size)
     snprintf(out + used, size - used, "\n");
 }
 
+int case_text(const MissionInput *in, int at, char *out)
+{
+    const int n = at < in->count ? in->v[at] : 0;
+    int k = 0;
+    for (; k < n && k < MISSION_INPUTS - 1 && at + 1 + k < in->count; k++) {
+        out[k] = (char)in->v[at + 1 + k];
+    }
+    out[k] = 0;
+    return at + 1 + n;
+}
+
 static void put_char(char c, char *out, size_t size)
 {
     size_t used = strlen(out);
