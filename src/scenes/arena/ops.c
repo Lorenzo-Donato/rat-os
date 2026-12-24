@@ -70,6 +70,11 @@ bool ops_escape(ArenaSession *s)
     return true;
 }
 
+bool ops_covered(void)
+{
+    return ops_view.picker || setup_is_open();
+}
+
 StrId ops_help(const ArenaSession *s)
 {
     if (ops_view.picker) {

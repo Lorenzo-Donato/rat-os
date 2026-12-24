@@ -7,6 +7,7 @@
 #include "core/battles.h"
 #include "core/matches.h"
 #include "core/conquest.h"
+#include "core/knowledge.h"
 #include "core/progress.h"
 #include "core/project.h"
 #include "core/saves.h"
@@ -32,6 +33,7 @@ static void forget_all(void)
     catalog_forget();
     memories_forget();
     drill_forget();
+    knowledge_forget();
 }
 
 void game_begin(App *app)

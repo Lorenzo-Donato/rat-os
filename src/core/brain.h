@@ -46,6 +46,9 @@ void brain_record_win(Brain *b, int field, int turns);
 /* 0 to 100: how much of a concept's missions passed, and how easily. */
 int brain_mastery(const Brain *b, Concept c);
 
+/* A mission passed without enough failures to be worth a review. */
+bool brain_solid(const Brain *b, int mission);
+
 typedef enum { ADVICE_NEXT, ADVICE_REVIEW, ADVICE_DONE } AdviceKind;
 
 typedef struct {

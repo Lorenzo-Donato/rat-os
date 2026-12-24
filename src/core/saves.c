@@ -42,6 +42,7 @@ static bool known_file(int i, char *out, size_t size)
         "save.ini", "campanha.dat", "fazenda.dat", "batalhas.dat", "arena-campeao.wt",
         "arena-visita.wt", "conquista.dat", "run.dat", "partidas.dat", "replay.txt",
         "historia.dat", "catalogo.dat", "memorias.dat", "treino-api.dat", "run-ultima.dat", "run-anterior.dat",
+        "manual.dat",
     };
     const int count = (int)(sizeof fixed / sizeof fixed[0]);
     const int missions = mission_count();

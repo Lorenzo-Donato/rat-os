@@ -5,6 +5,7 @@
 #include "arena/breaks.h"
 #include "core/catalog.h"
 #include "core/files.h"
+#include "core/knowledge.h"
 #include "core/progress.h"
 #include "core/saves.h"
 #include "core/starters.h"
@@ -152,6 +153,7 @@ void studio_open(int mission)
     studio_state.step = 0;
     studio_load_source();
     snprintf(studio_state.status, sizeof studio_state.status, tr(S_STUDIO_OPENED), mission + 1, mission_at(mission)->title[i18n_lang()]);
+    knowledge_present(ACTIVITY_MISSION, mission);
 }
 
 void studio_open_problem(int idx)
@@ -170,6 +172,7 @@ void studio_open_problem(int idx)
     studio_state.view = VIEW_MISSION;
     studio_load_source();
     snprintf(studio_state.status, sizeof studio_state.status, "%s · %s", tr(S_CAT_ACH_WIN), m->title[i18n_lang()]);
+    knowledge_present(ACTIVITY_PROBLEM, idx);
 }
 
 /* Switching throws the editor's text away, so a mission that cannot be

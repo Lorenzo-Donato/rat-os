@@ -11,7 +11,7 @@ const HandbookPage handbook_run_pages[HANDBOOK_RUN_PAGES] = {
       "2. A tarefa: uma regra nova no mapa, escrita em palavras. Nenhuma função conta a regra ao programa: quem a passa para C é você.\n"
       "3. O código: tarefa.c tem a tarefa, e o módulo traz um arquivo com as palavras novas. Onde está escrito TODO, falta algo.\n"
       "4. O ensaio, com E (Ctrl+E no editor): até 30 turnos numa cópia. Nada daquilo vale, e depois tudo volta ao turno em que estava.\n"
-      "5. O jogo, com Espaço (Ctrl+P no editor), até a próxima virada.\n"
+      "5. O jogo, com Espaço (Ctrl+P em qualquer tela), até a próxima virada.\n"
       "# O que vale ponto\n"
       "Resolver a tarefa dá um selo, que vale 10 pontos, e bytes: todos para quem resolve primeiro, metade para o segundo. Quem não resolve escolhe entre menos cartas na virada. No fim vence quem valer mais: obras, ratos, pesquisas, metade dos bytes e selos. Derrubar o ninho rival acaba a partida antes.\n"
       "# A rival\n"
@@ -32,7 +32,7 @@ const HandbookPage handbook_run_pages[HANDBOOK_RUN_PAGES] = {
       "2. The task: a new rule on the map, written in words. No function tells the program the rule: you put it into C.\n"
       "3. The code: tarefa.c holds the task, and the module brings a file with the new words. Where it says TODO, something is missing.\n"
       "4. The rehearsal, with E (Ctrl+E in the editor): up to 30 turns on a copy. None of it counts, and then all goes back to the turn it was at.\n"
-      "5. The game, with Space (Ctrl+P in the editor), until the next round.\n"
+      "5. The game, with Space (Ctrl+P on any screen), until the next round.\n"
       "# What is worth points\n"
       "Solving the task gives a seal, worth 10 points, and bytes: all of them to whoever solves it first, half to the second. Whoever does not solve it has fewer cards to choose from. In the end the one worth more wins: works, rats, research, half of the bytes and seals. Bringing the rival nest down ends the match early.\n"
       "# The rival\n"
@@ -196,6 +196,7 @@ const HandbookPage handbook_run_pages[HANDBOOK_RUN_PAGES] = {
      false},
     {"autonoma", {"Autônoma: escrever e assistir", "Autonomous: write and watch"},
      {"Numa run você reescreve a cada rodada. Na partida autônoma, escreve uma vez: no primeiro turno o programa é lacrado, e só ele joga até o fim. Escolha em Partida, na tela da batalha (B).\n"
+      "Escreva no F2, compile com F5 e rode com Ctrl+P: a mesma tecla pausa e continua, em qualquer tela da Arena.\n"
       "# O que muda\n"
       "- As rodadas viram sem parar. O editor continua livre, mas o que você escrever vale na próxima.\n"
       "- Pausar, andar turno a turno, abrir o F3 e ver o replay continuam valendo. Retomar uma rodada, não.\n"
@@ -221,6 +222,7 @@ const HandbookPage handbook_run_pages[HANDBOOK_RUN_PAGES] = {
       "# Depois da partida\n"
       "Em F3, Eventos, o último assunto são os avisos: quantas vezes cada um veio, e quantas não havia função para ouvir. Comece pelo que aconteceu muito e custou caro. Nem todo aviso merece resposta: um programa que corre atrás de tudo não colhe.",
       "In a run you rewrite at each round. In an autonomous match you write once: at the first turn the program is sealed, and it alone plays to the end. Choose it in Match, on the battle screen (B).\n"
+      "Write in F2, build with F5 and run with Ctrl+P: the same key pauses and goes on, on any screen of the Arena.\n"
       "# What changes\n"
       "- Rounds turn without stopping. The editor stays free, but what you write is for the next match.\n"
       "- Pausing, going turn by turn, opening F3 and the replay still work. Retaking a round does not.\n"

@@ -1,0 +1,12 @@
+# What was presented stays presented, and visiting the Arena did not
+# change the player's choice of view.
+key F9
+wait 2
+expect serão revelados
+expect C: variáveis e printf
+expect Memória 1: First Bytes
+absent C: ponteiros
+type printf
+wait 2
+expect Descoberto
+absent assunto atual

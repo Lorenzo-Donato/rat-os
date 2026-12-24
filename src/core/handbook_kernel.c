@@ -2,7 +2,7 @@
 #include "core/handbook.h"
 
 const HandbookPage handbook_kernel_pages[HANDBOOK_KERNEL_PAGES] = {
-    {"kernel", {"RatKernel e QEMU", "RatKernel and QEMU"},
+    {"kernel", {"C: kernel, sem sistema", "C: a kernel, no system"},
      {"O kernel é o primeiro programa que roda numa máquina, e o único que fala direto com ela. O RatKernel é pequeno e metade dele espera por você.\n"
       "# O caminho\n"
       "- As missões celula, escreve e numero, no ato 11 da RatStudio, são as peças que põem texto na tela.\n"

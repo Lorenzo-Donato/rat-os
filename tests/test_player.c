@@ -31,6 +31,7 @@ void test_player(void)
     test_guide_and_tracks();
     test_diagrams();
     test_handbook();
+    test_knowledge();
     test_docs();
     test_page_view();
     test_api_words();

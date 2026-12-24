@@ -115,7 +115,9 @@ play 51-threads.txt threads --scene studio --mission cofre
 play 52-bits.txt bits --scene studio --mission terminal
 play 53-callbacks.txt callbacks --scene studio --mission despacho
 play 54-papeis.txt papeis --scene arena --field papeis
-play 55-kernel.txt kernel --scene studio --mission celula
+play 55-manual-guiado.txt manual-guiado --scene desk
+play 56-manual-volta.txt manual-guiado --scene desk # the same save, opened again
+play 57-kernel.txt kernel --scene studio --mission celula
 test -s "$data/kernel/ratkernel-1/kernel.c" && test -s "$data/kernel/ratkernel-1/numero.c" || exit 1
 language=en
 play 39-ingles.txt ingles --scene desk

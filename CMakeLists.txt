@@ -351,6 +351,10 @@ add_library(ratos_core STATIC
   src/core/handbook_patterns.c
   src/core/handbook_kernel.c
   src/core/handbook_run.c src/core/handbook_colony.c
+  src/core/handbook_memories.c
+  src/core/activity.c
+  src/core/topics.c
+  src/core/knowledge.c
   src/core/trail.c
   src/core/progress.c
   src/arena/fields.c
@@ -451,6 +455,7 @@ if(RATOS_BUILD_GAME)
     src/scenes/arena/session_drive.c
     src/scenes/arena/tabs.c
     src/scenes/arena/ui.c
+    src/scenes/arena/play_hint.c
     src/scenes/arena/ops.c
     src/scenes/arena/ops_input.c
     src/scenes/arena/ops_log.c
@@ -587,6 +592,7 @@ if(RATOS_BUILD_TESTS)
     tests/test_player.c
     tests/test_saves.c
     tests/test_handbook.c
+    tests/test_knowledge.c
     tests/test_academy.c
     tests/test_modes.c
     tests/test_trail.c

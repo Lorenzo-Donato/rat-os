@@ -1,0 +1,131 @@
+#include "core/topics.h"
+
+#include <stdlib.h>
+#include <string.h>
+
+#include "memories/memories.h"
+
+/* Ids separated by spaces. Rat Memories is listed by chapter, and a
+ * chapter stands for all of its exercises. */
+typedef struct {
+    const char *page;
+    const char *missions, *fields, *chapters, *problems, *memories;
+} Topic;
+
+static const Topic topics[] = {
+    {"variaveis", .missions = "acordar racao tipos"},
+    {"condicoes", .missions = "porta", .fields = "curva entrega", .chapters = "cap01 cap03"},
+    {"lacos", .missions = "ronda alarme", .fields = "dentes", .chapters = "cap02", .problems = "cp_stairs"},
+    {"acumuladores", .missions = "maior soma_v", .problems = "cp_stock cp_kadane cp_prod_except"},
+    {"desenhos", .missions = "escada piramide losango tela"},
+    {"main", .missions = "saida"},
+    {"funcoes", .missions = "area limita salas mdc losango senha", .fields = "caminho", .chapters = "cap02"},
+    {"vetores",
+     .missions = "soma_v inverter buscar esteira ordenar grade transposta tela mapa_din bolha selecao encaixe salto "
+                 "intercala pivo gavetas baldes degraus",
+     .fields = "rota", .chapters = "cap04",
+     .problems = "cp_two_sum cp_bsearch cp_move_zeros cp_water cp_robber cp_coins cp_lis cp_jump cp_unique_paths "
+                 "cp_trap_rain cp_edit_dist cp_min_jump cp_knapsack"},
+    {"ponteiros", .missions = "endereco troca extremos ponteiro_v linhas", .fields = "radar", .memories = "3"},
+    {"heap", .missions = "duplica zerado filtro mapa_din linhas pascal intercala", .memories = "4 5 6 7 8 9"},
+    {"textos", .missions = "apelido recado cracha"},
+    {"structs", .missions = "ficha turma humor", .memories = "10"},
+    {"threads", .missions = "turno metades cofre"},
+    {"bits", .missions = "terminal portas habilidades frequencia colonia visitadas", .problems = "cp_single"},
+    {"callbacks", .missions = "cada despacho maquina eventos cerebro oficio comparador lotes",
+     .fields = "reflexos papeis"},
+    {"dados", .missions = "colunas sistemas lotes", .memories = "15"},
+    {"avancado", .missions = "quadrado generica carga termometro carta diario"},
+    {"kernel", .missions = "celula escreve numero"},
+    {"pilha", .missions = "pilha rede ilhas fila labirinto boot", .fields = "fio busca", .chapters = "cap05",
+     .problems = "cp_parens cp_trap_rain"},
+    {"lista", .missions = "lista"},
+    {"tabela", .missions = "tabela", .problems = "cp_two_sum cp_subarray_k"},
+    {"arvore", .missions = "arvore triagem pesos estrela cabos"},
+    {"padroes", .fields = "estados planos"},
+    {"padroes2", .fields = "ordens alarme"},
+    {"memorias-1", .memories = "1"},   {"memorias-2", .memories = "2"},   {"memorias-3", .memories = "3"},
+    {"memorias-4", .memories = "4"},   {"memorias-5", .memories = "5"},   {"memorias-6", .memories = "6"},
+    {"memorias-7", .memories = "7"},   {"memorias-8", .memories = "8"},   {"memorias-9", .memories = "9"},
+    {"memorias-10", .memories = "10"}, {"memorias-11", .memories = "11"}, {"memorias-12", .memories = "12"},
+    {"memorias-13", .memories = "13"}, {"memorias-14", .memories = "14"}, {"memorias-15", .memories = "15"},
+    {"memorias-16", .memories = "16"},
+};
+_Static_assert(sizeof topics / sizeof topics[0] <= TOPICS_MOST, "TOPICS_MOST is too small");
+
+int topic_count(void)
+{
+    return (int)(sizeof topics / sizeof topics[0]);
+}
+
+const char *topic_page(int topic)
+{
+    return topics[topic].page;
+}
+
+int topic_find(const char *page)
+{
+    for (int i = 0; i < topic_count(); i++) {
+        if (strcmp(topics[i].page, page) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+/* The next word of a list, cut to fit. False at the end. */
+static bool next_word(const char **list, char *out, size_t size)
+{
+    const char *at = *list + strspn(*list, " ");
+    const size_t len = strcspn(at, " ");
+    const size_t kept = len < size ? len : size - 1;
+    memcpy(out, at, kept);
+    out[kept] = 0;
+    *list = at + len;
+    return len > 0;
+}
+
+static int add(Activity *out, int n, Activity a)
+{
+    if (n < TOPIC_ACTIVITIES_MOST && a.index >= 0) {
+        out[n++] = a;
+    }
+    return n;
+}
+
+int topic_activities(int topic, Activity *out)
+{
+    const Topic *t = &topics[topic];
+    const char *lists[ACTIVITY_KINDS] = {
+        [ACTIVITY_MISSION] = t->missions, [ACTIVITY_FIELD] = t->fields,       [ACTIVITY_CHAPTER] = t->chapters,
+        [ACTIVITY_PROBLEM] = t->problems, [ACTIVITY_EXERCISE] = t->memories,
+    };
+    int n = 0;
+    for (int k = 0; k < ACTIVITY_KINDS; k++) {
+        const ActivityKind kind = (ActivityKind)k;
+        char word[32];
+        while (lists[k] != NULL && next_word(&lists[k], word, sizeof word)) {
+            if (kind != ACTIVITY_EXERCISE) {
+                n = add(out, n, (Activity){kind, activity_find(kind, word)});
+                continue;
+            }
+            const int chapter = atoi(word) - 1;
+            for (int i = 0; i < memories_chapter(chapter)->count; i++) {
+                n = add(out, n, (Activity){kind, memories_first(chapter) + i});
+            }
+        }
+    }
+    return n;
+}
+
+bool topic_teaches(int topic, Activity a)
+{
+    Activity all[TOPIC_ACTIVITIES_MOST];
+    const int n = topic_activities(topic, all);
+    for (int i = 0; i < n; i++) {
+        if (all[i].kind == a.kind && all[i].index == a.index) {
+            return true;
+        }
+    }
+    return false;
+}
