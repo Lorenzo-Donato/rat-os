@@ -11,7 +11,7 @@ type 1
 wait 60
 key Enter
 wait 60
-expect Por onde começar
+expect Sugestão: Academia
 key Esc
 wait 60
 type historia

@@ -71,22 +71,6 @@ typedef struct {
     const char *welcome[LANG_COUNT];
 } GuideRecommendation;
 
-typedef enum {
-    GUIDE_ROUTE_TUTORIAL = 0,
-    GUIDE_ROUTE_STUDIO,
-    GUIDE_ROUTE_STORY,
-    GUIDE_ROUTE_ARENA,
-    GUIDE_ROUTE_CATALOG,
-} GuideRoute;
-
-typedef struct {
-    GuideRoute route;
-    int tutorial_module;      /* when route == GUIDE_ROUTE_TUTORIAL */
-    const char *where[LANG_COUNT];
-    const char *rationale[LANG_COUNT];
-    const char *next_tip[LANG_COUNT];
-} GuideStartPlan;
-
 int guide_module_count(void);
 const GuideModule *guide_module(int index);
 
@@ -98,9 +82,8 @@ const char *guide_level_short(int q, int level, Lang lang);
 /* Tailored path based on (term_level 0..2, editor_level 0..2, code_level 0..2). */
 GuideRecommendation guide_recommend(int term_level, int editor_level, int code_level);
 
-/* Intelligent starting-point & contextual next-step advisor combining
- * familiarity, chosen difficulty, and actual progress. */
-GuideStartPlan guide_start_plan(int term_level, int editor_level, int code_level, Level diff,
-                                int studio_done, int story_done, int catalog_done);
+/* The module worth reading before the first mission, or -1. From there on,
+ * core/route.h suggests what comes next. */
+int guide_first_lesson(int editor_level, int code_level);
 
 #endif

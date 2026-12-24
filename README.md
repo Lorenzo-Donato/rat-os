@@ -27,6 +27,18 @@ O boot termina na tela inicial: **Continuar**, **Novo jogo**, **Tutorial**, **Ca
 - **Tutorial:** um modo à parte, de uns cinco minutos, só com o essencial da RatStudio e da Arena. Cada passo espera você fazer de verdade, e R-07 reage ao erro que aconteceu. Nada do que se faz nele conta no jogo: nenhum save fica aberto. `Ctrl+H` esconde R-07; `Ctrl+Q` volta à tela inicial, e `ESC` pergunta antes. Dentro de um jogo, o comando `tutorial` salva e leva para lá.
 - **Manual (F9):** abre por cima de qualquer tela, com busca: teclas, C em exemplos curtos, o que cada erro quer dizer e o que fazer quando travar. A visão **guiada**, que é a padrão, mostra os assuntos já apresentados em qualquer módulo e o da atividade atual; **Tab** abre a referência **completa**. Nada fica trancado: a busca da visão guiada avisa o que existe na completa, e na Arena o manual abre sempre completo.
 
+### Por onde seguir: a rota
+
+A linha do alto da mesa diz onde R-07 sugere continuar, e `rota` mostra a ordem inteira entre os módulos, com o motivo de cada etapa e o que já foi feito. Em resumo:
+
+1. **Primeiros programas:** RatStudio (variáveis, laços, funções e vetores), alternada com os capítulos 1 a 4 da História e as funções básicas no treino da API.
+2. **Memória:** ponteiros e `malloc` na RatStudio, cada um seguido dos capítulos do Rat Memories que o aprofundam.
+3. **Estruturas de dados:** structs, filas e grafos na RatStudio, os capítulos 5 a 7 da História e os problemas fáceis do Catálogo.
+4. **Padrões e colônias:** callbacks, padrões e ordenação, o fim da História, os problemas médios e o primeiro setor da conquista.
+5. **O fundo da máquina:** alocadores, threads, RatKernel, os problemas difíceis e o resto da conquista.
+
+É só uma sugestão. Qualquer etapa abre com Enter, em qualquer ordem, e a Arena não depende da rota. Quem diz à Academia que já programa bem recebe os fundamentos de C como opcionais. `dica` escreve a sugestão no terminal.
+
 ### RatStudio
 
 No editor da RatStudio e em F2 da Arena, clique para posicionar o cursor, arraste para selecionar, use dois cliques para marcar uma palavra e role com a roda do mouse. Na Arena, F3 → 1 → L abre os acessos recentes à memória. V alterna as visualizações de tropas. Consulte os [controles do RatMonitor](docs/ARENA.md#investigar-um-turno).
@@ -295,6 +307,7 @@ src/
 ├── core/run_script.*   uma run terminada, guardada para ser repetida em outros mapas
 ├── core/history.*      versões de um projeto
 ├── core/difficulty.*   o que cada dificuldade muda
+├── core/route.*        a ordem sugerida entre os módulos
 ├── core/farm.*         a fazenda: uma parcela por missão
 ├── memories/           Rat Memories: exercícios, avaliador, progresso, o sandbox de alocação e quem chama o memlab
 ├── memlab/             o laboratório nativo: um programa à parte, que mede alocadores reais

@@ -273,28 +273,10 @@ void test_en_starters_and_guide(void)
     }
     i18n_set_lang(LANG_PT);
 
-    /* Intelligent onboarding starting-point recommender */
-    for (int term = 0; term < 3; term++) {
-        for (int ed = 0; ed < 3; ed++) {
-            for (int code = 0; code < 3; code++) {
-                for (int diff = 0; diff < 4; diff++) {
-                    GuideStartPlan plan = guide_start_plan(term, ed, code, diff, 0, 0, 0);
-                    CHECK(plan.route >= GUIDE_ROUTE_TUTORIAL && plan.route <= GUIDE_ROUTE_CATALOG);
-                    for (int lang = 0; lang < LANG_COUNT; lang++) {
-                        CHECK(drawable(plan.where[lang]) && plan.where[lang][0] != 0);
-                        CHECK(drawable(plan.rationale[lang]) && plan.rationale[lang][0] != 0);
-                        CHECK(drawable(plan.next_tip[lang]) && plan.next_tip[lang][0] != 0);
-                    }
-                }
-            }
-        }
-    }
-    /* Editor-shy coder starts with the Fearless Editor Sandbox module */
-    GuideStartPlan ed_new = guide_start_plan(1, 0, 1, 1, 0, 0, 0);
-    CHECK(ed_new.route == GUIDE_ROUTE_TUTORIAL && ed_new.tutorial_module == GUIDE_MOD_EDITOR);
-    /* Purist expert with Studio cleared should be nudged to Arena/Story/Catalog, not basic guide */
-    GuideStartPlan expert = guide_start_plan(2, 2, 2, 3, 15, 0, 0);
-    CHECK(expert.route == GUIDE_ROUTE_ARENA || expert.route == GUIDE_ROUTE_STORY || expert.route == GUIDE_ROUTE_CATALOG);
+    /* the reading before the first mission */
+    CHECK(guide_first_lesson(2, 0) == GUIDE_MOD_PROGRAMMING);
+    CHECK(guide_first_lesson(0, 1) == GUIDE_MOD_EDITOR);
+    CHECK(guide_first_lesson(1, 1) == -1 && guide_first_lesson(2, 2) == -1);
 }
 
 void test_diagrams(void)

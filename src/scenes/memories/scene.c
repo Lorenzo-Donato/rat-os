@@ -57,6 +57,18 @@ void memories_enter(App *app)
     }
 }
 
+void memories_open_at(App *app, int exercise)
+{
+    if (memories_view.ready) {
+        memories_view.place = PLACE_ARCHIVE;
+        memories_view.theory_open = false;
+        memories_view.selected = exercise;
+    } else {
+        memories_progress()->last = exercise;
+    }
+    app->next_scene = SCENE_MEMORIES;
+}
+
 void memories_leave(App *app)
 {
     (void)app;

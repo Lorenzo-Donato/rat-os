@@ -399,6 +399,16 @@ void drill_enter(App *app)
     }
 }
 
+void drill_open_at(App *app, int drill)
+{
+    drill_enter(app);
+    if (drill_desk.ready) {
+        drill_desk.practicing = false; /* leaving the scene saved the program */
+        choose(drill);
+    }
+    app->next_scene = SCENE_API;
+}
+
 /* The starter and the facts follow the language, if nobody wrote yet. */
 static void follow_language(void)
 {
