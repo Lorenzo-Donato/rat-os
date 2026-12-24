@@ -2,27 +2,10 @@
 # A debt that may shrink and never grow. After simplifying one, run
 # python3 tools/archcheck.py --update
 78 src/core/diagram.c diagram_for_mission
-47 src/core/battles.c parse_line
 46 src/core/diagram.c diagram_draw_compact
-45 src/vm/types.c parse_base
-40 src/scenes/catalog.c catalog_update
-39 src/vm/facts.c vm_facts
-36 src/core/matches.c parse_line
-36 src/core/prefs.c prefs_load
-35 src/arena/bugs.c arena_bug_intents
 32 src/arena/match_save.c read_start
 32 src/core/teaching.c teaching_why
-32 src/scenes/editor_draw.c editor_pointer_input
-32 src/scenes/terminal_commands.c run_radio
-30 src/app/script.c press
-30 src/core/dnb.c dnb_render
-30 src/vm/expr.c new_binary
-30 src/vm/pp_expr.c primary
-29 src/app/script.c script_check
-29 src/arena/arena.c arena_load
-29 src/arena/waste.c waste_note
 28 src/core/story.c story_parse_record
-28 src/scenes/arena/session_end.c finish_battle
 28 src/scenes/arena/side_panels.c experiment
 28 src/vm/lexer_directives.c preprocessor_line
 27 src/arena/colony_works.c works_check_repair
@@ -50,7 +33,6 @@
 24 src/scenes/arena/scene.c arena_update
 24 src/scenes/snapshot_view.c draw_object
 24 src/scenes/studio/input.c command_input
-24 src/vm/facts.c walk_ast
 23 src/arena/crafts.c special
 23 src/arena/route.c first_step
 23 src/arena/traps.c trap_strike
@@ -124,6 +106,7 @@
 17 src/scenes/arena/setup.c setup_input
 17 src/scenes/arena/side_panels.c word_used
 17 src/scenes/editor_draw.c draw_number
+17 src/scenes/editor_draw.c editor_pointer_input
 17 src/scenes/memories/lab.c lab_input
 17 src/scenes/studio/panel.c panel_draw
 17 src/vm/facts.c reads_variable

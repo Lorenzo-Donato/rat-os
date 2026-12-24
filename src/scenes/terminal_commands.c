@@ -71,75 +71,100 @@ static void run_battle(App *app) { arena_open_battle(app); }
 static void run_menu(App *app) { app->next_scene = SCENE_TITLE; }
 static void run_exit(App *app) { app->quit = true; }
 
+/* Is it one of these words, separated by spaces? */
+static bool one_of(const char *word, const char *words)
+{
+    const size_t n = strlen(word);
+    for (const char *at = words; n > 0 && (at = strstr(at, word)) != NULL; at += n) {
+        if ((at == words || at[-1] == ' ') && (at[n] == ' ' || at[n] == 0)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void radio_tell(App *app)
+{
+    char track[96];
+    char msg[240];
+    const char *phase = app->soundtrack.radio != NULL ? radio_phase_name(radio_current_phase(app->soundtrack.radio)) : "-";
+    soundtrack_now_playing(&app->soundtrack, track, sizeof track);
+    snprintf(msg, sizeof msg, tr(S_RADIO_NOW), track, radio_mode_name((RadioMode)app->settings.music_mode, i18n_lang()), phase);
+    terminal_print(msg, PAL_SIGNAL);
+}
+
+static void radio_skip(App *app, void (*skip)(Soundtrack *))
+{
+    char track[96];
+    skip(&app->soundtrack);
+    soundtrack_now_playing(&app->soundtrack, track, sizeof track);
+    terminal_print(track, PAL_SIGNAL);
+}
+
+static void radio_list(void)
+{
+    for (int t = 0; t < RADIO_TRACK_COUNT; t++) {
+        const RadioTrackInfo *info = radio_track_info(t);
+        char row[128];
+        snprintf(row, sizeof row, " %2d  %-24s  %3d BPM  %s", info->id, info->title, info->bpm, info->key_name);
+        terminal_print(row, PAL_PHOSPHOR);
+    }
+}
+
+static bool radio_play(App *app, const char *number)
+{
+    char *end = NULL;
+    const long id = strtol(number, &end, 10);
+    if (end == number || *end != 0 || id < 0 || id >= RADIO_TRACK_COUNT) {
+        return false;
+    }
+    soundtrack_play_track(&app->soundtrack, (int)id);
+    const RadioTrackInfo *info = radio_track_info((int)id);
+    char row[128];
+    snprintf(row, sizeof row, "\xe2\x99\xaa %s \xc2\xb7 %d BPM \xc2\xb7 %s", info->title, info->bpm, info->key_name);
+    terminal_print(row, PAL_SIGNAL);
+    return true;
+}
+
+static bool radio_choose_mode(App *app, const char *name)
+{
+    static const struct {
+        const char *words;
+        RadioMode mode;
+    } modes[] = {
+        {"adaptive adaptativo", RADIO_MODE_ADAPTIVE},
+        {"focus foco concentracao", RADIO_MODE_FOCUS},
+        {"ambient ambiente", RADIO_MODE_AMBIENT},
+        {"jungle", RADIO_MODE_JUNGLE},
+    };
+    for (size_t i = 0; i < sizeof modes / sizeof modes[0]; i++) {
+        if (one_of(name, modes[i].words)) {
+            char msg[128];
+            app->settings.music_mode = (int)modes[i].mode;
+            snprintf(msg, sizeof msg, tr(S_RADIO_MODE_SET), radio_mode_name(modes[i].mode, i18n_lang()));
+            terminal_print(msg, PAL_SIGNAL);
+            return true;
+        }
+    }
+    return false;
+}
+
 static void run_radio(App *app, const char *arg)
 {
     char sub[32] = "";
     char val[32] = "";
-    int n = sscanf(arg, "%31s %31s", sub, val);
-    if (n <= 0) {
-        char track[96];
-        soundtrack_now_playing(&app->soundtrack, track, sizeof track);
-        char msg[240];
-        const char *phase = app->soundtrack.radio != NULL
-                                ? radio_phase_name(radio_current_phase(app->soundtrack.radio))
-                                : "-";
-        snprintf(msg, sizeof msg, tr(S_RADIO_NOW), track,
-                 radio_mode_name((RadioMode)app->settings.music_mode, i18n_lang()), phase);
-        terminal_print(msg, PAL_SIGNAL);
-        return;
+    if (sscanf(arg, "%31s %31s", sub, val) <= 0) {
+        radio_tell(app);
+    } else if (one_of(sub, "next prox proxima")) {
+        radio_skip(app, soundtrack_next);
+    } else if (one_of(sub, "prev ant anterior")) {
+        radio_skip(app, soundtrack_prev);
+    } else if (one_of(sub, "list listar faixas")) {
+        radio_list();
+    } else if (!(one_of(sub, "play tocar") && radio_play(app, val)) &&
+               !(one_of(sub, "mode modo") && radio_choose_mode(app, val))) {
+        terminal_print(tr(S_RADIO_USAGE), PAL_AMBER);
     }
-    if (strcmp(sub, "next") == 0 || strcmp(sub, "prox") == 0 || strcmp(sub, "proxima") == 0) {
-        soundtrack_next(&app->soundtrack);
-        char track[96];
-        soundtrack_now_playing(&app->soundtrack, track, sizeof track);
-        terminal_print(track, PAL_SIGNAL);
-        return;
-    }
-    if (strcmp(sub, "prev") == 0 || strcmp(sub, "ant") == 0 || strcmp(sub, "anterior") == 0) {
-        soundtrack_prev(&app->soundtrack);
-        char track[96];
-        soundtrack_now_playing(&app->soundtrack, track, sizeof track);
-        terminal_print(track, PAL_SIGNAL);
-        return;
-    }
-    if (strcmp(sub, "list") == 0 || strcmp(sub, "listar") == 0 || strcmp(sub, "faixas") == 0) {
-        for (int t = 0; t < RADIO_TRACK_COUNT; t++) {
-            const RadioTrackInfo *info = radio_track_info(t);
-            char row[128];
-            snprintf(row, sizeof row, " %2d  %-24s  %3d BPM  %s",
-                     info->id, info->title, info->bpm, info->key_name);
-            terminal_print(row, PAL_PHOSPHOR);
-        }
-        return;
-    }
-    if ((strcmp(sub, "play") == 0 || strcmp(sub, "tocar") == 0) && n == 2) {
-        char *end = NULL;
-        long id = strtol(val, &end, 10);
-        if (end != val && *end == 0 && id >= 0 && id < RADIO_TRACK_COUNT) {
-            soundtrack_play_track(&app->soundtrack, (int)id);
-            const RadioTrackInfo *info = radio_track_info((int)id);
-            char row[128];
-            snprintf(row, sizeof row, "\xe2\x99\xaa %s \xc2\xb7 %d BPM \xc2\xb7 %s",
-                     info->title, info->bpm, info->key_name);
-            terminal_print(row, PAL_SIGNAL);
-            return;
-        }
-    }
-    if ((strcmp(sub, "mode") == 0 || strcmp(sub, "modo") == 0) && n == 2) {
-        int m = -1;
-        if (strcmp(val, "adaptive") == 0 || strcmp(val, "adaptativo") == 0) m = RADIO_MODE_ADAPTIVE;
-        else if (strcmp(val, "focus") == 0 || strcmp(val, "foco") == 0 || strcmp(val, "concentracao") == 0) m = RADIO_MODE_FOCUS;
-        else if (strcmp(val, "ambient") == 0 || strcmp(val, "ambiente") == 0) m = RADIO_MODE_AMBIENT;
-        else if (strcmp(val, "jungle") == 0) m = RADIO_MODE_JUNGLE;
-        if (m >= 0) {
-            app->settings.music_mode = m;
-            char msg[128];
-            snprintf(msg, sizeof msg, tr(S_RADIO_MODE_SET), radio_mode_name((RadioMode)m, i18n_lang()));
-            terminal_print(msg, PAL_SIGNAL);
-            return;
-        }
-    }
-    terminal_print(tr(S_RADIO_USAGE), PAL_AMBER);
 }
 
 static void run_handbook(App *app)

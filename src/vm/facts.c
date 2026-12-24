@@ -75,45 +75,119 @@ typedef struct {
     int loop_depth;
 } WalkItem;
 
-/* Walks a statement/expression tree iteratively (stack-safe on deep ASTs) to
- * record call edges and nested loops. */
-static void walk_ast(int root, int cur_func,
-                     bool edges[VM_MAX_FUNCS][VM_MAX_FUNCS], bool *nested)
+typedef struct {
+    WalkItem item[VM_MAX_NODES];
+    bool seen[VM_MAX_NODES];
+    int count;
+} Walk;
+
+/* Adds a list of statements or arguments, each node once. */
+static void walk_push(Walk *w, int first, int loop_depth)
 {
-    if (root < 0 || root >= vm_prog.node_count) {
-        return;
-    }
-    static WalkItem stack[VM_MAX_NODES];
-    static bool seen[VM_MAX_NODES];
-    memset(seen, 0, sizeof seen);
-    int sp = 0;
-    for (int id = root; id >= 0 && id < vm_prog.node_count; id = vm_node(id)->next) {
-        if (!seen[id] && sp < VM_MAX_NODES) {
-            seen[id] = true;
-            stack[sp++] = (WalkItem){id, 0};
+    for (int id = first; id >= 0 && id < vm_prog.node_count; id = vm_node(id)->next) {
+        if (!w->seen[id] && w->count < VM_MAX_NODES) {
+            w->seen[id] = true;
+            w->item[w->count++] = (WalkItem){id, loop_depth};
         }
     }
-    while (sp > 0) {
-        WalkItem cur = stack[--sp];
+}
+
+static bool is_loop(NodeKind kind)
+{
+    return kind == S_FOR || kind == S_WHILE || kind == S_DO;
+}
+
+/* Walks a statement/expression tree iteratively (stack-safe on deep ASTs) to
+ * record what the function calls and its nested loops. */
+static void walk_ast(int root, bool calls[VM_MAX_FUNCS], bool *nested)
+{
+    static Walk w;
+    memset(w.seen, 0, sizeof w.seen);
+    w.count = 0;
+    walk_push(&w, root, 0);
+    while (w.count > 0) {
+        const WalkItem cur = w.item[--w.count];
         const Node *n = vm_node(cur.node);
-        bool is_loop = (n->kind == S_FOR || n->kind == S_WHILE || n->kind == S_DO);
-        if (is_loop && cur.loop_depth > 0) {
-            *nested = true;
+        const int depth = cur.loop_depth + is_loop(n->kind);
+        *nested = *nested || (is_loop(n->kind) && depth > 1);
+        if (n->kind == N_CALL && !n->indirect && n->value >= 0 && n->value < VM_MAX_FUNCS) {
+            calls[n->value] = true;
         }
-        if (n->kind == N_CALL && !n->indirect && cur_func >= 0 && cur_func < VM_MAX_FUNCS &&
-            n->value >= 0 && n->value < VM_MAX_FUNCS) {
-            edges[cur_func][n->value] = true;
+        walk_push(&w, n->a, depth);
+        walk_push(&w, n->b, depth);
+        walk_push(&w, n->c, depth);
+        walk_push(&w, n->d, depth);
+    }
+}
+
+/* Is it a call to the host's function of this name? */
+static bool calls_host(const Node *n, const char *name)
+{
+    return n->kind == N_HOST && vm_prog.host != NULL && n->value >= 0 && n->value < vm_prog.host->func_count &&
+           strcmp(vm_prog.host->funcs[n->value].name, name) == 0;
+}
+
+static bool prints_variable(const Node *n)
+{
+    for (int arg = n->kind == S_PRINTF ? n->b : -1; arg >= 0; arg = vm_node(arg)->next) {
+        if (reads_variable(arg)) {
+            return true;
         }
-        int next_depth = cur.loop_depth + (is_loop ? 1 : 0);
-        const int kids[4] = {n->a, n->b, n->c, n->d};
-        for (int i = 0; i < 4; i++) {
-            for (int ch = kids[i]; ch >= 0 && ch < vm_prog.node_count; ch = vm_node(ch)->next) {
-                if (!seen[ch] && sp < VM_MAX_NODES) {
-                    seen[ch] = true;
-                    stack[sp++] = (WalkItem){ch, next_depth};
-                }
+    }
+    return false;
+}
+
+static void count_flow(const Node *n, VmFacts *out)
+{
+    out->whiles += n->kind == S_WHILE;
+    out->fors += n->kind == S_FOR;
+    out->loops += is_loop(n->kind);
+    out->branches += n->kind == S_IF || n->kind == S_SWITCH || n->kind == N_COND;
+    out->ternaries += n->kind == N_COND;
+    out->indirect_calls += n->kind == N_CALL && n->indirect;
+}
+
+static void count_data(const Node *n, VmFacts *out)
+{
+    out->variables += n->kind == S_DECL;
+    out->arrays += n->kind == S_DECL && n->array;
+    out->modulos += n->kind == N_BIN && n->op == OP_MOD;
+    out->bit_ops += n->op >= OP_BAND && n->op <= OP_SHR;
+    out->type_puns += n->kind == N_CAST && n->value != 0;
+    out->pointer_ops += n->kind == N_LOAD || n->kind == N_OFFSET || n->kind == N_PUT || n->kind == S_STORE;
+    out->allocations += n->kind == N_ALLOC;
+    out->uses_calloc = out->uses_calloc || (n->kind == N_ALLOC && n->value == ALLOC_ZEROED);
+}
+
+typedef bool Calls[VM_MAX_FUNCS][VM_MAX_FUNCS];
+
+/* From "a calls b" to "a reaches b", whatever comes between. */
+static void close_calls(Calls calls, int count)
+{
+    for (int k = 0; k < count; k++) {
+        for (int i = 0; i < count; i++) {
+            for (int j = 0; calls[i][k] && j < count; j++) {
+                calls[i][j] = calls[i][j] || calls[k][j];
             }
         }
+    }
+}
+
+/* The functions of the file: loops inside loops, and direct or mutual recursion. */
+static void look_at_functions(int file, VmFacts *out)
+{
+    Calls calls;
+    const int count = vm_prog.func_count < VM_MAX_FUNCS ? vm_prog.func_count : VM_MAX_FUNCS;
+    memset(calls, 0, sizeof calls);
+    for (int f = 0; f < count; f++) {
+        if (vm_prog.funcs[f].file == file && vm_prog.funcs[f].body >= 0) {
+            out->functions++;
+            walk_ast(vm_prog.funcs[f].body, calls[f], &out->nested_loops);
+        }
+    }
+    close_calls(calls, count);
+    for (int f = 0; f < count; f++) {
+        out->recursive = out->recursive || (vm_prog.funcs[f].file == file && calls[f][f]);
     }
 }
 
@@ -132,55 +206,11 @@ void vm_facts(int file, VmFacts *out)
             continue;
         }
         out->shape = add_shape(out->shape, n);
-        out->variables += n->kind == S_DECL;
-        out->arrays += (n->kind == S_DECL && n->array);
-        out->whiles += n->kind == S_WHILE;
-        out->fors += n->kind == S_FOR;
-        out->loops += n->kind == S_FOR || n->kind == S_WHILE || n->kind == S_DO;
-        out->branches += n->kind == S_IF || n->kind == S_SWITCH || n->kind == N_COND;
-        out->ternaries += n->kind == N_COND;
-        out->modulos += (n->kind == N_BIN && n->op == OP_MOD);
-        out->pointer_ops += (n->kind == N_LOAD || n->kind == N_OFFSET || n->kind == N_PUT || n->kind == S_STORE);
-        out->allocations += n->kind == N_ALLOC;
-        out->bit_ops += n->op >= OP_BAND && n->op <= OP_SHR;
-        out->indirect_calls += n->kind == N_CALL && n->indirect;
+        count_flow(n, out);
+        count_data(n, out);
         out->hosted_uses += needs_system(n->kind);
-        out->type_puns += n->kind == N_CAST && n->value != 0;
-        if (n->kind == N_ALLOC && n->value == ALLOC_ZEROED) {
-            out->uses_calloc = true;
-        }
-        if (n->kind == N_HOST && vm_prog.host != NULL && n->value >= 0 && n->value < vm_prog.host->func_count &&
-            strcmp(vm_prog.host->funcs[n->value].name, "ler") == 0) {
-            out->ler_calls++;
-        }
-        for (int arg = n->kind == S_PRINTF ? n->b : -1; arg >= 0; arg = vm_node(arg)->next) {
-            out->prints_variable = out->prints_variable || reads_variable(arg);
-        }
+        out->ler_calls += calls_host(n, "ler");
+        out->prints_variable = out->prints_variable || prints_variable(n);
     }
-
-    /* Function call graph for direct/mutual recursion and nested loop detection. */
-    bool edges[VM_MAX_FUNCS][VM_MAX_FUNCS];
-    memset(edges, 0, sizeof edges);
-    int fc = vm_prog.func_count < VM_MAX_FUNCS ? vm_prog.func_count : VM_MAX_FUNCS;
-    for (int f = 0; f < fc; f++) {
-        if (vm_prog.funcs[f].file == file && vm_prog.funcs[f].body >= 0) {
-            out->functions++;
-            walk_ast(vm_prog.funcs[f].body, f, edges, &out->nested_loops);
-        }
-    }
-    /* Transitive closure for mutual recursion */
-    for (int k = 0; k < fc; k++) {
-        for (int i = 0; i < fc; i++) {
-            if (!edges[i][k]) continue;
-            for (int j = 0; j < fc; j++) {
-                if (edges[k][j]) edges[i][j] = true;
-            }
-        }
-    }
-    for (int f = 0; f < fc; f++) {
-        if (vm_prog.funcs[f].file == file && edges[f][f]) {
-            out->recursive = true;
-            break;
-        }
-    }
+    look_at_functions(file, out);
 }

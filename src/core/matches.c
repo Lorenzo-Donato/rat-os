@@ -23,37 +23,59 @@ static void put(const MatchNote *m)
     state.at[state.count++] = *m;
 }
 
+static bool within(int value, int least, int most)
+{
+    return value >= least && value <= most;
+}
+
+/* What the rival learned, before the rest of a v3 line. Returns what
+ * comes after it, or NULL. */
+static const char *read_learned(const char *line, MatchNote *m)
+{
+    int offset = 0;
+    const bool read = sscanf(line, "%d %d %d %d %n", &m->rival_id, &m->opening, &m->reward, &m->lineage, &offset) == 4;
+    const bool sound = read && within(m->rival_id, 0, 64) && within(m->opening, 0, 2) && within(m->reward, 0, 2) &&
+                       within(m->lineage, 0, 5);
+    return sound ? line + offset : NULL;
+}
+
+/* The numbers of a match. Returns the foe's name, or NULL. */
+static const char *read_match(const char *line, MatchNote *m)
+{
+    int mode = 0, won = 0, name = 0;
+    if (sscanf(line, LINE "%n", &m->when, &mode, &m->size, &m->seed, &won, &m->mine, &m->theirs, &m->turns, &m->wasted, &m->cost, &m->version, &name) != 11 ||
+        name <= 0) {
+        return NULL;
+    }
+    const bool played = within(mode, 0, MATCH_MODES - 1) && (m->size == 12 || m->size == 32 || m->size == 64) &&
+                        within(won, 0, 2) && within(m->turns, 0, 100000);
+    const bool counted = within(m->wasted, 0, 100) && within(m->mine, -1000000, 1000000) && within(m->theirs, -1000000, 1000000) &&
+                         within(m->cost, -1, 100000000) && within(m->version, 0, 1000000);
+    m->mode = (MatchMode)mode;
+    m->won = won == 1;
+    m->draw = won == 2; /* Legacy files only distinguished wins from non-wins. */
+    return played && counted ? line + name : NULL;
+}
+
 /* A line that makes no sense is left out; the others stay. */
 static void parse_line(const char *line)
 {
     MatchNote m;
-    int mode = 0;
-    int won = 0;
-    int name = 0;
     memset(&m, 0, sizeof m);
     const bool learned = strncmp(line, "v3 ", 3) == 0;
     const bool legacy = !learned && strncmp(line, "v2 ", 3) != 0;
-    if (!legacy) line += 3;
+    const char *rest = legacy ? line : line + 3;
     if (learned) {
-        int offset = 0;
-        if (sscanf(line, "%d %d %d %d %n", &m.rival_id, &m.opening, &m.reward, &m.lineage, &offset) != 4 ||
-            m.rival_id < 0 || m.rival_id > 64 || m.opening < 0 || m.opening > 2 ||
-            m.reward < 0 || m.reward > 2 || m.lineage < 0 || m.lineage > 5) return;
-        line += offset;
+        rest = read_learned(rest, &m);
     }
-    if (sscanf(line, LINE "%n", &m.when, &mode, &m.size, &m.seed, &won, &m.mine, &m.theirs, &m.turns, &m.wasted, &m.cost, &m.version, &name) == 11 &&
-        name > 0 && mode >= 0 && mode < MATCH_MODES && (m.size == 12 || m.size == 32 || m.size == 64) &&
-        won >= 0 && won <= 2 && m.turns >= 0 && m.turns <= 100000 && m.wasted >= 0 && m.wasted <= 100 &&
-        m.mine >= -1000000 && m.mine <= 1000000 && m.theirs >= -1000000 && m.theirs <= 1000000 &&
-        m.cost >= -1 && m.cost <= 100000000 && m.version >= 0 && m.version <= 1000000) {
-        if (legacy && m.cost == 0) m.cost = -1;
-        m.mode = (MatchMode)mode;
-        m.won = won == 1;
-        m.draw = won == 2; /* Legacy files only distinguished wins from non-wins. */
-        snprintf(m.foe, sizeof m.foe, "%.39s", line + name);
-        m.foe[strcspn(m.foe, "\r\n")] = 0;
-        put(&m);
+    const char *foe = rest != NULL ? read_match(rest, &m) : NULL;
+    if (foe == NULL) {
+        return;
     }
+    if (legacy && m.cost == 0) m.cost = -1;
+    snprintf(m.foe, sizeof m.foe, "%.39s", foe);
+    m.foe[strcspn(m.foe, "\r\n")] = 0;
+    put(&m);
 }
 
 const Matches *matches(void)

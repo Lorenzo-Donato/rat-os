@@ -26,55 +26,127 @@ static bool sound(int by, int index)
     return by >= BY_RIVAL && by <= BY_NOBODY && index >= 0 && index < (by == BY_RIVAL ? rival_count() : by == BY_SAVE ? SAVE_SLOTS : 1);
 }
 
+static bool within(int value, int least, int most)
+{
+    return value >= least && value <= most;
+}
+
+/* Each reader takes the rest of its line, and leaves the state alone when
+ * the line makes no sense. */
+
+static void read_next(const char *line)
+{
+    int size, terrain, faults, foe, index;
+    unsigned seed;
+    if (sscanf(line, "%d %d %d %d %d %u", &size, &terrain, &faults, &foe, &index, &seed) != 6) {
+        return;
+    }
+    const bool known = within(terrain, 0, TERRAIN_COUNT - 1) && sound(foe, index) && foe != BY_NOBODY;
+    if (known && (size == 12 || size == 32 || size == 64)) {
+        state.setup = (BattleSetup){.size = size, .terrain = (Terrain)terrain, .faults = faults != 0, .pace = state.setup.pace};
+        state.foe = (Commander){(Author)foe, index};
+        state.seed = seed;
+    }
+}
+
+static void read_with(const char *line)
+{
+    int ally, index, conquest;
+    if (sscanf(line, "%d %d %d", &ally, &index, &conquest) != 3) {
+        return;
+    }
+    if (sound(ally, index)) {
+        state.ally = (Commander){(Author)ally, index};
+    }
+    state.conquest = conquest != 0;
+}
+
+static bool read_record(const char *line, int *rival, int *size, BattleRecord *b)
+{
+    return sscanf(line, "%d %d %d %d %d", rival, size, &b->wins, &b->best_lead, &b->best_cost) == 5 &&
+           within(*rival, 0, BATTLE_RIVALS - 1) && within(*size, 0, BATTLE_SIZES - 1) &&
+           within(b->wins, 0, 1000000) && within(b->best_lead, -1000000, 1000000) &&
+           (b->best_cost == COST_NA || within(b->best_cost, 0, 100000000));
+}
+
+static void read_best2(const char *line)
+{
+    int rival, size;
+    BattleRecord b;
+    if (read_record(line, &rival, &size, &b)) {
+        state.best[rival][size] = b;
+    }
+}
+
+/* Older files wrote 0 for a win that gathered nothing. */
+static void read_best(const char *line)
+{
+    int rival, size;
+    BattleRecord b;
+    if (read_record(line, &rival, &size, &b)) {
+        b.best_cost = b.best_cost == 0 ? COST_NA : b.best_cost;
+        state.best[rival][size] = b;
+    }
+}
+
+static void read_runs(const char *line)
+{
+    int runs, wins, seals;
+    if (sscanf(line, "%d %d %d", &runs, &wins, &seals) == 3 &&
+        within(runs, 0, 1000000) && within(wins, 0, runs) && within(seals, 0, RUN_ROUNDS)) {
+        state.runs = runs;
+        state.run_wins = wins;
+        state.best_seals = seals;
+    }
+}
+
+static void read_free(const char *line)
+{
+    int unlocked;
+    if (sscanf(line, "%d", &unlocked) == 1 && within(unlocked, 0, 1)) {
+        state.free = unlocked == 1;
+    }
+}
+
+static void read_solo(const char *line)
+{
+    int sealed, played, wins;
+    if (sscanf(line, "%d %d %d", &sealed, &played, &wins) == 3 &&
+        within(sealed, 0, 1) && within(played, 0, 1000000) && within(wins, 0, played)) {
+        state.sealed = sealed == 1;
+        state.solo = played;
+        state.solo_wins = wins;
+    }
+}
+
+static void read_pace(const char *line)
+{
+    int pace;
+    if (sscanf(line, "%d", &pace) == 1) {
+        state.setup.pace = within(pace, 0, PACE_COUNT - 1) ? (Pace)pace : PACE_NORMAL;
+    }
+}
+
+static void read_visitor(const char *line)
+{
+    snprintf(state.visitor, sizeof state.visitor, "%.24s", line);
+    state.visitor[strcspn(state.visitor, "\r\n")] = 0;
+}
+
 static void parse_line(const char *line)
 {
-    int size;
-    int terrain;
-    int faults;
-    int foe;
-    int index;
-    int r;
-    int z;
-    unsigned seed;
-    BattleRecord b;
-    const bool legacy = strncmp(line, "best ", 5) == 0;
-    if (sscanf(line, "next %d %d %d %d %d %u", &size, &terrain, &faults, &foe, &index, &seed) == 6) {
-        bool known = terrain >= 0 && terrain < TERRAIN_COUNT && sound(foe, index) && foe != BY_NOBODY;
-        if (known && (size == 12 || size == 32 || size == 64)) {
-            state.setup = (BattleSetup){.size = size, .terrain = (Terrain)terrain, .faults = faults != 0, .pace = state.setup.pace};
-            state.foe = (Commander){(Author)foe, index};
-            state.seed = seed;
+    static const struct {
+        const char *word;
+        void (*read)(const char *line);
+    } lines[] = {
+        {"next ", read_next}, {"with ", read_with}, {"best ", read_best}, {"best2 ", read_best2}, {"runs ", read_runs},
+        {"free ", read_free}, {"solo ", read_solo}, {"pace ", read_pace}, {"visitor ", read_visitor},
+    };
+    for (size_t i = 0; i < sizeof lines / sizeof lines[0]; i++) {
+        const size_t length = strlen(lines[i].word);
+        if (strncmp(line, lines[i].word, length) == 0) {
+            lines[i].read(line + length);
         }
-    } else if (sscanf(line, "with %d %d %d", &foe, &index, &faults) == 3) {
-        if (sound(foe, index)) {
-            state.ally = (Commander){(Author)foe, index};
-        }
-        state.conquest = faults != 0;
-    } else if (sscanf(line, legacy ? "best %d %d %d %d %d" : "best2 %d %d %d %d %d", &r, &z, &b.wins, &b.best_lead, &b.best_cost) == 5 &&
-               r >= 0 && r < BATTLE_RIVALS && z >= 0 && z < BATTLE_SIZES &&
-               b.wins >= 0 && b.wins <= 1000000 && b.best_lead >= -1000000 && b.best_lead <= 1000000 &&
-               (b.best_cost == COST_NA || (b.best_cost >= 0 && b.best_cost <= 100000000))) {
-        if (legacy && b.best_cost == 0) b.best_cost = COST_NA;
-        state.best[r][z] = b;
-    } else if (sscanf(line, "runs %d %d %d", &r, &z, &b.wins) == 3) {
-        if (r >= 0 && r <= 1000000 && z >= 0 && z <= r && b.wins >= 0 && b.wins <= RUN_ROUNDS) {
-            state.runs = r;
-            state.run_wins = z;
-            state.best_seals = b.wins;
-        }
-    } else if (sscanf(line, "free %d", &r) == 1) {
-        if (r == 0 || r == 1) state.free = r == 1;
-    } else if (sscanf(line, "solo %d %d %d", &r, &z, &b.wins) == 3) {
-        if ((r == 0 || r == 1) && z >= 0 && z <= 1000000 && b.wins >= 0 && b.wins <= z) {
-            state.sealed = r == 1;
-            state.solo = z;
-            state.solo_wins = b.wins;
-        }
-    } else if (sscanf(line, "pace %d", &r) == 1) {
-        state.setup.pace = r >= 0 && r < PACE_COUNT ? (Pace)r : PACE_NORMAL;
-    } else if (strncmp(line, "visitor ", 8) == 0) {
-        snprintf(state.visitor, sizeof state.visitor, "%.24s", line + 8);
-        state.visitor[strcspn(state.visitor, "\r\n")] = 0;
     }
 }
 
