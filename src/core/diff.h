@@ -27,5 +27,8 @@ typedef struct {
 } OutputDiff;
 
 void output_diff(const char *want, const char *got, OutputDiff *out);
+/* For drawings: the spaces before and between are part of the answer, and
+ * whatever differs is DIFF_VALUES. The end of a line still does not matter. */
+void output_diff_exact(const char *want, const char *got, OutputDiff *out);
 
 #endif

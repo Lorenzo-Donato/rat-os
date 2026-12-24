@@ -58,6 +58,19 @@ static bool same_line(const char **a, const char **b)
     }
 }
 
+/* The same, with every blank counted but the ones that end the line. */
+static bool same_drawing(const char **a, const char **b)
+{
+    while (!line_over(*a) && !line_over(*b)) {
+        if (**a != **b) {
+            return false;
+        }
+        (*a)++;
+        (*b)++;
+    }
+    return line_over(*a) && line_over(*b);
+}
+
 static bool only_blank(const char *s)
 {
     return s[strspn(s, " \t\r\n")] == 0;
@@ -129,7 +142,12 @@ static void keep_line(const char *s, char *out)
     out[n] = 0;
 }
 
-void output_diff(const char *want, const char *got, OutputDiff *out)
+static DiffKind difference(const char *want, const char *got)
+{
+    return same_characters(want, got) ? DIFF_SPACES : same_numbers(want, got) ? DIFF_TEXT : DIFF_VALUES;
+}
+
+static void compare(const char *want, const char *got, bool exact, OutputDiff *out)
 {
     memset(out, 0, sizeof *out);
     const char *w = want;
@@ -139,8 +157,8 @@ void output_diff(const char *want, const char *got, OutputDiff *out)
         const char *b = g;
         out->want_ended = only_blank(w);
         out->got_ended = only_blank(g);
-        if (out->want_ended || out->got_ended || !same_line(&a, &b)) {
-            out->kind = same_characters(want, got) ? DIFF_SPACES : same_numbers(want, got) ? DIFF_TEXT : DIFF_VALUES;
+        if (out->want_ended || out->got_ended || !(exact ? same_drawing(&a, &b) : same_line(&a, &b))) {
+            out->kind = exact ? DIFF_VALUES : difference(want, got);
             out->line = line;
             keep_line(w, out->want);
             keep_line(g, out->got);
@@ -151,4 +169,14 @@ void output_diff(const char *want, const char *got, OutputDiff *out)
         w = next_line(w);
         g = next_line(g);
     }
+}
+
+void output_diff(const char *want, const char *got, OutputDiff *out)
+{
+    compare(want, got, false, out);
+}
+
+void output_diff_exact(const char *want, const char *got, OutputDiff *out)
+{
+    compare(want, got, true, out);
 }

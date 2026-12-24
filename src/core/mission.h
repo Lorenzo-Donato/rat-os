@@ -24,6 +24,7 @@ typedef enum {
     CONCEPT_HEAP,
     CONCEPT_STRUCTURES,
     CONCEPT_ALGORITHMS,
+    CONCEPT_THREADS,
     CONCEPT_COUNT
 } Concept;
 
@@ -38,6 +39,8 @@ typedef enum {
     NEED_HEADER,          /* includes the mission's header */
     NEED_HEAP,            /* asks malloc or calloc for memory */
     NEED_GROWTH,          /* asks for memory more than once, as the data arrives */
+    NEED_THREAD,          /* gives work to a thread */
+    NEED_THREADS,         /* to two of them, at least */
 } MissionNeed;
 
 typedef struct {
@@ -64,6 +67,8 @@ typedef struct {
      * expect wrote, is another of them. NULL: there is only one. */
     bool (*accepts)(const MissionInput *in, const char *got);
     MissionNeed need;
+    bool drawing;          /* the spaces of the output are part of the answer */
+    bool shows_exit;       /* what main returned is a last line of the output, as a terminal would show */
     int par;               /* RatVM steps of a good program, per case */
 } Mission;
 
@@ -113,6 +118,12 @@ const char *mission_fault_lesson(const MissionReport *rep);
 /* How a variable of the player's that ends up in the output got there:
  * "soma: 0 → 3 → 8 → 9". False if no variable tells such a story. */
 bool mission_story(const MissionReport *rep, char *out, size_t size);
+
+/* Compares two outputs the way this mission does. */
+void mission_diff(const Mission *m, const char *want, const char *got, OutputDiff *out);
+
+/* The line of a mission with shows_exit. */
+#define MISSION_EXIT_LINE "[saida: %d]\n"
 
 void mission_check(const Mission *m, const char *source, MissionReport *rep);
 

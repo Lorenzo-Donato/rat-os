@@ -244,6 +244,18 @@ static const GuideCard mod_honesty_cards[] = {
                             "Think in trade-offs: BFS uses a queue + visited grid (more steps/RAM) in exchange for optimal wall detours (option 1)!"},
         },
     },
+    {
+        .heading = {"4. Threads: Duas Coisas ao Mesmo Tempo",
+                    "4. Threads: Two Things at Once"},
+        .has_whiteboard = true, .whiteboard = DIAG_THREADS,
+        .body = {
+            "Uma thread é outra função andando na mesma memória. No GCC, duas threads no mesmo número podem errar só às vezes. "
+            "A RatVM roda sempre na mesma ordem e para na linha da corrida de dados, para você consertar com thrd_join ou um "
+            "mutex. Pratique em 'turno', 'metades' e 'cofre'.",
+            "A thread is another function running in the same memory. With GCC, two threads on the same number may go wrong only "
+            "sometimes. The RatVM always runs in the same order and stops on the line of the data race, so you can fix it with "
+            "thrd_join or a mutex. Practice in 'turno', 'metades' and 'cofre'."},
+    },
 };
 
 /* --- Module 6: Classic RatStudio + First Rat Tour ------------------------------- */

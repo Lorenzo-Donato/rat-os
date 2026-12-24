@@ -1,0 +1,13 @@
+# Functions, drawings and threads: the number main returns, a pyramid
+# whose spaces count, a data race on its line, and the page on main.
+key F5
+until LÓGICA
+expect [saida: 1]
+expect [saida: 0]
+key Ctrl+E
+wait 5
+expect Uma função é um trecho com nome
+key Ctrl+E
+key Ctrl+A
+type #include <stdio.h>
+key Enter

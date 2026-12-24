@@ -111,9 +111,9 @@ static const Welcome welcomes[3][STARTS] = {
             .module = GUIDE_MOD_PROGRAMMING,
             .badge = {"Explorador Iniciante", "First-Time Explorer"},
             .welcome = {
-                "Você já conhece terminal e editor — ótimo começo! Recomendo abrir 'O que é Programar?' (5 cartões rápidos), "
+                "Você já conhece terminal e editor — ótimo começo! Recomendo abrir 'O que é Programar?' (7 cartões rápidos), "
                 "'RatVision, Pilha e Memória' e depois se divertir no Modo História desde o Capítulo 1!",
-                "You already know terminal and editor — great head start! Open 'What is Programming?' (5 quick cards), "
+                "You already know terminal and editor — great head start! Open 'What is Programming?' (7 quick cards), "
                 "'RatVision, Stack & Memory' and then jump into Story Mode from Chapter 1!",
             },
         },

@@ -103,8 +103,8 @@ static const DiagramMeta metas[DIAG_COUNT] = {
         .captions = {
             {"1/2 RatVM é um interpretador didático de C17: seguro, determinístico e com F7 passo a passo.",
              "1/2 RatVM is a teaching C17 interpreter: safe, deterministic, with F7 step debugging."},
-            {"2/2 Não é 1:1 com GCC (sem goto/SO/threads, limites fixos), mas seu C transfere direto!",
-             "2/2 Not 1:1 with GCC (no goto/OS/threads, strict bounds), yet your C transfers directly!"},
+            {"2/2 Não é 1:1 com GCC (sem goto nem SO, limites fixos), mas seu C transfere direto!",
+             "2/2 Not 1:1 with GCC (no goto or OS, strict bounds), yet your C transfers directly!"},
         },
     },
     [DIAG_TRADEOFFS] = {
@@ -115,6 +115,40 @@ static const DiagramMeta metas[DIAG_COUNT] = {
              "1/2 Every solution balances 3 forces: Clarity <-> Steps (CPU) <-> Memory (Stack/Heap)."},
             {"2/2 Laço vs recursão, guloso vs BFS, Eco vs Força: escolha o trade-off pro seu objetivo!",
              "2/2 Loop vs recursion, greedy vs BFS, Eco vs Force: pick the trade-off for your goal!"},
+        },
+    },
+    [DIAG_FUNCTIONS] = {
+        .frames = 3,
+        .title = {"Lousa: Funções, main e return", "Whiteboard: Functions, main and return"},
+        .captions = {
+            {"1/3 O sistema chama a main; a main chama area. Os valores vão, e o return traz um de volta.",
+             "1/3 The system calls main; main calls area. Values go in, and return brings one back."},
+            {"2/3 return 0 na main quer dizer: deu certo. Outro número diz que houve um erro.",
+             "2/3 return 0 in main means: it went well. Another number says there was an error."},
+            {"3/3 Uma local nasce e morre em cada chamada; uma static nasce uma vez e se lembra.",
+             "3/3 A local is born and dies on each call; a static is born once and remembers."},
+        },
+    },
+    [DIAG_PATTERNS] = {
+        .frames = 2,
+        .title = {"Lousa: Desenhar com Laços", "Whiteboard: Drawing with Loops"},
+        .captions = {
+            {"1/2 O laço de fora conta as linhas; o de dentro repete o caractere; o \\n fecha a linha.",
+             "1/2 The outer loop counts the lines; the inner one repeats the character; \\n ends the line."},
+            {"2/2 Primeiro a tabela, depois a fórmula: n - 1 - i espaços e 2 * i + 1 asteriscos.",
+             "2/2 First the table, then the formula: n - 1 - i spaces and 2 * i + 1 stars."},
+        },
+    },
+    [DIAG_THREADS] = {
+        .frames = 3,
+        .title = {"Lousa: Threads, join e mutex", "Whiteboard: Threads, join and mutex"},
+        .captions = {
+            {"1/3 thrd_create põe outra função para andar ao lado; thrd_join espera ela acabar.",
+             "1/3 thrd_create sets another function running beside; thrd_join waits for it to end."},
+            {"2/3 Corrida de dados: as duas leem 5, as duas gravam 6, e uma das somas se perde.",
+             "2/3 Data race: both read 5, both write 6, and one of the sums is lost."},
+            {"3/3 O mutex é uma porta com uma chave só: ler, somar e gravar, uma thread de cada vez.",
+             "3/3 A mutex is a door with a single key: read, add and write, one thread at a time."},
         },
     },
 };
@@ -145,15 +179,18 @@ DiagramId diagram_for_mission(const char *id)
     if (strcmp(id, "tipos") == 0 || strcmp(id, "acordar") == 0 || strcmp(id, "racao") == 0)
         return DIAG_TYPES;
     if (strcmp(id, "soma_v") == 0 || strcmp(id, "inverter") == 0 || strcmp(id, "buscar") == 0 ||
-        strcmp(id, "ordenar") == 0 || strcmp(id, "ponteiro_v") == 0 || strcmp(id, "apelido") == 0)
+        strcmp(id, "ordenar") == 0 || strcmp(id, "esteira") == 0 || strcmp(id, "ponteiro_v") == 0 ||
+        strcmp(id, "apelido") == 0)
         return DIAG_ARRAYS;
-    if (strcmp(id, "grade") == 0 || strcmp(id, "mapa_din") == 0)
+    if (strcmp(id, "grade") == 0 || strcmp(id, "mapa_din") == 0 || strcmp(id, "transposta") == 0 ||
+        strcmp(id, "tela") == 0)
         return DIAG_MATRIX;
     if (strcmp(id, "endereco") == 0 || strcmp(id, "troca") == 0 || strcmp(id, "extremos") == 0 ||
         strcmp(id, "ficha") == 0)
         return DIAG_POINTERS;
     if (strcmp(id, "duplica") == 0 || strcmp(id, "zerado") == 0 || strcmp(id, "filtro") == 0 ||
-        strcmp(id, "lista") == 0 || strcmp(id, "intercala") == 0)
+        strcmp(id, "lista") == 0 || strcmp(id, "intercala") == 0 || strcmp(id, "linhas") == 0 ||
+        strcmp(id, "pascal") == 0)
         return DIAG_DYNAMIC;
     if (strcmp(id, "pilha") == 0 || strcmp(id, "arvore") == 0)
         return DIAG_MEMORY_MAP;
@@ -164,6 +201,12 @@ DiagramId diagram_for_mission(const char *id)
         strcmp(id, "encaixe") == 0 || strcmp(id, "salto") == 0 || strcmp(id, "pivo") == 0 ||
         strcmp(id, "gavetas") == 0)
         return DIAG_TRADEOFFS;
+    if (strcmp(id, "saida") == 0 || strcmp(id, "area") == 0 || strcmp(id, "limita") == 0 || strcmp(id, "senha") == 0)
+        return DIAG_FUNCTIONS;
+    if (strcmp(id, "escada") == 0 || strcmp(id, "piramide") == 0 || strcmp(id, "losango") == 0)
+        return DIAG_PATTERNS;
+    if (strcmp(id, "turno") == 0 || strcmp(id, "metades") == 0 || strcmp(id, "cofre") == 0)
+        return DIAG_THREADS;
     return DIAG_NONE;
 }
 
@@ -244,6 +287,24 @@ void diagram_draw_compact(Grid *g, int x, int y, int w, int h,
         pen_print(g, ix, y + 2, lang == LANG_EN ? "Loop vs Rec · Stack vs Heap" : "Laço vs Rec · Pilha vs Heap", diagram_ink(PAL_AMBER), x, y, w, h);
         pen_print(g, ix, y + 3, lang == LANG_EN ? "Many valid paths exist!" : "Vários caminhos funcionam!", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
         pen_print(g, ix, y + 4, lang == LANG_EN ? "Compare steps in F5 & F7." : "Compare passos em F5 e F7.", diagram_ink(PAL_DIM), x, y, w, h);
+        break;
+    case DIAG_FUNCTIONS:
+        pen_print(g, ix, y + 1, lang == LANG_EN ? "system  -> main() -> area(3,4)" : "sistema -> main() -> area(3,4)", diagram_ink(PAL_AMBER), x, y, w, h);
+        pen_print(g, ix, y + 2, lang == LANG_EN ? "system  <- 0      <- 12" : "sistema <- 0      <- 12", diagram_ink(PAL_SIGNAL), x, y, w, h);
+        pen_print(g, ix, y + 3, lang == LANG_EN ? "return 0 = it went well" : "return 0 = deu certo", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
+        pen_print(g, ix, y + 4, lang == LANG_EN ? "static = remembers next time" : "static = lembra na próxima vez", diagram_ink(PAL_DIM), x, y, w, h);
+        break;
+    case DIAG_PATTERNS:
+        pen_print(g, ix, y + 1, lang == LANG_EN ? "  *    i=0  spaces 2   * 1" : "  *    i=0  espaços 2  * 1", diagram_ink(PAL_SIGNAL), x, y, w, h);
+        pen_print(g, ix, y + 2, lang == LANG_EN ? " ***   i=1  spaces 1   * 3" : " ***   i=1  espaços 1  * 3", diagram_ink(PAL_SIGNAL), x, y, w, h);
+        pen_print(g, ix, y + 3, lang == LANG_EN ? "*****  i=2  spaces 0   * 5" : "*****  i=2  espaços 0  * 5", diagram_ink(PAL_SIGNAL), x, y, w, h);
+        pen_print(g, ix, y + 4, "n=3         n-1-i      2*i+1", diagram_ink(PAL_AMBER), x, y, w, h);
+        break;
+    case DIAG_THREADS:
+        pen_print(g, ix, y + 1, "main ──create───────join──", diagram_ink(PAL_SIGNAL), x, y, w, h);
+        pen_print(g, ix, y + 2, "          └─ thread ─┘", diagram_ink(PAL_AMBER), x, y, w, h);
+        pen_print(g, ix, y + 3, lang == LANG_EN ? "lock > one at a time > unlock" : "lock > uma por vez > unlock", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
+        pen_print(g, ix, y + 4, lang == LANG_EN ? "no order = data race" : "sem ordem = corrida de dados", diagram_ink(PAL_FAULT), x, y, w, h);
         break;
     default: break;
     }

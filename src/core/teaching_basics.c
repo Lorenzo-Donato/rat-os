@@ -279,10 +279,10 @@ void maior_explain(const MissionInput *in, char *out, size_t size)
 
 const Teaching basic_teachings[BASIC_TEACHINGS] = {
     {"acordar",
-     {"Uma variável é uma caixa com nome: guarda um número para usar depois. Dê a ela o resultado de uma conta, e o printf troca o %d pelo valor que estiver lá. Exemplo: int n = 3 * 2; guarda 6.",
-      "A variable is a box with a name: it keeps a number for later. Give it the result of a calculation, and printf swaps %d for the value in it. Example: int n = 3 * 2; stores 6."},
-     {"A conta roda uma vez e o resultado fica na variável. O printf não sabe da conta: só lê o que está guardado. Mude a conta, e a mensagem muda sozinha.",
-      "The calculation runs once and its result stays in the variable. printf knows nothing about it: it only reads what is kept. Change the calculation and the message follows."},
+     {"Todo programa começa na main(). Uma variável é uma caixa com nome: guarda um número para usar depois. Dê a ela o resultado de uma conta, e o printf troca o %d pelo valor que estiver lá. Exemplo: int n = 3 * 2; guarda 6.",
+      "Every program starts at main(). A variable is a box with a name: it keeps a number for later. Give it the result of a calculation, and printf swaps %d for the value in it. Example: int n = 3 * 2; stores 6."},
+     {"A conta roda uma vez e o resultado fica na variável. O printf não sabe da conta: só lê o que está guardado. Mude a conta, e a mensagem muda. O return 0; do fim diz que deu tudo certo.",
+      "The calculation runs once and its result stays in the variable. printf knows nothing about it: it only reads what is kept. Change the calculation and the message follows. The return 0; at the end says all went well."},
      {"Uma variável para cada ideia: duplas, ratos por dupla e o produto. Fica mais comprido, e conta melhor a história.",
       "One variable per idea: pairs, rats per pair and the product. It is longer, and tells the story better."},
      SLIPS(acordar_slips), acordar_explain, false},

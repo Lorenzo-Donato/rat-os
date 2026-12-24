@@ -80,7 +80,7 @@ static void draw_diff(Pen *pen, const Mission *m, const MissionReport *rep)
     }
     snprintf(line, sizeof line, tr(S_DF_LINE), d->line);
     pen_text(pen, 1, line, PAL_PHOSPHOR);
-    bool spaces = d->kind == DIFF_SPACES;
+    bool spaces = d->kind == DIFF_SPACES || m->drawing;
     draw_side(pen, tr(S_DF_WANT), d->want_ended ? tr(S_DF_EXTRA_LINE) : d->want, d->want_ended ? -1 : d->want_col,
               spaces, pen_ink(PAL_SIGNAL));
     draw_side(pen, tr(S_DF_GOT), d->got_ended ? tr(S_DF_NO_LINE) : d->got, d->got_ended ? -1 : d->got_col, spaces,
@@ -94,7 +94,7 @@ static void draw_diff(Pen *pen, const Mission *m, const MissionReport *rep)
             pen_text(pen, 4, line, PAL_PHOSPHOR);
         }
     } else {
-        pen_text(pen, 2, tr(spaces ? S_DF_SPACES : S_DF_TEXT), PAL_AMBER);
+        pen_text(pen, 2, tr(d->kind == DIFF_SPACES ? S_DF_SPACES : S_DF_TEXT), PAL_AMBER);
     }
 }
 

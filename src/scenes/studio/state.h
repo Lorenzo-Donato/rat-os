@@ -24,7 +24,7 @@
  * (F6). */
 
 #define SOURCE_MAX 16384
-#define STUDIO_WORDS 7 /* the base words, and the mission's function */
+#define STUDIO_WORDS 16 /* the base words, and the mission's function */
 
 typedef enum { VIEW_MISSION, VIEW_MEMORY, VIEW_CAMPAIGN, VIEW_LESSON } View;
 

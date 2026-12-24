@@ -47,11 +47,28 @@ static void out_append(const char *s, const Node *from)
 
 /* --- statements --------------------------------------------------------------- */
 
+/* All the values come first, then the text: an argument that prints by
+ * itself does so before the line it is in. */
 static void exec_printf(const Node *n)
 {
+    enum { MOST = sizeof n->fmt / 2 }; /* each one has at least "%d" */
+    union {
+        int32_t whole;
+        double real;
+    } values[MOST];
     const bool outer = vm_in_print;
     vm_in_print = true;
+    int count = 0;
+    for (int arg = n->b; arg >= 0; arg = vm_node(arg)->next, count++) {
+        if (vm_real(vm_node(arg)->type)) {
+            values[count].real = vm_eval_real(arg);
+        } else {
+            values[count].whole = vm_eval(arg);
+        }
+    }
+    vm_in_print = outer;
     int arg = n->b;
+    int i = 0;
     for (const char *p = n->fmt; *p != 0; p++) {
         char text[2] = {*p, 0};
         if (*p != '%' || *++p == '%') {
@@ -62,16 +79,15 @@ static void exec_printf(const Node *n)
         if (vm_real(vm_node(arg)->type)) {
             char format[12], formatted[512];
             snprintf(format, sizeof format, "%%%.*s", length, p);
-            snprintf(formatted, sizeof formatted, format, vm_eval_real(arg));
+            snprintf(formatted, sizeof formatted, format, values[i].real);
             out_append(formatted, n);
         } else {
-            int32_t value = vm_eval(arg);
-            out_append(lib_format(p, length, value, n), n);
+            out_append(lib_format(p, length, values[i].whole, n), n);
         }
         p += length - 1;
         arg = vm_node(arg)->next;
+        i++;
     }
-    vm_in_print = outer;
 }
 
 /* The values of an array, a struct or a global, from its address. */

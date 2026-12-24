@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "core/i18n.h"
 #include "term/grid.h"
 #include "term/palette.h"
 
@@ -30,5 +31,16 @@ void pen_byte_strip(Grid *g, int x, int y, int bytes, const char *label,
                      int bx, int by, int bw, int bh);
 void pen_rat_artist(Grid *g, int x, int y, int frame,
                      int bx, int by, int bw, int bh);
+
+/* Where a whiteboard is drawn, and which of its frames. */
+typedef struct {
+    int x, y, w, h;
+    int frame;
+    Lang lang;
+} Board;
+
+void draw_full_functions(Grid *g, const Board *b);
+void draw_full_patterns(Grid *g, const Board *b);
+void draw_full_threads(Grid *g, const Board *b);
 
 #endif

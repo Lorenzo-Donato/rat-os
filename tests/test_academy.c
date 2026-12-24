@@ -356,6 +356,9 @@ void test_diagrams(void)
     CHECK(diagram_for_mission("pilha") == DIAG_MEMORY_MAP);
     CHECK(diagram_for_mission("labirinto") == DIAG_BFS);
     CHECK(diagram_for_mission("mdc") == DIAG_TRADEOFFS);
+    CHECK(diagram_for_mission("saida") == DIAG_FUNCTIONS);
+    CHECK(diagram_for_mission("piramide") == DIAG_PATTERNS);
+    CHECK(diagram_for_mission("cofre") == DIAG_THREADS);
     CHECK(diagram_for_mission("inexistente") == DIAG_NONE);
     grid_free(&g);
 }

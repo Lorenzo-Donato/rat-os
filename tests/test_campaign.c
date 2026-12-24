@@ -28,6 +28,12 @@ typedef struct {
     "for(int j=0;j<9;j++){ int x=u%3-j%3,y=u/3-j/3; if(x*x+y*y==1 && d[u]+w[j]<d[j]) d[j]=d[u]+w[j]; }}" \
     "printf(\"Custo: %d\\n\",d[8]);")
 
+#define PARTS "#include <threads.h>\ntypedef struct { int *v; int de; int ate; int s; } P;\n" \
+    "int soma(void *arg) { P *p = arg; for (int i = p->de; i < p->ate; i++) { p->s += p->v[i]; } return 0; }\n"
+#define SAFE(body) "#include <threads.h>\nint vezes, cofre; mtx_t m;\nint guarda(void *arg) { int *v = arg; " body " return 0; }\n" \
+    MAIN("vezes = ler(); int a = ler(), b = ler(); thrd_t s, t; mtx_init(&m, mtx_plain); thrd_create(&s, guarda, &a); thrd_create(&t, guarda, &b);" \
+         "thrd_join(s, NULL); thrd_join(t, NULL); mtx_destroy(&m); printf(\"Cofre: %d\\n\", cofre);")
+
 static const Trial trials[] = {
     {"racao",
      {MAIN("int a = ler(); int b = ler(); int c = ler(); int t = a + b + c; printf(\"Total: %d\\nMedia: %d\\n\", t, t / 3);"),
@@ -230,6 +236,90 @@ static const Trial trials[] = {
       MAIN("int h = ler(), w = ler(); int *m = malloc(h * w * sizeof(int)); int *d = malloc(h * w * sizeof(int)); for (int i = 0; i < h * w; i++) { m[i] = ler(); d[i] = -1; } int q[16], ini = 0, fim = 0; q[fim++] = 0; d[0] = 0; int dx[4] = {1, -1, 0, 0}; int dy[4] = {0, 0, 1, -1}; while (ini < fim) { int u = q[ini++]; int y = u / w, x = u % w; for (int k = 0; k < 4; k++) { int ny = y + dy[k], nx = x + dx[k]; if (ny >= 0 && ny < h && nx >= 0 && nx < w) { int v = ny * w + nx; if (m[v] == 0 && d[v] < 0) { d[v] = d[u] + 1; q[fim++] = v; } } } } printf(\"Passos: %d\\n\", d[h * w - 1]); free(m); free(d);")},
      MAIN("int h = ler(), w = ler(); for (int i = 0; i < h * w; i++) ler(); printf(\"Passos: %d\\n\", (h - 1) + (w - 1));"),
      "3, 3, 0, 1, 0, 1, 1, 0"},
+    /* the exit code, drawings, functions, rows on the heap */
+    {"saida",
+     {MAIN("if (ler() > 90) { printf(\"falha\\n\"); return 1; } printf(\"ok\\n\");"),
+      "#include <stdio.h>\nint main(void) { int alta = ler() > 90; printf(\"%s\", alta ? \"falha\" : \"ok\"); return alta; }"},
+     MAIN("if (ler() > 90) { printf(\"falha\\n\"); return 0; } printf(\"ok\\n\");"),
+     "[saida: 1]"},
+    {"escada",
+     {MAIN("int n = ler(); for (int i = 1; i <= n; i++) { for (int j = 0; j < i; j++) { printf(\"*\"); } printf(\"\\n\"); }"),
+      MAIN("int n = ler(); char s[10] = \"\"; for (int i = 0; i < n; i++) { s[i] = '*'; s[i + 1] = 0; puts(s); }")},
+     MAIN("int n = ler(); for (int i = 1; i <= n; i++) { for (int j = 0; j < i; j++) { printf(\" *\"); } printf(\"\\n\"); }"),
+     "esperava \"*\", saiu \" *\""},
+    {"piramide",
+     {MAIN("int n = ler(); for (int i = 0; i < n; i++) { for (int j = 0; j < n - 1 - i; j++) printf(\" \"); for (int j = 0; j < 2 * i + 1; j++) printf(\"#\"); printf(\"\\n\"); }"),
+      MAIN("int n = ler(); for (int i = 0; i < n; i++) { for (int j = 0; j < n + i; j++) printf(\"%c\", j < n - 1 - i ? ' ' : '#'); printf(\"\\n\"); }")},
+     MAIN("int n = ler(); for (int i = 0; i < n; i++) { for (int j = 0; j < 2 * i + 1; j++) printf(\"#\"); printf(\"\\n\"); }"),
+     "esperava \"  #\", saiu \"#\""},
+    {"area",
+     {"int area(int l, int a) { return l * a; }",
+      "int area(int l, int a) { int t = 0; while (a-- > 0) { t += l; } return t; }"},
+     "#include <stdio.h>\nint area(int l, int a) { printf(\"%d\\n\", l * a); return 0; }",
+     "area(3, 4)"},
+    {"losango",
+     {"#include <stdio.h>\nvoid linha(int e, int c) { while (e-- > 0) printf(\" \"); while (c-- > 0) printf(\"*\"); printf(\"\\n\"); }\n"
+      "int main(void) { int n = ler(); for (int i = 1; i <= n; i++) linha(n - i, 2 * i - 1); for (int i = n - 1; i >= 1; i--) linha(n - i, 2 * i - 1); return 0; }",
+      MAIN("int n = ler(); for (int i = 1 - n; i < n; i++) { int d = i < 0 ? -i : i; for (int j = 0; j < 2 * n - 1 - d; j++) putchar(j < d ? ' ' : '*'); putchar('\\n'); }")},
+     MAIN("int n = ler(); for (int k = 0; k < 2 * n; k++) { int i = k < n ? k + 1 : 2 * n - k; for (int j = i; j < n; j++) printf(\" \"); for (int j = 1; j < 2 * i; j++) printf(\"*\"); printf(\"\\n\"); }"),
+     "esperava \" ***\", saiu \"*****\""},
+    {"senha",
+     {"int senha(void) { static int n = 0; n++; return n; }", "static int dadas;\nint senha(void) { return ++dadas; }"},
+     "int senha(void) { static int n = 0; return n++; }",
+     "0 1 2"},
+    {"esteira",
+     {"void gira(int v[], int n) { int u = v[n - 1]; for (int i = n - 1; i > 0; i--) { v[i] = v[i - 1]; } v[0] = u; }",
+      "void gira(int v[], int n) { for (int i = 1; i < n; i++) { int t = v[0]; v[0] = v[i]; v[i] = t; } }"},
+     "void gira(int v[], int n) { for (int i = n - 1; i > 0; i--) { v[i] = v[i - 1]; } }",
+     "1 1 2 3"},
+    {"transposta",
+     {MAIN("int h = ler(), w = ler(); int m[4][5]; for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) m[y][x] = ler(); for (int x = 0; x < w; x++) { for (int y = 0; y < h; y++) printf(\"%d \", m[y][x]); printf(\"\\n\"); }"),
+      MAIN("int h = ler(), w = ler(); int t[5][4]; for (int i = 0; i < h * w; i++) t[i % w][i / w] = ler(); for (int i = 0; i < w; i++) { for (int j = 0; j < h; j++) printf(\"%d \", t[i][j]); printf(\"\\n\"); }")},
+     MAIN("int h = ler(), w = ler(); int m[4][5]; for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) m[y][x] = ler(); for (int x = 0; x < h; x++) { for (int y = 0; y < w; y++) printf(\"%d \", m[x][y]); printf(\"\\n\"); }"),
+     "1 4"},
+    {"tela",
+     {MAIN("char t[9][9]; int h = ler(), w = ler(), y = ler(), x = ler(); for (int i = 0; i < h; i++) for (int j = 0; j < w; j++) t[i][j] = i == 0 || i == h - 1 || j == 0 || j == w - 1 ? '#' : '.'; t[y][x] = 'R';"
+           "for (int i = 0; i < h; i++) { for (int j = 0; j < w; j++) printf(\"%c\", t[i][j]); printf(\"\\n\"); }"),
+      MAIN("char t[9][10]; int h = ler(), w = ler(), y = ler(), x = ler(); for (int i = 0; i < h; i++) { for (int j = 0; j < w; j++) t[i][j] = '#'; t[i][w] = 0; }"
+           "for (int i = 1; i < h - 1; i++) for (int j = 1; j < w - 1; j++) t[i][j] = '.'; t[y][x] = 'R'; for (int i = 0; i < h; i++) printf(\"%s\\n\", t[i]);")},
+     MAIN("char t[9][9]; int h = ler(), w = ler(), y = ler(), x = ler(); for (int i = 0; i < h; i++) for (int j = 0; j < w; j++) t[i][j] = i == 0 || i == h - 1 ? '#' : '.'; t[y][x] = 'R';"
+          "for (int i = 0; i < h; i++) { for (int j = 0; j < w; j++) printf(\"%c\", t[i][j]); printf(\"\\n\"); }"),
+     "#..R.#"},
+    {"linhas",
+     {"#include <stdlib.h>\nint **cria(int h, int w) { int **m = malloc(h * sizeof(int *)); for (int y = 0; y < h; y++) m[y] = malloc(w * sizeof(int)); return m; }\n"
+      "void libera(int **m, int h) { for (int y = 0; y < h; y++) free(m[y]); free(m); }",
+      "#include <stdlib.h>\nint **cria(int h, int w) { int **m = malloc(h * sizeof(int *)); int *d = malloc(h * w * sizeof(int)); for (int y = 0; y < h; y++) m[y] = d + y * w; return m; }\n"
+      "void libera(int **m, int h) { free(m[0]); free(m); }"},
+     "#include <stdlib.h>\nint **cria(int h, int w) { int **m = malloc(h * sizeof(int *)); for (int y = 0; y < h; y++) m[y] = malloc(w * sizeof(int)); return m; }\n"
+     "void libera(int **m, int h) { free(m); }",
+     "vazamento"},
+    {"pascal",
+     {MAIN("int n = ler(); int **t = malloc(n * sizeof(int *)); for (int i = 0; i < n; i++) { t[i] = malloc((i + 1) * sizeof(int)); for (int j = 0; j <= i; j++) {"
+           "t[i][j] = j > 0 && j < i ? t[i - 1][j - 1] + t[i - 1][j] : 1; printf(\"%d \", t[i][j]); } printf(\"\\n\"); } for (int i = 0; i < n; i++) free(t[i]); free(t);"),
+      MAIN("int n = ler(); int *v = calloc(n, sizeof(int)); v[0] = 1; for (int i = 0; i < n; i++) { for (int j = i; j > 0; j--) v[j] += v[j - 1]; for (int j = 0; j <= i; j++) printf(\"%d \", v[j]); printf(\"\\n\"); } free(v);")},
+     MAIN("int n = ler(); int **t = malloc(n * sizeof(int *)); for (int i = 0; i < n; i++) { t[i] = malloc((i + 1) * sizeof(int)); for (int j = 0; j <= i; j++) {"
+          "t[i][j] = i > 0 && j > 0 ? t[i - 1][j - 1] + t[i - 1][j] : 1; printf(\"%d \", t[i][j]); } printf(\"\\n\"); } for (int i = 0; i < n; i++) free(t[i]); free(t);"),
+     "índice"},
+    /* threads */
+    {"turno",
+     {"#include <threads.h>\nint dobra(void *arg) { int *p = arg; *p *= 2; return 0; }\n"
+      MAIN("int x = ler(); thrd_t t; thrd_create(&t, dobra, &x); thrd_join(t, NULL); printf(\"Dobro: %d\\n\", x);"),
+      "#include <threads.h>\nint dobro(void *arg) { return *(int *)arg * 2; }\n"
+      MAIN("int x = ler(), r = 0; thrd_t t; thrd_create(&t, dobro, &x); thrd_join(t, &r); printf(\"Dobro: %d\\n\", r);")},
+     "#include <threads.h>\nint dobra(void *arg) { int *p = arg; *p *= 2; return 0; }\n"
+     MAIN("int x = ler(); thrd_t t; thrd_create(&t, dobra, &x); printf(\"Dobro: %d\\n\", x); thrd_join(t, NULL);"),
+     "corrida de dados em 'x'"},
+    {"metades",
+     {PARTS MAIN(READ "P a = {v, 0, n / 2, 0}; P b = {v, n / 2, n, 0}; thrd_t s, t; thrd_create(&s, soma, &a); thrd_create(&t, soma, &b); thrd_join(s, NULL); thrd_join(t, NULL); printf(\"Soma: %d\\n\", a.s + b.s);"),
+      PARTS MAIN(READ "P p[2]; thrd_t t[2]; for (int i = 0; i < 2; i++) { p[i].v = v; p[i].de = i * (n / 2); p[i].ate = i ? n : n / 2; p[i].s = 0; thrd_create(&t[i], soma, &p[i]); }"
+                       "int s = 0; for (int i = 0; i < 2; i++) { thrd_join(t[i], NULL); s += p[i].s; } printf(\"Soma: %d\\n\", s);")},
+     PARTS MAIN(READ "P a = {v, 0, n / 2, 0}; P b = {v, n / 2, n - 1, 0}; thrd_t s, t; thrd_create(&s, soma, &a); thrd_create(&t, soma, &b); thrd_join(s, NULL); thrd_join(t, NULL); printf(\"Soma: %d\\n\", a.s + b.s);"),
+     "4, 1, 2, 3, 4"},
+    {"cofre",
+     {SAFE("for (int i = 0; i < vezes; i++) { mtx_lock(&m); cofre += *v; mtx_unlock(&m); }"),
+      SAFE("int s = 0; for (int i = 0; i < vezes; i++) { s += *v; } mtx_lock(&m); cofre += s; mtx_unlock(&m);")},
+     SAFE("for (int i = 0; i < vezes; i++) { mtx_lock(&m); cofre += *v; }"),
+     "impasse"},
 };
 
 static MissionReport rep; /* large */
@@ -281,6 +371,11 @@ void test_campaign(void)
         }
         mission_check(m, m->starter, &rep);
         CHECK(rep.status != MISSION_PASSED);
+        MissionStatus status = rep.status;
+        if (m->starter_en != NULL) { /* the same mistake in English */
+            mission_check(m, m->starter_en, &rep);
+            CHECK(rep.status == status);
+        }
     }
     for (int i = 0; i < count; i++) {
         const Trial *t = &trials[i];
@@ -316,6 +411,14 @@ void test_campaign(void)
     CHECK(rep.vm.diag.fault == FAULT_OUT_OF_BOUNDS);
     mission_check(mission_at(mission_find("inverter")), mission_at(mission_find("inverter"))->starter, &rep);
     CHECK(rep.vm.diag.fault == FAULT_UNWRITTEN);
+    mission_check(mission_at(mission_find("linhas")), mission_at(mission_find("linhas"))->starter, &rep);
+    CHECK(rep.vm.diag.fault == FAULT_UNWRITTEN);
+    static const char *const racing[] = {"turno", "cofre"};
+    for (int i = 0; i < 2; i++) {
+        mission_check(mission_at(mission_find(racing[i])), mission_at(mission_find(racing[i]))->starter, &rep);
+        CHECK(rep.vm.diag.fault == FAULT_RACE && mission_fault_lesson(&rep) != NULL);
+        CHECK(mission_mistake(&rep) == MISTAKE_MEMORY);
+    }
     /* a program without main, and one that skips the concept */
     mission_check(mission_at(1), "int f(void) { return 1; }", &rep);
     CHECK(rep.status == MISSION_VM_ERROR && strstr(rep.feedback, "int main(void)") != NULL);
@@ -331,9 +434,36 @@ static MissionStatus status_of(const char *id, const char *source)
     return rep.status;
 }
 
+/* The spaces of a drawing count, but not the ones nobody sees. */
+static void test_drawings(void)
+{
+    const char *trailing = MAIN("int n = ler(); for (int i = 1; i <= n; i++) { for (int j = 0; j < i; j++) { printf(\"*\"); } printf(\"  \\n\"); } printf(\"\\n\");");
+    CHECK(status_of("escada", trailing) == MISSION_PASSED);
+    CHECK(status_of("escada", MAIN("int n = ler(); for (int i = 1; i <= n; i++) { for (int j = 0; j < i; j++) { printf(\"* \"); } printf(\"\\n\"); }")) == MISSION_WRONG_OUTPUT);
+    CHECK(status_of("piramide", mission_at(mission_find("piramide"))->starter) == MISSION_WRONG_OUTPUT);
+    CHECK(rep.diff.line == 1 && rep.diff.want_col == 0 && strcmp(rep.diff.want, "  #") == 0);
+    OutputDiff d;
+    output_diff_exact(" a\n", " a", &d);
+    CHECK(d.kind == DIFF_NONE);
+    output_diff_exact(" a\n b\n", " a\n", &d);
+    CHECK(d.kind == DIFF_VALUES && d.line == 2 && d.got_ended);
+}
+
+/* What the act on threads asks for is in what ran, not in the text. */
+static void test_new_needs(void)
+{
+    CHECK(status_of("turno", MAIN("printf(\"Dobro: %d\\n\", ler() * 2);")) == MISSION_MISSING_CONCEPT);
+    CHECK(status_of("metades", PARTS MAIN(READ "P a = {v, 0, n, 0}; thrd_t t; thrd_create(&t, soma, &a); thrd_join(t, NULL); printf(\"Soma: %d\\n\", a.s);")) == MISSION_MISSING_CONCEPT);
+    CHECK(status_of("pascal", MAIN("int n = ler(), v[10] = {1}; for (int i = 0; i < n; i++) { for (int j = i; j > 0; j--) v[j] += v[j - 1]; for (int j = 0; j <= i; j++) printf(\"%d \", v[j]); printf(\"\\n\"); }")) == MISSION_MISSING_CONCEPT);
+    /* main without a return is worth 0, and only main */
+    CHECK(status_of("saida", "#include <stdio.h>\nint main(void) { if (ler() > 90) { puts(\"falha\"); return 1; } puts(\"ok\"); }") == MISSION_PASSED);
+}
+
 /* Right is right, however it is written. */
 void test_freedom(void)
 {
+    test_drawings();
+    test_new_needs();
     /* other loops, other shapes of a choice, other ways to print */
     CHECK(status_of("ronda", MAIN("int n = ler(); int s = 0; do { if (n == 0) break; s += ler(); } while (--n > 0); printf(\"Soma: %d\\n\", s);")) == MISSION_PASSED);
     CHECK(status_of("ronda", MAIN("int n = ler(); int s = 0; while (1) { if (n == 0) { break; } n--; s += ler(); } printf(\"Soma: %d\\n\", s);")) == MISSION_PASSED);

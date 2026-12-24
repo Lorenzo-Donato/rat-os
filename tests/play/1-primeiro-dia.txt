@@ -224,7 +224,7 @@ wait 3
 key F6
 expect ♦ O primeiro passo
 expect ▸ Dividir a ração
-expect 2 de 63 etapas
+expect 2 de 77 etapas
 key Up
 key Up
 key Enter

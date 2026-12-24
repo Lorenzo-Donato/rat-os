@@ -38,5 +38,11 @@ extern const Teaching algorithm_teachings[ALGORITHM_TEACHINGS];
 extern const Teaching bridge_teachings[BRIDGE_TEACHINGS];
 #define MEMORY_BRIDGE_TEACHINGS 5
 extern const Teaching memory_bridge_teachings[MEMORY_BRIDGE_TEACHINGS];
+#define PATTERN_TEACHINGS 4
+extern const Teaching pattern_teachings[PATTERN_TEACHINGS];
+#define CRAFT_TEACHINGS 7
+extern const Teaching craft_teachings[CRAFT_TEACHINGS];
+#define THREAD_TEACHINGS 3
+extern const Teaching thread_teachings[THREAD_TEACHINGS];
 
 #endif

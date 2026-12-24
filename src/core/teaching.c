@@ -16,6 +16,9 @@ const Teaching *teaching_for(const Mission *m)
         {algorithm_teachings, ALGORITHM_TEACHINGS},
         {bridge_teachings, BRIDGE_TEACHINGS},
         {memory_bridge_teachings, MEMORY_BRIDGE_TEACHINGS},
+        {pattern_teachings, PATTERN_TEACHINGS},
+        {craft_teachings, CRAFT_TEACHINGS},
+        {thread_teachings, THREAD_TEACHINGS},
     };
     for (size_t p = 0; p < sizeof parts / sizeof parts[0]; p++) {
         for (size_t i = 0; i < parts[p].count; i++) {

@@ -22,8 +22,8 @@ typedef struct {
 /* Each list has a file of its own; handbook.c says the order. */
 #define HANDBOOK_GUIDE_PAGES 4
 #define HANDBOOK_TOOL_PAGES 4
-#define HANDBOOK_BASICS_PAGES 5
-#define HANDBOOK_MEMORY_PAGES 5
+#define HANDBOOK_BASICS_PAGES 7
+#define HANDBOOK_MEMORY_PAGES 6
 #define HANDBOOK_ARENA_PAGES 5
 #define HANDBOOK_RUN_PAGES 6
 #define HANDBOOK_MOST_PAGES 64 /* room for all the parts together */
