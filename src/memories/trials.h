@@ -23,6 +23,7 @@ TRIAL_FILES(history);
 TRIAL_CASES(scratch);
 TRIAL_CASES(param_size);
 TRIAL_CASES(nowhere);
+TRIAL_CASES(lost_block);
 TRIAL_FILES(range);
 TRIAL_FILES(overlap);
 TRIAL_FILES(two_stars);

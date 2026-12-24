@@ -71,7 +71,7 @@ static const Entry entries[] = {
      .why = {"A ordem em que o rato tenta as direções é um vetor, e a memória dele, casas numeradas.",
              "The order in which the rat tries directions is an array, and its memory, numbered cells."}},
 
-    {ROUTE_TRAIL, 1, .from = "endereco", .to = "radar", .c_basics = true,
+    {ROUTE_TRAIL, 1, .from = "endereco", .to = "bilhete", .c_basics = true,
      .title = {"Ato 5: ponteiros", "Act 5: pointers"},
      .why = {"Vetores já são endereços em fila. Aqui você passa a escrever no lugar onde o dado mora.",
              "Arrays are already addresses in a row. Here you start to write in the place where the data lives."}},

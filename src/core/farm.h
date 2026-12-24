@@ -8,7 +8,7 @@
  * itself, even while the player is away. Running the same solution over
  * and over stops paying: each plot rewards FARM_DAILY_RUNS runs a day. */
 
-#define FARM_PLOTS 96       /* like mission_at */
+#define FARM_PLOTS 128      /* like mission_at */
 #define FARM_DAILY_RUNS 3
 #define FARM_UNIT_CAP 999999
 

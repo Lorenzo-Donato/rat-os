@@ -200,6 +200,8 @@ add_library(ratos_core STATIC
   src/core/teaching_callbacks.c
   src/core/teaching_behaviors.c
   src/core/teaching_data.c
+  src/core/teaching_passing.c
+  src/core/teaching_texts.c
   src/core/teaching_kernel.c
   src/core/teaching_devices.c
   src/core/diagram.c
@@ -207,6 +209,7 @@ add_library(ratos_core STATIC
   src/core/diagram_boards.c
   src/core/diagram_functions.c
   src/core/diagram_advanced.c
+  src/core/diagram_pointing.c
   src/core/battles.c
   src/core/wrap.c
   src/core/starters.c
@@ -233,6 +236,8 @@ add_library(ratos_core STATIC
   src/core/campaign_callbacks.c
   src/core/campaign_behaviors.c
   src/core/campaign_data.c
+  src/core/campaign_passing.c
+  src/core/campaign_texts.c
   src/core/campaign_kernel.c
   src/core/kernel_screen.c
   src/core/campaign_devices.c
@@ -590,6 +595,7 @@ if(RATOS_BUILD_TESTS)
     tests/test_vm_threads.c
     tests/test_vm_callbacks.c
     tests/trials_advanced.c
+    tests/trials_pointing.c
     tests/trials_kernel.c
     tests/test_kernel.c
     tests/test_vm_types.c

@@ -166,7 +166,7 @@ Para medir o mesmo confronto em duas versões, compile o alvo `balance`, consult
 
 ## Rat Memories
 
-Um módulo à parte, só de gerenciamento de memória em C: 107 exercícios em 16 capítulos, dos bytes e ponteiros a `malloc`, `free`, arenas, pools, buddy, as ideias do jemalloc e um alocador próprio, em cinco modalidades (aprender, prever, consertar, construir e otimizar), com inspetor de heap, depurador, um sandbox que compara seis alocadores e um laboratório que mede o jemalloc real no seu computador. Digite `memorias` no terminal; não é preciso avançar na campanha. Veja [docs/MEMORIAS.md](docs/MEMORIAS.md).
+Um módulo à parte, só de gerenciamento de memória em C: 111 exercícios em 16 capítulos, dos bytes e ponteiros a `malloc`, `free`, arenas, pools, buddy, as ideias do jemalloc e um alocador próprio, em cinco modalidades (aprender, prever, consertar, construir e otimizar), com inspetor de heap, depurador, um sandbox que compara seis alocadores e um laboratório que mede o jemalloc real no seu computador. Digite `memorias` no terminal; não é preciso avançar na campanha. Veja [docs/MEMORIAS.md](docs/MEMORIAS.md).
 
 ## Academia R-07, Modo História, Catálogo e RAT-FM
 

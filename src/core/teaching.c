@@ -28,6 +28,8 @@ const Teaching *teaching_for(const Mission *m)
         {callback_teachings, CALLBACK_TEACHINGS},
         {behavior_teachings, BEHAVIOR_TEACHINGS},
         {data_teachings, DATA_TEACHINGS},
+        {passing_teachings, PASSING_TEACHINGS},
+        {text_teachings, TEXT_TEACHINGS},
         {kernel_teachings, KERNEL_TEACHINGS},
         {device_teachings, DEVICE_TEACHINGS},
     };

@@ -19,16 +19,18 @@ static const Topic topics[] = {
     {"acumuladores", .missions = "maior soma_v", .problems = "cp_stock cp_kadane cp_prod_except"},
     {"desenhos", .missions = "escada piramide losango tela"},
     {"main", .missions = "saida"},
-    {"funcoes", .missions = "area limita salas mdc losango senha", .fields = "caminho", .chapters = "cap02"},
+    {"funcoes", .missions = "area limita valor salas mdc losango senha", .fields = "caminho", .chapters = "cap02"},
     {"vetores",
-     .missions = "soma_v inverter buscar esteira ordenar grade transposta tela mapa_din bolha selecao encaixe salto "
+     .missions = "soma_v inverter buscar esteira ordenar grade transposta tela tamanho mapa_din bolha selecao encaixe salto "
                  "intercala pivo gavetas baldes degraus",
      .fields = "rota", .chapters = "cap04",
      .problems = "cp_two_sum cp_bsearch cp_move_zeros cp_water cp_robber cp_coins cp_lis cp_jump cp_unique_paths "
                  "cp_trap_rain cp_edit_dist cp_min_jump cp_knapsack"},
-    {"ponteiros", .missions = "endereco troca extremos ponteiro_v linhas", .fields = "radar", .chapters = "cap06", .memories = "3"},
-    {"heap", .missions = "duplica zerado filtro mapa_din linhas pascal intercala", .memories = "4 5 6 7 8 9"},
-    {"textos", .missions = "apelido recado cracha"},
+    {"ponteiros", .missions = "endereco troca formas extremos ponteiro_v grita linhas", .fields = "radar", .chapters = "cap06", .memories = "3"},
+    {"parametros", .missions = "valor troca formas extremos seta", .fields = "radar"},
+    {"heap", .missions = "duplica zerado filtro mapa_din linhas pascal batismo cresce intercala", .memories = "4 5 6 7 8 9"},
+    {"textos", .missions = "tamanho grita depois nomes batismo apelido recado cracha chamada comando", .fields = "bilhete"},
+    {"ponteiro-duplo", .missions = "seta nomes linhas batismo cresce chamada comando", .fields = "bilhete"},
     {"structs", .missions = "ficha turma humor", .chapters = "cap07", .memories = "10"},
     {"threads", .missions = "turno metades cofre"},
     {"bits", .missions = "terminal portas habilidades frequencia colonia visitadas", .chapters = "cap09", .problems = "cp_single"},
