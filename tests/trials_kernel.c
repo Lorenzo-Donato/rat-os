@@ -193,4 +193,26 @@ const Trial kernel_trials[KERNEL_TRIALS] = {
      "    if ((erro & PRESENTE) != 0) { return false; }\n    uint32_t pagina = nova();\n"
      "    return pagina != 0 && mapeia(diretorio, endereco, pagina, ESCRITA);\n}\n",
      "0, 0, 1"},
+    {"pedido",
+     {REQUEST_ANSWER,
+      "#include \"disco.h\"\nvoid pedido(Pedido *p, uint32_t setor, int quantos) {\n    p->baixo = setor % 256;\n    setor /= 256;\n"
+      "    p->meio = setor % 256;\n    setor /= 256;\n    p->alto = setor % 256;\n    p->unidade = MODO_LBA + setor / 256;\n"
+      "    p->quantos = quantos;\n    p->ordem = LER;\n}\n"},
+     "#include \"disco.h\"\nvoid pedido(Pedido *p, uint32_t setor, int quantos) {\n    p->quantos = quantos;\n"
+     "    p->baixo = setor;\n    p->meio = setor >> 8;\n    p->alto = setor >> 16;\n    p->unidade = setor >> 24;\n    p->ordem = LER;\n}\n",
+     "0, 1"},
+    {"carrega",
+     {LOAD_ANSWER,
+      "#include \"disco.h\"\nstatic void copia(char *para, const char *de, uint32_t n) { while (n-- > 0) { *para++ = *de++; } }\n"
+      "static void zera(char *para, uint32_t n) { while (n-- > 0) { *para++ = 0; } }\n"
+      "int carrega(const char *arquivo, const Segmento *s, int n, char *memoria) {\n    int prontos = 0;\n"
+      "    for (; n > 0; n--, s++) {\n        if (s->tipo == CARREGAR) {\n"
+      "            copia(memoria + s->endereco, arquivo + s->inicio, s->no_arquivo);\n"
+      "            zera(memoria + s->endereco + s->no_arquivo, s->na_memoria - s->no_arquivo);\n            prontos++;\n        }\n    }\n"
+      "    return prontos;\n}\n"},
+     "#include \"disco.h\"\nint carrega(const char *arquivo, const Segmento *s, int n, char *memoria) {\n    int prontos = 0;\n"
+     "    for (int i = 0; i < n; i++) {\n        if (s[i].tipo != CARREGAR) { continue; }\n"
+     "        for (uint32_t k = 0; k < s[i].no_arquivo; k++) { memoria[s[i].endereco + k] = arquivo[s[i].inicio + k]; }\n"
+     "        prontos++;\n    }\n    return prontos;\n}\n",
+     "1, 1, 4, 10, 3, 8"},
 };

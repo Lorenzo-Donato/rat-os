@@ -4,7 +4,7 @@ O destino da trilha: o jogador inicia no QEMU um kernel que usa o código dele. 
 
 ## Como se joga
 
-1. O ato 11 da RatStudio tem 20 missões. Cinco são da tela: `celula` monta uma célula da tela, `escreve` põe um texto na memória da tela, `numero` transforma um número em texto, `rola` sobe a tela uma linha e `panico` mostra o motivo e o lugar de um erro sem volta. Três são das interrupções: `entrada` preenche uma linha da tabela, `relogio` transforma batidas em horas e `tecla` transforma o número de uma tecla em letra. Quatro são da memória: `paginas` conta as páginas livres, `quadro` escolhe uma, `kmalloc` a reparte e `kfree` recebe de volta. Duas são das tarefas: `prepara` monta a pilha de uma tarefa nova e `proxima` escolhe quem roda. Três são do shell: `edita` cuida da linha digitada, `separa` a corta em palavras e `executa` procura o comando e o chama. Três são da paginação: `mapeia` liga um endereço a uma página, `traduz` refaz o caminho do processador e `falta` resolve um acesso que não achou página.
+1. O ato 11 da RatStudio tem 22 missões. Cinco são da tela: `celula` monta uma célula da tela, `escreve` põe um texto na memória da tela, `numero` transforma um número em texto, `rola` sobe a tela uma linha e `panico` mostra o motivo e o lugar de um erro sem volta. Três são das interrupções: `entrada` preenche uma linha da tabela, `relogio` transforma batidas em horas e `tecla` transforma o número de uma tecla em letra. Quatro são da memória: `paginas` conta as páginas livres, `quadro` escolhe uma, `kmalloc` a reparte e `kfree` recebe de volta. Duas são das tarefas: `prepara` monta a pilha de uma tarefa nova e `proxima` escolhe quem roda. Três são do shell: `edita` cuida da linha digitada, `separa` a corta em palavras e `executa` procura o comando e o chama. Três são da paginação: `mapeia` liga um endereço a uma página, `traduz` refaz o caminho do processador e `falta` resolve um acesso que não achou página. Duas são do disco: `pedido` diz a ele que setores ler e `carrega` põe o programa na memória.
 2. Na mesa, `kernel` mostra o estado de cada peça. Com as duas primeiras aceitas, o jogo escreve a pasta `ratkernel-N`, na pasta de dados do jogo (N é o número do save), e copia o comando que a compila.
 3. No terminal do computador, esse comando compila o kernel e abre o QEMU.
 
@@ -44,6 +44,8 @@ O kernel liga com `celula` e `escreve`. No lugar das outras, `kernel/spare.c` te
 | `mapeia` | `nulo` lê o que houver no endereço 0 | `nulo` vira pânico, com o endereço tocado |
 | `traduz` | `fisico` não acha página nenhuma | `fisico b8000` diz aonde o endereço leva |
 | `falta` | o heap é uma página, e `enche` não cabe | o heap tem 1 MiB, e `enche` faz as páginas em uso crescerem |
+| `pedido` | `disco 0`: `O disco nao respondeu.` | `disco 0` mostra o setor de boot |
+| `carrega` | `Carregado por: qemu` | a máquina inicia pelo disco: `Carregado por: RatLoader` |
 
 Uma peça que deixou de ser aceita não entra na pasta: a versão boa que estava lá continua.
 
@@ -68,13 +70,15 @@ Uma peça aceita ainda pode dar um aviso do compilador que a RatVM não dá. A R
 | `src/scenes/terminal_kernel.c` | o comando `kernel` | só o resultado de `build.c` |
 | `src/core/campaign_kernel.c`, `teaching_kernel.c` | as missões e o que R-07 ensina nelas | como as outras missões |
 
-O contrato entre o kernel e o jogador são `kernel/video.h`, para a tela, `kernel/aparelhos.h`, para as interrupções, `kernel/memoria.h`, para a memória, `kernel/tarefas.h`, para as tarefas, `kernel/comandos.h`, para o shell, e `kernel/paginacao.h`, para a paginação. Uma peça nova pede uma função num deles, uma missão, uma linha em `parts.c` e o mais simples dela em `spare.c`.
+O contrato entre o kernel e o jogador são `kernel/video.h`, para a tela, `kernel/aparelhos.h`, para as interrupções, `kernel/memoria.h`, para a memória, `kernel/tarefas.h`, para as tarefas, `kernel/comandos.h`, para o shell, `kernel/paginacao.h`, para a paginação, e `kernel/disco.h`, para o disco. Uma peça nova pede uma função num deles, uma missão, uma linha em `parts.c` e o mais simples dela em `spare.c`.
 
 Os comentários de `kernel/` vêm nos dois idiomas, em linhas marcadas com `@pt` e `@en`, e a pasta do jogador só recebe um deles.
 
 ## O que o kernel faz hoje
 
-Entra em modo protegido de 32 bits pelo Multiboot do QEMU, monta uma pilha de 16 KiB, limpa a tela da VGA, lista os 32 bits de um número (o que já faz a tela rolar), mostra uma saudação, o endereço da tela e a memória da máquina. Depois lê a tela de volta e a manda pela porta serial: é assim que `tests/kernel_boot.py` confere, sem janela, o que as funções do jogador gravaram em `0xB8000`.
+Liga de dois jeitos. Sem as duas peças do disco, ou com `-append`, o QEMU o carrega pelo Multiboot. Com elas, a BIOS lê o primeiro setor de `ratkernel.img`, e `disk_boot.S` e `disk_loader.c` fazem o resto: pedem à BIOS o mapa da memória, entram em modo protegido, leem o arquivo do kernel com `pedido`, colocam-no com `carrega` e pulam para ele com os mesmos dados que o Multiboot daria. Por isso o kernel é um só.
+
+Em 32 bits, monta uma pilha de 16 KiB, limpa a tela da VGA, lista os 32 bits de um número (o que já faz a tela rolar), mostra uma saudação, o endereço da tela e a memória da máquina. Depois lê a tela de volta e a manda pela porta serial: é assim que `tests/kernel_boot.py` confere, sem janela, o que as funções do jogador gravaram em `0xB8000`.
 
 O console (`console.c`) guarda o cursor e decide quando rolar; `rola` só move as linhas. O pânico (`panic.c`) recebe de `PANIC(motivo)` o arquivo e a linha, chama `panico` e para o processador com as interrupções desligadas. Ele não usa o cursor nem `say`, então funciona mesmo se o defeito estiver ali.
 

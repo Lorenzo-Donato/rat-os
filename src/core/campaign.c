@@ -46,6 +46,7 @@ static const Mission *const ordered[] = {
     &ktask_missions[0], &ktask_missions[1],
     &kshell_missions[0], &kshell_missions[1], &kshell_missions[2],
     &kpaging_missions[0], &kpaging_missions[1], &kpaging_missions[2],
+    &kboot_missions[0], &kboot_missions[1],
 };
 
 _Static_assert((int)(sizeof ordered / sizeof ordered[0]) ==
@@ -54,7 +55,7 @@ _Static_assert((int)(sizeof ordered / sizeof ordered[0]) ==
                        MEMORY_BRIDGE_MISSIONS + RECORD_MISSIONS + NETWORK_MISSIONS + SORT_MISSIONS +
                        PATTERN_MISSIONS + CRAFT_MISSIONS + THREAD_MISSIONS + BITS_MISSIONS + FLUENT_MISSIONS +
                        LAYOUT_MISSIONS + CALLBACK_MISSIONS + BEHAVIOR_MISSIONS + DATA_MISSIONS +
-                       KERNEL_MISSIONS + DEVICE_MISSIONS + KMEMORY_MISSIONS + KTASK_MISSIONS + KSHELL_MISSIONS + KPAGING_MISSIONS,
+                       KERNEL_MISSIONS + DEVICE_MISSIONS + KMEMORY_MISSIONS + KTASK_MISSIONS + KSHELL_MISSIONS + KPAGING_MISSIONS + KBOOT_MISSIONS,
                "ordered[] must list every mission exactly once");
 
 int mission_count(void)

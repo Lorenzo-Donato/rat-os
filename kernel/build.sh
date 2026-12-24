@@ -23,8 +23,11 @@ else
     exit 1
 fi
 
+# @pt disk_* é o carregador, que mora no disco e não faz parte do kernel.
+# @en disk_* is the loader, which lives on the disk and is not part of the kernel.
 objects=""
 for source in *.S *.c; do
+    case $source in disk_*) continue ;; esac
     # shellcheck disable=SC2086
     $cc $FLAGS -c "$source" -o "${source%.*}.o"
     objects="$objects ${source%.*}.o"
@@ -33,6 +36,21 @@ done
 $link -m elf_i386 -T kernel.ld -z noexecstack -o ratkernel.elf $objects
 echo "ratkernel.elf"
 
+# @pt O carregador usa estas peças do kernel, e o kernel vai dentro da imagem.
+# @en The loader uses these parts of the kernel, and the kernel goes in the image.
+objects="disk.o celula.o escreve.o spare.o support.o"
+for part in pedido carrega; do
+    if [ -f "$part.c" ]; then objects="$objects $part.o"; fi
+done
+for source in disk_*.S disk_*.c; do
+    # shellcheck disable=SC2086
+    $cc $FLAGS -c "$source" -o "${source%.*}.o"
+    objects="$objects ${source%.*}.o"
+done
+# shellcheck disable=SC2086
+$link -m elf_i386 -T disk.ld -z noexecstack --oformat binary -o ratkernel.img $objects
+echo "ratkernel.img"
+
 if [ "$1" = "--build-only" ]; then
     exit 0
 fi
@@ -40,4 +58,13 @@ if ! command -v qemu-system-i386 >/dev/null; then
     echo "RatKernel: qemu-system-i386 ?" >&2
     exit 1
 fi
-exec qemu-system-i386 -kernel ratkernel.elf -serial stdio "$@"
+# @pt Com as suas duas peças do disco, a máquina inicia por ele. Sem elas, ou
+# @pt com -append, que só o QEMU sabe entregar, o QEMU carrega o kernel.
+# @en With your two parts of the disk, the machine starts from it. Without them,
+# @en or with -append, which only QEMU can deliver, QEMU loads the kernel.
+kernel="-kernel ratkernel.elf"
+if [ -f pedido.c ] && [ -f carrega.c ]; then
+    case " $* " in *" -append "*) ;; *) kernel="" ;; esac
+fi
+# shellcheck disable=SC2086
+exec qemu-system-i386 $kernel -drive file=ratkernel.img,format=raw,if=ide -serial stdio "$@"

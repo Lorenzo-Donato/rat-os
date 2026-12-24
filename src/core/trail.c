@@ -140,6 +140,8 @@ static const Step steps[] = {
     {STAGE_MISSION, "mapeia", 11, {"tabelas de páginas", "page tables"}},
     {STAGE_MISSION, "traduz", 11, {"virtual para físico", "virtual to physical"}},
     {STAGE_MISSION, "falta", 11, {"falta de página", "page fault"}},
+    {STAGE_MISSION, "pedido", 11, {"falar com o disco", "talking to a disk"}},
+    {STAGE_MISSION, "carrega", 11, {"carregar um programa", "loading a program"}},
 };
 
 int trail_count(void)

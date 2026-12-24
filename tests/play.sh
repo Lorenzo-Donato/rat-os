@@ -118,7 +118,7 @@ play 54-papeis.txt papeis --scene arena --field papeis
 play 55-manual-guiado.txt manual-guiado --scene desk
 play 56-manual-volta.txt manual-guiado --scene desk # the same save, opened again
 play 57-kernel.txt kernel --scene studio --mission celula
-test -s "$data/kernel/ratkernel-1/kernel.c" && test -s "$data/kernel/ratkernel-1/falta.c" || exit 1
+test -s "$data/kernel/ratkernel-1/kernel.c" && test -s "$data/kernel/ratkernel-1/carrega.c" || exit 1
 play 58-rota.txt rota --scene desk
 play 59-rota-veterano.txt rota-veterano --scene desk
 language=en
