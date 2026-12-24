@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-#include "arena/run_text.h"
+#include "core/code_text.h"
 
 /* What every run begins with. Small on purpose: what is missing is what
  * the player writes. */

@@ -6,9 +6,12 @@
 
 #include "arena/fields.h"
 #include "arena/match.h"
+#include "arena/rivals.h"
 #include "arena/scenarios.h"
+#include "core/code_text.h"
 #include "core/starters.h"
 #include "core/trail.h"
+#include "memories/memories.h"
 #include "term/font.h"
 #include "term/utf8.h"
 
@@ -189,6 +192,124 @@ static void test_starters(void)
     CHECK(!starter_outdated(""));
 }
 
+static bool ascii(const char *s)
+{
+    for (; *s != 0; s++) {
+        if ((unsigned char)*s >= 0x80) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* The next line that is not only a comment; its length goes to len. */
+static const char *code_line(const char *s, size_t *len)
+{
+    while (*s != 0) {
+        *len = strcspn(s, "\n");
+        const size_t gap = strspn(s, " ");
+        if (strncmp(s + gap, "//", 2) != 0) {
+            return s;
+        }
+        s += *len + (s[*len] == '\n');
+    }
+    *len = 0;
+    return s;
+}
+
+/* Equal, but for the lines that are only comments. */
+static bool same_code(const char *a, const char *b)
+{
+    for (;;) {
+        size_t n;
+        size_t m;
+        a = code_line(a, &n);
+        b = code_line(b, &m);
+        if (n != m || memcmp(a, b, n) != 0) {
+            return false;
+        }
+        a += n;
+        b += m;
+        if (*a == 0 || *b == 0) {
+            return *a == *b;
+        }
+        a++;
+        b++;
+    }
+}
+
+/* Every comment says it in both languages: "TODO: reparar / repair". */
+static bool side_by_side(const char *code)
+{
+    for (const char *p = code; (p = strstr(p, "//")) != NULL; p += 2) {
+        const char *slash = strstr(p, " / ");
+        if (slash == NULL || slash > p + strcspn(p, "\n")) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* A player in English reads no code with comments in Portuguese. */
+static void test_english(void)
+{
+    for (int i = 0; i < field_count(); i++) {
+        const ArenaField *f = field_at(i);
+        const bool ok = f->starter_en == NULL ? side_by_side(*f->starter)
+            : ascii(*f->starter_en) && easy_to_read(*f->starter_en) && strcmp(*f->starter, *f->starter_en) != 0;
+        if (!ok) {
+            fprintf(stderr, "  field %s has no first code in English\n", f->scenario->id);
+        }
+        CHECK(ok);
+    }
+    /* these keep the names the hints use: only the comments change */
+    for (int i = field_find("desvio"); i <= field_find("rodadas"); i++) {
+        const ArenaField *f = field_at(i);
+        CHECK(f->starter_en == NULL || same_code(*f->starter, *f->starter_en));
+    }
+
+    static Worktree pt;
+    static Worktree en;
+    for (int i = 0; i < rival_count(); i++) {
+        wt_init(&pt);
+        wt_init(&en);
+        rival_project(i, &pt);
+        CHECK(rival_notes(i, &pt));
+        i18n_set_lang(LANG_EN);
+        battle_starter_project(&en);
+        CHECK(ascii(wt_read(&en, "lib.h")) && ascii(wt_read(&en, "lib.c")) && ascii(wt_read(&en, "bot.c")));
+        rival_project(i, &en);
+        CHECK(rival_notes(i, &en));
+        i18n_set_lang(LANG_PT);
+        CHECK(pt.count + 1 == en.count); /* bot.c */
+        for (int k = 0; k < pt.count; k++) {
+            const char *mine = wt_read(&pt, pt.nodes[k].path);
+            const char *theirs = wt_read(&en, pt.nodes[k].path);
+            if (mine == NULL) {
+                continue; /* a folder */
+            }
+            CHECK(theirs != NULL && strlen(mine) + 1 < WT_FILE_MAX && strlen(theirs) + 1 < WT_FILE_MAX);
+            CHECK(strpbrk(mine, "\1\2\3") == NULL);
+            const bool header = strcmp(pt.nodes[k].path, "lib.h") == 0; /* has a text of its own */
+            CHECK(header || ascii(theirs));
+        }
+        wt_free(&pt);
+        wt_free(&en);
+    }
+
+    for (int i = 0; i < MEMORIES_EXERCISES; i++) {
+        const Mission *m = &memories_at(i)->mission;
+        for (int k = 0; k < m->file_count; k++) {
+            static char code[8192];
+            i18n_set_lang(LANG_EN);
+            CodeText t = code_text(code, sizeof code);
+            code_put(&t, m->files[k].text);
+            i18n_set_lang(LANG_PT);
+            CHECK(ascii(code) && strlen(code) > 0);
+        }
+    }
+}
+
 static void test_order(void)
 {
     CHECK(trail_count() == mission_count() + field_count());
@@ -280,6 +401,7 @@ void test_trail(void)
     test_drills();
     test_lessons();
     test_starters();
+    test_english();
     test_order();
     test_by_hand();
 }

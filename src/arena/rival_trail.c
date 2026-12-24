@@ -1,8 +1,9 @@
 /* How a rival finds its way without cartography: by learning it. */
 #include "arena/rival_code.h"
+#include "core/code_text.h"
 
 const char rival_trail_h[] =
-    "// O caminho até os ninhos, aprendido pela colônia toda.\n"
+    "// " TWO("O caminho até os ninhos, aprendido pela colônia toda.", "The way to the nests, learned by the whole colony.") "\n"
     "void aim_trail(int x, int y);\n"
     "void follow(int x, int y, int foe);\n";
 
@@ -10,11 +11,11 @@ const char rival_trail_c[] =
     "#include \"lib.h\"\n"
     "#include \"trilha.h\"\n"
     "\n"
-    "// O mural guarda, para cada casa em volta dos dois ninhos,\n"
-    "// quantos passos faltam até lá. Quem passa corrige o número\n"
-    "// pelo do melhor vizinho: um beco sem saída fica caro, e o\n"
-    "// próximo rato já não entra. São dois números por posição,\n"
-    "// de 100 a 243: o de casa e, vezes 256, o do ataque.\n"
+    "// " TWO("O mural guarda, para cada casa em volta dos dois ninhos,", "For each tile around the two nests, the board keeps how") "\n"
+    "// " TWO("quantos passos faltam até lá. Quem passa corrige o número", "many steps are left to get there. Whoever passes corrects") "\n"
+    "// " TWO("pelo do melhor vizinho: um beco sem saída fica caro, e o", "it from the best neighbor: a dead end becomes expensive,") "\n"
+    "// " TWO("próximo rato já não entra. São dois números por posição,", "and the next rat stays out. Each slot, from 100 to 243,") "\n"
+    "// " TWO("de 100 a 243: o de casa e, vezes 256, o do ataque.", "holds two numbers: home and, times 256, the attack.") "\n"
     "int mark(int x, int y, int foe) {\n"
     "    int right = nest_x() >= map_width() / 2;\n"
     "    int low = nest_y() >= map_height() / 2;\n"
@@ -24,7 +25,7 @@ const char rival_trail_c[] =
     "    return 100 + y * 12 + x;\n"
     "}\n"
     "\n"
-    "// Um alvo novo (um monumento) pede números novos.\n"
+    "// " TWO("Um alvo novo (um monumento) pede números novos.", "A new target (a monument) asks for new numbers.") "\n"
     "void aim_trail(int x, int y) {\n"
     "    int target = 1 + y * map_width() + x;\n"
     "    if (shared(24) == target) { return; }\n"
@@ -38,7 +39,7 @@ const char rival_trail_c[] =
     "    int ox = my_x();\n"
     "    int oy = my_y();\n"
     "    int at = mark(ox, oy, foe);\n"
-    "    // Longe dos ninhos, ou com cartografia, há jeito melhor.\n"
+    "    // " TWO("Longe dos ninhos, ou com cartografia, há jeito melhor.", "Far from the nests, or with cartography, there is a better way.") "\n"
     "    if (at < 0 || knows(CARTOGRAPHY)) { walk_to(tx, ty); return; }\n"
     "    int unit = foe ? 256 : 1;\n"
     "    int best = -1;\n"

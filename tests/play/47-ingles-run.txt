@@ -1,0 +1,107 @@
+# A run in English, to the second round, and the whole monitor over it.
+english
+type battle
+key Enter
+wait 5
+expect < run >
+expect five rounds
+expect < nobody >
+key Down
+key Down
+key Left
+wait 2
+expect 12 x 12
+key Enter
+wait 5
+# the first round has only the task
+expect ROUND 1 OF 5
+expect THE TASK: Sieve
+key Enter
+wait 5
+expect tarefa.c
+expect TODO
+# the rule, in C
+key Down
+key End
+key Backspace
+key Backspace
+type v % 2;
+wait 80
+key Up
+key Home
+key Shift+End
+key Delete
+wait 60
+absent TODO in tarefa.c
+# a rehearsal plays on a copy and comes back to the same turn
+key F1
+key E
+wait 20
+expect None of this counts
+until the task gets done
+# playing goes back, and a TODO elsewhere is told once
+key Space
+wait 3
+expect turn 0/
+expect bot.c still has a TODO
+key M
+type ++++
+wait 600
+# solved: a card to choose, from three
+expect ROUND 2 OF 5
+expect last
+expect 1 ·
+expect 3 ·
+key 2
+key Enter
+wait 5
+expect ACROSS THE MAP
+expect It took:
+key Enter
+wait 5
+# the module came as a file, and its words are open
+expect tarefa.c
+key Ctrl+Tab
+wait 2
+expect TODO
+key F3
+wait 2
+key 1
+wait 2
+key 2
+wait 2
+key 3
+wait 2
+key 4
+wait 2
+key 5
+wait 2
+key 6
+wait 2
+key 7
+wait 2
+key 8
+wait 2
+key 1
+wait 2
+key V
+wait 2
+key V
+wait 2
+key V
+wait 2
+# the handbook, from the run
+key F9
+wait 2
+key PgDn
+wait 2
+key PgDn
+wait 2
+key PgDn
+wait 2
+key PgDn
+wait 2
+key PgDn
+wait 2
+key PgDn
+wait 2

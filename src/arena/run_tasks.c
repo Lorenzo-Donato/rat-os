@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "arena/run_text.h"
+#include "core/code_text.h"
 #include "core/i18n.h"
 
 /* The file of a round's task. A player gets the rule in words and, where

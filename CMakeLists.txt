@@ -214,6 +214,15 @@ add_library(ratos_core STATIC
   src/arena/traps_acts.c
   src/arena/vocations.c
   src/arena/api_words.c
+  src/arena/words_rat.c
+  src/arena/words_map.c
+  src/arena/words_acts.c
+  src/arena/words_colony.c
+  src/arena/words_works.c
+  src/arena/words_items.c
+  src/arena/words_wilds.c
+  src/arena/words_rounds.c
+  src/arena/words_callbacks.c
   src/arena/word_help.c
   src/arena/word_card.c
   src/arena/victory.c
@@ -226,7 +235,7 @@ add_library(ratos_core STATIC
   src/arena/task_draw.c
   src/arena/task_words.c
   src/arena/run_lib.c
-  src/arena/run_text.c
+  src/core/code_text.c
   src/arena/run_modules.c
   src/arena/run_tasks.c
   src/arena/run_rival.c
@@ -301,7 +310,9 @@ add_library(ratos_core STATIC
   src/arena/field_basics_en.c
   src/arena/field_lessons.c
   src/arena/field_searches.c
+  src/arena/field_searches_en.c
   src/arena/field_plans.c
+  src/arena/field_plans_en.c
   src/arena/field_works.c
   src/shell/line.c
   src/shell/shell.c

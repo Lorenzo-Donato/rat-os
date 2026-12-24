@@ -2,6 +2,7 @@
 #include <stdio.h>
 
 #include "core/campaign_parts.h"
+#include "core/code_text.h"
 #include "memories/trials.h"
 
 /* --- arena_alloc ---------------------------------------------------------------- */
@@ -83,7 +84,7 @@ const VmFile trial_mark_files[2] = {
     {"prova.c", "#include <stdio.h>\n"
                 "#include \"arena.h\"\n"
                 "static char area[512];\n"
-                "/* > 0: pede esses bytes; 0: marca; -1: volta à marca; -2: marca inválida */\n"
+                "/* " TWO("> 0: pede esses bytes; 0: marca; -1: volta à marca; -2: marca inválida", "> 0: asks for those bytes; 0: marks; -1: back to the mark; -2: invalid mark") " */\n"
                 "int main(void)\n"
                 "{\n"
                 "    Arena a = {area, 512, 0};\n"
