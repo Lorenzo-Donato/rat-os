@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "core/code_text.h"
 #include "scenes/memories/state.h"
 
 #define PAGE_BYTES 12288
@@ -146,7 +147,10 @@ const char *memories_theory_page(int exercise)
         add(&p, "\n# %s\n", tr(S_MR_TESTED));
         for (int i = 0; i < m->file_count; i++) {
             add(&p, "%s\n", m->files[i].name);
-            add_raw(&p, m->files[i].text);
+            static char code[PAGE_BYTES];
+            CodeText t = code_text(code, sizeof code);
+            code_put(&t, m->files[i].text);
+            add_raw(&p, code);
             add(&p, "\n");
         }
     }

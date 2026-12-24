@@ -2,6 +2,7 @@
 #include <stdio.h>
 
 #include "core/campaign_parts.h"
+#include "core/code_text.h"
 #include "memories/trials.h"
 
 /* Asks and returns, in any order: 0 asks for one; k > 0 gives back the k-th
@@ -32,7 +33,7 @@ const VmFile trial_pool_files[2] = {
                "void pool_devolve(Pool *p, int vaga);\n"},
     {"prova.c", "#include <stdio.h>\n"
                 "#include \"pool.h\"\n"
-                "/* 0: pede uma vaga; k > 0: devolve a k-ésima mais antiga em uso */\n"
+                "/* " TWO("0: pede uma vaga; k > 0: devolve a k-ésima mais antiga em uso", "0: asks for a slot; k > 0: gives back the k-th oldest in use") " */\n"
                 "int main(void)\n"
                 "{\n"
                 "    Pool p;\n"
@@ -129,7 +130,7 @@ void trial_twice_expect(const MissionInput *in, char *out, size_t size)
 enum { SLAB_SLOTS = 24, SLAB_PAGE = 8 };
 
 const VmFile trial_slab_files[2] = {
-    {"slab.h", "/* 3 páginas de 8 vagas; o bit v de usadas[p] vale 1 se a vaga v da página p está em uso */\n"
+    {"slab.h", "/* " TWO("3 páginas de 8 vagas; o bit v de usadas[p] vale 1 se a vaga v da página p está em uso", "3 pages of 8 slots; bit v of usadas[p] is 1 if slot v of page p is in use") " */\n"
                "typedef struct {\n"
                "    unsigned usadas[3];\n"
                "} Slab;\n"
@@ -138,7 +139,7 @@ const VmFile trial_slab_files[2] = {
                "void slab_devolve(Slab *s, int vaga);\n"},
     {"prova.c", "#include <stdio.h>\n"
                 "#include \"slab.h\"\n"
-                "/* 0: pede uma vaga; k > 0: devolve a k-ésima vaga em uso */\n"
+                "/* " TWO("0: pede uma vaga; k > 0: devolve a k-ésima vaga em uso", "0: asks for a slot; k > 0: gives back the k-th slot in use") " */\n"
                 "int main(void)\n"
                 "{\n"
                 "    Slab s = {{0, 0, 0}};\n"

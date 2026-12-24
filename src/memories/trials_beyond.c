@@ -2,6 +2,7 @@
 #include <stdio.h>
 
 #include "core/campaign_parts.h"
+#include "core/code_text.h"
 #include "memories/trials.h"
 
 /* --- classes de tamanho ---------------------------------------------------------------- */
@@ -133,7 +134,7 @@ const VmFile trial_bitmap_files[2] = {
     {"mapa.h", "int proxima(unsigned mapa, int desde);\n"},
     {"prova.c", "#include <stdio.h>\n"
                 "#include \"mapa.h\"\n"
-                "/* de três em três: duas listas com blocos, e a partir de qual procurar */\n"
+                "/* " TWO("de três em três: duas listas com blocos, e a partir de qual procurar", "in threes: two lists with blocks, and which one to search from") " */\n"
                 "int main(void)\n"
                 "{\n"
                 "    unsigned mapa = 0;\n"
@@ -182,13 +183,13 @@ void trial_bitmap_expect(const MissionInput *in, char *out, size_t size)
 
 const VmFile trial_scan_files[2] = {
     {"ratos.h", "#define MAX_RATOS 64\n"
-                "int cria_rato(void);          /* uma vaga de 0 a 63, ou -1 */\n"
+                "int cria_rato(void);          /* " TWO("uma vaga de 0 a 63, ou -1", "a slot from 0 to 63, or -1") " */\n"
                 "void destroi_rato(int vaga);\n"},
     {"prova.c", "#include <stdio.h>\n"
                 "#include \"ratos.h\"\n"
                 "static int fila[64];\n"
                 "static int vivo[64];\n"
-                "/* cria os primeiros e depois troca o mais antigo por um novo, várias vezes */\n"
+                "/* " TWO("cria os primeiros e depois troca o mais antigo por um novo, várias vezes", "creates the first ones, then swaps the oldest for a new one, many times") " */\n"
                 "int main(void)\n"
                 "{\n"
                 "    int vivos = ler();\n"

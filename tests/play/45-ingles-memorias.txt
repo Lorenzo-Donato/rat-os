@@ -1,0 +1,26 @@
+# In English, the files that test an exercise of Rat Memories.
+wait 2
+type memories
+key Enter
+wait 5
+expect ARCHIVE
+key PgDn
+key PgDn
+key PgDn
+key PgDn
+key PgDn
+key PgDn
+key PgDn
+key PgDn
+key PgDn
+key PgDn
+key PgDn
+wait 2
+expect 16 The Architect
+key Enter
+wait 2
+key F1
+wait 2
+key PgDn
+wait 2
+expect the region: 256 bytes

@@ -1,8 +1,9 @@
 /* What makes each rival itself: its plan.c. */
 #include "arena/rival_code.h"
+#include "core/code_text.h"
 
 const char rival_plan_distraida[] =
-    "// Distraída: colhe devagar e erra ponteiros.\n"
+    "// " TWO("Distraída: colhe devagar e erra ponteiros.", "Scatterbrain: gathers slowly and gets pointers wrong.") "\n"
     "#include \"plan.h\"\n"
     "\n"
     "int build_plan(int step) {\n"
@@ -36,7 +37,7 @@ const char rival_plan_distraida[] =
     "    return 0;\n"
     "}\n"
     "void slip(void) {\n"
-    "    // Esquece de liberar, e às vezes passa do fim.\n"
+    "    // " TWO("Esquece de liberar, e às vezes passa do fim.", "Forgets to free, and sometimes runs past the end.") "\n"
     "    if (turn() % 12 == my_id() % 12) {\n"
     "        int *p = malloc(4 * sizeof(int));\n"
     "        p[0] = turn();\n"
@@ -50,12 +51,12 @@ const char rival_plan_distraida[] =
     "int trap_plan(void) { return 0; }\n";
 
 const char rival_plan_coletora[] =
-    "// Coletora: fazendas, muitos braços, pouca briga.\n"
+    "// " TWO("Coletora: fazendas, muitos braços, pouca briga.", "Gatherer: farms, many hands, little fighting.") "\n"
     "#include \"lib.h\"\n"
     "#include \"plan.h\"\n"
     "\n"
     "int build_plan(int step) {\n"
-    "    // Rotas longas pedem um depósito antes da segunda fazenda.\n"
+    "    // " TWO("Rotas longas pedem um depósito antes da segunda fazenda.", "Long routes call for a store before the second farm.") "\n"
     "    if (step==1 && !shared(22)) {\n"
     "        int x = nearest_x(CRUMBS);\n"
     "        share(22, x>=0 && distance(x,nearest_y(CRUMBS))<=4 ? 1 : 2);\n"
@@ -105,7 +106,7 @@ const char rival_plan_coletora[] =
     "int trap_plan(void) { return 0; }\n";
 
 const char rival_plan_muralha[] =
-    "// Muralha: torres em volta, e cresce por dentro.\n"
+    "// " TWO("Muralha: torres em volta, e cresce por dentro.", "Rampart: towers all around, growing from within.") "\n"
     "#include \"plan.h\"\n"
     "\n"
     "int build_plan(int step) {\n"
@@ -148,7 +149,7 @@ const char rival_plan_muralha[] =
     "int trap_plan(void) { return SPIKE; }\n";
 
 const char rival_plan_enxame[] =
-    "// Enxame: quartel cedo e ataque ao ninho.\n"
+    "// " TWO("Enxame: quartel cedo e ataque ao ninho.", "Swarm: early barracks and an attack on the nest.") "\n"
     "#include \"plan.h\"\n"
     "\n"
     "int build_plan(int step) {\n"
@@ -277,7 +278,7 @@ const char rival_plan_engenheira[] =
     "int style(void) { return 7; }\n"
     "int trap_plan(void) { return SPIKE; }\n"
     "int build_plan(int step) {\n"
-    "    // Em mapas longos, aproveite uma reserva cedo para correr ao monumento.\n"
+    "    // " TWO("Em mapas longos, aproveite uma reserva cedo para correr ao monumento.", "On long maps, use an early reserve to rush the monument.") "\n"
     "    if (step==2 && map_width()>32 && stored()>=9 && turn()<=60) { return MONUMENT; }\n"
     "    if (step>=3 && step<5 && count(MONUMENT)) { return count(WORKSHOP) ? LAB : WORKSHOP; }\n"
     "    int plan[5] = {FARM, TOWER, map_width()>32 ? WORKSHOP : MONUMENT, map_width()>32 ? MONUMENT : WORKSHOP, LAB};\n"
@@ -336,7 +337,7 @@ const char rival_plan_oraculo[] =
     "int style(void) { return 9; }\n"
     "int trap_plan(void) { return STEAM; }\n"
     "int build_plan(int step) {\n"
-    "    // Em mapas grandes, observe o caminho e proteja a oficina antes de pesquisar.\n"
+    "    // " TWO("Em mapas grandes, observe o caminho e proteja a oficina antes de pesquisar.", "On big maps, watch the way and guard the workshop before researching.") "\n"
     "    int width = map_width();\n"
     "    int plan[5] = {FARM, width==12 ? LAB : RADAR, WORKSHOP, width==32 ? LAB : TOWER, LAB};\n"
     "    int length = width==12 ? 3 : (width==32 ? 4 : 5);\n"

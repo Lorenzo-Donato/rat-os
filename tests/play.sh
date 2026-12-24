@@ -109,3 +109,4 @@ play 43-treino-api.txt treino-api --scene desk
 play 44-treino-api-volta.txt treino-api --scene api
 language=en
 play 39-ingles.txt ingles --scene desk
+play 45-ingles-memorias.txt ingles-memorias --scene desk
