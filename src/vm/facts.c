@@ -52,6 +52,12 @@ static bool reads_variable(int root)
     return false;
 }
 
+/* True if a program without a system under it could not do this. */
+static bool needs_system(NodeKind kind)
+{
+    return kind == S_PRINTF || kind == N_LIB || kind == N_HOST || kind == N_ALLOC || kind == N_FREE || kind == N_THREAD;
+}
+
 static uint32_t add_shape(uint32_t h, const Node *n)
 {
     const int parts[] = {(int)n->kind, (int)n->type, (int)n->op, n->value, n->slot, n->cells, n->argc};
@@ -118,6 +124,7 @@ void vm_facts(int file, VmFacts *out)
         return;
     }
     out->includes = vm_src.included[file];
+    out->hosted_uses = vm_src.hosted[file];
     out->shape = 2166136261u;
     for (int i = 0; i < vm_prog.node_count; i++) {
         const Node *n = vm_node(i);
@@ -137,6 +144,7 @@ void vm_facts(int file, VmFacts *out)
         out->allocations += n->kind == N_ALLOC;
         out->bit_ops += n->op >= OP_BAND && n->op <= OP_SHR;
         out->indirect_calls += n->kind == N_CALL && n->indirect;
+        out->hosted_uses += needs_system(n->kind);
         out->type_puns += n->kind == N_CAST && n->value != 0;
         if (n->kind == N_ALLOC && n->value == ALLOC_ZEROED) {
             out->uses_calloc = true;

@@ -47,6 +47,7 @@ typedef enum {
     NEED_BITS,            /* works on bits: & | ^ ~ << >> */
     NEED_CALLBACK,        /* calls through a pointer to a function */
     NEED_NO_PUN,          /* reads no value through the address of another type */
+    NEED_FREESTANDING,    /* uses nothing that needs a system underneath */
 } MissionNeed;
 
 typedef struct {

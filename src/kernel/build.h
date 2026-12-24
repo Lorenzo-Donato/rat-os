@@ -1,0 +1,39 @@
+#ifndef RATOS_KERNEL_BUILD_H
+#define RATOS_KERNEL_BUILD_H
+
+#include <stdbool.h>
+
+#include "kernel/files.h"
+#include "kernel/parts.h"
+
+/* Puts the player's parts and the ready ones in a folder that a real
+ * toolchain compiles and QEMU starts. The game writes the folder and stops
+ * there: compiling it is the player's own step, outside the game. */
+
+typedef enum {
+    KERNEL_NO_SAVE,     /* nothing is saved in this game, so there is no folder */
+    KERNEL_PARTS_OPEN,  /* see parts */
+    KERNEL_CLASH,       /* the parts do not go together: see diag */
+    KERNEL_NOT_WRITTEN, /* the disk refused */
+    KERNEL_WRITTEN,
+} KernelBuildState;
+
+typedef struct {
+    KernelBuildState state;
+    KernelPartState parts[KERNEL_PARTS];
+    VmDiag diag;
+    char folder[700];
+    int kept;                          /* files the player changed there, left alone */
+    char kept_name[KERNEL_NAME_BYTES]; /* the first of them */
+} KernelBuild;
+
+/* Writes into folder, which is made if missing. The player's parts replace
+ * the ones there (the old ones stay as .bak); a ready file that is there
+ * already, and is different, belongs to the player now. Fills state, kept
+ * and folder. */
+void kernel_write(const char *folder, const char *const sources[KERNEL_PARTS], Lang lang, KernelBuild *out);
+
+/* All of it, from the missions of the open save. */
+void kernel_build(Lang lang, KernelBuild *out);
+
+#endif

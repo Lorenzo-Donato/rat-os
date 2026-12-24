@@ -78,6 +78,11 @@ bool saves_shared_path(const char *name, char *buf, size_t size)
     return root[0] != 0 && file_make_dir(folder) && snprintf(buf, size, "%s/%s.wt", folder, name) < (int)size;
 }
 
+bool saves_kernel_path(char *buf, size_t size)
+{
+    return root[0] != 0 && saves_current() >= 0 && snprintf(buf, size, "%s/ratkernel-%d", root, saves_current() + 1) < (int)size;
+}
+
 static bool has_file(int slot, const char *name)
 {
     char path[ROOT_BYTES + 128];

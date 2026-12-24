@@ -1,0 +1,32 @@
+# RatKernel
+
+Um kernel de verdade, pequeno o bastante para ler numa tarde. As três funções que põem texto na tela são suas: `celula.c`, `escreve.c` e `numero.c` vieram da RatStudio.
+
+## Rodar
+
+Aqui o código sai do jogo e vai para um compilador e uma máquina virtual do seu computador.
+
+- **Windows**: instale com `winget install LLVM.LLVM` e `winget install SoftwareFreedomConservancy.QEMU`. Nesta pasta, rode `powershell -ExecutionPolicy Bypass -File build.ps1`.
+- **Ubuntu e Debian**: `sudo apt install clang lld qemu-system-x86`, depois `sh build.sh`.
+- **macOS**: `brew install llvm lld qemu`, depois `sh build.sh`.
+
+A janela do QEMU mostra a tela do kernel. No terminal aparece uma cópia, que o kernel leu de volta e mandou pela porta serial.
+
+## O que ler primeiro
+
+| Arquivo | O que faz |
+| --- | --- |
+| `boot.S` | os primeiros passos, em assembly: cabeçalho Multiboot, pilha e a chamada de `kernel_main` |
+| `kernel.ld` | onde cada parte mora na memória |
+| `kernel.c` | o que o kernel faz ao acordar |
+| `video.h` | o contrato entre o kernel e as suas três funções |
+| `serial.c`, `ports.h` | a conversa com um aparelho, por portas |
+| `support.c` | `memcpy` e companhia, que o compilador espera encontrar |
+
+## Experimente
+
+1. Em `messages.h`, faça o kernel dizer o seu nome.
+2. Mostre `lower_kib`, a memória abaixo de 1 MiB.
+3. Escreva mais de 25 linhas. O que falta para a tela rolar?
+
+O comando `kernel` do jogo traz de novo as suas três funções da RatStudio. O que você mudar nos outros arquivos fica como está. Para receber a versão original de um deles, apague-o e repita o comando.

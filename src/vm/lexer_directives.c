@@ -192,10 +192,24 @@ static bool if_value(const char *text, int line, int col)
     vm_fail_in(lex_file, line, col, "#if: expressão inválida em '%s'", expr);
 }
 
+/* The headers C17 promises even without a system: they only define names. */
+static bool freestanding_header(const char *p)
+{
+    static const char *const names[] = {"<stdint.h>", "<stdbool.h>", "<stddef.h>", "<stdarg.h>", "<stdalign.h>",
+                                        "<stdnoreturn.h>", "<limits.h>", "<float.h>", "<iso646.h>"};
+    for (size_t i = 0; i < sizeof names / sizeof names[0]; i++) {
+        if (strncmp(p, names[i], strlen(names[i])) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* The file named in '#include "file"'. */
 static void include_line(const char *p, int line, int col)
 {
     p = lex_skip_blanks(p);
+    vm_src.hosted[lex_file] += *p == '<' && !freestanding_header(p);
     if (!strncmp(p, "<stdbool.h>", 11)) {
         lex_define("bool _Bool", line, col);
         lex_define("true 1", line, col);

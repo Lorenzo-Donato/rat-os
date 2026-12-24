@@ -36,6 +36,7 @@ static const Topic topics[] = {
      .fields = "reflexos papeis"},
     {"dados", .missions = "colunas sistemas lotes", .memories = "15"},
     {"avancado", .missions = "quadrado generica carga termometro carta diario"},
+    {"kernel", .missions = "celula escreve numero"},
     {"pilha", .missions = "pilha rede ilhas fila labirinto boot", .fields = "fio busca", .chapters = "cap05",
      .problems = "cp_parens cp_trap_rain"},
     {"lista", .missions = "lista"},

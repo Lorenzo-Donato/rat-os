@@ -69,6 +69,7 @@ static const struct {
     {handbook_basics_pages, HANDBOOK_BASICS_PAGES, NULL},
     {handbook_memory_pages, HANDBOOK_MEMORY_PAGES, NULL},
     {handbook_advanced_pages, HANDBOOK_ADVANCED_PAGES, NULL},
+    {handbook_kernel_pages, HANDBOOK_KERNEL_PAGES, NULL},
     {handbook_arena_pages, HANDBOOK_ARENA_PAGES, NULL},
     {handbook_run_pages, HANDBOOK_RUN_PAGES, NULL},
     {handbook_colony_pages, HANDBOOK_COLONY_PAGES, NULL},

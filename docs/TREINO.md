@@ -156,6 +156,9 @@ M indica missão da RatStudio e C indica campo da Arena. Os números sugerem eta
 | 108 | M | turno | 16, 36 | `thrd_create` e `thrd_join`. A partir de que linha o resultado é seu? |
 | 109 | M | metades | 25, 54, 108 | Dividir sem compartilhar. Por que aqui não é preciso um mutex? |
 | 110 | M | cofre | 109 | Corrida de dados e mutex. Quais são os três passos de `cofre += valor`? |
+| 111 | M | celula | 34 | Dois campos de bits num `uint16_t`. O que um `char` acima de 127 faz com a cor? |
+| 112 | M | escreve | 39, 45, 111 | A tela como memória. Onde a próxima letra cai depois do `'\n'`? |
+| 113 | M | numero | 26, 53 | Número em texto sem `printf`. Por que o 0 pede um `do`/`while`? |
 
 Pontos a observar no playtest incluem a passagem de vetor para matriz de vizinhança, o reingresso no fim da fila, a recursão na árvore e a comparação de complexidade. Para uma matriz, leia primeiro a linha, depois a coluna. As filas de fila e busca avançam em um vetor com espaço suficiente. Numa fila circular, o índice seguinte volta a zero ao atingir a capacidade e é preciso distinguir cheio de vazio. O heap de prioridade mantém um extremo na raiz. O heap de alocação guarda os blocos pedidos ao programa. Para estudar custo, repita o mesmo algoritmo com entradas ordenadas, invertidas e repetidas. Dobrar a entrada de um laço linear tende a dobrar seu trabalho. Dois laços completos aninhados tendem a quadruplicá-lo. O contador da VM mede uma execução específica.
 

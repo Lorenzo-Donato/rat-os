@@ -120,6 +120,9 @@ static const Step steps[] = {
     {STAGE_MISSION, "turno", 10, {"criar e esperar", "create and join"}},
     {STAGE_MISSION, "metades", 10, {"dividir o trabalho", "splitting the work"}},
     {STAGE_MISSION, "cofre", 10, {"mutex", "mutex"}},
+    {STAGE_MISSION, "celula", 11, {"uma célula da tela", "a cell of the screen"}},
+    {STAGE_MISSION, "escreve", 11, {"a tela é memória", "the screen is memory"}},
+    {STAGE_MISSION, "numero", 11, {"número sem printf", "number, no printf"}},
 };
 
 int trail_count(void)

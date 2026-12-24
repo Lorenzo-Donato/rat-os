@@ -1,0 +1,45 @@
+/* The handbook on the RatKernel. */
+#include "core/handbook.h"
+
+const HandbookPage handbook_kernel_pages[HANDBOOK_KERNEL_PAGES] = {
+    {"kernel", {"C: kernel, sem sistema", "C: a kernel, no system"},
+     {"O kernel é o primeiro programa que roda numa máquina, e o único que fala direto com ela. O RatKernel é pequeno e metade dele espera por você.\n"
+      "# O caminho\n"
+      "- As missões celula, escreve e numero, no ato 11 da RatStudio, são as peças que põem texto na tela.\n"
+      "- Com as três prontas, digite kernel no terminal da mesa. O jogo monta uma pasta com as suas peças e o resto do kernel, e copia o comando que o inicia.\n"
+      "- Esse comando roda no terminal do seu computador, fora do jogo. O LEIAME.md da pasta diz o que instalar.\n"
+      "# Fora da RatVM\n"
+      "O jogo nunca passa o seu código a um compilador. Aqui quem faz isso é você, com um compilador de verdade, e o QEMU: um PC inteiro simulado, onde um erro não estraga nada.\n"
+      "# O que muda sem sistema\n"
+      "- Não há printf, malloc, strlen nem ler(). O que o kernel precisa, alguém escreve.\n"
+      "- Sobram os cabeçalhos que só definem nomes, como stdint.h, stddef.h e stdbool.h.\n"
+      "- Ninguém para o programa num acesso errado. A RatVM apontava a linha; a máquina grava onde você mandou.\n"
+      "- A main não tem para onde voltar. No fim, o processador dorme.\n"
+      "# A tela da VGA\n"
+      "  endereço     0xB8000, 80 colunas por 25 linhas\n"
+      "  célula       16 bits: cor em cima, letra embaixo\n"
+      "  cor          fundo * 16 + letra\n"
+      "  letra        9 azul  10 verde  12 vermelho\n"
+      "               14 amarelo  15 branco\n"
+      "Mude o que quiser na pasta: o comando kernel só troca as suas três peças.",
+      "The kernel is the first program to run on a machine, and the only one that talks straight to it. The RatKernel is small, and half of it waits for you.\n"
+      "# The way there\n"
+      "- The missions celula, escreve and numero, in act 11 of RatStudio, are the parts that put text on the screen.\n"
+      "- With the three ready, type kernel in the desk's terminal. The game puts together a folder with your parts and the rest of the kernel, and copies the command that starts it.\n"
+      "- That command runs in your computer's terminal, outside the game. The README.md in the folder says what to install.\n"
+      "# Outside the RatVM\n"
+      "The game never hands your code to a compiler. Here you do it yourself, with a real compiler, and QEMU: a whole simulated PC, where a mistake breaks nothing.\n"
+      "# What changes without a system\n"
+      "- There is no printf, malloc, strlen or ler(). What the kernel needs, someone writes.\n"
+      "- What is left are the headers that only define names, such as stdint.h, stddef.h and stdbool.h.\n"
+      "- Nobody stops the program at a wrong access. The RatVM pointed at the line; the machine writes where you told it to.\n"
+      "- main has nowhere to return to. At the end, the processor sleeps.\n"
+      "# The VGA screen\n"
+      "  address      0xB8000, 80 columns by 25 rows\n"
+      "  cell         16 bits: color on top, letter below\n"
+      "  color        background * 16 + letter\n"
+      "  letter       9 blue  10 green  12 red\n"
+      "               14 yellow  15 white\n"
+      "Change what you like in the folder: the kernel command only replaces your three parts."},
+     false},
+};

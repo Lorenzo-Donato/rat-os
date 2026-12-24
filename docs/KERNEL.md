@@ -1,0 +1,49 @@
+# RatKernel
+
+O destino da trilha: o jogador inicia no QEMU um kernel que usa o código dele. Este documento diz como as partes se ligam e o que falta. O andamento está no [roadmap](ROADMAP.md#f6-ratkernel-checklist).
+
+## Como se joga
+
+1. O ato 11 da RatStudio tem três missões: `celula` monta uma célula da tela, `escreve` põe um texto na memória da tela e `numero` transforma um número em texto.
+2. Na mesa, `kernel` mostra o estado de cada peça. Com as três aceitas, o jogo escreve a pasta `ratkernel-N`, na pasta de dados do jogo (N é o número do save), e copia o comando que a compila.
+3. No terminal do computador, esse comando compila o kernel e abre o QEMU.
+
+| Sistema | Instalar | Rodar, na pasta |
+| --- | --- | --- |
+| Windows | `winget install LLVM.LLVM` e `winget install SoftwareFreedomConservancy.QEMU` | `powershell -ExecutionPolicy Bypass -File build.ps1` |
+| Ubuntu e Debian | `sudo apt install clang lld qemu-system-x86` | `sh build.sh` |
+| macOS | `brew install llvm lld qemu` | `sh build.sh` |
+
+No Linux, `build.sh` também aceita gcc e ld no lugar de clang e lld.
+
+O comando `kernel` pode ser repetido. As três peças seguem a RatStudio, e a versão anterior de cada uma fica ao lado, como `.bak`. Os outros arquivos só são escritos se faltam: o que o jogador mudou é dele. Apagar o save não apaga a pasta.
+
+## A fronteira com a RatVM
+
+O jogo continua sem entregar o código do jogador a um compilador. Ele julga as peças na RatVM e escreve uma pasta. Compilar é um passo do jogador, fora do jogo.
+
+Para uma peça aceita na RatVM também compilar para o kernel, as missões do ato 11 recusam o que precisa de um sistema embaixo: `printf`, `malloc`, `strlen` e afins, `ler()`, threads e os cabeçalhos deles (`NEED_FREESTANDING`). Sobram os cabeçalhos que só definem nomes, como `stdint.h`. Antes de escrever a pasta, o jogo ainda compila as três juntas na RatVM, porque duas funções auxiliares com o mesmo nome só brigam quando se encontram.
+
+Uma peça aceita ainda pode dar um aviso do compilador que a RatVM não dá. A RatVM também define casos que C deixa em aberto; veja [as divergências](C17.md#divergências-em-relação-ao-c17).
+
+## O código
+
+| Onde | O que faz | O que conhece |
+| --- | --- | --- |
+| `kernel/` | o kernel: boot Multiboot, tela, serial e os scripts | nada do jogo |
+| `cmake/embed.cmake` | leva os arquivos de `kernel/` para dentro do executável | os arquivos |
+| `src/kernel/files.c` | entrega cada arquivo no idioma do jogador | os arquivos embutidos |
+| `src/kernel/parts.c` | quais missões são peças, e se estão prontas | missões e RatVM |
+| `src/kernel/build.c` | junta as duas coisas numa pasta | saves e arquivos |
+| `src/scenes/terminal_kernel.c` | o comando `kernel` | só o resultado de `build.c` |
+| `src/core/campaign_kernel.c`, `teaching_kernel.c` | as missões e o que R-07 ensina nelas | como as outras missões |
+
+O contrato entre o kernel e o jogador é `kernel/video.h`. Uma peça nova pede uma função nesse cabeçalho, uma missão e uma linha em `parts.c`.
+
+Os comentários de `kernel/` vêm nos dois idiomas, em linhas marcadas com `@pt` e `@en`, e a pasta do jogador só recebe um deles.
+
+## O que o kernel faz hoje
+
+Entra em modo protegido de 32 bits pelo Multiboot do QEMU, monta uma pilha de 16 KiB, limpa a tela da VGA, mostra uma saudação, o endereço da tela e a memória da máquina, e dorme. Depois lê a tela de volta e a manda pela porta serial: é assim que `tests/kernel_boot.py` confere, sem janela, o que as funções do jogador gravaram em `0xB8000`.
+
+Ele não trata interrupções, não rola a tela e não administra memória. Cada uma dessas faltas é uma etapa do roadmap.

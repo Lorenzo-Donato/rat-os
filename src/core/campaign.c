@@ -39,6 +39,8 @@ static const Mission *const ordered[] = {
     &data_missions[0], &data_missions[1], &data_missions[2],
     /* Act 10 */
     &thread_missions[0], &thread_missions[1], &thread_missions[2],
+    /* Act 11 */
+    &kernel_missions[0], &kernel_missions[1], &kernel_missions[2],
 };
 
 _Static_assert((int)(sizeof ordered / sizeof ordered[0]) ==
@@ -46,7 +48,8 @@ _Static_assert((int)(sizeof ordered / sizeof ordered[0]) ==
                        CHAIN_MISSIONS + INDEX_MISSIONS + ALGORITHM_MISSIONS + BRIDGE_MISSIONS +
                        MEMORY_BRIDGE_MISSIONS + RECORD_MISSIONS + NETWORK_MISSIONS + SORT_MISSIONS +
                        PATTERN_MISSIONS + CRAFT_MISSIONS + THREAD_MISSIONS + BITS_MISSIONS + FLUENT_MISSIONS +
-                       LAYOUT_MISSIONS + CALLBACK_MISSIONS + BEHAVIOR_MISSIONS + DATA_MISSIONS,
+                       LAYOUT_MISSIONS + CALLBACK_MISSIONS + BEHAVIOR_MISSIONS + DATA_MISSIONS +
+                       KERNEL_MISSIONS,
                "ordered[] must list every mission exactly once");
 
 int mission_count(void)

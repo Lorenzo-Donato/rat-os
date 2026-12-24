@@ -27,6 +27,7 @@ static const struct {
     {"catalog_judge", test_catalog_judge},
     {"memories", test_memories},
     {"native", test_native},
+    {"kernel", test_kernel},
     {"api_drills", test_api_drills},
     {"trail", test_trail},
     {"battle", test_battle},
