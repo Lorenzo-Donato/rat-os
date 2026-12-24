@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "arena/run_text.h"
+#include "core/code_text.h"
 
 /* One file for each module: what it is for, in a comment, and a small
  * program that already does something with it. */

@@ -3,6 +3,7 @@
 #include <stdio.h>
 
 #include "core/campaign_parts.h"
+#include "core/code_text.h"
 #include "memories/trials.h"
 
 /* --- pilha com cabeçalho ------------------------------------------------------------- */
@@ -12,8 +13,8 @@ enum { STACK_CELLS = 64 };
 const VmFile trial_stack_files[2] = {
     {"pilha.h", "typedef struct {\n"
                 "    int dados[64];\n"
-                "    int topo;   /* a primeira casa livre */\n"
-                "    int ultimo; /* onde está o cabeçalho do último pedaço, ou -1 */\n"
+                "    int topo;   /* " TWO("a primeira casa livre", "the first free cell") " */\n"
+                "    int ultimo; /* " TWO("onde está o cabeçalho do último pedaço, ou -1", "where the header of the last piece is, or -1") " */\n"
                 "} Pilha;\n"
                 "\n"
                 "int *pilha_pede(Pilha *p, int n);\n"
@@ -21,7 +22,7 @@ const VmFile trial_stack_files[2] = {
     {"prova.c", "#include <stdio.h>\n"
                 "#include <stdlib.h>\n"
                 "#include \"pilha.h\"\n"
-                "/* n > 0: pede n casas e escreve em todas; 0: devolve o último pedaço */\n"
+                "/* " TWO("n > 0: pede n casas e escreve em todas; 0: devolve o último pedaço", "n > 0: asks for n cells and writes in all; 0: gives back the last piece") " */\n"
                 "int main(void)\n"
                 "{\n"
                 "    Pilha p;\n"
@@ -182,8 +183,8 @@ void trial_coalesce_expect(const MissionInput *in, char *out, size_t size)
 enum { UNIT = 16, UNITS = 16, REGION = UNIT * UNITS };
 
 const VmFile trial_buddy_files[2] = {
-    {"buddy.h", "/* a região tem 256 bytes, e o menor bloco, 16 */\n"
-                "/* livres[i]: tamanho do bloco livre que começa no byte i * 16, ou 0 */\n"
+    {"buddy.h", "/* " TWO("a região tem 256 bytes, e o menor bloco, 16", "the region has 256 bytes, and the smallest block, 16") " */\n"
+                "/* " TWO("livres[i]: tamanho do bloco livre que começa no byte i * 16, ou 0", "livres[i]: size of the free block that starts at byte i * 16, or 0") " */\n"
                 "void buddy_devolve(int *livres, int inicio, int tamanho);\n"},
     {"prova.c", "#include <stdio.h>\n"
                 "#include \"buddy.h\"\n"

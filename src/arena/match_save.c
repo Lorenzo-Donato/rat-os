@@ -1,5 +1,6 @@
 #include "arena/match_save.h"
 
+#include "arena/match_old.h"
 #include "arena/run.h"
 
 #include <stdio.h>
@@ -22,39 +23,6 @@ static void put(Text *t, const char *s)
         memcpy(t->out + t->used, s, n + 1);
     }
     t->used += n;
-}
-
-static int digit(char c)
-{
-    return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1;
-}
-
-/* One line into data. Where the next begins, or NULL if it does not fit. */
-static const char *get_blob(const char *s, void *data, size_t size)
-{
-    unsigned char *p = data;
-    size_t n = 0;
-    while (*s != '\n') {
-        if (*s == 'z') {
-            char *end;
-            const unsigned long zeros = strtoul(s + 1, &end, 16);
-            if (*end != '_' || zeros > size - n) {
-                return NULL;
-            }
-            memset(p + n, 0, zeros);
-            n += zeros;
-            s = end + 1;
-        } else {
-            const int high = digit(s[0]);
-            const int low = high >= 0 ? digit(s[1]) : -1;
-            if (low < 0 || n >= size) {
-                return NULL;
-            }
-            p[n++] = (unsigned char)(high * 16 + low);
-            s += 2;
-        }
-    }
-    return n == size ? s + 1 : NULL;
 }
 
 /* Portable replay transcript. Zero unit rows are implicit. Never dump
@@ -103,77 +71,6 @@ size_t match_export(const Match *m, char *out, size_t size)
     snprintf(row, sizeof row, "result %d %d\n", m->arena.outcome, m->arena.way);
     put(&t, row);
     return t.used;
-}
-
-static bool same_version(const char *text, int *turns, unsigned *hash, Match *m, size_t *bytes)
-{
-    size_t start = 0;
-    size_t input = 0;
-    int version = 0;
-    if (sscanf(text, "match %d %zu %zu %zu %d %08x %d %d", &version, &start, &input, bytes, turns, hash,
-               &m->rival_back, &m->steps) != 8) return false;
-    const bool layout = (version == 1 && *bytes == offsetof(Arena, field)) || (version == 2 && *bytes == offsetof(Arena, evolution)) ||
-                        ((version == 3 || version == 4) && *bytes == sizeof(Arena));
-    return layout && start == sizeof(MatchStart) && input == sizeof(TurnInput) && *turns >= 0 && *turns <= MATCH_MAX_TURNS;
-}
-
-static bool legacy_load(Match *m, const char *text, MatchTurnFn each, void *ctx)
-{
-    static Arena kept;
-    MatchStart start = {0};
-    int turns = 0;
-    unsigned hash = 0;
-    memset(m, 0, sizeof *m);
-    size_t bytes = 0;
-    memset(&kept, 0, sizeof kept);
-    if (!same_version(text, &turns, &hash, m, &bytes)) {
-        return false;
-    }
-    const int back = m->rival_back;
-    const int steps = m->steps;
-    const char *at = strchr(text, '\n');
-    at = at != NULL ? get_blob(at + 1, &start, sizeof start) : NULL;
-    at = at != NULL ? get_blob(at, &kept, bytes) : NULL;
-    if (at == NULL || start.scenario != NULL || start.setup.size <= 0 || start.setup.size > ARENA_MAX_W ||
-        (unsigned)start.setup.terrain >= TERRAIN_COUNT || (unsigned)start.setup.pace >= PACE_COUNT ||
-        kept.unit_count < 0 || kept.unit_count > ARENA_MAX_UNITS || kept.building_count < 0 ||
-        kept.building_count > ARENA_MAX_BUILDINGS || kept.turn != turns || kept.w < 1 || kept.w > ARENA_MAX_W ||
-        kept.h < 1 || kept.h > ARENA_MAX_H || kept.find_count < 0 || kept.find_count > ARENA_MAX_FINDS ||
-        kept.trap_count < 0 || kept.trap_count > ARENA_MAX_TRAPS) {
-        return false;
-    }
-    if (bytes != sizeof kept) {
-        start.setup.classic = 1;
-        start.setup.lesson = 0;
-        if (bytes == offsetof(Arena, field)) start.setup.legacy = true;
-    }
-    start.setup.six_kinds = start.setup.run; /* nine came after these saves */
-    /* The saved rules determine replay, including a v3 game saved again. */
-    if (kept.field.enabled >= 2 && kept.field.enabled <= 4)
-        start.setup.classic = (uint8_t)kept.field.enabled;
-    match_restart(m, &start, 0);
-    for (int i = 0; i <= turns && i < MATCH_MAX_TURNS; i++) {
-        at = get_blob(at, &m->inputs[i], sizeof m->inputs[i]);
-        if (at == NULL) {
-            return false;
-        }
-        if (i == turns) {
-            break;
-        }
-        match_replay_turn(m);
-        if (each != NULL) {
-            each(ctx, m);
-        }
-    }
-    for (int c = 0; turns < MATCH_MAX_TURNS && c < COLONIES; c++) {
-        run_pick(&m->arena, (Side)c, m->inputs[turns].pick[c]);
-    }
-    const bool same = arena_hash(&m->arena) == hash && arena_hash(&kept) == hash;
-    if (!same) return false;
-    m->arena = kept;
-    m->rival_back = back;
-    m->steps = steps;
-    return same;
 }
 
 /* A v5 save is a replay plus only the state that cannot be derived from
@@ -424,7 +321,7 @@ static bool read_memory(Match *m, const char **p)
 bool match_load(Match *m, const char *text, MatchTurnFn each, void *ctx)
 {
     if (!text) return false;
-    if (strncmp(text, "match 5\n", 8)) return legacy_load(m, text, each, ctx);
+    if (strncmp(text, "match 5\n", 8)) return match_load_old(m, text, each, ctx);
     const char *p = text + 8;
     const char *end = strstr(p, "\nfinish ");
     if (!end) return false;

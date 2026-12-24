@@ -52,6 +52,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 Source: "{#StageDir}\RatOS\ratos.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\RatOS\ratvm.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#StageDir}\RatOS\memlab.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\RatOS\ratos.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\RatOS\ratos.png"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\RatOS\README.txt"; DestDir: "{app}"; Flags: ignoreversion

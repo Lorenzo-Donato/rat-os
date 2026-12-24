@@ -141,7 +141,8 @@ Na mesa, `batalha`; na Arena, B. As regras completas, com preços e chamadas, es
 - **Partida autônoma** (`session_sealed`, `director.*`): as regras do modo livre, com o programa lacrado do primeiro turno ao último. F5 só confere o que está no editor, e a mudança vale na próxima; a rodada não pode ser retomada. A tela segue o rato mais perto do acontecimento de maior peso do turno, por alguns turnos, e diz se o programa tem função para ele; Tab a faz esperar. Tem contagem própria de partidas e vitórias.
 - **Avisos** (`deliver_news` em `bot.c`, `reactions.*`): `on_rat_lost`, `on_work_lost`, `on_nest_hit`, `on_hungry` e `on_enemy_spell` chegam à colônia no turno seguinte, depois de `on_round_started` e antes de `on_colony_turn`, nas batalhas e nas runs, para os dois lados. Com aliado, cada programa dirige a colônia em turnos alternados e ouve os avisos dos dois. O jogo conta quantas vezes cada aviso foi ouvido ou não tinha função; aparece em F3, Eventos, avisos. A contagem continua numa run retomada do save.
 - **Liga** (`core/league.*`): o programa atual contra todos os adversários, no mesmo mapa (L), ou contra as versões anteriores do próprio projeto (V). Cada batalha guarda o código que lutou, até dez.
-- **Bancada** (`core/bench.*`, `bench_view.*`): C, no modo livre. O programa de agora contra o inicial, o campeão ou uma versão, em 8 a 64 mapas seguidos a partir da seed, com o mesmo rival e os mesmos deslizes. As partidas são as mesmas que se jogam na tela (`battle_start` serve às duas). Compara aos pares, mapa por mapa, com o teste do sinal: só diz que um é melhor se a sorte explicaria a diferença em até 5 de 100 comparações. Mostra a vantagem turno a turno e onde os placares se separam; Enter joga no mapa escolhido. Numa run, mantém um código só e pega a primeira carta oferecida a cada rodada, igual para os dois programas: compara estratégias de código com os mesmos módulos.
+- **Bancada** (`core/bench.*`, `bench_view.*`): C, no modo livre. O programa de agora contra o inicial, o campeão ou uma versão, em 8 a 64 mapas seguidos a partir da seed, com o mesmo rival e os mesmos deslizes. As partidas são as mesmas que se jogam na tela (`battle_start` serve às duas). Compara aos pares, mapa por mapa, com o teste do sinal: só diz que um é melhor se a sorte explicaria a diferença em até 5 de 100 comparações. Mostra a vantagem turno a turno e onde os placares se separam; Enter joga no mapa escolhido. 
+- **Bancada da run** (`core/run_script.*`): C, no modo run ou na conquista. Cada run terminada fica no save (`run-ultima.dat`, e a de antes em `run-anterior.dat`) com o código em vigor a cada turno e os módulos escolhidos. A bancada a repete em outros mapas do mesmo tamanho, contra o mesmo rival, e compara com a run anterior ou com o código da rodada 1 levado até o fim. Em cada mapa as rodadas pedem as mesmas tarefas e oferecem os mesmos módulos; mudam o terreno, o lugar das marcas e os números. No mapa original o placar é o da própria run. Quando a rodada anterior ficou sem solução naquele mapa e o módulo não veio entre as cartas, a run fica com os bytes, e o código que dependia dele tem as ações recusadas. Enter não começa uma partida dali: uma run sorteia as próprias cartas. Runs em que alguém dirigiu um rato à mão não são guardadas.
 - **Últimas partidas** (`core/matches.*`, arquivo `partidas.dat` do save): as 40 mais recentes, com placar, turnos perdidos, custo e versão do código; aparecem em F3, Analytics. Numa run a versão fica vazia, porque foram várias.
 - **Adversários de gente:** o código de outro save deste computador, ou um arquivo recebido (`export`, `import`, `desafiar`).
 
@@ -169,7 +170,7 @@ Nenhuma ação é de graça, e cada coisa que se ganha tira outra. Tudo isto só
 - **Arquivo** (`archive.c`): memória que dura entre turnos, pedida com `grab(n)` e devolvida com `release(i)`. O que fica preso sem uso entra na manutenção.
 - **Vocações** (`vocations.c`): até o turno 15, `adopt` escolhe uma de cinco, sem volta. Cada uma dá uma vantagem e cobra outra.
 - **Seis vitórias no modo livre** (`victory.c`): força (derrubar o ninho), monumento (erguer um e mantê-lo de pé por 30 turnos, à vista do rival), conhecimento (as quatro pesquisas e peças finas de três tipos), economia, território ou valor, quando o tempo acaba. Veja [os limiares, os componentes e a RatVM](FRONTIER.md).
-- **Explicado no jogo:** a tabela única de `api_words.c` guarda nome, assinatura, cor, ajuda, cartão, onde a palavra é usada (`WordUse`) e o módulo de que ela vem; com o cursor sobre qualquer uma, o painel do editor diz o que ela faz e o preço de agora (`word_help.c`; testes cobrem todas). O cartão mostra `Onde:` quando a palavra não vale em toda partida (só com regras de colônia, ou só numa run) e `Módulo:` para as palavras de módulo; os exemplos das fichas são compilados pelos testes. Dentro dos parênteses de uma chamada, o painel da Arena e a linha da RatStudio mostram a assinatura e os argumentos enquanto se digita (`complete_call_at`, `complete_signature`); na RatStudio, a função pedida pela missão (`Mission.function`) fica destacada em âmbar e também aparece nas sugestões (`complete_words_goal`), e o F4 monta o catálogo e as fichas da mesma tabela. Digitar `on_` oferece as funções que o jogo chama, já com os parâmetros. Quando o cursor está numa palavra da API que a modalidade não tem, a linha de mensagem diz por quê (`word_notice` em `word_help.c`): na RatStudio só existem `ler()`, a biblioteca C e o que a missão define; na Arena, as palavras de um módulo que a run ainda não pegou ficam de fora até ele ser escolhido (`session_locks`). O manual tem sete páginas novas, e o F4 foi reescrito.
+- **Explicado no jogo:** a tabela que `api_words.c` monta a partir de `words_*.c`, um arquivo por assunto, guarda nome, assinatura, cor, ajuda, cartão, onde a palavra é usada (`WordUse`) e o módulo de que ela vem; com o cursor sobre qualquer uma, o painel do editor diz o que ela faz e o preço de agora (`word_help.c`; testes cobrem todas). O cartão mostra `Onde:` quando a palavra não vale em toda partida (só com regras de colônia, ou só numa run) e `Módulo:` para as palavras de módulo; os exemplos das fichas são compilados pelos testes. Dentro dos parênteses de uma chamada, o painel da Arena e a linha da RatStudio mostram a assinatura e os argumentos enquanto se digita (`complete_call_at`, `complete_signature`); na RatStudio, a função pedida pela missão (`Mission.function`) fica destacada em âmbar e também aparece nas sugestões (`complete_words_goal`), e o F4 monta o catálogo e as fichas da mesma tabela. Digitar `on_` oferece as funções que o jogo chama, já com os parâmetros. Quando o cursor está numa palavra da API que a modalidade não tem, a linha de mensagem diz por quê (`word_notice` em `word_help.c`): na RatStudio só existem `ler()`, a biblioteca C e o que a missão define; na Arena, as palavras de um módulo que a run ainda não pegou ficam de fora até ele ser escolhido (`session_locks`). O manual tem sete páginas novas, e o F4 foi reescrito.
 
 #### Rodadas: o mapa muda o código, e o código muda o mapa
 
@@ -255,15 +256,15 @@ Dois ajustes vieram dessa simulação:
 
 | Item | Estado | Observação |
 | --- | --- | --- |
-| Replay em arquivo | não | O replay existe na partida aberta e some com ela. As intenções gravadas já bastam para salvar. |
+| Replay em arquivo | sim | Ctrl+J exporta a partida terminada para `replay.txt` no save, e Ctrl+I a abre. |
 | Breakpoint no meio do turno | parcial | A partida para no fim do turno; o passo a passo do F3 mostra até 150 passos dele. |
-| C da RatVM | parcial | Falta `goto`. Veja `docs/C17.md`. |
+| C da RatVM | parcial | Faltam `long long` e o operador vírgula. Veja `docs/C17.md`. |
 | Duas pessoas ao mesmo tempo | adiado | Hoje cada uma escreve no próprio save, ou manda um arquivo. Não há rede. |
 | Padrões de projeto | parcial | Command, State, Observer e Strategy têm uma lição cada; com Template Method, estão também no manual e no código das rivais. O jogo não confere se o jogador os usa. |
 | Reescrever sozinho pela rival | não | A rival troca de plano pelo programa que já tem; ela não escreve código novo durante a partida. |
 | Fazenda e batalhas | adiado | Vencer batalhas não rende nada na fazenda da RatStudio. |
 | Survival, Resource Wars, Optimization Trials | não | A liga e a conquista cobrem parte da ideia. |
-| Layout dividido para telas grandes | não | A grade é fixa em 100×30. |
+| Layout dividido para telas grandes | sim | A grade vai de 100×30 a 144×48 com a janela, e os painéis têm divisórias que se arrastam. |
 | Integração com *The Rats in the (seg)Fault* | não | Ver abaixo. |
 
 ## Rats ↔ RatOS: viabilidade de um núcleo compartilhado
@@ -279,7 +280,7 @@ Este repositório só tem o RatOS. Nada aqui toca *The Rats in the (seg)Fault*. 
 
 1. Playtest com alguém de fora, pendente desde a F1: a trilha, uma batalha e os três primeiros setores da conquista. É ele que diz se o ritmo das rodadas está certo.
 2. Salvar o replay em arquivo, para mandar junto com o projeto.
-3. Struct por valor e macros com parâmetros na RatVM.
+3. Operador vírgula e `long long` na RatVM.
 4. Protótipo de equivalência com *The Rats in the (seg)Fault*.
 
 ## Defesa de instalações nas novas batalhas livres
@@ -312,7 +313,7 @@ Uma chamada a `nearest_x` ou `nearest_y` determina as duas coordenadas. Ao pedir
 
 Durante interferência, a busca local dos rivais consulta a memória do mapa em distâncias de 1 a 7. Em cada distância, percorre as colunas da esquerda para a direita e verifica a casa superior antes da inferior. Nas extremidades as duas casas coincidem. Só uma consulta é necessária.
 
-No projeto atual dos rivais, a posição 4 da memória individual indica o primeiro turno em que o engenheiro pode voltar a reparar uma instalação. As posições 5 e 6 guardam a coluna acrescida de um e a linha do recurso. O mural 23 coordena a manutenção entre engenheiros. Projetos antigos já copiados pelo jogador conservam seu código.
+No projeto atual dos rivais, a posição 4 da memória individual indica o primeiro turno em que o engenheiro pode voltar a reparar uma instalação. As posições 5 e 6 guardam a coluna acrescida de um e a linha do recurso. O mural 23 coordena a manutenção entre engenheiros. As posições 100 a 243 guardam a trilha até os dois ninhos (`trilha.c`), e a 24, o alvo do ataque a que ela se refere. Projetos antigos já copiados pelo jogador conservam seu código.
 
 Para comparar um rival nas duas posições, rode `balance csv 3 64 1 1 tools/players 10 2 211 1 rival:7`. O último argumento seleciona a Engenheira, de índice 7. São 19 partidas e 20 participações, pois o confronto espelhado conta para os dois lados. Sem esse argumento, a matriz tem 100 partidas. Compare arquivos com as mesmas configurações usando `python3 -B tools/compare.py antes.csv depois.csv`.
 

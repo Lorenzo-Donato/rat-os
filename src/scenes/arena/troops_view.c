@@ -281,12 +281,12 @@ void troops_draw(ArenaSession *s, Grid *g)
     troops_note_memory(&s->match.arena, s->rat, s->replaying);
     const BoardLook look = {VIEW_MAP, ZOOM_NEAR, false, 0, 0}; /* it follows the rat */
     static Split columns_split, left_split;
-    const SplitRow columns = split_columns(&columns_split, 0, SCREEN_COLS, 0, 2, (SplitPane[]){{38, 20}, {0, 34}});
-    const SplitRow left = split_lines(&left_split, TAB_Y, TAB_H, 0, 2, (SplitPane[]){{14, 5}, {0, 6}});
+    const SplitRow columns = split_columns(&columns_split, 0, g->cols, 0, 2, (SplitPane[]){{38, 20}, {0, 34}});
+    const SplitRow left = split_lines(&left_split, TAB_Y, tab_height(g), 0, 2, (SplitPane[]){{tab_share(g, 14), 5}, {0, 6}});
     troops_panes = (TroopsPanes){columns.size[0], left.size[0], columns.at[1] + 2, columns.size[1] - 4};
     draw_rats(s, g);
-    board_draw_in(s, g, &look, 0, TAB_Y + troops_panes.list_h, troops_panes.list_w, TAB_H - troops_panes.list_h);
+    board_draw_in(s, g, &look, 0, TAB_Y + troops_panes.list_h, troops_panes.list_w, tab_height(g) - troops_panes.list_h);
     troops_draw_detail(s, g);
-    split_show(g, &columns, TAB_Y, TAB_Y + TAB_H - 1);
+    split_show(g, &columns, TAB_Y, TAB_Y + tab_height(g) - 1);
     split_show(g, &left, 0, columns.size[0] - 1);
 }

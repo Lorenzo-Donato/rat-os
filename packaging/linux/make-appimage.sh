@@ -10,7 +10,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 app=$work/RatOS.AppDir
 mkdir -p "$app/usr/bin" "$app/usr/share/doc/ratos" "$out"
-cp "$stage/RatOS/ratos" "$stage/RatOS/ratvm" "$app/usr/bin/"
+cp "$stage/RatOS/ratos" "$stage/RatOS/ratvm" "$stage/RatOS/memlab" "$app/usr/bin/"
 cp -r "$stage/RatOS/docs" "$stage/RatOS/licenses" "$app/usr/share/doc/ratos/"
 cp "$stage/RatOS/BETA_READINESS.md" "$app/usr/share/doc/ratos/"
 cp "$stage/RatOS/ratos.png" "$app/ratos.png"

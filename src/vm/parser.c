@@ -151,7 +151,9 @@ static void parse_body(int f, const Signature *sig)
         v->assigned = true;
         v->read = true; /* an unused parameter is not worth a warning */
     }
+    begin_jumps();
     fn->body = parse_block();
+    link_jumps(fn->body);
     sym_scope_exit();
     fn->cells = sym_function_cells();
     sym_function_end();

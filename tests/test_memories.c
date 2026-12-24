@@ -28,6 +28,43 @@ typedef struct {
 #define RIGHT VERDICT_DONE, MISSION_PASSED
 
 static const Attempt attempts[] = {
+    {"mem_narrow", "narrow.certo", RIGHT},
+    {"mem_narrow", "narrow.errado_short", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_byte_of", "byte_of.certo", RIGHT},
+    {"mem_byte_of", "byte_of.soma_256", RIGHT},
+    {"mem_byte_of", "byte_of.errado_com_sinal", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_byte_of", "byte_of.errado_de_int_em_int", VERDICT_FAILED, MISSION_VM_ERROR},
+    {"mem_copy_bytes", "copy_bytes.certo", RIGHT},
+    {"mem_copy_bytes", "copy_bytes.memcpy", RIGHT},
+    {"mem_copy_bytes", "copy_bytes.errado_para_no_zero", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_copy_bytes", "copy_bytes.errado_uma_a_mais", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_dead_frame", "dead_frame.heap", RIGHT},
+    {"mem_dead_frame", "dead_frame.quem_chama", RIGHT},
+    {"mem_dead_frame", "dead_frame.estatica", RIGHT},
+    {"mem_dead_frame", "dead_frame.errado_vaza", VERDICT_FAILED, MISSION_LEAKED},
+    {"mem_history", "history.circular", RIGHT},
+    {"mem_history", "history.empurra", RIGHT},
+    {"mem_history", "history.errado_sem_volta", VERDICT_FAILED, MISSION_VM_ERROR},
+    {"mem_history", "history.errado_esquecido", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_scratch", "scratch.pilha", RIGHT},
+    {"mem_scratch", "scratch.sem_rascunho", RIGHT},
+    {"mem_param_size", "param_size.certo", RIGHT},
+    {"mem_param_size", "param_size.errado_bytes", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_nowhere", "nowhere.primeiro", RIGHT},
+    {"mem_nowhere", "nowhere.confere", RIGHT},
+    {"mem_nowhere", "nowhere.errado_zero", VERDICT_FAILED, MISSION_VM_ERROR},
+    {"mem_range", "range.certo", RIGHT},
+    {"mem_range", "range.indice", RIGHT},
+    {"mem_range", "range.errado_le_antes", VERDICT_FAILED, MISSION_VM_ERROR},
+    {"mem_range", "range.errado_le_o_fim", VERDICT_FAILED, MISSION_VM_ERROR},
+    {"mem_overlap", "overlap.certo", RIGHT},
+    {"mem_overlap", "overlap.rascunho", RIGHT},
+    {"mem_overlap", "overlap.errado_sempre_do_fim", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_two_stars", "two_stars.elo", RIGHT},
+    {"mem_two_stars", "two_stars.anterior", RIGHT},
+    {"mem_two_stars", "two_stars.errado_vaza", VERDICT_FAILED, MISSION_LEAKED},
+    {"mem_two_stars", "two_stars.errado_pula", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_two_stars", "two_stars.errado_depois", VERDICT_FAILED, MISSION_VM_ERROR},
     {"mem_four", "four.vetor", RIGHT},
     {"mem_four", "four.errado_pilha", VERDICT_FAILED, MISSION_MISSING_CONCEPT},
     {"mem_four", "four.errado_ordem", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
@@ -66,6 +103,21 @@ static const Attempt attempts[] = {
     {"mem_safe_copy", "safe_copy.errado_sem_limite", VERDICT_FAILED, MISSION_VM_ERROR},
     {"mem_safe_copy", "safe_copy.errado_uma_a_mais", VERDICT_FAILED, MISSION_VM_ERROR},
     {"mem_safe_copy", "safe_copy.errado_sem_fim", VERDICT_FAILED, MISSION_VM_ERROR},
+    {"mem_align_up", "align_up.mascara", RIGHT},
+    {"mem_align_up", "align_up.divisao", RIGHT},
+    {"mem_align_up", "align_up.errado_sempre_sobe", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_misaligned", "misaligned.memcpy", RIGHT},
+    {"mem_misaligned", "misaligned.monta", RIGHT},
+    {"mem_misaligned", "misaligned.errado_com_sinal", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_compare_holes", "compare_holes.campos", RIGHT},
+    {"mem_compare_holes", "compare_holes.zerado", RIGHT},
+    {"mem_compare_holes", "compare_holes.errado_so_o_tipo", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_aligned_region", "aligned_region.certo", RIGHT},
+    {"mem_aligned_region", "aligned_region.errado_so_usado", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_aligned_region", "aligned_region.errado_gasta_na_recusa", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_compact", "compact.certo", RIGHT},
+    {"mem_compact", "compact.errado_esquece_o_inicio", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
+    {"mem_compact", "compact.errado_do_fim", VERDICT_FAILED, MISSION_FORMAT},
     {"mem_arena_alloc", "arena_alloc.certo", RIGHT},
     {"mem_arena_alloc", "arena_alloc.mascara", RIGHT},
     {"mem_arena_alloc", "arena_alloc.errado_sem_alinhar", VERDICT_FAILED, MISSION_WRONG_OUTPUT},
@@ -181,6 +233,9 @@ static const struct {
     MissionStatus status;
     VmFault fault;
 } broken[] = {
+    {"mem_narrow", MISSION_WRONG_OUTPUT, FAULT_NONE},         {"mem_dead_frame", MISSION_VM_ERROR, FAULT_DEAD_FRAME},
+    {"mem_param_size", MISSION_WRONG_OUTPUT, FAULT_NONE},     {"mem_nowhere", MISSION_VM_ERROR, FAULT_NULL},
+    {"mem_misaligned", MISSION_VM_ERROR, FAULT_WILD},         {"mem_compare_holes", MISSION_VM_ERROR, FAULT_UNWRITTEN},
     {"mem_sizeof", MISSION_VM_ERROR, FAULT_OUT_OF_BOUNDS},    {"mem_census", MISSION_VM_ERROR, FAULT_UNWRITTEN},
     {"mem_stale", MISSION_VM_ERROR, FAULT_FREED},             {"mem_raise", MISSION_VM_ERROR, FAULT_NULL},
     {"mem_early_exit", MISSION_LEAKED, FAULT_LEAK},           {"mem_two_owners", MISSION_VM_ERROR, FAULT_DOUBLE_FREE},
@@ -236,6 +291,10 @@ static const struct {
     const char *answer[LANG_COUNT];
     const char *other;
 } answers[] = {
+    {"mem_count_bytes", {"5 4 12 6", "5 4 12 6"}, "4 4 6 6"}, {"mem_little_end", {"232 3 0 0", "232 3 0 0"}, "0 0 3 232"},
+    {"mem_static_count", {"11 11 12 11 13 11", "11 11 12 11 13 11"}, "11 11 12 12 13 13"}, {"mem_deep", {"8", "8"}, "14"},
+    {"mem_walk", {"40 30 3 12", "40 30 3 12"}, "40 30 3 3"}, {"mem_star_plus", {"5 6 5 7 1", "5 6 5 7 1"}, "6 7 5 6 2"},
+    {"mem_reorder", {"20 12", "20 12"}, "12 12"}, {"mem_external", {"88 32 2", "88 32 2"}, "88 88 3"},
     {"mem_bytes", {"29", "29 bytes"}, "24"},   {"mem_zero_end", {"8 oi", " 8  hi "}, "8"},
     {"mem_shrink", {"10 20 1", "10 20 1"}, "10 20 30"}, {"mem_left_behind", {"16", "16 B"}, "24"},
     {"mem_ghost", {"11", "11"}, "9"},          {"mem_one_too_many", {"9", "9"}, "8"},
@@ -279,8 +338,7 @@ static void test_texts(void)
     int total = 0;
     for (int c = 0; c < MEMORIES_CHAPTERS; c++) {
         const MemoryChapter *ch = memories_chapter(c);
-        CHECK(memories_first(c) == total && ch->number <= MEMORIES_PLANNED_CHAPTERS);
-        CHECK(c == 0 || ch->number > memories_chapter(c - 1)->number);
+        CHECK(memories_first(c) == total && ch->number == c + 1);
         total += ch->count;
         for (int lang = 0; lang < LANG_COUNT; lang++) {
             CHECK(drawable(ch->topic[lang]) && drawable(ch->sector[lang]) && drawable(ch->theory[lang]));

@@ -76,7 +76,7 @@ O universo é o mesmo de *The Rats in the (seg)Fault*. R-07 e Keith podem aparec
 - [x] Visão de memória (F7): endereços, alvo de cada ponteiro, blocos do heap, o que mudou no passo e barras para vetores
 - [x] Atos 4 a 6, com 6 missões: vetores, ponteiros e heap
 - [x] Marcar leituras sem valor com [?] e mostrar índice e intervalo para acessos fora do vetor com endereço conhecido
-- [ ] Estender a localização de erros a todos os campos de estruturas e matrizes
+- [x] Estender a localização de erros a todos os campos de estruturas e matrizes
 - [x] Booleanos com _Bool e stdbool.h, macros com até seis parâmetros e comparação com programas C17 gerados
 - [x] RatVM v3: `char`, strings, structs, `enum`, `typedef`, `switch`, variáveis globais, vetores de mais de uma dimensão, operadores de bits e `#define` sem parâmetros
 - [x] Missões que ensinam strings e structs: `apelido`, `recado`, `cracha`, `ficha` e `turma`
@@ -130,7 +130,7 @@ Implementado, mas só conferido à mão ou em captura de tela:
 
 Parcial ou adiado:
 
-- [ ] Layout maior que 100×30: o tamanho da letra muda, a quantidade de texto na tela não
+- [x] Layout maior que 100×30: todas as telas ajustam a grade à janela, até 144×48, incluindo o RatMonitor, a preparação da partida, a bancada e as cartas da run
 
 ## P1, batalhas de colônias: checklist
 
@@ -221,7 +221,7 @@ A ordem é esta de propósito: quanto mais imprevisível o mundo, melhores preci
 - [x] Evento de descoberta de armadilha (`on_trap_found`)
 - [x] Bancada: duas versões nas mesmas seeds, de 8 a 64 mapas, com a conta de quanto a sorte explicaria; histórico das últimas 40 partidas
 - [x] Prêmios contra transporte, medido em `build/runs` (8 runs por rival, nível intermediário): para quem resolve as tarefas, transporte, obras e prêmios dão perto de um terço cada, em 12, 32 e 64. Nada foi mudado
-- [ ] Bancada para runs inteiras: precisaria guardar o código de cada rodada e repeti-lo em outro mapa
+- [x] Bancada para runs inteiras: o save guarda as duas últimas runs terminadas, com o código de cada rodada, e C no modo run as repete em outros mapas com as mesmas tarefas e cartas
 - [x] Equipamento e espólio: peças no chão, queda de quem morre, três que a oficina comum não fabrica, nota escrita pelo jogador (`on_item`), troca entre ratos, lição de função de avaliação
 - [x] Oficina com desarme, mochila e armadilha própria
 - [x] Exercícios sobre os eventos que mudam o mapa: um para cada evento no treino da API (`drill_events.c`, `drill_rounds.c`)
@@ -235,7 +235,7 @@ A ordem é esta de propósito: quanto mais imprevisível o mundo, melhores preci
 - [x] unsigned int de 32 bits, literais U, octal, deslocamentos compostos e formato %u
 - [x] `union` com membros sobrepostos, `_Alignof` e `_Static_assert` com diagnóstico na compilação
 - [x] Macros com parâmetros de aridade fixa, inclusive chamadas aninhadas
-- [~] Reais finitos, callbacks locais e como parâmetros, e argumentos de registro por valor. Faltam `goto` e retorno de registros por valor.
+- [x] Reais finitos, callbacks locais e como parâmetros, argumentos e retornos de registro por valor, e `goto`
 
 ## Rat Memories: checklist
 
@@ -244,10 +244,10 @@ O módulo de gerenciamento de memória, à parte da campanha. O plano inteiro es
 - [x] `realloc` na RatVM, com bytes e blocos vivos a cada passo
 - [x] Capítulos 04 a 09 e 11: `malloc`, `calloc`, `realloc`, `free`, erros de memória e Arena Allocator
 - [x] Memory Sandbox: seis alocadores, em modelos simplificados
-- [ ] Capítulos 01 a 03 e 10: bytes, pilha, ponteiros e alinhamento
+- [x] Capítulos 01 a 03 e 10: bytes, pilha, ponteiros e alinhamento
 - [x] Capítulos 12 e 13: pool, slab, pilha, lista livre e buddy
 - [x] Capítulos 14 a 16: as ideias de jemalloc, mimalloc e TLSF, medições e um alocador próprio
-- [ ] Laboratório de execução nativa controlada, com o jemalloc real
+- [x] Laboratório de execução nativa controlada, com o jemalloc real
 
 ## P3, persistência e competição: checklist
 
@@ -255,7 +255,7 @@ O módulo de gerenciamento de memória, à parte da campanha. O plano inteiro es
 - [x] Código contra código: outro save, arquivo recebido e o próprio campeão
 - [x] Dois programas na mesma colônia
 - [x] Liga contra todos os adversários no mesmo mapa
-- [ ] Replay salvo em arquivo
+- [x] Replay salvo em arquivo: Ctrl+J exporta a partida terminada e Ctrl+I a abre
 - [ ] Batalhas rendendo bônus na fazenda
 - [ ] Partida com duas pessoas ao mesmo tempo
 - [ ] Integração com *The Rats in the (seg)Fault*

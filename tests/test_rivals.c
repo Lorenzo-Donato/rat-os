@@ -112,6 +112,63 @@ void test_rival_repairs(void)
     bot_free(&bot);
 }
 
+/* A pocket between a loaded rat and the nest. The colony learns the way
+ * out; walking by distance alone never leaves it. */
+void test_rival_trail(void)
+{
+    static BotProgram bot;
+    static BotReport reports[ARENA_MAX_UNITS];
+    CHECK(battle_ready(&bot, 1));
+    battle_open_field(false);
+    Unit *u = battle_loner(UNIT_WORKER);
+    for (int i = 1; i < battle_world.unit_count; i++) {
+        battle_world.units[i].alive = battle_world.units[i].side != SIDE_COLONY;
+    }
+    for (int k = 1; k <= 4; k++) battle_world.tile[k][4] = TILE_WALL;
+    for (int k = 5; k <= 6; k++) battle_world.tile[4][k] = TILE_WALL;
+    memset(battle_world.colony[SIDE_COLONY].seen, TILE_FLOOR, sizeof battle_world.colony[SIDE_COLONY].seen);
+    u->x = 5;
+    u->y = 3;
+    u->load = MAT_BYTES;
+    u->cargo = u->cargo_max;
+    int turns = 0;
+    while (u->alive && u->delivered == 0 && turns < 120) {
+        bot_play_turn(&bot, &battle_world, &battle_events, reports);
+        CHECK(!reports[0].failed);
+        turns++;
+    }
+    CHECK(u->delivered > 0);
+    bot_free(&bot);
+}
+
+/* The price of a work already chosen is not spent on one more rat. */
+void test_rival_savings(void)
+{
+    static BotProgram bot;
+    static BotReport reports[ARENA_MAX_UNITS];
+    CHECK(battle_ready(&bot, 3));
+    for (int chosen = 0; chosen < 2; chosen++) {
+        BotReport mind;
+        battle_open_field(false);
+        Colony *c = &battle_world.colony[SIDE_COLONY];
+        battle_world.turn = 20;
+        c->shared[3] = 9; /* nothing left in the plan */
+        c->shared[0] = chosen ? BUILD_FARM : KIND_NONE;
+        c->shared[1] = 4;
+        c->shared[2] = 4;
+        c->shared[4] = 19;
+        c->goods[MAT_WOOD - 1] = 8;
+        c->stored = arena_price(&battle_world, SIDE_COLONY, UNIT_SOLDIER) + 3;
+        battle_world.buildings[0] = (Building){.kind = BUILD_BARRACKS, .side = SIDE_COLONY, .x = 1, .y = 4, .hp = 12, .level = 1};
+        battle_world.building_count = 1;
+        battle_world.tile[4][1] = TILE_BUILDING;
+        bot_plan(&bot, &battle_world, SIDE_COLONY, EVERY_PILOT, NULL, &battle_input, reports, &mind);
+        CHECK(!mind.failed && battle_input.orders[SIDE_COLONY].recruit == (chosen ? 0 : UNIT_SOLDIER));
+    }
+    bot_free(&bot);
+    memset(&battle_input, 0, sizeof battle_input);
+}
+
 /* who plays home, who plays rival; -1 is the player's starter. */
 static Outcome battle(int home, int rival, int size, uint32_t seed, bool faults)
 {

@@ -65,20 +65,28 @@
 
 extern const ArenaScenario map_desvio;
 extern const char *const code_desvio;
+extern const char *const code_desvio_en;
 extern const ArenaScenario map_fio;
 extern const char *const code_fio;
+extern const char *const code_fio_en;
 extern const ArenaScenario map_busca;
 extern const char *const code_busca;
+extern const char *const code_busca_en;
 extern const ArenaScenario map_ordens;
 extern const char *const code_ordens;
+extern const char *const code_ordens_en;
 extern const ArenaScenario map_estados;
 extern const char *const code_estados;
+extern const char *const code_estados_en;
 extern const ArenaScenario map_alarme;
 extern const char *const code_alarme;
+extern const char *const code_alarme_en;
 extern const ArenaScenario map_planos;
 extern const char *const code_planos;
+extern const char *const code_planos_en;
 extern const ArenaScenario map_achados;
 extern const char *const code_achados;
+extern const char *const code_achados_en;
 extern const ArenaScenario map_fort;
 extern const char *const code_fort;
 extern const ArenaScenario map_guard;
@@ -89,5 +97,6 @@ extern const ArenaScenario map_recover;
 extern const char *const code_recover;
 extern const ArenaScenario map_rodada;
 extern const char *const code_rodada;
+extern const char *const code_rodada_en;
 
 #endif

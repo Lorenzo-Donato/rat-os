@@ -105,7 +105,7 @@ const HandbookPage handbook_memory_pages[HANDBOOK_MEMORY_PAGES] = {
       "3. Não faça free duas vezes.\n"
       "4. Escreva em cada posição antes de ler.\n"
       "# Para praticar\n"
-      "Digite memorias no terminal: 60 exercícios só de memória, e um sandbox para comparar seis alocadores.",
+      "Digite memorias no terminal: 88 exercícios só de memória, um sandbox com seis alocadores e um laboratório que mede o jemalloc real.",
       "The heap is memory you request and later release. In this exercise use 1 to 100 integers. Check the size and the pointer before reading v[0].\n"
       "  int n = ler();\n"
       "  if (n < 1 || n > 100) { return 0; }\n"
@@ -130,7 +130,7 @@ const HandbookPage handbook_memory_pages[HANDBOOK_MEMORY_PAGES] = {
       "3. Do not free twice.\n"
       "4. Write each position before reading it.\n"
       "# To practice\n"
-      "Type memories in the terminal: 60 exercises about memory alone, and a sandbox to compare six allocators."},
+      "Type memories in the terminal: 88 exercises about memory alone, a sandbox with six allocators and a laboratory that measures the real jemalloc."},
      true},
     {"textos", {"C: char e textos", "C: char and text"},
      {"Um char guarda um byte: um número pequeno que costuma ser uma letra.\n"
@@ -215,8 +215,8 @@ const HandbookPage handbook_memory_pages[HANDBOOK_MEMORY_PAGES] = {
       "  }\n"
       "typedef struct Rato Rato; dá um nome curto ao tipo.\n"
       "Na Arena cada turno é um programa novo, e as globais recomeçam. Entre turnos, use remember e share.\n"
-      "signed e signed int também declaram um int de 4 bytes.\nunsigned int vai de 0 a 4294967295. Use %u para imprimir. Somar 1u ao máximo volta a zero.\nEm uma union, os campos dividem a memória. Grave um campo de cada vez.\n_Static_assert(sizeof(int) == 4, \"int\"); confere o tamanho ao compilar.\nshort ocupa 2 bytes, long e float 4 e double 8. Experimente printf(\"%.2f\", 3.0 / 2).\nCom void cura(Rato r), só a cópia muda. Use Rato *r para mudar o original.\nint aplica(int (*op)(int), int x) { return op(x); } recebe uma função. Fora de uma função, int (*escolha)(int) = dobro; guarda uma.\n# Ainda não existem na RatVM\n"
-      "goto.",
+      "signed e signed int também declaram um int de 4 bytes.\nunsigned int vai de 0 a 4294967295. Use %u para imprimir. Somar 1u ao máximo volta a zero.\nEm uma union, os campos dividem a memória. Grave um campo de cada vez.\n_Static_assert(sizeof(int) == 4, \"int\"); confere o tamanho ao compilar.\nshort ocupa 2 bytes, long e float 4 e double 8. Experimente printf(\"%.2f\", 3.0 / 2).\nCom void cura(Rato r), só a cópia muda. Use Rato *r para mudar o original.\nint aplica(int (*op)(int), int x) { return op(x); } recebe uma função. Fora de uma função, int (*escolha)(int) = dobro; guarda uma.\ngoto fim; pula para a linha marcada com fim: na mesma função. Serve para sair de dois laços ou liberar tudo num lugar só. Para repetir, prefira um laço.\n# Ainda não existem na RatVM\n"
+      "long long, o operador vírgula e tabelas de ponteiros para função.",
       "A struct keeps together what belongs to one thing. An enum gives names to numbers. A variable outside functions is global: all of them see it, and it starts at zero.\n"
       "  #include <stdbool.h>\n"
       "  bool ok = true;\n"
@@ -257,7 +257,7 @@ const HandbookPage handbook_memory_pages[HANDBOOK_MEMORY_PAGES] = {
       "  }\n"
       "typedef struct Rat Rat; gives the type a short name.\n"
       "In the Arena each turn is a new program, and globals start over. Between turns, use remember and share.\n"
-      "signed and signed int also declare a 4-byte int.\nunsigned int ranges from 0 to 4294967295. Print with %u. Adding 1u to the maximum wraps to zero.\nIn a union, fields share memory. Write one field at a time.\n_Static_assert(sizeof(int) == 4, \"int\"); checks the size at compile time.\nshort takes 2 bytes, long and float 4 and double 8. Try printf(\"%.2f\", 3.0 / 2).\nWith void heal(Rat r), only the copy changes. Use Rat *r to change the original.\nint apply(int (*op)(int), int x) { return op(x); } takes a function. Outside a function, int (*choice)(int) = twice; keeps one.\n# Not in the RatVM yet\n"
-      "goto."},
+      "signed and signed int also declare a 4-byte int.\nunsigned int ranges from 0 to 4294967295. Print with %u. Adding 1u to the maximum wraps to zero.\nIn a union, fields share memory. Write one field at a time.\n_Static_assert(sizeof(int) == 4, \"int\"); checks the size at compile time.\nshort takes 2 bytes, long and float 4 and double 8. Try printf(\"%.2f\", 3.0 / 2).\nWith void heal(Rat r), only the copy changes. Use Rat *r to change the original.\nint apply(int (*op)(int), int x) { return op(x); } takes a function. Outside a function, int (*choice)(int) = twice; keeps one.\ngoto end; jumps to the line marked end: in the same function. It helps to leave two loops or to free everything in one place. To repeat, prefer a loop.\n# Not in the RatVM yet\n"
+      "long long, the comma operator and tables of function pointers."},
      true},
 };

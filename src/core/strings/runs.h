@@ -262,10 +262,10 @@
       "Each rival has modules it likes, and writes every round as you do.") \
     X(S_BT_RUN_RECORD, "Runs: %d, vitórias: %d. Mais selos em uma: %d de %d.", \
       "Runs: %d, wins: %d. Most seals in one: %d of %d.") \
-    X(S_BT_LEAGUE_FREE, "A bancada, a liga e as versões são do modo livre: mude a Partida.", \
-      "The bench, the league and the versions belong to free mode: change the Match.") \
-    X(S_BT_HELP_RUN, "↑ ↓ escolhem  ← → mudam  Enter começa  ESC volta", \
-      "↑ ↓ choose  ← → change  Enter starts  ESC goes back") \
+    X(S_BT_LEAGUE_FREE, "A liga e as versões são do modo livre: mude a Partida.", \
+      "The league and the versions belong to free mode: change the Match.") \
+    X(S_BT_HELP_RUN, "↑ ↓ escolhem  ← → mudam  Enter começa  C bancada  ESC volta", \
+      "↑ ↓ choose  ← → change  Enter starts  C bench  ESC goes back") \
     X(S_RN_HELP_OPS, "Espaço joga  F7 turno  E ensaia  M modo  L legenda  +/- ritmo  Z zoom  F10 mapa  Tab rato  H rever", \
       "Space plays  F7 turn  E rehearses  M mode  L legend  +/- speed  Z zoom  F10 map  Tab rat  H replay") \
     X(S_RN_HELP_CODE, "Ctrl+P joga  Ctrl+E ensaia  F7 turno  Ctrl+Tab aba  F6 erro  F10 foco  F4 palavras  F1 mapa", "Ctrl+P plays  Ctrl+E rehearses  F7 turn  Ctrl+Tab tab  F6 error  F10 focus  F4 words  F1 map") \

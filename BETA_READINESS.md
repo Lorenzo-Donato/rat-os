@@ -49,7 +49,18 @@ SHA-256 dos pacotes ([execução 51417510712](https://github.com/Lorenzo-Donato/
 | `linux-x86_64.AppImage` | `32c892eeb65bd4b90d8729f01e4f944a5c9da257a221d7572abc71b27e18e454` |
 | `windows-x64-portable.zip` | `ddca990c18efeaaf718902ea5e42f57c0bf6409aaf802adfbed2e8cc1a8b6f33` |
 | `windows-x64-setup.exe` | `ac2ff733eba421ecae20ad2f8cfbc77ada7b1269b471d8ff43f00255c4e47b70` |
-**Sessões de duas horas:** as que terminaram, no Windows e no Linux, mediram versões anteriores aos PRs 102 a 107. Uma sessão de duas horas com a versão do beta estava em andamento no Linux quando este relatório foi fechado, e o resultado fica no [PR 101](https://github.com/Lorenzo-Donato/rat-os/pull/101).
+**Sessões de duas horas com a versão do beta**, cada uma em um só processo, com CRT e RAT-FM ativos no volume zero no Windows e em uma saída nula no Linux:
+
+| Medida, depois de 10 minutos | PC com Windows 11 | Linux sem placa de vídeo |
+| --- | --- | --- |
+| Duração e voltas | 7.396 s, 137 voltas | 7.722 s, 64 voltas |
+| Fim | saída 0 e save reaberto | saída 0 e save reaberto |
+| Memória | privada entre 144 e 198 MB, +1,3 MB por hora | RSS entre 182 e 211 MB, +0,1 MB por hora |
+| Threads | 8 aos 10 minutos e 8 no fim | 11 constantes |
+| Identificadores ou descritores | 415 aos 10 minutos, 433 perto de 1 hora e 433 no fim | 19 constantes |
+| Quadros | média de 16,7 ms, pico de 226 ms | média de 37,1 ms, pico de 112 ms |
+
+No PC, nenhuma suspensão foi registrada durante a sessão. A causa da subida de 415 para 433 identificadores não foi investigada. O número ficou estável na segunda hora.
 
 ## Executado nesta rodada (23/12/2026)
 
@@ -173,11 +184,10 @@ Os detalhes de cada comando estão em [VALIDACAO.md](docs/VALIDACAO.md).
 
 ### Dependem de outra máquina
 
-- **[PENDENTE]** Sessão de seis horas no Linux, para ver se a memória para de subir.
-- **[PENDENTE]** Sessão de horas no Windows com a versão do beta. Ela só rodou por 10 minutos seguidos lá.
+- **[PENDENTE]** Sessão de seis horas, para descartar um vazamento muito lento.
 - **[PENDENTE]** Windows com escala de tela diferente de 100% e o aviso do SmartScreen em um instalador baixado pelo navegador, que não tem assinatura.
 - **[PENDENTE]** Instalador do Windows com as telas do assistente, para todos os usuários e por cima de uma versão anterior. Só o modo silencioso foi testado.
-- **[PENDENTE]** Causa dos picos isolados por quadro, de 87 a 102 ms com o som ligado e de até 247 ms na sessão de duas horas, no PC com Windows.
+- **[PENDENTE]** Causa dos picos isolados por quadro, de 87 a 102 ms com o som ligado e de até 247 ms nas sessões de duas horas, no PC com Windows.
 - **[PENDENTE]** Linux com placa de vídeo e som físicos. Nesta rodada, o desenho foi por software e o som foi para uma saída nula, então a memória de vídeo e o tempo real por quadro não foram medidos.
 - **[PENDENTE]** Sistema recém-instalado, sem ferramentas de desenvolvimento.
 - **[PENDENTE]** Mouse, teclado ABNT2 e divisores redimensionáveis com equipamento físico.

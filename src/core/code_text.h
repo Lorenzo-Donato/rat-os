@@ -1,11 +1,12 @@
-#ifndef RATOS_RUN_TEXT_H
-#define RATOS_RUN_TEXT_H
+#ifndef RATOS_CODE_TEXT_H
+#define RATOS_CODE_TEXT_H
 
 #include <stddef.h>
 
-/* The C a run hands over is the same in both languages; only what its
- * comments say is written twice, side by side, and the player's language
- * picks one when the text is made. */
+/* C the game hands over or shows is the same in both languages; only what
+ * its comments say is written twice, side by side, and the player's
+ * language picks one when the text is made. With the marks inside a
+ * comment, the text as it is still compiles. */
 #define TWO(pt, en) "\1" pt "\2" en "\3"
 
 typedef struct {

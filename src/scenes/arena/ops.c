@@ -76,7 +76,7 @@ StrId ops_help(const ArenaSession *s)
         return S_PR_HELP;
     }
     if (setup_is_open()) {
-        return bench_view_open() ? S_BN_HELP : battles()->free ? S_BT_HELP : S_BT_HELP_RUN;
+        return bench_view_open() ? bench_view_help() : battles()->free ? S_BT_HELP : S_BT_HELP_RUN;
     }
     if (desk_run(s) && !s->replaying && session_battle(s)) {
         return S_RN_HELP_OPS;

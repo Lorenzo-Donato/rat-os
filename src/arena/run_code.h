@@ -2,7 +2,7 @@
 #define RATOS_RUN_CODE_H
 
 #include "arena/bot.h"
-#include "arena/run_text.h"
+#include "core/code_text.h"
 #include "core/worktree.h"
 
 /* The C that a run hands over, and the one its rivals run. Every module

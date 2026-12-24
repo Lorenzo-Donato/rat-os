@@ -9,6 +9,7 @@
 #include "core/i18n.h"
 #include "core/matches.h"
 #include "core/progress.h"
+#include "core/run_script.h"
 #include "core/story.h"
 #include "core/trail.h"
 #include "scenes/arena/run_keep.h"
@@ -92,6 +93,9 @@ static void finish_battle(ArenaSession *s, App *app)
     bool won = a->outcome == OUTCOME_WON;
     s->play.state = PLAY_PAUSED;
     beeper_play(&app->beeper, won ? BEEP_SEAL : a->outcome == OUTCOME_DRAW ? BEEP_CARD : BEEP_FAULT);
+    if (desk_run(s)) {
+        run_script_keep(&s->match, &s->rewind); /* for the bench: practice repeats just as well */
+    }
     if (s->practice) {
         session_say(s, tr(a->outcome == OUTCOME_DRAW ? S_EV_DRAW : won ? S_RW_PRACTICE_WON : S_RW_PRACTICE_LOST), mine, theirs);
         return;

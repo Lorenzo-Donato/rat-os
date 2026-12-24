@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "arena/run_text.h"
+#include "core/code_text.h"
 #include "core/i18n.h"
 
 /* The file of the task that asks for the module taken last. What to do

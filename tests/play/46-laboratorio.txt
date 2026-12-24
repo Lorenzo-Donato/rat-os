@@ -1,0 +1,71 @@
+# Rat Memories, the last chapters and the native laboratory: the real
+# jemalloc and the system's malloc, measured in another process.
+type memorias
+key Enter
+wait 3
+expect 01 First Bytes
+key F1
+wait 2
+expect fila de casas numeradas
+key Esc
+key Down
+key Down
+key Enter
+wait 2
+expect Exercício 01.03
+type 232 3 0 0
+key Enter
+wait 2
+expect Resposta da máquina: 232 3 0 0
+key Esc
+wait 2
+key PgDn
+wait 2
+expect SETOR 02
+key PgDn
+wait 2
+expect SETOR 03
+key PgDn
+key PgDn
+key PgDn
+key PgDn
+key PgDn
+key PgDn
+key PgDn
+wait 2
+expect SETOR 10
+expect Alinhamento, espaços vazios
+key N
+wait 2
+expect Execução nativa, em outro processo
+expect CARGAS
+expect não serve a esta carga
+key Enter
+wait 1
+expect Pedir e devolver
+until Desta vez
+expect jemalloc 5.
+expect A carga chega a ter 1875 KB
+key Down
+key Down
+wait 2
+expect Tudo morre junto
+key Enter
+until Desta vez, o mais rápido
+key Down
+key Down
+key Down
+wait 2
+key Enter
+until Pronto.
+expect Tamanhos reais
+expect     112     224    1024    5120
+# leaving in the middle ends the measure
+key Up
+key Enter
+key Esc
+wait 2
+expect ARQUIVO · 1/88
+key Esc
+wait 3
+expect operador
