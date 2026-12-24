@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "vm/memory_parts.h"
+#include "vm/threads.h"
 
 static int32_t stack_cell[VM_STACK_SLOTS];
 static uint8_t stack_written[VM_STACK_SLOTS];
@@ -86,6 +87,9 @@ RATOS_NORETURN void mem_fault(VmFault kind, const Node *at, const char *fmt, ...
 void mem_claim(Region *r, int index, bool written)
 {
     const Object *o = &r->objects[index];
+    if (thr_watching && r != &mem_texts) {
+        thr_forget(r == &mem_stack ? AREA_STACK : r == &mem_heap ? AREA_HEAP : AREA_GLOBALS, o->first, o->cells);
+    }
     for (int i = o->first; i < o->first + o->cells; i++) {
         r->cell[i] = 0;
         r->written[i] = written ? ALL_WRITTEN : 0;
@@ -185,6 +189,15 @@ void mem_set_byte(int32_t *cell, int byte, int32_t value)
     *cell = (int32_t)(((uint32_t)*cell & ~mask) | (((uint32_t)value & 0xFFu) << (8 * byte)));
 }
 
+/* Quoted texts never change: nobody races for them. */
+static void used(const Place *p, int bytes, bool writes, const Node *at)
+{
+    if (thr_watching && p->region != &mem_texts) {
+        const ThreadArea area = p->region == &mem_stack ? AREA_STACK : p->region == &mem_heap ? AREA_HEAP : AREA_GLOBALS;
+        thr_use(area, p->object->first * 4 + p->byte, bytes, writes, p->object->name, at);
+    }
+}
+
 int32_t mem_load(int32_t addr, int bytes, const Node *at)
 {
     Place p = access_at(addr, bytes, at);
@@ -194,6 +207,7 @@ int32_t mem_load(int32_t addr, int bytes, const Node *at)
     if ((p.region->written[cell] & needed) != needed) {
         mem_garbage(&p, bytes, at);
     }
+    used(&p, bytes, false, at);
     if (bytes == 2) return (uint16_t)((uint32_t)p.region->cell[cell] >> (8 * byte));
     return bytes == 1 ? mem_byte_of(p.region->cell[cell], byte) : p.region->cell[cell];
 }
@@ -209,6 +223,7 @@ void mem_store(int32_t addr, int32_t value, int bytes, const Node *at)
 {
     Place p = access_at(addr, bytes, at);
     check_writable(&p, at);
+    used(&p, bytes, true, at);
     int cell = p.object->first + p.byte / 4;
     if (bytes < 4) {
         for (int i = 0; i < bytes; i++) {
@@ -289,6 +304,8 @@ void mem_copy(int32_t to, int32_t from, int bytes, const Node *at)
         const Place *p = bytes < 0 || (int64_t)d.byte + bytes > d.object->bytes ? &d : &s;
         mem_out_of_bounds(p, bytes < 0 ? (int64_t)(uint32_t)bytes : p->object->bytes, p->object->unit, at);
     }
+    used(&s, bytes, false, at);
+    used(&d, bytes, true, at);
     for (int i = 0; i < bytes; i++) {
         int a = d.object->first * 4 + d.byte + i;
         int b = s.object->first * 4 + s.byte + i;

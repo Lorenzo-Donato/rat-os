@@ -95,6 +95,7 @@ add_library(ratos_core STATIC
   src/vm/decl.c
   src/vm/print.c
   src/vm/lib.c
+  src/vm/threads.c
   src/vm/facts.c
   src/vm/parser.c
   src/vm/parser_statements.c
@@ -174,9 +175,13 @@ add_library(ratos_core STATIC
   src/core/teaching_records.c
   src/core/teaching_networks.c
   src/core/teaching_sorts.c
+  src/core/teaching_patterns.c
+  src/core/teaching_craft.c
+  src/core/teaching_threads.c
   src/core/diagram.c
   src/core/diagram_pen.c
   src/core/diagram_boards.c
+  src/core/diagram_functions.c
   src/core/battles.c
   src/core/wrap.c
   src/core/starters.c
@@ -194,6 +199,9 @@ add_library(ratos_core STATIC
   src/core/campaign_records.c
   src/core/campaign_networks.c
   src/core/campaign_sorts.c
+  src/core/campaign_patterns.c
+  src/core/campaign_craft.c
+  src/core/campaign_threads.c
   src/core/brain.c
   src/core/farm.c
   src/core/worktree.c
@@ -531,6 +539,7 @@ if(RATOS_BUILD_TESTS)
     tests/test_arena.c
     tests/test_match.c
     tests/test_vm_memory.c
+    tests/test_vm_threads.c
     tests/test_vm_types.c
     tests/test_shell.c
     tests/test_versions.c

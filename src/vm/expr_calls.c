@@ -5,8 +5,10 @@
 #include "vm/decl.h"
 #include "vm/expr.h"
 #include "vm/expr_parts.h"
+#include "vm/lexer_parts.h"
 #include "vm/lib.h"
 #include "vm/messages.h"
+#include "vm/threads.h"
 
 /* --- calls -------------------------------------------------------------------- */
 
@@ -127,6 +129,57 @@ static int parse_lib_call(int which, int line, int col)
     return n;
 }
 
+/* The second argument of thrd_create: "int name(void *)". */
+static int parse_thread_function(void)
+{
+    const int line = vm_tok.line;
+    const int col = vm_tok.col;
+    const int target = callback_target(-1, line, col);
+    const FuncEntry *fn = vm_node(target)->kind == N_NUM ? &vm_prog.funcs[vm_node(target)->value] : NULL;
+    if (fn == NULL || fn->returns != T_INT || fn->param_count != 1 || fn->params[0].type != T_VOID_PTR) {
+        vm_fail_at(line, col, "uma thread começa numa função 'int nome(void *arg)'");
+    }
+    return target;
+}
+
+/* thrd_create, thrd_join and the mutexes, for who includes <threads.h>. */
+static int parse_thread_call(int call, int line, int col)
+{
+    const char *name = thr_name(call);
+    if (lex_find_macro("thrd_success", strlen("thrd_success")) < 0) {
+        vm_fail_at(line, col, "'%s' vem de um cabeçalho: falta #include <threads.h>", name);
+    }
+    const int n = new_typed(N_THREAD, T_INT, line, col);
+    NodeList args = {-1, -1};
+    int argc = 0;
+    vm_node(n)->value = call;
+    tok_expect("(");
+    while (!tok_is(")")) {
+        const int at_line = vm_tok.line;
+        const int at_col = vm_tok.col;
+        const int e = call == THR_CREATE && argc == 1 ? parse_thread_function() : parse_expr();
+        const VmType want = (call == THR_JOIN && argc == 0) || (call == THR_MTX_INIT && argc == 1) ? T_INT
+                            : call == THR_CREATE && argc == 2                                    ? T_VOID_PTR
+                                                                                                 : T_INT_PTR;
+        if (argc < thr_argc(call) && !(call == THR_CREATE && argc == 1)) {
+            char what[VM_NAME_BYTES + 24];
+            need_value(e);
+            snprintf(what, sizeof what, vm_text("o argumento %d de %s"), argc + 1, name);
+            check_assignable(want, e, at_line, at_col, what);
+        }
+        node_append(&args, e);
+        argc++;
+        if (!tok_accept(",")) {
+            break;
+        }
+    }
+    tok_expect(")");
+    vm_node(n)->b = args.first;
+    vm_node(n)->argc = argc;
+    check_argc(name, thr_argc(call), argc, line, col);
+    return n;
+}
+
 int parse_call(const char *name, int line, int col)
 {
     VarEntry *v = sym_var(name);
@@ -151,6 +204,10 @@ int parse_call(const char *name, int line, int col)
     int lib = lib_find(name);
     if (lib >= 0) {
         return parse_lib_call(lib, line, col);
+    }
+    int thread = thr_find(name);
+    if (thread >= 0) {
+        return parse_thread_call(thread, line, col);
     }
     int n = parse_heap_call(name, line, col);
     if (n < 0) {

@@ -52,71 +52,85 @@ M indica missão da RatStudio e C indica campo da Arena. Os números sugerem eta
 | 4 | M | porta | 2 | Alternativas. Qual ramo inclui a igualdade? |
 | 5 | C | curva | 3, 4 | Consulta e ação. Que casa é observada na esquina? |
 | 6 | C | entrega | 5 | Condições aninhadas. Quando a carga entra no estoque? |
-| 7 | M | tipos | 1, 2 | Tipos primitivos (`char`, `int`, `double`), cast e `sizeof`. Por que `7/2` difere de `(double)7/2`? |
-| 8 | M | ronda | 2, 4 | Laço contado. Quantas leituras serão feitas? |
-| 9 | M | alarme | 8 | Repetição condicional. Qual leitura encerra o laço? |
-| 10 | M | maior | 8 | Acumulador. E se todos os números forem negativos? |
-| 11 | C | dentes | 5, 8 | Percurso e saída antecipada. Como evitar duas ações? |
-| 12 | M | limita | 4 | Parâmetro, escopo e retorno. Quem recebe o resultado? |
-| 13 | M | salas | 8, 12 | Declaração em cabeçalho. Quem implementa a função? |
-| 14 | M | mdc | 9, 12 | Resto e repetição (ou recursão). Quando é seguro dividir? |
-| 15 | C | caminho | 5, 12 | Função de direção. Como reutilizá-la na volta? |
-| 16 | M | soma_v | 8 | Primeiro vetor 1D: guardar `n` valores para reler após o limite. Qual é o último índice válido? |
-| 17 | M | inverter | 16 | Vetor de trás para frente. Qual é a última posição escrita? |
-| 18 | M | buscar | 16 | Busca linear, sentinela `-1` e frequência. Por que `0` não pode indicar ausência? |
-| 19 | M | ordenar | 10, 17 | Laços aninhados. Qual trecho já está ordenado? |
-| 20 | M | grade | 16, 19 | Matriz 2D `m[y][x]`, soma de linhas e borda. Como evitar somar os 4 cantos duas vezes? |
-| 21 | C | rota | 3, 17 | Vetor de passos. O que acontece ao acabar o plano? |
-| 22 | M | endereco | 12 | Primeiro ponteiro (`&x` e `*p`): alterar no local. Por que editar uma cópia não afeta quem chamou? |
-| 23 | M | troca | 22 | Trocar dois endereços `*a` e `*b`. Quem vê o valor trocado? |
-| 24 | M | extremos | 10, 23 | Saídas por ponteiro. Onde ficam os dois resultados? |
-| 25 | M | ponteiro_v | 16, 22 | Aritmética de ponteiros `[inicio, fim)`. Quantos bytes `inicio++` avança num `int *`? |
-| 26 | C | radar | 15, 24 | Busca no mapa. Quem recebe x e y? |
-| 27 | M | duplica | 17, 23 | Alocação no heap (`malloc`) e vida útil. A cópia sobrevive ao retorno? |
-| 28 | M | zerado | 16, 27 | `calloc` entrega o bloco já zerado + `free`. Qual é o trade-off frente a `malloc`? |
-| 29 | M | filtro | 17, 27 | Capacidade em bytes (`n * sizeof(int)`) e liberação. Quem chama `free`? |
-| 30 | M | mapa_din | 20, 27 | Grade 2D achatada no heap (`g[y * w + x]`) e 4 vizinhos `DX/DY`. Como proteger as bordas? |
-| 31 | C | migalhas | 6, 26 | Integração. Como reagir quando um depósito acaba? |
-| 32 | C | desvio | 11, 21 | Orientação local. Qual parede acompanhar na curva? |
-| 33 | M | apelido | 7, 17 | Texto em vetor de char. Onde termina a sequência? |
-| 34 | M | recado | 33 | Texto percorrido até o 0. Onde começa uma palavra? |
-| 35 | M | cracha | 34 | Texto montado num vetor. Quem põe o 0 do fim? |
-| 36 | M | ficha | 12, 33 | Struct. Quais campos pertencem ao mesmo registro? |
-| 37 | M | turma | 24, 36 | Vetor de structs. O endereço é da ficha ou de uma cópia? |
-| 38 | M | pilha | 17 | Último a entrar, primeiro a sair. Onde está o topo? |
-| 39 | M | rede | 38 | Grafo e DFS. Como evitar voltar em círculo? |
-| 40 | M | ilhas | 39 | Componentes de um grafo. Quem visita o que a sala 0 não alcança? |
-| 41 | C | fio | 21, 38 | Pilha de passos. Qual direção desfaz a última? |
-| 42 | M | fila | 14, 17 | Ordem de chegada. Quem volta ao fim da fila? |
-| 43 | M | labirinto | 20, 30, 42 | BFS completa na grade em C puro (`dist[y][x]` + fila FIFO). Por que a 1ª visita garante menor caminho? |
-| 44 | C | busca | 15, 39, 43 | BFS na grade da Arena. Como preservar o primeiro passo? |
-| 45 | M | boot | 39, 42 | Ordenação topológica. O que muda para quem esperava? |
-| 46 | M | tabela | 14, 17 | Hash. Como distinguir colisão de repetição? |
-| 47 | M | lista | 27, 36 | Encadeamento. Como chegar ao próximo nó? |
-| 48 | M | arvore | 12, 47 | Recursão. Qual é o caso de parada? |
-| 49 | M | triagem | 17, 48 | Heap de prioridade. Qual elemento fica na raiz? |
-| 50 | M | pesos | 39, 44 | Caminho mínimo. Menos arestas implica custo menor? |
-| 51 | M | estrela | 50 | A*. Qual parcela do custo é uma estimativa? |
-| 52 | M | cabos | 40, 48 | Árvore geradora mínima com grupos. Por que o cabo que fecha uma volta fica de fora? |
-| 53 | C | achados | 10, 12 | Função de avaliação. O que muda ao trocar as notas? |
-| 54 | C | ordens | 42 | Fila compartilhada. Qual rato avança o índice? |
-| 55 | C | estados | 6, 32 | Estados. Como distinguir ida e volta na mesma casa? |
-| 56 | C | alarme | 26, 54 | Eventos. Como distinguir um aviso antigo de um novo? |
-| 57 | C | planos | 11, 55 | Estratégia. O que dispara a mudança de plano? |
-| 58 | C | forte | 57 | Obra e reparo. Quando é permitido reforçar? |
-| 59 | C | vigia | 53, 57 | Armadilhas e itens. O que indica o sinal de trap_at? |
-| 60 | C | folego | 6 | Energia. Quando entregar antes de encher? |
-| 61 | C | remessa | 60 | Estoque e recrutamento. Quanto está disponível agora? |
-| 62 | C | rodadas | 32, 56 | Memória e eventos. O que fazer sem a busca? |
-| 63 | M | bolha | 19 | Trocas. Quando uma passagem basta? |
-| 64 | M | selecao | 63 | Seleção. Quantas trocas bastam? |
-| 65 | M | encaixe | 19 | Inserção. Que prefixo permanece ordenado? |
-| 66 | M | salto | 65 | Shell. O que muda ao reduzir o intervalo? |
-| 67 | M | intercala | 29, 65 | Merge. Quanta memória auxiliar fica viva? |
-| 68 | M | pivo | 19, 48 | Partição. Como tratar valores iguais ao pivô? |
-| 69 | M | gavetas | 17, 46 | Contagem. De quanto espaço o intervalo precisa? |
-| 70 | M | baldes | 65, 69 | Baldes por faixa. Por que ordenar só dentro de cada um? |
-| 71 | M | degraus | 17, 48 | Memoização e custo. Quantas chamadas repetidas são evitadas? |
+| 7 | M | saida | 4 | A `main` e o código de saída. Por que 0 quer dizer que deu certo? |
+| 8 | M | tipos | 1, 2 | Tipos primitivos (`char`, `int`, `double`), cast e `sizeof`. Por que `7/2` difere de `(double)7/2`? |
+| 9 | M | ronda | 2, 4 | Laço contado. Quantas leituras serão feitas? |
+| 10 | M | alarme | 9 | Repetição condicional. Qual leitura encerra o laço? |
+| 11 | M | maior | 9 | Acumulador. E se todos os números forem negativos? |
+| 12 | M | escada | 9 | Laço dentro de laço. Quantos asteriscos a linha i tem? |
+| 13 | M | piramide | 12 | Tabela de espaços e caracteres. Quanto cada um muda de uma linha para a outra? |
+| 14 | C | dentes | 5, 9 | Percurso e saída antecipada. Como evitar duas ações? |
+| 15 | M | area | 2, 7 | Primeira função: parâmetros e `return`. Qual é a diferença entre mostrar e devolver? |
+| 16 | M | limita | 4 | Parâmetro, escopo e retorno. Quem recebe o resultado? |
+| 17 | M | salas | 9, 16 | Declaração em cabeçalho. Quem implementa a função? |
+| 18 | M | mdc | 10, 16 | Resto e repetição (ou recursão). Quando é seguro dividir? |
+| 19 | M | losango | 13, 15 | Função `void` usada duas vezes. Por que a linha do meio não se repete? |
+| 20 | M | senha | 15 | Variável `static`. O que sobrevive ao `return`? |
+| 21 | C | caminho | 5, 16 | Função de direção. Como reutilizá-la na volta? |
+| 22 | M | soma_v | 9 | Primeiro vetor 1D: guardar `n` valores para reler após o limite. Qual é o último índice válido? |
+| 23 | M | inverter | 22 | Vetor de trás para frente. Qual é a última posição escrita? |
+| 24 | M | buscar | 22 | Busca linear, sentinela `-1` e frequência. Por que `0` não pode indicar ausência? |
+| 25 | M | esteira | 15, 23 | Função que muda o vetor de quem chamou. Em que ordem copiar sem perder nada? |
+| 26 | M | ordenar | 11, 23 | Laços aninhados. Qual trecho já está ordenado? |
+| 27 | M | grade | 22, 26 | Matriz 2D `m[y][x]`, soma de linhas e borda. Como evitar somar os 4 cantos duas vezes? |
+| 28 | M | transposta | 27 | Ordem dos laços numa matriz. O que muda se x vier por fora? |
+| 29 | M | tela | 13, 27 | Matriz de `char` como tela. O que acontece com quem é gravado por último? |
+| 30 | C | rota | 3, 23 | Vetor de passos. O que acontece ao acabar o plano? |
+| 31 | M | endereco | 16 | Primeiro ponteiro (`&x` e `*p`): alterar no local. Por que editar uma cópia não afeta quem chamou? |
+| 32 | M | troca | 31 | Trocar dois endereços `*a` e `*b`. Quem vê o valor trocado? |
+| 33 | M | extremos | 11, 32 | Saídas por ponteiro. Onde ficam os dois resultados? |
+| 34 | M | ponteiro_v | 22, 31 | Aritmética de ponteiros `[inicio, fim)`. Quantos bytes `inicio++` avança num `int *`? |
+| 35 | C | radar | 21, 33 | Busca no mapa. Quem recebe x e y? |
+| 36 | M | duplica | 23, 32 | Alocação no heap (`malloc`) e vida útil. A cópia sobrevive ao retorno? |
+| 37 | M | zerado | 22, 36 | `calloc` entrega o bloco já zerado + `free`. Qual é o trade-off frente a `malloc`? |
+| 38 | M | filtro | 23, 36 | Capacidade em bytes (`n * sizeof(int)`) e liberação. Quem chama `free`? |
+| 39 | M | mapa_din | 27, 36 | Grade 2D achatada no heap (`g[y * w + x]`) e 4 vizinhos `DX/DY`. Como proteger as bordas? |
+| 40 | M | linhas | 28, 38 | `int **`: um bloco de ponteiros e um por linha. Em que ordem liberar? |
+| 41 | M | pascal | 40 | Linhas de tamanhos diferentes no heap. Quantos inteiros são pedidos ao todo? |
+| 42 | C | migalhas | 6, 35 | Integração. Como reagir quando um depósito acaba? |
+| 43 | C | desvio | 14, 30 | Orientação local. Qual parede acompanhar na curva? |
+| 44 | M | apelido | 8, 23 | Texto em vetor de char. Onde termina a sequência? |
+| 45 | M | recado | 44 | Texto percorrido até o 0. Onde começa uma palavra? |
+| 46 | M | cracha | 45 | Texto montado num vetor. Quem põe o 0 do fim? |
+| 47 | M | ficha | 16, 44 | Struct. Quais campos pertencem ao mesmo registro? |
+| 48 | M | turma | 33, 47 | Vetor de structs. O endereço é da ficha ou de uma cópia? |
+| 49 | M | pilha | 23 | Último a entrar, primeiro a sair. Onde está o topo? |
+| 50 | M | rede | 49 | Grafo e DFS. Como evitar voltar em círculo? |
+| 51 | M | ilhas | 50 | Componentes de um grafo. Quem visita o que a sala 0 não alcança? |
+| 52 | C | fio | 30, 49 | Pilha de passos. Qual direção desfaz a última? |
+| 53 | M | fila | 18, 23 | Ordem de chegada. Quem volta ao fim da fila? |
+| 54 | M | labirinto | 27, 39, 53 | BFS completa na grade em C puro (`dist[y][x]` + fila FIFO). Por que a 1ª visita garante menor caminho? |
+| 55 | C | busca | 21, 50, 54 | BFS na grade da Arena. Como preservar o primeiro passo? |
+| 56 | M | boot | 50, 53 | Ordenação topológica. O que muda para quem esperava? |
+| 57 | M | tabela | 18, 23 | Hash. Como distinguir colisão de repetição? |
+| 58 | M | lista | 36, 47 | Encadeamento. Como chegar ao próximo nó? |
+| 59 | M | arvore | 16, 58 | Recursão. Qual é o caso de parada? |
+| 60 | M | triagem | 23, 59 | Heap de prioridade. Qual elemento fica na raiz? |
+| 61 | M | pesos | 50, 55 | Caminho mínimo. Menos arestas implica custo menor? |
+| 62 | M | estrela | 61 | A*. Qual parcela do custo é uma estimativa? |
+| 63 | M | cabos | 51, 59 | Árvore geradora mínima com grupos. Por que o cabo que fecha uma volta fica de fora? |
+| 64 | C | achados | 11, 16 | Função de avaliação. O que muda ao trocar as notas? |
+| 65 | C | ordens | 53 | Fila compartilhada. Qual rato avança o índice? |
+| 66 | C | estados | 6, 43 | Estados. Como distinguir ida e volta na mesma casa? |
+| 67 | C | alarme | 35, 65 | Eventos. Como distinguir um aviso antigo de um novo? |
+| 68 | C | planos | 14, 66 | Estratégia. O que dispara a mudança de plano? |
+| 69 | C | forte | 68 | Obra e reparo. Quando é permitido reforçar? |
+| 70 | C | vigia | 64, 68 | Armadilhas e itens. O que indica o sinal de trap_at? |
+| 71 | C | folego | 6 | Energia. Quando entregar antes de encher? |
+| 72 | C | remessa | 71 | Estoque e recrutamento. Quanto está disponível agora? |
+| 73 | C | rodadas | 43, 67 | Memória e eventos. O que fazer sem a busca? |
+| 74 | M | bolha | 26 | Trocas. Quando uma passagem basta? |
+| 75 | M | selecao | 74 | Seleção. Quantas trocas bastam? |
+| 76 | M | encaixe | 26 | Inserção. Que prefixo permanece ordenado? |
+| 77 | M | salto | 76 | Shell. O que muda ao reduzir o intervalo? |
+| 78 | M | intercala | 38, 76 | Merge. Quanta memória auxiliar fica viva? |
+| 79 | M | pivo | 26, 59 | Partição. Como tratar valores iguais ao pivô? |
+| 80 | M | gavetas | 23, 57 | Contagem. De quanto espaço o intervalo precisa? |
+| 81 | M | baldes | 76, 80 | Baldes por faixa. Por que ordenar só dentro de cada um? |
+| 82 | M | degraus | 23, 59 | Memoização e custo. Quantas chamadas repetidas são evitadas? |
+| 83 | M | turno | 15, 31 | `thrd_create` e `thrd_join`. A partir de que linha o resultado é seu? |
+| 84 | M | metades | 22, 47, 83 | Dividir sem compartilhar. Por que aqui não é preciso um mutex? |
+| 85 | M | cofre | 84 | Corrida de dados e mutex. Quais são os três passos de `cofre += valor`? |
 
 Pontos a observar no playtest incluem a passagem de vetor para matriz de vizinhança, o reingresso no fim da fila, a recursão na árvore e a comparação de complexidade. Para uma matriz, leia primeiro a linha, depois a coluna. As filas de fila e busca avançam em um vetor com espaço suficiente. Numa fila circular, o índice seguinte volta a zero ao atingir a capacidade e é preciso distinguir cheio de vazio. O heap de prioridade mantém um extremo na raiz. O heap de alocação guarda os blocos pedidos ao programa. Para estudar custo, repita o mesmo algoritmo com entradas ordenadas, invertidas e repetidas. Dobrar a entrada de um laço linear tende a dobrar seu trabalho. Dois laços completos aninhados tendem a quadruplicá-lo. O contador da VM mede uma execução específica.
 
@@ -202,6 +216,7 @@ Ao final, pergunte “Em que momento ficou confuso?”, “Qual ajuda fez difere
 | Memória | Vetores e matrizes, ponteiros, `malloc`, `calloc`, `free` | Dois níveis de ponteiro. Ponteiros para função locais ou globais e parâmetros de callback. Struct e union podem ser copiadas como argumentos. |
 | Controle | `if`, `switch`, laços, `break`, `continue`, `return`, `goto`, recursão | O rótulo fica na mesma função. Struct e union passam e voltam por valor. |
 | Decisões | _Bool e bool com stdbool.h | Zero vira falso. Um valor diferente de zero vira verdadeiro, mesmo se for 256. |
+| Threads | `thrd_create`, `thrd_join` e mutex simples, de `<threads.h>` | Cada thread roda inteira quando é esperada. Corrida de dados e impasse param o programa. |
 | Projeto | Protótipos, arquivos .c e .h, macros com até seis parâmetros, inclusão condicional | Macros variádicas com `__VA_ARGS__`, `#` e `##`. A biblioteca é um subconjunto. |
 
 Os limites quantitativos estão em `src/vm/vm.h`. Os programas de `tests/c` comparam resultados. Os casos gerados de `tests/test_main.c` verificam operações inteiras com sinal, precedência e dois modos de indexar um vetor. A referência completa, com o modelo de memória, todos os limites e a API do hospedeiro, está em [C17.md](C17.md); o que roda sozinho a cada mudança está em [VALIDACAO.md](VALIDACAO.md).

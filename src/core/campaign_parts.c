@@ -1,6 +1,7 @@
 #include "core/campaign_parts.h"
 
 #include <stdio.h>
+#include <string.h>
 
 int32_t case_pick(uint32_t *rng, int32_t lo, int32_t hi)
 {
@@ -42,4 +43,38 @@ void case_print(const int32_t *v, int n, char *out, size_t size)
         used += (size_t)snprintf(out + used, size - used, "%d ", (int)v[i]);
     }
     snprintf(out + used, size - used, "\n");
+}
+
+static void put_char(char c, char *out, size_t size)
+{
+    size_t used = strlen(out);
+    if (used + 1 < size) {
+        out[used] = c;
+        out[used + 1] = 0;
+    }
+}
+
+void case_line(int blanks, char c, int n, char *out, size_t size)
+{
+    for (int i = 0; i < blanks; i++) {
+        put_char(' ', out, size);
+    }
+    for (int i = 0; i < n; i++) {
+        put_char(c, out, size);
+    }
+    put_char('\n', out, size);
+}
+
+void case_canvas(const MissionInput *in, bool rows, bool columns, bool rat, char *out, size_t size)
+{
+    int h = (int)in->v[0];
+    int w = (int)in->v[1];
+    out[0] = 0;
+    for (int i = 0; i < h; i++) {
+        for (int j = 0; j < w; j++) {
+            bool wall = (rows && (i == 0 || i == h - 1)) || (columns && (j == 0 || j == w - 1));
+            put_char(rat && i == in->v[2] && j == in->v[3] ? 'R' : wall ? '#' : '.', out, size);
+        }
+        put_char('\n', out, size);
+    }
 }

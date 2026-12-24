@@ -24,6 +24,11 @@ bool case_fixed(const Fixed *list, int n, int i, MissionInput *in);
 /* "3 1 2 \n" */
 void case_print(const int32_t *v, int n, char *out, size_t size);
 
+/* Drawings, added to the end of out: a line with spaces and then n times
+ * c, and the room of tela, whole or with a piece forgotten. */
+void case_line(int blanks, char c, int n, char *out, size_t size);
+void case_canvas(const MissionInput *in, bool rows, bool columns, bool rat, char *out, size_t size);
+
 /* Lists that missions of other files read too. */
 void maior_make(int i, uint32_t *rng, MissionInput *in);
 void inverter_make(int i, uint32_t *rng, MissionInput *in);
@@ -65,5 +70,14 @@ extern const Mission sort_missions[SORT_MISSIONS];
 extern const Mission bridge_missions[BRIDGE_MISSIONS];
 #define MEMORY_BRIDGE_MISSIONS 5
 extern const Mission memory_bridge_missions[MEMORY_BRIDGE_MISSIONS];
+
+/* Drawings (acts 2 to 4); functions, arrays and rows on the heap (acts 1
+ * to 6); act 10. */
+#define PATTERN_MISSIONS 4
+extern const Mission pattern_missions[PATTERN_MISSIONS];
+#define CRAFT_MISSIONS 7
+extern const Mission craft_missions[CRAFT_MISSIONS];
+#define THREAD_MISSIONS 3
+extern const Mission thread_missions[THREAD_MISSIONS];
 
 #endif

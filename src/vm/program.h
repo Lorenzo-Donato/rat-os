@@ -96,6 +96,7 @@ typedef enum {
     /* A player's record keeps hashes of these numbers: new kinds go last. */
     S_LABEL,    /* name; a: the statement it marks; listed when a goto uses it */
     S_GOTO,     /* name; value: its S_LABEL */
+    N_THREAD,   /* value: ThreadCall; b: arguments */
 } NodeKind;
 
 /* Which function asked, in the value of N_ALLOC. */

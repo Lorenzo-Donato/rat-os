@@ -203,6 +203,14 @@ static void include_line(const char *p, int line, int col)
         lex_define("__bool_true_false_are_defined 1", line, col);
         return;
     }
+    if (!strncmp(p, "<threads.h>", 11)) { /* a thread and a mutex are named by a number */
+        lex_define("thrd_t int", line, col);
+        lex_define("mtx_t int", line, col);
+        lex_define("thrd_success 0", line, col);
+        lex_define("thrd_error 2", line, col);
+        lex_define("mtx_plain 0", line, col);
+        return;
+    }
     if (*p != '"') {
         return; /* <stdio.h> and friends: the RatVM already knows printf */
     }

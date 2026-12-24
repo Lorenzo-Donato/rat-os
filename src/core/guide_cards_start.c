@@ -92,8 +92,32 @@ static const GuideCard mod_programming_cards[] = {
         },
     },
     {
-        .heading = {"5. O Segredo de Se Divertir Programando",
-                    "5. The Secret to Having Fun Coding"},
+        .heading = {"5. Funções: quem chama a main?",
+                    "5. Functions: who calls main?"},
+        .has_whiteboard = true, .whiteboard = DIAG_FUNCTIONS,
+        .body = {
+            "Uma função é um trecho com nome: recebe valores, trabalha e devolve um resultado com return. A main é a função "
+            "por onde o programa começa, e quem a chama é o sistema. O return 0; do fim responde que deu tudo certo. "
+            "Pratique nas missões 'saida', 'area' e 'senha'.",
+            "A function is a named piece of code: it takes values, works and gives a result back with return. main is the "
+            "function where the program starts, and the system calls it. The return 0; at the end answers that all went well. "
+            "Practice in missions 'saida', 'area' and 'senha'."},
+    },
+    {
+        .heading = {"6. Desenhar com Laços",
+                    "6. Drawing with Loops"},
+        .has_whiteboard = true, .whiteboard = DIAG_PATTERNS,
+        .body = {
+            "Escadas, pirâmides e losangos treinam o laço dentro de laço. Antes de escrever, faça a tabela no papel: "
+            "em cada linha, quantos espaços e quantos asteriscos? A fórmula sai dela. "
+            "Pratique em 'escada', 'piramide', 'losango' e 'tela'.",
+            "Staircases, pyramids and diamonds train the loop inside a loop. Before writing, make the table on paper: "
+            "on each line, how many spaces and how many stars? The formula comes from it. "
+            "Practice in 'escada', 'piramide', 'losango' and 'tela'."},
+    },
+    {
+        .heading = {"7. O Segredo de Se Divertir Programando",
+                    "7. The Secret to Having Fun Coding"},
         .diagram = {
             "  Testar (F5) --> Deu erro? Oba, pista! --> Espiar (F7 / F3) --> Ajustar --> Funciona!",
             "  Run (F5)    --> Error? Great, a clue! --> Inspect (F7/F3)  --> Tweak   --> It works!"},
@@ -279,9 +303,9 @@ const GuideModule guide_programming = {
     .title = {"O que é Programar? (Do Zero!)", "What is Programming? (From Zero!)"},
     .subtitle = {"Linguagem, programas e execução", "Language, programs & execution"},
     .summary = {
-        "Nunca programou? Comece aqui! Em 5 cartões visuais (com mini-desafio!), R-07 explica o que é uma linguagem "
+        "Nunca programou? Comece aqui! Em 7 cartões visuais (com mini-desafio!), R-07 explica o que é uma linguagem "
         "de programação, o que é um programa, como a CPU e a memória executam seu código e como se divertir aprendendo.",
-        "Never coded before? Start here! In 5 visual cards (with a mini-challenge!), R-07 explains what a programming "
+        "Never coded before? Start here! In 7 visual cards (with a mini-challenge!), R-07 explains what a programming "
         "language is, what a program is, how CPU and memory run your code and how to have fun learning."},
     .cards = mod_programming_cards,
     .card_count = (int)(sizeof mod_programming_cards / sizeof mod_programming_cards[0]),

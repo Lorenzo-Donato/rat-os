@@ -109,6 +109,9 @@ play 46-laboratorio.txt laboratorio --scene desk
 play 41-autonomo.txt autonomo --scene arena --field migalhas
 play 43-treino-api.txt treino-api --scene desk
 play 44-treino-api-volta.txt treino-api --scene api
+play 49-funcoes.txt funcoes --scene studio --mission saida
+play 50-desenhos.txt desenhos --scene studio --mission piramide
+play 51-threads.txt threads --scene studio --mission cofre
 language=en
 play 39-ingles.txt ingles --scene desk
 play 45-ingles-memorias.txt ingles-memorias --scene desk

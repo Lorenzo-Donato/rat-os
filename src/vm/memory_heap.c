@@ -5,6 +5,7 @@
 #include "vm/memory.h"
 #include "vm/memory_parts.h"
 #include "vm/messages.h"
+#include "vm/threads.h"
 
 /* --- heap --------------------------------------------------------------------- */
 
@@ -104,6 +105,9 @@ void mem_free(int32_t addr, const Node *at)
     }
     if (p.byte != 0) {
         mem_fault(FAULT_BAD_FREE, at, "free no meio do bloco da linha %d: passe o endereço que o malloc devolveu", p.object->line);
+    }
+    if (thr_watching) { /* nobody else may still be using it */
+        thr_use(AREA_HEAP, p.object->first * 4, p.object->bytes, true, "", at);
     }
     release(p.object, at);
 }

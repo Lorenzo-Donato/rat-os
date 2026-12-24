@@ -233,7 +233,7 @@ static void draw_full_ratvm_vs_gcc(Grid *g, int x, int y, int w, int h, int f, L
         pen_print(g, x + 4, y + 1, lang == LANG_EN ? "• C17 subset interpreter" : "• Interpretador C17 didático", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
         pen_print(g, x + 4, y + 2, lang == LANG_EN ? "• Catches out-of-bounds/leaks" : "• Barra acesso inválido/leak", diagram_ink(PAL_SIGNAL), x, y, w, h);
         pen_print(g, x + 4, y + 3, lang == LANG_EN ? "• Deterministic + F7 trace" : "• Determinístico + F7 passos", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
-        pen_print(g, x + 4, y + 4, lang == LANG_EN ? "• No OS calls or threads" : "• Sem syscalls nem threads", diagram_ink(PAL_DIM), x, y, w, h);
+        pen_print(g, x + 4, y + 4, lang == LANG_EN ? "• No OS calls" : "• Sem syscalls nem SO", diagram_ink(PAL_DIM), x, y, w, h);
 
         pen_print(g, x + 40, y + 1, lang == LANG_EN ? "• Native CPU machine binary" : "• Compila p/ binário nativo", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
         pen_print(g, x + 40, y + 2, lang == LANG_EN ? "• Full C17 + OS libraries" : "• C17 completo + libs do SO", diagram_ink(PAL_AMBER), x, y, w, h);
@@ -301,6 +301,7 @@ void diagram_draw_full(Grid *g, int x, int y, int w, int h,
     }
 
     int ix = x + 1, iy = y + 1, iw = w - 2, ih = h - 3;
+    const Board board = {ix, iy, iw, ih, f, lang};
     switch (id) {
     case DIAG_TYPES:        draw_full_types(g, ix, iy, iw, ih, f, lang); break;
     case DIAG_ARRAYS:       draw_full_arrays(g, ix, iy, iw, ih, f, lang); break;
@@ -311,6 +312,9 @@ void diagram_draw_full(Grid *g, int x, int y, int w, int h,
     case DIAG_BFS:          draw_full_bfs(g, ix, iy, iw, ih, f, lang); break;
     case DIAG_RATVM_VS_GCC: draw_full_ratvm_vs_gcc(g, ix, iy, iw, ih, f, lang); break;
     case DIAG_TRADEOFFS:    draw_full_tradeoffs(g, ix, iy, iw, ih, f, lang); break;
+    case DIAG_FUNCTIONS:    draw_full_functions(g, &board); break;
+    case DIAG_PATTERNS:     draw_full_patterns(g, &board); break;
+    case DIAG_THREADS:      draw_full_threads(g, &board); break;
     default: break;
     }
 

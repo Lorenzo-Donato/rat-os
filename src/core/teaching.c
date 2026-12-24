@@ -19,6 +19,9 @@ const Teaching *teaching_for(const Mission *m)
         {record_teachings, RECORD_TEACHINGS},
         {network_teachings, NETWORK_TEACHINGS},
         {sort_teachings, SORT_TEACHINGS},
+        {pattern_teachings, PATTERN_TEACHINGS},
+        {craft_teachings, CRAFT_TEACHINGS},
+        {thread_teachings, THREAD_TEACHINGS},
     };
     for (size_t p = 0; p < sizeof parts / sizeof parts[0]; p++) {
         for (size_t i = 0; i < parts[p].count; i++) {

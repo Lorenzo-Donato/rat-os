@@ -91,7 +91,7 @@ static void test_inputs(void)
             for (int s = 0; s < t->slip_count; s++) {
                 OutputDiff d;
                 t->slips[s].output(&in, got, sizeof got);
-                output_diff(want, got, &d);
+                mission_diff(mission, want, got, &d);
                 wrong[s] = wrong[s] || d.kind == DIFF_VALUES;
             }
             for (int lang = 0; lang < LANG_COUNT; lang++) {

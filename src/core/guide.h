@@ -15,7 +15,7 @@
  * Story Mode guide, and launchers for live tours. */
 
 #define GUIDE_MODULES 10
-#define GUIDE_MAX_CARDS 5
+#define GUIDE_MAX_CARDS 7
 #define GUIDE_QUIZ_CHOICES 3
 #define GUIDE_CHECKIN_QUESTIONS 3
 

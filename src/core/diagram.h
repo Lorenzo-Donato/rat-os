@@ -23,6 +23,9 @@ typedef enum {
     DIAG_BFS,             /* Grid BFS wavefront ripples + FIFO queue + visited */
     DIAG_RATVM_VS_GCC,    /* Honest comparison: RatVM subset vs native GCC/Clang */
     DIAG_TRADEOFFS,       /* Clarity vs Steps vs Memory & multiple valid paths */
+    DIAG_FUNCTIONS,       /* Who calls main, what return gives back, static */
+    DIAG_PATTERNS,        /* A drawing as a table: line, spaces, stars */
+    DIAG_THREADS,         /* create, join, a lost sum and the mutex */
     DIAG_COUNT,
 } DiagramId;
 

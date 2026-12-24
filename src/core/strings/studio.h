@@ -79,6 +79,10 @@
                       "The output is right. What this mission trains is missing: ask for the memory with malloc or calloc.") \
     X(S_MI_NEED_GROWTH, "A saída está certa. Falta o que este exercício treina: um bloco que cresce conforme os dados chegam.", \
                         "The output is right. What this exercise trains is missing: a block that grows as the data arrives.") \
+    X(S_MI_NEED_THREAD, "A saída está certa. Falta o que esta missão treina: dar o trabalho a uma thread com thrd_create.", \
+                        "The output is right. What this mission trains is missing: give the work to a thread with thrd_create.") \
+    X(S_MI_NEED_THREADS, "A saída está certa. Falta o que esta missão treina: dividir o trabalho entre duas threads.", \
+                         "The output is right. What this mission trains is missing: split the work between two threads.") \
     X(S_MS_SYNTAX, "SINTAXE", "SYNTAX") \
     X(S_MS_LOGIC, "LÓGICA", "LOGIC") \
     X(S_MS_FORMAT, "FORMATAÇÃO", "FORMATTING") \
@@ -118,6 +122,7 @@
     X(S_CONCEPT_HEAP, "heap", "heap") \
     X(S_CONCEPT_STRUCTURES, "estruturas", "structures") \
     X(S_CONCEPT_ALGORITHMS, "algoritmos", "algorithms") \
+    X(S_CONCEPT_THREADS, "threads", "threads") \
     X(S_WIN_CAMPAIGN, "TRILHA", "TRAIL") \
     X(S_WIN_BRAIN, "RATBRAIN", "RATBRAIN") \
     X(S_BR_NEXT, "Siga com \"%s\". Ideia nova: %s.", "Go on with \"%s\". New idea: %s.") \
@@ -164,6 +169,8 @@
     X(S_FAULT_WILD, "Este endereço não pertence a nada do programa.", "This address belongs to nothing in the program.") \
     X(S_FAULT_LEAK, "Ninguém devolveu este bloco. Num programa que roda sempre, a memória acaba.", \
                     "Nobody gave this block back. In a program that runs forever, memory runs out.") \
+    X(S_FAULT_RACE, "As duas threads podem rodar em qualquer ordem. thrd_join espera uma acabar; um mutex deixa passar uma de cada vez.", \
+                    "The two threads may run in any order. thrd_join waits for one to end; a mutex lets one through at a time.") \
     X(S_STUDIO_SAVED, "Salvo em %s.", "Saved to %s.") \
     X(S_STUDIO_SAVE_FAIL, "Não consegui salvar o arquivo.", "Could not save the file.") \
     X(S_STUDIO_FAIL, "Ainda não. Veja o retorno ao lado.", "Not yet. See the feedback on the side.") \

@@ -2,8 +2,10 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "vm/machine_parts.h"
 #include "vm/memory.h"
 #include "vm/memory_parts.h"
+#include "vm/threads.h"
 
 static Frame mem_frames[VM_CALL_DEPTH];
 
@@ -37,13 +39,29 @@ static int frame_cell(int slot)
     return mem_frames[mem_depth - 1].first_cell + slot;
 }
 
+/* A variable read or written by its name, which another thread may know by
+ * its address. */
+static void used(int cell, bool writes)
+{
+    const int owner = mem_stack.owner[cell];
+    if (owner != NO_OWNER) {
+        thr_use(AREA_STACK, cell * 4, 4, writes, mem_stack.objects[owner].name, vm_last_node);
+    }
+}
+
 int32_t mem_slot(int slot)
 {
+    if (thr_watching) {
+        used(frame_cell(slot), false);
+    }
     return mem_stack.cell[frame_cell(slot)];
 }
 
 void mem_set_slot(int slot, int32_t value)
 {
+    if (thr_watching) {
+        used(frame_cell(slot), true);
+    }
     mem_stack.cell[frame_cell(slot)] = value;
 }
 

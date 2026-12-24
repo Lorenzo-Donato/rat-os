@@ -6,6 +6,7 @@
 #include "vm/lib.h"
 #include "vm/machine_parts.h"
 #include "vm/memory.h"
+#include "vm/threads.h"
 
 int vm_calls[VM_CALL_DEPTH]; /* indices in vm_prog.funcs */
 int vm_call_depth;
@@ -47,11 +48,28 @@ static void out_append(const char *s, const Node *from)
 
 /* --- statements --------------------------------------------------------------- */
 
+/* All the values come first, then the text: an argument that prints by
+ * itself does so before the line it is in. */
 static void exec_printf(const Node *n)
 {
+    enum { MOST = sizeof n->fmt / 2 }; /* each one has at least "%d" */
+    union {
+        int32_t whole;
+        double real;
+    } values[MOST];
     const bool outer = vm_in_print;
     vm_in_print = true;
+    int count = 0;
+    for (int arg = n->b; arg >= 0; arg = vm_node(arg)->next, count++) {
+        if (vm_real(vm_node(arg)->type)) {
+            values[count].real = vm_eval_real(arg);
+        } else {
+            values[count].whole = vm_eval(arg);
+        }
+    }
+    vm_in_print = outer;
     int arg = n->b;
+    int i = 0;
     for (const char *p = n->fmt; *p != 0; p++) {
         char text[2] = {*p, 0};
         if (*p != '%' || *++p == '%') {
@@ -62,16 +80,15 @@ static void exec_printf(const Node *n)
         if (vm_real(vm_node(arg)->type)) {
             char format[12], formatted[512];
             snprintf(format, sizeof format, "%%%.*s", length, p);
-            snprintf(formatted, sizeof formatted, format, vm_eval_real(arg));
+            snprintf(formatted, sizeof formatted, format, values[i].real);
             out_append(formatted, n);
         } else {
-            int32_t value = vm_eval(arg);
-            out_append(lib_format(p, length, value, n), n);
+            out_append(lib_format(p, length, values[i].whole, n), n);
         }
         p += length - 1;
         arg = vm_node(arg)->next;
+        i++;
     }
-    vm_in_print = outer;
 }
 
 /* The values of an array, a struct or a global, from its address. */
@@ -317,6 +334,7 @@ void vm_exec(int idx)
 void vm_machine_reset(int limit)
 {
     mem_reset();
+    thr_reset();
     vm_call_depth = 0;
     vm_steps = 0;
     vm_in_print = vm_printed_variable = false;
@@ -350,6 +368,7 @@ void vm_machine_run(int func, const int32_t *args, int argc)
         run_inits(vm_prog.globals[i].inits, vm_prog.globals[i].address);
     }
     vm_return_value = vm_call_function(func, args, NULL, argc, -1, &from);
+    thr_finish();
 }
 
 void vm_machine_report(VmResult *out, bool ok)
@@ -358,6 +377,7 @@ void vm_machine_report(VmResult *out, bool ok)
     out->steps = vm_steps;
     out->peak_heap_bytes = mem_heap_peak();
     out->heap_requests = mem_heap_requests();
+    out->threads = thr_created();
     out->printed_variable = vm_printed_variable;
     out->trace_count = vm_trace_count;
     out->trace_truncated = vm_trace_truncated;

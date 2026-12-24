@@ -45,5 +45,11 @@ extern const Teaching record_teachings[RECORD_TEACHINGS];
 extern const Teaching network_teachings[NETWORK_TEACHINGS];
 #define SORT_TEACHINGS 2
 extern const Teaching sort_teachings[SORT_TEACHINGS];
+#define PATTERN_TEACHINGS 4
+extern const Teaching pattern_teachings[PATTERN_TEACHINGS];
+#define CRAFT_TEACHINGS 7
+extern const Teaching craft_teachings[CRAFT_TEACHINGS];
+#define THREAD_TEACHINGS 3
+extern const Teaching thread_teachings[THREAD_TEACHINGS];
 
 #endif

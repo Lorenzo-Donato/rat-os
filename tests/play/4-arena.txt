@@ -13,7 +13,7 @@ expect Você chegou lá na mão
 # a win by hand does not count
 key C
 wait 2
-expect 0 de 71 etapas
+expect 0 de 85 etapas
 key Enter
 wait 2
 expect A curva

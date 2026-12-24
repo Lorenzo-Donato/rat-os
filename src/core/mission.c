@@ -155,6 +155,9 @@ static bool check_need(const Mission *m, MissionReport *rep)
     } else if (m->need == NEED_GROWTH) {
         ok = rep->heap_requests > 1;
         why = S_MI_NEED_GROWTH;
+    } else if (m->need == NEED_THREAD || m->need == NEED_THREADS) {
+        ok = rep->vm.threads >= (m->need == NEED_THREAD ? 1 : 2);
+        why = m->need == NEED_THREAD ? S_MI_NEED_THREAD : S_MI_NEED_THREADS;
     }
     if (!ok) {
         rep->status = MISSION_MISSING_CONCEPT;
@@ -182,17 +185,38 @@ static void draw_case(const Mission *m, int i, uint32_t *rng, Feed *feed, Missio
     *feed = (Feed){&rep->input, 0};
 }
 
+void mission_diff(const Mission *m, const char *want, const char *got, OutputDiff *out)
+{
+    if (m->drawing) {
+        output_diff_exact(want, got, out);
+    } else {
+        output_diff(want, got, out);
+    }
+}
+
+/* One run on the case the feed holds. */
+static void run_main(const Mission *m, int program, VmResult *out)
+{
+    vm_call(program, "main", NULL, 0, 0, out);
+    if (out->ok && m->shows_exit) {
+        size_t used = strlen(out->output);
+        bool open = used > 0 && out->output[used - 1] != '\n';
+        snprintf(out->output + used, sizeof out->output - used, open ? "\n" MISSION_EXIT_LINE : MISSION_EXIT_LINE,
+                 (int)out->exit_code);
+    }
+}
+
 /* Runs the case drawn into rep->vm. Returns false, explained, if it fails. */
 static bool run_case(const Mission *m, int program, MissionReport *rep)
 {
-    vm_call(program, "main", NULL, 0, 0, &rep->vm);
+    run_main(m, program, &rep->vm);
     if (!rep->vm.ok) {
         explain_vm_error(m, rep);
         return false;
     }
     char expected[VM_OUTPUT_BYTES];
     m->expect(&rep->input, expected, sizeof expected);
-    output_diff(expected, rep->vm.output, &rep->diff);
+    mission_diff(m, expected, rep->vm.output, &rep->diff);
     if (rep->diff.kind != DIFF_NONE && m->accepts != NULL && m->accepts(&rep->input, rep->vm.output)) {
         memset(&rep->diff, 0, sizeof rep->diff);
     }
@@ -217,9 +241,9 @@ static bool thinks_like(const Slip *slip, const Mission *m, int program, Feed *f
         char printed[VM_OUTPUT_BYTES];
         OutputDiff d;
         draw_case(m, i, &rng, feed, &trial);
-        vm_call(program, "main", NULL, 0, 0, &trial.vm);
+        run_main(m, program, &trial.vm);
         slip->output(&trial.input, printed, sizeof printed);
-        output_diff(printed, trial.vm.output, &d);
+        mission_diff(m, printed, trial.vm.output, &d);
         if (!trial.vm.ok || d.kind != DIFF_NONE) {
             return false;
         }
@@ -318,6 +342,7 @@ const char *mission_fault_lesson(const MissionReport *rep)
         [FAULT_UNWRITTEN] = S_FAULT_UNWRITTEN,
         [FAULT_WILD] = S_FAULT_WILD,
         [FAULT_LEAK] = S_FAULT_LEAK,
+        [FAULT_RACE] = S_FAULT_RACE,
     };
     VmFault fault = rep->status == MISSION_LEAKED ? FAULT_LEAK : rep->vm.diag.fault;
     return fault == FAULT_NONE || fault == FAULT_READ_ONLY ? NULL : tr(ids[fault]);

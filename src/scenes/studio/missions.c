@@ -23,6 +23,15 @@ static const KnownWord studio_base[] = {
     {"realloc", "realloc(p, bytes)", HL_API},
     {"free", "free(p)", HL_API},
     {"NULL", NULL, HL_API},
+    {"thrd_t", NULL, HL_API},
+    {"thrd_create", "thrd_create(&t, funcao, &arg)", HL_API},
+    {"thrd_join", "thrd_join(t, NULL)", HL_API},
+    {"mtx_t", NULL, HL_API},
+    {"mtx_plain", NULL, HL_API},
+    {"mtx_init", "mtx_init(&m, mtx_plain)", HL_API},
+    {"mtx_lock", "mtx_lock(&m)", HL_API},
+    {"mtx_unlock", "mtx_unlock(&m)", HL_API},
+    {"mtx_destroy", "mtx_destroy(&m)", HL_API},
 };
 _Static_assert(sizeof studio_base / sizeof studio_base[0] + 1 == STUDIO_WORDS, "the mission's function needs a place");
 

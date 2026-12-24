@@ -1,0 +1,23 @@
+# The pyramid: the spaces before the boxes are part of the answer, and
+# the comparison shows them as dots.
+expect missao-piramide.c
+key Ctrl+E
+wait 5
+expect Centrar é contar os espaços
+expect Lousa do R-07
+key Ctrl+E
+key F5
+wait 10
+expect LÓGICA · caso 1 de 48
+expect esperado ··#
+key Ctrl+A
+type int main(void) { int n = ler(); for (int i = 0; i < n; i++) { for (int j = 0; j < n + i; j++) putchar(j < n - 1 - i ? ' ' : '#'); putchar('\n'); } return 0; }
+key F5
+wait 10
+expect Casos certos: 48
+# a line that never came is said in words, without the dots
+key Ctrl+A
+type int main(void) { return 0; }
+key F5
+wait 10
+expect (nada: falta esta linha)
