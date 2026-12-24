@@ -144,6 +144,8 @@ static const Step steps[] = {
     {STAGE_MISSION, "quadro", 11, {"um bit por página", "one bit per page"}},
     {STAGE_MISSION, "kmalloc", 11, {"repartir uma página", "sharing out a page"}},
     {STAGE_MISSION, "kfree", 11, {"devolver e juntar", "give back and join"}},
+    {STAGE_MISSION, "prepara", 11, {"tarefa é uma pilha", "a task is a stack"}},
+    {STAGE_MISSION, "proxima", 11, {"escalonar", "scheduling"}},
 };
 
 int trail_count(void)

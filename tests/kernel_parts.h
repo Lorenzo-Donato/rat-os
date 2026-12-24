@@ -51,8 +51,15 @@
     "        Cabecalho *vizinho = (Cabecalho *)((char *)(c + 1) + c->tamanho);\n" \
     "        if (c->livre && (char *)vizinho < fim && vizinho->livre) {\n            c->tamanho += 8 + vizinho->tamanho;\n" \
     "        } else {\n            c = vizinho;\n        }\n    }\n}\n"
+#define PREPARE_ANSWER "#include \"tarefas.h\"\nuint32_t *prepara(uint32_t *topo, uint32_t rotina) {\n" \
+    "    *--topo = LIGADAS;\n    *--topo = CODIGO;\n    *--topo = rotina;\n" \
+    "    for (int i = 0; i < GUARDADOS; i++) { *--topo = 0; }\n    return topo;\n}\n"
+#define NEXT_ANSWER "#include \"tarefas.h\"\nint proxima(const Tarefa *tarefas, int n, int atual, unsigned agora) {\n" \
+    "    for (int k = 1; k <= n; k++) {\n        int i = (atual + k) % n;\n" \
+    "        bool acordou = tarefas[i].estado == DORMINDO && tarefas[i].acorda <= agora;\n" \
+    "        if (tarefas[i].estado == PRONTA || acordou) { return i; }\n    }\n    return -1;\n}\n"
 #define KERNEL_ANSWERS \
     {CELL_ANSWER, WRITE_ANSWER, NUMBER_ANSWER, SCROLL_ANSWER, PANIC_ANSWER, ENTRY_ANSWER, CLOCK_ANSWER, KEY_ANSWER, \
-     PAGES_ANSWER, FRAME_ANSWER, KMALLOC_ANSWER, KFREE_ANSWER}
+     PAGES_ANSWER, FRAME_ANSWER, KMALLOC_ANSWER, KFREE_ANSWER, PREPARE_ANSWER, NEXT_ANSWER}
 
 #endif

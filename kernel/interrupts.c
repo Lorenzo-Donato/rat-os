@@ -29,10 +29,11 @@ typedef struct {
 } Interrupted;
 
 extern const uint8_t vectors[];
-void interrupt_handle(const Interrupted *at);
+const void *interrupt_handle(const Interrupted *at);
 
 static Entrada table[VECTORS];
 static void (*handlers[LINES])(void);
+static const void *(*changer)(const void *stack);
 
 /* @pt De fábrica, os aparelhos usam números que o processador também usa. */
 /* @pt Esta conversa muda os deles para 32 em diante e cala todas as linhas. */
@@ -72,6 +73,11 @@ void interrupts_on(int line, void (*handler)(void))
     port_write(mask, (uint8_t)(port_read(mask) & ~(1 << line % 8)));
 }
 
+void interrupts_change(const void *(*change)(const void *stack))
+{
+    changer = change;
+}
+
 static char *join(char *out, const char *s)
 {
     while (*s != 0) {
@@ -96,7 +102,7 @@ _Noreturn static void exception(const Interrupted *at)
     PANIC(text);
 }
 
-void interrupt_handle(const Interrupted *at)
+const void *interrupt_handle(const Interrupted *at)
 {
     if (at->vector < EXCEPTIONS) {
         exception(at);
@@ -111,4 +117,5 @@ void interrupt_handle(const Interrupted *at)
         port_write(SECOND, DONE);
     }
     port_write(FIRST, DONE);
+    return line == LINE_CLOCK && changer != 0 ? changer(at) : at;
 }

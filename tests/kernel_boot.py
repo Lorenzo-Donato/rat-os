@@ -8,7 +8,8 @@ and is compiled by its own build script. The kernel reads its screen back
 and sends it over the serial port, so what is compared here is what those
 functions left in the memory of the screen: once after a whole start, which
 scrolls, and once after a panic. Then it types on the keyboard, looks at the
-clock twice, fills and empties the heap and runs an instruction that does not exist. At last, the kernel
+clock twice, fills and empties the heap,
+watches the rats and runs an instruction that does not exist. At last, the kernel
 starts with only the first parts, and then with one more at a time. Without the tools it needs, it
 exits with 77 (skipped); with --require, it fails.
 """
@@ -26,9 +27,9 @@ import time
 WINDOWS = os.name == "nt"
 # Regular expressions, each for a line of the screen.
 WANTED = {
-    "pt": [r"\(o\.o\)  RatKernel 0\.4$", "^bit 31: 0x80000000 = 2147483648$", "passou pelo seu codigo", "Tela de texto em 0xB8000$", r"Memoria alta \(KiB\): \d{4,}$", r"Paginas livres: \d{4,}$",
+    "pt": [r"\(o\.o\)  RatKernel 0\.5$", "^bit 31: 0x80000000 = 2147483648$", "passou pelo seu codigo", "Tela de texto em 0xB8000$", r"Memoria alta \(KiB\): \d{4,}$", r"Paginas livres: \d{4,}$",
            "Digite: cada tecla"],
-    "en": [r"\(o\.o\)  RatKernel 0\.4$", "^bit 31: 0x80000000 = 2147483648$", "went through your code", "Text screen at 0xB8000$", r"Upper memory \(KiB\): \d{4,}$", r"Free pages: \d{4,}$",
+    "en": [r"\(o\.o\)  RatKernel 0\.5$", "^bit 31: 0x80000000 = 2147483648$", "went through your code", "Text screen at 0xB8000$", r"Upper memory \(KiB\): \d{4,}$", r"Free pages: \d{4,}$",
            "Type: each key"],
 }
 SCROLLED_AWAY = "^bit 0:"
@@ -181,6 +182,29 @@ def check_heap(folder):
         fail(f"the heap does not give blocks back: {kept}")
 
 
+def rat_places(machine, looks):
+    """The columns where each of the three rats was seen."""
+    seen = [set(), set(), set()]
+    for _ in range(looks):
+        rows = machine.screen()
+        for i, places in enumerate(seen):
+            places.add(rows[i + 1].find("~~(__^.>", 60))
+        time.sleep(0.05)
+    return seen
+
+
+def check_tasks(folder):
+    """The three rats run, and the kernel still hears the keyboard."""
+    with Machine(folder) as machine:
+        machine.boot()
+        time.sleep(0.3)
+        seen = rat_places(machine, 30)
+        if any(-1 in places or len(places) < 3 for places in seen):
+            fail(f"the rats should be running: {seen}")
+        if len(kept_lines(machine, 2)) != 2:
+            fail("with the rats running, the keyboard went silent")
+
+
 def check_fault(folder, lang):
     """An exception of the processor becomes a panic that says where."""
     screen = boot(folder, "-append", "fault")
@@ -212,6 +236,10 @@ def check_growth(root, export, path, first, total):
                 if wanted and not any(re.search(wanted, got) for got in screen):
                     fail(f"with {parts} parts, '{wanted}' is not on the screen:\n" + "\n".join(screen))
             if parts >= 6:
+                time.sleep(0.3)
+                rats = [{-1}] * 3 if parts < 13 else [{60}] * 3
+                if rat_places(machine, 5) != rats:
+                    fail(f"with {parts} parts, the rats should be {'still' if parts == 13 else 'missing'}")
                 machine.monitor("sendkey r 20")
                 time.sleep(0.5)
                 rows = machine.screen()
@@ -253,11 +281,12 @@ def main():
                 check_fault(folder, lang)
                 check_devices(folder)
                 check_heap(folder)
+                check_tasks(folder)
             tools = "clang" if clang and i % len(paths) == 0 else "gcc"
             print(f"ok   {lang}, {tools}: {'started in QEMU' if starts else 'built'}")
         if starts:
-            check_growth(root, export, paths[0], 2, 12)
-            print("ok   from 2 to 11 parts: started in QEMU")
+            check_growth(root, export, paths[0], 2, 14)
+            print("ok   from 2 to 13 parts: started in QEMU")
 
 
 if __name__ == "__main__":

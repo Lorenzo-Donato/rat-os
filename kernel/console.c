@@ -2,6 +2,7 @@
 /* @en The console: the screen, a cursor and your functions. */
 #include "console.h"
 
+#include "cpu.h"
 #include "serial.h"
 #include "video.h"
 
@@ -34,11 +35,13 @@ void say(const char *s, int color)
 {
     for (; *s != 0; s++) {
         const char letter[2] = {*s, 0};
+        uint32_t before = cpu_lock();
         if (cursor >= COLUNAS * LINHAS) {
             rola(screen, WHITE);
             cursor -= COLUNAS;
         }
         cursor = escreve(screen, cursor, letter, color);
+        cpu_unlock(before);
     }
 }
 

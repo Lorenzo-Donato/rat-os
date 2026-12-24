@@ -2,7 +2,7 @@
 #define MESSAGES_H
 
 /* The VGA screen does not know UTF-8: only plain letters go here. */
-#define SAY_TITLE "RatKernel 0.4\n"
+#define SAY_TITLE "RatKernel 0.5\n"
 #define SAY_OWNER "This text went through your code.\n\n"
 #define SAY_SCREEN "Text screen at 0x"
 #define SAY_MEMORY "Upper memory (KiB): "

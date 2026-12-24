@@ -180,6 +180,8 @@ M indica missão da RatStudio e C indica campo da Arena. Os números sugerem eta
 | 132 | M | quadro | 36, 131 | Um bit por página. Quem garante que uma página tem um dono só? |
 | 133 | M | kmalloc | 51, 132 | Cabeçalhos dentro da própria memória. Por que cortar a sobra? |
 | 134 | M | kfree | 133 | Devolver e juntar. O que acontece num programa que nunca termina? |
+| 135 | M | prepara | 42, 128 | Uma tarefa é uma pilha. Em que ordem a CPU tira os números? |
+| 136 | M | proxima | 120, 135 | Revezar sem deixar ninguém com fome. Por que começar em atual + 1? |
 
 Pontos a observar no playtest incluem a passagem de vetor para matriz de vizinhança, o reingresso no fim da fila, a recursão na árvore e a comparação de complexidade. Para uma matriz, leia primeiro a linha, depois a coluna. As filas de fila e busca avançam em um vetor com espaço suficiente. Numa fila circular, o índice seguinte volta a zero ao atingir a capacidade e é preciso distinguir cheio de vazio. O heap de prioridade mantém um extremo na raiz. O heap de alocação guarda os blocos pedidos ao programa. Para estudar custo, repita o mesmo algoritmo com entradas ordenadas, invertidas e repetidas. Dobrar a entrada de um laço linear tende a dobrar seu trabalho. Dois laços completos aninhados tendem a quadruplicá-lo. O contador da VM mede uma execução específica.
 
