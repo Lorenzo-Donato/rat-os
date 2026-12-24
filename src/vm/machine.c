@@ -7,6 +7,7 @@
 #include "vm/machine_parts.h"
 #include "vm/memory.h"
 #include "vm/threads.h"
+#include "vm/varargs.h"
 
 int vm_calls[VM_CALL_DEPTH]; /* indices in vm_prog.funcs */
 int vm_call_depth;
@@ -335,6 +336,7 @@ void vm_machine_reset(int limit)
 {
     mem_reset();
     thr_reset();
+    va_reset();
     vm_call_depth = 0;
     vm_steps = 0;
     vm_in_print = vm_printed_variable = false;
@@ -350,7 +352,7 @@ void vm_machine_reset(int limit)
     vm_host_call = NULL;
 }
 
-void vm_machine_run(int func, const int32_t *args, int argc)
+void vm_machine_run(int func, const int32_t *args)
 {
     const FuncEntry *fn = &vm_prog.funcs[func];
     Node from; /* errors in the entry call itself point at the definition */
@@ -367,7 +369,7 @@ void vm_machine_run(int func, const int32_t *args, int argc)
     for (int i = 0; i < vm_prog.global_count; i++) {
         run_inits(vm_prog.globals[i].inits, vm_prog.globals[i].address);
     }
-    vm_return_value = vm_call_function(func, args, NULL, argc, -1, &from);
+    vm_return_value = vm_call_function(func, args, NULL, NULL, -1, &from);
     thr_finish();
 }
 

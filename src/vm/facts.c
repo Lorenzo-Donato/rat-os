@@ -135,6 +135,9 @@ void vm_facts(int file, VmFacts *out)
         out->modulos += (n->kind == N_BIN && n->op == OP_MOD);
         out->pointer_ops += (n->kind == N_LOAD || n->kind == N_OFFSET || n->kind == N_PUT || n->kind == S_STORE);
         out->allocations += n->kind == N_ALLOC;
+        out->bit_ops += n->op >= OP_BAND && n->op <= OP_SHR;
+        out->indirect_calls += n->kind == N_CALL && n->indirect;
+        out->type_puns += n->kind == N_CAST && n->value != 0;
         if (n->kind == N_ALLOC && n->value == ALLOC_ZEROED) {
             out->uses_calloc = true;
         }

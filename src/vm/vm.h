@@ -21,8 +21,9 @@
  * name or a function-like macro, #ifdef, #ifndef, #undef and #pragma once.
  *
  * Also supported: short (2 bytes), long and float (4), double (8),
- * record arguments and returns by value, typed callback parameters and
- * variadic macros. The beginning of <threads.h>: thrd_create, thrd_join and
+ * unsigned char, record arguments and returns by value, variadic macros,
+ * pointers to functions (variables, arrays, fields, typedefs), variadic
+ * functions with <stdarg.h> and a flexible array at the end of a struct. The beginning of <threads.h>: thrd_create, thrd_join and
  * plain mutexes; see threads.h.
  *
  * Memory is explicit: int and pointers take 4 bytes and char and _Bool take 1;
@@ -55,6 +56,7 @@
 #define VM_MAX_NAMES 128     /* enum constants of one file; typedefs and macros, half */
 #define VM_MAX_FUNCS 48
 #define VM_MAX_PARAMS 6
+#define VM_MAX_VARIADIC 16  /* arguments that take the place of the "..." */
 #define VM_MAX_FILES 32
 #define VM_CALL_DEPTH 48
 #define VM_MAX_THREADS 8     /* created by one run */
@@ -65,6 +67,7 @@
 #define VM_GLOBAL_CELLS 2048
 #define VM_HEAP_CELLS 4096
 #define VM_HEAP_BLOCKS 256   /* malloc calls the heap remembers */
+#define VM_CODE_BASE 0x100    /* what a pointer to the first function holds */
 #define VM_STACK_BASE 0x1000
 #define VM_GLOBAL_BASE 0x6000
 #define VM_HEAP_BASE 0x8000
@@ -238,6 +241,9 @@ typedef struct {
     int ler_calls;        /* distinct ler() calls in the file */
     int functions;        /* functions defined in the file */
     int allocations;      /* calls to malloc, calloc and realloc */
+    int bit_ops;          /* & | ^ ~ << >> and their assignments */
+    int indirect_calls;   /* calls through a pointer to a function */
+    int type_puns;        /* casts that strict aliasing forbids */
     bool uses_calloc;     /* at least one calloc call */
     bool recursive;       /* a function calls itself directly or indirectly */
     bool nested_loops;    /* a loop inside another loop */

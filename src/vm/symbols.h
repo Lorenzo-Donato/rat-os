@@ -14,7 +14,6 @@ typedef struct {
     int length;      /* elements of an array, 0 for a single variable */
     int row;         /* elements of each row of a matrix */
     int32_t address; /* of a global or static one; 0: it lives in slot */
-    int callback;    /* 1 + signature function index, 0 for ordinary objects */
     int global;      /* index in vm_prog.globals, with an address */
     bool constant;   /* const: only its initializer gives it a value */
     int depth;

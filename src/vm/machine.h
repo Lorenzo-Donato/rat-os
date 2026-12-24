@@ -5,7 +5,7 @@
 
 /* Internal to the RatVM: runs the functions of vm_prog. */
 void vm_machine_reset(int step_limit);
-void vm_machine_run(int func, const int32_t *args, int argc);
+void vm_machine_run(int func, const int32_t *args);
 
 /* Copies what the run left behind: output, steps, trace, result. */
 void vm_machine_report(VmResult *out, bool ok);

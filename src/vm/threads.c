@@ -169,7 +169,7 @@ static void run(Thread *t, int id, const Node *n)
     const int before = current;
     current = id;
     t->state = THREAD_RUNNING;
-    t->result = vm_call_function(t->function, &t->argument, NULL, 1, -1, n);
+    t->result = vm_call_function(t->function, &t->argument, NULL, NULL, -1, n);
     t->state = THREAD_ENDED;
     current = before;
 }
@@ -273,7 +273,7 @@ int32_t thr_call(const Node *n)
     }
     vm_tick(n);
     switch ((ThreadCall)n->value) {
-    case THR_CREATE: return create(args[0], args[1], args[2], n);
+    case THR_CREATE: return create(args[0], vm_checked_function(args[1], n), args[2], n);
     case THR_JOIN: return join(args[0], args[1], n);
     case THR_MTX_INIT: return init_mutex(args[0], args[1], n);
     case THR_MTX_LOCK: return lock(mutex_at(args[0], n), n);

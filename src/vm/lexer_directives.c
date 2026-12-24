@@ -211,6 +211,19 @@ static void include_line(const char *p, int line, int col)
         lex_define("mtx_plain 0", line, col);
         return;
     }
+    if (!strncmp(p, "<stdarg.h>", 10)) { /* a va_list too: see varargs.h */
+        lex_define("va_list int", line, col);
+        return;
+    }
+    if (!strncmp(p, "<stdint.h>", 10)) {
+        static const char *const names[] = {"int8_t signed char", "uint8_t unsigned char", "int16_t short", "uint16_t unsigned short",
+                                            "int32_t int", "uint32_t unsigned int", "UINT8_MAX 255", "UINT16_MAX 65535",
+                                            "INT32_MAX 2147483647", "UINT32_MAX 4294967295U"};
+        for (size_t i = 0; i < sizeof names / sizeof names[0]; i++) {
+            lex_define(names[i], line, col);
+        }
+        return;
+    }
     if (*p != '"') {
         return; /* <stdio.h> and friends: the RatVM already knows printf */
     }

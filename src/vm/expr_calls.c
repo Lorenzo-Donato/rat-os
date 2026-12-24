@@ -9,6 +9,7 @@
 #include "vm/lib.h"
 #include "vm/messages.h"
 #include "vm/threads.h"
+#include "vm/varargs.h"
 
 /* --- calls -------------------------------------------------------------------- */
 
@@ -19,10 +20,10 @@ static int parse_arguments(int call)
     tok_expect("(");
     if (!tok_is(")")) {
         do {
+            int e = parse_expr();
             const Node *site = vm_node(call);
             const FuncEntry *fn = site->kind == N_CALL ? &vm_prog.funcs[site->value] : NULL;
             const Param *p = fn && argc < fn->param_count ? &fn->params[argc] : NULL;
-            int e = p && p->callback ? callback_target(p->callback - 1, vm_tok.line, vm_tok.col) : parse_expr();
             if (!p || !vm_is_struct(p->type)) need_value(e);
             node_append(&args, e);
             argc++;
@@ -41,19 +42,54 @@ static void check_argc(const char *name, int expected, int argc, int line, int c
     }
 }
 
-static int parse_user_call(int f, int line, int col)
+void use_function(int f, int line, int col)
 {
     FuncEntry *fn = &vm_prog.funcs[f];
+    if (!fn->used) {
+        fn->used = true;
+        fn->use_file = vm_tok.file;
+        fn->use_line = line;
+        fn->use_col = col;
+    }
+}
+
+/* The arguments that go in the place of the "...". */
+static void check_variadic(const FuncEntry *fn, const char *name, int argc, int arg, int line, int col)
+{
+    if (argc < fn->param_count) {
+        vm_fail_at(line, col, "'%s' espera pelo menos %d argumento(s) e recebeu %d", name, fn->param_count, argc);
+    }
+    if (argc - fn->param_count > VM_MAX_VARIADIC) {
+        vm_fail_at(line, col, "argumentos demais nas reticências (limite de %d)", VM_MAX_VARIADIC);
+    }
+    for (; arg >= 0; arg = vm_node(arg)->next) {
+        need_value(arg);
+        if (vm_node(arg)->row > 0) {
+            vm_fail_at(vm_node(arg)->line, vm_node(arg)->col, "uma matriz não passa pelas reticências: passe o endereço de um elemento");
+        }
+    }
+}
+
+/* fn is a function, or the signature of a pointer to one. */
+static int parse_typed_call(const FuncEntry *fn, const char *name, int line, int col)
+{
     int n = new_typed(N_CALL, fn->returns, line, col);
-    vm_node(n)->value = f;
+    vm_node(n)->value = (int32_t)(fn - vm_prog.funcs);
     if (vm_is_struct(fn->returns)) { /* the caller keeps the record returned */
         vm_node(n)->result = sym_reserve_bytes(type_bytes(fn->returns), line, col);
     }
-    check_argc(fn->name, fn->param_count, parse_arguments(n), line, col);
+    const int argc = parse_arguments(n);
+    if (!fn->variadic) {
+        check_argc(name, fn->param_count, argc, line, col);
+    }
     int arg = vm_node(n)->b;
-    for (int i = 0; i < fn->param_count; i++, arg = vm_node(arg)->next) {
-        char what[VM_NAME_BYTES + 24];
-        snprintf(what, sizeof what, vm_text("o parâmetro '%s'"), fn->params[i].name);
+    for (int i = 0; i < fn->param_count && arg >= 0; i++, arg = vm_node(arg)->next) {
+        char what[VM_NAME_BYTES * 2 + 24];
+        if (fn->params[i].name[0] != 0) {
+            snprintf(what, sizeof what, vm_text("o parâmetro '%s'"), fn->params[i].name);
+        } else {
+            snprintf(what, sizeof what, vm_text("o argumento %d de %s"), i + 1, name);
+        }
         if (fn->params[i].row > 0 && fn->params[i].row == vm_node(arg)->row && fn->params[i].type == vm_node(arg)->type) {
             continue; /* a matrix with the rows the function expects */
         }
@@ -62,12 +98,25 @@ static int parse_user_call(int f, int line, int col)
         }
         check_assignable(fn->params[i].type, arg, vm_node(arg)->line, vm_node(arg)->col, what);
     }
-    if (!fn->used) {
-        fn->used = true;
-        fn->use_file = vm_tok.file;
-        fn->use_line = line;
-        fn->use_col = col;
+    if (fn->variadic) {
+        check_variadic(fn, name, argc, arg, line, col);
     }
+    return n;
+}
+
+static int parse_user_call(int f, int line, int col)
+{
+    const int n = parse_typed_call(&vm_prog.funcs[f], vm_prog.funcs[f].name, line, col);
+    use_function(f, line, col);
+    return n;
+}
+
+int parse_indirect_call(int target, int line, int col)
+{
+    const FuncEntry *fn = vm_signature(vm_node(target)->type);
+    const int n = parse_typed_call(fn, fn->name[0] != 0 ? fn->name : "(*f)", line, col);
+    vm_node(n)->indirect = true;
+    vm_node(n)->a = target;
     return n;
 }
 
@@ -134,12 +183,68 @@ static int parse_thread_function(void)
 {
     const int line = vm_tok.line;
     const int col = vm_tok.col;
-    const int target = callback_target(-1, line, col);
-    const FuncEntry *fn = vm_node(target)->kind == N_NUM ? &vm_prog.funcs[vm_node(target)->value] : NULL;
-    if (fn == NULL || fn->returns != T_INT || fn->param_count != 1 || fn->params[0].type != T_VOID_PTR) {
+    const int target = parse_expr();
+    const FuncEntry start = {.returns = T_INT, .param_count = 1, .params = {{.type = T_VOID_PTR}}};
+    if (!vm_is_callback(vm_node(target)->type) || !same_callback(vm_signature(vm_node(target)->type), &start)) {
         vm_fail_at(line, col, "uma thread começa numa função 'int nome(void *arg)'");
     }
     return target;
+}
+
+/* The address of the va_list a va_ function works on. */
+static int parse_va_list(const char *name)
+{
+    const int line = vm_tok.line;
+    const int col = vm_tok.col;
+    const int list = parse_address_of(line, col);
+    if (vm_node(list)->type != T_INT_PTR) {
+        vm_fail_at(line, col, "o primeiro argumento de %s é uma va_list", name);
+    }
+    return list;
+}
+
+/* va_start, va_arg, va_end and va_copy, for who includes <stdarg.h>. */
+static int parse_va_call(int call, const char *name, int line, int col)
+{
+    const FuncEntry *fn = &vm_prog.funcs[sym_function()];
+    if (lex_find_macro("va_list", strlen("va_list")) < 0) {
+        vm_fail_at(line, col, "'%s' vem de um cabeçalho: falta #include <stdarg.h>", name);
+    }
+    const int n = new_typed(N_VARARG, T_VOID, line, col);
+    vm_node(n)->value = call;
+    tok_expect("(");
+    const int list = parse_va_list(name);
+    vm_node(n)->a = list;
+    if (call == VA_START) {
+        const char *last = fn->variadic ? fn->params[fn->param_count - 1].name : NULL;
+        if (last == NULL) {
+            vm_fail_at(line, col, "va_start só existe numa função que termina em '...'");
+        }
+        tok_expect(",");
+        if (!tok_word(last)) {
+            vm_fail_at(vm_tok.line, vm_tok.col, "va_start recebe o último parâmetro antes das reticências, que aqui é '%s'", last);
+        }
+        vm_next_token();
+    } else if (call == VA_ARG) {
+        tok_expect(",");
+        if (!at_type()) {
+            vm_fail_at(vm_tok.line, vm_tok.col, "esperado um tipo antes de '%s'", tok_desc());
+        }
+        const VmType type = parse_type();
+        if (type == T_VOID || vm_is_struct(type)) {
+            vm_fail_at(line, col, "va_arg não lê um '%s' na RatVM: passe o endereço dele", type_name(type));
+        }
+        if (va_promoted(type) != type) {
+            vm_fail_at(line, col, "um '%s' chega às reticências como '%s': peça este a va_arg", type_name(type), type_name(va_promoted(type)));
+        }
+        vm_node(n)->type = type;
+    } else if (call == VA_COPY) {
+        tok_expect(",");
+        const int from = parse_va_list(name);
+        vm_node(n)->b = from;
+    }
+    tok_expect(")");
+    return n;
 }
 
 /* thrd_create, thrd_join and the mutexes, for who includes <threads.h>. */
@@ -183,13 +288,6 @@ static int parse_thread_call(int call, int line, int col)
 int parse_call(const char *name, int line, int col)
 {
     VarEntry *v = sym_var(name);
-    if (v && v->callback) {
-        v->read = true;
-        int n = parse_user_call(v->callback - 1, line, col);
-        vm_node(n)->indirect = true;
-        vm_node(n)->a = variable_node(v, line, col); /* reads a local slot or a global */
-        return n;
-    }
     if (v != NULL) {
         vm_fail_at(line, col, "'%s' é uma variável, não uma função", name);
     }
@@ -208,6 +306,10 @@ int parse_call(const char *name, int line, int col)
     int thread = thr_find(name);
     if (thread >= 0) {
         return parse_thread_call(thread, line, col);
+    }
+    int va = va_find(name);
+    if (va >= 0) {
+        return parse_va_call(va, name, line, col);
     }
     int n = parse_heap_call(name, line, col);
     if (n < 0) {

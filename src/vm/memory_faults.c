@@ -128,7 +128,7 @@ static bool name_place(const Object *o, int byte, VmType type, int limit, bool r
             break;
         }
         int size = size_of(o->type);
-        bool several = o->bytes >= 2 * size && o->type_byte % size == 0;
+        bool several = !record_of(o->type)->flexible && o->bytes >= 2 * size && o->type_byte % size == 0;
         if (several) {
             snprintf(out, VM_PLACE_BYTES, "[%d]", o->type_byte / size);
         }

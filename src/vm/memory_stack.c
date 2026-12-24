@@ -95,8 +95,8 @@ static void mem_describe(Object *o, const char *name, VmType type, int first, in
     o->unit = vm_scalar_bytes(type);
     o->type = type;
     o->real = vm_real(type);
-    o->unsigned_values = vm_unsigned_rank(type) || type == T_USHORT || type == T_BOOL;
-    o->pointers = vm_is_pointer(type);
+    o->unsigned_values = vm_unsigned_rank(type) || type == T_USHORT || type == T_BOOL || type == T_UCHAR;
+    o->pointers = vm_is_pointer(type) || vm_is_callback(type);
     o->record = vm_is_struct(type);
 }
 
