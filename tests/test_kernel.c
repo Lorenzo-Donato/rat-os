@@ -60,13 +60,14 @@ static void test_parts(void)
                                              "int extra(void) { return 2; }\n" NUMBER_ANSWER,
                                              SCROLL_ANSWER, PANIC_ANSWER, ENTRY_ANSWER, CLOCK_ANSWER, KEY_ANSWER,
                                              PAGES_ANSWER, FRAME_ANSWER, KMALLOC_ANSWER, KFREE_ANSWER,
-                                             PREPARE_ANSWER, NEXT_ANSWER, EDIT_ANSWER, SPLIT_ANSWER, RUN_ANSWER};
+                                             PREPARE_ANSWER, NEXT_ANSWER, EDIT_ANSWER, SPLIT_ANSWER, RUN_ANSWER,
+                                             MAP_ANSWER, TRANSLATE_ANSWER, FAULT_ANSWER};
     CHECK(kernel_part_state(0, clash[0]) == KERNEL_PART_READY && kernel_part_state(2, clash[2]) == KERNEL_PART_READY);
     CHECK(!kernel_parts_link(clash, &diag) && strstr(diag.msg, "extra") != NULL);
     /* with only the first parts, or with a hole in the middle */
     const char *partial[KERNEL_PARTS] = {CELL_ANSWER, WRITE_ANSWER};
     CHECK(kernel_parts_link(partial, &diag));
-    partial[KERNEL_PARTS - 1] = RUN_ANSWER;
+    partial[KERNEL_PARTS - 1] = FAULT_ANSWER;
     CHECK(kernel_parts_link(partial, &diag));
     /* right answers that a kernel could not have */
     static MissionReport rep;
@@ -121,7 +122,8 @@ static void test_folder(void)
     CHECK(file_write(path, "/* mine */\n"));
     const char *const newer[KERNEL_PARTS] = {"/* 2 */\n" CELL_ANSWER, WRITE_ANSWER, NUMBER_ANSWER, SCROLL_ANSWER, PANIC_ANSWER, ENTRY_ANSWER, CLOCK_ANSWER, KEY_ANSWER,
                                              PAGES_ANSWER, FRAME_ANSWER, KMALLOC_ANSWER, KFREE_ANSWER,
-                                             PREPARE_ANSWER, NEXT_ANSWER, EDIT_ANSWER, SPLIT_ANSWER, RUN_ANSWER};
+                                             PREPARE_ANSWER, NEXT_ANSWER, EDIT_ANSWER, SPLIT_ANSWER, RUN_ANSWER,
+                                             MAP_ANSWER, TRANSLATE_ANSWER, FAULT_ANSWER};
     kernel_write(folder, newer, LANG_PT, &built);
     CHECK(built.state == KERNEL_WRITTEN && built.kept == 1 && strcmp(built.kept_name, "kernel.c") == 0);
     CHECK(file_read(path, text, sizeof text) && strcmp(text, "/* mine */\n") == 0);
@@ -147,8 +149,8 @@ static void test_folder(void)
     const char *const less[KERNEL_PARTS] = {CELL_ANSWER, WRITE_ANSWER};
     kernel_write(folder, less, LANG_PT, &built);
     CHECK(built.state == KERNEL_WRITTEN);
-    path_of("executa.c", path, sizeof path);
-    CHECK(file_read(path, text, sizeof text) && strcmp(text, RUN_ANSWER) == 0);
+    path_of("falta.c", path, sizeof path);
+    CHECK(file_read(path, text, sizeof text) && strcmp(text, FAULT_ANSWER) == 0);
     clean();
     kernel_write(folder, less, LANG_PT, &built);
     CHECK(built.state == KERNEL_WRITTEN && !file_exists(path));

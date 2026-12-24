@@ -60,7 +60,7 @@ key Enter
 wait 4
 expect [ok] celula.c escreve.c
 expect [!!] numero.c
-expect Peças que faltam: 15
+expect Peças que faltam: 18
 expect Kernel montado em:
 type estudio
 key Enter
@@ -291,6 +291,61 @@ type { if (iguais(tabela[i].nome, palavras[0])) { tabela[i].roda(n, palavras); r
 key F5
 wait 10
 expect Casos certos: 48
+key F8
+wait 4
+expect missao-mapeia.c
+key F5
+wait 10
+expect No papel
+key Ctrl+A
+type #include "paginacao.h"
+key Enter
+type bool mapeia(uint32_t *diretorio, uint32_t endereco, uint32_t fisico, int opcoes)
+key Enter
+type { uint32_t *item = &diretorio[endereco >> 22];
+key Enter
+type if ((*item & PRESENTE) == 0) { uint32_t t = nova(); if (t == 0) return false; *item = t | ESCRITA | PRESENTE; }
+key Enter
+type abre(*item)[endereco >> 12 & 1023] = fisico | opcoes | PRESENTE; return true; }
+key F5
+wait 10
+expect Casos certos: 48
+key F8
+wait 4
+expect missao-traduz.c
+key F5
+wait 10
+expect No papel
+key Ctrl+A
+type #include "paginacao.h"
+key Enter
+type uint32_t traduz(uint32_t *diretorio, uint32_t endereco)
+key Enter
+type { uint32_t item = diretorio[endereco >> 22]; if ((item & PRESENTE) == 0) return SEM_PAGINA;
+key Enter
+type item = abre(item)[endereco >> 12 & 1023]; if ((item & PRESENTE) == 0) return SEM_PAGINA;
+key Enter
+type return (item & 0xFFFFF000) | (endereco & 0xFFF); }
+key F5
+wait 10
+expect Casos certos: 48
+key F8
+wait 4
+expect missao-falta.c
+key F5
+wait 10
+expect No papel
+key Ctrl+A
+type #include "paginacao.h"
+key Enter
+type bool falta(uint32_t *diretorio, uint32_t endereco, int erro)
+key Enter
+type { if ((erro & PRESENTE) != 0 || endereco < HEAP_INICIO || endereco >= HEAP_FIM) return false;
+key Enter
+type uint32_t pagina = nova(); return pagina != 0 && mapeia(diretorio, endereco, pagina, ESCRITA); }
+key F5
+wait 10
+expect Casos certos: 48
 key Ctrl+E
 wait 4
 expect Fim da trilha
@@ -302,7 +357,8 @@ wait 4
 expect [ok] celula.c escreve.c numero.c rola.c
 expect relogio.c tecla.c
 expect kfree.c prepara.c proxima.c
-expect executa.c
+expect executa.c mapeia.c traduz.c
+expect falta.c
 expect Kernel montado em:
 expect ratkernel-1
 expect LEIAME.md

@@ -13,7 +13,7 @@
 
 /* @pt O processador fica com os números 0 a 31; os aparelhos vêm depois. */
 /* @en The processor keeps numbers 0 to 31; the devices come after. */
-enum { EXCEPTIONS = 32, VECTORS = EXCEPTIONS + LINES, VECTOR_BYTES = 16 };
+enum { EXCEPTIONS = 32, VECTORS = EXCEPTIONS + LINES, VECTOR_BYTES = 16, PAGE_FAULT = 14 };
 
 /* @pt Os dois controladores de interrupção, de 8 linhas cada. */
 /* @en The two interrupt controllers, with 8 lines each. */
@@ -34,6 +34,7 @@ const void *interrupt_handle(const Interrupted *at);
 static Entrada table[VECTORS];
 static void (*handlers[LINES])(void);
 static const void *(*changer)(const void *stack);
+static bool (*fixer)(uint32_t error);
 
 /* @pt De fábrica, os aparelhos usam números que o processador também usa. */
 /* @pt Esta conversa muda os deles para 32 em diante e cala todas as linhas. */
@@ -78,6 +79,11 @@ void interrupts_change(const void *(*change)(const void *stack))
     changer = change;
 }
 
+void interrupts_fault(bool (*fix)(uint32_t error))
+{
+    fixer = fix;
+}
+
 static char *join(char *out, const char *s)
 {
     while (*s != 0) {
@@ -98,12 +104,20 @@ _Noreturn static void exception(const Interrupted *at)
     end = join(end, digits);
     end = join(end, SAY_AT);
     numero(at->address, 16, digits);
-    join(end, digits);
+    end = join(end, digits);
+    if (at->vector == PAGE_FAULT) {
+        end = join(end, SAY_TOUCHED);
+        numero(cpu_touched(), 16, digits);
+        join(end, digits);
+    }
     PANIC(text);
 }
 
 const void *interrupt_handle(const Interrupted *at)
 {
+    if (at->vector == PAGE_FAULT && fixer != 0 && fixer(at->error)) {
+        return at;
+    }
     if (at->vector < EXCEPTIONS) {
         exception(at);
     }

@@ -5,6 +5,7 @@
 #include "aparelhos.h"
 #include "comandos.h"
 #include "memoria.h"
+#include "paginacao.h"
 #include "tarefas.h"
 #include "video.h"
 
@@ -144,5 +145,33 @@ WEAK bool executa(const Comando *tabela, int total, int n, char **palavras)
     (void)total;
     (void)n;
     (void)palavras;
+    return false;
+}
+
+/* @pt Nada mapeado: a paginação fica desligada. */
+/* @en Nothing mapped: paging stays off. */
+WEAK bool mapeia(uint32_t *diretorio, uint32_t endereco, uint32_t fisico, int opcoes)
+{
+    (void)diretorio;
+    (void)endereco;
+    (void)fisico;
+    (void)opcoes;
+    return false;
+}
+
+WEAK uint32_t traduz(uint32_t *diretorio, uint32_t endereco)
+{
+    (void)diretorio;
+    (void)endereco;
+    return SEM_PAGINA;
+}
+
+/* @pt Toda falta de página é um erro: pânico. */
+/* @en Every page fault is a mistake: panic. */
+WEAK bool falta(uint32_t *diretorio, uint32_t endereco, int erro)
+{
+    (void)diretorio;
+    (void)endereco;
+    (void)erro;
     return false;
 }

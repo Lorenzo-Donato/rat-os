@@ -54,4 +54,33 @@ static inline void cpu_table(const void *table, uint16_t bytes)
     __asm__ volatile("lidt %0" : : "m"(where));
 }
 
+/* @pt Entrega o diretório ao processador e liga a paginação (bit 31 de CR0). O */
+/* @pt bit 16 faz o próprio kernel respeitar as páginas só de leitura. */
+/* @en Hands the directory to the processor and turns paging on (bit 31 of */
+/* @en CR0). Bit 16 makes the kernel itself respect the read-only pages. */
+static inline void cpu_paging(const uint32_t *directory)
+{
+    uint32_t control;
+    __asm__ volatile("mov %1, %%cr3; mov %%cr0, %0; or $0x80010000, %0; mov %0, %%cr0"
+                     : "=&r"(control) : "r"(directory) : "memory", "cc");
+}
+
+/* @pt O endereço que faltou, na última falta de página. */
+/* @en The address that was missing, in the last page fault. */
+static inline uint32_t cpu_touched(void)
+{
+    uint32_t address;
+    __asm__ volatile("mov %%cr2, %0" : "=r"(address));
+    return address;
+}
+
+/* @pt Lê um endereço qualquer, até o 0, que em C não se pode ler. */
+/* @en Reads any address, even 0, which C may not read. */
+static inline uint32_t cpu_peek(uint32_t address)
+{
+    uint32_t value;
+    __asm__ volatile("movl (%1), %0" : "=r"(value) : "r"(address) : "memory");
+    return value;
+}
+
 #endif

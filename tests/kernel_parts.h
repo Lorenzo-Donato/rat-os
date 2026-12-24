@@ -70,9 +70,21 @@
     "bool executa(const Comando *tabela, int total, int n, char **palavras) {\n" \
     "    for (int i = 0; i < total; i++) {\n        if (iguais(tabela[i].nome, palavras[0])) {\n" \
     "            tabela[i].roda(n, palavras);\n            return true;\n        }\n    }\n    return false;\n}\n"
+#define MAP_ANSWER "#include \"paginacao.h\"\nbool mapeia(uint32_t *diretorio, uint32_t endereco, uint32_t fisico, int opcoes) {\n" \
+    "    uint32_t *item = &diretorio[endereco >> 22];\n    if ((*item & PRESENTE) == 0) {\n        uint32_t tabela = nova();\n" \
+    "        if (tabela == 0) { return false; }\n        *item = tabela | ESCRITA | PRESENTE;\n    }\n" \
+    "    abre(*item)[endereco >> 12 & 1023] = fisico | opcoes | PRESENTE;\n    return true;\n}\n"
+#define TRANSLATE_ANSWER "#include \"paginacao.h\"\nuint32_t traduz(uint32_t *diretorio, uint32_t endereco) {\n" \
+    "    uint32_t item = diretorio[endereco >> 22];\n    if ((item & PRESENTE) == 0) { return SEM_PAGINA; }\n" \
+    "    item = abre(item)[endereco >> 12 & 1023];\n    if ((item & PRESENTE) == 0) { return SEM_PAGINA; }\n" \
+    "    return (item & 0xFFFFF000) | (endereco & 0xFFF);\n}\n"
+#define FAULT_ANSWER "#include \"paginacao.h\"\nbool falta(uint32_t *diretorio, uint32_t endereco, int erro) {\n" \
+    "    if ((erro & PRESENTE) != 0 || endereco < HEAP_INICIO || endereco >= HEAP_FIM) { return false; }\n" \
+    "    uint32_t pagina = nova();\n    return pagina != 0 && mapeia(diretorio, endereco, pagina, ESCRITA);\n}\n"
 #define KERNEL_ANSWERS \
     {CELL_ANSWER, WRITE_ANSWER, NUMBER_ANSWER, SCROLL_ANSWER, PANIC_ANSWER, ENTRY_ANSWER, CLOCK_ANSWER, KEY_ANSWER, \
      PAGES_ANSWER, FRAME_ANSWER, KMALLOC_ANSWER, KFREE_ANSWER, PREPARE_ANSWER, NEXT_ANSWER, \
-    EDIT_ANSWER, SPLIT_ANSWER, RUN_ANSWER}
+    EDIT_ANSWER, SPLIT_ANSWER, RUN_ANSWER, \
+    MAP_ANSWER, TRANSLATE_ANSWER, FAULT_ANSWER}
 
 #endif
