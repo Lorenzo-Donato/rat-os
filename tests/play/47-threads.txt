@@ -1,0 +1,28 @@
+# Two threads on one variable: the race is found on its line, the mutex
+# solves it, and the manual has a page on it.
+expect missao-cofre.c
+key F5
+wait 10
+expect MEMÓRIA
+expect missao.c:12:9: erro: corrida de
+expect dados em 'cofre': outra thread
+expect qualquer ordem. thrd_join
+key Ctrl+Home
+key Down
+key Down
+key Down
+key Down
+key Down
+key Down
+key Down
+key Down
+key Down
+key End
+type  mtx_lock(&porta);
+key Down
+key Down
+key End
+type  mtx_unlock(&porta);
+key F5
+wait 10
+expect Casos certos: 48

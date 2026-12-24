@@ -211,11 +211,11 @@ expect Campo vencido em 5 turnos! F8 segue a trilha: A porta térmica
 key F8
 wait 5
 expect missao-porta.c
-expect etapa 4/63
+expect etapa 4/77
 key F8
 wait 5
 expect A curva
-expect etapa 5/63
+expect etapa 5/77
 key Esc
 wait 2
 type estudio

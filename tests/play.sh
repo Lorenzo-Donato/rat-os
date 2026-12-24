@@ -107,5 +107,8 @@ play 43-alocadores.txt alocadores --scene desk
 play 41-autonomo.txt autonomo --scene arena --field migalhas
 play 43-treino-api.txt treino-api --scene desk
 play 44-treino-api-volta.txt treino-api --scene api
+play 45-funcoes.txt funcoes --scene studio --mission saida
+play 46-desenhos.txt desenhos --scene studio --mission piramide
+play 47-threads.txt threads --scene studio --mission cofre
 language=en
 play 39-ingles.txt ingles --scene desk

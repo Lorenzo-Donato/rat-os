@@ -1,13 +1,18 @@
-# Functions, drawings and threads: the number main returns, a pyramid
-# whose spaces count, a data race on its line, and the page on main.
+# main's answer, a drawing whose spaces count, a data race and the pages
+# that explain them. Starts at the mission saida.
+expect missao-saida.c
 key F5
-until LÓGICA
+wait 10
+expect LÓGICA
 expect [saida: 1]
 expect [saida: 0]
 key Ctrl+E
 wait 5
-expect Uma função é um trecho com nome
+expect A CONTA, NO PAPEL
+expect main devolve 1.
 key Ctrl+E
 key Ctrl+A
-type #include <stdio.h>
-key Enter
+type int main(void) { if (ler() > 90) { printf("falha\n"); return 1; } printf("ok\n"); return 0; }
+key F5
+wait 10
+expect Casos certos: 48
