@@ -1,0 +1,66 @@
+/* Trials of the missions on what a function receives and on texts. */
+#include "trials.h"
+
+#define GASTA "#include <stdio.h>\nint gasta(int e, int c) { return e > c ? e - c : 0; }\n"
+#define FORMAS(come, reparte) "int prova(int x) { return x + 1; }\nvoid come(int *x) { " come " }\nvoid reparte(int *v, int n) { " reparte " }"
+#define APONTA(better, tell) "void aponta(int *v, int n, int **onde) { int *m = v; for (int i = 1; i < n; i++) { if (v[i] " better " *m) { m = &v[i]; } } " tell " }"
+#define ORDENA(swap, call) "#include <string.h>\n" swap \
+    "void ordena(char **s, int n) { for (int i = 0; i < n - 1; i++) { for (int j = 0; j < n - 1 - i; j++) { if (strcmp(s[j], s[j + 1]) > 0) { " call " } } } }"
+
+const Trial pointing_trials[POINTING_TRIALS] = {
+    {"valor",
+     {GASTA "int main(void) { int e = ler(), n = ler(); for (int i = 0; i < n; i++) { e = gasta(e, ler()); } printf(\"Energia: %d\\n\", e); return 0; }",
+      MAIN("int e = ler(); for (int n = ler(); n > 0; n--) { e -= ler(); if (e < 0) { e = 0; } } printf(\"Energia: %d\\n\", e);")},
+     GASTA "int main(void) { int e = ler(), n = ler(); for (int i = 0; i < n; i++) { gasta(e, ler()); } printf(\"Energia: %d\\n\", e); return 0; }",
+     "50, 2, 10, 5"},
+    {"tamanho",
+     {"int tamanho(char s[]) { int n = 0; while (s[n] != '\\0') { n++; } return n; }",
+      "int tamanho(char s[]) { char *p = s; while (*p) { p++; } return (int)(p - s); }"},
+     "int tamanho(char s[]) { int n = 0; while (s[n] != '\\0' && s[n] != ' ') { n++; } return n; }",
+     "[oi rato]"},
+    {"formas",
+     {FORMAS("*x = *x - 1;", "for (int i = 0; i < n; i++) { v[i] = v[i] / 2; }"), FORMAS("(*x)--;", "while (n-- > 0) { *v++ /= 2; }")},
+     FORMAS("*x = *x - 1;", "for (int i = 0; i < n; i++) { int p = v[i]; p /= 2; }"),
+     "7, 3, 8, 5, 2"},
+    {"grita",
+     {"void grita(char *s) { while (*s != 0) { if (*s >= 'a' && *s <= 'z') { *s = *s - 'a' + 'A'; } s++; } }",
+      "void grita(char *s) { for (int i = 0; s[i]; i++) { if (s[i] >= 'a' && s[i] <= 'z') { s[i] -= 32; } } }"},
+     "void grita(char *s) { while (*s != 0) { if (*s > 'a' && *s <= 'z') { *s = *s - 'a' + 'A'; } s++; } }",
+     "[RaTO]"},
+    {"depois",
+     {"#include <stddef.h>\nchar *depois(char *s, char c) { while (*s != 0) { if (*s == c) { return s + 1; } s++; } return NULL; }",
+      "#include <string.h>\nchar *depois(char *s, char c) { char *p = strchr(s, c); return p != NULL ? p + 1 : NULL; }"},
+     "#include <stddef.h>\nchar *depois(char *s, char c) { while (*s != c) { s++; } return s + 1; }",
+     "4, 114, 97, 116, 111"},
+    {"seta",
+     {APONTA(">", "*onde = m;"),
+      "void aponta(int *v, int n, int **onde) { *onde = v; for (int *p = v; p < v + n; p++) { if (*p > **onde) { *onde = p; } } }"},
+     APONTA(">=", "*onde = m;"),
+     "4, 1, 6, 6, 3"},
+    {"nomes",
+     {"#include <string.h>\nint acha(char **s, int n, char *a) { for (int i = 0; i < n; i++) { if (strcmp(s[i], a) == 0) { return i; } } return -1; }",
+      "int igual(char *a, char *b) { while (*a != 0 && *a == *b) { a++; b++; } return *a == *b; }\n"
+      "int acha(char **s, int n, char *a) { for (char **p = s; p < s + n; p++) { if (igual(*p, a)) { return (int)(p - s); } } return -1; }"},
+     "int acha(char **s, int n, char *a) { for (int i = 0; i < n; i++) { if (s[i][0] == a[0] && s[i][1] == a[1]) { return i; } } return -1; }",
+     "1, 4, 2, 114, 97"},
+    {"batismo",
+     {"#include <stdlib.h>\n#include <string.h>\nvoid rebatiza(char **nome, char *novo) { free(*nome); *nome = malloc(strlen(novo) + 1); strcpy(*nome, novo); }",
+      "#include <stdlib.h>\nvoid rebatiza(char **nome, char *novo) { int n = 0; while (novo[n]) { n++; } char *b = malloc(n + 1); for (int i = 0; i <= n; i++) { b[i] = novo[i]; } free(*nome); *nome = b; }"},
+     "#include <stdlib.h>\n#include <string.h>\nvoid rebatiza(char **nome, char *novo) { *nome = malloc(strlen(novo) + 1); strcpy(*nome, novo); }",
+     "vazamento"},
+    {"cresce",
+     {"#include <stdlib.h>\nvoid guarda(int **v, int *n, int *c, int x) { if (*n == *c) { *c = *c * 2 + 4; *v = realloc(*v, *c * sizeof(int)); } (*v)[*n] = x; (*n)++; }",
+      "#include <stdlib.h>\nvoid guarda(int **v, int *n, int *c, int x) { *c = *n + 1; *v = realloc(*v, *c * sizeof **v); (*v)[(*n)++] = x; }"},
+     "#include <stdlib.h>\nvoid guarda(int **v, int *n, int *c, int x) { if (*n == *c) { *c = *c * 2 + 4; v = realloc(*v, *c * sizeof(int)); } (*v)[*n] = x; (*n)++; }",
+     "lixo"},
+    {"chamada",
+     {ORDENA("void troca(char **a, char **b) { char *t = *a; *a = *b; *b = t; }\n", "troca(&s[j], &s[j + 1]);"),
+      "#include <string.h>\nvoid ordena(char **s, int n) { for (int i = 1; i < n; i++) { char *x = s[i]; int k = i; while (k > 0 && strcmp(s[k - 1], x) > 0) { s[k] = s[k - 1]; k--; } s[k] = x; } }"},
+     ORDENA("", "char *t = s[j]; s[j] = s[j + 1]; s[j + 1] = t; return;"),
+     "ordena(3, 4, 3, 0)"},
+    {"comando",
+     {"int separa(char *l, char **w) { int n = 0; for (char *p = l; *p != 0; p++) { if (*p == ' ') { *p = 0; } else if (p == l || p[-1] == 0) { w[n++] = p; } } return n; }",
+      "int separa(char *p, char **w) { int n = 0; while (1) { while (*p == ' ') { p++; } if (*p == 0) { return n; } w[n++] = p; while (*p != 0 && *p != ' ') { p++; } if (*p != 0) { *p++ = 0; } } }"},
+     "int separa(char *l, char **w) { int n = 0; w[n++] = l; for (char *p = l; *p != 0; p++) { if (*p == ' ') { *p = 0; w[n++] = p + 1; } } return n; }",
+     "argc=2"},
+};

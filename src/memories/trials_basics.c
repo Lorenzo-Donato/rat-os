@@ -231,6 +231,23 @@ void trial_nowhere_expect(const MissionInput *in, char *out, size_t size)
     snprintf(out, size, "%d %d\n", (int)in->v[best], best - 1);
 }
 
+void trial_lost_block_make(int i, uint32_t *rng, MissionInput *in)
+{
+    static const Fixed cases[] = {{1, {4}}, {1, {1}}, {1, {2}}};
+    if (!FIXED(cases, i, in)) {
+        case_add(in, case_pick(rng, 1, 40));
+    }
+}
+
+void trial_lost_block_expect(const MissionInput *in, char *out, size_t size)
+{
+    int sum = 0;
+    for (int i = 0; i < in->v[0]; i++) {
+        sum += i * i;
+    }
+    snprintf(out, size, "%d\n", sum);
+}
+
 /* The cell after the last is never written: whoever reads it is caught. */
 const VmFile trial_range_files[2] = {
     {"trecho.h", "const int *procura(const int *inicio, const int *fim, int alvo);\n"},

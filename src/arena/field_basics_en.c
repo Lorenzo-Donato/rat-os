@@ -1,4 +1,4 @@
-/* The starting programs of the first seven training grounds, in English. */
+/* The starting programs of the first eight training grounds, in English. */
 #include "arena/field_parts.h"
 
 const char *const code_passo_en =
@@ -177,4 +177,32 @@ const char *const code_radar_en =
     "    } else {\n"
     "        drop(d);\n"
     "    }\n"
+    "}\n";
+
+const char *const code_bilhete_en =
+    "// Each note is a text: a char *.\n"
+    "// The row of notes is a char **.\n"
+    "// E east, S south, W west, N north.\n"
+    "char *notes[] = {\n"
+    "    \"EEE\", \"SSSS\", \"WWWW\", \"NN\", \"EE\"\n"
+    "};\n"
+    "\n"
+    "int direction(char letter) {\n"
+    "    if (letter == 'E') { return EAST; }\n"
+    "    if (letter == 'S') { return SOUTH; }\n"
+    "    if (letter == 'W') { return WEST; }\n"
+    "    return NORTH;\n"
+    "}\n"
+    "\n"
+    "void on_turn_started(void) {\n"
+    "    // b says which note, and i, which letter.\n"
+    "    int b = recall(0);\n"
+    "    int i = recall(1);\n"
+    "\n"
+    "    // TODO: and when the note ends?\n"
+    "\n"
+    "    char letter = notes[b][i];\n"
+    "    move(direction(letter));\n"
+    "    remember(0, b);\n"
+    "    remember(1, i + 1);\n"
     "}\n";

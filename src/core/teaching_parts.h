@@ -67,6 +67,10 @@ extern const Teaching data_teachings[DATA_TEACHINGS];
 extern const Teaching kernel_teachings[KERNEL_TEACHINGS];
 #define DEVICE_TEACHINGS 3
 extern const Teaching device_teachings[DEVICE_TEACHINGS];
+#define PASSING_TEACHINGS 4
+extern const Teaching passing_teachings[PASSING_TEACHINGS];
+#define TEXT_TEACHINGS 7
+extern const Teaching text_teachings[TEXT_TEACHINGS];
 #define KMEMORY_TEACHINGS 4
 extern const Teaching kmemory_teachings[KMEMORY_TEACHINGS];
 #define KTASK_TEACHINGS 2
