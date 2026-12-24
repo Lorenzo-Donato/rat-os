@@ -102,5 +102,7 @@ extern const Mission data_missions[DATA_MISSIONS];
 /* Act 11: the player's part of the RatKernel; see kernel/parts.h. */
 #define KERNEL_MISSIONS 5
 extern const Mission kernel_missions[KERNEL_MISSIONS];
+#define DEVICE_MISSIONS 3
+extern const Mission device_missions[DEVICE_MISSIONS];
 
 #endif

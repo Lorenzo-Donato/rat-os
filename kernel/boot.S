@@ -29,6 +29,19 @@ stack_top:
 _start:
     cli
     cld
+    /* @pt O Multiboot não promete deixar a tabela de segmentos dele. Esta é nossa: */
+    /* @pt o código em 0x08, os dados em 0x10, e os dois são a memória inteira. */
+    /* @en Multiboot does not promise to leave its segment table. This one is ours: */
+    /* @en code at 0x08, data at 0x10, and both are the whole memory. */
+    lgdt segments_where
+    ljmp $0x08, $reload
+reload:
+    mov $0x10, %cx
+    mov %cx, %ds
+    mov %cx, %es
+    mov %cx, %fs
+    mov %cx, %gs
+    mov %cx, %ss
     /* @pt A pilha cresce para baixo, então começa no fim do seu espaço. */
     /* @en The stack grows down, so it starts at the end of its room. */
     mov $stack_top, %esp
@@ -43,5 +56,15 @@ _start:
 stop:
     hlt
     jmp stop
+
+.section .rodata
+.align 8
+segments:
+    .quad 0
+    .quad 0x00CF9A000000FFFF
+    .quad 0x00CF92000000FFFF
+segments_where:
+    .word segments_where - segments - 1
+    .long segments
 
 .section .note.GNU-stack, "", @progbits

@@ -90,6 +90,53 @@ type pos = escreve(tela, pos, "\n", PANICO); pos = escreve(tela, pos, arquivo, P
 key F5
 wait 10
 expect Casos certos: 48
+key F8
+wait 4
+expect missao-entrada.c
+key F5
+wait 10
+expect 0040 0008 8E00
+key Ctrl+A
+type #include "aparelhos.h"
+key Enter
+type void entrada(Entrada *e, uint32_t rotina) { e->baixo = rotina & 0xFFFF; e->seletor = CODIGO; e->tipo = INTERRUPCAO; e->alto = rotina >> 16; }
+key F5
+wait 10
+expect Casos certos: 48
+key F8
+wait 4
+expect missao-relogio.c
+key F5
+wait 10
+expect 00:01:01
+key Ctrl+A
+type #include "aparelhos.h"
+key Enter
+type void relogio(unsigned batidas, char *out) { unsigned s = batidas / BATIDAS; unsigned p[3] = {s / 3600 % 24, s / 60 % 60, s % 60};
+key Enter
+type for (int i = 0; i < 3; i++) { *out++ = '0' + p[i] / 10; *out++ = '0' + p[i] % 10; *out++ = i < 2 ? ':' : 0; } }
+key F5
+wait 10
+expect Casos certos: 48
+key F8
+wait 4
+expect missao-tecla.c
+key F5
+wait 10
+expect Rat
+key Ctrl+A
+type #include "aparelhos.h"
+key Enter
+type char tecla(int codigo, bool *shift) { bool soltou = codigo & SOLTOU; codigo &= ~SOLTOU;
+key Enter
+type if (codigo == SHIFT_ESQUERDO || codigo == SHIFT_DIREITO) { *shift = !soltou; return 0; }
+key Enter
+type if (soltou || codigo >= TECLAS) return 0;
+key Enter
+type char c = TECLADO[codigo]; if (c == SEM_LETRA) return 0; return *shift && c >= 'a' && c <= 'z' ? c - 'a' + 'A' : c; }
+key F5
+wait 10
+expect Casos certos: 48
 key Ctrl+E
 wait 4
 expect Fim da trilha
@@ -101,6 +148,9 @@ wait 4
 expect [ok] numero.c
 expect [ok] rola.c
 expect [ok] panico.c
+expect [ok] entrada.c
+expect [ok] relogio.c
+expect [ok] tecla.c
 expect Kernel montado em:
 expect ratkernel-1
 expect LEIAME.md

@@ -24,7 +24,7 @@ else
 fi
 
 objects=""
-for source in boot.S *.c; do
+for source in *.S *.c; do
     # shellcheck disable=SC2086
     $cc $FLAGS -c "$source" -o "${source%.*}.o"
     objects="$objects ${source%.*}.o"

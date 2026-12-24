@@ -4,7 +4,7 @@ O destino da trilha: o jogador inicia no QEMU um kernel que usa o código dele. 
 
 ## Como se joga
 
-1. O ato 11 da RatStudio tem cinco missões: `celula` monta uma célula da tela, `escreve` põe um texto na memória da tela, `numero` transforma um número em texto, `rola` sobe a tela uma linha e `panico` mostra o motivo e o lugar de um erro sem volta.
+1. O ato 11 da RatStudio tem oito missões. Cinco são da tela: `celula` monta uma célula da tela, `escreve` põe um texto na memória da tela, `numero` transforma um número em texto, `rola` sobe a tela uma linha e `panico` mostra o motivo e o lugar de um erro sem volta. Três são das interrupções: `entrada` preenche uma linha da tabela, `relogio` transforma batidas em horas e `tecla` transforma o número de uma tecla em letra.
 2. Na mesa, `kernel` mostra o estado de cada peça. Com todas aceitas, o jogo escreve a pasta `ratkernel-N`, na pasta de dados do jogo (N é o número do save), e copia o comando que a compila.
 3. No terminal do computador, esse comando compila o kernel e abre o QEMU.
 
@@ -16,7 +16,7 @@ O destino da trilha: o jogador inicia no QEMU um kernel que usa o código dele. 
 
 No Linux, `build.sh` também aceita gcc e ld no lugar de clang e lld.
 
-Para ver o pânico, passe `-append panic` ao `build.sh`, ou `-Append panic` ao `build.ps1`.
+Para ver o pânico, passe `-append panic` ao `build.sh`, ou `-Append panic` ao `build.ps1`. Com `fault` no lugar de `panic`, o kernel executa uma instrução que não existe.
 
 O comando `kernel` pode ser repetido. As peças seguem a RatStudio, e a versão anterior de cada uma fica ao lado, como `.bak`. Os outros arquivos só são escritos se faltam: o que o jogador mudou é dele. Apagar o save não apaga a pasta.
 
@@ -40,14 +40,16 @@ Uma peça aceita ainda pode dar um aviso do compilador que a RatVM não dá. A R
 | `src/scenes/terminal_kernel.c` | o comando `kernel` | só o resultado de `build.c` |
 | `src/core/campaign_kernel.c`, `teaching_kernel.c` | as missões e o que R-07 ensina nelas | como as outras missões |
 
-O contrato entre o kernel e o jogador é `kernel/video.h`. Uma peça nova pede uma função nesse cabeçalho, uma missão e uma linha em `parts.c`.
+O contrato entre o kernel e o jogador são `kernel/video.h`, para a tela, e `kernel/aparelhos.h`, para as interrupções. Uma peça nova pede uma função num deles, uma missão e uma linha em `parts.c`.
 
 Os comentários de `kernel/` vêm nos dois idiomas, em linhas marcadas com `@pt` e `@en`, e a pasta do jogador só recebe um deles.
 
 ## O que o kernel faz hoje
 
-Entra em modo protegido de 32 bits pelo Multiboot do QEMU, monta uma pilha de 16 KiB, limpa a tela da VGA, lista os 32 bits de um número (o que já faz a tela rolar), mostra uma saudação, o endereço da tela e a memória da máquina, e dorme. Depois lê a tela de volta e a manda pela porta serial: é assim que `tests/kernel_boot.py` confere, sem janela, o que as funções do jogador gravaram em `0xB8000`.
+Entra em modo protegido de 32 bits pelo Multiboot do QEMU, monta uma pilha de 16 KiB, limpa a tela da VGA, lista os 32 bits de um número (o que já faz a tela rolar), mostra uma saudação, o endereço da tela e a memória da máquina. Depois lê a tela de volta e a manda pela porta serial: é assim que `tests/kernel_boot.py` confere, sem janela, o que as funções do jogador gravaram em `0xB8000`.
 
 O console (`console.c`) guarda o cursor e decide quando rolar; `rola` só move as linhas. O pânico (`panic.c`) recebe de `PANIC(motivo)` o arquivo e a linha, chama `panico` e para o processador com as interrupções desligadas. Ele não usa o cursor nem `say`, então funciona mesmo se o defeito estiver ali.
 
-Ele não trata interrupções e não administra memória. Cada uma dessas faltas é uma etapa do roadmap.
+Daí em diante, dorme e só acorda quando um aparelho chama. `interrupts.c` monta a tabela e não conhece aparelho nenhum: `clock.c` e `keyboard.c` registram nele as suas funções. A interrupção do teclado põe letras numa fila circular, e o laço do kernel as tira; o relógio só soma. Um erro do processador, como uma instrução inválida, vira pânico com o número da exceção e o endereço. O teste também digita no QEMU e lê a memória da tela por fora.
+
+A tabela de teclas é a do teclado americano, sem acentos, e o shift só muda as letras. O kernel ainda não apaga letras nem administra memória; isso fica para as próximas etapas do roadmap.
