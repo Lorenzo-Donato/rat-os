@@ -127,6 +127,9 @@ play 62-semiautomatico.txt semiautomatico --scene arena --field migalhas
 play 63-r07.txt r07 --scene arena --field entrega
 play 63-r07.txt r07-compacto --scene arena --field entrega --grid 80x30
 play 64-r07-modulos.txt r07-modulos --scene desk
+play 66-r07-porque.txt r07-porque --scene studio --mission ronda
+play 66-r07-porque.txt r07-porque-80 --scene studio --mission ronda --grid 80x30
+play 66-r07-porque.txt r07-porque-144 --scene studio --mission ronda --grid 144x48
 language=en
 play 65-ingles-r07.txt ingles-r07 --scene arena --field entrega
 play 39-ingles.txt ingles --scene desk
