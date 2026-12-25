@@ -62,6 +62,21 @@ SHA-256 dos pacotes ([execução 51417510712](https://github.com/Lorenzo-Donato/
 
 No PC, nenhuma suspensão foi registrada durante a sessão. A causa da subida de 415 para 433 identificadores não foi investigada. O número ficou estável na segunda hora.
 
+## Quadros lentos no Windows
+
+Medido em 24/12/2026 no PC com Windows 11, com CRT e RAT-FM no volume zero, em sessões de cerca de 7 minutos e 7 voltas. O `--soak` passou a listar os oito quadros mais lentos e o que cada um fazia.
+
+| Medida | Antes (`378d5c1`) | Depois (`832126f`), duas sessões |
+| --- | --- | --- |
+| Saves gravados por volta | 58,9 | 36,7 e 36,7 |
+| Tempo total gravando | 5,1 s | 1,9 e 2,1 s |
+| Pior quadro depois do primeiro | 97 ms | 78 e 50 ms |
+| Média por quadro | 16,7 ms | 16,7 e 16,7 ms |
+
+- **Causa:** o jogo espera o disco a cada save, e trocar de tela ou começar uma batalha grava até cinco arquivos no mesmo quadro. Desde o PR 137, um save que não mudou não é gravado de novo.
+- **Continua:** o primeiro quadro leva cerca de 100 ms, e a tecla H na Arena, de 46 a 53 ms, sem gravar nada.
+- **Sem causa conhecida:** em uma sessão anterior, a etapa de imagem travou por 78 a 146 ms, sem gravar nada. Isso não voltou nas quatro sessões seguintes. O pico de 247 ms também não voltou, e as sessões de duas horas não foram repetidas com esta medida.
+
 ## Executado nesta rodada (23/12/2026)
 
 O que segue mediu a `main` de antes dos PRs 102 a 107.
@@ -187,7 +202,7 @@ Os detalhes de cada comando estão em [VALIDACAO.md](docs/VALIDACAO.md).
 - **[PENDENTE]** Sessão de seis horas, para descartar um vazamento muito lento.
 - **[PENDENTE]** Windows com escala de tela diferente de 100% e o aviso do SmartScreen em um instalador baixado pelo navegador, que não tem assinatura.
 - **[PENDENTE]** Instalador do Windows com as telas do assistente, para todos os usuários e por cima de uma versão anterior. Só o modo silencioso foi testado.
-- **[PENDENTE]** Causa dos picos isolados por quadro, de 87 a 102 ms com o som ligado e de até 247 ms nas sessões de duas horas, no PC com Windows.
+- **[PARCIAL]** Picos isolados por quadro no PC com Windows. Uma causa foi achada e reduzida no PR 137; o que sobra está em [Quadros lentos no Windows](#quadros-lentos-no-windows).
 - **[PENDENTE]** Linux com placa de vídeo e som físicos. Nesta rodada, o desenho foi por software e o som foi para uma saída nula, então a memória de vídeo e o tempo real por quadro não foram medidos.
 - **[PENDENTE]** Sistema recém-instalado, sem ferramentas de desenvolvimento.
 - **[PENDENTE]** Mouse, teclado ABNT2 e divisores redimensionáveis com equipamento físico.
