@@ -130,8 +130,11 @@ play 64-r07-modulos.txt r07-modulos --scene desk
 play 66-r07-porque.txt r07-porque --scene studio --mission ronda
 play 66-r07-porque.txt r07-porque-80 --scene studio --mission ronda --grid 80x30
 play 66-r07-porque.txt r07-porque-144 --scene studio --mission ronda --grid 144x48
+play 67-agora.txt agora --scene studio --mission acordar
+play 67-agora.txt agora-144 --scene studio --mission acordar --grid 144x48
 language=en
 play 65-ingles-r07.txt ingles-r07 --scene arena --field entrega
+play 68-ingles-agora.txt ingles-agora --scene desk
 play 39-ingles.txt ingles --scene desk
 play 45-ingles-memorias.txt ingles-memorias --scene desk
 play 46-ingles-arena.txt ingles-arena --scene arena --field curva

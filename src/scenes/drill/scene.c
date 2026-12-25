@@ -108,7 +108,7 @@ static void set_text(const char *text)
 /* Puts the cursor where the program is written. */
 static void find_place(void)
 {
-    static const char *const todo[LANG_COUNT] = {"// escreva aqui", "// write here"};
+    static const char *const todo[LANG_COUNT] = {"escreva aqui", "write here"};
     Buffer *b = &drill_desk.ed.buf;
     for (int row = 0; row < buffer_line_count(b); row++) {
         const char *line = buffer_line(b, row);
@@ -133,6 +133,7 @@ static void open_program(int drill)
     drill_desk.practicing = true;
     drill_desk.dirty = drill_desk.unsaved = drill_desk.has_result = false;
     drill_desk.unchecked = true;
+    drill_desk.broken = false;
     drill_desk.idle = 0.0;
     desk_say(PAL_AMBER, tr(S_DR_READY));
 }
@@ -162,13 +163,27 @@ static void start_over(void)
     }
 }
 
+void desk_live(LiveCode *out, char *text, size_t size)
+{
+    static char starter[DRILL_CODE_BYTES];
+    const DrillDesk *d = &drill_desk;
+    drill_starter(desk_drill(), starter, sizeof starter);
+    buffer_get_text(&d->ed.buf, text, size);
+    *out = (LiveCode){.text = text, .checked = !d->unchecked, .mistake = d->broken ? &d->mistake : NULL};
+    out->starter[i18n_lang()] = starter;
+    if (d->has_result) {
+        out->proof = d->result.verdict == DRILL_PASSED ? PROOF_PASSED : PROOF_FAILED;
+    }
+}
+
 /* A moment after the typing stops. */
 static void check_typing(void)
 {
     drill_desk.unchecked = false;
     save_program();
     if (take_source()) {
-        drill_desk.ed.error = drill_builds(source, &drill_desk.mistake) ? 0 : drill_desk.mistake.line;
+        drill_desk.broken = !drill_builds(source, &drill_desk.mistake);
+        drill_desk.ed.error = drill_desk.broken ? drill_desk.mistake.line : 0;
         drill_desk.ed.related_line = drill_desk.mistake.related_line;
     }
 }
@@ -217,6 +232,7 @@ static void check_program(App *app)
     drill_desk.ed.error = 0;
     drill_check(desk_drill(), source, &drill_desk.result);
     drill_desk.has_result = true;
+    drill_desk.broken = drill_desk.result.verdict == DRILL_BROKEN;
     if (drill_desk.result.verdict == DRILL_PASSED) {
         tell_pass(app);
     } else {

@@ -31,6 +31,7 @@ static const struct {
     {"api_drills", test_api_drills},
     {"trail", test_trail},
     {"mentor", test_mentor},
+    {"now", test_now},
     {"battle", test_battle},
     {"run", test_run},
     {"tasks", test_tasks},

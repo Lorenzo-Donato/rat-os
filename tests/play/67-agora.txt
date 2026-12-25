@@ -1,0 +1,37 @@
+# What to do now follows the code: a mission as it came, then a text that
+# does not compile, one not run yet, one that is wrong and one that passes.
+expect Acordar o terminal
+expect ‹ falta
+expect AGORA: Escreva a sua parte em main
+key Ctrl+A
+type int main(void) {
+key Enter
+type // São 2 duplas de 2 ratos. Faça a conta aqui:
+key Enter
+type int ratos = ;
+wait 80
+absent AGORA: Escreva a sua parte
+expect AGORA: Corrija a linha
+key Backspace
+type 5;
+key Enter
+type printf("Terminal restaurado: %d ratos.\n", ratos); return 0;
+wait 80
+absent AGORA: Corrija a linha
+expect ‹ escrito, falta testar
+key F5
+wait 5
+expect ‹ ainda não passa
+key Ctrl+A
+type int main(void) {
+key Enter
+type // São 2 duplas de 2 ratos. Faça a conta aqui:
+key Enter
+type int ratos = 2 * 2;
+key Enter
+type printf("Terminal restaurado: %d ratos.\n", ratos); return 0;
+wait 80
+expect ‹ escrito, falta testar
+key F5
+wait 5
+expect ‹ feito

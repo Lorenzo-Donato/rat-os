@@ -115,7 +115,7 @@ void drill_answer(const Drill *d, char *out, size_t size)
 /* The functions of the answer that the game calls, empty. */
 void drill_starter(const Drill *d, char *out, size_t size)
 {
-    static const char *const todo[LANG_COUNT] = {"    // escreva aqui\n", "    // write here\n"};
+    static const char *const todo[LANG_COUNT] = {"    // TODO: escreva aqui\n", "    // TODO: write here\n"};
     out[0] = 0;
     for (const char *line = d->answer; *line != 0;) {
         const size_t length = strcspn(line, "\n") + 1;

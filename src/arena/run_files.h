@@ -2,6 +2,7 @@
 #define RATOS_RUN_FILES_H
 
 #include "arena/run_code.h"
+#include "core/i18n.h"
 
 /* What a run does to the files of the player's project. A module's file
  * comes with the module, the task's file with the round, and they leave
@@ -28,8 +29,8 @@ bool run_files_sync(Worktree *wt, const Arena *a, CodeHelp help, RunFiles *out);
  * given back as it was at first. */
 void run_files_unlock(Worktree *wt, const Arena *a, RunFiles *out);
 
-/* True while the code under some TODO is still as the file came: the
- * comment may stay, it is what it asks for that matters. */
-bool run_file_pending(const char *text, const Arena *a, CodeHelp help, const char *file);
+/* A file of the run as it comes to the player now, in that language. False
+ * if the run gives no such file. */
+bool run_file_given(const Arena *a, CodeHelp help, const char *file, Lang lang, char *out, size_t size);
 
 #endif

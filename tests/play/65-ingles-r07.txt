@@ -3,7 +3,8 @@ key F12
 expect R-07 EXPLAINS
 expect Required to win
 expect Tab changes page
-expect Suggestions, if you like
+expect Situation: rat 1 is at (2, 1)
+expect Done when:
 expect Optional challenges
 key Tab
 key D

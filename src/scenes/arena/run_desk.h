@@ -2,6 +2,7 @@
 #define RATOS_ARENA_RUN_DESK_H
 
 #include "app/app.h"
+#include "guide/live_code.h"
 
 /* What happens between the turns of a run: the cards, the files they
  * bring, the round's task, the rehearsals. The screen of the cards is in
@@ -46,8 +47,18 @@ void desk_read(ArenaSession *s);        /* the task was read: closes the page */
 /* The project again as the match is: after a round is taken up. */
 void desk_sync(ArenaSession *s);
 
-/* The files of this round that still have a TODO, by path. */
-int desk_pending(const ArenaSession *s, const char *out[DESK_FILES]);
+/* The player's text of a file the run gave, beside what it gave. False if
+ * it gives no such file, or the player has it no more. */
+bool desk_file_live(const ArenaSession *s, const char *file, LiveCode *out);
+
+/* The files of this round that still have a TODO: where it is and what it
+ * asks for. */
+typedef struct {
+    const char *path;
+    Todo todo;
+} DeskTodo;
+
+int desk_pending(const ArenaSession *s, DeskTodo out[DESK_FILES]);
 
 /* True if starting over would throw a run away that was not confirmed
  * yet: the second time at the same turn, it is. */

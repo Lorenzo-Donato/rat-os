@@ -1,0 +1,21 @@
+# The same card in a run of the Arena, in English: the TODO is told in the
+# panel with its file and line, and its label follows the code.
+type batalha
+key Enter
+wait 5
+key Enter
+wait 20
+key Enter
+wait 5
+expect ‹ to do
+expect TODO in tarefa.c, line
+key F12
+wait 3
+expect NOW
+expect Complete the TODO:
+key F12
+wait 3
+key F1
+wait 3
+expect TODO in tarefa.c, line
+expect TODO in bot.c, line

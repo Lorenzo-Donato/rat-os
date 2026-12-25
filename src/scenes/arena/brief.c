@@ -5,6 +5,7 @@
 #include "arena/round_words.h"
 #include "arena/run.h"
 #include "progress/progress.h"
+#include "scenes/arena/code_parts.h"
 #include "scenes/arena/scene_parts.h"
 #include "scenes/mentor_view.h"
 #include "scenes/scenes.h"
@@ -23,6 +24,43 @@ static void add_rounds(const Arena *a, MentorBrief *b)
     }
 }
 
+/* What the compiler says of the text now. While the player types, the last
+ * word stands, so that the task does not blink. */
+static const VmDiag *mistake_now(const ArenaSession *s, bool stale)
+{
+    if (s->mistake[0] != 0 || (code_view.unchecked && code_view.broken)) {
+        return &code_view.mistake;
+    }
+    return !s->bot.ok && !stale ? &s->bot.result.diag : NULL;
+}
+
+bool arena_live(const ArenaSession *s, LiveCode *out)
+{
+    static char text[WT_FILE_MAX + 1];
+    const char *now = session_text(s, "bot.c");
+    const int chapter = story_active();
+    const Outcome outcome = s->match.arena.outcome;
+    if (now == NULL) {
+        return false;
+    }
+    snprintf(text, sizeof text, "%s", now);
+    const bool stale = session_stale(s);
+    *out = (LiveCode){.text = text, .checked = !code_view.unchecked, .mistake = mistake_now(s, stale)};
+    out->function = session_battle(s) ? NULL : "on_turn_started"; /* a battle starts from a program that plays */
+    if (chapter >= 0) {
+        out->starter[LANG_PT] = story_at(chapter)->starter;
+        out->starter[LANG_EN] = story_at(chapter)->starter_en;
+    } else if (!session_battle(s)) {
+        const ArenaField *f = field_at(s->field);
+        out->starter[LANG_PT] = *f->starter;
+        out->starter[LANG_EN] = f->starter_en != NULL ? *f->starter_en : NULL;
+    }
+    if (outcome != OUTCOME_RUNNING && !stale) {
+        out->proof = outcome == OUTCOME_WON ? PROOF_PASSED : PROOF_FAILED;
+    }
+    return true;
+}
+
 void arena_brief(MentorBrief *b)
 {
     ArenaSession *s = &arena_session;
@@ -32,7 +70,12 @@ void arena_brief(MentorBrief *b)
     const int chapter = story_active();
     const char *title = chapter >= 0 ? story_at(chapter)->title[i18n_lang()] : field_at(s->field)->title[i18n_lang()];
     const Activity a = {chapter >= 0 ? ACTIVITY_CHAPTER : ACTIVITY_FIELD, chapter >= 0 ? chapter : s->field};
-    const MatchCase c = {.match = &s->match, .waste = &s->waste, .ledger = &s->ledger, .story = &s->story, .files = &s->project->wt,
+    LiveCode live;
+    LiveCode task;
+    const bool written = arena_live(s, &live);
+    const bool tasked = desk_run(s) && desk_file_live(s, RUN_TASK_FILE, &task);
+    const MatchCase c = {.live = written ? &live : NULL, .task = tasked ? &task : NULL,
+                         .match = &s->match, .waste = &s->waste, .ledger = &s->ledger, .story = &s->story, .files = &s->project->wt,
                          .field = s->field, .chapter = chapter,
                          .best = chapter >= 0 ? story_progress()->rec[chapter].best_turns : progress()->fields[s->field].best_turns};
     const Tab *tab = tabs_current(&s->tabs);

@@ -15,7 +15,7 @@
 
 /* --- drawing ---------------------------------------------------------------- */
 
-enum { SIDE_W = SCREEN_COLS - BOARD_W, LEFT_W = 34, CELL_H = 6, CONTROL_H = 6, GOAL_H = 7, STATE_H = 8, LENS_H = 7 };
+enum { SIDE_W = SCREEN_COLS - BOARD_W, LEFT_W = 34, CELL_H = 6, CONTROL_H = 6, GOAL_H = 7, GOAL_MOST = 13, STATE_H = 8, ADVICE_H = 2, LENS_H = 7 };
 
 static void unit_label(const Unit *u, char *out, size_t size)
 {
@@ -328,7 +328,7 @@ void ops_draw_wide(const ArenaSession *s, Grid *g)
     if (session_battle(s)) {
         battle_small_draw(s, g, x, side.at[2], w, side.size[2]);
     } else {
-        ops_view.hint_scroll = objective_draw(s, g, x, side.at[2], w, side.size[2], ops_view.hint_scroll);
+        ops_view.hint_scroll = objective_draw(s, g, x, side.at[2], w, side.size[2], ops_view.hint_scroll, &ops_view.hint_more);
     }
     split_show(g, &columns, BOARD_Y, g->rows - 3);
     split_show(g, &side, x, g->cols - 1);
@@ -346,6 +346,14 @@ static void draw_left(const ArenaSession *s, Grid *g, int w)
     split_show(g, &lines, BOARD_X, w - 1);
 }
 
+/* The objective takes two fifths of the column, so that the next step shows
+ * under it; the rows that are left go to the code and the events. */
+static int goal_height(int height)
+{
+    const int part = height * 2 / 5;
+    return part < GOAL_H ? GOAL_H : part > GOAL_MOST ? GOAL_MOST : part;
+}
+
 /* The rats, how it goes, and the round that starts or what one rat did. */
 static void draw_right(ArenaSession *s, Grid *g, int x, int w)
 {
@@ -353,8 +361,9 @@ static void draw_right(ArenaSession *s, Grid *g, int x, int w)
     const bool battle = session_battle(s);
     const bool news = round_is_new(s);
     const SplitPane colony = {colony_height(s), 4};
-    const SplitPane state = battle ? (SplitPane){STATE_H, 4} : (SplitPane){GOAL_H, 5};
     const int height = g->rows - 2 - BOARD_Y;
+    /* a new round brings its own idea in the panel below */
+    const SplitPane state = battle ? (SplitPane){STATE_H + (news ? 0 : ADVICE_H), 4} : (SplitPane){goal_height(height), 5};
     const SplitRow lines = news ? split_lines(&round_split, BOARD_Y, height, 0, 3, (SplitPane[]){colony, state, {0, 6}})
                                 : split_lines(&turn_split, BOARD_Y, height, 0, 4, (SplitPane[]){colony, state, {LENS_H, 4}, {0, 3}});
     draw_colony(s, g, w, lines.size[0]);
@@ -363,7 +372,7 @@ static void draw_right(ArenaSession *s, Grid *g, int x, int w)
     } else if (battle) {
         battle_state_draw(s, g, x, lines.at[1], w, lines.size[1]);
     } else {
-        ops_view.hint_scroll = objective_draw(s, g, x, lines.at[1], w, lines.size[1], ops_view.hint_scroll);
+        ops_view.hint_scroll = objective_draw(s, g, x, lines.at[1], w, lines.size[1], ops_view.hint_scroll, &ops_view.hint_more);
     }
     if (news) {
         (desk_run(s) ? run_draw : round_draw)(s, g, x, lines.at[2], w, lines.size[2]);

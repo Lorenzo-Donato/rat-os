@@ -5,6 +5,7 @@
 #include "core/i18n.h"
 #include "scenes/arena/ui.h"
 #include "scenes/drill/state.h"
+#include "scenes/todo_notes.h"
 #include "scenes/scenes.h"
 #include "term/utf8.h"
 
@@ -152,6 +153,10 @@ void drill_draw(App *app)
     if (drill_desk.practicing) {
         char name[64];
         drill_file_name(drill_desk.at, name, sizeof name);
+        static char text[DRILL_CODE_BYTES];
+        LiveCode live;
+        desk_live(&live, text, sizeof text);
+        todo_notes(&drill_desk.ed, &live);
         editor_view_draw(&drill_desk.ed, g, 0, DESK_Y, columns.size[0], h, name, true);
         draw_message(g);
     } else {

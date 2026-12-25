@@ -43,6 +43,7 @@ void test_kernel(void);
 void test_api_drills(void);
 void test_trail(void);
 void test_mentor(void);
+void test_now(void);
 void test_battle(void);
 void test_run(void);
 void test_tasks(void);

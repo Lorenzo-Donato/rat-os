@@ -8,6 +8,7 @@
 #include "guide/trail.h"
 #include "scenes/studio/pen.h"
 #include "scenes/studio/views.h"
+#include "scenes/todo_notes.h"
 #include "term/utf8.h"
 
 enum { FOOTER_H = 4 };
@@ -117,6 +118,47 @@ static void draw_feedback(Pen *pen, const Mission *m, const MissionReport *rep)
         char line[200];
         snprintf(line, sizeof line, tr(S_MI_ROOM), m->par);
         pen_text(pen, 3, line, PAL_PHOSPHOR);
+    }
+}
+
+static const char *now_text(const PanelData *d, int i, char *out, size_t size)
+{
+    snprintf(out, size, "%s%s%s", i == 0 ? tr(S_NW_TITLE) : "", i == 0 ? ": " : "", d->now[i].text);
+    return out;
+}
+
+static int now_rows(const Pen *pen, const PanelData *d, int count)
+{
+    char text[sizeof d->now[0].text + 16];
+    int rows = 0;
+    for (int i = 0; i < count; i++) {
+        rows += grid_print_wrapped(NULL, 0, 0, panel_text_w(pen->g), 100, now_text(d, i, text, sizeof text), pen_ink(PAL_SIGNAL));
+    }
+    return rows;
+}
+
+/* What to do now, from the text and the last run. What a run just showed
+ * is told in full below, and then this says nothing. The reasons come last,
+ * and give way to the idea of a mission not yet run, if it fits by that. */
+static void draw_now(Pen *pen, const PanelData *d)
+{
+    if ((d->report != NULL && !d->old_report) || d->now_count == 0) {
+        return;
+    }
+    char text[sizeof d->now[0].text + 16];
+    int count = d->now_count;
+    bool tight = false;
+    if (d->report == NULL && d->catalog_idx < 0) {
+        const char *idea = teaching_of(d->mission)->lesson[i18n_lang()];
+        const int room = pen->last - pen->y - 1 - grid_print_wrapped(NULL, 0, 0, panel_text_w(pen->g), 100, idea, pen_ink(PAL_SIGNAL));
+        while (count > 1 && now_rows(pen, d, count) > room && now_rows(pen, d, 1) <= room) {
+            count--;
+        }
+        tight = now_rows(pen, d, count) >= room;
+    }
+    pen->y += tight ? 0 : 1;
+    for (int i = 0; i < count; i++) {
+        pen_text(pen, 6, now_text(d, i, text, sizeof text), now_color(d->now[i].kind));
     }
 }
 
@@ -242,6 +284,7 @@ static void draw_problem(Pen *pen, const PanelData *d)
     pen_text(pen, 1, line, PAL_NOTE);
     pen_text(pen, 9, m->brief[lang], PAL_PHOSPHOR);
     pen_text(pen, 2, cp->example[lang], PAL_DIM);
+    draw_now(pen, d);
     if (d->report != NULL) {
         if (d->old_report) {
             pen_text(pen, 1, tr(S_STUDIO_OLD_REPORT), PAL_DIM);
@@ -277,6 +320,7 @@ void panel_draw(Grid *g, const PanelData *d)
     snprintf(line, sizeof line, tr(S_STUDIO_IDEA), trail_idea(stage));
     pen_text(&pen, 1, line, PAL_AMBER);
     pen_text(&pen, 9, m->brief[lang], PAL_PHOSPHOR);
+    draw_now(&pen, d);
     if (d->report != NULL) {
         if (d->old_report) {
             pen_text(&pen, 1, tr(S_STUDIO_OLD_REPORT), PAL_DIM);

@@ -13,6 +13,8 @@
 #include "scenes/arena/run_view.h"
 #include "scenes/arena/side_panels.h"
 #include "scenes/arena/ui.h"
+#include "scenes/todo_notes.h"
+#include "story/story.h"
 #include "term/split.h"
 
 /* --- drawing ---------------------------------------------------------------- */
@@ -102,6 +104,12 @@ static void scroll_editor(const ArenaSession *s, EditorView *ed, int rows, int c
     }
 }
 
+/* What the game wrote in this file, to tell its TODOs from the player's. */
+static bool file_live(const ArenaSession *s, const char *path, LiveCode *out)
+{
+    return desk_run(s) ? desk_file_live(s, path, out) : strcmp(path, "bot.c") == 0 && arena_live(s, out);
+}
+
 static void code_draw_editor(const ArenaSession *s, Tab *t, Grid *g, int x, int y, int w, int h)
 {
     const Style *st = arena_styles();
@@ -120,6 +128,8 @@ static void code_draw_editor(const ArenaSession *s, Tab *t, Grid *g, int x, int 
     t->ed.breaks = marked;
     t->ed.break_count = breaks_in(&s->breaks, t->path, marked);
     light_last_turn(s, t);
+    LiveCode live;
+    todo_notes(&t->ed, file_live(s, t->path, &live) ? &live : NULL);
     t->ed.words = round_words(&s->match.arena, &t->ed.word_count);
     scroll_editor(s, &t->ed, h - 2, w - 2 - EDITOR_GUTTER);
     editor_view_draw(&t->ed, g, x, y, w, h, title, !code_view.tree_focus);
@@ -208,14 +218,16 @@ void code_draw(ArenaSession *s, Grid *g)
         BoardLook look = {VIEW_MAP, ZOOM_NEAR, false, 0, 0};
         board_draw(s, g, &look, lw, side.size[0]);
         const int y0 = side.at[1];
-        if (desk_run(s)) {
+        if (story_active() >= 0) {
+            objective_draw(s, g, 0, y0, lw, g->rows - 2 - y0, -1, NULL);
+        } else if (desk_run(s)) {
             run_small_draw(s, g, 0, y0, lw, g->rows - 2 - y0);
         } else if (session_battle(s) && s->match.arena.round_every > 0) {
             round_small_draw(s, g, 0, y0, lw, g->rows - 2 - y0);
         } else if (session_battle(s)) {
             board_draw_minimap(s, g, &look, 0, y0, lw, g->rows - 2 - y0);
         } else {
-            objective_draw(s, g, 0, y0, lw, g->rows - 2 - y0, -1);
+            objective_draw(s, g, 0, y0, lw, g->rows - 2 - y0, -1, NULL);
         }
     }
     grid_unclip(g); /* the tabs are outside the panes */

@@ -13,10 +13,13 @@ void drill_brief(MentorBrief *b)
     const DrillResult *result = d->practicing && d->has_result ? &d->result : NULL;
     snprintf(b->title, sizeof b->title, "%s", desk_drill()->words);
     mentor_add_subject(b, (Subject){SUBJECT_DRILL, d->at}, b->title);
+    LiveCode live;
     if (d->practicing) {
-        buffer_get_text(&d->ed.buf, b->code, sizeof b->code);
+        desk_live(&live, b->code, sizeof b->code);
     }
-    b->task_count = coach_drill_tasks(desk_drill(), drill_solved(d->at), b->tasks);
+    const DrillCase c = {.drill = desk_drill(), .solved = drill_solved(d->at) && (result == NULL || result->verdict == DRILL_PASSED),
+                         .result = result, .live = d->practicing ? &live : NULL};
+    b->task_count = coach_drill_tasks(&c, b->tasks);
     b->found_count = coach_drill_findings(result, b->found);
     b->ran = result != NULL;
 }

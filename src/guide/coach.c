@@ -10,18 +10,107 @@
 
 /* --- the lists -------------------------------------------------------------------- */
 
-void coach_task(TaskList *l, Duty duty, bool done, const char *fmt, ...)
+CoachTask *coach_task(TaskList *l, Duty duty, bool done, const char *fmt, ...)
 {
     if (l->count >= COACH_TASKS) {
-        return;
+        return NULL;
     }
     CoachTask *t = &l->items[l->count++];
     va_list ap;
     va_start(ap, fmt);
-    t->duty = duty;
-    t->done = done;
+    *t = (CoachTask){.duty = duty, .done = done};
     vsnprintf(t->text, sizeof t->text, fmt, ap);
     va_end(ap);
+    return t;
+}
+
+void coach_reason(CoachTask *t, StrId why, StrId check)
+{
+    if (t != NULL) {
+        snprintf(t->why, sizeof t->why, "%s", tr(why));
+        snprintf(t->check, sizeof t->check, "%s", tr(check));
+    }
+}
+
+void coach_where(CoachTask *t, const char *file, int line, const char *code)
+{
+    char text[120];
+    if (t == NULL || code == NULL || line <= 0) {
+        return;
+    }
+    live_line(code, line, text, sizeof text);
+    if (file != NULL) {
+        snprintf(t->where, sizeof t->where, tr(S_NW_FILE_LINE), file, line, text);
+    } else {
+        snprintf(t->where, sizeof t->where, tr(S_NW_LINE), line, text);
+    }
+}
+
+/* --- the text being written ------------------------------------------------------------ */
+
+/* The first sentence of a TODO, and no more than a few lines of a narrow
+ * panel: the rest is in the code, beside it. */
+static void short_todo(const char *text, char *out, size_t size)
+{
+    const char *stop = strstr(text, ". ");
+    size_t length = stop != NULL ? (size_t)(stop - text) + 1 : strlen(text);
+    if (length + 4 > size) {
+        length = size - 4;
+        while (length > 0 && text[length] != ' ') {
+            length--;
+        }
+        snprintf(out, size, "%.*s...", (int)length, text);
+        return;
+    }
+    snprintf(out, size, "%.*s", (int)length, text);
+}
+
+/* Where the TODO is. A comment that only points at the place is told too. */
+static void place_todo(CoachTask *task, const LiveCode *live, const char *file, const Todo *t)
+{
+    if (task == NULL) {
+        return;
+    }
+    if (t->text[0] == 0) {
+        coach_where(task, file, t->line, live->text);
+        return;
+    }
+    const char *said = t->marked ? "" : t->text;
+    snprintf(task->where, sizeof task->where, tr(S_NW_LINE_AT), file != NULL ? file : "", file != NULL ? ", " : "", t->line,
+             said[0] != 0 ? ": " : "", said);
+}
+
+void coach_todo(TaskList *l, const LiveCode *live, const char *file, bool written)
+{
+    Todo todos[TODO_MOST];
+    char asked[120];
+    const int count = live != NULL ? live_todos(live, todos) : 0;
+    if (count == 0) {
+        return;
+    }
+    const Todo *open = live_open(todos, count);
+    const Todo *t = open != NULL ? open : &todos[count - 1];
+    const bool field = file != NULL;
+    const StrId format = t->step ? S_NW_STEP : t->marked ? S_NW_TODO : field ? S_NW_FIELD_WRITE : S_NW_WRITE;
+    short_todo(t->text, asked, sizeof asked);
+    const char *what = t->marked ? asked : live->function;
+    CoachTask *task = format == S_NW_FIELD_WRITE ? coach_task(l, DUTY_REQUIRED, written || open == NULL, "%s", tr(format))
+                                                 : coach_task(l, DUTY_REQUIRED, written || open == NULL, tr(format), what);
+    coach_reason(task, field ? S_NW_FIELD_WHY : S_NW_WRITE_WHY, field ? S_NW_FIELD_CHECK : S_NW_RUN_CHECK);
+    place_todo(task, live, file, t);
+}
+
+void coach_mistake(TaskList *l, const LiveCode *live, const char *file)
+{
+    if (live == NULL || live->mistake == NULL) {
+        return;
+    }
+    const VmDiag *d = live->mistake;
+    const bool here = file == NULL || strcmp(d->file, file) == 0;
+    CoachTask *t = file != NULL ? coach_task(l, DUTY_REQUIRED, false, tr(S_NW_FIX_FILE), d->file, d->line, d->msg)
+                                : coach_task(l, DUTY_REQUIRED, false, tr(S_NW_FIX), d->line, d->msg);
+    coach_reason(t, S_NW_FIX_WHY, file != NULL ? S_NW_FIX_ARENA_CHECK : S_NW_FIX_CHECK);
+    coach_where(t, NULL, here ? d->line : 0, live->text);
 }
 
 Finding *coach_found(FindingList *l, FoundKind kind, const char *fmt, ...)
@@ -77,6 +166,61 @@ static void add(Page *p, const char *fmt, ...)
     p->used += n < 0 ? 0 : (size_t)n < room ? (size_t)n : room;
 }
 
+/* --- now ------------------------------------------------------------------------------ */
+
+static const CoachTask *beyond(const CoachTask *tasks, int count)
+{
+    for (int i = 0; i < count; i++) {
+        if (tasks[i].duty == DUTY_OPTIONAL && !tasks[i].done) {
+            return &tasks[i];
+        }
+    }
+    return NULL;
+}
+
+static int now_line(NowLine *out, int count, NowKind kind, StrId label, const char *text)
+{
+    if (text[0] == 0) {
+        return count;
+    }
+    out[count].kind = kind;
+    snprintf(out[count].text, sizeof out[count].text, tr(label), text);
+    return count + 1;
+}
+
+int coach_now(const CoachTask *tasks, int count, NowLine out[NOW_LINES])
+{
+    const CoachTask *t = coach_next(tasks, count);
+    if (count == 0) {
+        return 0;
+    }
+    out[0].kind = NOW_TASK;
+    if (t == NULL) {
+        const CoachTask *more = beyond(tasks, count);
+        snprintf(out[0].text, sizeof out[0].text, more != NULL ? tr(S_NW_ALL_NEXT) : "%s", more != NULL ? more->text : tr(S_NW_ALL));
+        return 1;
+    }
+    snprintf(out[0].text, sizeof out[0].text, "%s", t->text);
+    int n = now_line(out, 1, NOW_SEEN, S_NW_SEEN, t->seen);
+    n = now_line(out, n, NOW_WHERE, S_NW_WHERE, t->where);
+    n = now_line(out, n, NOW_CHECK, S_NW_CHECK, t->check);
+    return now_line(out, n, NOW_WHY, S_NW_REASON, t->why);
+}
+
+void coach_now_page(const CoachTask *tasks, int count, bool named, char *out, size_t size)
+{
+    NowLine lines[NOW_LINES];
+    Page p = {out, 0, size};
+    const int n = coach_now(tasks, count, lines);
+    out[0] = 0;
+    if (n > 0) {
+        add(&p, "# %s\n", tr(S_NW_TITLE));
+    }
+    for (int i = named ? 0 : 1; i < n; i++) {
+        add(&p, "%s\n", lines[i].text);
+    }
+}
+
 /* "[x]" is done, "[ ]" is not. */
 static void add_duty(Page *p, const CoachTask *tasks, int count, Duty duty)
 {
@@ -108,8 +252,9 @@ static int duty_left(const CoachTask *tasks, int count, Duty duty)
 
 void coach_tasks_page(const CoachTask *tasks, int count, char *out, size_t size)
 {
-    Page p = {out, 0, size};
-    out[0] = 0;
+    coach_now_page(tasks, count, coach_next(tasks, count) == NULL, out, size); /* R-07 has just said the task */
+    Page p = {out, strlen(out), size};
+    add(&p, "\n");
     for (int duty = 0; duty < DUTY_COUNT; duty++) {
         add_duty(&p, tasks, count, (Duty)duty);
     }

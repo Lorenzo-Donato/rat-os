@@ -141,6 +141,17 @@ void mission_check(const Mission *m, const char *source, MissionReport *rep);
  * Returns false, with the error in diag, if the player's file has one. */
 bool mission_compiles(const Mission *m, const char *source, VmDiag *diag);
 
+/* The same, with what the player's file is made of. The facts are blank if
+ * the program did not compile, even when the mistake is not in that file. */
+bool mission_look(const Mission *m, const char *source, VmDiag *diag, VmFacts *facts);
+
+/* True if the text alone already shows the technique the mission trains;
+ * some only a run can tell, and then it is false. */
+bool mission_shows_need(const Mission *m, const VmFacts *facts);
+
+/* Case i of those everybody gets: what goes in and what should come out. */
+void mission_example(const Mission *m, int i, MissionInput *in, char *out, size_t size);
+
 /* "limita(3, 5, 9)" or "3, 5, 9"; "" without inputs. */
 void mission_input_text(const Mission *m, const MissionInput *in, char *out, size_t size);
 

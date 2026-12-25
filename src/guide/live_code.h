@@ -1,0 +1,57 @@
+#ifndef RATOS_LIVE_CODE_H
+#define RATOS_LIVE_CODE_H
+
+#include <stdbool.h>
+#include <stddef.h>
+
+#include "core/i18n.h"
+#include "core/mission.h"
+
+/* The player's text as it is now, read beside what the game first wrote.
+ * Nothing here changes it: what is said of a TODO is drawn over the
+ * screen and never goes into the file. */
+
+typedef enum { PROOF_NONE, PROOF_FAILED, PROOF_PASSED } Proof;
+
+typedef struct {
+    const char *text;                /* NULL: not known */
+    const char *starter[LANG_COUNT]; /* what it began as, or NULL */
+    const char *function;            /* the one asked for */
+    bool checked;                    /* the compiler has seen it */
+    const VmDiag *mistake;           /* what it said, or NULL */
+    const VmFacts *facts;            /* what it is made of, or NULL */
+    Proof proof;                     /* how this very text did, when it ran */
+} LiveCode;
+
+typedef enum { TODO_OPEN, TODO_WRITTEN, TODO_FAILED, TODO_DONE, TODO_STATES } TodoState;
+
+typedef struct {
+    int line;        /* from 1, in the player's text */
+    TodoState state;
+    bool marked;     /* a TODO or a step of the starter; else where the function begins */
+    bool step;       /* "1. ...": one of the steps, in order */
+    char text[240];  /* what the comment says, without the slashes; or "" */
+} Todo;
+
+#define TODO_MOST 8
+
+/* The places the game left to be written, in order. */
+int live_todos(const LiveCode *c, Todo out[TODO_MOST]);
+
+/* The first one still open, or NULL. */
+const Todo *live_open(const Todo *todos, int count);
+
+/* True if the code, comments and spaces aside, is still the first one. */
+bool live_untouched(const LiveCode *c);
+
+/* The line, trimmed; "" past the end. */
+void live_line(const char *text, int line, char *out, size_t size);
+
+/* True if the word is in the code as a whole name, outside comments. */
+bool live_uses(const char *text, const char *word);
+
+/* What goes beside a TODO on the screen: "‹ falta fazer", or a shorter
+ * "‹ falta" for a narrow editor. */
+const char *todo_state_name(TodoState state, bool brief);
+
+#endif
