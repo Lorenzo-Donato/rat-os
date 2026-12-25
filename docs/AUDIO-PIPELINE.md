@@ -56,7 +56,7 @@ Generated exports live in `dist/ost/` (outside git history) so the repository st
 
 To add a new track:
 1. Increment `RADIO_TRACK_COUNT` in `src/core/radio.h`.
-2. Append a `TrackSpec` entry to `tracks[]` in `src/core/radio.c` defining title, bilingual subtitle, key, BPM, bar length, preferred context bitmask, break/bass/texture style, chord voicings, and 8-step leitmotif.
+2. Append a `TrackSpec` entry to `radio_tracks[]` in `src/core/radio_tracks.c` defining title, bilingual subtitle, key, BPM, bar length, preferred context bitmask, break/bass/texture style, chord voicings, an 8-step motif and a two-bar opening phrase. The 32 slots of `phrase` represent sixteenth notes. Each nonzero value starts a lead note. The phrase returns after the break. The rhythm test compares attacks in musical time, independent of BPM. Single-track exports start at the first sample so the opening survives export.
 3. Update `docs/AUDIO-PROVENANCE.md` and run `ctest --test-dir build` + `./scripts/export_ost.sh`.
 
 ## 5. Auditory Playtest Protocol (Human Listening Verification)

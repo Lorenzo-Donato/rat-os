@@ -48,6 +48,12 @@ void radio_destroy(RadioEngine *r)
 
 void radio_reset(RadioEngine *r, uint32_t seed)
 {
+    radio_reset_track(r, seed, 0);
+}
+
+void radio_reset_track(RadioEngine *r, uint32_t seed, int track)
+{
+    if (track < 0 || track >= RADIO_TRACK_COUNT) return;
     if (r == NULL) return;
     int sr = r->sample_rate;
     memset(r, 0, sizeof *r);
@@ -66,11 +72,11 @@ void radio_reset(RadioEngine *r, uint32_t seed)
     radio_reverb_init(&r->reverb, sr);
     radio_refill_bag(r);
 
-    radio_deck_start(&r->decks[0], 0, sr, rng_next(&r->rng), 0);
+    radio_deck_start(&r->decks[0], track, sr, rng_next(&r->rng), 0);
     r->cur_deck = 0;
     r->change_serial = 1;
     r->tracks_played = 1;
-    radio_record_history(r, 0);
+    radio_record_history(r, track);
 }
 
 void radio_set_mode(RadioEngine *r, RadioMode mode)

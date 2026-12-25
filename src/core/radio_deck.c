@@ -199,6 +199,26 @@ static void step_rhodes(Deck *d, const StepPlan *s)
     }
 }
 
+static bool step_phrase(Deck *d, const StepPlan *s)
+{
+    const TrackSpec *t = s->track;
+    int bar = s->bar;
+    int step = s->step;
+    /* State the full phrase at the opening, then reprise it after the break.
+     * The quieter improvisation below leaves the intervening bars open. */
+    int reprise = t->rest_at + t->rest_len;
+    if (bar < 2 || (bar >= reprise && bar < reprise + 2)) {
+        int at = (bar < 2 ? bar : bar - reprise) * STEPS_PER_BAR + step;
+        int note = t->phrase[at];
+        if (note) {
+            float velocity = (step % 4 == 0 ? 0.95f : 0.75f) * t->arp_gain;
+            trigger_lead_note(d, note, velocity, at < STEPS_PER_BAR ? -0.20f : 0.20f);
+        }
+        return true;
+    }
+    return false;
+}
+
 /* Sparse RatOS leitmotif and telemetry chimes, delayed and reverberated. */
 static void step_motif(Deck *d, const StepPlan *s)
 {
@@ -367,7 +387,7 @@ void radio_deck_step(Deck *d, int sr, float energy, RadioMode mode)
         trigger_pad_chord(d, t, s.chord, energy);
     }
     step_rhodes(d, &s);
-    step_motif(d, &s);
+    if (!step_phrase(d, &s)) step_motif(d, &s);
     step_bass(d, &s);
     step_drums(d, &s, sr, energy, mode);
 }
