@@ -37,6 +37,8 @@ No 12 × 12 são os três terrenos com as sementes 1 a 24; no 32 × 32, campo co
 
 O inicial muda bastante com as sementes: sem bytes a mais, vence 36,2% nas 1 a 24 e 43,1% nas 201 a 212. O Purista não foi medido com bytes a mais.
 
+**Decisão do Lorenzo (25/12/2026):** o começo continua igual para os dois lados.
+
 São bots contra bots. O programa inicial não representa uma pessoa.
 
 ## Rivais que executam o próprio plano (23/12/2026)
