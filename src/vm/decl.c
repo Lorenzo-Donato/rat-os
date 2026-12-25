@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "vm/init.h"
+
 /* What is being declared: its shape, and its values so far. */
 typedef struct {
     const char *name;
@@ -12,123 +14,7 @@ typedef struct {
     NodeList values;    /* S_INIT */
 } Declared;
 
-/* --- initializers ------------------------------------------------------------- */
-
-static int new_init(Declared *d, VmType type, int offset, int line, int col)
-{
-    int n = node_new(S_INIT, line, col);
-    vm_node(n)->type = type;
-    vm_node(n)->value = offset;
-    node_append(&d->values, n);
-    return n;
-}
-
-static void init_value(Declared *d, VmType type, int offset, const char *what)
-{
-    int line = vm_tok.line;
-    int col = vm_tok.col;
-    int e = parse_expr();
-    check_assignable(type, e, line, col, what);
-    int n = new_init(d, type, offset, line, col);
-    vm_node(n)->a = e;
-    vm_node(n)->bytes = type_bytes(type);
-}
-
-/* "char s[8] = \"rato\"". Returns how many bytes it takes, with the \0. */
-static int init_text(Declared *d, int offset, int length, const char *name)
-{
-    int line = vm_tok.line;
-    int col = vm_tok.col;
-    char text[256];
-    int bytes = parse_text(text, sizeof text) + 1;
-    if (length > 0 && bytes > length) {
-        vm_fail_at(line, col, "'%s' tem %d byte(s), e este texto precisa de %d, com o \\0 do fim", name, length, bytes);
-    }
-    int n = new_init(d, T_CHAR_PTR, offset, line, col);
-    memcpy(vm_node(n)->fmt, text, (size_t)bytes);
-    vm_node(n)->bytes = bytes;
-    return bytes;
-}
-
-static void init_struct(Declared *d, VmType type, int offset);
-
-/* One element of an array, or one field. */
-static void init_item(Declared *d, VmType type, int offset, const char *what)
-{
-    if (vm_is_struct(type) && tok_is("{")) {
-        init_struct(d, type, offset);
-    } else {
-        init_value(d, type, offset, what);
-    }
-}
-
-/* "{1, 2, 3}", or a list of rows. Returns how many elements came. */
-static int init_array(Declared *d, VmType type, int length, int row, int offset, const char *name)
-{
-    if (row == 0 && (type == T_CHAR || type == T_UCHAR) && vm_tok.kind == TK_STR) {
-        return init_text(d, offset, length, name);
-    }
-    int line = vm_tok.line;
-    int col = vm_tok.col;
-    int step = type_bytes(type) * (row > 0 ? row : 1);
-    int count = 0;
-    tok_expect("{");
-    while (!tok_is("}")) {
-        if (row > 0) {
-            init_array(d, type, row, 0, offset + count * step, name);
-        } else {
-            init_item(d, type, offset + count * step, "o elemento do vetor");
-        }
-        count++;
-        if (!tok_accept(",")) {
-            break;
-        }
-    }
-    tok_expect("}");
-    if (length > 0 && count > length) {
-        vm_fail_at(line, col, "'%s' tem %d elemento(s) e recebeu %d valores", name, length, count);
-    }
-    return count;
-}
-
-/* "{1, 2}" in the order of the fields, or "{.x = 1, .y = 2}". */
-static void init_struct(Declared *d, VmType type, int offset)
-{
-    type_bytes(type); /* it has its fields */
-    const VmStruct *s = &vm_prog.structs[type / 4 - BASE_STRUCT];
-    int next = 0;
-    tok_expect("{");
-    while (!tok_is("}")) {
-        if (s->is_union && next != 0) {
-            vm_fail_at(vm_tok.line, vm_tok.col, "inicialize apenas um campo da union '%s'", s->name);
-        }
-        if (tok_accept(".")) {
-            const VmField *f = vm_tok.kind == TK_IDENT ? type_field(type, vm_tok.text) : NULL;
-            if (f == NULL) {
-                vm_fail_at(vm_tok.line, vm_tok.col, "'%s' não tem um campo '%s'", type_name(type), tok_desc());
-            }
-            next = (int)(f - s->fields);
-            vm_next_token();
-            tok_expect("=");
-        }
-        if (next == s->field_count) {
-            vm_fail_at(vm_tok.line, vm_tok.col, "'%s' tem %d campo(s), e aqui há valores a mais", type_name(type), s->field_count);
-        }
-        const VmField *f = &s->fields[next++];
-        if (f->flexible) {
-            vm_fail_at(vm_tok.line, vm_tok.col, "'%s[]' não tem espaço aqui: peça struct e vetor juntos ao malloc", f->name);
-        }
-        if (f->length > 0) {
-            init_array(d, f->type, f->length, f->row, offset + f->offset, f->name);
-        } else {
-            init_item(d, f->type, offset + f->offset, f->name);
-        }
-        if (!tok_accept(",")) {
-            break;
-        }
-    }
-    tok_expect("}");
-}
+/* --- shapes and values --------------------------------------------------------- */
 
 /* After a name: "[4]", and the values of an array or a struct. Returns
  * true if there were any. */
@@ -138,7 +24,7 @@ static bool parse_shape(Declared *d, int line, int col)
         if (!vm_is_struct(d->type) || !tok_accept("=")) {
             return false;
         }
-        init_item(d, d->type, 0, d->name);
+        init_record(&d->values, d->type, d->name);
         return true;
     }
     if (!d->sized) {
@@ -149,7 +35,7 @@ static bool parse_shape(Declared *d, int line, int col)
     }
     bool given = tok_accept("=");
     if (given) {
-        int count = init_array(d, d->type, d->length, d->row, 0, d->name);
+        int count = init_array(&d->values, d->type, d->length, d->row, d->name);
         d->length = d->length == 0 ? count : d->length;
     }
     if (d->length == 0) {
@@ -230,7 +116,7 @@ static int find_global(const char *name, int unit)
 static void static_values(Declared *d, int line, int col)
 {
     if (!parse_shape(d, line, col) && d->length == 0 && tok_accept("=")) {
-        init_value(d, d->type, 0, d->name);
+        init_single(&d->values, d->type, d->name);
     }
     check_constants(&d->values);
 }
@@ -327,7 +213,7 @@ static int parse_local(Declared d, bool constant, int line, int col)
     VarEntry *v = NULL;
     if (!listed && d.length == 0 && tok_accept("=")) {
         v = sym_declare(name, type, 0, 0, line, col);
-        init = parse_expr();
+        init = init_expression();
         char what[VM_NAME_BYTES + 4];
         snprintf(what, sizeof what, "'%s'", name);
         check_assignable(type, init, line, col, what);

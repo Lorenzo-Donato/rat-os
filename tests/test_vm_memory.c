@@ -65,7 +65,7 @@ static void test_arrays(void)
     CHECK(faults("int main(void) {\n for (int i = 0; i < 2; i++) {\n int v[2];\n if (i == 1) { return v[0]; }\n v[0] = 7; }\n return 0; }", FAULT_UNWRITTEN, 4));
 
     CHECK(refuses("int main(void) { int n = 3; int v[n]; return 0; }", "precisa ser um número"));
-    CHECK(refuses("int main(void) { int v[2] = {1, 2, 3}; return 0; }", "recebeu 3 valores"));
+    CHECK(refuses("int main(void) { int v[2] = {1, 2, 3}; return 0; }", "valores a mais"));
     CHECK(refuses("int main(void) { int v[2]; v = 0; return 0; }", "é um vetor"));
     CHECK(refuses("int main(void) { int v[]; return 0; }", "falta o tamanho"));
     CHECK(refuses("int main(void) { int v[3000]; return 0; }", "de 1 a 1024"));

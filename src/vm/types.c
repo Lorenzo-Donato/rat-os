@@ -24,7 +24,7 @@ static bool complete[VM_MAX_STRUCTS]; /* this file has seen its fields */
 void types_unit_begin(void)
 {
     vm_copy_name(typedefs[0].name, "size_t");
-    typedefs[0].type = T_UINT;
+    typedefs[0].type = T_SIZE;
     typedef_count = 1;
     constant_count = 0;
     memset(complete, 0, sizeof complete);
