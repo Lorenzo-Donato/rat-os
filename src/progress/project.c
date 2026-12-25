@@ -105,6 +105,42 @@ bool project_save_history(Project *p)
     return !history_path(p, path, sizeof path) || history_save(project_history(p), path);
 }
 
+/* Rebuild the candidate from the recovery snapshot so an I/O failure
+ * cannot replace even part of the current worktree. */
+static int replace_bot(Project *p, const char *starter)
+{
+    const char *current = wt_read(&p->wt, "bot.c");
+    if (current && strcmp(current, starter) == 0) return 0;
+    Versions *h = project_history(p);
+    if (history_add(h, &p->wt, tr(S_AR_BEFORE_BOT), (long long)time(NULL)) < 0 ||
+        !project_save_history(p)) return -1;
+    const Version *v = history_find(h, 0);
+    Worktree candidate;
+    wt_init(&candidate);
+    if (!v || !history_read(v, &candidate) || wt_write(&candidate, "bot.c", starter) != WT_OK ||
+        (p->path[0] && !wt_save(&candidate, p->path))) {
+        wt_free(&candidate);
+        return -1;
+    }
+    wt_free(&p->wt);
+    p->wt = candidate;
+    return v->number;
+}
+
+int project_reset_bot(Project *p, int field)
+{
+    int chap = story_active();
+    if (!p->loaded || (chap < 0 && (field < 0 || field >= field_total()))) return -1;
+    Worktree initial;
+    wt_init(&initial);
+    if (chap >= 0) story_starter_project(chap, &initial);
+    else field_starter_project(field, &initial);
+    const char *starter = wt_read(&initial, "bot.c");
+    int result = starter ? replace_bot(p, starter) : -1;
+    wt_free(&initial);
+    return result;
+}
+
 int project_restart_field(Project *p, int field)
 {
     int chap = story_active();

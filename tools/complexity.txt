@@ -82,7 +82,6 @@
 17 src/core/highlight.c open_at_end
 17 src/core/radio_queue.c radio_pick_next
 17 src/progress/project.c project_restart_field
-17 src/scenes/arena/code_input.c code_input
 17 src/scenes/arena/monitor.c choose
 17 src/scenes/arena/ops_input.c ops_look_keys
 17 src/scenes/arena/ops_panels.c ops_draw_control

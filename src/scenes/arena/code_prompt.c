@@ -133,16 +133,42 @@ static void delete_selected(ArenaSession *s)
     session_say(s, "%s: %s", path, e == WT_OK ? "ok" : wt_error_text(e));
 }
 
-/* Any key answers; only yes deletes. */
-static void confirm_delete_input(ArenaSession *s)
+static void reset_bot(ArenaSession *s)
+{
+    if (!session_save(s, true)) return;
+    int version = project_reset_bot(s->project, s->field);
+    if (version < 0) {
+        session_say(s, "%s", tr(S_AR_RESET_FAIL));
+        return;
+    }
+    if (version > 0) {
+        tabs_reload(&s->tabs, &s->project->wt);
+        int lines[BREAKS_MAX];
+        int count = breaks_in(&s->breaks, "bot.c", lines);
+        for (int i = 0; i < count; i++) breaks_toggle(&s->breaks, "bot.c", lines[i]);
+        code_view.unchecked = true;
+        code_view.idle = 0.0;
+        code_view.show_action = false;
+        s->mistake[0] = 0;
+        if (s->desk.tried) desk_rehearsal_end(s);
+    }
+    code_open_task(s, "bot.c");
+    if (version > 0) session_say(s, tr(S_AR_BOT_RESTORED), version);
+    else session_say(s, "%s", tr(S_AR_BOT_UNCHANGED));
+}
+
+/* Only an explicit yes may replace or delete a file. */
+static void confirm_file_input(ArenaSession *s)
 {
     int ch = key_char();
     if (ch == 0) {
         return;
     }
+    PromptKind kind = code_prompt.kind;
     code_prompt.kind = PROMPT_NONE;
     if (ch == 's' || ch == 'S' || ch == 'y' || ch == 'Y') {
-        delete_selected(s);
+        if (kind == PROMPT_RESET_BOT) reset_bot(s);
+        else delete_selected(s);
     }
 }
 
@@ -152,8 +178,8 @@ void code_prompt_input(ArenaSession *s)
         code_prompt.kind = PROMPT_NONE;
         return;
     }
-    if (code_prompt.kind == PROMPT_DELETE) {
-        confirm_delete_input(s);
+    if (code_prompt.kind == PROMPT_DELETE || code_prompt.kind == PROMPT_RESET_BOT) {
+        confirm_file_input(s);
         return;
     }
     int ch;
@@ -195,7 +221,9 @@ void code_prompt_draw(const ArenaSession *s, Grid *g)
     }
     const Style *st = arena_styles();
     char line[160];
-    if (code_prompt.kind == PROMPT_DELETE) {
+    if (code_prompt.kind == PROMPT_RESET_BOT) {
+        snprintf(line, sizeof line, "%s", tr(S_AR_CONFIRM_BOT));
+    } else if (code_prompt.kind == PROMPT_DELETE) {
         const WtNode *n = code_selected(&s->project->wt);
         snprintf(line, sizeof line, tr(S_AR_CONFIRM_DELETE), n != NULL ? n->path : "");
     } else {
@@ -204,7 +232,7 @@ void code_prompt_draw(const ArenaSession *s, Grid *g)
     int y = g->rows - 2;
     grid_hline(g, 0, y, g->cols, ' ', st[ST_SEL]);
     int n = grid_print_n(g, 1, y, line, g->cols - 3, st[ST_SEL]);
-    if (code_prompt.kind != PROMPT_DELETE) {
+    if (code_prompt.kind != PROMPT_DELETE && code_prompt.kind != PROMPT_RESET_BOT) {
         grid_put(g, 1 + n, y, 0x2588, style_of(PAL_BG, PAL_SIGNAL, ATTR_BLINK));
     }
 }

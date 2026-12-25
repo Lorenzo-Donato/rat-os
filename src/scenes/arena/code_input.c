@@ -101,13 +101,18 @@ void code_check(ArenaSession *s, double dt)
     }
 }
 
-void code_input(ArenaSession *s, App *app)
+static void focus_clicked_editor(ArenaSession *s, const App *app)
 {
     Tab *tab = tabs_current(&s->tabs);
     if (tab && app->pointer.pressed && app->pointer.x >= tab->ed.x && app->pointer.x < tab->ed.x + tab->ed.cols &&
         app->pointer.y >= tab->ed.y && app->pointer.y < tab->ed.y + tab->ed.rows) {
         code_view.tree_focus = false;
     }
+}
+
+void code_input(ArenaSession *s, App *app)
+{
+    focus_clicked_editor(s, app);
     if (key_focus()) {
         code_view.alone = !code_alone(s);
         code_view.tree_focus = false;
@@ -118,7 +123,8 @@ void code_input(ArenaSession *s, App *app)
     } else if (key_ctrl() && IsKeyPressed(KEY_S)) {
         session_save(s, false);
     } else if (key_ctrl() && IsKeyPressed(KEY_R)) {
-        code_run_tests(s, app);
+        if (key_shift()) code_prompt_start(PROMPT_RESET_BOT, "");
+        else code_run_tests(s, app);
     } else if (code_in_tree(s)) {
         code_view.tree_focus = true;
         code_tree_input(s);

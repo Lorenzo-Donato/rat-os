@@ -54,6 +54,22 @@ key R
 expect restore 1
 key F2
 expect TODO
+# Reset the bot alone, even before the idle save. Cancel leaves the buffer alone.
+key Ctrl+Home
+type //rascunho
+key Ctrl+Shift+R
+expect Restaurar só bot.c
+key Esc
+expect //rascunho
+key Ctrl+Shift+R
+type s
+expect bot.c restaurado
+expect restore 2
+absent //rascunho
+key Ctrl+Shift+R
+type s
+expect bot.c já está no estado inicial
+expect TODO
 absent move(SOUTH);
 key F1
 key D
