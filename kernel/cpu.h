@@ -51,7 +51,7 @@ static inline void cpu_table(const void *table, uint16_t bytes)
         uint16_t last;
         uint32_t address;
     } where = {(uint16_t)(bytes - 1), (uint32_t)table};
-    __asm__ volatile("lidt %0" : : "m"(where));
+    __asm__ volatile("lidt %0" : : "m"(where) : "memory");
 }
 
 /* @pt Entrega o diretório ao processador e liga a paginação (bit 31 de CR0). O */

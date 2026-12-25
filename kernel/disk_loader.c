@@ -75,7 +75,11 @@ _Noreturn static void jump(uint32_t entry)
     info.map = (uint32_t)map_items;
     info.map_bytes = map_bytes;
     info.loader = "RatLoader";
-    __asm__ volatile("jmp *%2" : : "a"(MULTIBOOT), "b"(&info), "r"(entry));
+    /* @pt "memory" avisa que o kernel vai ler info. Sem isso, o compilador */
+    /* @pt pode achar que ninguém a lê e não a preencher: o GCC 14 faz assim. */
+    /* @en "memory" says that the kernel will read info. Without it, the */
+    /* @en compiler may think no one does and not fill it: GCC 14 does so. */
+    __asm__ volatile("jmp *%2" : : "a"(MULTIBOOT), "b"(&info), "r"(entry) : "memory");
     __builtin_unreachable();
 }
 
