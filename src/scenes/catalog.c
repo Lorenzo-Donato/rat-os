@@ -57,90 +57,126 @@ void catalog_enter(App *app)
     show_hint = false;
 }
 
+/* Back to the first of a new list. */
+static void refilter(CatalogProgress *p, int diff, int tag)
+{
+    p->filter_diff = diff;
+    p->filter_tag = tag;
+    p->selected = 0;
+    show_hint = false;
+}
+
+static void select_problem(CatalogProgress *p, int at)
+{
+    p->selected = at;
+    show_hint = false;
+}
+
+/* What a key asks of the screen itself. False if it is none of these. */
+static bool view_keys(CatalogProgress *p)
+{
+    if (key_ctrl()) {
+        return false;
+    }
+    if (IsKeyPressed(KEY_A)) {
+        show_achievements = !show_achievements;
+    } else if (IsKeyPressed(KEY_D)) {
+        refilter(p, (p->filter_diff + 2) % (CAT_DIFF_COUNT + 1) - 1, p->filter_tag);
+    } else if (IsKeyPressed(KEY_T)) {
+        refilter(p, p->filter_diff, (p->filter_tag + 2) % (CATALOG_TAG_COUNT + 1) - 1);
+    } else if (IsKeyPressed(KEY_R)) {
+        refilter(p, -1, -1);
+    } else if (IsKeyPressed(KEY_H)) {
+        show_hint = !show_hint;
+    } else {
+        return false;
+    }
+    return true;
+}
+
+static bool arrow_keys(CatalogProgress *p, int count)
+{
+    if (key_hit(KEY_UP) && p->selected > 0) {
+        select_problem(p, p->selected - 1);
+    } else if (key_hit(KEY_DOWN) && p->selected + 1 < count) {
+        select_problem(p, p->selected + 1);
+    } else {
+        return false;
+    }
+    return true;
+}
+
+static void open_problem(App *app, int problem)
+{
+    beeper_play(&app->beeper, BEEP_TICK);
+    studio_open_catalog(app, problem);
+}
+
+/* The first row that keeps the selected one in the middle. */
+static int first_shown(int selected, int count, int rows)
+{
+    int first = selected - rows / 2;
+    if (first > count - rows) first = count - rows;
+    return first < 0 ? 0 : first;
+}
+
+/* The wheel walks the list; a click selects, and another one opens. */
+static bool pointer_opens(App *app, CatalogProgress *p, int count, int list_width)
+{
+    const Grid *g = &app->grid;
+    const GridPointer m = app->pointer;
+    if (count == 0 || m.x < 1 || m.x >= list_width - 1 || m.y < 4 || m.y >= g->rows - 2) {
+        return false;
+    }
+    if (m.wheel > 0 && p->selected > 0) p->selected--;
+    if (m.wheel < 0 && p->selected + 1 < count) p->selected++;
+    const int at = first_shown(p->selected, count, g->rows - 6) + (m.y - 4);
+    if (!m.pressed || at >= count) {
+        return false;
+    }
+    if (at == p->selected && !show_achievements) {
+        return true;
+    }
+    select_problem(p, at);
+    show_achievements = false;
+    beeper_play(&app->beeper, BEEP_KEY);
+    return false;
+}
+
+static void leave_or_close(App *app)
+{
+    if (show_achievements) {
+        show_achievements = false;
+        beeper_play(&app->beeper, BEEP_KEY);
+    } else {
+        app->next_scene = SCENE_DESK;
+    }
+}
+
 void catalog_update(App *app, double dt)
 {
     (void)dt;
     CatalogProgress *p = catalog_progress();
-    const Grid *g = &app->grid;
-    const SplitRow columns = cat_columns(g);
-    const int lw = columns.size[0];
-
     int list[CATALOG_PROBLEMS];
-    int count = build_filtered(p, list);
+    const int count = build_filtered(p, list);
     if (p->selected < 0) p->selected = 0;
     if (count > 0 && p->selected >= count) p->selected = count - 1;
 
     if (IsKeyPressed(KEY_ESCAPE)) {
-        if (show_achievements) {
-            show_achievements = false;
-            beeper_play(&app->beeper, BEEP_KEY);
-            return;
-        }
-        app->next_scene = SCENE_DESK;
+        leave_or_close(app);
         return;
     }
-
-    if (IsKeyPressed(KEY_A) && !key_ctrl()) {
-        show_achievements = !show_achievements;
-        beeper_play(&app->beeper, BEEP_KEY);
-    } else if (IsKeyPressed(KEY_D) && !key_ctrl()) {
-        p->filter_diff = (p->filter_diff + 2) % (CAT_DIFF_COUNT + 1) - 1;
-        p->selected = 0;
-        show_hint = false;
-        beeper_play(&app->beeper, BEEP_KEY);
-    } else if (IsKeyPressed(KEY_T) && !key_ctrl()) {
-        p->filter_tag = (p->filter_tag + 2) % (CATALOG_TAG_COUNT + 1) - 1;
-        p->selected = 0;
-        show_hint = false;
-        beeper_play(&app->beeper, BEEP_KEY);
-    } else if (IsKeyPressed(KEY_R) && !key_ctrl()) {
-        p->filter_diff = -1;
-        p->filter_tag = -1;
-        p->selected = 0;
-        show_hint = false;
-        beeper_play(&app->beeper, BEEP_KEY);
-    } else if (IsKeyPressed(KEY_H) && !key_ctrl()) {
-        show_hint = !show_hint;
-        beeper_play(&app->beeper, BEEP_KEY);
-    } else if (key_hit(KEY_UP) && p->selected > 0) {
-        p->selected--;
-        show_hint = false;
-        beeper_play(&app->beeper, BEEP_KEY);
-    } else if (key_hit(KEY_DOWN) && p->selected + 1 < count) {
-        p->selected++;
-        show_hint = false;
+    if (view_keys(p) || arrow_keys(p, count)) {
         beeper_play(&app->beeper, BEEP_KEY);
     } else if ((key_enter() || IsKeyPressed(KEY_SPACE)) && count > 0 && !show_achievements) {
-        beeper_play(&app->beeper, BEEP_TICK);
-        studio_open_catalog(app, list[p->selected]);
+        open_problem(app, list[p->selected]);
         return;
     }
-
-    /* Mouse wheel & click on left list */
-    if (app->pointer.x >= 1 && app->pointer.x < lw - 1 &&
-        app->pointer.y >= 4 && app->pointer.y < g->rows - 2 && count > 0) {
-        if (app->pointer.wheel > 0 && p->selected > 0) p->selected--;
-        if (app->pointer.wheel < 0 && p->selected + 1 < count) p->selected++;
-        if (app->pointer.pressed) {
-            int rows = g->rows - 6;
-            int first = p->selected - rows / 2;
-            if (first > count - rows) first = count - rows;
-            if (first < 0) first = 0;
-            int idx = first + (app->pointer.y - 4);
-            if (idx >= 0 && idx < count) {
-                if (idx == p->selected && !show_achievements) {
-                    beeper_play(&app->beeper, BEEP_TICK);
-                    studio_open_catalog(app, list[idx]);
-                    return;
-                }
-                p->selected = idx;
-                show_achievements = false;
-                show_hint = false;
-                beeper_play(&app->beeper, BEEP_KEY);
-            }
-        }
+    const SplitRow columns = cat_columns(&app->grid);
+    if (pointer_opens(app, p, count, columns.size[0])) {
+        open_problem(app, list[p->selected]);
+        return;
     }
-
     key_discard_text();
 }
 
@@ -234,9 +270,7 @@ static void draw_catalog_list(Grid *g, const CatalogProgress *p, const int *list
 
     int rows = win_h - 3;
     if (rows < 1) rows = 1;
-    int first = p->selected - rows / 2;
-    if (first > count - rows) first = count - rows;
-    if (first < 0) first = 0;
+    const int first = first_shown(p->selected, count, rows);
 
     if (count == 0) {
         grid_print_wrapped(g, 2, 4, lw - 4, 3, tr(S_CAT_EMPTY), ink(PAL_DIM));

@@ -50,6 +50,9 @@ A simulação cobre interrupções de processo por arquivo. Ela não desliga o c
 | --- | --- | --- |
 | `save_faults` | CTest com Python | Falhas de gravação, retomada em processo novo e nova tentativa |
 | `unit` | CTest, Linux e Windows | a suíte unitária: RatVM, memória, tipos, Arena, batalhas, run, replay, worktree, saves, missões, trilha, editor, manual, ferramentas |
+| `integration` | CTest, Linux e Windows | `tests/integration.c`: jornadas por vários módulos e pelo disco, sem janela. Resolver uma missão, lutar com o projeto do terminal, deixar uma partida no meio, fechar, reabrir e conferir; dois saves que não se misturam; e a Arena igual para quem nunca abriu a campanha e para quem terminou tudo |
+| `architecture` | CTest, quando há Python | `tools/archcheck.py`: camadas, ciclos, fronteiras e complexidade ([abaixo](#arquitetura)) |
+| `architecture_rules` | CTest, quando há Python | `tests/test_archcheck.py`: cada regra de arquitetura pega um exemplo que a quebra |
 | `generated` | CTest, Linux e Windows | programas C17 gerados em sementes fixas, rodados na RatVM |
 | `differential` | CTest, só Linux | os 29 programas de `tests/c` na RatVM e no compilador do sistema, com `-fsanitize=address,undefined` e `-fwrapv`, comparando saída e retorno |
 | `kernel_boot` | CTest com QEMU e um compilador; na CI Linux, obrigatório | monta o RatKernel como o jogo faz, compila com clang e com gcc, inicia no QEMU e confere o que as funções do jogador deixaram na tela. No Windows, a CI só compila, pelo `build.ps1` |
@@ -117,6 +120,21 @@ A validação de pacote cobre a árvore do runner, não uma máquina limpa de ve
 - um documento atual deixa de apontar para [C17](C17.md) ou para este arquivo, ou uma frase antiga que já foi corrigida volta.
 
 Ele confere consistência dos documentos com o código e entre eles; não executa o jogo.
+
+## Arquitetura
+
+`tools/archcheck.py` lê o código e falha quando uma mudança quebra uma destas regras:
+
+- **Camadas:** cada pasta de `src/` só inclui as que a tabela `LAYERS` permite. `term/` não conhece ninguém, e `vm/` só conhece os textos (`core/i18n.h`). Um cabeçalho `*_parts.h` é interno à sua pasta.
+- **Ciclos:** nenhum arquivo inclui a si mesmo por meio de outros.
+- **Fronteiras:** a raylib fica na janela, no desenho do terminal e no som; o sistema operacional, em quatro arquivos; e só `src/core/process.c` inicia outro programa. O código do jogador roda sempre na RatVM.
+- **Partidas repetíveis:** `src/vm/` e `src/arena/` não leem o relógio nem usam `rand()`.
+- **RatKernel:** `kernel/` não inclui nada do jogo.
+- **Saves separados:** todo módulo que guarda algo do save aberto é avisado quando outro abre.
+- **Compilação:** todo `.c` de `src/` pertence a algum alvo do CMake.
+- **Complexidade:** uma função nova tem no máximo 15 caminhos (complexidade ciclomática, com um `switch` valendo um).
+
+As decisões estão nos ADRs [0015](adr/0015-dependencias-entre-modulos.md) e [0016](adr/0016-limite-de-complexidade.md). O que já quebrava uma regra quando ela foi escrita é uma dívida conhecida: as inclusões em `LAYER_DEBTS` e `PARTS_DEBTS`, no próprio arquivo, e as funções em `tools/complexity.txt`. Uma dívida pode diminuir, nunca crescer. Depois de simplificar uma função da lista, rode `python3 tools/archcheck.py --update`.
 
 ## Limites do que foi validado
 

@@ -166,64 +166,70 @@ static void pad(float *buf, int frames, int at, int length, int rate, float freq
     }
 }
 
-int dnb_render(int16_t *out, int rate, DnbSong song, uint32_t seed)
+/* The bar being written. */
+typedef struct {
+    float *mix;
+    int frames, rate;
+    int step;           /* frames in a sixteenth */
+    int number, base;   /* the bar, and the frame where it starts */
+    float root;
+    uint32_t noise;
+} Bar;
+
+/* The break: a kick, a snare on 2 and 4 (or on 3), ghosts between. */
+static void add_break(Bar *b, const Song *s)
 {
-    if (rate <= 0 || song < 0 || song >= DNB_COUNT) {
-        return 0;
+    kick(b->mix, b->frames, b->base + 0 * b->step, b->rate, s->drums);
+    kick(b->mix, b->frames, b->base + 10 * b->step, b->rate, s->drums);
+    if (s->ghosts == 2 && b->number % 4 == 1) {
+        kick(b->mix, b->frames, b->base + 14 * b->step, b->rate, s->drums);
     }
-    const Song *s = &songs[song];
-    int frames = dnb_frames(rate, song);
-    int step = step_frames(rate, song);
-    float *mix = calloc((size_t)frames, sizeof *mix);
-    if (mix == NULL) {
-        return 0;
+    if (s->halftime) {
+        snare(b->mix, b->frames, b->base + 8 * b->step, b->rate, 0.8f * s->drums, &b->noise);
+    } else {
+        snare(b->mix, b->frames, b->base + 4 * b->step, b->rate, 0.8f * s->drums, &b->noise);
+        snare(b->mix, b->frames, b->base + 12 * b->step, b->rate, 0.8f * s->drums, &b->noise);
     }
-    uint32_t state = seed | 1u;
-    /* A minor: A, F, G, E, two bars each. */
-    static const float roots[DNB_BARS] = {55.0f, 55.0f, 43.65f, 43.65f, 49.0f, 49.0f, 41.2f, 41.2f};
-    for (int bar = 0; bar < DNB_BARS; bar++) {
-        int base = bar * STEPS_PER_BAR * step;
-        float root = roots[bar];
-        /* the break: a kick, a snare on 2 and 4 (or on 3), ghosts between */
-        kick(mix, frames, base + 0 * step, rate, s->drums);
-        kick(mix, frames, base + 10 * step, rate, s->drums);
-        if (s->ghosts == 2 && bar % 4 == 1) {
-            kick(mix, frames, base + 14 * step, rate, s->drums);
-        }
-        if (s->halftime) {
-            snare(mix, frames, base + 8 * step, rate, 0.8f * s->drums, &state);
-        } else {
-            snare(mix, frames, base + 4 * step, rate, 0.8f * s->drums, &state);
-            snare(mix, frames, base + 12 * step, rate, 0.8f * s->drums, &state);
-        }
-        if (s->ghosts > 0) {
-            snare(mix, frames, base + 7 * step, rate, 0.22f * s->drums, &state);
-        }
-        if (s->ghosts > 1 && bar % 2 == 1) {
-            snare(mix, frames, base + 15 * step, rate, 0.18f * s->drums, &state);
-        }
-        int every = s->hats == 2 ? 1 : s->hats == 1 ? 2 : 4;
-        for (int k = 0; k < STEPS_PER_BAR; k += every) {
-            int accent = k % 4 == 0;
-            hat(mix, frames, base + k * step, rate, accent ? 55.0f : 30.0f,
-                (accent ? 0.10f : 0.05f) * (s->hats == 2 ? 0.8f : 1.0f), &state);
-        }
-        if (s->hats == 2 && bar % 2 == 1) {
-            hat(mix, frames, base + 14 * step, rate, 9.0f, 0.06f, &state);
-        }
-        /* the sub, around the root and its fifth */
-        bass(mix, frames, base + 0 * step, 6 * step, rate, root, 0.9f * s->bass);
-        bass(mix, frames, base + 7 * step, 3 * step, rate, root, 0.7f * s->bass);
-        bass(mix, frames, base + 10 * step, 2 * step, rate, root * 1.5f, 0.6f * s->bass);
-        bass(mix, frames, base + 13 * step, 3 * step, rate, root, 0.7f * s->bass);
-        /* color: a pad in each half, the reese in the second */
-        if (s->pad > 0.0f && bar % 4 == 0) {
-            pad(mix, frames, base, 4 * STEPS_PER_BAR * step, rate, root * 4.0f, 0.20f * s->pad);
-        }
-        if (s->reese > 0.0f && bar >= 4) {
-            reese(mix, frames, base, STEPS_PER_BAR * step, rate, root * 2.0f, 0.5f * s->reese);
-        }
+    if (s->ghosts > 0) {
+        snare(b->mix, b->frames, b->base + 7 * b->step, b->rate, 0.22f * s->drums, &b->noise);
     }
+    if (s->ghosts > 1 && b->number % 2 == 1) {
+        snare(b->mix, b->frames, b->base + 15 * b->step, b->rate, 0.18f * s->drums, &b->noise);
+    }
+}
+
+static void add_hats(Bar *b, const Song *s)
+{
+    int every = s->hats == 2 ? 1 : s->hats == 1 ? 2 : 4;
+    for (int k = 0; k < STEPS_PER_BAR; k += every) {
+        int accent = k % 4 == 0;
+        hat(b->mix, b->frames, b->base + k * b->step, b->rate, accent ? 55.0f : 30.0f,
+            (accent ? 0.10f : 0.05f) * (s->hats == 2 ? 0.8f : 1.0f), &b->noise);
+    }
+    if (s->hats == 2 && b->number % 2 == 1) {
+        hat(b->mix, b->frames, b->base + 14 * b->step, b->rate, 9.0f, 0.06f, &b->noise);
+    }
+}
+
+static void add_tune(Bar *b, const Song *s)
+{
+    /* the sub, around the root and its fifth */
+    bass(b->mix, b->frames, b->base + 0 * b->step, 6 * b->step, b->rate, b->root, 0.9f * s->bass);
+    bass(b->mix, b->frames, b->base + 7 * b->step, 3 * b->step, b->rate, b->root, 0.7f * s->bass);
+    bass(b->mix, b->frames, b->base + 10 * b->step, 2 * b->step, b->rate, b->root * 1.5f, 0.6f * s->bass);
+    bass(b->mix, b->frames, b->base + 13 * b->step, 3 * b->step, b->rate, b->root, 0.7f * s->bass);
+    /* color: a pad in each half, the reese in the second */
+    if (s->pad > 0.0f && b->number % 4 == 0) {
+        pad(b->mix, b->frames, b->base, 4 * STEPS_PER_BAR * b->step, b->rate, b->root * 4.0f, 0.20f * s->pad);
+    }
+    if (s->reese > 0.0f && b->number >= 4) {
+        reese(b->mix, b->frames, b->base, STEPS_PER_BAR * b->step, b->rate, b->root * 2.0f, 0.5f * s->reese);
+    }
+}
+
+/* Softens the peaks and brings the loudest one near the limit. */
+static void master(float *mix, int frames, int16_t *out)
+{
     float peak = 0.0f;
     for (int i = 0; i < frames; i++) {
         float v = mix[i];
@@ -238,6 +244,30 @@ int dnb_render(int16_t *out, int rate, DnbSong song, uint32_t seed)
         float v = mix[i] * scale;
         out[i] = (int16_t)(v > 32767.0f ? 32767.0f : v < -32768.0f ? -32768.0f : v);
     }
-    free(mix);
-    return frames;
+}
+
+int dnb_render(int16_t *out, int rate, DnbSong song, uint32_t seed)
+{
+    /* A minor: A, F, G, E, two bars each. */
+    static const float roots[DNB_BARS] = {55.0f, 55.0f, 43.65f, 43.65f, 49.0f, 49.0f, 41.2f, 41.2f};
+    if (rate <= 0 || song < 0 || song >= DNB_COUNT) {
+        return 0;
+    }
+    const Song *s = &songs[song];
+    Bar bar = {.frames = dnb_frames(rate, song), .rate = rate, .step = step_frames(rate, song), .noise = seed | 1u};
+    bar.mix = calloc((size_t)bar.frames, sizeof *bar.mix);
+    if (bar.mix == NULL) {
+        return 0;
+    }
+    for (int i = 0; i < DNB_BARS; i++) {
+        bar.number = i;
+        bar.base = i * STEPS_PER_BAR * bar.step;
+        bar.root = roots[i];
+        add_break(&bar, s);
+        add_hats(&bar, s);
+        add_tune(&bar, s);
+    }
+    master(bar.mix, bar.frames, out);
+    free(bar.mix);
+    return bar.frames;
 }

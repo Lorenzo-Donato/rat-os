@@ -84,30 +84,40 @@ static void note_match(const ArenaSession *s, int version)
     matches_add(&m);
 }
 
-/* A battle's end: the record, and what the numbers say. */
-static void finish_battle(ArenaSession *s, App *app)
+static void finish_against_version(ArenaSession *s, int mine, int theirs)
 {
-    const Arena *a = &s->match.arena;
-    int mine = arena_score(a, SIDE_COLONY);
-    int theirs = arena_score(a, SIDE_RIVAL);
-    bool won = a->outcome == OUTCOME_WON;
-    s->play.state = PLAY_PAUSED;
-    beeper_play(&app->beeper, won ? BEEP_SEAL : a->outcome == OUTCOME_DRAW ? BEEP_CARD : BEEP_FAULT);
-    if (desk_run(s)) {
-        run_script_keep(&s->match, &s->rewind); /* for the bench: practice repeats just as well */
+    const bool won = s->match.arena.outcome == OUTCOME_WON;
+    const int old = s->battle.foe.index;
+    session_say(s, tr(won ? S_BT_BEAT_VERSION : S_BT_LOST_VERSION), mine, theirs, old, old, old);
+}
+
+static void finish_chapter(ArenaSession *s, int chapter, int lead)
+{
+    const StoryDrama *drama = story_drama_at(chapter);
+    if (s->match.arena.outcome == OUTCOME_WON) {
+        story_record_win(story_progress(), chapter, s->match.arena.turn, lead);
+        session_say(s, "%s", drama->win_next[i18n_lang()]);
+    } else {
+        s->hint_level = HINT_CONCEPT;
+        session_say(s, "%s", drama->fail_next[i18n_lang()]);
     }
-    if (s->practice) {
-        session_say(s, tr(a->outcome == OUTCOME_DRAW ? S_EV_DRAW : won ? S_RW_PRACTICE_WON : S_RW_PRACTICE_LOST), mine, theirs);
-        return;
-    }
-    if (desk_run(s)) {
-        note_match(s, 0);
-        finish_run(s, mine, theirs);
-        if (a->outcome == OUTCOME_DRAW) session_say(s, tr(S_EV_DRAW), mine, theirs);
-        return;
-    }
+}
+
+/* A record is of one program, on equal terms, against the foe that is set up. */
+static bool counts_as_record(const ArenaSession *s)
+{
+    const Commander foe = battles()->foe;
+    return !s->allied && s->match.start.setup.start[SIDE_COLONY].bytes == s->battle.setup.start[SIDE_COLONY].bytes &&
+           foe.by == s->battle.foe.by && foe.index == s->battle.foe.index;
+}
+
+/* What the player's program leaves behind: the champion, the notes of who
+ * it beat, a line in the list of matches and a version. */
+static void keep_battle(ArenaSession *s, int mine, int theirs)
+{
+    const bool won = s->match.arena.outcome == OUTCOME_WON;
     if (session_solo(s)) {
-        battle_record_solo(battles(), a);
+        battle_record_solo(battles(), &s->match.arena);
     }
     if (won && !session_stale(s)) { /* what is in the editor is what fought */
         battle_crown(&s->project->wt);
@@ -116,32 +126,46 @@ static void finish_battle(ArenaSession *s, App *app)
         s->unsaved = !project_save(s->project);
     }
     note_match(s, s->battle.foe.by != BY_VERSION ? keep_version(s, mine, theirs) : 0);
+}
+
+/* The end of a battle that is not a run. */
+static void finish_free(ArenaSession *s, int mine, int theirs)
+{
+    const Arena *a = &s->match.arena;
+    const bool won = a->outcome == OUTCOME_WON;
+    keep_battle(s, mine, theirs);
     if (a->outcome == OUTCOME_DRAW) {
         session_say(s, tr(S_EV_DRAW), mine, theirs);
-        return;
+    } else if (s->battle.foe.by == BY_VERSION) {
+        finish_against_version(s, mine, theirs);
+    } else if (story_active() >= 0) {
+        finish_chapter(s, story_active(), mine - theirs);
+    } else {
+        const bool best = won && counts_as_record(s) && battle_record_win(battles(), a);
+        session_say(s, tr(best ? S_BT_WON_BEST : won ? S_BT_WON : S_BT_LOST), mine, theirs);
     }
-    if (s->battle.foe.by == BY_VERSION) {
-        const int old = s->battle.foe.index;
-        session_say(s, tr(won ? S_BT_BEAT_VERSION : S_BT_LOST_VERSION), mine, theirs, old, old, old);
-        return;
+}
+
+/* A battle's end: the record, and what the numbers say. */
+static void finish_battle(ArenaSession *s, App *app)
+{
+    const Outcome end = s->match.arena.outcome;
+    const int mine = arena_score(&s->match.arena, SIDE_COLONY);
+    const int theirs = arena_score(&s->match.arena, SIDE_RIVAL);
+    s->play.state = PLAY_PAUSED;
+    beeper_play(&app->beeper, end == OUTCOME_WON ? BEEP_SEAL : end == OUTCOME_DRAW ? BEEP_CARD : BEEP_FAULT);
+    if (desk_run(s)) {
+        run_script_keep(&s->match, &s->rewind); /* for the bench: practice repeats just as well */
     }
-    int chap = story_active();
-    if (chap >= 0) {
-        const StoryDrama *dr = story_drama_at(chap);
-        Lang lang = i18n_lang();
-        if (won) {
-            story_record_win(story_progress(), chap, a->turn, mine - theirs);
-            session_say(s, "%s", dr->win_next[lang]);
-        } else {
-            s->hint_level = HINT_CONCEPT;
-            session_say(s, "%s", dr->fail_next[lang]);
-        }
-        return;
+    if (s->practice) {
+        session_say(s, tr(end == OUTCOME_DRAW ? S_EV_DRAW : end == OUTCOME_WON ? S_RW_PRACTICE_WON : S_RW_PRACTICE_LOST), mine, theirs);
+    } else if (desk_run(s)) {
+        note_match(s, 0);
+        finish_run(s, mine, theirs);
+        if (end == OUTCOME_DRAW) session_say(s, tr(S_EV_DRAW), mine, theirs);
+    } else {
+        finish_free(s, mine, theirs);
     }
-    /* a record is of one program, on equal terms */
-    bool best = won && !s->allied && s->match.start.setup.start[SIDE_COLONY].bytes == s->battle.setup.start[SIDE_COLONY].bytes && battles()->foe.by == s->battle.foe.by && battles()->foe.index == s->battle.foe.index &&
-                battle_record_win(battles(), a);
-    session_say(s, tr(best ? S_BT_WON_BEST : won ? S_BT_WON : S_BT_LOST), mine, theirs);
 }
 
 void session_finish_match(ArenaSession *s, App *app)

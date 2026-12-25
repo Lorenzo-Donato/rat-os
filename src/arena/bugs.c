@@ -45,6 +45,87 @@ static int step_toward(const Arena *a, const Unit *u, int tx, int ty)
     return -1;
 }
 
+typedef struct {
+    int x, y;
+    int reach;      /* a rat nearer than this is worth the detour */
+} BugGoal;
+
+/* Bites whatever is next to it: a rat first, then the nest or a work. */
+static bool bite(const Arena *a, const Unit *u, Intent *in)
+{
+    for (int d = 0; d < DIR_COUNT; d++) {
+        const int o = arena_unit_at(a, u->x + dir_dx(d), u->y + dir_dy(d));
+        if (o >= 0 && a->units[o].side != SIDE_BUGS) {
+            in->kind = ACT_ATTACK;
+            in->dir = d;
+            return true;
+        }
+    }
+    for (int d = 0; d < DIR_COUNT; d++) {
+        const int x = u->x + dir_dx(d);
+        const int y = u->y + dir_dy(d);
+        if (arena_in_bounds(a, x, y) && (a->tile[y][x] == TILE_NEST || a->tile[y][x] == TILE_BUILDING)) {
+            in->kind = ACT_ATTACK;
+            in->dir = d;
+            return true;
+        }
+    }
+    return false;
+}
+
+/* Who has a hive patrols around it, or goes where it was called. */
+static BugGoal hive_goal(const Arena *a, const Unit *u, const Insect *b)
+{
+    const Hive *h = &a->field.hive[b->hive];
+    const unsigned genes = a->evolution.genes[b->hive];
+    BugGoal goal = {a->spawn_x[b->hive], a->spawn_y[b->hive], BUG_SENSE + 1 + h->level};
+    goal.reach += (genes & GENE(G_SENSE) ? 1 : 0) + (genes & GENE(G_ECHO) ? 2 : 0) + (b->species == BUG_MOTH ? 2 : 0);
+    if (h->rally_until > a->turn) {
+        goal.x = h->rally_x;
+        goal.y = h->rally_y;
+    } else {
+        const int d = (a->turn / 8 + u->id) % DIR_COUNT;
+        const int range = 3 + h->level + (genes & GENE(G_TRAIL) ? 3 : 0);
+        goal.x += range * dir_dx(d);
+        goal.y += range * dir_dy(d);
+    }
+    return goal;
+}
+
+static BugGoal bug_goal(const Arena *a, const Unit *u, const Insect *b)
+{
+    if (a->field.enabled && b->hive >= 0) {
+        return hive_goal(a, u, b);
+    }
+    const Colony *near = &a->colony[nearest_nest(a, u)];
+    return (BugGoal){near->nest_x, near->nest_y, BUG_SENSE + 1};
+}
+
+/* The nearest rat within reach, unless a lure hides its colony. */
+static void smell_rats(const Arena *a, const Unit *u, BugGoal *goal)
+{
+    for (int k = 0; k < a->unit_count; k++) {
+        const Unit *r = &a->units[k];
+        const int dist = abs(r->x - u->x) + abs(r->y - u->y);
+        if (r->alive && r->side != SIDE_BUGS && a->field.side[r->side].lure_until <= a->turn && dist < goal->reach) {
+            *goal = (BugGoal){r->x, r->y, dist};
+        }
+    }
+}
+
+static void walk_or_wander(const Arena *a, const Unit *u, const BugGoal *goal, uint32_t *luck, Intent *in)
+{
+    int d = step_toward(a, u, goal->x, goal->y);
+    if (d < 0) {
+        d = (int)(next(luck) % DIR_COUNT);  /* stuck: wander */
+        if (!walkable(a, u->x + dir_dx(d), u->y + dir_dy(d))) {
+            return;
+        }
+    }
+    in->kind = ACT_MOVE;
+    in->dir = d;
+}
+
 void arena_bug_intents(const Arena *a, Intent intents[ARENA_MAX_UNITS])
 {
     uint32_t luck = a->rng; /* the random detours do not change the state */
@@ -55,68 +136,15 @@ void arena_bug_intents(const Arena *a, Intent intents[ARENA_MAX_UNITS])
         }
         Intent *in = &intents[i];
         memset(in, 0, sizeof *in);
-        if ((a->turn + u->id) % 2 != 0) {
+        if ((a->turn + u->id) % 2 != 0 || bite(a, u, in)) {
             continue;  /* bugs are slow: they act every other turn */
         }
-        /* bite whatever is next to it: a rat first, then the nest */
-        for (int d = 0; d < DIR_COUNT && in->kind == ACT_NONE; d++) {
-            int o = arena_unit_at(a, u->x + dir_dx(d), u->y + dir_dy(d));
-            if (o >= 0 && a->units[o].side != SIDE_BUGS) {
-                in->kind = ACT_ATTACK;
-                in->dir = d;
-            }
-        }
-        for (int d = 0; d < DIR_COUNT && in->kind == ACT_NONE; d++) {
-            int x = u->x + dir_dx(d);
-            int y = u->y + dir_dy(d);
-            if (arena_in_bounds(a, x, y) && (a->tile[y][x] == TILE_NEST || a->tile[y][x] == TILE_BUILDING)) {
-                in->kind = ACT_ATTACK;
-                in->dir = d;
-            }
-        }
-        if (in->kind != ACT_NONE) {
-            continue;
-        }
-        int near = nearest_nest(a, u);
-        int tx = a->colony[near].nest_x;
-        int ty = a->colony[near].nest_y;
         const Insect *b = &a->field.bug[i];
-        int best = BUG_SENSE + 1;
-        if (a->field.enabled && b->hive >= 0) {
-            const Hive *h = &a->field.hive[b->hive];
-            tx = a->spawn_x[b->hive];
-            ty = a->spawn_y[b->hive];
-            unsigned genes = a->evolution.genes[b->hive];
-            best += (genes & GENE(G_SENSE) ? 1 : 0) + (genes & GENE(G_ECHO) ? 2 : 0);
-            best += h->level + (b->species == BUG_MOTH ? 2 : 0);
-            if (h->rally_until > a->turn) {
-                tx = h->rally_x;
-                ty = h->rally_y;
-            } else {
-                int d = (a->turn / 8 + u->id) % DIR_COUNT;
-                tx += (3 + h->level + (genes & GENE(G_TRAIL) ? 3 : 0)) * dir_dx(d);
-                ty += (3 + h->level + (genes & GENE(G_TRAIL) ? 3 : 0)) * dir_dy(d);
-            }
+        BugGoal goal = bug_goal(a, u, b);
+        smell_rats(a, u, &goal);
+        const bool still = b->species == BUG_SPIDER && goal.reach > 2 && a->turn % 6 >= 2; /* it waits in its web */
+        if (!still) {
+            walk_or_wander(a, u, &goal, &luck, in);
         }
-        for (int k = 0; k < a->unit_count; k++) {
-            const Unit *r = &a->units[k];
-            int dist = abs(r->x - u->x) + abs(r->y - u->y);
-            if (r->alive && r->side != SIDE_BUGS && a->field.side[r->side].lure_until > a->turn) continue;
-            if (r->alive && r->side != SIDE_BUGS && dist < best) {
-                best = dist;
-                tx = r->x;
-                ty = r->y;
-            }
-        }
-        if (b->species == BUG_SPIDER && best > 2 && a->turn % 6 >= 2) continue;
-        int d = step_toward(a, u, tx, ty);
-        if (d < 0) {
-            d = (int)(next(&luck) % DIR_COUNT);  /* stuck: wander */
-            if (!walkable(a, u->x + dir_dx(d), u->y + dir_dy(d))) {
-                continue;
-            }
-        }
-        in->kind = ACT_MOVE;
-        in->dir = d;
     }
 }
