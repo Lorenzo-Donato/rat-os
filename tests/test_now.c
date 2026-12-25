@@ -225,22 +225,25 @@ static void test_match_follows(void)
 
 /* --- a match shows whether what was written had its turn ------------------------------------ */
 
+static Proved proved;
+
 static const char ORDERS[] = "void on_colony_turn(void) {\n    // TODO: recrute\n}\n\nvoid on_turn_started(void) {\n    stay();\n}\n";
 
 /* The TODO after three turns with this program. */
-static Todo todo_after(const char *code)
+static Todo todo_after(const char *code, int turns)
 {
+    static const SignGoal goals[TODO_GOALS] = {{SIGN_RATS, 4}};
     static BotProgram bot;
     static RunTrace trace;
-    LiveCode live = {.text = code, .starter = {ORDERS, ORDERS}, .checked = true, .trace = &trace};
+    LiveCode live = {.text = code, .starter = {ORDERS, ORDERS}, .checked = true, .trace = &trace, .goals = goals, .proved = &proved};
     Worktree files;
     wt_init(&files);
     CHECK(wt_write(&files, "bot.c", code) == WT_OK && bot_build(&bot, &files));
     CHECK(bot_source(&bot, "bot.c", &live.file) != NULL);
     match_restart(&match, &(MatchStart){.setup = story_at(2)->setup, .seed = 10}, 1);
     memset(&trace, 0, sizeof trace);
-    CHECK(strcmp(code, ORDERS) == 0 || first_todo(&live).state == TODO_WRITTEN);
-    for (int i = 0; i < 3; i++) {
+    CHECK(strcmp(code, ORDERS) == 0 || proved.count > 0 || first_todo(&live).state == TODO_WRITTEN);
+    for (int i = 0; i < turns; i++) {
         match_play_turn(&match, &(Programs){.colony = &bot});
         trace_note(&trace, &match, &bot);
     }
@@ -251,20 +254,32 @@ static Todo todo_after(const char *code)
     return todo;
 }
 
+/* The TODO of this program, as the match shows it after a while. */
+static Todo first_done(const char *code)
+{
+    return todo_after(code, 40);
+}
+
 static void test_trace(void)
 {
     static const char HEAD[] = "void on_colony_turn(void) {\n    // TODO: recrute\n";
     static const char TAIL[] = "}\n\nvoid on_turn_started(void) {\n    stay();\n}\n";
     char code[400];
-    CHECK(todo_after(ORDERS).state == TODO_OPEN);
+    CHECK(todo_after(ORDERS, 3).state == TODO_OPEN);
     snprintf(code, sizeof code, "%s    if (stored() >= price(WORKER)) {\n        recruit(WORKER);\n    }\n%s", HEAD, TAIL);
-    CHECK(todo_after(code).state == TODO_RAN);
+    const Todo ran = todo_after(code, 1);
+    CHECK((ran.state == TODO_RAN || ran.state == TODO_DONE) && ran.goal == 4 && ran.now >= 3);
+    CHECK(todo_after(code, 40).state == TODO_DONE); /* a rat was born */
+    CHECK(coach_next(tasks, COACH_TASKS)->text[0] != 0 && strstr(coach_next(tasks, COACH_TASKS)->text, "TODO") == NULL);
+    const Todo kept = first_done(code);
+    CHECK(live_prove(&proved, &kept, 1) && !live_prove(&proved, &kept, 1));
+    CHECK(todo_after(code, 0).state == TODO_DONE); /* it stays so in the next match */
     snprintf(code, sizeof code, "%s    if (stored() > 9999) {\n        recruit(WORKER);\n    }\n%s", HEAD, TAIL);
-    const Todo todo = todo_after(code);
+    const Todo todo = todo_after(code, 3);
     CHECK(todo.state == TODO_PARTLY && todo.idle == 4);
     CHECK(strstr(coach_next(tasks, COACH_TASKS)->text, "4") != NULL && coach_next(tasks, COACH_TASKS)->how[0] != 0);
     snprintf(code, sizeof code, "%s    return;\n    recruit(WORKER);\n%s", HEAD, TAIL);
-    CHECK(todo_after(code).state != TODO_WRITTEN);
+    CHECK(todo_after(code, 3).state != TODO_WRITTEN);
 }
 
 /* A refusal inside a ready-made file is told where bot.c asked for it. */
@@ -286,6 +301,11 @@ static void check_advice(void)
 {
     for (int cause = REFUSE_NONE + 1; cause < WASTE_CAUSES; cause++) {
         CHECK(drawable(waste_advice(cause)));
+    }
+    for (int sign = SIGN_NONE + 1; sign < SIGNS; sign++) {
+        char text[80];
+        todo_count(&(Todo){.sign = (Sign)sign, .now = 1, .goal = 2}, text, sizeof text);
+        CHECK(drawable(text));
     }
 }
 

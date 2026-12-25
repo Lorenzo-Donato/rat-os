@@ -72,6 +72,7 @@ struct ArenaSession {
     Chronicle story;      /* the battle in numbers, turn by turn */
     Waste waste;          /* the turns its rats lost, and where in the code */
     RunTrace trace;       /* which lines of its program ran since the last build */
+    Proved proved;        /* the TODOs shown to work */
     Reactions told;       /* what the game told its program, heard or not */
     Ledger ledger;        /* its economy by turn, and its rats one by one */
     int retakes;          /* rounds taken up again in this battle */
@@ -177,6 +178,11 @@ void session_next_rat(ArenaSession *s);
  * key stands for. Entering and leaving start the match again. */
 void session_rehearse(ArenaSession *s, bool on);
 void session_drive(ArenaSession *s, App *app, int dir);  /* -1 waits */
+
+/* After a turn: keeps the TODOs that have just shown their result. True if
+ * one did; then tells it, and what comes next. */
+bool session_prove(ArenaSession *s);
+void session_tell_proved(ArenaSession *s);
 
 /* What a person walking into a cell would do there. */
 ActionKind session_natural_action(const Arena *a, int x, int y);

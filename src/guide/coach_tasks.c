@@ -13,6 +13,7 @@
 #include "guide/coach_parts.h"
 #include "guide/ladder.h"
 #include "guide/now_fields.h"
+#include "guide/trail.h"
 #include "story/story.h"
 
 enum {
@@ -152,7 +153,6 @@ static void round_tasks(const MatchCase *c, TaskList *l)
     CoachTask *round = coach_task(l, DUTY_ADVISED, false, tr(S_MN_T_ROUND), round_name(a->now), arena_round_left(a), advice);
     if (round != NULL) {
         coach_battle_score(a, round->seen, sizeof round->seen);
-        round->first = true;
     }
     RoundHit hit;
     if (c->files != NULL && round_hit(c->files, a, &hit)) {
@@ -176,10 +176,19 @@ static void colony_step(const Arena *a, CoachTask *t, StrId how, StrId why, StrI
     coach_reason(t, why, check);
 }
 
+static int works_done(const Arena *a)
+{
+    int count = 0;
+    for (int i = 0; i < a->building_count; i++) {
+        const Building *b = &a->buildings[i];
+        count += b->kind != KIND_NONE && b->side == SIDE_COLONY && b->work == 0;
+    }
+    return count;
+}
+
 static void colony_tasks(const MatchCase *c, TaskList *l)
 {
     const Arena *a = &c->match->arena;
-    const bool recruits = c->live != NULL && c->live->text != NULL && live_uses(c->live->text, "recruit");
     const Colony *home = &a->colony[SIDE_COLONY];
     if (a->outcome != OUTCOME_RUNNING) {
         return;
@@ -187,10 +196,33 @@ static void colony_tasks(const MatchCase *c, TaskList *l)
     if (home->debt > 0) {
         colony_step(a, coach_task(l, DUTY_ADVISED, false, "%s", tr(S_MN_T_DEBT)), S_NW_DEBT_HOW, S_NW_DEBT_WHY, S_NW_DEBT_CHECK);
     }
-    if (!recruits && arena_population(a, SIDE_COLONY) < arena_population_max(a, SIDE_COLONY) &&
-        home->stored >= arena_price(a, SIDE_COLONY, UNIT_WORKER)) {
-        colony_step(a, coach_task(l, DUTY_ADVISED, false, "%s", tr(S_MN_T_RECRUIT)), S_NW_RECRUIT_HOW, S_NW_RECRUIT_WHY, S_NW_RECRUIT_CHECK);
+}
+
+/* What a battle is won with, one thing after the other, each with a number
+ * that says when it is done. */
+static void battle_steps(const MatchCase *c, TaskList *l)
+{
+    const Arena *a = &c->match->arena;
+    const Colony *home = &a->colony[SIDE_COLONY];
+    const int rats = arena_population(a, SIDE_COLONY), room = arena_population_max(a, SIDE_COLONY);
+    const int mine = arena_score(a, SIDE_COLONY), theirs = arena_score(a, SIDE_RIVAL);
+    const bool idle = home->stored >= arena_price(a, SIDE_COLONY, BUILD_FARM);
+    if (a->outcome != OUTCOME_RUNNING) {
+        return;
     }
+    CoachTask *t = coach_task(l, DUTY_ADVISED, rats >= room, tr(S_NW_FILL), rats, room);
+    colony_step(a, t, S_NW_RECRUIT_HOW, S_NW_RECRUIT_WHY, S_NW_FILL_CHECK);
+    if (t != NULL) {
+        snprintf(t->how, sizeof t->how, tr(S_NW_FILL_HOW), arena_price(a, SIDE_COLONY, UNIT_WORKER), home->stored);
+    }
+    if (works_done(a) > 0 || (idle && !a->run)) {
+        t = coach_task(l, DUTY_ADVISED, works_done(a) > 0, "%s", tr(S_NW_BUILD));
+        colony_step(a, t, S_NW_BUILD_HOW, S_NW_BUILD_WHY, S_NW_BUILD_CHECK);
+        if (t != NULL) {
+            snprintf(t->seen, sizeof t->seen, tr(S_NW_BUILD_SEEN), home->stored);
+        }
+    }
+    colony_step(a, coach_task(l, DUTY_ADVISED, mine > theirs, tr(S_NW_LEAD), mine, theirs), S_NW_LEAD_HOW, S_NW_GOAL_WHY, S_NW_LEAD_CHECK);
 }
 
 static void battle_extras(const Arena *a, TaskList *l)
@@ -245,6 +277,12 @@ static int recent_from(const Waste *w)
     return now.from > recent ? now.from : recent > 1 ? recent : 1;
 }
 
+/* Rats that meet on the way: it happens to good programs too. */
+static bool is_traffic(int cause)
+{
+    return (cause >= LOST_RESTING && cause <= LOST_SWAP) || cause == SPARE_BACK || cause == SPARE_EMPTY;
+}
+
 static void fix_worst(const MatchCase *c, TaskList *l)
 {
     static WasteRow rows[WASTE_SITES];
@@ -259,11 +297,15 @@ static void fix_worst(const MatchCase *c, TaskList *l)
     if (rows[0].count < WORTH_FIXING || site->path[0] == 0) {
         return;
     }
+    const bool battle = c->match->arena.goal_kind == GOAL_RIVAL;
+    if (battle && site->cause == REFUSE_TIRED) {
+        return; /* the rats rest by themselves: there is nothing to win here */
+    }
     CoachTask *t = coach_task(l, DUTY_ADVISED, false, tr(S_NW_LOSING), waste_name(site->cause), rows[0].count, c->waste->last - from + 1);
     if (t == NULL) {
         return;
     }
-    t->first = rows[0].count >= URGENT && c->match->arena.outcome == OUTCOME_RUNNING;
+    t->first = rows[0].count >= URGENT && !is_traffic(site->cause) && c->match->arena.outcome == OUTCOME_RUNNING;
     snprintf(t->how, sizeof t->how, "%s", waste_advice(site->cause));
     snprintf(t->check, sizeof t->check, "%s", tr(S_NW_LOSING_CHECK));
     snprintf(t->why, sizeof t->why, "%s", tr(S_NW_LOSING_WHY));
@@ -292,6 +334,24 @@ static void writing_task(const MatchCase *c, TaskList *l)
     }
 }
 
+/* Where to go once it is won. */
+static void forward_task(const MatchCase *c, TaskList *l)
+{
+    const char *next = NULL;
+    if (c->match->arena.outcome != OUTCOME_WON) {
+        return;
+    }
+    if (c->chapter >= 0) {
+        next = c->chapter + 1 < story_count() ? story_at(c->chapter + 1)->title[i18n_lang()] : NULL;
+    } else if (c->field < field_count()) {
+        const int stage = trail_of(STAGE_FIELD, c->field) + 1;
+        next = stage < trail_count() ? trail_title(stage) : NULL;
+    }
+    if (next != NULL) {
+        coach_task(l, DUTY_ADVISED, false, tr(S_NW_FORWARD), next);
+    }
+}
+
 int coach_match_tasks(const MatchCase *c, CoachTask out[COACH_TASKS])
 {
     TaskList l = {out, 0};
@@ -304,6 +364,7 @@ int coach_match_tasks(const MatchCase *c, CoachTask out[COACH_TASKS])
         run_tasks(c, &l);
         fix_worst(c, &l);
         colony_tasks(c, &l);
+        battle_steps(c, &l);
         round_tasks(c, &l);
         battle_extras(a, &l);
     } else {
@@ -313,5 +374,6 @@ int coach_match_tasks(const MatchCase *c, CoachTask out[COACH_TASKS])
         round_tasks(c, &l);
         field_extras(c, &l);
     }
+    forward_task(c, &l);
     return l.count;
 }

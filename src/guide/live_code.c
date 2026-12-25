@@ -130,6 +130,17 @@ static bool same_code(const char *a, const char *a_end, const char *b, const cha
     return false;
 }
 
+/* FNV-1a over what means something, begun by the TODO's place. */
+static uint32_t sum_code(const char *from, const char *to, int at)
+{
+    Reader r = {from, to, 0};
+    uint32_t sum = 2166136261u + (uint32_t)at;
+    for (char c = next_char(&r); c != 0; c = next_char(&r)) {
+        sum = (sum ^ (unsigned char)c) * 16777619u;
+    }
+    return sum;
+}
+
 static bool same_text(const char *a, const char *b)
 {
     return same_code(a, a + strlen(a), b, b + strlen(b));
@@ -178,9 +189,19 @@ static bool was_played(const LiveCode *c)
     return c->trace != NULL && c->trace->turns > 0;
 }
 
-static TodoState state_of(const LiveCode *c, bool changed)
+static bool in_proved(const Proved *p, uint32_t code)
 {
-    if (c->proof == PROOF_PASSED) {
+    for (int i = 0; p != NULL && i < p->count; i++) {
+        if (p->code[i] == code) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static TodoState state_of(const LiveCode *c, bool changed, uint32_t code)
+{
+    if (c->proof == PROOF_PASSED || (changed && in_proved(c->proved, code))) {
         return TODO_DONE;
     }
     return !changed ? TODO_OPEN : c->proof == PROOF_FAILED ? TODO_FAILED : TODO_WRITTEN;
@@ -334,6 +355,26 @@ static void read_trace(const LiveCode *c, const Pair *p, const Around *r, Todo *
     t->idle = idle;
 }
 
+/* What ran is done once it brings what it should. With nothing to count,
+ * having run whole is all that can be asked. */
+static void weigh(const LiveCode *c, Todo *t)
+{
+    const bool tried = t->state == TODO_RAN || t->state == TODO_PARTLY;
+    if (c->goals == NULL || t->at >= TODO_GOALS || c->goals[t->at].sign == SIGN_NONE) {
+        t->state = t->state == TODO_RAN && !c->judged ? TODO_DONE : t->state;
+    } else {
+        const SignGoal goal = c->goals[t->at];
+        const int now = was_played(c) ? c->trace->signs.most[goal.sign] : 0;
+        t->sign = goal.sign;
+        t->goal = goal.goal;
+        t->now = now < goal.goal ? now : goal.goal;
+        t->state = tried && now >= goal.goal ? TODO_DONE : t->state;
+    }
+    if (tried && t->state != TODO_DONE && c->proof == PROOF_FAILED) {
+        t->state = TODO_FAILED;
+    }
+}
+
 /* Whoever writes everything under the last step has written the others. */
 static void steps_until_last(Todo *todos, int count)
 {
@@ -353,18 +394,24 @@ static int marked_todos(const LiveCode *c, const char *starter, Mark mark, Todo 
     p.now_count = split_text(p.now, p.now_lines);
     p.first_count = split_text(p.first, p.first_lines);
     int from = 0;
+    int place = -1;
     for (int i = 0; i < p.first_count && count < TODO_MOST; i++) {
         const bool asks = begins(p.first_lines[i], mark) && !over_include(p.first_lines, p.first_count, i);
+        place += asks;
         const int at = asks ? find_line(p.now_lines, p.now_count, from, 1, p.first_lines[i]) : p.now_count;
         if (at >= p.now_count) {
             continue; /* no TODO here, or the player took it away */
         }
         Todo *t = &out[count++];
         const Around around = around_of(&p, mark, i, at);
-        *t = (Todo){.line = at + 1, .marked = true, .step = mark == MARK_STEP, .state = state_of(c, answered(&p, &around))};
-        if (t->state == TODO_WRITTEN && was_played(c)) {
+        const uint32_t code = sum_code(start_of(p.now_lines, p.now_count, around.now.before, p.now),
+                                       start_of(p.now_lines, p.now_count, around.now.after, p.now), place);
+        *t = (Todo){.line = at + 1, .marked = true, .step = mark == MARK_STEP, .at = place, .code = code};
+        t->state = state_of(c, answered(&p, &around), code);
+        if ((t->state == TODO_WRITTEN || t->state == TODO_FAILED) && was_played(c)) {
             read_trace(c, &p, &around, t);
         }
+        weigh(c, t);
         read_comment(p.now_lines, p.now_count, at, mark, t->text, sizeof t->text);
         from = at + 1;
     }
@@ -403,10 +450,12 @@ static int function_todo(const LiveCode *c, Todo *out)
     if (at == NULL) {
         return 0;
     }
-    *out = (Todo){.line = 1, .state = state_of(c, !live_untouched(c))};
-    if (out->state == TODO_WRITTEN && was_played(c)) {
+    const uint32_t code = sum_code(c->text, c->text + strlen(c->text), 0);
+    *out = (Todo){.line = 1, .code = code, .state = state_of(c, !live_untouched(c), code)};
+    if ((out->state == TODO_WRITTEN || out->state == TODO_FAILED) && was_played(c)) {
         out->state = TODO_RAN;
     }
+    weigh(c, out);
     for (const char *p = c->text; p < at; p++) {
         out->line += *p == '\n';
     }
@@ -445,6 +494,32 @@ int live_todos(const LiveCode *c, Todo out[TODO_MOST])
         }
     }
     return function_todo(c, out);
+}
+
+bool live_prove(Proved *p, const Todo *todos, int count)
+{
+    bool fresh = false;
+    for (int i = 0; i < count; i++) {
+        if (todos[i].state == TODO_DONE && !in_proved(p, todos[i].code)) {
+            p->code[p->count % PROVED_MOST] = todos[i].code;
+            p->count = p->count + 1 < PROVED_MOST ? p->count + 1 : PROVED_MOST - 1; /* the last place is reused */
+            fresh = true;
+        }
+    }
+    return fresh;
+}
+
+void todo_count(const Todo *t, char *out, size_t size)
+{
+    static const StrId names[SIGNS] = {
+        [SIGN_CELLS] = S_SG_CELLS, [SIGN_GATHERED] = S_SG_GATHERED, [SIGN_STORED] = S_SG_STORED, [SIGN_BEATEN] = S_SG_BEATEN,
+        [SIGN_STAGES] = S_SG_STAGES, [SIGN_RATS] = S_SG_RATS, [SIGN_SOLDIERS] = S_SG_SOLDIERS, [SIGN_WORKS] = S_SG_WORKS,
+        [SIGN_NOTES] = S_SG_NOTES, [SIGN_WOOD] = S_SG_WOOD, [SIGN_PACKED] = S_SG_PACKED,
+    };
+    out[0] = 0;
+    if (t->goal > 0) {
+        snprintf(out, size, tr(names[t->sign]), t->now, t->goal);
+    }
 }
 
 const Todo *live_open(const Todo *todos, int count)

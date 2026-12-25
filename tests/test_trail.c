@@ -10,6 +10,7 @@
 #include "arena/scenarios.h"
 #include "core/code_text.h"
 #include "core/starters.h"
+#include "guide/now_fields.h"
 #include "guide/trail.h"
 #include "memories/memories.h"
 #include "term/font.h"
@@ -19,6 +20,7 @@
  * program that does not win and is won by finishing what it asks. */
 
 static Match match;
+static Signs signs; /* of the last field played */
 
 /* Plays a field with a program, to the end. */
 static Outcome play(int field, const char *source)
@@ -31,9 +33,11 @@ static Outcome play(int field, const char *source)
     Outcome end = OUTCOME_LOST_COLONY;
     if (bot_build(&bot, &wt)) {
         memset(&match, 0, sizeof match);
+        memset(&signs, 0, sizeof signs);
         match_restart(&match, &(MatchStart){.scenario = field_at(field)->scenario, .seed = ARENA_DEFAULT_SEED}, 1);
         while (match.arena.outcome == OUTCOME_RUNNING) {
             match_play_turn(&match, &(Programs){.colony = &bot});
+            signs_note(&signs, &match.arena);
         }
         end = match.arena.outcome;
     } else {
@@ -58,6 +62,27 @@ static char *finished(const char *s, const char *from, const char *to)
     strcpy(out + head, to);
     strcat(out, at + strlen(from));
     return out;
+}
+
+/* What says that each TODO is done: the program that comes with the field
+ * never shows it, and the finished one always does. */
+static void check_signs(int field, bool finished)
+{
+    const char *id = field_at(field)->scenario->id;
+    const SignGoal *goals = field_note(id)->goals;
+    const char *next = *field_at(field)->starter;
+    int todos = 0;
+    while ((next = strstr(next, "// TODO")) != NULL) {
+        next++;
+        todos++;
+    }
+    CHECK(goals[0].sign != SIGN_NONE && todos <= TODO_GOALS && (todos < 2 || goals[1].sign != SIGN_NONE));
+    for (int i = 0; i < TODO_GOALS; i++) {
+        if (goals[i].sign != SIGN_NONE && signs_met(&signs, goals[i]) != finished) {
+            fprintf(stderr, "  field %s, TODO %d: sign %d at %d of %d\n", id, i, goals[i].sign, signs.most[goals[i].sign], goals[i].goal);
+            CHECK(false);
+        }
+    }
 }
 
 static void test_lessons(void)
@@ -97,6 +122,7 @@ static void test_lessons(void)
     for (int i = 0; i < field_count(); i++) {
         lessons += field_at(i)->lesson;
         CHECK(play(i, *field_at(i)->starter) != OUTCOME_WON);
+        check_signs(i, false);
     }
     CHECK(lessons == (int)(sizeof answers / sizeof answers[0]));
     for (size_t i = 0; i < sizeof answers / sizeof answers[0]; i++) {
@@ -123,6 +149,7 @@ static void test_lessons(void)
             CHECK(replay.outcome == OUTCOME_WON && arena_progress(&replay) == replay.goal);
         }
         CHECK(end == OUTCOME_WON);
+        check_signs(field, true);
         free(source);
     }
 }

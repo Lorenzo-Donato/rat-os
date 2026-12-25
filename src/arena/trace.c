@@ -27,6 +27,7 @@ void trace_note(RunTrace *t, const Match *m, const BotProgram *bot)
         }
     }
     add_lines(t, &m->minds[SIDE_COLONY]);
+    signs_note(&t->signs, a);
 }
 
 bool trace_ran(const RunTrace *t, int file, int line)

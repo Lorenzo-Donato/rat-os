@@ -66,6 +66,12 @@ static bool stop_at_break(ArenaSession *s)
     return true;
 }
 
+/* Something the player marked: a region of memory or a line. */
+static bool stop_at_mark(ArenaSession *s)
+{
+    return stop_at_watch(s) || stop_at_break(s);
+}
+
 void session_play_turn(ArenaSession *s, App *app)
 {
     const Arena *a = &s->match.arena;
@@ -96,6 +102,7 @@ void session_play_turn(ArenaSession *s, App *app)
     chronicle_note(&s->story, &s->match);
     waste_note(&s->waste, &s->match, &s->bot);
     trace_note(&s->trace, &s->match, &s->bot);
+    const bool proved = session_prove(s);
     ledger_note(&s->ledger, &s->match);
     reactions_note(&s->told, &s->match);
     tutorial_event(&app->tutorial, (t & STOP_REFUSED) != 0 ? TE_REFUSED : TE_NEVER);
@@ -113,15 +120,17 @@ void session_play_turn(ArenaSession *s, App *app)
         director_note(s);
     } else if (desk_run(s) && desk_tell(s, app, t) && s->play.mode != MODE_AUTO) {
         s->play.state = PLAY_PAUSED;
-    } else if (stop_at_watch(s)) {
-        beeper_play(&app->beeper, BEEP_TICK);
-    } else if (stop_at_break(s)) {
+    } else if (stop_at_mark(s)) {
         beeper_play(&app->beeper, BEEP_TICK);
     } else if ((t & STOP_ROUND) != 0 && desk_run(s)) {
         s->play.state = PLAY_PAUSED; /* in any mode: there is something to write */
         beeper_play(&app->beeper, BEEP_CARD);
         desk_round(s);
         if (!run_keep(s)) session_say(s, "%s", tr(S_SV_FAILED));
+    } else if (proved) {
+        rest_unless_autonomous(s); /* there is something new to do */
+        session_tell_proved(s);
+        beeper_play(&app->beeper, BEEP_CARD);
     } else if ((t & STOP_ROUND) != 0) {
         rest_unless_autonomous(s); /* time to rewrite */
         round_tell(s);
