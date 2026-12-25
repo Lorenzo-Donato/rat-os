@@ -16,7 +16,9 @@ Cada módulo tinha a sua dica, com outro formato e outro tamanho. Na Arena, o te
 - **O próximo passo fica à vista, sem pedir** (cartão AGORA): a tarefa, a situação, o lugar, como conferir e o porquê. Ele aponta e explica, mas não traz pseudocódigo nem código: isso continua nas dicas.
 - O estado de um TODO vem da comparação do texto atual com o arquivo inicial, sem comentários nem espaços, e do resultado da última execução. A marca é desenhada na tela e não entra no arquivo.
 - Na Arena, `src/arena/trace.*` junta as linhas que rodaram desde a última compilação. É a prova de que o TODO foi testado, sem esperar o fim da partida e sem julgar o algoritmo.
-- Numa batalha, o próximo passo vem antes do objetivo geral. Turnos perdidos contam só os últimos 30, com o que fazer (`waste_advice`) e o lugar do `bot.c` que pediu (`call_site.*`).
+- Cada TODO da Arena tem um critério que o jogo mede (`src/arena/signs.*`), escrito ao lado do texto em `src/guide/now_fields.c`. `tests/test_trail.c` e `tests/test_story.c` cobram: o código inicial nunca o cumpre, e o TODO pronto sempre cumpre. Onde não há o que contar, vale ter rodado inteiro.
+- Um TODO feito fica guardado pela soma do seu trecho de código durante a sessão, e vale nas partidas seguintes.
+- Numa batalha, os passos são: encher a colônia, erguer uma obra, passar à frente e vencer. Cada um tem número. Nas medições do capítulo 3, erguer uma fazenda subiu as vitórias de 52% para 87% (40 partidas); poupar fôlego e anotar a comida no apagão não mudaram o resultado (200 partidas), e por isso não são mais o próximo passo.
 - O cartão só fala do que a colônia já viu no mapa.
 - Um diagnóstico só entra na lista se houver um número ou uma linha por trás. O que apenas pode explicar o resultado é marcado como palpite.
 - Um resultado certo por outro caminho é certo. Eficiência é tarefa opcional.

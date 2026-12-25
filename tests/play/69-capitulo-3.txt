@@ -30,9 +30,11 @@ key F7
 wait 5
 key Down
 wait 2
-expect ‹ rodou
+expect TODO feito! ratos: 4 de 4. Próximo: Encha a colônia
+expect ‹ feito
+expect AGORA: Encha a
 absent Teste o que você
-# two rounds later the rats are out of breath: what it is, and what to do
+# two rounds later the colony is full: the next step has its own number
 key F1
 type ++++
 key Space
@@ -41,10 +43,10 @@ key Space
 wait 200
 key F12
 wait 3
-expect Falta: Pare de perder turnos com "Sem fôlego"
-expect Como: Compare breath()
-expect Situação: fôlego agora: r1
-expect No bot.c, ela é chamada nas linhas 19, 24
+absent Sem fôlego
+expect Falta: Gaste os bytes parados: erga uma fazenda.
+expect affordable(FARM)
+expect Pronto quando: uma obra sua ficar pronta
 key F12
 # lib.c came with the chapter, and goes back to what it was
 key F2

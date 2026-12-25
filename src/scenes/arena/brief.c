@@ -1,9 +1,11 @@
 /* What the Arena tells R-07 about the match on the board. */
 #include <stdio.h>
+#include <string.h>
 
 #include "arena/fields.h"
 #include "arena/round_words.h"
 #include "arena/run.h"
+#include "guide/now_fields.h"
 #include "progress/progress.h"
 #include "scenes/arena/code_parts.h"
 #include "scenes/arena/scene_parts.h"
@@ -63,12 +65,41 @@ bool arena_live(const ArenaSession *s, LiveCode *out)
         out->starter[LANG_EN] = f->starter_en != NULL ? *f->starter_en : NULL;
     }
     session_traced(s, "bot.c", stale, out);
+    const FieldNote *note = field_note(chapter >= 0 ? story_at(chapter)->id : field_at(s->field)->scenario->id);
+    out->goals = note != NULL ? note->goals : NULL;
+    out->proved = &s->proved;
     if (outcome == OUTCOME_WON && !stale) {
         out->proof = PROOF_PASSED;
     } else if (outcome != OUTCOME_RUNNING && !stale && !session_battle(s)) {
         out->proof = PROOF_FAILED; /* a battle is lost for many reasons */
     }
     return true;
+}
+
+bool session_prove(ArenaSession *s)
+{
+    LiveCode live;
+    Todo todos[TODO_MOST];
+    return arena_live(s, &live) && live_prove(&s->proved, todos, live_todos(&live, todos));
+}
+
+void session_tell_proved(ArenaSession *s)
+{
+    static MentorBrief brief; /* large */
+    LiveCode live;
+    Todo todos[TODO_MOST];
+    char count[80] = "";
+    memset(&brief, 0, sizeof brief);
+    arena_brief(&brief);
+    const CoachTask *next = coach_next(brief.tasks, brief.task_count);
+    for (int i = arena_live(s, &live) ? live_todos(&live, todos) - 1 : -1; i >= 0; i--) {
+        if (todos[i].state == TODO_DONE && todos[i].goal > 0) {
+            todo_count(&todos[i], count, sizeof count);
+        }
+    }
+    if (next != NULL) {
+        session_say(s, tr(S_NW_TODO_DONE), count, next->text);
+    }
 }
 
 void arena_brief(MentorBrief *b)

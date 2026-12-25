@@ -88,6 +88,16 @@ static void place_todo(CoachTask *task, const LiveCode *live, const char *file, 
              said[0] != 0 ? ": " : "", said);
 }
 
+/* The first TODO not done yet, or NULL. */
+static const Todo *todo_left(const Todo *todos, int count)
+{
+    int i = 0;
+    while (i < count && todos[i].state == TODO_DONE) {
+        i++;
+    }
+    return i < count ? &todos[i] : NULL;
+}
+
 void coach_todo(TaskList *l, const LiveCode *live, const char *file, bool written)
 {
     Todo todos[TODO_MOST];
@@ -97,17 +107,20 @@ void coach_todo(TaskList *l, const LiveCode *live, const char *file, bool writte
         return;
     }
     const Todo *open = live_open(todos, count);
-    const Todo *t = open != NULL ? open : &todos[count - 1];
+    const Todo *left = open != NULL ? open : todo_left(todos, count);
+    const Todo *t = left != NULL ? left : &todos[count - 1];
+    const bool done = written || left == NULL;
     const bool field = file != NULL;
     const StrId format = t->step ? S_NW_STEP : t->marked ? S_NW_TODO : field ? S_NW_FIELD_WRITE : S_NW_WRITE;
     short_todo(t->text, asked, sizeof asked);
     const char *what = t->marked ? asked : live->function;
-    CoachTask *task = format == S_NW_FIELD_WRITE ? coach_task(l, DUTY_REQUIRED, written || open == NULL, "%s", tr(format))
-                                                 : coach_task(l, DUTY_REQUIRED, written || open == NULL, tr(format), what);
+    CoachTask *task = format == S_NW_FIELD_WRITE ? coach_task(l, DUTY_REQUIRED, done, "%s", tr(format))
+                                                 : coach_task(l, DUTY_REQUIRED, done, tr(format), what);
     coach_reason(task, field ? S_NW_FIELD_WHY : S_NW_WRITE_WHY, field ? S_NW_FIELD_CHECK : S_NW_RUN_CHECK);
     place_todo(task, live, file, t);
     if (task != NULL) {
-        task->first = true;
+        task->first = open != NULL;
+        todo_count(t, task->seen, sizeof task->seen);
     }
 }
 
@@ -125,6 +138,7 @@ static const Todo *todo_in(const Todo *todos, int count, TodoState state)
 void coach_tried(TaskList *l, const LiveCode *live, const char *file)
 {
     enum { ENOUGH_TURNS = 3 }; /* before a line may be missed */
+    enum { SLOW_TURNS = 10 };  /* before the condition is worth another look */
     Todo todos[TODO_MOST];
     if (live == NULL || live->mistake != NULL) {
         return;
@@ -134,6 +148,7 @@ void coach_tried(TaskList *l, const LiveCode *live, const char *file)
     const Todo *fresh = todo_in(todos, count, TODO_WRITTEN);
     const Todo *skipped = turns >= ENOUGH_TURNS ? todo_in(todos, count, TODO_SKIPPED) : NULL;
     const Todo *partly = turns >= ENOUGH_TURNS ? todo_in(todos, count, TODO_PARTLY) : NULL;
+    const Todo *ran = todo_in(todos, count, TODO_RAN);
     CoachTask *t = NULL;
     if (fresh != NULL) {
         t = coach_task(l, DUTY_ADVISED, false, "%s", tr(S_NW_TRY));
@@ -147,6 +162,15 @@ void coach_tried(TaskList *l, const LiveCode *live, const char *file)
         t = coach_task(l, DUTY_ADVISED, false, tr(S_NW_IDLE), partly->idle);
         coach_say(t, S_NW_IDLE_HOW, S_NW_IDLE_SEEN);
         coach_where(t, file, partly->idle, live->text);
+    } else if (ran != NULL && ran->goal > 0) {
+        char missing[80];
+        todo_count(ran, missing, sizeof missing);
+        t = coach_task(l, DUTY_ADVISED, false, tr(S_NW_SHOW), missing);
+        if (t != NULL) {
+            t->first = true;
+            snprintf(t->how, sizeof t->how, "%s", turns >= SLOW_TURNS ? tr(S_NW_SHOW_HOW) : "");
+        }
+        return; /* the task of the TODO tells when it is done */
     }
     if (t != NULL) {
         t->first = true;

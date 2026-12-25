@@ -5,6 +5,34 @@
 #define RATOS_STRINGS_NOW(X) \
     X(S_NW_TITLE, "AGORA", "NOW") \
     X(S_NW_HOW, "Como: %s", "How: %s") \
+    X(S_SG_CELLS, "casas visitadas: %d de %d", "cells visited: %d of %d") \
+    X(S_SG_GATHERED, "bytes colhidos: %d de %d", "bytes gathered: %d of %d") \
+    X(S_SG_STORED, "bytes no ninho: %d de %d", "bytes in the nest: %d of %d") \
+    X(S_SG_BEATEN, "inimigos vencidos: %d de %d", "enemies beaten: %d of %d") \
+    X(S_SG_STAGES, "etapas: %d de %d", "stages: %d of %d") \
+    X(S_SG_RATS, "ratos: %d de %d", "rats: %d of %d") \
+    X(S_SG_SOLDIERS, "soldados: %d de %d", "soldiers: %d of %d") \
+    X(S_SG_WORKS, "obras prontas: %d de %d", "works finished: %d of %d") \
+    X(S_SG_NOTES, "números no mural: %d de %d", "numbers on the board: %d of %d") \
+    X(S_SG_WOOD, "madeira no ninho: %d de %d", "wood in the nest: %d of %d") \
+    X(S_SG_PACKED, "maior número do mural: %d de %d", "largest number on the board: %d of %d") \
+    X(S_NW_COUNTING, "‹ %s", "‹ %s") \
+    X(S_NW_COUNTING_SHORT, "‹ %d/%d", "‹ %d/%d") \
+    X(S_NW_SHOW, "Jogue até o TODO dar resultado. Agora, %s.", "Play until the TODO brings its result. Now, %s.") \
+    X(S_NW_SHOW_HOW, "Ctrl+P joga mais turnos. Se o número não subir, reveja a condição que você escreveu.", "Ctrl+P plays more turns. If the number does not grow, look again at the condition you wrote.") \
+    X(S_NW_TODO_DONE, "TODO feito! %s. Próximo: %s", "TODO done! %s. Next: %s") \
+    X(S_NW_FILL, "Encha a colônia: %d de %d ratos.", "Fill the colony: %d of %d rats.") \
+    X(S_NW_FILL_HOW, "Um rato novo custa %d bytes, e há %d no ninho. Peça recruit() sempre que os bytes derem.", "A new rat costs %d bytes, and the nest has %d. Ask for recruit() whenever the bytes are enough.") \
+    X(S_NW_FILL_CHECK, "não sobrar vaga na colônia.", "the colony has no room left.") \
+    X(S_NW_BUILD, "Gaste os bytes parados: erga uma fazenda.", "Spend the idle bytes: put up a farm.") \
+    X(S_NW_BUILD_HOW, "Escolha um rato sem carga. Se affordable(FARM) e a casa ao lado estiver livre, ele chama build(d, FARM). Depois, repete na mesma casa enquanto work_left(x, y) for maior que 0.", "Pick a rat with no load. If affordable(FARM) and the cell beside it is free, it calls build(d, FARM). Then it repeats on the same cell while work_left(x, y) is above 0.") \
+    X(S_NW_BUILD_SEEN, "%d bytes parados no ninho, e nenhuma obra pronta.", "%d idle bytes in the nest, and no work finished.") \
+    X(S_NW_BUILD_CHECK, "uma obra sua ficar pronta.", "one of your works is finished.") \
+    X(S_NW_BUILD_WHY, "no placar, byte parado vale metade; a fazenda vale o preço dela e ainda rende bytes.", "in the score, an idle byte counts half; a farm counts its price and still yields bytes.") \
+    X(S_NW_LEAD, "Passe à frente do rival: %d a %d.", "Get ahead of the rival: %d to %d.") \
+    X(S_NW_LEAD_HOW, "Os pontos vêm dos ratos vivos, das obras prontas e do que está no ninho. A página O que aconteceu mostra onde a colônia perde.", "Points come from living rats, finished works and what is in the nest. The What happened page shows where the colony loses.") \
+    X(S_NW_LEAD_CHECK, "o seu placar ficar maior que o dele.", "your score is higher than theirs.") \
+    X(S_NW_FORWARD, "Siga em frente: %s", "Go on: %s") \
     X(S_NW_SKIPPED, "‹ ainda não rodou", "‹ has not run yet") \
     X(S_NW_PARTLY, "‹ rodou em parte", "‹ ran in part") \
     X(S_NW_RAN, "‹ rodou", "‹ it ran") \
@@ -13,7 +41,7 @@
     X(S_NW_TRY, "Teste o que você escreveu.", "Try what you wrote.") \
     X(S_NW_TRY_HOW, "F5 compila; depois, Ctrl+P roda e F7 anda um turno.", "F5 builds; then Ctrl+P runs, and F7 plays one turn.") \
     X(S_NW_TRY_SEEN, "nenhum turno foi jogado com este código.", "no turn was played with this code.") \
-    X(S_NW_TRY_CHECK, "a marca ao lado do TODO mudar para ‹ rodou.", "the label beside the TODO changes to ‹ it ran.") \
+    X(S_NW_TRY_CHECK, "a marca ao lado do TODO começar a contar.", "the label beside the TODO starts to count.") \
     X(S_NW_MISSED, "Descubra por que o que você escreveu ainda não rodou.", "Find out why what you wrote has not run yet.") \
     X(S_NW_MISSED_HOW, "Confira se esse trecho está numa função que o jogo chama e se nenhum return acontece antes dele.", "Check that it is in a function the game calls, and that no return comes before it.") \
     X(S_NW_MISSED_SEEN, "os turnos passaram, e nenhuma linha dali foi executada.", "turns went by, and no line of it was reached.") \
@@ -31,7 +59,7 @@
     X(S_WA_CELL, "Antes de andar, olhe a casa com look(). Se não for chão livre, escolha outra direção.", "Look at the cell with look() before walking. If it is not free floor, choose another direction.") \
     X(S_WA_TARGET, "Olhe de novo o alvo no mesmo turno em que vai agir, e só peça se ele ainda estiver ao lado.", "Look at the target again in the turn you act, and only ask if it is still beside the rat.") \
     X(S_WA_LOAD, "Pergunte pela carga antes: my_cargo() e cargo_max() dizem se ainda cabe algo ou se há o que entregar.", "Ask about the load first: my_cargo() and cargo_max() tell if there is room, or something to deliver.") \
-    X(S_WA_TIRED, "Compare breath() com o que a ação gasta. Se faltar, peça stay(): um turno parado devolve 4. Andar gasta 1, ou 2 com carga pesada.", "Compare breath() with what the action takes. If it is short, ask for stay(): a turn at rest gives back 4. Walking takes 1, or 2 with a heavy load.") \
+    X(S_WA_TIRED, "Não precisa mudar: quem fica sem fôlego descansa nesse turno e ganha 4, o mesmo que com stay(). Só rende mais descansar ao lado de um INN ou fazer viagens curtas.", "Nothing has to change: a rat out of breath rests in that turn and gets 4, the same as with stay(). Only resting beside an INN, or shorter trips, gives more.") \
     X(S_WA_MEANS, "Confira o que falta antes de pedir: preço, estoque, vaga ou obra. Só faça o pedido quando a condição valer.", "Check what is missing before asking: price, stock, room or building. Only ask when the condition holds.") \
     X(S_WA_TRADE, "Pergunte my_kind() antes e dê a cada classe só o que ela sabe fazer.", "Ask my_kind() first, and give each class only what it can do.") \
     X(S_WA_STUNNED, "Veja no F3 o turno anterior desse rato: ali está o erro, o excesso de passos ou a armadilha que o parou.", "See the turn before of that rat in F3: there is the error, the excess of steps or the trap that stopped it.") \

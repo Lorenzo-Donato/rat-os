@@ -7,6 +7,7 @@
 #include "arena/match.h"
 #include "arena/rivals.h"
 #include "core/worktree.h"
+#include "guide/now_fields.h"
 #include "story/story.h"
 #include "term/font.h"
 #include "term/utf8.h"
@@ -17,6 +18,21 @@
  *  - real reference solutions (including full BFS in Chapter 5 and strategic
  *    colony bots in battle chapters) compile and WIN within budget;
  *  - linear unlock progression & persistence work as expected. */
+
+static Signs signs; /* of the last match */
+
+/* What says that each TODO is done: only what was asked for shows it. */
+static void check_signs(int chap, bool finished)
+{
+    const SignGoal *goals = field_note(story_at(chap)->id)->goals;
+    CHECK(goals[0].sign != SIGN_NONE || goals[1].sign != SIGN_NONE);
+    for (int i = 0; i < TODO_GOALS; i++) {
+        if (goals[i].sign != SIGN_NONE && signs_met(&signs, goals[i]) != finished) {
+            fprintf(stderr, "  chapter %d, TODO %d: sign %d at %d of %d\n", chap + 1, i, goals[i].sign, signs.most[goals[i].sign], goals[i].goal);
+            CHECK(false);
+        }
+    }
+}
 
 static bool run_story_chapter(int chap, const char *override_bot, Outcome *out_outcome, int *out_turns)
 {
@@ -64,10 +80,12 @@ static bool run_story_chapter(int chap, const char *override_bot, Outcome *out_o
 
     static Match m;
     match_restart(&m, &start, 1);
+    memset(&signs, 0, sizeof signs);
     Programs progs = {&player, NULL, c->is_battle ? &foe : NULL};
     int limit = c->is_battle ? 600 : (c->scenario->max_turns + 5);
     for (int t = 0; t < limit && m.arena.outcome == OUTCOME_RUNNING; t++) {
         match_play_turn(&m, &progs);
+        signs_note(&signs, &m.arena);
     }
 
     *out_outcome = m.arena.outcome;
@@ -398,6 +416,7 @@ static void test_ideas_of_c(void)
                 memcpy(code, next, sizeof code);
             }
             CHECK(run_story_chapter(chap, code, &outcome, &turns) && outcome == OUTCOME_WON);
+            check_signs(chap, true);
             if (outcome != OUTCOME_WON) {
                 fprintf(stderr, "  story chapter %d, language %d: outcome %d in %d turns\n", chap + 1, lang, (int)outcome, turns);
             }
@@ -450,6 +469,7 @@ void test_story_mode(void)
         Outcome o_start = OUTCOME_RUNNING;
         int t_start = 0;
         CHECK(run_story_chapter(i, NULL, &o_start, &t_start));
+        check_signs(i, false);
         if (!story_at(i)->is_battle) {
             CHECK(o_start != OUTCOME_WON); /* tactical starters require player edits */
         }
@@ -462,5 +482,8 @@ void test_story_mode(void)
                     i + 1, story_at(i)->id, (int)o_sol, t_sol);
         }
         CHECK(o_sol == OUTCOME_WON);
+        if (i < 5 || i == STORY_CHAPTERS - 1) { /* the others are other programs: see test_ideas_of_c */
+            check_signs(i, true);
+        }
     }
 }

@@ -63,7 +63,9 @@ bool desk_file_live(const ArenaSession *s, const char *file, LiveCode *out)
         out->starter[lang] = given[lang];
     }
     session_traced(s, file, session_stale(s), out);
-    if (strcmp(file, RUN_TASK_FILE) == 0 && a->colony[SIDE_COLONY].run.solved > 0) {
+    out->judged = strcmp(file, RUN_TASK_FILE) == 0;
+    out->proved = &s->proved;
+    if (out->judged && a->colony[SIDE_COLONY].run.solved > 0) {
         out->proof = PROOF_PASSED;
     }
     return true;

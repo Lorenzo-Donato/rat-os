@@ -363,7 +363,7 @@ add_library(ratos_core STATIC
     src/arena/feedback.c
   src/arena/rewind.c
   src/arena/chronicle.c
-  src/arena/trace.c
+  src/arena/trace.c src/arena/signs.c
   src/arena/waste.c
   src/arena/ledger.c
   src/arena/reactions.c

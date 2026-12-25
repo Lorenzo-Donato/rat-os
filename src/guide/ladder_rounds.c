@@ -79,9 +79,11 @@ const LadderRow ladder_rounds[] = {
      .structure = {"Duas casas de memória, para x e y. Uma tabela com muitos lugares é opcional.",
       "Two memory slots, for x and y. A table with many places is optional."},
      .steps = {"1. se vejo comida: lembre x + 1 e y + 1 (o 0 quer dizer nada anotado)\n"
-      "2. senão, se há algo anotado: ande até lá",
+      "2. senão, se há algo anotado: ande até lá\n"
+      "3. ao chegar lá sem ver comida: apague a nota, e siga explorando",
       "1. if I see food: remember x + 1 and y + 1 (0 means nothing noted)\n"
-      "2. else, if something is noted: walk there"},
+      "2. else, if something is noted: walk there\n"
+      "3. on arriving with no food in sight: clear the note, and go on exploring"},
      .partial = {"if (nearest_x(CRUMBS) >= 0) { remember(0, nearest_x(CRUMBS) + 1); remember(1, nearest_y(CRUMBS) + 1); }",
       "if (nearest_x(CRUMBS) >= 0) { remember(0, nearest_x(CRUMBS) + 1); remember(1, nearest_y(CRUMBS) + 1); }"}},
     {.id = "jamming",
@@ -107,13 +109,13 @@ const LadderRow ladder_rounds[] = {
      .structure = {"Nenhuma: breath() e a distância até o ninho bastam.",
       "None: breath() and the distance to the nest are enough."},
      .steps = {"1. d = colunas + linhas até o ninho\n"
-      "2. se o fôlego não passa muito de d: volte e entregue\n"
+      "2. com carga, se o fôlego não passa muito de d: volte e entregue\n"
       "3. senão: siga colhendo",
       "1. d = columns + rows to the nest\n"
-      "2. if the breath is not much above d: come back and deliver\n"
+      "2. when loaded, if the breath is not much above d: come back and deliver\n"
       "3. else: go on gathering"},
-     .partial = {"if (breath() <= distance(nest_x(), nest_y()) + 2) { walk_to(nest_x(), nest_y()); return; }",
-      "if (breath() <= distance(nest_x(), nest_y()) + 2) { walk_to(nest_x(), nest_y()); return; }"}},
+     .partial = {"if (my_cargo() > 0 && breath() <= distance(nest_x(), nest_y()) + 2) { walk_to(nest_x(), nest_y()); return; }",
+      "if (my_cargo() > 0 && breath() <= distance(nest_x(), nest_y()) + 2) { walk_to(nest_x(), nest_y()); return; }"}},
     {.id = "swarm",
      .concept = {"Insetos entram no mapa e atacam as duas colônias. Um rato carregado que morre perde a viagem inteira.",
       "Bugs enter the map and attack both colonies. A loaded rat that dies loses the whole trip."},

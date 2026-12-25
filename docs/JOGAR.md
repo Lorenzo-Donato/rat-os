@@ -30,7 +30,7 @@ O jogo abre com o boot da máquina e termina na tela inicial: **Continuar**, **N
   - **Ctrl+O** abre uma missão da RatStudio que treina a ideia isolada. **ESC** volta para onde você estava, com o código e a partida como ficaram.
 
 - **AGORA:** o painel ao lado do código diz o próximo passo em toda missão, campo, capítulo, exercício e treino: o que fazer, como está a situação, em que linha, como saber que deu certo e por quê. Ele acompanha o que você digita e o resultado da última execução. No mapa, só fala do que a colônia já viu.
-- **TODOs no editor:** ao lado de cada um aparece `‹ falta fazer`, `‹ escrito, falta testar`, `‹ ainda não passa` ou `‹ feito`. Na Arena, ele muda assim que o código roda: `‹ rodou`, `‹ rodou em parte` ou `‹ ainda não rodou`, e o AGORA diz qual linha ficou de fora. A marca é só da tela: nada entra no seu arquivo. Numa run, o painel da rodada diz o arquivo, a linha e o que cada TODO pede.
+- **TODOs no editor:** ao lado de cada um aparece `‹ falta fazer`, `‹ escrito, falta testar`, `‹ ainda não passa` ou `‹ feito`. Na Arena, ele muda assim que o código roda e conta até o resultado aparecer, como em `‹ ratos: 3 de 4`. Ao chegar lá, vira `‹ feito`, a partida pausa (menos no modo autônomo) e o AGORA passa ao próximo passo. Se uma linha ficou de fora, ele avisa com `‹ rodou em parte` ou `‹ ainda não rodou`. O `‹ feito` só se desfaz se você mudar aquele trecho. A marca é só da tela: nada entra no seu arquivo. Numa run, o painel da rodada diz o arquivo, a linha e o que cada TODO pede.
 
 ![Terminal, memória do setor 7 e o corredor de dados](img/desk.jpg)
 
