@@ -11,7 +11,9 @@ scrolls, and once after a panic. Then it types on the keyboard, looks at the
 clock twice, fills and empties the heap,
 watches the rats, talks to the shell, tries the
 paging, starts from the disk and runs an instruction that does not exist. At last, the kernel
-starts with only the first parts, and then with one more at a time. Without the tools it needs, it
+starts with only the first parts, and then with one more at a time. On
+Windows, build.ps1 also starts QEMU by itself, as the player would. Without
+the tools it needs, it
 exits with 77 (skipped); with --require, it fails.
 """
 import json
@@ -26,6 +28,10 @@ import threading
 import time
 
 WINDOWS = os.name == "nt"
+# The installer of QEMU does not put it on the PATH of Windows.
+QEMU = shutil.which("qemu-system-i386") or shutil.which(
+    "qemu-system-i386", path=os.path.join(os.environ.get("ProgramFiles", ""), "qemu"))
+POWERSHELL = ["powershell", "-ExecutionPolicy", "Bypass", "-File", "build.ps1"]
 # Regular expressions, each for a line of the screen.
 WANTED = {
     "pt": [r"\(o\.o\)  RatKernel 0\.8$", "^bit 31: 0x80000000 = 2147483648$", "passou pelo seu codigo", "Tela de texto em 0xB8000$", r"Memoria alta \(KiB\): \d{4,}$", r"Paginas livres: \d{4,}$", r"Paginas mapeadas: \d{4}$",
@@ -65,8 +71,7 @@ def fail(message):
 
 
 def build(folder, path):
-    command = (["powershell", "-ExecutionPolicy", "Bypass", "-File", "build.ps1", "-BuildOnly"] if WINDOWS
-               else ["sh", "build.sh", "--build-only"])
+    command = ([*POWERSHELL, "-BuildOnly"] if WINDOWS else ["sh", "build.sh", "--build-only"])
     done = subprocess.run(command, cwd=folder, env=dict(os.environ, PATH=path), capture_output=True, text=True)
     if done.returncode != 0 or not os.path.exists(os.path.join(folder, "ratkernel.img")):
         fail(f"the build failed:\n{done.stdout}{done.stderr}")
@@ -74,16 +79,32 @@ def build(folder, path):
         fail(f"the build has warnings:\n{done.stdout}{done.stderr}")
 
 
+def free_port():
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
+def screen_from(stream):
+    """What comes out of the serial port, up to the line that ends the screen."""
+    lines = []
+    for raw in stream:
+        lines.append(raw.decode("ascii", "replace").rstrip())
+        if lines[-1] == "[RatKernel]":
+            break
+    return lines
+
+
 class Machine:
     """The kernel running in QEMU: its serial port, and its monitor. With kernel,
     QEMU loads it; without, the machine starts from the disk."""
 
     def __init__(self, folder, *options, kernel=True):
-        self.monitor_path = os.path.join(folder, "qmp")
+        self.port = free_port()
         self.qemu = subprocess.Popen(
-            ["qemu-system-i386", *(["-kernel", "ratkernel.elf"] if kernel else []),
+            [QEMU, *(["-kernel", "ratkernel.elf"] if kernel else []),
              "-drive", "file=ratkernel.img,format=raw,if=ide", "-serial", "stdio", "-display", "none", "-no-reboot",
-             "-qmp", f"unix:{self.monitor_path},server=on,wait=off", *options],
+             "-qmp", f"tcp:127.0.0.1:{self.port},server=on,wait=off", *options],
             cwd=folder, stdout=subprocess.PIPE, stdin=subprocess.DEVNULL)
         self.alarm = threading.Timer(60, self.qemu.kill)
         self.alarm.start()
@@ -97,19 +118,12 @@ class Machine:
         self.qemu.wait()
 
     def boot(self):
-        """What came out of the serial port, up to the line that ends the screen."""
-        lines = []
-        for raw in self.qemu.stdout:
-            lines.append(raw.decode("ascii", "replace").rstrip())
-            if lines[-1] == "[RatKernel]":
-                break
-        return lines
+        return screen_from(self.qemu.stdout)
 
     def monitor(self, *commands):
         """Runs commands of the QEMU monitor and returns what they print."""
         answers = []
-        with socket.socket(socket.AF_UNIX) as link:
-            link.connect(self.monitor_path)
+        with socket.create_connection(("127.0.0.1", self.port)) as link:
             stream = link.makefile("rw")
             requests = [{"execute": "qmp_capabilities"}] + [
                 {"execute": "human-monitor-command", "arguments": {"command-line": c}} for c in commands]
@@ -154,6 +168,21 @@ def check_screen(folder, lang):
         fail(f"{len(screen)} lines came out, not the 25 of the screen and its end")
     if any(re.search(SCROLLED_AWAY, got) for got in screen):
         fail("the first lines should have scrolled away:\n" + "\n".join(screen))
+
+
+def check_script(folder, lang):
+    """build.ps1 finds QEMU and starts it, as the player would: from the disk, and with -Append."""
+    for options, wanted in (([], DISK[lang][0] + "RatLoader"), (["-Append", "panic"], REASON[lang])):
+        script = subprocess.Popen([*POWERSHELL, *options], cwd=folder, stdout=subprocess.PIPE, stdin=subprocess.DEVNULL)
+        stop = ["taskkill", "/F", "/T", "/PID", str(script.pid)]  # and the QEMU it started
+        alarm = threading.Timer(120, subprocess.run, [stop])
+        alarm.start()
+        screen = screen_from(script.stdout)
+        alarm.cancel()
+        subprocess.run(stop, capture_output=True)
+        script.wait()
+        if wanted not in screen or screen[-1] != "[RatKernel]":
+            fail(f"build.ps1 {' '.join(options)} did not start the kernel:\n" + "\n".join(screen))
 
 
 def check_panic(folder, lang):
@@ -369,7 +398,7 @@ def main():
     clang = WINDOWS or (shutil.which("clang") and shutil.which("ld.lld"))
     gcc = not WINDOWS and shutil.which("gcc") and shutil.which("ld") and shutil.which("as")
     starts = "--build-only" not in sys.argv
-    if (starts and not shutil.which("qemu-system-i386")) or not (clang or gcc):
+    if (starts and not QEMU) or not (clang or gcc):
         print("kernel_boot: needs qemu-system-i386 and clang + lld or gcc + ld")
         sys.exit(1 if "--require" in sys.argv else 77)
     with tempfile.TemporaryDirectory() as root:
@@ -390,6 +419,8 @@ def main():
                 check_shell(folder, lang)
                 check_paging(folder, lang)
                 check_disk(folder, lang)
+                if WINDOWS:
+                    check_script(folder, lang)
             tools = "clang" if clang and i % len(paths) == 0 else "gcc"
             print(f"ok   {lang}, {tools}: {'started in QEMU' if starts else 'built'}")
         if starts:
