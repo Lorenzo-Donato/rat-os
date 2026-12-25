@@ -40,6 +40,13 @@ expect F5 roda o programa
 key F5
 wait 3
 expect Passo 1/12
+key F12
+key Tab
+key Tab
+key Tab
+expect A inspeção da memória
+expect PgDn
+key Esc
 key F4
 wait 2
 expect O que mudou no heap (2)
@@ -94,6 +101,13 @@ key Enter
 wait 2
 expect A máquina diz outra coisa
 absent 29
+key F12
+key Tab
+key Tab
+key Tab
+expect A previsão não bate
+absent 29
+key Esc
 key Backspace
 type 9
 key Enter
@@ -172,6 +186,15 @@ key F5
 wait 3
 expect Certo, mas caro
 expect O pior caso fez 22 pedidos
+key F12
+expect [x] O resultado precisa
+key Tab
+key Tab
+key Tab
+expect O pior caso fez 22 pedidos
+expect O limite é 6
+expect Revise a capacidade
+key Esc
 key Esc
 wait 2
 # the sandbox: fragmentation, and an arena that only gives everything back

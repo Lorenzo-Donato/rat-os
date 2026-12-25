@@ -140,7 +140,7 @@ static int header_file(const Mission *m)
 
 /* Looks at the program just compiled. Returns false, explained, if what
  * the mission trains is not in the player's file. */
-static bool check_need(const Mission *m, MissionReport *rep)
+static bool check_need(const Mission *m, const MissionReport *rep, StrId *reason)
 {
     bool ok = true;
     StrId why = S_MI_NEED_VARIABLE;
@@ -171,10 +171,7 @@ static bool check_need(const Mission *m, MissionReport *rep)
         ok = rep->facts.hosted_uses == 0;
         why = S_MI_NEED_FREESTANDING;
     }
-    if (!ok) {
-        rep->status = MISSION_MISSING_CONCEPT;
-        snprintf(rep->feedback, sizeof rep->feedback, "%s", tr(why));
-    }
+    *reason = why;
     return ok;
 }
 
@@ -277,6 +274,13 @@ static void find_slip(const Mission *m, int program, Feed *feed, MissionReport *
     }
 }
 
+static void record_case(MissionReport *rep, bool passed)
+{
+    if (passed || rep->status == MISSION_LEAKED) rep->correct_outputs++;
+    if (rep->vm.peak_heap_bytes > rep->peak_heap_bytes) rep->peak_heap_bytes = rep->vm.peak_heap_bytes;
+    if (rep->vm.heap_requests > rep->heap_requests) rep->heap_requests = rep->vm.heap_requests;
+}
+
 void mission_check(const Mission *m, const char *source, MissionReport *rep)
 {
     memset(rep, 0, sizeof *rep);
@@ -304,15 +308,21 @@ void mission_check(const Mission *m, const char *source, MissionReport *rep)
         }
         draw_case(m, i, &rng, &feed, rep);
         rep->cases = i + 1;
-        if (!run_case(m, program, rep)) {
+        const bool passed = run_case(m, program, rep);
+        record_case(rep, passed);
+        if (!passed) {
+            StrId ignored;
+            rep->demonstrated = check_need(m, rep, &ignored);
             find_slip(m, program, &feed, rep);
             return;
         }
-        if (rep->vm.peak_heap_bytes > rep->peak_heap_bytes) rep->peak_heap_bytes = rep->vm.peak_heap_bytes;
-        if (rep->vm.heap_requests > rep->heap_requests) rep->heap_requests = rep->vm.heap_requests;
         steps += i < same ? rep->vm.steps : 0;
     }
-    if (!check_need(m, rep)) {
+    StrId reason;
+    rep->demonstrated = check_need(m, rep, &reason);
+    if (!rep->demonstrated) {
+        rep->status = MISSION_MISSING_CONCEPT;
+        snprintf(rep->feedback, sizeof rep->feedback, "%s", tr(reason));
         return;
     }
     /* the first case is small: the one worth watching in the memory view */
