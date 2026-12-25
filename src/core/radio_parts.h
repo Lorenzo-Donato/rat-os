@@ -78,6 +78,7 @@ typedef struct {
     Chord chords[8];
     int chord_b_count;  /* progression B (breakdown / return); 0 = none */
     Chord chords_b[4];
+    int8_t phrase[32];  /* two bars of sixteenths, MIDI note or zero for no attack */
     int8_t motif[8];    /* RatOS leitmotif notes (MIDI, 0 = rest) */
     int motif_every;    /* steps between motif notes (0 = 4) */
     int motif_prob;     /* percent (0 = 78) */

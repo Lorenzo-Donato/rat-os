@@ -6,6 +6,7 @@
 
 #include "core/dnb.h"
 #include "core/radio.h"
+#include "core/radio_parts.h"
 
 /* Legacy dnb_* API compatibility + full RAT-FM RadioEngine verification:
  * determinism, stereo image, headroom/no clipping, transition smoothness,
@@ -174,8 +175,29 @@ static void test_radio_engine(void)
     radio_destroy(r2);
 }
 
+/* Step the actual sequencer in musical time. Changing only the BPM or
+ * transposing a tune cannot satisfy the rhythm check. */
+static void test_openings(void)
+{
+    unsigned int attacks[RADIO_TRACK_COUNT] = {0};
+    for (int i = 0; i < RADIO_TRACK_COUNT; i++) {
+        Deck d;
+        radio_deck_start(&d, i, RADIO_RATE, 42, 0);
+        for (int at = 0; at < 32; at++) {
+            d.bar = at / 16;
+            d.step = at % 16;
+            d.lead.active = false;
+            radio_deck_step(&d, RADIO_RATE, 0.5f, RADIO_MODE_ADAPTIVE);
+            if (d.lead.active) attacks[i] |= 1u << at;
+        }
+        CHECK((attacks[i] >> 16) && (attacks[i] & 65535u));
+        for (int j = 0; j < i; j++) CHECK(attacks[i] != attacks[j]);
+    }
+}
+
 void test_dnb(void)
 {
+    test_openings();
     test_legacy_dnb();
     test_radio_engine();
 }

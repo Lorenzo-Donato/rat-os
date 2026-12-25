@@ -72,6 +72,8 @@ const char *radio_mode_name(RadioMode mode, Lang lang);
 const char *radio_phase_name(RadioPhase phase);
 
 /* Lifecycle. */
+/* Offline export from the very first sample, without a live crossfade. */
+void radio_reset_track(RadioEngine *r, uint32_t seed, int track);
 RadioEngine *radio_create(int sample_rate, uint32_t seed);
 void radio_destroy(RadioEngine *r);
 void radio_reset(RadioEngine *r, uint32_t seed);

@@ -19,6 +19,7 @@ const TrackSpec radio_tracks[RADIO_TRACK_COUNT] = {
         },
         .chord_b_count = 4,
         .chords_b = {{34, {53, 57, 60, 62}}, {36, {55, 60, 64, 66}}, {38, {57, 60, 65, 69}}, {33, {55, 60, 64, 67}}},
+        .phrase = {[0] = 50, [8] = 69, [14] = 72, [22] = 64, [28] = 62},
         .motif = {74, 0, 76, 0, 81, 79, 0, 72}, .motif_every = 8, .motif_prob = 62,
         .bass_off = {0, 0, 7, 0},
         .g = {
@@ -54,6 +55,7 @@ const TrackSpec radio_tracks[RADIO_TRACK_COUNT] = {
         },
         .chord_b_count = 4,
         .chords_b = {{39, {55, 58, 62, 65}}, {37, {55, 58, 60, 65}}, {34, {53, 58, 62, 65}}, {31, {53, 58, 62, 63}}},
+        .phrase = {[2] = 67, [5] = 70, [9] = 74, [15] = 72, [18] = 67, [23] = 63, [26] = 70},
         .motif = {72, 74, 0, 79, 0, 75, 74, 0}, .motif_every = 4, .motif_prob = 78,
         .bass_off = {0, 0, 7, 12},
         .g = {
@@ -83,6 +85,7 @@ const TrackSpec radio_tracks[RADIO_TRACK_COUNT] = {
         },
         .chord_b_count = 4,
         .chords_b = {{43, {59, 62, 66, 69}}, {45, {57, 61, 64, 67}}, {40, {56, 59, 62, 66}}, {42, {57, 61, 66, 68}}},
+        .phrase = {[0] = 66, [3] = 69, [6] = 73, [10] = 78, [12] = 76, [16] = 71, [19] = 68, [25] = 73, [30] = 69},
         .motif = {66, 71, 73, 0, 78, 0, 76, 73}, .motif_every = 2, .motif_prob = 70, .motif_mode = 1,
         .bass_off = {0, 3, 7, 10},
         .g = {
@@ -117,6 +120,7 @@ const TrackSpec radio_tracks[RADIO_TRACK_COUNT] = {
         },
         .chord_b_count = 4,
         .chords_b = {{36, {55, 59, 62, 67}}, {33, {55, 60, 64, 67}}, {29, {57, 60, 64, 67}}, {31, {55, 59, 62, 66}}},
+        .phrase = {[4] = 76, [12] = 72, [20] = 71, [28] = 64},
         .motif = {69, 0, 72, 74, 0, 76, 0, 71}, .motif_every = 4, .motif_prob = 55,
         .bass_off = {0, 0, 7, 5},
         .g = {
@@ -149,6 +153,7 @@ const TrackSpec radio_tracks[RADIO_TRACK_COUNT] = {
         },
         .chord_b_count = 4,
         .chords_b = {{41, {57, 60, 64, 67}}, {34, {53, 58, 62, 65}}, {36, {55, 58, 60, 65}}, {38, {57, 60, 63, 67}}},
+        .phrase = {[1] = 82, [4] = 79, [7] = 75, [11] = 74, [17] = 77, [20] = 74, [23] = 70, [27] = 67},
         .motif = {75, 74, 0, 70, 0, 72, 74, 0}, .motif_every = 3, .motif_prob = 66, .motif_mode = 1,
         .bass_off = {0, 7, 0, 12},
         .rhodes_arp = true,
@@ -182,6 +187,7 @@ const TrackSpec radio_tracks[RADIO_TRACK_COUNT] = {
         },
         .chord_b_count = 4,
         .chords_b = {{34, {53, 57, 60, 64}}, {36, {55, 58, 62, 64}}, {29, {57, 60, 64, 65}}, {38, {57, 60, 64, 66}}},
+        .phrase = {[0] = 58, [6] = 65, [9] = 62, [14] = 60, [18] = 57, [24] = 62, [29] = 55},
         .motif = {77, 74, 0, 70, 69, 0, 67, 0}, .motif_every = 6, .motif_prob = 82,
         .bass_off = {0, 0, 5, 7},
         .g = {
@@ -216,6 +222,7 @@ const TrackSpec radio_tracks[RADIO_TRACK_COUNT] = {
         },
         .chord_b_count = 4,
         .chords_b = {{38, {57, 62, 66, 69}}, {36, {55, 59, 64, 66}}, {40, {55, 59, 62, 66}}, {33, {55, 61, 64, 67}}},
+        .phrase = {[0] = 71, [2] = 78, [5] = 83, [7] = 78, [12] = 73, [14] = 76, [19] = 71, [21] = 83, [23] = 85, [26] = 78, [30] = 66},
         .motif = {71, 0, 74, 78, 0, 76, 73, 0}, .motif_every = 2, .motif_prob = 85, .motif_mode = 2,
         .bass_off = {0, 7, 10, 0},
         .g = {
@@ -250,6 +257,7 @@ const TrackSpec radio_tracks[RADIO_TRACK_COUNT] = {
         },
         .chord_b_count = 4,
         .chords_b = {{41, {57, 60, 64, 67}}, {40, {55, 59, 62, 67}}, {36, {55, 59, 64, 66}}, {35, {54, 59, 61, 66}}},
+        .phrase = {[0] = 64, [11] = 71, [16] = 78, [26] = 76},
         .motif = {76, 79, 0, 83, 81, 0, 78, 76}, .motif_every = 8, .motif_prob = 92,
         .bass_off = {0, 0, 7, 12},
         .g = {
@@ -283,6 +291,7 @@ const TrackSpec radio_tracks[RADIO_TRACK_COUNT] = {
         },
         .chord_b_count = 4,
         .chords_b = {{34, {53, 56, 60, 65}}, {32, {55, 60, 63, 67}}, {37, {56, 60, 65, 68}}, {31, {55, 58, 62, 65}}},
+        .phrase = {[0] = 53, [3] = 60, [8] = 56, [10] = 60, [13] = 65, [16] = 53, [22] = 63, [24] = 60, [27] = 56},
         .motif = {77, 0, 80, 79, 0, 75, 72, 0}, .motif_every = 4, .motif_prob = 72, .motif_mode = 2,
         .bass_off = {0, 7, 0, 10},
         .g = {
@@ -317,6 +326,7 @@ const TrackSpec radio_tracks[RADIO_TRACK_COUNT] = {
         },
         .chord_b_count = 4,
         .chords_b = {{37, {56, 60, 63, 67}}, {39, {55, 58, 62, 65}}, {32, {58, 60, 63, 67}}, {34, {53, 58, 62, 63}}},
+        .phrase = {[0] = 63, [4] = 68, [7] = 72, [10] = 75, [14] = 77, [17] = 79, [21] = 72, [25] = 70, [28] = 80},
         .motif = {75, 79, 80, 0, 84, 0, 82, 79}, .motif_every = 4, .motif_prob = 88,
         .bass_off = {0, 0, 7, 12},
         .g = {

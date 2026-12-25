@@ -143,7 +143,7 @@ int main(int argc, char **argv)
         }
     }
 
-    if (out == NULL || seconds <= 0 || (track < 0 && session == NULL)) {
+    if (track >= RADIO_TRACK_COUNT || out == NULL || seconds <= 0 || (track < 0 && session == NULL)) {
         usage(argv[0]);
         return 2;
     }
@@ -153,16 +153,9 @@ int main(int argc, char **argv)
         fprintf(stderr, "ost_export: out of memory\n");
         return 1;
     }
+    if (track >= 0) radio_reset_track(r, seed, track);
     radio_set_mode(r, mode);
-
-    if (track >= 0 && track < RADIO_TRACK_COUNT) {
-        radio_play_track(r, track, true);
-        /* Flush the brief crossfade from boot track 0 so export starts clean */
-        if (track != 0) {
-            int16_t skip[1024 * RADIO_CHANNELS];
-            for (int k = 0; k < 120; k++) radio_render(r, skip, 1024);
-        }
-    } else if (session != NULL) {
+    if (track < 0 && session != NULL) {
         if (strcmp(session, "focus") == 0) {
             radio_set_mode(r, RADIO_MODE_FOCUS);
             radio_set_context(r, RADIO_CTX_STUDIO);
