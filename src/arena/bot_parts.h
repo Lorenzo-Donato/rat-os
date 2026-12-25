@@ -16,7 +16,6 @@
 extern const char *const bot_callback_names[CB_COUNT];
 bool bot_ensure_program(BotProgram *p);
 void bot_note_trail(BotReport *rep, const VmResult *run);
-void bot_append(char *dst, size_t size, const char *text);
 extern VmResult bot_run;
 bool bot_call(BotProgram *p, BotReport *rep, Callback cb, const int32_t *args, int argc);
 bool bot_runs(const Unit *u, Side side, int pilot);

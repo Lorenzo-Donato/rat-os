@@ -6,7 +6,7 @@
 #include "arena/match.h"
 #include "arena/rules.h"
 #include "arena/run_code.h"
-#include "core/difficulty.h"
+#include "battle/difficulty.h"
 
 /* The books of the colony: they agree with the rules turn by turn, and
  * come out the same when made again from the inputs. */

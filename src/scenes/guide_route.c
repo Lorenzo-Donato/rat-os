@@ -4,7 +4,7 @@
 
 #include "app/keys.h"
 #include "core/i18n.h"
-#include "core/route.h"
+#include "guide/route.h"
 #include "scenes/guide_parts.h"
 #include "scenes/scenes.h"
 #include "scenes/next_step.h"

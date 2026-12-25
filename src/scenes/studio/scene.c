@@ -3,8 +3,8 @@
 #include <time.h>
 
 #include "core/catalog.h"
-#include "core/difficulty.h"
-#include "core/progress.h"
+#include "battle/difficulty.h"
+#include "progress/progress.h"
 #include "scenes/editor_view.h"
 #include "scenes/scenes.h"
 #include "term/split.h"

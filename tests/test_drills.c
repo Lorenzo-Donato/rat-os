@@ -8,6 +8,7 @@
 #include "arena/drills.h"
 #include "core/files.h"
 #include "core/saves.h"
+#include "progress/save_files.h"
 
 /* The API training: every word the game offers a program is practiced, and
  * every exercise can be solved as it says. */
@@ -129,7 +130,7 @@ static void test_progress(void)
 {
     static const char *const folder = "ratos_test_saves";
     char path[SAVE_PATH_BYTES], text[512];
-    CHECK(file_make_dir(folder) && saves_init(folder, "Antigo"));
+    CHECK(file_make_dir(folder) && saves_init(folder, "Antigo", save_file_name));
     saves_delete(0);
     CHECK(saves_create(0, "Treino", 1000));
     drill_forget();

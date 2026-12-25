@@ -6,7 +6,7 @@
 #include "arena/match.h"
 #include "arena/reactions.h"
 #include "arena/rules.h"
-#include "core/difficulty.h"
+#include "battle/difficulty.h"
 
 /* What the game tells a program when something happens to its colony, and
  * the count of what went by without a function to hear it. */

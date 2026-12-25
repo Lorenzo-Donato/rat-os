@@ -6,11 +6,12 @@
 #include "arena/rivals.h"
 #include "arena/round_words.h"
 #include "arena/rules.h"
-#include "core/battles.h"
-#include "core/difficulty.h"
+#include "battle/battles.h"
+#include "battle/difficulty.h"
 #include "core/files.h"
-#include "core/handbook.h"
 #include "core/saves.h"
+#include "guide/handbook.h"
+#include "progress/save_files.h"
 
 /* Rounds, spells, the works that came with them, and the
  * levels of difficulty. */
@@ -544,7 +545,7 @@ static void test_levels(void)
     CHECK(level_help(LEVEL_INTERMEDIATE, HELP_HINT) == HELP_HINT && level_help(LEVEL_ADVANCED, HELP_HINT) == HELP_QUESTION);
     CHECK(level_help(LEVEL_PURIST, HELP_HINT) == HELP_NONE);
 
-    CHECK(file_make_dir("test-rounds") && saves_init("test-rounds", "x"));
+    CHECK(file_make_dir("test-rounds") && saves_init("test-rounds", "x", save_file_name));
     saves_delete(0);
     CHECK(level_now() == LEVEL_INTERMEDIATE && saves_create(0, "a", 1) && level_now() == LEVEL_INTERMEDIATE);
     level_set(LEVEL_PURIST);
@@ -552,13 +553,13 @@ static void test_levels(void)
     CHECK(battles()->setup.pace == PACE_NORMAL);
     battles()->setup.pace = PACE_WILD;
     battles_save();
-    CHECK(saves_write(2) && saves_init("test-rounds", "x") && saves_open(0, 3));
+    CHECK(saves_write(2) && saves_init("test-rounds", "x", save_file_name) && saves_open(0, 3));
     battles_forget();
     CHECK(level_now() == LEVEL_PURIST && battles()->setup.pace == PACE_WILD);
     battles_forget();
     CHECK(saves_delete(0));
     saves_close();
-    saves_init(NULL, "");
+    saves_init(NULL, "", save_file_name);
 }
 
 void test_rounds(void)

@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include "app/keys.h"
-#include "core/difficulty.h"
+#include "battle/difficulty.h"
 #include "core/i18n.h"
 #include "scenes/arena/draft_art.h"
 #include "scenes/arena/run_view.h"

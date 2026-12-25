@@ -1,12 +1,12 @@
-#include "core/battles.h"
+#include "battle/battles.h"
 #include "scenes/arena/league_view.h"
 
 #include <stdio.h>
 
 #include "app/keys.h"
-#include "core/conquest.h"
+#include "battle/conquest.h"
+#include "battle/league.h"
 #include "core/i18n.h"
-#include "core/league.h"
 #include "scenes/arena/ui.h"
 
 enum { TURNS_PER_FRAME = 8, NAME_COLS = 20 };

@@ -40,6 +40,6 @@ A exceção são os módulos de uma run, que liberam palavras da API durante a p
 
 ## No código
 
-- `src/core/trail.c`, `route.c`, `topics.c` e `knowledge.c`
-- `src/core/activity.h`: as perguntas comuns a todos os módulos
+- `src/guide/trail.c`, `route.c`, `topics.c` e `knowledge.c`
+- `src/guide/activity.h`: as perguntas comuns a todos os módulos
 - `tests/test_route.c` e `tests/test_knowledge.c`

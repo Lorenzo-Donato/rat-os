@@ -5,7 +5,7 @@
 
 #include "app/keys.h"
 #include "core/i18n.h"
-#include "core/difficulty.h"
+#include "battle/difficulty.h"
 #include "scenes/arena/code.h"
 #include "scenes/arena/draft.h"
 #include "scenes/arena/graph.h"

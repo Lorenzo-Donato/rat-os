@@ -4,8 +4,8 @@
 #include <string.h>
 
 #include "app/keys.h"
-#include "core/handbook.h"
-#include "core/knowledge.h"
+#include "guide/handbook.h"
+#include "guide/knowledge.h"
 #include "scenes/page_view.h"
 #include "term/split.h"
 #include "term/utf8.h"

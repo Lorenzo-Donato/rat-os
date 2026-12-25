@@ -1,8 +1,8 @@
 #include <stdio.h>
 
+#include "battle/difficulty.h"
 #include "core/catalog.h"
 #include "core/diagram.h"
-#include "core/difficulty.h"
 #include "core/teaching.h"
 #include "scenes/studio/pen.h"
 #include "scenes/studio/views.h"

@@ -4,8 +4,8 @@
 
 #include "arena/word_help.h"
 #include "core/catalog.h"
-#include "core/progress.h"
-#include "core/trail.h"
+#include "progress/progress.h"
+#include "guide/trail.h"
 #include "scenes/editor_view.h"
 #include "scenes/scenes.h"
 #include "term/split.h"

@@ -4,11 +4,12 @@
 
 #include "arena/rivals.h"
 #include "arena/run_code.h"
-#include "core/bench.h"
-#include "core/difficulty.h"
+#include "battle/bench.h"
+#include "battle/difficulty.h"
+#include "battle/matches.h"
 #include "core/files.h"
-#include "core/matches.h"
 #include "core/saves.h"
+#include "progress/save_files.h"
 
 /* Two programs side by side on many maps, and the story of the matches. */
 
@@ -143,7 +144,7 @@ static void test_runs(void)
     static RunScript s;
     static Task here[RUN_ROUNDS], there[RUN_ROUNDS];
     char path[SAVE_PATH_BYTES];
-    CHECK(file_make_dir("bench_test_data") && saves_init("bench_test_data", "x"));
+    CHECK(file_make_dir("bench_test_data") && saves_init("bench_test_data", "x", save_file_name));
     saves_delete(0);
     CHECK(saves_create(0, "Ana", 2));
     run_script_init(&s);
@@ -203,7 +204,7 @@ static void test_runs(void)
 static void test_story(void)
 {
     char path[SAVE_PATH_BYTES];
-    CHECK(file_make_dir("bench_test_data") && saves_init("bench_test_data", "x"));
+    CHECK(file_make_dir("bench_test_data") && saves_init("bench_test_data", "x", save_file_name));
     saves_delete(0); /* of a run that stopped halfway */
     CHECK(saves_create(0, "Ana", 2));
     matches_forget();
@@ -246,7 +247,7 @@ static void test_story(void)
     CHECK(matches()->count == 0);
     saves_delete(0);
     matches_forget();
-    CHECK(saves_init(NULL, "x") || !saves_enabled());
+    CHECK(saves_init(NULL, "x", save_file_name) || !saves_enabled());
 }
 
 void test_bench(void)

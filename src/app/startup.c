@@ -11,6 +11,7 @@
 #include "core/prefs.h"
 #include "core/saves.h"
 #include "raylib.h"
+#include "progress/save_files.h"
 #include "scenes/game.h"
 
 /* The index of a flag, or 0. */
@@ -65,7 +66,7 @@ bool startup_configure(App *app, SavedPrefs *saved, int argc, char **argv)
         prefs_load(saved->path, &saved->prefs);
         app->settings = saved->prefs.settings;
         i18n_set_lang(saved->prefs.lang);
-        saves_init(dir, tr(S_SV_LEGACY));
+        saves_init(dir, tr(S_SV_LEGACY), save_file_name);
     }
     if (!settings_parse_args(argc, argv, &app->settings, &app->start)) {
         return false;

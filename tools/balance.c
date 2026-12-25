@@ -18,7 +18,7 @@
 
 #include "arena/match.h"
 #include "arena/rivals.h"
-#include "core/difficulty.h"
+#include "battle/difficulty.h"
 
 enum { CRAFTED = 4, PLAYERS = 1 + CRAFTED + 10 };
 

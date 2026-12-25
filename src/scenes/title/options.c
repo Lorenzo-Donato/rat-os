@@ -3,7 +3,7 @@
 
 #include "app/keys.h"
 #include "app/window.h"
-#include "core/difficulty.h"
+#include "battle/difficulty.h"
 #include "core/radio.h"
 #include "core/saves.h"
 #include "scenes/title/title.h"

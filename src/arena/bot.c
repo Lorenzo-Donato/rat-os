@@ -5,6 +5,7 @@
 
 #include "arena/bot_api.h"
 #include "arena/bot_parts.h"
+#include "core/text.h"
 #include "vm/messages.h"
 
 const char *const bot_callback_names[CB_COUNT] = {
@@ -258,17 +259,6 @@ int bot_budget(const Arena *a, Side side)
     return steps - steps * c->debt / 100;
 }
 
-void bot_append(char *dst, size_t size, const char *text)
-{
-    size_t used = strlen(dst);
-    size_t n = strlen(text);
-    if (used + n >= size) {
-        n = size - used - 1;  /* keep what fits; the log is for reading */
-    }
-    memcpy(dst + used, text, n);
-    dst[used + n] = 0;
-}
-
 VmResult bot_run;
 
 bool bot_call(BotProgram *p, BotReport *rep, Callback cb, const int32_t *args, int argc)
@@ -294,10 +284,10 @@ bool bot_call(BotProgram *p, BotReport *rep, Callback cb, const int32_t *args, i
     rep->leaked += bot_run.ok ? bot_run.leaked_blocks : 0;
     bot_note_trail(rep, &bot_run);
     if (rep->called[0] != 0) {
-        bot_append(rep->called, sizeof rep->called, " ");
+        text_append(rep->called, sizeof rep->called, " ");
     }
-    bot_append(rep->called, sizeof rep->called, bot_callback_names[cb]);
-    bot_append(rep->output, sizeof rep->output, bot_run.output);
+    text_append(rep->called, sizeof rep->called, bot_callback_names[cb]);
+    text_append(rep->output, sizeof rep->output, bot_run.output);
     if (!bot_run.ok) {
         rep->failed = true;
         rep->error = bot_run.diag;

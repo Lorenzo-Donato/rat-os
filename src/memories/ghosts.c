@@ -1,7 +1,7 @@
 /* Chapter 08, Ghost Bytes: leaks, dangling pointers and double free. */
 #include <stdio.h>
 
-#include "core/campaign_parts.h"
+#include "core/cases.h"
 #include "memories/exercises.h"
 #include "memories/trials.h"
 

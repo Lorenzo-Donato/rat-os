@@ -21,8 +21,8 @@
 #include "arena/match.h"
 #include "arena/rivals.h"
 #include "arena/run_code.h"
-#include "core/conquest.h"
-#include "core/difficulty.h"
+#include "battle/conquest.h"
+#include "battle/difficulty.h"
 
 typedef struct {
     const char *name;

@@ -6,7 +6,7 @@
 #include "arena/match_save.h"
 #include "arena/run_code.h"
 #include "arena/tasks_parts.h"
-#include "core/difficulty.h"
+#include "battle/difficulty.h"
 #include "core/i18n.h"
 #include "stage.h"
 

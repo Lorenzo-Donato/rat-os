@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "arena/word_help.h"
-#include "core/handbook.h"
+#include "guide/handbook.h"
 #include "term/split.h"
 #include "term/utf8.h"
 #include "app/keys.h"

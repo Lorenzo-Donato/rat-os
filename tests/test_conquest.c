@@ -1,13 +1,14 @@
 /* Records, the conquest and the ally. */
 #include "arena/match.h"
 #include "arena/rivals.h"
-#include "core/battles.h"
-#include "core/conquest.h"
-#include "core/difficulty.h"
+#include "battle/battles.h"
+#include "battle/conquest.h"
+#include "battle/difficulty.h"
 #include "core/files.h"
 #include "core/saves.h"
 #include "test.h"
 #include "battle_tests.h"
+#include "progress/save_files.h"
 
 /* What a save keeps: the setup, the records, the champion; and foes
  * taken from another save. */
@@ -16,7 +17,7 @@ void test_battle_records(void)
     static BotProgram foe;
     Worktree wt;
     char path[SAVE_PATH_BYTES];
-    CHECK(file_make_dir("battle_test_data") && saves_init("battle_test_data", "x"));
+    CHECK(file_make_dir("battle_test_data") && saves_init("battle_test_data", "x", save_file_name));
     for (int i = 0; i < SAVE_SLOTS; i++) {
         saves_delete(i);
     }
@@ -81,13 +82,13 @@ void test_battle_records(void)
     saves_delete(0);
     saves_delete(1);
     battles_forget();
-    CHECK(saves_init(NULL, "x") || !saves_enabled());
+    CHECK(saves_init(NULL, "x", save_file_name) || !saves_enabled());
 }
 
 /* A colony keeps what it won, also on disk; the rival starts ahead. */
 void test_conquest(void)
 {
-    CHECK(file_make_dir("battle_test_data") && saves_init("battle_test_data", "x") && saves_create(0, "Ana", 2));
+    CHECK(file_make_dir("battle_test_data") && saves_init("battle_test_data", "x", save_file_name) && saves_create(0, "Ana", 2));
     battles_forget();
     conquest_forget();
     for (int i = 0; i < sector_count(); i++) {
@@ -135,7 +136,7 @@ void test_conquest(void)
     saves_delete(0);
     battles_forget();
     conquest_forget();
-    CHECK(saves_init(NULL, "x") || !saves_enabled());
+    CHECK(saves_init(NULL, "x", save_file_name) || !saves_enabled());
 }
 
 /* Two programs in one colony: each runs its own rats, and only them. */

@@ -3,8 +3,8 @@
 #include <string.h>
 
 #include "app/keys.h"
-#include "core/guide.h"
 #include "core/i18n.h"
+#include "guide/guide.h"
 #include "scenes/game.h"
 #include "scenes/guide_parts.h"
 #include "term/utf8.h"

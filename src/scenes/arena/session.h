@@ -1,7 +1,7 @@
 #ifndef RATOS_ARENA_SESSION_H
 #define RATOS_ARENA_SESSION_H
 
-#include "core/difficulty.h"
+#include "battle/difficulty.h"
 #include "app/app.h"
 #include "arena/bot.h"
 #include "arena/chronicle.h"
@@ -10,8 +10,8 @@
 #include "arena/reactions.h"
 #include "arena/rewind.h"
 #include "arena/waste.h"
-#include "core/battles.h"
-#include "core/project.h"
+#include "battle/battles.h"
+#include "progress/project.h"
 #include "arena/breaks.h"
 #include "scenes/arena/run_desk.h"
 #include "scenes/arena/tabs.h"
@@ -123,7 +123,7 @@ bool session_refresh(ArenaSession *s);
 
 void session_restart(ArenaSession *s, uint32_t seed);
 
-/* A battle of colonies, set up in core/battles.h: a run, or one in free
+/* A battle of colonies, set up in battle/battles.h: a run, or one in free
  * mode. Starting one builds the foe; false if it cannot play. */
 bool session_battle(const ArenaSession *s);
 bool session_start_battle(ArenaSession *s);

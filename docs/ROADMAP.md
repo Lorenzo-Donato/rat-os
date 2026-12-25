@@ -264,7 +264,7 @@ O módulo de gerenciamento de memória, à parte da campanha. O plano inteiro es
 
 ## Manual progressivo: checklist
 
-O conhecimento é descoberto aos poucos, mas nunca proibido. Os módulos só avisam qual atividade abriram (`knowledge_present`). O que foi praticado sai do progresso que cada um já guarda, então um save antigo chega com os assuntos certos. A tabela de assuntos e atividades está em `src/core/topics.c`.
+O conhecimento é descoberto aos poucos, mas nunca proibido. Os módulos só avisam qual atividade abriram (`knowledge_present`). O que foi praticado sai do progresso que cada um já guarda, então um save antigo chega com os assuntos certos. A tabela de assuntos e atividades está em `src/guide/topics.c`.
 
 - [x] Visão guiada e referência completa, alternadas com Tab
 - [x] Assuntos revelados por qualquer módulo: RatStudio, Arena, Modo História, Catálogo e Rat Memories
@@ -276,7 +276,7 @@ O conhecimento é descoberto aos poucos, mas nunca proibido. Os módulos só avi
 
 ## Rota sugerida entre os módulos: checklist
 
-A trilha ordena missões e campos; a rota (`src/core/route.c`) diz quando sair dela e para onde. Ela não grava nada: lê o progresso que cada módulo já guarda. `tests/test_route.c` falha se uma missão, capítulo, exercício ou problema ficar fora da rota, ou se um módulo usar um assunto do manual antes de a RatStudio o ensinar.
+A trilha ordena missões e campos; a rota (`src/guide/route.c`) diz quando sair dela e para onde. Ela não grava nada: lê o progresso que cada módulo já guarda. `tests/test_route.c` falha se uma missão, capítulo, exercício ou problema ficar fora da rota, ou se um módulo usar um assunto do manual antes de a RatStudio o ensinar.
 
 - [x] Sugestão na mesa, no comando `dica` e na Academia (S)
 - [x] A ordem inteira, com o motivo de cada etapa, no comando `rota` e na Academia (R)

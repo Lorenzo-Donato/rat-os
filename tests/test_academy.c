@@ -3,10 +3,10 @@
 
 #include "core/diagram.h"
 #include "core/files.h"
-#include "core/guide.h"
+#include "guide/guide.h"
 #include "core/mission.h"
 #include "core/prefs.h"
-#include "core/story.h"
+#include "story/story.h"
 #include "core/tutorial.h"
 #include "term/font.h"
 #include "term/grid.h"

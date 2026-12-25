@@ -3,7 +3,8 @@
 
 Fitness tests, all from the repository only:
 
-  * layers: each folder of src/ includes only the folders LAYERS allows;
+  * layers: each folder of src/ includes only the folders LAYERS allows,
+    and LAYERS itself goes one way;
   * a header named *_parts.h stays inside its folder;
   * no cycles: no file includes itself through others;
   * raylib stays in the window, the terminal renderer and the sound;
@@ -34,7 +35,8 @@ ROOT = Path(__file__).resolve().parent.parent
 COMPLEXITY_MAX = 15
 COMPLEXITY_LIST = "tools/complexity.txt"
 
-# Who may include whom, from the bottom up. "main" is src/main.c.
+# Who may include whom, from the bottom up. "main" is src/main.c. No two
+# folders may see each other, not even through others; see TWO_WAY.
 LAYERS = {
     "term": set(),
     "vm": {"core"},
@@ -43,11 +45,15 @@ LAYERS = {
     "memories": {"core", "vm"},
     "memlab": {"memories"},
     "kernel": {"core", "vm"},
-    "shell": {"arena", "core", "term"},
+    "story": {"arena", "core"},
+    "progress": {"arena", "core", "memories", "story"},
+    "battle": {"arena", "core", "progress"},
+    "guide": {"arena", "battle", "core", "memories", "progress", "story", "term"},
+    "shell": {"arena", "battle", "core", "progress", "term"},
     "fx": {"core"},
-    "app": {"core", "fx", "term"},
-    "scenes": {"app", "arena", "core", "kernel", "memories", "shell", "term", "vm"},
-    "main": {"app", "core", "scenes", "term"},
+    "app": {"core", "fx", "progress", "term"},
+    "scenes": {"app", "arena", "battle", "core", "guide", "kernel", "memories", "progress", "shell", "story", "term", "vm"},
+    "main": {"app", "core", "guide", "scenes", "term"},
 }
 
 # Folders that see another only through one door.
@@ -55,40 +61,20 @@ DOORS = {
     ("vm", "core"): {"src/core/i18n.h"},
     ("memlab", "memories"): {"src/memories/native_names.h"},
     ("fx", "core"): {"src/core/radio.h"},
+    ("app", "progress"): {"src/progress/save_files.h"},
 }
+
+# The one door that leads up: the texts of the RatVM's messages.
+TWO_WAY = {("vm", "core")}
 
 # Includes against the layers: file, and the folder it should not know.
 LAYER_DEBTS = {
     ("src/app/display.c", "scenes"),
     ("src/app/startup.c", "scenes"),
-    ("src/core/activity.c", "arena"),
-    ("src/core/activity.c", "memories"),
-    ("src/core/battles.c", "arena"),
-    ("src/core/battles.h", "arena"),
-    ("src/core/bench.c", "arena"),
-    ("src/core/bench.h", "arena"),
-    ("src/core/brain.c", "arena"),
-    ("src/core/difficulty.h", "arena"),
-    ("src/core/handbook_memories.c", "memories"),
-    ("src/core/league.h", "arena"),
-    ("src/core/project.c", "arena"),
-    ("src/core/route.c", "arena"),
-    ("src/core/route.c", "memories"),
-    ("src/core/run_script.c", "arena"),
-    ("src/core/run_script.h", "arena"),
-    ("src/core/saves.c", "arena"),
-    ("src/core/saves.c", "memories"),
-    ("src/core/story.c", "arena"),
-    ("src/core/story.h", "arena"),
-    ("src/core/topics.c", "memories"),
-    ("src/core/trail.c", "arena"),
 }
 
 # A *_parts.h seen from outside its folder: the header, and who may.
-PARTS_DEBTS = {
-    ("src/core/campaign_parts.h", "memories"),
-    ("src/arena/bot_parts.h", "scenes"),
-}
+PARTS_DEBTS = set()
 
 WINDOW = ("src/main.c", "src/app/", "src/fx/", "src/scenes/", "src/term/render.")
 SYSTEM_FILES = {"src/core/files.c", "src/core/process.c", "src/core/saves.c", "src/memlab/os.c"}
@@ -229,15 +215,14 @@ def check_parts(files, debts):
     return problems
 
 
-def check_cycles(files):
-    """Depth first; a file met again while still open closes a cycle."""
-    graph = include_graph(files)
+def cycles(graph):
+    """Depth first; a node met again while still open closes a cycle."""
     done = set()
-    problems = []
+    found = []
 
     def visit(path, trail):
         if path in trail:
-            problems.append("include cycle: " + " -> ".join(trail[trail.index(path):] + [path]))
+            found.append(" -> ".join(trail[trail.index(path):] + [path]))
         elif path not in done:
             for target in graph[path]:
                 visit(target, trail + [path])
@@ -245,7 +230,16 @@ def check_cycles(files):
 
     for path in sorted(graph):
         visit(path, [])
-    return problems
+    return found
+
+
+def check_cycles(files):
+    return [f"include cycle: {c}" for c in cycles(include_graph(files))]
+
+
+def check_order(layers):
+    graph = {here: sorted(t for t in below if (here, t) not in TWO_WAY) for here, below in layers.items()}
+    return [f"LAYERS goes round: {c}" for c in cycles(graph)]
 
 
 def check_borders(files):
@@ -361,7 +355,8 @@ def main(arguments):
     elif arguments:
         print("usage: archcheck.py [--update]")
         return 2
-    problems = (check_layers(files, LAYER_DEBTS) + check_parts(files, PARTS_DEBTS) + check_cycles(files) + check_borders(files) +
+    problems = (check_order(LAYERS) + check_layers(files, LAYER_DEBTS) + check_parts(files, PARTS_DEBTS) +
+                check_cycles(files) + check_borders(files) +
                 check_kernel(kernel, files) + check_built(files, (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")) +
                 check_forgotten(files) + check_complexity(found, debts))
     for problem in problems:

@@ -15,6 +15,7 @@
 #define SAVE_FORMAT 2
 #define SAVE_PATH_BYTES 700
 #define SAVE_NAME_BYTES 48
+#define SAVE_LEVELS 4        /* how many there are; see battle/difficulty.h */
 #define SAVE_LEVEL 1         /* the Level of a save that does not say one */
 #define SAVE_NAME_MAX 16     /* characters the player may type */
 
@@ -30,10 +31,15 @@ typedef struct {
     int level;               /* a Level, see difficulty.h */
 } SaveInfo;
 
+/* The name of each file a save may hold, by index; false past the last.
+ * Each may have a .bak beside it. The modules above know them: the game
+ * gives save_file_name, of progress/save_files.h. */
+typedef bool SaveFileName(int i, char *out, size_t size);
+
 /* Reads the slots under dir. Files left there by versions without saves
  * move into a free slot, named legacy_name. Returns false, with saving
  * off, if the folders cannot be made. */
-bool saves_init(const char *dir, const char *legacy_name);
+bool saves_init(const char *dir, const char *legacy_name, SaveFileName *files);
 bool saves_enabled(void);
 
 const SaveInfo *saves_slot(int slot);

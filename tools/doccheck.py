@@ -152,7 +152,7 @@ def enum_members(text, name):
 
 
 def trail_counts():
-    steps = re.findall(r'\{STAGE_(MISSION|FIELD), "[^"]+", (\d+),', read("src/core/trail.c"))
+    steps = re.findall(r'\{STAGE_(MISSION|FIELD), "[^"]+", (\d+),', read("src/guide/trail.c"))
     acts = {}
     for kind, act in steps:
         acts.setdefault(int(act), {"MISSION": 0, "FIELD": 0})[kind] += 1
@@ -198,13 +198,13 @@ def counts():
     c["act7_missions"] = c["acts"].get(7, {"MISSION": 0})["MISSION"]
 
     # New modes & audio engine counts directly from source headers/tables
-    c["story_chapters"] = int(re.search(r"#define STORY_CHAPTERS (\d+)", read("src/core/story.h")).group(1))
+    c["story_chapters"] = int(re.search(r"#define STORY_CHAPTERS (\d+)", read("src/story/story.h")).group(1))
     c["catalog_problems"] = int(re.search(r"#define CATALOG_PROBLEMS (\d+)", read("src/core/catalog.h")).group(1))
     c["catalog_achievements"] = int(re.search(r"#define CATALOG_ACHIEVEMENTS (\d+)", read("src/core/catalog.h")).group(1))
     memories = read("src/memories/memories.h")
     c["memories"] = int(re.search(r"#define MEMORIES_EXERCISES (\d+)", memories).group(1))
     c["memories_chapters"] = int(re.search(r"#define MEMORIES_CHAPTERS (\d+)", memories).group(1))
-    c["guide_modules"] = int(re.search(r"#define GUIDE_MODULES (\d+)", read("src/core/guide.h")).group(1))
+    c["guide_modules"] = int(re.search(r"#define GUIDE_MODULES (\d+)", read("src/guide/guide.h")).group(1))
     c["radio_tracks"] = int(re.search(r"#define RADIO_TRACK_COUNT (\d+)", read("src/core/radio.h")).group(1))
     return c
 
@@ -398,7 +398,7 @@ def check_c17():
 # --- main ----------------------------------------------------------------------
 
 def check_training():
-    steps = re.findall(r'\{STAGE_(MISSION|FIELD), "([^"]+)"', read("src/core/trail.c"))
+    steps = re.findall(r'\{STAGE_(MISSION|FIELD), "([^"]+)"', read("src/guide/trail.c"))
     expected = [(str(i), "M" if kind == "MISSION" else "C", name)
                 for i, (kind, name) in enumerate(steps, 1)]
     rows = re.findall(r"^\| (\d+) \| ([MC]) \| (\w+) \| ([^|]+) \|", read("docs/TREINO.md"), re.M)

@@ -3,10 +3,10 @@
 #include <time.h>
 
 #include "app/keys.h"
-#include "core/difficulty.h"
+#include "battle/difficulty.h"
 #include "core/farm.h"
 #include "core/saves.h"
-#include "core/trail.h"
+#include "guide/trail.h"
 #include "scenes/game.h"
 #include "scenes/title/title.h"
 #include "term/font.h"

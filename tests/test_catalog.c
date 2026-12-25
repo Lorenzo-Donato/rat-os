@@ -6,7 +6,8 @@
 #include "core/catalog.h"
 #include "core/files.h"
 #include "core/saves.h"
-#include "core/story.h"
+#include "progress/save_files.h"
+#include "story/story.h"
 
 /* The Competitive Catalog accepts every correct program and no wrong one.
  * tests/catalog holds, for each problem, another algorithm than the
@@ -257,7 +258,7 @@ static void test_newer_record_is_kept(void)
         {"historia.dat", "# RatOS story\nversion 1\nstory 1 1\ncap 0 1 12 5\n", "# RatOS story\nversion 99\nnew thing\n"},
     };
     char path[SAVE_PATH_BYTES], text[512];
-    CHECK(file_make_dir(folder) && saves_init(folder, "Antigo"));
+    CHECK(file_make_dir(folder) && saves_init(folder, "Antigo", save_file_name));
     saves_delete(0);
     CHECK(saves_create(0, "Futuro", 1000));
     for (int i = 0; i < 2; i++) {

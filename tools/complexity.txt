@@ -3,7 +3,7 @@
 # python3 tools/archcheck.py --update
 32 src/arena/match_save.c read_start
 32 src/core/teaching.c teaching_why
-28 src/core/story.c story_parse_record
+28 src/story/story.c story_parse_record
 28 src/scenes/arena/side_panels.c experiment
 28 src/vm/lexer_directives.c preprocessor_line
 27 src/arena/colony_works.c works_check_repair
@@ -70,7 +70,7 @@
 19 src/arena/ecology.c adapt
 19 src/arena/match_save.c match_export
 19 src/arena/tasks.c task_resolve
-19 src/core/brain.c load_line
+19 src/progress/brain.c load_line
 19 src/core/line_diff.c line_diff
 19 src/core/worktree.c wt_move
 19 src/scenes/studio/draw.c draw_example
@@ -83,7 +83,7 @@
 18 src/arena/traps_acts.c traps_check
 18 src/arena/turn_actions.c turn_bites
 18 src/core/buffer_format.c buffer_format
-18 src/core/conquest.c conquest
+18 src/battle/conquest.c conquest
 18 src/core/diagram_boards.c draw_full_bfs
 18 src/core/diagram_boards.c draw_full_ratvm_vs_gcc
 18 src/scenes/arena/picture.c look_tile
@@ -94,7 +94,7 @@
 17 src/arena/turn.c turn_spawn_bugs
 17 src/core/catalog.c compute_achievements
 17 src/core/highlight.c open_at_end
-17 src/core/project.c project_restart_field
+17 src/progress/project.c project_restart_field
 17 src/core/radio_queue.c radio_pick_next
 17 src/scenes/arena/code_input.c code_input
 17 src/scenes/arena/monitor.c choose
@@ -114,7 +114,7 @@
 16 src/arena/waste.c waste_load
 16 src/core/diagram_advanced.c draw_full_callbacks
 16 src/core/kernel_devices.c device_keys
-16 src/core/matches.c matches_lesson
+16 src/battle/matches.c matches_lesson
 16 src/main.c handle_global_keys
 16 src/scenes/arena/picture.c mark_threats
 16 src/scenes/editor_view.c editor_view_input

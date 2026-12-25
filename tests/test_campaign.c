@@ -4,9 +4,9 @@
 #include <string.h>
 
 #include "arena/fields.h"
-#include "core/brain.h"
 #include "core/farm.h"
 #include "core/mission.h"
+#include "progress/brain.h"
 #include "term/font.h"
 #include "term/utf8.h"
 #include "trials.h"

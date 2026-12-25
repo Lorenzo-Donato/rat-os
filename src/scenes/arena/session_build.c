@@ -1,8 +1,8 @@
 /* The session's project: saving it, building it and reading its files. */
 #include "arena/fields.h"
 #include "core/i18n.h"
-#include "core/story.h"
 #include "scenes/arena/session.h"
+#include "story/story.h"
 
 bool session_sync(ArenaSession *s)
 {

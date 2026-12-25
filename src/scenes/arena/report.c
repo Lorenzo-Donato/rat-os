@@ -2,12 +2,12 @@
 
 #include <stdio.h>
 
-#include "core/battles.h"
+#include "battle/battles.h"
 #include "core/i18n.h"
-#include "core/story.h"
 #include "scenes/arena/run_view.h"
 #include "scenes/arena/ui.h"
 #include "scenes/arena/waste_view.h"
+#include "story/story.h"
 #include "term/split.h"
 
 typedef struct {

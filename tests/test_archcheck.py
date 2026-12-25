@@ -41,6 +41,12 @@ class Rules(unittest.TestCase):
         files["src/vm/a.c"] = '/* #include "arena/b.h" */\n'
         self.assert_one(archcheck.check_layers(files, debt), "take it out")
 
+    def test_order(self):
+        self.assertEqual(archcheck.check_order(archcheck.LAYERS), [])
+        layers = archcheck.LAYERS | {"core": archcheck.LAYERS["core"] | {"progress"}}
+        self.assertIn("core", archcheck.check_order(layers)[0])
+        self.assert_one(archcheck.check_order({"a": {"b"}, "b": {"c"}, "c": {"a"}}), "a -> b -> c -> a")
+
     def test_doors(self):
         files = {"src/vm/a.c": '#include "core/saves.h"\n', "src/core/saves.h": ""}
         self.assert_one(archcheck.check_layers(files, set()), "only through src/core/i18n.h")

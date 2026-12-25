@@ -42,7 +42,7 @@ A busca em largura minimiza a quantidade de passos quando todos custam o mesmo. 
 
 ### Matriz da trilha
 
-M indica missão da RatStudio e C indica campo da Arena. Os números sugerem etapas para retomar. A última coluna propõe uma maneira de conferir a compreensão. A ordem acompanha `src/core/trail.c` e não cria bloqueios no jogo.
+M indica missão da RatStudio e C indica campo da Arena. Os números sugerem etapas para retomar. A última coluna propõe uma maneira de conferir a compreensão. A ordem acompanha `src/guide/trail.c` e não cria bloqueios no jogo.
 
 | Etapa | Tipo | ID | Retomar | Conhecimento e pergunta de verificação |
 | ---: | --- | --- | --- | --- |

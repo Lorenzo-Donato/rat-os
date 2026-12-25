@@ -1,6 +1,6 @@
 #include <stdio.h>
 
-#include "core/trail.h"
+#include "guide/trail.h"
 #include "scenes/studio/views.h"
 
 static Style ink(PaletteIndex color)

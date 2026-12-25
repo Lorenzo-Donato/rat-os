@@ -5,7 +5,7 @@
 
 #include "arena/match.h"
 #include "arena/rivals.h"
-#include "core/difficulty.h"
+#include "battle/difficulty.h"
 #include "stage.h"
 
 /* What lies on the ground and what rats wear: where it comes from, who

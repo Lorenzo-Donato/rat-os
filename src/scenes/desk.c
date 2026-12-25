@@ -4,7 +4,7 @@
 
 #include "core/i18n.h"
 #include "core/saves.h"
-#include "core/story.h"
+#include "story/story.h"
 #include "scenes/scenes.h"
 #include "scenes/next_step.h"
 #include "term/split.h"

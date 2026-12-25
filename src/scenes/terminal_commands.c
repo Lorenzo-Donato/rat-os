@@ -6,7 +6,7 @@
 #include "arena/word_card.h"
 #include "core/catalog.h"
 #include "core/i18n.h"
-#include "core/project.h"
+#include "progress/project.h"
 #include "core/radio.h"
 #include "scenes/game.h"
 #include "scenes/handbook_view.h"

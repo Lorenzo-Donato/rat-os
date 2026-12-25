@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include "arena/run_files.h"
-#include "core/difficulty.h"
+#include "battle/difficulty.h"
 #include "core/i18n.h"
 #include "scenes/arena/run_keep.h"
 #include "scenes/arena/session.h"

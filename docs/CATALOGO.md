@@ -58,5 +58,5 @@ A última coluna traz um problema parecido para continuar treinando fora do jogo
 1. Escolha a ideia, não o enunciado. Escreva a história, o exemplo e os casos sem olhar para o texto de outro site.
 2. Acrescente-o em `src/core/catalog_easy_more.c`, `catalog_medium_more.c` ou `catalog_hard_more.c`, e o total em `catalog.h` e `catalog_parts.h`. A entrada cabe em 24 números. O `id` dá nome ao save e nunca muda.
 3. Em `tests/catalog/`, escreva uma solução certa por outro caminho que não o do juiz, dentro do par, e uma errada do jeito que mais tenta. `tests/test_catalog.c` confere as duas, o exemplo mostrado e se o código inicial ainda não é resposta.
-4. Em `src/core/topics.c`, diga que assunto do manual o problema revela.
+4. Em `src/guide/topics.c`, diga que assunto do manual o problema revela.
 5. As conquistas são recalculadas a cada leitura do save: um limite nunca sobe, ou alguém perde o que já tinha.

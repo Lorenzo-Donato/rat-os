@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include "core/buffer.h"
-#include "core/difficulty.h"
+#include "battle/difficulty.h"
 #include "core/i18n.h"
 #include "core/prefs.h"
 #include "term/font.h"

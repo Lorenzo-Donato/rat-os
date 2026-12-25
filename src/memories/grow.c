@@ -1,7 +1,7 @@
 /* Chapter 06, Growing Pains: realloc. */
 #include <stdio.h>
 
-#include "core/campaign_parts.h"
+#include "core/cases.h"
 #include "memories/exercises.h"
 
 /* --- endereço antigo ------------------------------------------------------------ */

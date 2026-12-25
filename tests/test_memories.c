@@ -11,6 +11,7 @@
 #include "memories/progress.h"
 #include "memories/sandbox.h"
 #include "player_tests.h"
+#include "progress/save_files.h"
 
 static MissionReport rep; /* large */
 
@@ -433,7 +434,7 @@ static void test_texts(void)
 static void test_progress(void)
 {
     char path[SAVE_PATH_BYTES], text[4096];
-    CHECK(file_make_dir("ratos_test_saves") && saves_init("ratos_test_saves", "Antigo"));
+    CHECK(file_make_dir("ratos_test_saves") && saves_init("ratos_test_saves", "Antigo", save_file_name));
     saves_delete(0);
     CHECK(saves_create(0, "Arquivo", 1000));
     memories_forget();

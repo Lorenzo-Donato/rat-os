@@ -46,7 +46,7 @@ void editor_view_free(EditorView *ev);
 /* What a frame of input did; 0 if nothing changed. */
 enum { EDIT_CHANGED = 1, EDIT_COMPLETED = 2 };
 
-/* All the editing keys; the manual (core/handbook.c) lists them. */
+/* All the editing keys; the manual (guide/handbook.c) lists them. */
 int editor_view_input(EditorView *ev, App *app);
 
 /* ESC belongs to the suggestion list while it is open: closes it and

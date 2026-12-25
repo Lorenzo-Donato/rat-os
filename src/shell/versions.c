@@ -8,7 +8,7 @@
 #include <time.h>
 
 #include "arena/bot_tests.h"
-#include "core/battles.h"
+#include "battle/battles.h"
 #include "core/i18n.h"
 #include "core/line_diff.h"
 #include "core/saves.h"

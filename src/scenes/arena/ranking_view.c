@@ -1,11 +1,11 @@
-#include "core/battles.h"
+#include "battle/battles.h"
 #include "scenes/arena/monitor_tabs.h"
 
 #include <stdio.h>
 
 #include "app/keys.h"
+#include "battle/matches.h"
 #include "core/i18n.h"
-#include "core/matches.h"
 #include "scenes/arena/ui.h"
 
 /* Tab 8: the rats side by side, the match against the one before it, and

@@ -3,10 +3,11 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "arena/bot_parts.h"
 #include "arena/colony.h"
+#include "arena/rules.h"
 #include "arena/word_help.h"
 #include "core/i18n.h"
+#include "core/text.h"
 #include "scenes/arena/picture.h"
 #include "scenes/arena/stock_view.h"
 #include "scenes/arena/ui.h"
@@ -19,7 +20,7 @@ static char page[12000];
 
 static void add(const char *text)
 {
-    bot_append(page, sizeof page, text);
+    text_append(page, sizeof page, text);
 }
 
 static void add_heading(const char *text)

@@ -5,7 +5,7 @@
 #include "arena/bot.h"
 #include "arena/word_card.h"
 #include "arena/word_help.h"
-#include "core/handbook.h"
+#include "guide/handbook.h"
 #include "scenes/arena/doc_pages.h"
 #include "scenes/page_view.h"
 #include "term/grid.h"

@@ -10,7 +10,7 @@
 #include "arena/rules.h"
 #include "arena/run_code.h"
 #include "arena/run_files.h"
-#include "core/difficulty.h"
+#include "battle/difficulty.h"
 #include "core/i18n.h"
 
 /* A run: what the colony may say, the cards, the tasks, the C it hands
