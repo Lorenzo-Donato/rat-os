@@ -40,7 +40,6 @@ typedef struct {
     int mod_top;           /* first visible module in left list */
     int card;              /* active card within module */
     int diag_frame;        /* current animation frame of Rat Whiteboard */
-    double diag_timer;     /* auto-advance timer (paused in reduce_motion) */
     int quiz_pick;         /* -1 if unanswered, else 0..2 */
     bool quiz_solved;
     unsigned visited_mask; /* modules opened this session */

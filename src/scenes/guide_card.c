@@ -18,7 +18,6 @@ static void card_go(App *app, int next_card)
     if (next_card != guide_state.card) {
         guide_state.card = next_card;
         guide_state.diag_frame = 0;
-        guide_state.diag_timer = 0.0;
         guide_state.quiz_pick = -1;
         guide_state.quiz_solved = false;
         beeper_play(&app->beeper, BEEP_KEY);
@@ -50,7 +49,6 @@ void guide_card_input(App *app)
         int fc = diagram_frame_count(c->whiteboard);
         if (fc > 0) {
             guide_state.diag_frame = (guide_state.diag_frame + 1) % fc;
-            guide_state.diag_timer = 0.0;
             beeper_play(&app->beeper, BEEP_KEY);
         }
     }

@@ -105,7 +105,6 @@ void guide_hub_input(App *app)
         guide_state.view = GD_CARD;
         guide_state.card = 0;
         guide_state.diag_frame = 0;
-        guide_state.diag_timer = 0.0;
         guide_state.quiz_pick = -1;
         guide_state.quiz_solved = false;
         guide_state.visited_mask |= (1u << guide_state.mod);
