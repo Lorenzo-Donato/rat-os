@@ -4,8 +4,6 @@
 32 src/core/teaching.c teaching_why
 28 src/scenes/arena/side_panels.c experiment
 28 src/vm/lexer_directives.c preprocessor_line
-27 src/core/files.c file_write
-27 src/main.c run
 26 src/scenes/arena/report.c advice
 26 src/scenes/arena/session_turns.c session_play_turn
 26 src/scenes/arena/side_panels.c lens_draw

@@ -10,8 +10,16 @@ bool file_exists(const char *path);
 bool file_make_dir(const char *path);   /* true if it is there afterwards */
 
 /* Sync before rotating path to .bak. Stage in .new when a previous
- * .tmp survives. A failed final sync can leave the new file visible. */
+ * .tmp survives. A failed final sync can leave the new file visible.
+ * Writes nothing when the file already has this text and has a .bak. */
 bool file_write(const char *path, const char *text);
+
+/* The writes since the program began, and how long the disk took. */
+typedef struct {
+    int writes;
+    double seconds;
+} FileWork;
+FileWork file_work(void);
 
 /* Reads the whole file, NUL-terminated. False if missing or too big. */
 bool file_read(const char *path, char *out, size_t size);

@@ -36,7 +36,7 @@ Com Python disponível, rode `ctest --test-dir build -C Release -R save_faults -
 
 O teste cria arquivos em pastas temporárias e lê cada resultado em outro processo. Injeta falta de espaço na abertura, escrita parcial, sincronização, fechamento, rotação e publicação. Também interrompe o processo depois da escrita parcial, da sincronização do temporário, da rotação e da publicação. No Linux, `/dev/full` provoca um erro real de escrita sem consumir o espaço do usuário.
 
-O leitor prefere o principal, depois o backup e por último um temporário íntegro. Antes de publicar, o escritor sincroniza os dados com `_commit` no Windows e `fsync` no Linux. As trocas usam `MoveFileEx` com escrita direta no Windows e `rename` com sincronização do diretório no Linux. Se o temporário já existe, a tentativa usa `.new` para preservar o conteúdo anterior durante a escrita.
+O leitor prefere o principal, depois o backup e por último um temporário íntegro. Antes de publicar, o escritor sincroniza os dados com `_commit` no Windows e `fsync` no Linux. As trocas usam `MoveFileEx` com escrita direta no Windows e `rename` com sincronização do diretório no Linux. Se o temporário já existe, a tentativa usa `.new` para preservar o conteúdo anterior durante a escrita. Se o arquivo já tem o mesmo texto e já existe um `.bak`, nada é gravado.
 
 Os 54 cenários passaram em NTFS, ext4 e tmpfs. Eles cobrem a primeira gravação, um save normal, apenas backup, apenas temporário, principal corrompido com backup e esse último caso com temporário incompleto. Em cada cenário, o teste compara o conteúdo recuperado e verifica se é possível gravar novamente.
 

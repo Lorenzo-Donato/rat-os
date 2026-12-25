@@ -66,8 +66,30 @@ void test_field_reset(void)
     wt_free(&recovered);
 }
 
+/* Leaving a scene saves it, changed or not: only a change costs the disk. */
+static void test_unchanged(void)
+{
+    const char *path = "ratos_test_same.dat";
+    char text[32];
+    file_remove_all(path);
+    const int before = file_work().writes;
+    CHECK(file_write(path, "one") && file_work().writes == before + 1);
+    CHECK(file_write(path, "one") && file_work().writes == before + 2);   /* leaves the .bak */
+    CHECK(file_write(path, "one") && file_work().writes == before + 2);
+    CHECK(file_write(path, "on") && file_work().writes == before + 3);    /* a prefix is a change */
+    CHECK(file_write(path, "on\n") && file_work().writes == before + 4);
+    CHECK(file_read(path, text, sizeof text) && strcmp(text, "on\n") == 0);
+    CHECK(file_read("ratos_test_same.dat.bak", text, sizeof text) && strcmp(text, "on") == 0);
+    FILE *f = fopen(path, "wb");   /* damaged from outside */
+    CHECK(f != NULL && fputs("o?\n", f) >= 0 && fclose(f) == 0);
+    CHECK(file_write(path, "on\n") && file_work().writes == before + 5);
+    CHECK(file_read(path, text, sizeof text) && strcmp(text, "on\n") == 0);
+    file_remove_all(path);
+}
+
 void test_records(void)
 {
+    test_unchanged();
     const char *path = "ratos_test_record.dat";
     char text[256];
     file_remove_all(path);
