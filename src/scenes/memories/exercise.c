@@ -8,6 +8,7 @@
 #include "scenes/mentor_view.h"
 #include "scenes/page_view.h"
 #include "scenes/snapshot_view.h"
+#include "scenes/todo_notes.h"
 #include "term/split.h"
 #include "term/utf8.h"
 
@@ -325,7 +326,11 @@ static void draw_heading(Grid *g)
 
 static void draw_code(Grid *g, int x, int y, int w, int h)
 {
+    static char text[MEMORIES_SOURCE_MAX];
     MemoriesView *v = &memories_view;
+    LiveCode live;
+    memories_live(&live, text, sizeof text);
+    todo_notes(&v->ed, memories_open_one()->mode >= MEM_REPAIR ? &live : NULL);
     editor_view_draw(&v->ed, g, x, y, w, h, "missao.c", !predicting()); /* as the messages call it */
 }
 

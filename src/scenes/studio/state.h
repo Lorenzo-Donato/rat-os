@@ -10,6 +10,7 @@
 #include "core/highlight.h"
 #include "core/i18n.h"
 #include "core/mission.h"
+#include "guide/live_code.h"
 #include "scenes/editor_view.h"
 #include "term/split.h"
 #include "vm/vm.h"
@@ -45,6 +46,9 @@ typedef struct {
     bool unchecked;    /* the text changed and was not compiled yet */
     double idle;       /* seconds since the last change */
     VmDiag mistake;    /* what the compiler says about line ed.error */
+    bool looked;       /* the compiler has read this file since it was opened */
+    bool broken;       /* and found mistake, at the last look */
+    VmFacts facts;     /* what the text was made of, then */
     Breaks points;
     int lines[BREAKS_MAX];
     int gained;
@@ -75,6 +79,9 @@ void studio_open_stage(App *app, int stage);
 void studio_next_stage(App *app);
 void studio_start_over(void);
 void studio_check_source(void);
+
+/* The text now and what is known of it, for R-07. text has to last as long. */
+void studio_live(LiveCode *out, char *text, size_t size);
 void studio_toggle_point(void);
 void studio_jump_point(int from, bool backward);
 void studio_go_back(App *app);   /* from a practice mission */

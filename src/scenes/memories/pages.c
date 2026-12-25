@@ -6,6 +6,7 @@
 
 #include "core/code_text.h"
 #include "scenes/memories/state.h"
+#include "scenes/mentor_view.h"
 
 #define PAGE_BYTES 12288
 
@@ -93,6 +94,20 @@ static void add_result(Page *p, const MemoryExercise *e)
     }
 }
 
+/* What to do now. A result just seen says it by itself. */
+static void add_now(Page *p)
+{
+    static MentorBrief brief; /* large */
+    char now[1600];
+    if (memories_view.has_report && !memories_view.edited) {
+        return;
+    }
+    memset(&brief, 0, sizeof brief);
+    memories_brief(&brief);
+    coach_now_page(brief.tasks, brief.task_count, true, now, sizeof now);
+    add(p, "\n%s", now);
+}
+
 static StrId question(MemoryAsk ask)
 {
     switch (ask) {
@@ -128,6 +143,7 @@ const char *memories_mission_page(void)
         add(&p, tr(e->max_steps > 0 ? S_MR_LIMIT_STEPS : S_MR_LIMIT), memories_limit(e));
         add(&p, "\n");
     }
+    add_now(&p);
     /* what a guess is about is not shown before it is right */
     const bool tells = e->mode != MEM_PREDICT || v->verdict == VERDICT_DONE;
     if (v->has_report && !v->edited && tells && v->report.vm.output[0] != 0) {

@@ -28,9 +28,11 @@ void memories_brief(MentorBrief *b)
     if (v->place != PLACE_EXERCISE) {
         return;
     }
+    LiveCode live;
+    memories_live(&live, b->code, sizeof b->code);
     const ProgramCase c = {.mission = &e->mission, .report = v->has_report && !v->edited ? &v->report : NULL, .exercise = e,
-                           .verdict = v->verdict};
-    buffer_get_text(&v->ed.buf, b->code, sizeof b->code);
+                           .verdict = v->verdict, .before = v->has_report ? &v->report : NULL, .live = &live,
+                           .answered = v->answered};
     b->task_count = coach_program_tasks(&c, b->tasks);
     b->found_count = coach_program_findings(&c, b->found);
     b->ran = c.report != NULL;

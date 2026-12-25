@@ -16,6 +16,17 @@
 
 #define EDITOR_GUTTER 5
 
+/* A word of the game's beside a line. It is drawn after the text when it
+ * fits, and is never part of it. */
+typedef struct {
+    int line;           /* from 1 */
+    const char *text;
+    const char *brief;  /* for when text does not fit */
+    PaletteIndex color;
+} EditorNote;
+
+#define EDITOR_NOTES 8
+
 typedef struct {
     Buffer buf;
     int top;    /* first visible line */
@@ -25,6 +36,8 @@ typedef struct {
     int lines_file;          /* this file's index in them */
     const int *breaks;       /* lines with a breakpoint */
     int break_count;
+    EditorNote notes[EDITOR_NOTES];
+    int note_count;
     int related_line;
     int error;  /* line (from 1) with an error, 0 for none */
     const KnownWord *words;  /* the game's names: highlighted and suggested */

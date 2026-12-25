@@ -44,27 +44,51 @@ void desk_sync(ArenaSession *s)
     }
 }
 
-static bool pending(const ArenaSession *s, const char *file)
+bool desk_file_live(const ArenaSession *s, const char *file, LiveCode *out)
 {
-    return run_file_pending(session_text(s, file), &s->match.arena, level_rules(level_now())->code, file);
+    static char given[LANG_COUNT][WT_FILE_MAX + 1];
+    static char text[WT_FILE_MAX + 1];
+    const Arena *a = &s->match.arena;
+    const char *now = session_text(s, file);
+    if (now == NULL) {
+        return false;
+    }
+    snprintf(text, sizeof text, "%s", now);
+    *out = (LiveCode){.text = text, .checked = true};
+    for (int lang = 0; lang < LANG_COUNT; lang++) {
+        if (!run_file_given(a, level_rules(level_now())->code, file, (Lang)lang, given[lang], sizeof given[lang])) {
+            return false;
+        }
+        out->starter[lang] = given[lang];
+    }
+    if (strcmp(file, RUN_TASK_FILE) == 0 && a->colony[SIDE_COLONY].run.solved > 0) {
+        out->proof = PROOF_PASSED;
+    }
+    return true;
 }
 
-int desk_pending(const ArenaSession *s, const char *out[DESK_FILES])
+/* Adds the file if it still asks for something. */
+static int add_pending(const ArenaSession *s, const char *file, DeskTodo out[DESK_FILES], int n)
 {
-    const Arena *a = &s->match.arena;
-    int n = 0;
-    if (pending(s, RUN_TASK_FILE) && a->colony[SIDE_COLONY].run.solved == 0) {
-        out[n++] = RUN_TASK_FILE;
+    LiveCode live;
+    Todo todos[TODO_MOST];
+    const Todo *open = desk_file_live(s, file, &live) ? live_open(todos, live_todos(&live, todos)) : NULL;
+    if (open == NULL || n >= DESK_FILES) {
+        return n;
     }
+    out[n] = (DeskTodo){file, *open};
+    return n + 1;
+}
+
+int desk_pending(const ArenaSession *s, DeskTodo out[DESK_FILES])
+{
+    int n = add_pending(s, RUN_TASK_FILE, out, 0);
     for (int m = MOD_NONE + 1; m < MOD_COUNT && n < DESK_FILES - 1; m++) {
-        if (module_owned(a, SIDE_COLONY, (Module)m) && pending(s, module_file((Module)m))) {
-            out[n++] = module_file((Module)m);
+        if (module_owned(&s->match.arena, SIDE_COLONY, (Module)m)) {
+            n = add_pending(s, module_file((Module)m), out, n);
         }
     }
-    if (pending(s, "bot.c")) {
-        out[n++] = "bot.c";
-    }
-    return n;
+    return add_pending(s, "bot.c", out, n);
 }
 
 bool desk_holds(ArenaSession *s)
@@ -80,13 +104,13 @@ bool desk_holds(ArenaSession *s)
 
 bool desk_warns(ArenaSession *s)
 {
-    const char *files[DESK_FILES];
+    DeskTodo files[DESK_FILES];
     const Arena *a = &s->match.arena;
     if (s->desk.warned || !desk_run(s) || a->turn % a->round_every != 0 || desk_pending(s, files) == 0) {
         return false;
     }
     s->desk.warned = true;
-    session_say(s, tr(S_RN_STILL_TODO), files[0]);
+    session_say(s, tr(S_RN_STILL_TODO), files[0].path);
     return true;
 }
 

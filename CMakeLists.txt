@@ -393,6 +393,10 @@ add_library(ratos_core STATIC
   src/guide/handbook_memories.c
   src/guide/activity.c
   src/guide/ladder.c
+  src/guide/live_code.c
+  src/guide/coach_steps.c
+  src/guide/coach_match.c
+  src/guide/now_fields.c
   src/guide/ladder_basics.c
   src/guide/ladder_memory.c
   src/guide/ladder_structs.c
@@ -503,6 +507,7 @@ if(RATOS_BUILD_GAME)
     src/scenes/studio/campaign_view.c
     src/scenes/editor_view.c
     src/scenes/editor_draw.c
+  src/scenes/todo_notes.c
     src/scenes/page_view.c
     src/scenes/snapshot_view.c
     src/scenes/handbook_view.c
@@ -669,6 +674,7 @@ if(RATOS_BUILD_TESTS)
     tests/test_modes.c
     tests/test_trail.c
     tests/test_mentor.c
+    tests/test_now.c
     tests/test_battle.c
     tests/test_battle_works.c
     tests/test_rivals.c

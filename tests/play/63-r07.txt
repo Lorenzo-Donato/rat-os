@@ -5,9 +5,11 @@ key F12
 expect R-07 EXPLICA · Bochecha cheia · introdução
 expect Obrigatório para vencer
 expect Tab muda de página
-expect Sugestões, se quiser
+expect Situação: o rato 1 está em (2, 1)
+expect Pronto quando:
 expect Desafios opcionais
 expect [ ] Guarde
+key PgDn
 expect Manual sobre isto
 key Tab
 expect São cinco dicas

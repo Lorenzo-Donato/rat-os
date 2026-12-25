@@ -6,6 +6,7 @@
 #include "app/app.h"
 #include "core/i18n.h"
 #include "guide/ladder.h"
+#include "guide/live_code.h"
 #include "memories/judge.h"
 #include "memories/ledger.h"
 #include "memories/native.h"
@@ -44,6 +45,8 @@ typedef struct {
     bool unsaved;           /* the last attempt to save failed */
     double idle;            /* seconds since the last change */
     VmDiag mistake;         /* what the compiler says about line ed.error */
+    bool looked, broken;    /* the compiler has read it, and found mistake */
+    VmFacts facts;          /* what the text was made of, at the last look */
     MissionReport report;
     bool has_report;
     bool edited;            /* the text changed since the report */
@@ -78,6 +81,7 @@ void memories_open(int exercise);
 bool memories_keep_source(bool quiet);   /* false if it could not be saved */
 bool memories_leave_exercise(int going); /* false once, if the text would be lost; going names the exit */
 void memories_check_source(void);        /* saves it and marks a mistake */
+void memories_live(LiveCode *out, char *text, size_t size); /* the text now, for R-07 */
 void memories_start_over(void);
 void memories_swap_language(void);
 void memories_run(App *app);

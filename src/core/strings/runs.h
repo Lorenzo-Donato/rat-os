@@ -188,8 +188,8 @@
     X(S_RN_SMALL_RIVAL_NOT, "rival: não · ensaios %d", "rival: no · rehearsals %d") \
     X(S_RN_NOTHING_LEFT, "nada por escrever", \
       "nothing left to write") \
-    X(S_RN_FILE_OPEN, "TODO em %s", \
-      "TODO in %s") \
+    X(S_RN_FILE_OPEN, "TODO em %s, linha %d%s%s", \
+      "TODO in %s, line %d%s%s") \
     X(S_RN_WHAT_NOW, "F2 escreve · E ensaia %d turnos (%d) · Espaço joga", \
       "F2 writes · E rehearses %d turns (%d) · Space plays") \
     X(S_RN_REPORT, "%s: %d selo(s) de %d. ", \

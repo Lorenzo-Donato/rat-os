@@ -168,6 +168,34 @@ static void draw_number(const EditorView *ev, const TextArea *a, int line, int y
 
 enum { TURNS_W = 8 }; /* " ×65535" and a margin */
 
+/* The columns left after the text of a row. */
+static int room_after(const TextArea *a, int i)
+{
+    return a->cols - (a->row[i].piece.indent + a->row[i].piece.length + 2);
+}
+
+static bool ends_line(const TextArea *a, int i, int line)
+{
+    return i >= 0 && a->row[i].last && a->row[i].line + 1 == line;
+}
+
+/* On the last row of the line or, when it is full, on the one below: a
+ * note never covers the code. */
+static void draw_note(const EditorView *ev, const TextArea *a, int i)
+{
+    const int room = room_after(a, i);
+    for (int n = 0; n < ev->note_count; n++) {
+        const EditorNote *note = &ev->notes[n];
+        const int least = (int)utf8_length(note->brief);
+        const bool below = ends_line(a, i - 1, note->line) && room_after(a, i - 1) < least;
+        const char *text = (int)utf8_length(note->text) <= room ? note->text : note->brief;
+        const int width = (int)utf8_length(text);
+        if ((below || ends_line(a, i, note->line)) && width <= room) {
+            grid_print(a->g, a->x + a->cols - width, a->y + i, text, style_of(note->color, PAL_BG, ATTR_NONE));
+        }
+    }
+}
+
 static void draw_row(const EditorView *ev, const TextArea *a, int i, const unsigned char *kinds)
 {
     const Row *r = &a->row[i];
@@ -178,6 +206,7 @@ static void draw_row(const EditorView *ev, const TextArea *a, int i, const unsig
         grid_hline(a->g, a->x, y, a->cols, ' ', style_of(PAL_SIGNAL, bg, ATTR_NONE));
     }
     code_line_draw(a->g, a->x + r->piece.indent, y, r->piece.start, r->piece.length, s, kinds, bg);
+    draw_note(ev, a, i);
     /* the cursor and its bracket would cover part of the number */
     int cx = 0;
     int cy = -1;

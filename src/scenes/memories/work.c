@@ -114,7 +114,9 @@ void memories_open(int exercise)
     buffer_set_text(&v->ed.buf, saved ? source : memories_starter(exercise, v->lang));
     v->ed.top = 0;
     v->ed.scrolled = v->ed.clicked = v->ed.dragging = v->ed.suggesting = false;
-    v->unchecked = false;
+    v->unchecked = written_by_player();
+    v->looked = v->broken = false;
+    v->idle = 0.0;
     memories_progress()->last = exercise;
     knowledge_present(ACTIVITY_EXERCISE, exercise);
 }
@@ -126,8 +128,27 @@ void memories_check_source(void)
     if (!written_by_player() || !memories_keep_source(true) || !take_source()) {
         return;
     }
-    v->ed.error = mission_compiles(&memories_open_one()->mission, source, &v->mistake) ? 0 : v->mistake.line;
+    v->broken = !mission_look(&memories_open_one()->mission, source, &v->mistake, &v->facts);
+    v->looked = true;
+    v->ed.error = v->broken ? v->mistake.line : 0;
     v->ed.related_line = v->mistake.related_line;
+}
+
+void memories_live(LiveCode *out, char *text, size_t size)
+{
+    const MemoriesView *v = &memories_view;
+    const char *function = memories_open_one()->mission.function;
+    const bool ran = v->has_report && !v->edited;
+    buffer_get_text(&v->ed.buf, text, size);
+    *out = (LiveCode){
+        .text = text,
+        .starter = {memories_starter(v->exercise, LANG_PT), memories_starter(v->exercise, LANG_EN)},
+        .function = function != NULL ? function : "main",
+        .checked = v->looked,
+        .mistake = v->broken ? &v->mistake : NULL,
+        .facts = v->looked && !v->broken ? &v->facts : NULL,
+        .proof = !ran ? PROOF_NONE : v->verdict == VERDICT_DONE ? PROOF_PASSED : PROOF_FAILED,
+    };
 }
 
 void memories_start_over(void)

@@ -85,6 +85,7 @@ static void studio_load_source(void)
     studio_state.ed.top = studio_state.ed.mark = studio_state.ed.error = 0;
     studio_state.ed.suggesting = false;
     studio_state.unchecked = true;
+    studio_state.looked = studio_state.broken = false;
 }
 
 /* The text of the editor goes to source. False if it does not fit: half a
@@ -284,8 +285,27 @@ void studio_check_source(void)
     if (!studio_take_source()) {
         return;
     }
-    studio_state.ed.error = mission_compiles(m, studio_source, &studio_state.mistake) ? 0 : studio_state.mistake.line;
+    studio_state.broken = !mission_look(m, studio_source, &studio_state.mistake, &studio_state.facts);
+    studio_state.looked = true;
+    studio_state.ed.error = studio_state.broken ? studio_state.mistake.line : 0;
     studio_state.ed.related_line = studio_state.mistake.related_line;
+}
+
+void studio_live(LiveCode *out, char *text, size_t size)
+{
+    const Studio *s = &studio_state;
+    const Mission *m = studio_active_mission();
+    const bool ran = s->has_report && !s->edited;
+    buffer_get_text(&s->ed.buf, text, size);
+    *out = (LiveCode){
+        .text = text,
+        .starter = {studio_starter_for(LANG_PT), studio_starter_for(LANG_EN)},
+        .function = m->function != NULL ? m->function : "main",
+        .checked = s->looked,
+        .mistake = s->broken ? &s->mistake : NULL,
+        .facts = s->looked && !s->broken ? &s->facts : NULL,
+        .proof = !ran ? PROOF_NONE : s->report.status == MISSION_PASSED ? PROOF_PASSED : PROOF_FAILED,
+    };
 }
 
 static TutorialEvent failure_event(Mistake kind)

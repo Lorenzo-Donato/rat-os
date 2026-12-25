@@ -12,6 +12,7 @@
 #include "arena/run_files.h"
 #include "battle/difficulty.h"
 #include "core/i18n.h"
+#include "guide/live_code.h"
 
 /* A run: what the colony may say, the cards, the tasks, the C it hands
  * over, and that all of it comes out the same when looked back at. */
@@ -331,6 +332,34 @@ static bool shelved(const Worktree *wt, const char *name)
     return wt_read(wt, path) != NULL;
 }
 
+/* A file of the run still has a TODO with the code as it came. */
+static bool asks_still(const Arena *a, const char *code, CodeHelp help, const char *file)
+{
+    static char given[LANG_COUNT][WT_FILE_MAX + 1];
+    Todo todos[TODO_MOST];
+    LiveCode live = {.text = code};
+    for (int lang = 0; lang < LANG_COUNT; lang++) {
+        CHECK(run_file_given(a, help, file, (Lang)lang, given[lang], sizeof given[lang]));
+        live.starter[lang] = given[lang];
+    }
+    return live_open(todos, live_todos(&live, todos)) != NULL;
+}
+
+/* Written, though the comment stayed; and a TODO of the player is theirs. */
+static void test_task_written(const Arena *a, const char *given)
+{
+    static char mine[WT_FILE_MAX + 1];
+    const char *todo = strstr(given, "// TODO");
+    CHECK(todo != NULL);
+    const char *under = todo;
+    while (strncmp(under + strspn(under, " "), "//", 2) == 0) {
+        under = strchr(under, '\n') + 1;
+    }
+    snprintf(mine, sizeof mine, "%.*s    int mine = 1;\n%s", (int)(under - given), given, under);
+    CHECK(!asks_still(a, mine, CODE_GAPS, RUN_TASK_FILE));
+    CHECK(!asks_still(a, "// TODO: uma ideia minha\nvoid on_task(void) { stay(); }\n", CODE_GAPS, RUN_TASK_FILE));
+}
+
 /* What the player writes is never thrown away, and comes back when it is
  * of use again. */
 static void test_files(void)
@@ -344,13 +373,9 @@ static void test_files(void)
     wt_init(&wt);
     run_starter_project(&wt);
     CHECK(run_files_sync(&wt, a, CODE_GAPS, &got) && strcmp(got.opened[0], RUN_TASK_FILE) == 0 && got.opened[1][0] == 0);
-    CHECK(run_file_pending(wt_read(&wt, RUN_TASK_FILE), a, CODE_GAPS, RUN_TASK_FILE));
-    CHECK(run_file_pending(wt_read(&wt, "bot.c"), a, CODE_GAPS, "bot.c"));
-    /* written, though the comment stayed */
-    CHECK(!run_file_pending("int counts(int v) {\n    // TODO: com 0, rato nenhum sai do lugar.\n    return v % 2;\n}\n", a, CODE_GAPS, RUN_TASK_FILE));
-    CHECK(!run_file_pending("// TODO: uma ideia minha\nvoid on_task(void) { stay(); }\n", a, CODE_GAPS, RUN_TASK_FILE));
-    CHECK(run_file_pending("void on_task(void) {\n    // TODO\n}\n", a, CODE_BARE, RUN_TASK_FILE));
-    CHECK(!run_file_pending("void on_task(void) {\n    // TODO\n    press();\n}\n", a, CODE_BARE, RUN_TASK_FILE));
+    CHECK(asks_still(a, wt_read(&wt, RUN_TASK_FILE), CODE_GAPS, RUN_TASK_FILE));
+    CHECK(asks_still(a, wt_read(&wt, "bot.c"), CODE_GAPS, "bot.c"));
+    test_task_written(a, wt_read(&wt, RUN_TASK_FILE));
     const int files = wt.count;
     CHECK(run_files_sync(&wt, a, CODE_GAPS, &got) && got.opened[0][0] == 0 && wt.count == files);
     /* a module comes, is written, goes with the run and comes back */

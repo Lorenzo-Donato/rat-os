@@ -6,6 +6,7 @@
 #include "app/app.h"
 #include "core/buffer.h"
 #include "core/worktree.h"
+#include "guide/live_code.h"
 #include "scenes/arena/run_desk.h"
 #include "term/split.h"
 #include "term/grid.h"
@@ -32,6 +33,7 @@ typedef struct {
     TextPos cursor;
     double idle;         /* seconds since the last change */
     VmDiag mistake;      /* what the compiler said of it */
+    bool broken;         /* it did not build at the last look */
 } CodeView;
 
 enum { CODE_Y = 2 }; /* the editor's first row, under the tabs */
@@ -40,6 +42,10 @@ enum { CODE_Y = 2 }; /* the editor's first row, under the tabs */
 SplitRow code_columns(const Grid *g);
 SplitRow code_lines(const ArenaSession *s);
 extern CodeView code_view;
+
+/* bot.c as it is in the editor, for R-07. False when there is none. The
+ * text lasts until the next call. */
+bool arena_live(const ArenaSession *s, LiveCode *out);
 const WtNode *code_selected(const Worktree *wt);
 bool code_in_tree(ArenaSession *s);
 void code_run_tests(ArenaSession *s, App *app);

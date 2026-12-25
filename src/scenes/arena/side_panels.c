@@ -15,6 +15,8 @@
 #include "scenes/arena/stock_view.h"
 #include "scenes/arena/ui.h"
 #include "scenes/code_line.h"
+#include "scenes/mentor_view.h"
+#include "scenes/todo_notes.h"
 #include "term/utf8.h"
 
 /* --- objective --------------------------------------------------------------------- */
@@ -131,23 +133,61 @@ static void draw_ladder(HintPage *page, Subject subject, HintLevel level, const 
     hint_text(page, line, st[ST_WARM]);
 }
 
-/* What to do now, in a chapter: its objective and its words. */
-static void draw_chapter(HintPage *page, const StoryChapter *c, const Style *st)
+/* The next step, from the code and the match as they are, with the field's
+ * idea under how things stand. known is on the panel already, and is not
+ * said twice. */
+static void draw_now(HintPage *page, const char *known, const char *idea)
 {
+    static MentorBrief brief; /* large */
+    NowLine lines[NOW_LINES];
+    memset(&brief, 0, sizeof brief);
+    arena_brief(&brief);
+    const int count = coach_now(brief.tasks, brief.task_count, lines);
+    for (int i = 0; i < count; i++) {
+        const size_t said = i == 0 && strncmp(lines[0].text, known, strlen(known)) == 0 ? strlen(known) : 0;
+        const char *rest = lines[i].text + said + strspn(lines[i].text + said, " ");
+        if (rest[0] == 0) {
+            continue;
+        }
+        char text[sizeof lines[0].text + 16];
+        snprintf(text, sizeof text, "%s%s", i == 0 ? tr(S_NW_TITLE) : "", i == 0 ? ": " : "");
+        snprintf(text + strlen(text), sizeof text - strlen(text), "%s", rest);
+        hint_text(page, text, arena_ink(now_color(lines[i].kind)));
+        if (idea != NULL && (i + 1 == count || lines[i + 1].kind > NOW_SEEN)) {
+            hint_text(page, idea, arena_styles()[ST_WARM]);
+            idea = NULL;
+        }
+    }
+}
+
+/* What to do in a chapter: the next step, its objective and its words. */
+static void draw_chapter(HintPage *page, const StoryChapter *c, bool beside, const Style *st)
+{
+    if (beside) {
+        draw_now(page, c->objective[i18n_lang()], NULL);
+    }
     hint_text(page, c->objective[i18n_lang()], st[ST_TEXT]);
+    if (!beside) {
+        draw_now(page, c->objective[i18n_lang()], NULL);
+    }
     hint_text(page, c->commands[i18n_lang()], st[ST_WARM]);
 }
 
-static void draw_field(HintPage *page, const ArenaSession *s, const Style *st)
+/* Beside the editor there are few rows: there, the next step comes first. */
+static void draw_field(HintPage *page, const ArenaSession *s, bool beside, const Style *st)
 {
     const Arena *a = &s->match.arena;
     const ArenaField *f = field_at(s->field);
+    const char *brief = f->brief[i18n_lang()];
     char line[300];
-    hint_text(page, f->brief[i18n_lang()], st[ST_TEXT]);
-    if (!a->run && level_rules(level_now())->hints) {
-        snprintf(line, sizeof line, tr(S_STUDIO_IDEA),
-                 experiment(a, f->scenario->id, i18n_lang(), trail_of(STAGE_FIELD, s->field)));
-        hint_text(page, line, st[ST_WARM]);
+    snprintf(line, sizeof line, tr(S_STUDIO_IDEA), experiment(a, f->scenario->id, i18n_lang(), trail_of(STAGE_FIELD, s->field)));
+    const char *idea = !a->run && level_rules(level_now())->hints ? line : NULL;
+    if (beside) {
+        draw_now(page, brief, idea);
+    }
+    hint_text(page, brief, st[ST_TEXT]);
+    if (!beside) {
+        draw_now(page, brief, idea);
     }
 }
 
@@ -159,7 +199,7 @@ static void draw_ending(HintPage *page, const Arena *a, int chapter, const Style
     hint_text(page, won ? drama->win_next[i18n_lang()] : drama->fail_next[i18n_lang()], st[won ? ST_WARM : ST_FAULT]);
 }
 
-static void objective_text(const ArenaSession *s, HintPage *page, const Style *st)
+static void objective_text(const ArenaSession *s, HintPage *page, bool beside, const Style *st)
 {
     const Arena *a = &s->match.arena;
     const int chapter = story_active();
@@ -175,9 +215,9 @@ static void objective_text(const ArenaSession *s, HintPage *page, const Style *s
             draw_api(field_at(s->field), page, st);
         }
     } else if (chapter >= 0) {
-        draw_chapter(page, story_at(chapter), st);
+        draw_chapter(page, story_at(chapter), beside, st);
     } else {
-        draw_field(page, s, st);
+        draw_field(page, s, beside, st);
     }
 }
 
@@ -189,7 +229,7 @@ static Style frame_style(const Arena *a, bool chapter, const Style *st)
     return st[a->outcome == OUTCOME_WON ? ST_WARM : ST_FAULT];
 }
 
-int objective_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h, int scroll)
+int objective_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h, int scroll, bool *more)
 {
     const Style *st = arena_styles();
     const Arena *a = &s->match.arena;
@@ -203,15 +243,22 @@ int objective_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h, i
     }
     grid_window(g, x, y, w, h, line, BOX_SINGLE, frame_style(a, chapter >= 0, st));
     HintPage page = {g, x + 2, row, w - 4, last - row, scroll > 0 ? scroll : 0, 0};
-    objective_text(s, &page, st);
+    objective_text(s, &page, scroll < 0, st);
     const int limit = page.rows > page.height ? page.rows - page.height : 0;
-    if (page.top > limit) return objective_draw(s, g, x, y, w, h, limit);
+    if (page.top > limit) return objective_draw(s, g, x, y, w, h, limit, more);
+    if (more != NULL) {
+        *more = limit > 0;
+    }
     if (limit) {
         grid_print(g, x + 2, y + h - 1, scroll < 0 ? "F1 PgUp/PgDn" : "PgUp/PgDn", st[ST_WARM]);
         if (page.top) grid_put(g, x + w - 2, row, 0x2191, st[ST_WARM]);
         if (page.top < limit) grid_put(g, x + w - 2, last - 1, 0x2193, st[ST_WARM]);
     }
-    snprintf(line, sizeof line, tr(S_AR_PROGRESS), arena_progress(a), a->goal, a->turn, a->max_turns);
+    if (a->goal_kind == GOAL_RIVAL) {
+        snprintf(line, sizeof line, tr(S_NW_SCORE), arena_score(a, SIDE_COLONY), arena_score(a, SIDE_RIVAL), a->turn, a->max_turns);
+    } else {
+        snprintf(line, sizeof line, tr(S_AR_PROGRESS), arena_progress(a), a->goal, a->turn, a->max_turns);
+    }
     grid_print_n(g, x + 2, last, line, w - 4, st[a->outcome == OUTCOME_WON ? ST_TEXT : ST_DIM]);
     return page.top;
 }
@@ -254,6 +301,20 @@ void battle_small_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int 
     grid_print_wrapped(g, x + 2, y + 6, w - 3, h - 7, line, st[ST_DIM]);
 }
 
+/* The first thing R-07 would suggest in this battle now, or "". */
+static void battle_advice(char *out, size_t size)
+{
+    static MentorBrief brief; /* large */
+    memset(&brief, 0, sizeof brief);
+    arena_brief(&brief);
+    out[0] = 0;
+    for (int i = 0; i < brief.task_count && out[0] == 0; i++) {
+        if (brief.tasks[i].duty == DUTY_ADVISED && !brief.tasks[i].done) {
+            snprintf(out, size, "%s: %s", tr(S_NW_TITLE), brief.tasks[i].text);
+        }
+    }
+}
+
 void battle_state_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
 {
     const Style *st = arena_styles();
@@ -283,6 +344,11 @@ void battle_state_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int 
         if (n > none) {
             grid_print_n(g, x + 2, y + 6, line, w - 4, st[ST_DIM]);
         }
+    }
+    if (h > 8) {
+        char advice[400];
+        battle_advice(advice, sizeof advice);
+        grid_print_wrapped(g, x + 2, y + 7, w - 4, h - 8, advice, st[ST_TEXT]);
     }
 }
 

@@ -7,6 +7,8 @@
 #include "progress/progress.h"
 #include "guide/trail.h"
 #include "scenes/editor_view.h"
+#include "scenes/mentor_view.h"
+#include "scenes/todo_notes.h"
 #include "scenes/scenes.h"
 #include "term/split.h"
 #include "scenes/studio/state.h"
@@ -147,8 +149,15 @@ void studio_draw(App *app)
         grid_print(g, 2, 2, "RatStudio: sem memória para o editor.", style_of(PAL_FAULT, PAL_BG, ATTR_NONE));
         return;
     }
+    static MentorBrief brief; /* large */
+    NowLine now[NOW_LINES];
+    LiveCode live;
+    memset(&brief, 0, sizeof brief);
+    studio_brief(&brief);
+    studio_live(&live, brief.code, sizeof brief.code);
+    todo_notes(&studio_state.ed, &live);
     PanelData data = {studio_state.mission, studio_state.catalog_idx, studio_state.has_report ? &studio_state.report : NULL, studio_state.step, progress(), &studio_state.farm,
-                      studio_state.edited, app->tutorial.on};
+                      studio_state.edited, app->tutorial.on, now, coach_now(brief.tasks, brief.task_count, now)};
     if (studio_state.view == VIEW_CAMPAIGN) {
         campaign_view_draw(g, progress(), studio_state.selected, trail_of(STAGE_MISSION, studio_state.mission));
     } else if (studio_state.focus) {

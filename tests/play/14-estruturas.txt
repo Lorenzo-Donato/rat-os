@@ -74,6 +74,9 @@ expect Missão concluída
 key F8
 wait 5
 expect O que vale o desvio
+expect AGORA: Complete o TODO: todas valem o mesmo?
+key PgDn
+wait 2
 expect dar nota e escolher
 key F2
 wait 2

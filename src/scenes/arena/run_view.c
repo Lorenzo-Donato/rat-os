@@ -41,21 +41,28 @@ void run_line(const ArenaSession *s, char *out, size_t size)
     snprintf(out, size, tr(S_RN_LINE), a->round + 1, RUN_ROUNDS, task_name(a->task.kind), mine, theirs, arena_round_left(a));
 }
 
-/* The files that still ask for something, or that there is none. */
+/* What the files still ask for, or that there is nothing: the first in
+ * full, and one row at least for each of the others. */
 static int draw_files(const ArenaSession *s, Grid *g, int x, int y, int w, int rows)
 {
     const Style *st = arena_styles();
-    const char *files[DESK_FILES];
-    char line[80];
+    DeskTodo files[DESK_FILES];
+    char line[400];
     const int n = desk_pending(s, files);
     if (n == 0 && rows > 0) {
         grid_print_n(g, x, y, tr(S_RN_NOTHING_LEFT), w, st[ST_DIM]);
         return 1;
     }
     int used = 0;
-    for (; used < n && used < rows; used++) {
-        snprintf(line, sizeof line, tr(S_RN_FILE_OPEN), files[used]);
-        grid_print_n(g, x, y + used, line, w, st[ST_FAULT]);
+    for (int i = 0; i < n && used < rows; i++) {
+        const Todo *t = &files[i].todo;
+        const int left = rows - used - (n - 1 - i);
+        snprintf(line, sizeof line, tr(S_RN_FILE_OPEN), files[i].path, t->line, t->text[0] != 0 ? ": " : "", t->text);
+        if (left > 1) {
+            used += grid_print_wrapped(g, x, y + used, w, left, line, st[ST_FAULT]);
+        } else {
+            grid_print_n(g, x, y + used++, line, w, st[ST_FAULT]);
+        }
     }
     return used;
 }

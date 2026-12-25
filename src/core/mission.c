@@ -115,15 +115,23 @@ static int compile(const Mission *m, const char *source, const VmHost *host, VmR
     return program;
 }
 
-bool mission_compiles(const Mission *m, const char *source, VmDiag *diag)
+bool mission_look(const Mission *m, const char *source, VmDiag *diag, VmFacts *facts)
 {
     static VmResult result; /* large */
     static const VmHost host = {host_funcs, 1, NULL, 0, NULL, 0};
+    memset(facts, 0, sizeof *facts);
     if (compile(m, source, &host, &result) != 0) {
+        vm_facts(0, facts);
         return true;
     }
     *diag = result.diag;
     return strcmp(diag->file, "missao.c") != 0;
+}
+
+bool mission_compiles(const Mission *m, const char *source, VmDiag *diag)
+{
+    VmFacts facts;
+    return mission_look(m, source, diag, &facts);
 }
 
 /* The file the mission's header is in, or -1. The player's file is 0. */
@@ -136,6 +144,20 @@ static int header_file(const Mission *m)
         }
     }
     return -1;
+}
+
+bool mission_shows_need(const Mission *m, const VmFacts *facts)
+{
+    switch (m->need) {
+    case NEED_SHOWN_VARIABLE: return facts->prints_variable;
+    case NEED_HEADER: return (facts->includes >> header_file(m) & 1) != 0;
+    case NEED_HEAP: return facts->allocations > 0;
+    case NEED_BITS: return facts->bit_ops > 0;
+    case NEED_CALLBACK: return facts->indirect_calls > 0;
+    case NEED_NO_PUN: return facts->functions > 0 && facts->type_puns == 0;
+    case NEED_FREESTANDING: return facts->functions > 0 && facts->hosted_uses == 0;
+    default: return false;
+    }
 }
 
 /* Looks at the program just compiled. Returns false, explained, if what
@@ -201,6 +223,19 @@ void mission_diff(const Mission *m, const char *want, const char *got, OutputDif
     } else {
         output_diff(want, got, out);
     }
+}
+
+void mission_example(const Mission *m, int i, MissionInput *in, char *out, size_t size)
+{
+    char expected[VM_OUTPUT_BYTES];
+    uint32_t rng = text_seed(m->id);
+    memset(in, 0, sizeof *in);
+    for (int n = 0; n <= i && m->make != NULL; n++) { /* each draw moves the generator on */
+        memset(in, 0, sizeof *in);
+        m->make(n, &rng, in);
+    }
+    m->expect(in, expected, sizeof expected);
+    snprintf(out, size, "%s", expected);
 }
 
 /* One run on the case the feed holds. */

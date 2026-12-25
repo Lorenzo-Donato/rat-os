@@ -1,70 +1,12 @@
-/* The same for a program that is checked on many inputs. */
+/* What the last run of a program shows, and the API training. */
 #include <stdio.h>
 
 #include "core/i18n.h"
 #include "core/teaching.h"
+#include "core/text.h"
 #include "guide/coach_parts.h"
 
 #define MANY_TRIES 3
-
-/* What an exercise of Rat Memories asks for beyond a right answer. */
-static void exercise_tasks(const ProgramCase *c, TaskList *l)
-{
-    const MemoryExercise *e = c->exercise;
-    const bool done = c->report != NULL && c->verdict == VERDICT_DONE;
-    switch (e->mode) {
-    case MEM_LEARN: coach_task(l, DUTY_REQUIRED, done, "%s", tr(S_MN_T_WALK)); break;
-    case MEM_PREDICT: coach_task(l, DUTY_REQUIRED, done, "%s", tr(S_MN_T_PREDICT)); break;
-    case MEM_OPTIMIZE:
-        coach_task(l, DUTY_REQUIRED, done, tr(e->max_steps > 0 ? S_MR_LIMIT_STEPS : S_MR_LIMIT), memories_limit(e));
-        break;
-    default: break;
-    }
-    if (e->mode == MEM_REPAIR || e->mode == MEM_BUILD) {
-        coach_task(l, DUTY_REQUIRED, done, "%s", tr(S_MN_T_LEAK));
-    }
-}
-
-/* The judge stops at the first failure. An untried case stays unchecked. */
-static void output_tasks(const Mission *m, const MissionReport *r, TaskList *l)
-{
-    const bool compiled = r != NULL && r->planned > 0;
-    const int correct = compiled ? r->correct_outputs : 0;
-    coach_task(l, DUTY_REQUIRED, compiled, "%s", tr(S_MN_T_BUILD));
-    if (m->make != NULL) {
-        coach_task(l, DUTY_REQUIRED, correct > 0, "%s", tr(S_MN_T_FIRST));
-    }
-    if (m->empty_case > 0) {
-        coach_task(l, DUTY_REQUIRED, correct >= m->empty_case, "%s", tr(S_MN_T_EMPTY));
-    }
-    coach_task(l, DUTY_REQUIRED, compiled && correct == r->planned, "%s", tr(S_MN_T_OUTPUT));
-}
-
-int coach_program_tasks(const ProgramCase *c, CoachTask out[COACH_TASKS])
-{
-    TaskList l = {out, 0};
-    const Mission *m = c->mission;
-    const MissionReport *r = c->report;
-    const bool writes = c->exercise == NULL || c->exercise->mode >= MEM_REPAIR;
-    if (writes) output_tasks(m, r, &l);
-    if (m->need != NEED_NOTHING) {
-        coach_task(&l, DUTY_REQUIRED, r != NULL && r->demonstrated, tr(S_MN_T_CONCEPT), tr(concept_name(m->concept)));
-    }
-    if (c->exercise != NULL) {
-        exercise_tasks(c, &l);
-    }
-    if (writes) {
-        if (m->concept == CONCEPT_ARRAYS && m->act == 4) {
-            coach_task(&l, DUTY_ADVISED, r != NULL && r->facts.arrays > 0, "%s", tr(S_MN_T_ARRAY));
-        }
-        coach_task(&l, DUTY_ADVISED, c->report != NULL, "%s", tr(S_MN_T_BRIEF));
-    }
-    if (writes && m->par > 0 && c->exercise == NULL) {
-        coach_task(&l, DUTY_OPTIONAL, r != NULL && r->status == MISSION_PASSED && r->steps <= m->par, tr(S_MN_T_PAR), m->par);
-        coach_task(&l, DUTY_OPTIONAL, c->solutions > 1, tr(S_MN_T_OTHER), c->solutions);
-    }
-    return l.count;
-}
 
 /* --- the report ---------------------------------------------------------------------- */
 
@@ -152,12 +94,61 @@ int coach_program_findings(const ProgramCase *c, Finding out[COACH_FINDINGS])
 
 /* --- the API training ------------------------------------------------------------------ */
 
-int coach_drill_tasks(const Drill *d, bool solved, CoachTask out[COACH_TASKS])
+/* The words of the exercise that the code does not have yet. */
+static int missing_words(const DrillCase *c, char *out, size_t size)
+{
+    char word[32];
+    int missing = 0;
+    out[0] = 0;
+    for (int i = 0; drill_word(c->drill, i, word, sizeof word); i++) {
+        if (!live_uses(c->live->text, word)) {
+            text_append(out, size, missing++ > 0 ? ", " : "");
+            text_append(out, size, word);
+        }
+    }
+    return missing;
+}
+
+static void drill_words(const DrillCase *c, TaskList *l)
+{
+    char words[200] = "";
+    const bool known = c->live != NULL && c->live->text != NULL;
+    const bool there = known && missing_words(c, words, sizeof words) == 0;
+    CoachTask *t = coach_task(l, DUTY_REQUIRED, c->solved || there, tr(S_MN_T_DRILL_WORDS), c->drill->words);
+    coach_reason(t, S_NW_DRILL_WHY, S_NW_WORDS_CHECK);
+    if (t != NULL && known) {
+        snprintf(t->seen, sizeof t->seen, there ? "%s" : tr(S_NW_WORDS_SEEN), there ? tr(S_NW_WORDS_ALL) : words);
+    }
+}
+
+static void drill_cases(const DrillCase *c, TaskList *l)
+{
+    const DrillResult *r = c->result;
+    CoachTask *t = coach_task(l, DUTY_REQUIRED, c->solved, tr(S_MN_T_DRILL), DRILL_CASES);
+    coach_reason(t, S_NW_DRILL_WHY, S_NW_ALL_CHECK);
+    if (t == NULL) {
+        return;
+    }
+    snprintf(t->check, sizeof t->check, tr(S_NW_DRILL_CHECK), DRILL_CASES);
+    if (r == NULL) {
+        snprintf(t->seen, sizeof t->seen, "%s", tr(S_NW_NOT_RUN));
+    } else if (r->verdict == DRILL_WRONG) {
+        snprintf(t->seen, sizeof t->seen, tr(S_NW_DRILL_SEEN), r->at + 1, r->why);
+    } else if (r->verdict == DRILL_CRASHED) {
+        snprintf(t->seen, sizeof t->seen, tr(S_NW_DRILL_SEEN), r->at + 1, r->diag.msg);
+        coach_where(t, NULL, r->diag.line, c->live != NULL ? c->live->text : NULL);
+    } else if (r->verdict == DRILL_UNUSED) {
+        snprintf(t->seen, sizeof t->seen, "%s", r->why);
+    }
+}
+
+int coach_drill_tasks(const DrillCase *c, CoachTask out[COACH_TASKS])
 {
     TaskList l = {out, 0};
-    coach_task(&l, DUTY_REQUIRED, solved, tr(S_MN_T_DRILL), DRILL_CASES);
-    coach_task(&l, DUTY_REQUIRED, solved, tr(S_MN_T_DRILL_WORDS), d->words);
-    coach_task(&l, DUTY_ADVISED, solved, "%s", tr(S_MN_T_DRILL_LOOK));
+    coach_mistake(&l, c->live, NULL);
+    drill_words(c, &l);
+    drill_cases(c, &l);
+    coach_task(&l, DUTY_ADVISED, c->solved, "%s", tr(S_MN_T_DRILL_LOOK));
     return l.count;
 }
 

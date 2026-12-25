@@ -267,14 +267,14 @@ static void draw_rival(const ArenaSession *s, Grid *g, int x, int y, int w, int 
 static void draw_to_write(const ArenaSession *s, Grid *g, int x, int y, int w)
 {
     const Style *st = arena_styles();
-    const char *files[DESK_FILES];
+    DeskTodo files[DESK_FILES];
     char line[160];
     const int n = desk_pending(s, files);
     grid_print_n(g, x, y, tr(n > 0 ? S_RN_TO_WRITE : S_RN_ALL_WRITTEN), w, st[ST_DIM]);
     for (int i = 0; i < n && i < 3; i++) {
-        snprintf(line, sizeof line, "[ ] %-14s", files[i]);
+        snprintf(line, sizeof line, "[ ] %-14s", files[i].path);
         int at = x + grid_print(g, x, y + 1 + i, line, st[ST_WARM]);
-        const StrId what = strcmp(files[i], RUN_TASK_FILE) == 0 ? S_RN_FILE_TASK : strcmp(files[i], "bot.c") == 0 ? S_RN_FILE_BOT : S_RN_FILE_MODULE;
+        const StrId what = strcmp(files[i].path, RUN_TASK_FILE) == 0 ? S_RN_FILE_TASK : strcmp(files[i].path, "bot.c") == 0 ? S_RN_FILE_BOT : S_RN_FILE_MODULE;
         grid_print_n(g, at + 1, y + 1 + i, tr(what), x + w - at - 1, st[ST_TEXT]);
     }
 }

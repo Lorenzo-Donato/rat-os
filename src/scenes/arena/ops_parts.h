@@ -15,6 +15,7 @@ typedef struct {
     int field;          /* where it was placed */
     BoardLook look;
     int log_scroll, hint_scroll;
+    bool hint_more;      /* the objective does not fit: the page keys turn it, and Shift takes them to the events */
     int log_turn, log_count;
     int log_rows;       /* events in sight */
     bool finished;

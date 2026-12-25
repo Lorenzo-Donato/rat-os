@@ -3,6 +3,7 @@
 
 #include "app/app.h"
 #include "arena/drills.h"
+#include "guide/live_code.h"
 #include "scenes/editor_view.h"
 #include "term/split.h"
 
@@ -38,6 +39,7 @@ typedef struct {
     bool unchecked, unsaved;
     double idle;           /* seconds without typing */
     VmDiag mistake;
+    bool broken;           /* the compiler found mistake at its last look */
 
     char status[360];
     PaletteIndex tone;
@@ -47,6 +49,7 @@ typedef struct {
 extern DrillDesk drill_desk;
 
 const Drill *desk_drill(void);
+void desk_live(LiveCode *out, char *text, size_t size); /* the text now, for R-07 */
 void desk_say(PaletteIndex tone, const char *text);
 
 /* The panes, left and right. */

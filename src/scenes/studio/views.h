@@ -3,6 +3,7 @@
 
 #include "core/farm.h"
 #include "core/mission.h"
+#include "guide/coach.h"
 #include "progress/brain.h"
 #include "scenes/snapshot_view.h"
 #include "term/grid.h"
@@ -29,6 +30,8 @@ typedef struct {
     const Farm *farm;
     bool old_report;              /* the text changed since that run */
     bool touring;                 /* R-07 leads: nothing about the next stage */
+    const NowLine *now;           /* what to do now */
+    int now_count;
 } PanelData;
 
 /* The mission, the feedback, the warnings and the output. */

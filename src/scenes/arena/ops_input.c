@@ -281,6 +281,19 @@ void ops_picker_draw(Grid *g)
     }
 }
 
+/* The page keys turn what does not fit: the objective of a field first, and
+ * the events with Shift or in a battle. */
+static void page_keys(const ArenaSession *s)
+{
+    const bool field = !session_battle(s) && !s->match.arena.run;
+    if (field && ops_view.hint_more && !key_shift()) {
+        ops_view.hint_scroll += reading_delta(3);
+        if (ops_view.hint_scroll < 0) ops_view.hint_scroll = 0;
+    } else {
+        ops_view.log_scroll -= reading_delta(ops_view.log_rows > 1 ? ops_view.log_rows - 1 : 1);
+    }
+}
+
 void ops_input(ArenaSession *s, App *app)
 {
     if (ops_view.picker) {
@@ -322,10 +335,5 @@ void ops_input(ArenaSession *s, App *app)
     } else {
         ops_cursor_keys(&s->match.arena);
     }
-    if (s->hint_level && !session_battle(s) && !s->match.arena.run) {
-        ops_view.hint_scroll += reading_delta(3);
-        if (ops_view.hint_scroll < 0) ops_view.hint_scroll = 0;
-    } else {
-        ops_view.log_scroll -= reading_delta(ops_view.log_rows > 1 ? ops_view.log_rows - 1 : 1);
-    }
+    page_keys(s);
 }

@@ -95,7 +95,8 @@ void code_check(ArenaSession *s, double dt)
     }
     code_view.unchecked = false;
     s->mistake[0] = 0;
-    if (session_save(s, true) && !session_check(s, &trial)) {
+    code_view.broken = session_save(s, true) && !session_check(s, &trial);
+    if (code_view.broken) {
         code_view.mistake = trial.result.diag;
         vm_format_diag(&code_view.mistake, "arena", s->mistake, sizeof s->mistake);
     }

@@ -12,6 +12,7 @@
 #include "scenes/arena/stock_view.h"
 #include "scenes/arena/ui.h"
 #include "scenes/drill/state.h"
+#include "scenes/mentor_view.h"
 #include "scenes/page_view.h"
 
 /* --- the text ------------------------------------------------------------------- */
@@ -149,6 +150,21 @@ static void add_facts(void)
     }
 }
 
+/* What to do now, while the program is being written. */
+static void add_now(void)
+{
+    static MentorBrief brief; /* large */
+    char now[1600];
+    if (!drill_desk.practicing || drill_desk.after) { /* after a turn, what it did comes first */
+        return;
+    }
+    memset(&brief, 0, sizeof brief);
+    drill_brief(&brief);
+    coach_now_page(brief.tasks, brief.task_count, true, now, sizeof now);
+    add("\n");
+    add(now);
+}
+
 static void write_page(int width)
 {
     static char answer[DRILL_CODE_BYTES];
@@ -157,6 +173,9 @@ static void write_page(int width)
     add_heading(tr(S_DR_TASK));
     add(d->task[i18n_lang()]);
     add("\n");
+    if (drill_desk.help == SHOW_TASK) {
+        add_now(); /* a hint just asked for comes right under the task */
+    }
     if (drill_desk.help >= SHOW_HINT) {
         add_heading(tr(S_DR_HINT));
         add(d->hint[i18n_lang()]);
