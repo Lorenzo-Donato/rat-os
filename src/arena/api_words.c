@@ -85,6 +85,31 @@ const KnownWord *bot_words(int *count)
     return words;
 }
 
+/* The text of a word that has its own is there in both languages, and one
+ * was not left as a copy of the other. */
+static bool translated(const ApiWord *w)
+{
+    const char *pt = w->help[LANG_PT], *en = w->help[LANG_EN];
+    return pt != NULL && en != NULL && pt[0] != 0 && en[0] != 0 && strcmp(pt, en) != 0;
+}
+
+/* The others take it from what they name. */
+static bool names_something(const ApiWord *w)
+{
+    const int v = w->value;
+    switch (w->help_kind) {
+    case HELP_KIND: return v > KIND_NONE && v < KIND_END;
+    case HELP_ITEM: return v > ITEM_NONE && v < ITEM_COUNT;
+    case HELP_TRAP: return v > TRAP_NONE && v < TRAP_COUNT;
+    case HELP_VOCATION: return v > VOCATION_NONE && v < VOCATION_COUNT;
+    case HELP_ROUND: return v >= ROUND_CALM && v < ROUND_KINDS;
+    case HELP_SPELL: return v > SPELL_NONE && v < SPELL_COUNT;
+    case HELP_TECH: return v >= TECH_MAP && v < TECH_COUNT;
+    case HELP_STATIC: break;
+    }
+    return false;
+}
+
 bool api_words_complete(void)
 {
     int total;
@@ -106,29 +131,8 @@ bool api_words_complete(void)
                 return false;
             }
         }
-        if (w->help_kind == HELP_STATIC) {
-            if (w->help[LANG_PT] == NULL || w->help[LANG_EN] == NULL || w->help[LANG_PT][0] == 0 ||
-                w->help[LANG_EN][0] == 0 || strcmp(w->help[LANG_PT], w->help[LANG_EN]) == 0) {
-                return false;
-            }
-            continue;
-        }
-        if (w->help[LANG_PT] != NULL || w->help[LANG_EN] != NULL) {
-            return false;
-        }
-        const int v = w->value;
-        bool in_range = false;
-        switch (w->help_kind) {
-        case HELP_KIND: in_range = v > KIND_NONE && v < KIND_END; break;
-        case HELP_ITEM: in_range = v > ITEM_NONE && v < ITEM_COUNT; break;
-        case HELP_TRAP: in_range = v > TRAP_NONE && v < TRAP_COUNT; break;
-        case HELP_VOCATION: in_range = v > VOCATION_NONE && v < VOCATION_COUNT; break;
-        case HELP_ROUND: in_range = v >= ROUND_CALM && v < ROUND_KINDS; break;
-        case HELP_SPELL: in_range = v > SPELL_NONE && v < SPELL_COUNT; break;
-        case HELP_TECH: in_range = v >= TECH_MAP && v < TECH_COUNT; break;
-        case HELP_STATIC: break;
-        }
-        if (!in_range) {
+        const bool own = w->help[LANG_PT] != NULL || w->help[LANG_EN] != NULL;
+        if (w->help_kind == HELP_STATIC ? !translated(w) : own || !names_something(w)) {
             return false;
         }
     }

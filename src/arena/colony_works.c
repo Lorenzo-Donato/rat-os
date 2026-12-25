@@ -66,6 +66,29 @@ static ArenaRefusal check_reinforce(const Arena *a, const Unit *u, int x, int y)
     return arena_affords(a, u->side, &brace) ? REFUSE_NONE : REFUSE_STONE;
 }
 
+static ArenaRefusal check_heal(const Unit *medic, const Unit *t)
+{
+    if (t->side != medic->side || medic->kind != UNIT_MEDIC) {
+        return REFUSE_CLASS;
+    }
+    return t->hp < t->max_hp || t->stunned > 0 || t->heat > 0 ? REFUSE_NONE : REFUSE_NOTHING_BROKEN;
+}
+
+static ArenaRefusal check_mend_building(const Arena *a, const Building *t)
+{
+    if (t->hp >= works_full_hp(a, t)) return REFUSE_NOTHING_BROKEN;
+    if (a->field.enabled >= 3 && !arena_affords(a, t->side, &patch)) return REFUSE_WOOD;
+    return REFUSE_NONE;
+}
+
+static ArenaRefusal check_mend_nest(const Arena *a, Side side)
+{
+    const Colony *c = &a->colony[side];
+    if (a->field.enabled >= 3 && c->nest_hp <= 0) return REFUSE_NO_TARGET;
+    if (a->field.enabled >= 3 && c->nest_hp < NEST_HP && !arena_affords(a, side, &patch)) return REFUSE_WOOD;
+    return c->nest_hp < NEST_HP || c->debt > 0 ? REFUSE_NONE : REFUSE_NOTHING_BROKEN;
+}
+
 static ArenaRefusal works_check_repair(const Arena *a, const Unit *u, int x, int y)
 {
     int nest = arena_nest_at(a, x, y);
@@ -75,11 +98,7 @@ static ArenaRefusal works_check_repair(const Arena *a, const Unit *u, int x, int
         return REFUSE_CLASS;
     }
     if (o >= 0) {
-        const Unit *t = &a->units[o];
-        if (t->side != u->side || u->kind != UNIT_MEDIC) {
-            return REFUSE_CLASS;
-        }
-        return t->hp < t->max_hp || t->stunned > 0 || t->heat > 0 ? REFUSE_NONE : REFUSE_NOTHING_BROKEN;
+        return check_heal(u, &a->units[o]);
     }
     if (a->tile[y][x] == TILE_CORRUPT) {
         return REFUSE_NONE;
@@ -87,16 +106,10 @@ static ArenaRefusal works_check_repair(const Arena *a, const Unit *u, int x, int
     if (a->field.enabled >= 3 && ((b >= 0 && a->buildings[b].side != u->side)
         || (nest < COLONIES && nest != (int)u->side))) return REFUSE_NOT_YOURS;
     if (b >= 0 && a->buildings[b].side == u->side) {
-        const Building *t = &a->buildings[b];
-        if (t->hp >= works_full_hp(a, t)) return REFUSE_NOTHING_BROKEN;
-        if (a->field.enabled >= 3 && !arena_affords(a, u->side, &patch)) return REFUSE_WOOD;
-        return REFUSE_NONE;
+        return check_mend_building(a, &a->buildings[b]);
     }
     if (nest == (int)u->side) {
-        const Colony *c = &a->colony[nest];
-        if (a->field.enabled >= 3 && c->nest_hp <= 0) return REFUSE_NO_TARGET;
-        if (a->field.enabled >= 3 && c->nest_hp < NEST_HP && !arena_affords(a, u->side, &patch)) return REFUSE_WOOD;
-        return c->nest_hp < NEST_HP || c->debt > 0 ? REFUSE_NONE : REFUSE_NOTHING_BROKEN;
+        return check_mend_nest(a, u->side);
     }
     return REFUSE_NOTHING_BROKEN;
 }
@@ -369,6 +382,42 @@ static bool interrupted(const Arena *a, const Unit *u, ActionKind kind, const Wo
     return nest < COLONIES && a->colony[nest].nest_hp < t->target_hp;
 }
 
+/* The construction of the later fields: refused, or a reinforcement done.
+ * False if the act is still to be done. */
+static bool construct(Arena *a, Unit *u, const Intent *act, const WorkTarget *target, int x, int y, ArenaLog *log)
+{
+    ArenaRefusal why = REFUSE_NONE;
+    if (interrupted(a, u, act->kind, target, x, y)) why = REFUSE_INTERRUPTED;
+    else if (act->kind == ACT_REPAIR) why = works_check_repair(a, u, x, y);
+    else if (act->kind == ACT_REINFORCE) why = check_reinforce(a, u, x, y);
+    if (why != REFUSE_NONE) {
+        colony_refuse(a, u, x, y, why, act->line, log);
+        return true;
+    }
+    if (act->kind != ACT_REINFORCE) return false;
+    Building *b = &a->buildings[target->building];
+    int extra = (works_full_hp(a, b) + 3) / 4;
+    material_spend(&a->colony[u->side], &brace);
+    b->hp += extra;
+    arena_emit(log, (ArenaEvent){.kind = EV_REINFORCED, .unit = u->id, .other = b->kind,
+               .x = x, .y = y, .value = extra, .line = act->line, .side = u->side});
+    return true;
+}
+
+static void work(Arena *a, Unit *u, const Intent *act, int x, int y, ArenaLog *log)
+{
+    switch (act->kind) {
+    case ACT_BUILD: colony_build(a, u, act, x, y, log); break;
+    case ACT_REPAIR: repair(a, u, act, x, y, log); break;
+    case ACT_DIG: colony_dig(a, u, x, y, act->line, log); break;
+    case ACT_TRAIN: train(a, u, act, x, y, log); break;
+    case ACT_SALVAGE: salvage(a, u, x, y, act->line, log); break;
+    case ACT_EQUIP: equip(a, u, act, x, y, log); break;
+    case ACT_HAND: hand(a, u, x, y, act->line, log); break;
+    default: break;
+    }
+}
+
 void works_resolve(Arena *a, const Intent *acts, const WorkTarget *targets, ArenaLog *log)
 {
     int order[ARENA_MAX_UNITS];
@@ -381,40 +430,8 @@ void works_resolve(Arena *a, const Intent *acts, const WorkTarget *targets, Aren
         Unit *u = &a->units[i];
         int x = u->x + dir_dx(acts[i].dir);
         int y = u->y + dir_dy(acts[i].dir);
-        ActionKind kind = acts[i].kind;
-        if (u->alive && a->field.enabled >= 3 && construction(kind)) {
-            ArenaRefusal why = REFUSE_NONE;
-            if (interrupted(a, u, kind, &targets[i], x, y)) why = REFUSE_INTERRUPTED;
-            else if (kind == ACT_REPAIR) why = works_check_repair(a, u, x, y);
-            else if (kind == ACT_REINFORCE) why = check_reinforce(a, u, x, y);
-            if (why != REFUSE_NONE) {
-                colony_refuse(a, u, x, y, why, acts[i].line, log);
-                continue;
-            }
-            if (kind == ACT_REINFORCE) {
-                Building *b = &a->buildings[targets[i].building];
-                int extra = (works_full_hp(a, b) + 3) / 4;
-                material_spend(&a->colony[u->side], &brace);
-                b->hp += extra;
-                arena_emit(log, (ArenaEvent){.kind = EV_REINFORCED, .unit = u->id, .other = b->kind,
-                           .x = x, .y = y, .value = extra, .line = acts[i].line, .side = u->side});
-                continue;
-            }
-        }
-        if (u->alive && acts[i].kind == ACT_BUILD) {
-            colony_build(a, u, &acts[i], x, y, log);
-        } else if (u->alive && acts[i].kind == ACT_REPAIR) {
-            repair(a, u, &acts[i], x, y, log);
-        } else if (u->alive && acts[i].kind == ACT_DIG) {
-            colony_dig(a, u, x, y, acts[i].line, log);
-        } else if (u->alive && acts[i].kind == ACT_TRAIN) {
-            train(a, u, &acts[i], x, y, log);
-        } else if (u->alive && acts[i].kind == ACT_SALVAGE) {
-            salvage(a, u, x, y, acts[i].line, log);
-        } else if (u->alive && acts[i].kind == ACT_EQUIP) {
-            equip(a, u, &acts[i], x, y, log);
-        } else if (u->alive && acts[i].kind == ACT_HAND) {
-            hand(a, u, x, y, acts[i].line, log);
-        }
+        if (!u->alive) continue;
+        if (a->field.enabled >= 3 && construction(acts[i].kind) && construct(a, u, &acts[i], &targets[i], x, y, log)) continue;
+        work(a, u, &acts[i], x, y, log);
     }
 }

@@ -205,20 +205,17 @@ static void adapt(Arena *a, int i, ArenaLog *log)
     }
 }
 
-static void develop(Arena *a, int i, ArenaLog *log)
+static bool inhabited(const Arena *a, int hive)
 {
-    Hive *h = &a->field.hive[i];
-    const int x = a->spawn_x[i], y = a->spawn_y[i];
-    if (a->tile[y][x] != TILE_FLOOR) return;
-    if (a->turn % 12 == 0) {
-        /* Dormant nests cannot deplete a map. */
-        for (int j = 0; j < a->unit_count; j++) {
-            if (a->units[j].alive && a->units[j].side == SIDE_BUGS && a->field.bug[j].hive == i) {
-                forage(a, i, 5 + 2 * (h->level > 2 ? 2 : h->level) + (a->evolution.genes[i] & GENE(G_RANGE) ? 3 : 0));
-                break;
-            }
-        }
+    for (int j = 0; j < a->unit_count; j++) {
+        if (a->units[j].alive && a->units[j].side == SIDE_BUGS && a->field.bug[j].hive == hive) return true;
     }
+    return false;
+}
+
+/* What was taken near the nest calls its insects there. */
+static void feel_gathering(const Arena *a, Hive *h, int x, int y, const ArenaLog *log)
+{
     for (int k = 0; k < log->count; k++) {
         const ArenaEvent *e = &log->events[k];
         if ((e->kind == EV_GATHERED || e->kind == EV_QUARRIED) && abs(x - e->x) + abs(y - e->y) <= 5 + h->level) {
@@ -228,13 +225,24 @@ static void develop(Arena *a, int i, ArenaLog *log)
             h->rally_until = a->turn + 8;
         }
     }
+}
+
+static void develop(Arena *a, int i, ArenaLog *log)
+{
+    Hive *h = &a->field.hive[i];
+    const int x = a->spawn_x[i], y = a->spawn_y[i];
+    if (a->tile[y][x] != TILE_FLOOR) return;
+    if (a->turn % 12 == 0 && inhabited(a, i)) { /* dormant nests cannot deplete a map */
+        forage(a, i, 5 + 2 * (h->level > 2 ? 2 : h->level) + (a->evolution.genes[i] & GENE(G_RANGE) ? 3 : 0));
+    }
+    feel_gathering(a, h, x, y, log);
     if (a->turn % 20 == 0 && h->pressure > 0) h->pressure--;
-    if (a->turn % 30 == 0 && settle(a, i, log)) return;
+    if (a->turn % 30 != 0 || settle(a, i, log)) return;
     if (a->field.enabled >= 2) {
-        if (a->turn % 30 == 0) adapt(a, i, log);
+        adapt(a, i, log);
         return;
     }
-    if (a->turn % 30 == 0 && h->pressure >= 2 && h->level < 2 && h->biomass >= 5) {
+    if (h->pressure >= 2 && h->level < 2 && h->biomass >= 5) {
         h->level++;
         h->biomass -= 4;
         a->field.mutations++;
@@ -259,9 +267,45 @@ static bool excavate(Arena *a, const Unit *u, ArenaLog *log)
     return false;
 }
 
-void ecology_tick(Arena *a, ArenaLog *log)
+static void mutate(Arena *a, Unit *u, Insect *b, Hive *h, unsigned genes, ArenaLog *log)
+{
+    if (b->rank != 0 || a->turn - b->born < 14 || u->damage_taken <= 0 || h->biomass < 3) return;
+    h->biomass -= 2;
+    b->rank++;
+    u->attack += genes & GENE(G_VENOM) ? 2 : 1;
+    if (genes & GENE(G_MOLT)) u->hp = u->max_hp;
+    a->field.mutations++;
+    arena_emit(log, unit_event(u, EV_MUTATION, b->rank, 0));
+}
+
+/* An ant that sees a rat calls its hive there. */
+static void scout(const Arena *a, const Unit *u, Hive *h, unsigned genes)
+{
+    for (int j = 0; j < a->unit_count; j++) {
+        const Unit *r = &a->units[j];
+        if (r->alive && r->side != SIDE_BUGS && abs(r->x - u->x) + abs(r->y - u->y) <= 4) {
+            h->rally_x = r->x;
+            h->rally_y = r->y;
+            h->rally_until = a->turn + (genes & GENE(G_SIGNAL) ? 10 : 5);
+            return;
+        }
+    }
+}
+
+/* A beetle digs; whoever does not, or found nowhere to, leaves its trap. */
+static bool lay(Arena *a, Unit *u, const Insect *b, ArenaLog *log)
 {
     static const TrapKind trap[BUG_COUNT] = {TRAP_NONE, TRAP_GLUE, TRAP_ROT, TRAP_SPIKE, TRAP_THIEF, TRAP_NOISE, TRAP_ROT};
+    if (b->species == BUG_BEETLE && excavate(a, u, log)) return true;
+    for (int k = 0; k < DIR_COUNT; k++) {
+        int d = (k + u->id + a->turn) % DIR_COUNT;
+        if (traps_biological(a, trap[b->species], u->x + dir_dx(d), u->y + dir_dy(d))) return true;
+    }
+    return false;
+}
+
+void ecology_tick(Arena *a, ArenaLog *log)
+{
     const int sites = a->spawn_count;
     for (int i = 0; i < sites; i++) develop(a, i, log);
     for (int i = 0; i < a->unit_count; i++) {
@@ -270,38 +314,12 @@ void ecology_tick(Arena *a, ArenaLog *log)
         if (!u->alive || u->side != SIDE_BUGS || b->hive < 0 || u->stunned > 0) continue;
         Hive *h = &a->field.hive[b->hive];
         unsigned genes = a->evolution.genes[b->hive];
-        if (b->rank == 0 && a->turn - b->born >= 14 && u->damage_taken > 0 && h->biomass >= 3) {
-            h->biomass -= 2;
-            b->rank++;
-            u->attack += genes & GENE(G_VENOM) ? 2 : 1;
-            if (genes & GENE(G_MOLT)) u->hp = u->max_hp;
-            a->field.mutations++;
-            arena_emit(log, unit_event(u, EV_MUTATION, b->rank, 0));
-        }
-        if (b->species == BUG_ANT) {
-            for (int j = 0; j < a->unit_count; j++) {
-                const Unit *r = &a->units[j];
-                if (r->alive && r->side != SIDE_BUGS && abs(r->x-u->x) + abs(r->y-u->y) <= 4) {
-                    h->rally_x = r->x;
-                    h->rally_y = r->y;
-                    h->rally_until = a->turn + (genes & GENE(G_SIGNAL) ? 10 : 5);
-                    break;
-                }
-            }
-        }
+        mutate(a, u, b, h, genes, log);
+        if (b->species == BUG_ANT) scout(a, u, h, genes);
         if (a->turn - b->last_trap < (genes & GENE(G_WEB) ? 5 : 8) || h->biomass < (h->pressure ? 3 : 6)) continue;
-        if (b->species == BUG_BEETLE && excavate(a, u, log)) {
+        if (lay(a, u, b, log)) {
             h->biomass -= 2;
             b->last_trap = a->turn;
-            continue;
-        }
-        for (int k = 0; k < DIR_COUNT; k++) {
-            int d = (k + u->id + a->turn) % DIR_COUNT;
-            int x = u->x + dir_dx(d), y = u->y + dir_dy(d);
-            if (!traps_biological(a, trap[b->species], x, y)) continue;
-            h->biomass -= 2;
-            b->last_trap = a->turn;
-            break;
         }
     }
 }
