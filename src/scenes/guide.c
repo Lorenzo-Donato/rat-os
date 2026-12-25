@@ -77,6 +77,7 @@ void guide_enter(App *app)
 
 void guide_update(App *app, double dt)
 {
+    (void)dt;
     if (guide_state.view == GD_CHECKIN) {
         guide_checkin_input(app);
     } else if (guide_state.view == GD_HUB) {
@@ -86,16 +87,6 @@ void guide_update(App *app, double dt)
     } else if (guide_state.view == GD_ROUTE) {
         guide_route_input(app);
     } else {
-        const GuideModule *m = guide_module(guide_state.mod);
-        if (m != NULL && guide_state.card >= 0 && guide_state.card < m->card_count &&
-            m->cards[guide_state.card].has_whiteboard && !app->settings.reduce_motion) {
-            guide_state.diag_timer += dt;
-            if (guide_state.diag_timer >= 3.5) {
-                guide_state.diag_timer = 0.0;
-                int fc = diagram_frame_count(m->cards[guide_state.card].whiteboard);
-                if (fc > 0) guide_state.diag_frame = (guide_state.diag_frame + 1) % fc;
-            }
-        }
         guide_card_input(app);
     }
 }
