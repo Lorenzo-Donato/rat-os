@@ -82,5 +82,7 @@ extern const Mission ktask_missions[KTASK_MISSIONS];
 extern const Mission kshell_missions[KSHELL_MISSIONS];
 #define KPAGING_MISSIONS 3
 extern const Mission kpaging_missions[KPAGING_MISSIONS];
+#define KBOOT_MISSIONS 2
+extern const Mission kboot_missions[KBOOT_MISSIONS];
 
 #endif

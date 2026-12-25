@@ -81,10 +81,18 @@
 #define FAULT_ANSWER "#include \"paginacao.h\"\nbool falta(uint32_t *diretorio, uint32_t endereco, int erro) {\n" \
     "    if ((erro & PRESENTE) != 0 || endereco < HEAP_INICIO || endereco >= HEAP_FIM) { return false; }\n" \
     "    uint32_t pagina = nova();\n    return pagina != 0 && mapeia(diretorio, endereco, pagina, ESCRITA);\n}\n"
+#define REQUEST_ANSWER "#include \"disco.h\"\nvoid pedido(Pedido *p, uint32_t setor, int quantos) {\n" \
+    "    p->quantos = quantos;\n    p->baixo = setor & 0xFF;\n    p->meio = setor >> 8 & 0xFF;\n    p->alto = setor >> 16 & 0xFF;\n" \
+    "    p->unidade = MODO_LBA | (setor >> 24 & 0x0F);\n    p->ordem = LER;\n}\n"
+#define LOAD_ANSWER "#include \"disco.h\"\nint carrega(const char *arquivo, const Segmento *segmentos, int n, char *memoria) {\n" \
+    "    int prontos = 0;\n    for (int i = 0; i < n; i++) {\n        const Segmento *s = &segmentos[i];\n" \
+    "        if (s->tipo != CARREGAR) { continue; }\n        for (uint32_t k = 0; k < s->na_memoria; k++) {\n" \
+    "            memoria[s->endereco + k] = k < s->no_arquivo ? arquivo[s->inicio + k] : 0;\n        }\n" \
+    "        prontos++;\n    }\n    return prontos;\n}\n"
 #define KERNEL_ANSWERS \
     {CELL_ANSWER, WRITE_ANSWER, NUMBER_ANSWER, SCROLL_ANSWER, PANIC_ANSWER, ENTRY_ANSWER, CLOCK_ANSWER, KEY_ANSWER, \
      PAGES_ANSWER, FRAME_ANSWER, KMALLOC_ANSWER, KFREE_ANSWER, PREPARE_ANSWER, NEXT_ANSWER, \
     EDIT_ANSWER, SPLIT_ANSWER, RUN_ANSWER, \
-    MAP_ANSWER, TRANSLATE_ANSWER, FAULT_ANSWER}
+    MAP_ANSWER, TRANSLATE_ANSWER, FAULT_ANSWER, REQUEST_ANSWER, LOAD_ANSWER}
 
 #endif

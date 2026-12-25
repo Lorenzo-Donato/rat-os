@@ -1,6 +1,6 @@
 # RatKernel
 
-Um kernel de verdade, pequeno o bastante para ler numa tarde. As funções que cuidam da tela, do relógio, do teclado, da memória, das tarefas e do shell são suas: `celula.c`, `escreve.c`, `numero.c`, `rola.c`, `panico.c`, `entrada.c`, `relogio.c`, `tecla.c`, `paginas.c`, `quadro.c`, `kmalloc.c`, `kfree.c`, `prepara.c`, `proxima.c`, `edita.c`, `separa.c`, `executa.c`, `mapeia.c`, `traduz.c` e `falta.c` vieram da RatStudio.
+Um kernel de verdade, pequeno o bastante para ler numa tarde. As funções que cuidam da tela, do relógio, do teclado, da memória, das tarefas e do shell são suas: `celula.c`, `escreve.c`, `numero.c`, `rola.c`, `panico.c`, `entrada.c`, `relogio.c`, `tecla.c`, `paginas.c`, `quadro.c`, `kmalloc.c`, `kfree.c`, `prepara.c`, `proxima.c`, `edita.c`, `separa.c`, `executa.c`, `mapeia.c`, `traduz.c`, `falta.c`, `pedido.c` e `carrega.c` vieram da RatStudio.
 
 ## Rodar
 
@@ -27,10 +27,13 @@ Para ver o seu pânico, passe `-append panic` ao `build.sh` ou `-Append panic` a
 | `clock.c`, `keyboard.c` | os dois aparelhos que interrompem |
 | `memory.c`, `multiboot.h` | o mapa da memória, as páginas e o heap |
 | `paging.c` | as tabelas de páginas, e o que fazer quando falta uma |
+| `disk_boot.S`, `disk_loader.c` | o setor de boot e o carregador, que põem o kernel na memória |
+| `disk.c` | ler setores; o kernel e o carregador usam o mesmo |
+| `disk.ld`, `disk_image.S` | a imagem do disco, `ratkernel.img` |
 | `tasks.c`, `rats.c` | trocar de tarefa, e três ratos que usam isso |
 | `shell.c`, `commands.c` | a linha digitada, e o que cada comando faz |
 | `notes.c` | guarda notas no heap |
-| `video.h`, `aparelhos.h`, `memoria.h`, `tarefas.h`, `comandos.h`, `paginacao.h` | o contrato entre o kernel e as suas funções |
+| `video.h`, `aparelhos.h`, `memoria.h`, `tarefas.h`, `comandos.h`, `paginacao.h`, `disco.h` | o contrato entre o kernel e as suas funções |
 | `serial.c`, `ports.h` | a conversa com um aparelho, por portas |
 | `spare.c` | o mais simples no lugar das peças que faltam |
 | `support.c` | `memcpy` e companhia, que o compilador espera encontrar |
@@ -46,5 +49,6 @@ Para ver o seu pânico, passe `-append panic` ao `build.sh` ou `-Append panic` a
 7. Em `rats.c`, troque `task_sleep` por um laço vazio e comprido. Os outros ratos param?
 8. Crie um comando em `commands.c`: uma função e uma linha na tabela. Que tal um que diga há quanto tempo o kernel está ligado?
 9. Digite `nulo`. Depois, em `paging.c`, comece o mapa em 0 no lugar de `PAGINA` e tente de novo. O que se perdeu?
+10. Em `disk_boot.S`, troque `0x55` por outro número. O que a BIOS diz?
 
 O kernel liga com `celula.c` e `escreve.c`. Cada peça nova muda algo que se vê: repita o comando `kernel` do jogo depois de cada missão. Ele traz de novo as suas funções da RatStudio. Os outros arquivos acompanham o jogo, menos os que você mudar: esses ficam como estão. Para receber a versão original de um deles, apague-o e repita o comando.

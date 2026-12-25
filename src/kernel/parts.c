@@ -12,11 +12,12 @@ static const char *const missions[KERNEL_PARTS] = {
     "prepara", "proxima",
     "edita", "separa", "executa",
     "mapeia", "traduz", "falta",
+    "pedido", "carrega",
 };
 
 /* The headers the parts share with the kernel. */
-enum { CONTRACTS = 6 };
-static const char *const contracts[CONTRACTS] = {"video.h", "aparelhos.h", "memoria.h", "tarefas.h", "comandos.h", "paginacao.h"};
+enum { CONTRACTS = 7 };
+static const char *const contracts[CONTRACTS] = {"video.h", "aparelhos.h", "memoria.h", "tarefas.h", "comandos.h", "paginacao.h", "disco.h"};
 
 /* What the kernel lends to the parts, for them to link without it. */
 static const char stand_in[] = "#include \"paginacao.h\"\n"
