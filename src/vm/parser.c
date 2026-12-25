@@ -57,8 +57,9 @@ static void parse_param(Signature *sig)
     vm_next_token();
     if (tok_is("[")) {
         int length;
-        parse_dimensions(&length, &sig->params[i].row);
-        type = pointer_to(type, vm_tok.line, vm_tok.col);
+        int row;
+        parse_dimensions(&length, &row);
+        type = pointer_to_first(type, row, vm_tok.line, vm_tok.col);
     }
     sig->params[i].type = type;
 }
@@ -97,7 +98,7 @@ static bool same_signature(const FuncEntry *fn, const Signature *sig)
         return false;
     }
     for (int i = 0; i < sig->param_count; i++) {
-        if (fn->params[i].type != sig->params[i].type || fn->params[i].row != sig->params[i].row) {
+        if (fn->params[i].type != sig->params[i].type) {
             return false;
         }
     }
@@ -154,7 +155,6 @@ static void parse_body(int f, const Signature *sig)
         VarEntry *v = sym_declare(sig->params[i].name, sig->params[i].type, 0, 0, sig->param_lines[i], sig->param_cols[i]);
         fn->params[i].slot = v->slot;
         v->constant = sig->params[i].fixed;
-        v->row = sig->params[i].row;
         v->assigned = true;
         v->read = true; /* an unused parameter is not worth a warning */
     }

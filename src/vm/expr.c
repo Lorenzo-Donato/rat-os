@@ -13,15 +13,28 @@ static bool assignable(VmType want, int value)
         return want == got || is_null(value);
     }
     if (want == got) {
-        return want != T_VOID && vm_node(value)->row == 0;
+        return want != T_VOID;
     }
     if (vm_arithmetic(want) && vm_arithmetic(got)) {
         return true; /* int and char convert to each other */
     }
-    if (!vm_is_pointer(want) || vm_node(value)->row > 0) {
-        return false;
+    return vm_is_pointer(want) && (is_null(value) || want == T_VOID_PTR || got == T_VOID_PTR);
+}
+
+/* Says what is wrong when a pointer to a whole array meets another type. */
+static void check_rows(VmType want, int value, int line, int col, const char *what)
+{
+    const VmType got = vm_node(value)->type;
+    if (vm_points_to_row(want)) {
+        vm_fail_at(line, col, "%s aponta para um vetor inteiro de %d elementos: use &v, ou uma matriz com linhas de %d", vm_text(what),
+                   vm_row(want - 1)->length, vm_row(want - 1)->length);
     }
-    return is_null(value) || want == T_VOID_PTR || got == T_VOID_PTR;
+    if (vm_points_to_row(got) && vm_node(value)->whole > 0) {
+        vm_fail_at(line, col, "uma matriz é feita de linhas: use m[i] para uma linha, ou um parâmetro int m[][%d]", vm_row(got - 1)->length);
+    }
+    if (vm_points_to_row(got) && want == pointer_to(vm_row(got - 1)->type, line, col)) {
+        vm_fail_at(line, col, "este endereço é do vetor inteiro, '%s', e %s é '%s': tire o '&'", type_name(got), vm_text(what), type_name(want));
+    }
 }
 
 void need_value(int node)
@@ -42,9 +55,6 @@ void check_assignable(VmType want, int value, int line, int col, const char *wha
     if (!vm_is_struct(vm_node(value)->type)) {
         need_value(value);
     }
-    if (vm_node(value)->row > 0) {
-        vm_fail_at(line, col, "uma matriz é feita de linhas: use m[i] para uma linha, ou um parâmetro int m[][%d]", vm_node(value)->row);
-    }
     if (want == T_BOOL && vm_is_pointer(vm_node(value)->type)) return;
     if (vm_is_callback(want) && vm_is_callback(vm_node(value)->type) && want != vm_node(value)->type) {
         vm_fail_at(line, col, "assinatura de função incompatível: %s é '%s' e recebeu '%s'", vm_text(what), type_name(want),
@@ -55,6 +65,7 @@ void check_assignable(VmType want, int value, int line, int col, const char *wha
                    type_name(vm_node(value)->type));
     }
     if (!assignable(want, value)) {
+        check_rows(want, value, line, col, what);
         vm_fail_at(line, col, "tipos incompatíveis: %s é '%s' e recebeu '%s'", vm_text(what), type_name(want),
                    type_name(vm_node(value)->type));
     }
@@ -88,8 +99,25 @@ int new_size(int32_t bytes, int line, int col)
     return n;
 }
 
-/* What an address points to. The whole of an array row is, as in C, the
- * address of its first element. */
+/* The array an address points to is, as in C, the address of its first
+ * element. "*p" of a variable gets a node of its own: nothing can be
+ * stored in an array whole. */
+static int first_element(int address, int line, int col)
+{
+    const VmRow row = *vm_row(vm_node(address)->type - 1);
+    const NodeKind kind = vm_node(address)->kind;
+    int n = address;
+    if (kind != N_ADDR && kind != N_STATIC && kind != N_OFFSET && kind != N_FIELD) {
+        n = node_new(N_CAST, line, col);
+        vm_node(n)->a = address;
+    }
+    vm_node(n)->type = pointer_to(row.type, line, col);
+    vm_node(n)->limit = row.length;
+    vm_node(n)->whole = row.length * type_bytes(row.type);
+    return n;
+}
+
+/* What an address points to. */
 int new_load(int address, int line, int col)
 {
     VmType t = vm_node(address)->type;
@@ -102,12 +130,8 @@ int new_load(int address, int line, int col)
     if (!vm_is_pointer(t)) {
         vm_fail_at(line, col, "só um ponteiro pode ser seguido com '*' ou '[]', e isto é '%s'", type_name(t));
     }
-    if (vm_node(address)->row > 0) {
-        Node *n = vm_node(address);
-        n->limit = n->row;
-        n->whole = n->row * type_bytes(t - 1);
-        n->row = 0;
-        return address;
+    if (vm_points_to_row(t)) {
+        return first_element(address, line, col);
     }
     int n = new_typed(N_LOAD, t - 1, line, col);
     vm_node(n)->a = address;
@@ -123,13 +147,11 @@ int new_offset(BinOp op, int pointer, int count, int line, int col)
         vm_fail_at(line, col, "aritmética com 'void *': a RatVM não sabe o tamanho do elemento");
     }
     int n = new_typed(N_OFFSET, vm_node(pointer)->type, line, col);
-    int row = vm_node(pointer)->row;
     vm_node(n)->op = op;
     vm_node(n)->a = pointer;
     vm_node(n)->b = count;
-    vm_node(n)->row = row;
     vm_node(n)->cells = op == OP_ADD ? vm_node(pointer)->limit : 0;
-    vm_node(n)->value = type_bytes(vm_node(pointer)->type - 1) * (row > 0 ? row : 1);
+    vm_node(n)->value = type_bytes(vm_node(pointer)->type - 1);
     return n;
 }
 
@@ -140,7 +162,7 @@ int new_field(int struct_address, VmType record, const char *name, int line, int
     if (f == NULL) {
         vm_fail_at(line, col, "'%s' não tem um campo '%s'", type_name(record), name);
     }
-    int n = new_typed(N_FIELD, pointer_to(f->type, line, col), line, col);
+    int n = new_typed(N_FIELD, pointer_to_first(f->type, f->row, line, col), line, col);
     vm_node(n)->a = struct_address;
     vm_node(n)->value = f->offset;
     vm_node(n)->cells = type_bytes(record);
@@ -149,7 +171,6 @@ int new_field(int struct_address, VmType record, const char *name, int line, int
     if (f->length == 0 && !f->flexible) {
         return new_load(n, line, col);
     }
-    vm_node(n)->row = f->row;
     vm_node(n)->limit = f->length;
     vm_node(n)->whole = f->length * (f->row > 0 ? f->row : 1) * type_bytes(f->type);
     return n;
@@ -223,7 +244,7 @@ bool assigns(void)
 static int new_set(int place, BinOp op, int value, bool old, int line, int col)
 {
     NodeKind kind = vm_node(place)->kind;
-    if ((kind != N_VAR && kind != N_LOAD) || vm_node(place)->row > 0) {
+    if (kind != N_VAR && kind != N_LOAD) {
         vm_fail_at(line, col, "só '*p', 'v[i]' ou uma variável podem mudar de valor aqui");
     }
     check_new_value(vm_node(place)->type, op, value, line, col, "o destino");
@@ -323,7 +344,7 @@ static int parse_unary_inner(void)
 /* Pointer + int, int + pointer, pointer - int, pointer - pointer. */
 static int pointer_arithmetic(BinOp op, int left, int right, int line, int col)
 {
-    if (op == OP_SUB && (vm_node(left)->type == T_VOID_PTR || vm_node(left)->row != vm_node(right)->row)) {
+    if (op == OP_SUB && vm_node(left)->type == T_VOID_PTR) {
         vm_fail_at(line, col, "aritmética com 'void *': a RatVM não sabe o tamanho do elemento");
     }
     bool lp = vm_is_pointer(vm_node(left)->type);

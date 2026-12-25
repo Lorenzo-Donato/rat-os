@@ -54,6 +54,7 @@
 #define VM_MAX_TEXTS 128
 #define VM_TEXT_BYTES 8192
 #define VM_MAX_NAMES 128     /* enum constants of one file; typedefs and macros, half */
+#define VM_MAX_ROWS 32      /* kinds of array pointers may point to, whole */
 #define VM_MAX_FUNCS 48
 #define VM_MAX_PARAMS 6
 #define VM_MAX_VARIADIC 16  /* arguments that take the place of the "..." */

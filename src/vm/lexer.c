@@ -145,6 +145,7 @@ restart:
     vm_tok.decimal = vm_tok.single = false;
     vm_tok.unsigned_num = vm_tok.long_num = false;
     vm_tok.str[0] = 0;
+    vm_tok.str_length = 0;
     int c = lex_peek();
     if (c == 0) {
         vm_tok.kind = TK_EOF;

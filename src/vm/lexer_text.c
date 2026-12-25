@@ -7,8 +7,21 @@
 #include "vm/lexer.h"
 #include "vm/lexer_parts.h"
 
-/* After a backslash. \0 only makes sense as a character: a text ends at it. */
-static int take_escape(bool character)
+/* "\0" and "\101": one to three octal digits, as many as there are. */
+static int take_octal(int first)
+{
+    int value = first - '0';
+    for (int digits = 1; digits < 3 && lex_peek() >= '0' && lex_peek() <= '7'; digits++) {
+        value = value * 8 + lex_take() - '0';
+    }
+    if (value > UINT8_MAX) {
+        vm_fail_at(lex_line, lex_col - 1, "um char guarda um byte: em octal, ele vai até \\377");
+    }
+    return value;
+}
+
+/* After a backslash. */
+static int take_escape(void)
 {
     int e = lex_take();
     switch (e) {
@@ -20,10 +33,10 @@ static int take_escape(bool character)
     case '\'': return '\'';
     default: break;
     }
-    if (e != '0' || !character) {
+    if (e < '0' || e > '7') {
         vm_fail_at(lex_line, lex_col - 1, "sequência de escape desconhecida: \\%c", e ? e : '?');
     }
-    return 0;
+    return take_octal(e);
 }
 
 void lex_character(void)
@@ -36,7 +49,7 @@ void lex_character(void)
     if (c >= 0x80) {
         vm_fail_at(vm_tok.line, vm_tok.col, "um char guarda um byte, e esta letra usa mais de um");
     }
-    c = c == '\\' ? take_escape(true) : c;
+    c = c == '\\' ? (int8_t)take_escape() : c;
     if (lex_take() != '\'') {
         vm_fail_at(vm_tok.line, vm_tok.col, "entre aspas simples cabe um caractere; um texto usa aspas duplas");
     }
@@ -139,7 +152,7 @@ void lex_string(void)
             break;
         }
         if (c == '\\') {
-            c = take_escape(false);
+            c = take_escape();
         }
         if (n + 1 >= sizeof vm_tok.str) {
             vm_fail_at(vm_tok.line, vm_tok.col, "string longa demais (limite de %d bytes)", (int)sizeof vm_tok.str - 1);
@@ -147,5 +160,6 @@ void lex_string(void)
         vm_tok.str[n++] = (char)c;
     }
     vm_tok.str[n] = 0;
+    vm_tok.str_length = (int)n;
     vm_tok.kind = TK_STR;
 }

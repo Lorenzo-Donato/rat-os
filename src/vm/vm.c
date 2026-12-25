@@ -62,6 +62,7 @@ static int compile(const VmFile *files, int count, const VmHost *with_host, bool
     vm_prog.func_count = 0;
     vm_prog.signature_count = 0;
     vm_prog.struct_count = 0;
+    vm_prog.row_count = 0;
     vm_prog.global_count = 0;
     vm_prog.global_cells = 0;
     vm_prog.text_count = 0;

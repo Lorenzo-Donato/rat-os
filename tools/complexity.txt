@@ -112,5 +112,4 @@
 16 src/term/grid.c grid_print_slice
 16 src/term/split.c light
 16 src/vm/decl.c declare_global
-16 src/vm/expr_places.c parse_address_of
 16 src/vm/parser_statements.c parse_statement_inner

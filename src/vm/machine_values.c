@@ -184,13 +184,6 @@ static int32_t move_pointer(BinOp op, int32_t pointer, int64_t count, int bytes,
     return mem_offset(pointer, op == OP_SUB ? -count : count, bytes, n);
 }
 
-/* What "*p++" steps over: the size of what p points to. */
-static int pointed_bytes(VmType pointer)
-{
-    VmType t = pointer - 1;
-    return vm_is_struct(t) ? vm_prog.structs[t / 4 - BASE_STRUCT].bytes : vm_size_of(t);
-}
-
 int32_t vm_updated(const Node *n, int32_t old, int32_t value)
 {
     if (n->op == OP_NONE) {
@@ -199,7 +192,7 @@ int32_t vm_updated(const Node *n, int32_t old, int32_t value)
     int rhs = n->kind == N_PUT || n->kind == S_STORE ? n->b : n->a;
     if (vm_is_pointer(n->type)) {
         int64_t count = vm_unsigned_rank(vm_node(rhs)->type) ? (int64_t)(uint32_t)value : value;
-        return move_pointer(n->op, old, count, pointed_bytes(n->type), n);
+        return move_pointer(n->op, old, count, vm_type_bytes(n->type - 1), n);
     }
     return vm_fit(n->type, arithmetic(n->op, old, value, n, vm_unsigned_op(n->op, n->type, vm_node(rhs)->type)));
 }

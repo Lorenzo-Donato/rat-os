@@ -21,11 +21,6 @@ static const VmStruct *record_of(VmType t)
     return &vm_prog.structs[t / 4 - BASE_STRUCT];
 }
 
-static int size_of(VmType t)
-{
-    return vm_is_struct(t) ? record_of(t)->bytes : vm_scalar_bytes(t);
-}
-
 const char *mem_field_name(const Node *field)
 {
     return record_of(field->record)->fields[field->field].name;
@@ -40,7 +35,7 @@ static bool has_record(VmType outer, int byte, VmType inner)
     const VmStruct *r = record_of(outer);
     for (int i = 0; i < r->field_count; i++) {
         const VmField *f = &r->fields[i];
-        int size = size_of(f->type);
+        int size = vm_type_bytes(f->type);
         int bytes = size * (f->length > 0 ? f->length : 1) * (f->row > 0 ? f->row : 1);
         int at = byte - f->offset;
         if (vm_is_struct(f->type) && at >= 0 && at < bytes && has_record(f->type, at % size, inner)) {
@@ -75,7 +70,7 @@ static bool find_field(const Search *s, VmType type, int byte)
     size_t used = strlen(s->out);
     for (int i = 0; i < r->field_count; i++) {
         const VmField *f = &r->fields[i];
-        int bytes = size_of(f->type) * (f->length > 0 ? f->length : 1) * (f->row > 0 ? f->row : 1);
+        int bytes = vm_type_bytes(f->type) * (f->length > 0 ? f->length : 1) * (f->row > 0 ? f->row : 1);
         if (byte < f->offset || byte >= f->offset + bytes) {
             continue;
         }
@@ -96,7 +91,7 @@ static bool find(const Search *s, VmType type, int length, int row, int byte)
         if (byte == 0 && s->limit == length && s->rows == (row > 0) && s->type == type) {
             return true;
         }
-        int step = size_of(type) * (row > 0 ? row : 1);
+        int step = vm_type_bytes(type) * (row > 0 ? row : 1);
         char index[16];
         snprintf(index, sizeof index, "[%d]", byte / step);
         append(s, index);
@@ -124,10 +119,10 @@ static bool name_place(const Object *o, int byte, VmType type, int limit, bool r
         }
         /* a block is known by the last struct the program found in it */
         int inside = byte - o->type_byte;
-        if (!vm_is_struct(o->type) || inside < 0 || inside >= size_of(o->type)) {
+        if (!vm_is_struct(o->type) || inside < 0 || inside >= vm_type_bytes(o->type)) {
             break;
         }
-        int size = size_of(o->type);
+        int size = vm_type_bytes(o->type);
         bool several = !record_of(o->type)->flexible && o->bytes >= 2 * size && o->type_byte % size == 0;
         if (several) {
             snprintf(out, VM_PLACE_BYTES, "[%d]", o->type_byte / size);
@@ -170,7 +165,7 @@ static bool through_row(const Node *at)
 RATOS_NORETURN void mem_out_of_bounds(const Place *p, int64_t byte, int bytes, const Node *at)
 {
     const Object *o = p->object;
-    if (o->row > 0 && bytes == size_of(o->type) && through_row(at)) {
+    if (o->row > 0 && bytes == vm_type_bytes(o->type) && through_row(at)) {
         bytes *= o->row; /* the column was checked: it is the row that does not exist */
     }
     int count = o->bytes / bytes;
@@ -184,7 +179,7 @@ RATOS_NORETURN void mem_out_of_bounds(const Place *p, int64_t byte, int bytes, c
         mem_fault(FAULT_OUT_OF_BOUNDS, at, "acesso fora do limite: o bloco da linha %d tem %d elemento(s), índices 0 a %d, e o índice usado foi %lld",
               o->line, count, count - 1, (long long)index);
     }
-    if (o->record && bytes % size_of(o->type) != 0) { /* bytes of a struct are not its elements */
+    if (o->record && bytes % vm_type_bytes(o->type) != 0) { /* bytes of a struct are not its elements */
         mem_fault(FAULT_OUT_OF_BOUNDS, at, "acesso fora do limite: '%s' ocupa %d byte(s), e o acesso chegou ao byte %lld",
               o->name, o->bytes, (long long)byte);
     }
@@ -221,7 +216,12 @@ void mem_check_index(int32_t addr, int64_t index, const Node *at)
     }
     Place p = mem_locate(addr, at);
     point_at(&p, index, limit);
-    if (!name_place(p.object, p.byte, at->type - 1, limit, at->row > 0 || at->limit > 0)) {
+    VmType element = at->type - 1;
+    const bool rows = vm_is_row(element);
+    while (vm_is_row(element)) {
+        element = vm_row(element)->type;
+    }
+    if (!name_place(p.object, p.byte, element, limit, rows || at->limit > 0)) {
         mem_fault(FAULT_OUT_OF_BOUNDS, at, "acesso fora do limite: são %d elemento(s), índices 0 a %d, e o índice usado foi %lld",
               limit, limit - 1, (long long)index);
     }

@@ -18,7 +18,8 @@ typedef struct {
     bool decimal, single;
     double real;
     int32_t num;    /* of a number or a character */
-    char str[256];  /* decoded string literal */
+    char str[256];  /* decoded string literal, which may have a \0 inside */
+    int str_length; /* without the \0 at its end */
 } Token;
 
 extern Token vm_tok;
