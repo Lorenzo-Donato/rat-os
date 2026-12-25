@@ -80,10 +80,11 @@ flowchart TD
 
 | Regra | Como se garante hoje |
 | --- | --- |
-| A raylib só aparece em `main.c`, `app/`, `fx/`, `scenes/` e `term/render.*` | `ratos_core` compila sem ela, e a CI faz isso sem rede |
-| O núcleo não inclui `app/`, `fx/` nem `scenes/` | convenção, conferida na leitura dos `#include` |
-| `vm/` só conhece `core/i18n.h` | convenção |
-| `memlab/` só conhece `memories/native_names.h` | é um executável separado, sem ligação com `ratos_core` |
+| A raylib só aparece em `main.c`, `app/`, `fx/`, `scenes/` e `term/render.*` | `ratos_core` compila sem ela, e a CI faz isso sem rede; teste `architecture` |
+| O núcleo não inclui `app/`, `fx/` nem `scenes/` | teste `architecture` |
+| `vm/` só conhece `core/i18n.h` | teste `architecture` |
+| `memlab/` só conhece `memories/native_names.h` | é um executável separado, sem ligação com `ratos_core`; teste `architecture` |
+| Uma função nova tem no máximo 15 caminhos | teste `architecture` ([ADR 0016](adr/0016-limite-de-complexidade.md)) |
 
 ## Um quadro na tela
 
@@ -205,9 +206,9 @@ Cada save é uma pasta, `saves/1` a `saves/6`, com um arquivo por assunto. Um ar
 flowchart LR
     missoes[Missões do ato 11] -->|julgadas| ratvm[RatVM]
     ratvm -->|peças aceitas| build[src/kernel: monta a pasta]
-    prontos[kernel/: boot, console, interrupções, memória e tarefas] -->|embutidos por embed.cmake| build
+    prontos[kernel/: boot, console, interrupções, memória, tarefas e disco] -->|embutidos por embed.cmake| build
     build --> pasta[(ratkernel-N)]
-    pasta -->|build.sh ou build.ps1, pelo jogador| elf[Kernel de 32 bits]
+    pasta -->|build.sh ou build.ps1, pelo jogador| elf[Kernel de 32 bits e imagem de disco]
     elf --> qemu[QEMU]
 ```
 

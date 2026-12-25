@@ -70,7 +70,8 @@ set(RATOS_KERNEL_KIT
   vectors.S cpu.h interrupts.h interrupts.c clock.h clock.c keyboard.h keyboard.c
   serial.h serial.c ports.h support.c spare.c
   multiboot.h memory.h memory.c notes.h notes.c
-  tasks.h tasks.c rats.h rats.c comandos.h shell.h shell.c commands.h commands.c paginacao.h paging.h paging.c messages.pt.h messages.en.h
+  tasks.h tasks.c rats.h rats.c comandos.h shell.h shell.c commands.h commands.c paginacao.h paging.h paging.c
+  disco.h disk.h disk.c disk_boot.S disk_loader.c disk_image.S disk.ld messages.pt.h messages.en.h
   build.sh build.ps1 LEIAME.md README.md)
 list(TRANSFORM RATOS_KERNEL_KIT PREPEND "${CMAKE_SOURCE_DIR}/kernel/")
 ratos_embed(${CMAKE_BINARY_DIR}/kernel_embedded.c ${RATOS_KERNEL_KIT})
@@ -214,6 +215,7 @@ add_library(ratos_core STATIC
   src/core/teaching_ktasks.c
   src/core/teaching_kshell.c
   src/core/teaching_kpaging.c
+  src/core/teaching_kboot.c
   src/core/diagram.c
   src/core/diagram_pen.c
   src/core/diagram_boards.c
@@ -260,6 +262,8 @@ add_library(ratos_core STATIC
   src/core/kernel_shell.c
   src/core/campaign_kpaging.c
   src/core/kernel_paging.c
+  src/core/campaign_kboot.c
+  src/core/kernel_boot.c
   src/core/brain.c
   src/core/farm.c
   src/core/worktree.c
@@ -681,6 +685,11 @@ if(RATOS_BUILD_TESTS)
   ratos_warnings(old_saves)
   add_test(NAME old_saves COMMAND old_saves ${CMAKE_SOURCE_DIR}/tests/saves)
   add_test(NAME unit COMMAND ratos_tests)
+  # Journeys through several modules and the disk, closing and reopening.
+  add_executable(ratos_integration tests/integration.c tests/trials_advanced.c)
+  target_link_libraries(ratos_integration PRIVATE ratos_core)
+  ratos_warnings(ratos_integration)
+  add_test(NAME integration COMMAND ratos_integration)
   add_executable(kernel_export tests/kernel_export.c)
   target_link_libraries(kernel_export PRIVATE ratos_core)
   ratos_warnings(kernel_export)
@@ -698,6 +707,9 @@ if(RATOS_BUILD_TESTS)
     add_test(NAME kernel_boot COMMAND ${Python3_EXECUTABLE} -B
              ${CMAKE_SOURCE_DIR}/tests/kernel_boot.py $<TARGET_FILE:kernel_export>)
     set_tests_properties(kernel_boot PROPERTIES SKIP_RETURN_CODE 77)
+    # Layers, cycles, borders and complexity; and that the check catches them.
+    add_test(NAME architecture COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_SOURCE_DIR}/tools/archcheck.py)
+    add_test(NAME architecture_rules COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_SOURCE_DIR}/tests/test_archcheck.py)
     add_test(NAME docs COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_SOURCE_DIR}/tools/doccheck.py)
   endif()
   add_executable(balance EXCLUDE_FROM_ALL tools/balance.c)

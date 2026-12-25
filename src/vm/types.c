@@ -513,46 +513,81 @@ static void skip_const(void)
     }
 }
 
+/* The words of an integer type, which come in any order. */
+typedef struct {
+    bool sign, uns, integer, letter;
+    VmType size;    /* T_SHORT or T_LONG when one was said, else T_INT */
+} IntegerWords;
+
+/* False, reading nothing, if this word is not part of the type. */
+static bool read_integer_word(IntegerWords *w)
+{
+    if (!w->sign && (tok_word("signed") || tok_word("unsigned"))) {
+        w->sign = true;
+        w->uns = tok_word("unsigned");
+    } else if (w->letter) {
+        return false;
+    } else if (w->sign && !w->integer && w->size == T_INT && tok_word("char")) {
+        w->letter = true;
+    } else if (!w->integer && tok_word("int")) {
+        w->integer = true;
+    } else if (w->size == T_INT && (tok_word("long") || tok_word("short"))) {
+        w->size = tok_word("long") ? T_LONG : T_SHORT;
+    } else {
+        return false;
+    }
+    vm_next_token();
+    skip_const();
+    return true;
+}
+
+static VmType parse_integer(void)
+{
+    IntegerWords w = {.size = T_INT};
+    while (read_integer_word(&w)) {
+    }
+    if (w.letter) return w.uns ? T_UCHAR : T_CHAR;
+    if (w.size == T_SHORT) return w.uns ? T_USHORT : T_SHORT;
+    if (w.size == T_LONG) return w.uns ? T_ULONG : T_LONG;
+    return w.uns ? T_UINT : T_INT;
+}
+
+/* A type of one word: of the language, or named by a typedef. */
+static VmType parse_named_type(void)
+{
+    static const struct {
+        const char *word;
+        VmType type;
+    } words[] = {{"float", T_FLOAT}, {"double", T_DOUBLE}, {"_Bool", T_BOOL}, {"char", T_CHAR}, {"void", T_VOID}};
+    for (size_t i = 0; i < sizeof words / sizeof words[0]; i++) {
+        if (tok_word(words[i].word)) {
+            vm_next_token();
+            return words[i].type;
+        }
+    }
+    const int known = vm_tok.kind == TK_IDENT ? find_typedef(vm_tok.text) : -1;
+    if (known < 0) {
+        vm_fail_at(vm_tok.line, vm_tok.col, "esperado um tipo antes de '%s'", tok_desc());
+    }
+    const VmType type = typedefs[known].type;
+    vm_next_token();
+    return type;
+}
+
+static bool at_integer_type(void)
+{
+    return tok_word("signed") || tok_word("unsigned") || tok_word("int") || tok_word("short") || tok_word("long");
+}
+
 VmType parse_base(void)
 {
-    VmType t;
     skip_const();
-    if (tok_word("signed") || tok_word("unsigned") || tok_word("int") || tok_word("short") || tok_word("long")) {
-        bool sign = false, uns = false, integer = false, narrow = false, wide = false, letter = false;
-        for (;;) {
-            if (!sign && (tok_word("signed") || tok_word("unsigned"))) {
-                sign = true;
-                uns = tok_word("unsigned");
-            } else if (sign && !integer && !narrow && !wide && !letter && tok_word("char")) letter = true;
-            else if (letter) break;
-            else if (!integer && tok_word("int")) integer = true;
-            else if (!narrow && !wide && tok_word("long")) wide = true;
-            else if (!narrow && !wide && tok_word("short")) narrow = true;
-            else break;
-            vm_next_token();
-            skip_const();
-        }
-        t = letter ? (uns ? T_UCHAR : T_CHAR) : narrow ? (uns ? T_USHORT : T_SHORT) : wide ? (uns ? T_ULONG : T_LONG) : (uns ? T_UINT : T_INT);
-    } else if (tok_word("float") || tok_word("double")) {
-        t = tok_word("float") ? T_FLOAT : T_DOUBLE;
-        vm_next_token();
-    } else if (tok_word("_Bool")) {
-        t = T_BOOL;
-        vm_next_token();
-    } else if (tok_word("struct") || tok_word("union")) {
-        t = parse_struct();
-    } else if (tok_word("enum")) {
-        t = parse_enum();
-    } else {
-        int known = vm_tok.kind == TK_IDENT ? find_typedef(vm_tok.text) : -1;
-        if (known < 0 && !tok_word("char") && !tok_word("void")) {
-            vm_fail_at(vm_tok.line, vm_tok.col, "esperado um tipo antes de '%s'", tok_desc());
-        }
-        t = known >= 0 ? typedefs[known].type : tok_word("char") ? T_CHAR : T_VOID;
-        vm_next_token();
-    }
+    const VmType type = at_integer_type()                              ? parse_integer()
+                        : tok_word("struct") || tok_word("union")      ? parse_struct()
+                        : tok_word("enum")                             ? parse_enum()
+                                                                       : parse_named_type();
     skip_const();
-    return t;
+    return type;
 }
 
 VmType parse_stars(VmType base)

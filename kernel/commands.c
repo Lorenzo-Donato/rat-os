@@ -6,6 +6,8 @@
 
 #include "console.h"
 #include "cpu.h"
+#include "disco.h"
+#include "disk.h"
 #include "memory.h"
 #include "messages.h"
 #include "notes.h"
@@ -137,6 +139,39 @@ static void notes(int n, char **words)
     notes_show();
 }
 
+/* @pt Uma linha: 16 bytes em hexadecimal e, no fim, como letras. */
+/* @en A line: 16 bytes in hexadecimal and, at the end, as letters. */
+static void dump_row(const uint8_t *bytes)
+{
+    char letters[17];
+    for (int i = 0; i < 16; i++) {
+        say(bytes[i] < 16 ? "0" : "", AMBER);
+        say_number(bytes[i], 16);
+        say(" ", WHITE);
+        letters[i] = bytes[i] >= ' ' && bytes[i] <= '~' ? (char)bytes[i] : '.';
+    }
+    letters[16] = 0;
+    say(letters, WHITE);
+    say("\n", WHITE);
+}
+
+/* @pt O começo e o fim de um setor. O setor 0 acaba em 55 AA. */
+/* @en The beginning and the end of a sector. Sector 0 ends in 55 AA. */
+static void disk(int n, char **words)
+{
+    static uint8_t sector[SETOR];
+    if (!disk_read(n > 1 ? read_hex(words[1]) : 0, 1, sector)) {
+        say(SAY_NO_DISK, AMBER);
+        say("\n", AMBER);
+        return;
+    }
+    for (int at = 0; at < 64; at += 16) {
+        dump_row(sector + at);
+    }
+    say("...\n", WHITE);
+    dump_row(sector + SETOR - 16);
+}
+
 static void stop(int n, char **words)
 {
     (void)n;
@@ -147,6 +182,6 @@ static void stop(int n, char **words)
 const Comando commands[] = {
     {CMD_HELP, help},   {CMD_ECHO, echo}, {CMD_CLEAR, clear}, {CMD_MEMORY, memory},
     {CMD_KEEP, keep},   {CMD_NOTES, notes}, {CMD_PANIC, stop},
-    {CMD_FILL, fill},   {CMD_PHYSICAL, physical}, {CMD_NULL, null},
+    {CMD_FILL, fill},   {CMD_PHYSICAL, physical}, {CMD_NULL, null}, {CMD_DISK, disk},
 };
 const int commands_count = sizeof commands / sizeof commands[0];

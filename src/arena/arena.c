@@ -229,36 +229,74 @@ static bool place_units(Arena *a, const ArenaScenario *sc, char mark, Side side)
     return true;
 }
 
-bool arena_load(Arena *a, const ArenaScenario *sc, uint32_t seed)
+/* The map as it is drawn, row by row. False if it is no rectangle that
+ * fits, has a mark nobody knows, or no nest. */
+static bool load_map(Arena *a, const ArenaScenario *sc)
 {
-    memset(a, 0, sizeof *a);
-    int h = 0;
-    while (sc->rows[h] != NULL) {
-        h++;
+    while (a->h <= ARENA_MAX_H && sc->rows[a->h] != NULL) {
+        a->h++;
     }
-    if (h == 0 || h > ARENA_MAX_H) {
+    if (a->h == 0 || a->h > ARENA_MAX_H) {
         return false;
     }
-    int w = (int)strlen(sc->rows[0]);
-    if (w == 0 || w > ARENA_MAX_W) {
+    a->w = (int)strlen(sc->rows[0]);
+    if (a->w == 0 || a->w > ARENA_MAX_W) {
         return false;
     }
-    a->w = w;
-    a->h = h;
-    memset(a->colony[SIDE_COLONY].seen, TILE_UNKNOWN, sizeof a->colony[SIDE_COLONY].seen);
-    a->target_x = a->target_y = -1;
-    a->next_id = 1;
-    for (int y = 0; y < h; y++) {
-        if ((int)strlen(sc->rows[y]) != w) {
+    for (int y = 0; y < a->h; y++) {
+        if ((int)strlen(sc->rows[y]) != a->w) {
             return false;
         }
-        for (int x = 0; x < w; x++) {
+        for (int x = 0; x < a->w; x++) {
             if (!place_tile(a, sc, x, y)) {
                 return false;
             }
         }
     }
-    if (!a->colony[SIDE_COLONY].playing) {
+    return a->colony[SIDE_COLONY].playing;
+}
+
+/* What a goal starts with. False if the map lacks what it needs. */
+static bool prepare_goal(Arena *a, GoalKind goal)
+{
+    Colony *home = &a->colony[SIDE_COLONY];
+    if ((goal == GOAL_FORTIFY || goal == GOAL_GUARD) && a->target_x < 0) return false;
+    if (goal == GOAL_FORTIFY) {
+        a->tile[a->target_y][a->target_x] = TILE_BUILDING;
+        a->buildings[a->building_count++] = (Building){.kind = BUILD_TOWER, .level = 1, .hp = 1,
+            .side = SIDE_RIVAL, .x = a->target_x, .y = a->target_y};
+        home->stored = 15;
+        home->goods[MAT_STONE - 1] = 6;
+        home->goods[MAT_WOOD - 1] = 3;
+    } else if (goal == GOAL_GUARD) {
+        home->goods[MAT_SCRAP - 1] = 2;
+    } else if (goal == GOAL_RECOVER) {
+        if (!a->unit_count || a->units[0].side != SIDE_COLONY) return false;
+        a->units[0].breath = 1;
+    } else if (goal == GOAL_SUPPLY) {
+        home->stored = 3;
+    }
+    return true;
+}
+
+static void copy_limits(Arena *a, const ArenaScenario *sc, uint32_t seed)
+{
+    a->goal = sc->goal_kind == GOAL_REACH ? 1 : sc->goal;
+    a->max_turns = sc->max_turns;
+    a->bug_first_turn = sc->bug_first_turn;
+    a->bug_every = sc->bug_every > 0 ? sc->bug_every : 1;
+    a->bug_max = sc->bug_max;
+    a->seed = seed;
+    a->rng = seed != 0 ? seed : 0x9E3779B9u;
+}
+
+bool arena_load(Arena *a, const ArenaScenario *sc, uint32_t seed)
+{
+    memset(a, 0, sizeof *a);
+    memset(a->colony[SIDE_COLONY].seen, TILE_UNKNOWN, sizeof a->colony[SIDE_COLONY].seen);
+    a->target_x = a->target_y = -1;
+    a->next_id = 1;
+    if (!load_map(a, sc)) {
         return false;
     }
     a->goal_kind = sc->goal_kind;
@@ -269,29 +307,9 @@ bool arena_load(Arena *a, const ArenaScenario *sc, uint32_t seed)
     if (!place_units(a, sc, 'r', SIDE_COLONY) || !place_units(a, sc, 'B', SIDE_BUGS)) {
         return false;
     }
-    a->goal = sc->goal_kind == GOAL_REACH ? 1 : sc->goal;
-    a->max_turns = sc->max_turns;
-    a->bug_first_turn = sc->bug_first_turn;
-    a->bug_every = sc->bug_every > 0 ? sc->bug_every : 1;
-    a->bug_max = sc->bug_max;
-    a->seed = seed;
-    a->rng = seed != 0 ? seed : 0x9E3779B9u;
-    Colony *home = &a->colony[SIDE_COLONY];
-    if ((sc->goal_kind == GOAL_FORTIFY || sc->goal_kind == GOAL_GUARD) && a->target_x < 0) return false;
-    if (sc->goal_kind == GOAL_FORTIFY) {
-        a->tile[a->target_y][a->target_x] = TILE_BUILDING;
-        a->buildings[a->building_count++] = (Building){.kind = BUILD_TOWER, .level = 1, .hp = 1,
-            .side = SIDE_RIVAL, .x = a->target_x, .y = a->target_y};
-        home->stored = 15;
-        home->goods[MAT_STONE - 1] = 6;
-        home->goods[MAT_WOOD - 1] = 3;
-    } else if (sc->goal_kind == GOAL_GUARD) {
-        home->goods[MAT_SCRAP - 1] = 2;
-    } else if (sc->goal_kind == GOAL_RECOVER) {
-        if (!a->unit_count || a->units[0].side != SIDE_COLONY) return false;
-        a->units[0].breath = 1;
-    } else if (sc->goal_kind == GOAL_SUPPLY) {
-        home->stored = 3;
+    copy_limits(a, sc, seed);
+    if (!prepare_goal(a, sc->goal_kind)) {
+        return false;
     }
     if (sc->rounds || sc->goal_kind == GOAL_SUPPLY) {
         rounds_begin(a, PACE_WILD);

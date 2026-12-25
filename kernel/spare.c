@@ -4,6 +4,7 @@
 /* @en lets the kernel start; when yours arrives, the linker keeps that one. */
 #include "aparelhos.h"
 #include "comandos.h"
+#include "disco.h"
 #include "memoria.h"
 #include "paginacao.h"
 #include "tarefas.h"
@@ -174,4 +175,24 @@ WEAK bool falta(uint32_t *diretorio, uint32_t endereco, int erro)
     (void)endereco;
     (void)erro;
     return false;
+}
+
+/* @pt Uma ordem vazia: o disco não é chamado. */
+/* @en An empty order: the disk is not called. */
+WEAK void pedido(Pedido *p, uint32_t setor, int quantos)
+{
+    (void)setor;
+    (void)quantos;
+    p->ordem = 0;
+}
+
+/* @pt Nada vai para a memória, e o carregador desiste. */
+/* @en Nothing goes to memory, and the loader gives up. */
+WEAK int carrega(const char *arquivo, const Segmento *segmentos, int n, char *memoria)
+{
+    (void)arquivo;
+    (void)segmentos;
+    (void)n;
+    (void)memoria;
+    return 0;
 }

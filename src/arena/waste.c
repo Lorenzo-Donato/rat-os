@@ -198,16 +198,9 @@ static void observe_turn(RatWindow *window, const Match *m, int i, int cause)
     };
 }
 
-void waste_note(Waste *w, const Match *m, const BotProgram *bot)
+/* The turns the rules took: refused orders, blocked steps, faults. */
+static void note_events(Waste *w, const Match *m, const BotProgram *bot, int causes[ARENA_MAX_UNITS])
 {
-    const Arena *a = &m->arena;
-    int causes[ARENA_MAX_UNITS] = {0};
-    if (a->turn <= w->last || a->turn > MATCH_MAX_TURNS) {
-        return;
-    }
-    w->last = a->turn;
-    w->at[w->last] = (WasteTurn){0, 0, 0, 0};
-    count_version(w, bot);
     for (int i = 0; i < m->log.count; i++) {
         const ArenaEvent *ev = &m->log.events[i];
         const int cause = cause_of(m, ev);
@@ -217,7 +210,7 @@ void waste_note(Waste *w, const Match *m, const BotProgram *bot)
         if (ev->kind == EV_ORDER_REFUSED) {
             note_order(w, bot, ev);
         } else if (cause != REFUSE_NONE) {
-            const int unit = index_of(a, ev->unit);
+            const int unit = index_of(&m->arena, ev->unit);
             if (unit < 0) { /* it died, and another was born in its place */
                 note(w, ev->unit, &(WasteSite){.cause = cause});
                 continue;
@@ -229,23 +222,41 @@ void waste_note(Waste *w, const Match *m, const BotProgram *bot)
             note_unit(w, m, bot, unit, causes[unit]);
         }
     }
+}
+
+/* The turns a rat of the colony spent for nothing, though nobody refused it. */
+static void note_rat(Waste *w, const Match *m, const BotProgram *bot, int i, int cause)
+{
+    const int id = m->arena.units[i].id;
+    const BotReport *r = &m->reports[i];
+    const bool born = w->steps[i].unit != id; /* it had no turn yet */
+    const bool waited = bot != NULL && !r->ran; /* no program asked anything of it */
+    const bool back = stepped_back(&w->steps[i], m, i);
+    const bool idle = !born && !waited && m->inputs[m->arena.turn - 1].intents[i].kind == ACT_NONE;
+    if (cause == REFUSE_NONE && (back || idle)) {
+        cause = back ? SPARE_BACK : SPARE_IDLE;
+        note_unit(w, m, bot, i, cause);
+    }
+    if (bot && !born && r->ran && !r->ally && r->unit_id == id) {
+        observe_turn(&w->recent[i], m, i, cause);
+    }
+}
+
+void waste_note(Waste *w, const Match *m, const BotProgram *bot)
+{
+    const Arena *a = &m->arena;
+    int causes[ARENA_MAX_UNITS] = {0};
+    if (a->turn <= w->last || a->turn > MATCH_MAX_TURNS) {
+        return;
+    }
+    w->last = a->turn;
+    w->at[w->last] = (WasteTurn){0, 0, 0, 0};
+    count_version(w, bot);
+    note_events(w, m, bot, causes);
     for (int i = 0; i < a->unit_count; i++) {
-        const Unit *u = &a->units[i];
-        if (u->side != SIDE_COLONY || !u->alive) {
-            continue;
-        }
-        const bool born = w->steps[i].unit != u->id; /* it had no turn yet */
-        const bool waited = bot != NULL && !m->reports[i].ran; /* no program asked anything of it */
-        const bool back = stepped_back(&w->steps[i], m, i);
-        const bool idle = !born && !waited && m->inputs[a->turn - 1].intents[i].kind == ACT_NONE;
-        w->at[w->last].rats++;
-        if (causes[i] == REFUSE_NONE && (back || idle)) {
-            causes[i] = back ? SPARE_BACK : SPARE_IDLE;
-            note_unit(w, m, bot, i, causes[i]);
-        }
-        const BotReport *r = &m->reports[i];
-        if (bot && !born && r->ran && !r->ally && r->unit_id == u->id) {
-            observe_turn(&w->recent[i], m, i, causes[i]);
+        if (a->units[i].side == SIDE_COLONY && a->units[i].alive) {
+            w->at[w->last].rats++;
+            note_rat(w, m, bot, i, causes[i]);
         }
     }
 }

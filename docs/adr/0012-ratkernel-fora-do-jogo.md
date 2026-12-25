@@ -12,7 +12,7 @@ A trilha termina com um kernel que usa as funções escritas pelo jogador. Para 
 
 As funções são julgadas na RatVM como qualquer missão. O comando `kernel` escreve uma pasta com elas e com o resto do kernel, que vai embutido no executável, e copia o comando que compila e inicia. Compilar é um passo do jogador, no terminal do computador.
 
-- O kernel é de 32 bits e inicia por Multiboot, direto pelo QEMU.
+- O kernel é de 32 bits e inicia por Multiboot, direto pelo QEMU. Com as peças `pedido` e `carrega`, a máquina inicia por uma imagem de disco, `ratkernel.img`, com setor de boot e carregador próprios. O carregador entrega ao kernel os mesmos dados do Multiboot, então o kernel é um só.
 - Cada peça que falta tem uma versão mínima `weak` em `kernel/spare.c`, então o kernel já liga com as duas primeiras.
 - As missões do ato recusam o que precisa de um sistema embaixo (`NEED_FREESTANDING`).
 - Um arquivo que o jogador mudou na pasta é dele, e o jogo não o sobrescreve.

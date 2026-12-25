@@ -29,7 +29,7 @@ Registro de 20/12. Validação local em Windows e Ubuntu x86-64. O roteiro 18-ru
 
 ## P1: experiência e ensino
 
-- [x] Missões de `main` e `return 0`, desenhos com laços, funções, `static`, tipos primitivos, vetores, matrizes 2D, ponteiros, ponteiro para ponteiro, passagem por valor e por endereço, heap dinâmico, strings, `char **`, structs, grafo, BFS na grade, bitwise, ponteiros para função e callbacks, C avançado, Data-Oriented Design e threads: a trilha tem 142 etapas (118 missões + 24 campos).
+- [x] Missões de `main` e `return 0`, desenhos com laços, funções, `static`, tipos primitivos, vetores, matrizes 2D, ponteiros, ponteiro para ponteiro, passagem por valor e por endereço, heap dinâmico, strings, `char **`, structs, grafo, BFS na grade, bitwise, ponteiros para função e callbacks, C avançado, Data-Oriented Design e threads: a trilha tem 144 etapas (120 missões + 24 campos).
 - [x] Catálogo da API no F4, gerado da própria tabela do jogo, e fichas de memória, ações, leitura do mundo e eventos `on_`.
 - [x] `explain`/`inspect` no terminal: cartão de qualquer palavra da API, com teste que exige todas.
 - [x] Ponte explícita entre a pilha em vetor e a pilha no mural.
@@ -61,7 +61,7 @@ Registro de 20/12. Validação local em Windows e Ubuntu x86-64. O roteiro 18-ru
 ## P3 / fora de escopo agora
 
 - [ ] Multiplayer e torneios assíncronos.
-- [~] RatKernel / sistema operacional educacional: inicia no QEMU com 20 funções do jogador, rola a tela, para com uma mensagem de pânico, atende o relógio e o teclado, reparte a própria memória, com paginação, reveza tarefas e atende comandos num shell. As próximas estão no [roadmap](ROADMAP.md#f6-ratkernel-checklist).
+- [~] RatKernel / sistema operacional educacional: inicia no QEMU com 22 funções do jogador, pelo próprio bootloader, rola a tela, para com uma mensagem de pânico, atende o relógio e o teclado, reparte a própria memória, com paginação, reveza tarefas e atende comandos num shell. As próximas estão no [roadmap](ROADMAP.md#f6-ratkernel-checklist).
 - [ ] Integração com *The Rats in the (seg)Fault*.
 - [ ] Survival, Resource Wars e Optimization Trials.
 

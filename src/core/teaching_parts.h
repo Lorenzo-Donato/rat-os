@@ -79,5 +79,7 @@ extern const Teaching ktask_teachings[KTASK_TEACHINGS];
 extern const Teaching kshell_teachings[KSHELL_TEACHINGS];
 #define KPAGING_TEACHINGS 3
 extern const Teaching kpaging_teachings[KPAGING_TEACHINGS];
+#define KBOOT_TEACHINGS 2
+extern const Teaching kboot_teachings[KBOOT_TEACHINGS];
 
 #endif
