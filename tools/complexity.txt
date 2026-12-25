@@ -8,8 +8,6 @@
 28 src/vm/lexer_directives.c preprocessor_line
 27 src/arena/colony_works.c works_check_repair
 27 src/arena/ecology.c ecology_tick
-27 src/core/files.c file_write
-27 src/main.c run
 26 src/arena/api_words.c api_words_complete
 26 src/arena/match_save.c read_turn
 26 src/scenes/arena/report.c advice

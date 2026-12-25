@@ -92,17 +92,9 @@ static bool replace_file(const char *from, const char *to)
 #endif
 }
 
-static bool write_and_rotate(const char *path, const char *text)
+/* The whole text in its own file, on the disk; nothing left if it fails. */
+static bool write_stage(const char *stage, const char *text)
 {
-    char tmp[PATH_MAX_BYTES];
-    char bak[PATH_MAX_BYTES];
-    char retry[PATH_MAX_BYTES];
-    if (!beside(path, ".tmp", tmp, sizeof tmp) || !beside(path, ".bak", bak, sizeof bak)) {
-        return false;
-    }
-    /* A sealed .tmp may be the only surviving generation. Never truncate it. */
-    if (!beside(path, ".new", retry, sizeof retry)) return false;
-    const char *stage = file_exists(tmp) ? retry : tmp;
     FILE *f = io_fault("open") ? NULL : fopen(stage, "wb");
     if (f == NULL) {
         return false;
@@ -120,6 +112,44 @@ static bool write_and_rotate(const char *path, const char *text)
         return false;
     }
     (void)io_fault("written");
+    return true;
+}
+
+/* The committed file becomes the backup. */
+static bool rotate(const char *path, const char *bak)
+{
+    if (!sync_parent(path) || io_fault("rotate") || !replace_file(path, bak) || !sync_parent(path)) {
+        return false;
+    }
+    (void)io_fault("rotated");
+    return true;
+}
+
+static bool publish(const char *stage, const char *path, const char *bak)
+{
+    if (io_fault("publish") || !replace_file(stage, path)) {
+        /* Readers can still use .bak. Never discard it for a failed rollback. */
+        if (!file_exists(bak)) remove(stage);
+        return false;
+    }
+    (void)io_fault("published");
+    return sync_parent(path);
+}
+
+static bool write_and_rotate(const char *path, const char *text)
+{
+    char tmp[PATH_MAX_BYTES];
+    char bak[PATH_MAX_BYTES];
+    char retry[PATH_MAX_BYTES];
+    if (!beside(path, ".tmp", tmp, sizeof tmp) || !beside(path, ".bak", bak, sizeof bak) ||
+        !beside(path, ".new", retry, sizeof retry)) {
+        return false;
+    }
+    /* A sealed .tmp may be the only surviving generation. Never truncate it. */
+    const char *stage = file_exists(tmp) ? retry : tmp;
+    if (!write_stage(stage, text)) {
+        return false;
+    }
     if (file_exists(path)) {
         /* If both committed files were damaged, keep a complete sealed
          * candidate visible to readers throughout the rotation. */
@@ -130,22 +160,14 @@ static bool write_and_rotate(const char *path, const char *text)
             }
             stage = tmp;
         }
-        if (!sync_parent(path)) return false;
-        if (io_fault("rotate") || !replace_file(path, bak)) {
+        if (!rotate(path, bak)) {
             return false;
         }
-        if (!sync_parent(path)) return false;
-        (void)io_fault("rotated");
     }
-    if (io_fault("publish") || !replace_file(stage, path)) {
-        /* Readers can still use .bak. Never discard it for a failed rollback. */
-        if (!file_exists(bak)) remove(stage);
+    if (!publish(stage, path, bak)) {
         return false;
     }
-    (void)io_fault("published");
-    if (!sync_parent(path)) return false;
-    if (stage == retry) remove(tmp);
-    else remove(retry);
+    remove(stage == retry ? tmp : retry);
     return true;
 }
 
