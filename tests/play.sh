@@ -123,6 +123,7 @@ play 58-rota.txt rota --scene desk
 play 59-rota-veterano.txt rota-veterano --scene desk
 play 60-textos.txt textos --scene studio --mission seta
 play 61-bilhetes.txt bilhetes --scene arena --field bilhete
+play 62-semiautomatico.txt semiautomatico --scene arena --field migalhas
 language=en
 play 39-ingles.txt ingles --scene desk
 play 45-ingles-memorias.txt ingles-memorias --scene desk

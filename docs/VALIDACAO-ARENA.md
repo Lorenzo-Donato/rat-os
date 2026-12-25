@@ -1,5 +1,42 @@
 # RatOS | Revisão do balanceamento
 
+## Primeiras batalhas e dificuldade, com o programa inicial (25/12/2026)
+
+Uma revisão apontou 41% de partidas no limite nas primeiras batalhas e 45% de vitórias do programa inicial no Avançado, sem dizer o cenário. `tools/balance.c` aceita agora `exemplo` no campo `SAMPLE`: o programa que vem com o jogo, sem mexer, contra os dez perfis. Nenhuma regra mudou.
+
+```sh
+./build/balance csv 2 12 0 24 tools/players 10 2 1 0 exemplo   # Avançado, 12 × 12, campo
+```
+
+| Mapa | Dificuldade | Partidas | O inicial vence | No limite | Mediana de turnos |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 12 × 12 | Iniciante | 720 | 75,0% | 36,4% | 139 |
+| 12 × 12 | Intermediário | 720 | 38,9% | 32,8% | 138 |
+| 12 × 12 | Avançado | 720 | 36,2% | 32,2% | 138 |
+| 12 × 12 | Purista | 720 | 39,4% | 32,6% | 137 |
+| 32 × 32 | Iniciante | 60 | 33,3% | 50,0% | 300 |
+| 32 × 32 | Intermediário | 60 | 11,7% | 18,3% | 223 |
+| 32 × 32 | Avançado | 60 | 5,0% | 21,7% | 219 |
+| 32 × 32 | Purista | 60 | 6,7% | 21,7% | 218 |
+
+No 12 × 12 são os três terrenos com as sementes 1 a 24; no 32 × 32, campo com as sementes 1 a 6. O ritmo é o normal, sem falhas.
+
+- **Os números apontados aparecem em amostras pequenas.** O Iniciante em cavernas chega a 41,2% no limite (240 partidas). O Avançado dá 45% nas 20 partidas das duas primeiras sementes em campo e 39% em 240.
+- **A duração não é o problema.** No 12 × 12, a metade das partidas passa do turno 137 e o limite é 150: chegar a ele custa poucos turnos a mais. A regra da reta final continua como está.
+- **No 12 × 12, a dificuldade só separa o Iniciante dos outros.** Do Intermediário ao Purista o resultado é o mesmo, porque o programa da rival é igual e ela já erra pouco. No Avançado, 63% das vitórias do inicial são por território, e 70% dessas saem nos 20 turnos finais. Nelas, ele tem em média 5,4 ratos, contra 2,9 da rival.
+
+**Ajuste testado e descartado:** no 12 × 12, a rival gastar os bytes em operários a partir do turno 100 e ocupar setores a partir do 124. Das 17 variantes medidas nas sementes de ajuste, foi a que mais ajudou a rival sem levar claramente mais partidas ao limite. Em 720 partidas novas (sementes 201 a 224), as vitórias do inicial só caíram de 42,2% para 39,4%, o limite ficou em 36,9%, e soluções de capítulos da história passaram a perder.
+
+**Vantagem de bytes para a rival, medida e não aplicada** (Avançado, 12 × 12, sementes 201 a 212 para o inicial e 201 a 204 para os outros). É o espelho dos 8 bytes que o jogador ganha no Iniciante:
+
+| Bytes a mais | Inicial vence (360) | No limite | Sábia vence (120) | Construtora vence (120) |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 43,1% | 40,6% | 54,2% | 66,7% |
+| 8 | 35,8% | 33,1% | 53,3% | 57,5% |
+| 16 | 24,7% | 30,3% | 36,7% | 41,7% |
+
+São bots contra bots. O programa inicial não representa uma pessoa.
+
 ## Rivais que executam o próprio plano (23/12/2026)
 
 Os planos dos rivais já pediam fazenda, quartel e monumento, mas a colônia típica da 12 × 12 terminava com 2 a 4 ratos e parava no segundo ou terceiro passo. A causa estava na execução, não nas regras, que continuam iguais.

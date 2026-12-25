@@ -303,6 +303,7 @@
     X(S_AR_MODE_AUTO, "autônomo: vai até o fim da partida", "autonomous: runs to the end of the match") \
     X(S_AR_MODE_AUTO_WAITS, "autônomo, em espera: Espaço ou Ctrl+P roda", "autonomous, waiting: Space or Ctrl+P runs") \
     X(S_AR_KEYS_RUN, " ▶ Ctrl+P roda · F7 um turno ", " ▶ Ctrl+P runs · F7 one turn ") \
+    X(S_AR_KEYS_RUN_SEMI, " ▶ Ctrl+P roda até parar · F7 um turno ", " ▶ Ctrl+P runs to the next stop · F7 one turn ") \
     X(S_AR_KEYS_PAUSE, " ■ Ctrl+P pausa · F7 um turno ", " ■ Ctrl+P pauses · F7 one turn ") \
     X(S_AR_KEYS_AGAIN, " ▶ Ctrl+P joga de novo ", " ▶ Ctrl+P plays again ") \
     X(S_AR_RUNS_ALONE, "▶ AUTÔNOMO · %d turno(s)/s", "▶ AUTONOMOUS · %d turn(s)/s") \
@@ -313,6 +314,8 @@
                       "Paused at turn %d. Space in F1 or Ctrl+P goes on; F7 plays a single turn.") \
     X(S_AR_GOES_ALONE, "Autônomo: os turnos seguem sozinhos. Ctrl+P pausa, F7 anda um só, + e - no F1 mudam o ritmo.", \
                        "Autonomous: turns go on alone. Ctrl+P pauses, F7 plays just one, + and - in F1 change the pace.") \
+    X(S_AR_GOES_SEMI, "Semiauto: roda até um motivo de parada do F1. Ctrl+P pausa antes; M no F1 muda para autônomo.", \
+                      "Semi-auto: runs to a reason to stop set in F1. Ctrl+P pauses sooner; M in F1 goes autonomous.") \
     X(S_SY_TITLE, "LEGENDA · L ou ESC fecha", "LEGEND · L or ESC closes") \
     X(S_SY_MAP, "MAPA", "MAP") \
     X(S_SY_FOG, "nunca visto (névoa)", "never seen (fog)") \

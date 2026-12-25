@@ -268,7 +268,8 @@
     X(S_AR_WIN_COSTS, "CUSTO POR FUNÇÃO", "COST BY FUNCTION") \
     X(S_AR_COST_TOTAL, "%d passos da colônia no turno %d.", "%d steps of the colony in turn %d.") \
     X(S_AR_COST_HEAD, "função             passos   %  chama aloca   linha mais cara", "function           steps    %  calls allocs   costliest line") \
-    X(S_AR_PAUSED_BY, "Pausado no turno %d: %s.", "Paused at turn %d: %s.") \
+    X(S_AR_PAUSED_BY, "Parou no turno %d: %s. Ctrl+P continua; 1 a 6 no F1 escolhem o que para.", \
+                      "Stopped at turn %d: %s. Ctrl+P goes on; 1 to 6 in F1 pick the reasons.") \
     X(S_AR_RESTARTED, "Partida reiniciada com a seed %u.", "Match restarted with seed %u.") \
     X(S_AR_NEW_BUILD, "Build %d vale a partir do turno %d. Shift+R repete com este código.", \
                       "Build %d applies from turn %d. Shift+R retries with this code.") \

@@ -1,0 +1,29 @@
+# The semi-automatic mode: Ctrl+P runs to the next reason to stop, says
+# which one it was, and keeps the mode.
+key M
+wait 2
+expect semiauto: para em
+expect ▶ Ctrl+P roda até parar
+type 4
+key Ctrl+P
+wait 2
+expect ▶ RODANDO
+expect roda até um motivo de parada
+expect ■ Ctrl+P pausa
+until uma ação foi recusada. Ctrl+P continua
+expect PAUSADO
+expect semiauto: para em
+# from the editor it goes on too, still semi-automatic
+key F2
+wait 2
+expect ▶ Ctrl+P roda até parar
+key Ctrl+P
+wait 2
+key F1
+wait 2
+expect semiauto: para em
+# M goes on to the autonomous mode, that no reason stops
+key M
+wait 2
+expect ▶ AUTÔNOMO
+expect ■ Ctrl+P pausa

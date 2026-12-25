@@ -199,8 +199,8 @@ bool session_go(ArenaSession *s)
     const bool ready = session_refresh(s);
     s->play.state = ready ? PLAY_RUNNING : PLAY_PAUSED;
     s->play.clock = 0.0;
-    if (ready && s->play.mode == MODE_AUTO) {
-        session_say(s, "%s", tr(S_AR_GOES_ALONE));
+    if (ready && s->play.mode != MODE_MANUAL) {
+        session_say(s, "%s", tr(s->play.mode == MODE_AUTO ? S_AR_GOES_ALONE : S_AR_GOES_SEMI));
     }
     return ready;
 }
