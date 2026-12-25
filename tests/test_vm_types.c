@@ -88,6 +88,25 @@ static void test_initializers(void)
     CHECK(refuses("struct P { int x; int y; };\nstruct Q { int z; };\nint main(void) { struct Q q = {1}; struct P p[1] = {q}; return p[0].x; }", "tipos incompatíveis"));
 }
 
+/* tests/c/ponteiros_vetor.c and tests/c/nulos.c compare the ones C accepts. */
+static void test_whole_arrays(void)
+{
+    CHECK(prints("int main(void) { int a[3] = {1, 2, 3}; int (*p)[3] = &a; printf(\"%zu %d\", sizeof(*(&a)), (*p)[2]); return 0; }", "12 3"));
+    CHECK(refuses("int main(void) { int a[3] = {1}; int *p = &a; return *p; }", "tire o '&'"));
+    CHECK(refuses("int main(void) { int a[3] = {1}; int (*p)[4] = &a; return (*p)[0]; }", "vetor inteiro de 4"));
+    CHECK(refuses("int main(void) { int a[3] = {1}; int (*p)[] = &a; return (*p)[0]; }", "precisa do tamanho"));
+    CHECK(refuses("int main(void) { int a[3], b[3] = {1}; int (*p)[3] = &a; *p = b; return a[0]; }", "expressão sem efeito"));
+    CHECK(refuses("int main(void) { int m[2][3] = {{1}}; int *p = m; return *p; }", "feita de linhas"));
+    CHECK(refuses("int f(int m[][3]) { int q[3] = {9}; return (*m = q)[0]; }\nint main(void) { int m[2][3] = {{1}}; return f(m); }", "podem mudar de valor"));
+    CHECK(faults("int main(void) {\n int a[3] = {1}; int (*p)[3] = &a;\n return (*p)[3]; }", FAULT_OUT_OF_BOUNDS, 3, "'a' tem 3"));
+    CHECK(faults("int main(void) {\n int a[3] = {1}; int (*p)[3] = &a;\n return p[1][0]; }", FAULT_OUT_OF_BOUNDS, 3, "'a' tem 3"));
+    CHECK(faults("int main(void) {\n int (*p)[3] = NULL;\n return (*p)[0]; }", FAULT_NULL, 3, "NULL"));
+    CHECK(prints("int main(void) { char s[] = \"a\\0b\"; printf(\"%zu %zu %d %c\", sizeof s, strlen(s), s[1], s[2]); return 0; }", "4 1 0 b"));
+    CHECK(refuses("int main(void) { char s[] = \"a\\400\"; return s[0]; }", "em octal"));
+    CHECK(refuses("int main(void) { char s[] = \"a\\q\"; return s[0]; }", "escape desconhecida"));
+    CHECK(!warns("int main(void) { char s[3] = \"a\\0b\"; return s[2]; }", "sem o \\0"));
+}
+
 static void test_texts(void)
 {
     /* the classic: no room for the \0 */
@@ -349,6 +368,7 @@ void test_vm_types(void)
 {
     test_sizes();
     test_initializers();
+    test_whole_arrays();
     test_texts();
     CHECK(prints("int f(int a){return a*2;} int apply(int (*op)(int),int v){return op(v);}"
                  "int twice(int (*op)(int),int v){return apply(op,apply(op,v));}"

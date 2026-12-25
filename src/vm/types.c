@@ -37,6 +37,18 @@ static const VmStruct *struct_of(VmType t)
 
 /* --- names -------------------------------------------------------------------- */
 
+/* "int (*)[2][3]" */
+static void row_name(VmType t, char *out, size_t size)
+{
+    static const char *const stars[] = {"", " (*)", " (**)"};
+    char lengths[48] = "";
+    VmType element = t - t % 4;
+    for (size_t used = 0; vm_is_row(element) && used < sizeof lengths; element = vm_row(element)->type) {
+        used += (size_t)snprintf(lengths + used, sizeof lengths - used, "[%d]", vm_row(element)->length);
+    }
+    snprintf(out, size, "%s%s%s", type_name(element), stars[t % 4], lengths);
+}
+
 const char *type_name(VmType t)
 {
     enum { NAMES = 32 }; /* one message may name two signatures, and each names every parameter */
@@ -45,6 +57,12 @@ const char *type_name(VmType t)
     static const char *const stars[] = {"", " *", " **", " ***"};
     static const char *const basic[] = {"void", "int", "char", "unsigned int", "_Bool", "short", "unsigned short", "long", "unsigned long", "float", "double"};
     char whole[96];
+    if (t / 4 >= BASE_ROW) {
+        row_name(t, whole, sizeof whole);
+        char *named = buffers[turn = (turn + 1) % NAMES];
+        memcpy(named, whole, sizeof whole);
+        return named;
+    }
     if (t / 4 >= BASE_FUNC && t / 4 < BASE_UCHAR) {
         const FuncEntry *fn = vm_signature(t - t % 4);
         size_t used = (size_t)snprintf(whole, sizeof whole, "%s (*%s)(", type_name(fn->returns), stars[t % 4] + (t % 4 > 0));
@@ -111,7 +129,7 @@ int type_bytes(VmType t)
         vm_fail_at(vm_tok.line, vm_tok.col, "'void' não tem tamanho");
     }
     if (!vm_is_struct(t)) {
-        return vm_scalar_bytes(t);
+        return vm_type_bytes(t);
     }
     if (!complete[t / 4 - BASE_STRUCT]) {
         vm_fail_at(vm_tok.line, vm_tok.col, "'%s' ainda não tem campos neste arquivo: defina antes, ou inclua o cabeçalho", type_name(t));
@@ -132,6 +150,27 @@ VmType pointer_to(VmType t, int line, int col)
         vm_fail_at(line, col, "a RatVM conhece até '%s'", type_name(t));
     }
     return t + 1;
+}
+
+VmType row_of(VmType element, int length)
+{
+    type_bytes(element); /* not void, nor a struct with no fields yet */
+    int i = 0;
+    while (i < vm_prog.row_count && (vm_prog.rows[i].type != element || vm_prog.rows[i].length != length)) {
+        i++;
+    }
+    if (i == VM_MAX_ROWS) {
+        vm_fail_at(vm_tok.line, vm_tok.col, "ponteiros para tipos de vetor demais (limite de %d)", VM_MAX_ROWS);
+    }
+    if (i == vm_prog.row_count) {
+        vm_prog.rows[vm_prog.row_count++] = (VmRow){element, length};
+    }
+    return (BASE_ROW + i) * 4;
+}
+
+VmType pointer_to_first(VmType t, int row, int line, int col)
+{
+    return pointer_to(row > 0 ? row_of(t, row) : t, line, col);
 }
 
 const VmField *type_field(VmType t, const char *name)
@@ -420,10 +459,23 @@ static void parse_signature_param(FuncEntry *fn)
     }
     if (tok_is("[")) {
         int length;
-        parse_dimensions(&length, &p->row);
-        type = pointer_to(type, line, col);
+        int row;
+        parse_dimensions(&length, &row);
+        type = pointer_to_first(type, row, line, col);
     }
     p->type = type;
+}
+
+/* "[3]" after "int (*name)". */
+static VmType parse_row_pointer(VmType element, int line, int col)
+{
+    int length;
+    int row;
+    parse_dimensions(&length, &row);
+    if (length == 0) {
+        vm_fail_at(line, col, "um ponteiro para vetor precisa do tamanho dele: int (*p)[8]");
+    }
+    return pointer_to(row_of(row > 0 ? row_of(element, row) : element, length), line, col);
 }
 
 void parse_callback(VmType returns, bool named, Callback *out)
@@ -451,6 +503,10 @@ void parse_callback(VmType returns, bool named, Callback *out)
         out->sized = true;
     }
     tok_expect(")");
+    if (tok_is("[")) {
+        out->type = parse_row_pointer(returns, out->line, out->col);
+        return;
+    }
     tok_expect("(");
     if (++vm_src.depth.record > 16) {
         vm_fail_at(out->line, out->col, "aninhamento excessivo (limite de %d níveis)", 16);
@@ -637,4 +693,17 @@ void parse_dimensions(int *length, int *row)
     if (*length * *row > VM_MAX_ARRAY) {
         vm_fail_at(line, col, "um vetor da RatVM tem de 1 a %d elementos", VM_MAX_ARRAY);
     }
+}
+
+VmType parse_type_name(int *length)
+{
+    const VmType t = parse_type();
+    *length = 1;
+    if (!tok_accept("(")) {
+        return t;
+    }
+    Callback call;
+    parse_callback(t, false, &call);
+    *length = call.sized ? call.length : 1;
+    return call.type;
 }

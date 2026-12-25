@@ -64,7 +64,7 @@ static void check_variadic(const FuncEntry *fn, const char *name, int argc, int 
     }
     for (; arg >= 0; arg = vm_node(arg)->next) {
         need_value(arg);
-        if (vm_node(arg)->row > 0) {
+        if (vm_points_to_row(vm_node(arg)->type)) {
             vm_fail_at(vm_node(arg)->line, vm_node(arg)->col, "uma matriz não passa pelas reticências: passe o endereço de um elemento");
         }
     }
@@ -89,12 +89,6 @@ static int parse_typed_call(const FuncEntry *fn, const char *name, int line, int
             snprintf(what, sizeof what, vm_text("o parâmetro '%s'"), fn->params[i].name);
         } else {
             snprintf(what, sizeof what, vm_text("o argumento %d de %s"), i + 1, name);
-        }
-        if (fn->params[i].row > 0 && fn->params[i].row == vm_node(arg)->row && fn->params[i].type == vm_node(arg)->type) {
-            continue; /* a matrix with the rows the function expects */
-        }
-        if (fn->params[i].row > 0) {
-            vm_fail_at(vm_node(arg)->line, vm_node(arg)->col, "%s recebe uma matriz com linhas de %d elementos", what, fn->params[i].row);
         }
         check_assignable(fn->params[i].type, arg, vm_node(arg)->line, vm_node(arg)->col, what);
     }

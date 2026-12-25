@@ -142,7 +142,9 @@ static int init_text(Inits *in, const Shape *s, int offset)
         vm_fail_at(line, col, "'%s' tem %d byte(s), e este texto precisa de %d, com o \\0 do fim", s->name, s->length, bytes);
     }
     if (bytes == s->length + 1 && s->length > 0) {
-        parse_warn(line, col, "'%s' fica sem o \\0 do fim: guarda as letras, mas não serve de texto para %%s nem strlen", s->name);
+        if (memchr(text, 0, (size_t)s->length) == NULL) {
+            parse_warn(line, col, "'%s' fica sem o \\0 do fim: guarda as letras, mas não serve de texto para %%s nem strlen", s->name);
+        }
         bytes--;
     }
     claim(in, offset, s->length > 0 ? s->length : bytes);

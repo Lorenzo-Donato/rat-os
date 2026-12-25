@@ -16,6 +16,7 @@ enum {
     /* A player's record keeps hashes of these numbers: new ones go last. */
     BASE_FUNC = BASE_STRUCT + VM_MAX_STRUCTS, /* BASE_FUNC + i: the address of a function like vm_prog.funcs[VM_MAX_FUNCS + i] */
     BASE_UCHAR = BASE_FUNC + VM_MAX_FUNCS,
+    BASE_ROW,      /* BASE_ROW + i: the whole array vm_prog.rows[i], always behind a pointer */
 };
 
 enum {
@@ -35,6 +36,7 @@ enum {
 static inline bool vm_is_pointer(VmType t) { return t % 4 > 0; }
 static inline bool vm_is_struct(VmType t) { return t % 4 == 0 && t / 4 >= BASE_STRUCT && t / 4 < BASE_FUNC; }
 static inline bool vm_is_callback(VmType t) { return t % 4 == 0 && t / 4 >= BASE_FUNC && t / 4 < BASE_UCHAR; }
+static inline bool vm_is_row(VmType t) { return t % 4 == 0 && t / 4 >= BASE_ROW; }
 static inline bool vm_is_byte(VmType t) { return t == T_CHAR || t == T_BOOL || t == T_UCHAR; }
 static inline bool vm_real(VmType t) { return t == T_FLOAT || t == T_DOUBLE; }
 static inline bool vm_is_short(VmType t) { return t == T_SHORT || t == T_USHORT; }
@@ -132,7 +134,7 @@ typedef struct {
     int result;         /* N_CALL: frame slot of the record it returns, or -1 */
     int cells;          /* S_DECL: elements; N_OFFSET: how many there are to index, if known */
     int bytes;          /* S_DECL */
-    int row;            /* a pointer to whole rows: elements in each; S_DECL: of a matrix */
+    int row;            /* S_DECL: elements in each row of a matrix */
     VmType record;      /* N_FIELD: the struct */
     int field;          /* N_FIELD: index in it */
     int limit;          /* an address inside a struct or a matrix: elements from there on; S_DECL: length */
@@ -152,7 +154,6 @@ typedef struct {
 typedef struct {
     char name[VM_NAME_BYTES];
     VmType type;
-    int row;            /* int m[][row] */
     bool fixed;         /* a const pointer to a function */
     int slot;           /* record arguments may occupy several cells */
 } Param;
@@ -175,6 +176,13 @@ typedef struct {
     int bytes;          /* 0 while only mentioned */
     int file, line;
 } VmStruct;
+
+/* What "int (*p)[3]" points to, and each row of a matrix: a whole array.
+ * The same one is kept once, so equal types have equal numbers. */
+typedef struct {
+    VmType type;        /* of each element, which may be another array */
+    int length;
+} VmRow;
 
 /* A variable outside functions, or a static one: lives from start to end. */
 typedef struct {
@@ -216,7 +224,7 @@ static inline bool same_callback(const FuncEntry *a, const FuncEntry *b)
 {
     if (a->returns != b->returns || a->param_count != b->param_count || a->variadic != b->variadic) return false;
     for (int i = 0; i < a->param_count; ++i) {
-        if (a->params[i].type != b->params[i].type || a->params[i].row != b->params[i].row) return false;
+        if (a->params[i].type != b->params[i].type) return false;
     }
     return true;
 }
@@ -231,6 +239,8 @@ typedef struct {
     int func_count;
     VmStruct structs[VM_MAX_STRUCTS];
     int struct_count;
+    VmRow rows[VM_MAX_ROWS];
+    int row_count;
     VmGlobal globals[VM_MAX_GLOBALS];
     int global_count;
     int global_cells;
@@ -265,6 +275,22 @@ static inline int vm_code_function(int32_t address)
 static inline const FuncEntry *vm_signature(VmType callback)
 {
     return &vm_prog.funcs[VM_MAX_FUNCS + callback / 4 - BASE_FUNC];
+}
+
+static inline const VmRow *vm_row(VmType t)
+{
+    return &vm_prog.rows[t / 4 - BASE_ROW];
+}
+
+static inline bool vm_points_to_row(VmType t) { return vm_is_pointer(t) && vm_is_row(t - 1); }
+
+static inline int vm_type_bytes(VmType t)
+{
+    int count = 1;
+    for (; vm_is_row(t); t = vm_row(t)->type) {
+        count *= vm_row(t)->length;
+    }
+    return count * (vm_is_struct(t) ? vm_prog.structs[t / 4 - BASE_STRUCT].bytes : vm_scalar_bytes(t));
 }
 
 int vm_lookup_func(const char *name, int unit); /* as that file sees it; index or -1 */

@@ -9,7 +9,7 @@
 /* Where a variable is. */
 static int variable_address(const VarEntry *v, int line, int col)
 {
-    int n = new_typed(v->address != 0 ? N_STATIC : N_ADDR, pointer_to(v->type, line, col), line, col);
+    int n = new_typed(v->address != 0 ? N_STATIC : N_ADDR, pointer_to_first(v->type, v->row, line, col), line, col);
     vm_node(n)->slot = v->slot;
     vm_node(n)->value = v->address;
     if (v->address != 0 && !vm_prog.globals[v->global].used && vm_src.depth.unrun == 0) {
@@ -28,14 +28,7 @@ int variable_node(const VarEntry *v, int line, int col)
 {
     if (v->length > 0) {
         int n = variable_address(v, line, col);
-        vm_node(n)->row = v->row;
         vm_node(n)->whole = v->length * (v->row > 0 ? v->row : 1) * type_bytes(v->type);
-        return n;
-    }
-    if (v->row > 0) { /* a parameter int m[][row] */
-        int n = new_typed(N_VAR, v->type, line, col);
-        vm_node(n)->slot = v->slot;
-        vm_node(n)->row = v->row;
         return n;
     }
     if (v->address != 0 || vm_is_struct(v->type)) {
@@ -135,7 +128,8 @@ static int parse_name(void)
 /* "(int *)" already opened. */
 static int parse_cast(int line, int col)
 {
-    VmType want = parse_type();
+    int length;
+    const VmType want = parse_type_name(&length);
     tok_expect(")");
     if (tok_is("{")) {
         vm_fail_at(line, col, "a RatVM não tem literais compostos, como (%s){...}: declare uma variável com esses valores", type_name(want));
@@ -165,7 +159,7 @@ int parse_text(char *out, size_t size)
     size_t used = 0;
     out[0] = 0;
     while (vm_tok.kind == TK_STR) {
-        size_t n = strlen(vm_tok.str);
+        size_t n = (size_t)vm_tok.str_length;
         if (used + n >= size) {
             vm_fail_at(vm_tok.line, vm_tok.col, "string longa demais (limite de %d bytes)", (int)size - 1);
         }
@@ -306,15 +300,10 @@ int parse_index(int base)
 /* "sizeof(int)", "sizeof(int[4])", "sizeof(int (*)(int))"; the '(' is read. */
 static int32_t sizeof_type(int line, int col)
 {
-    VmType t = parse_type();
-    Callback call = {.sized = false};
-    int length = 1;
+    int length;
     int row = 0;
-    if (tok_accept("(")) {
-        parse_callback(t, false, &call);
-        t = call.type;
-        length = call.sized ? call.length : 1;
-    } else if (tok_is("[")) {
+    const VmType t = parse_type_name(&length);
+    if (tok_is("[")) {
         parse_dimensions(&length, &row);
     }
     tok_expect(")");
@@ -327,6 +316,12 @@ static int32_t sizeof_type(int line, int col)
     return type_bytes(t) * length * (row > 0 ? row : 1);
 }
 
+/* "p->v", with "int v[];" at the end of the struct. */
+static bool is_flexible(const Node *n)
+{
+    return n->kind == N_FIELD && vm_prog.structs[n->record / 4 - BASE_STRUCT].fields[n->field].flexible;
+}
+
 /* The size in bytes of an expression. An array counts whole; a parameter
  * written as int v[] is a pointer, so it counts 4. */
 static int32_t sizeof_value(int e)
@@ -334,7 +329,7 @@ static int32_t sizeof_value(int e)
     if (vm_node(e)->whole > 0) {
         return vm_node(e)->whole;
     }
-    if (vm_node(e)->kind == N_FIELD) { /* only a flexible one stays an address */
+    if (is_flexible(vm_node(e))) {
         vm_fail_at(vm_node(e)->line, vm_node(e)->col, "um vetor sem tamanho no fim da struct não tem sizeof: quem sabe quantos são é o seu programa");
     }
     return type_bytes(vm_node(e)->type);
@@ -363,6 +358,19 @@ int parse_sizeof(int line, int col)
     return new_size(sizeof_value(e), line, col);
 }
 
+/* "&v": the same address as v, but of the array whole, so "&v + 1" goes
+ * past all of it and "*&v" is v again. */
+static int whole_address(int array, int line, int col)
+{
+    const VmType element = vm_node(array)->type - 1;
+    if (vm_node(array)->kind == N_OFFSET) {
+        vm_node(array)->strict = false; /* &m[n], one past the end, may be held */
+    }
+    const int n = new_typed(N_CAST, pointer_to(row_of(element, vm_node(array)->whole / type_bytes(element)), line, col), line, col);
+    vm_node(n)->a = array;
+    return n;
+}
+
 /* "&x", "&v[i]", "&p->x". */
 int parse_address_of(int line, int col)
 {
@@ -375,7 +383,7 @@ int parse_address_of(int line, int col)
     if (vm_tok.kind == TK_IDENT && v == NULL) {
         vm_fail_at(vm_tok.line, vm_tok.col, "'%s' não foi declarado neste escopo", vm_tok.text);
     }
-    if (v == NULL && !tok_is("(") && !tok_is("*")) {
+    if (v == NULL && !tok_is("(") && !tok_is("*") && vm_tok.kind != TK_STR) {
         vm_fail_at(line, col, "'&' pega o endereço de uma variável: &nome");
     }
     if (v != NULL) {
@@ -384,14 +392,15 @@ int parse_address_of(int line, int col)
     }
     int e = parse_unary();
     if (vm_node(e)->whole > 0) {
-        vm_fail_at(line, col, "'%s' é um vetor e já vale o endereço do primeiro elemento: tire o '&'", v != NULL ? v->name : "isto");
+        return whole_address(e, line, col);
     }
     if (vm_node(e)->kind == N_LOAD) {
         int address = vm_node(e)->a;
         vm_node(address)->strict = false; /* &v[n], one past the end, may be held */
+        vm_node(address)->whole = 0;      /* &*v is an address, and no longer v */
         return address;
     }
-    if (vm_node(e)->kind != N_VAR || vm_node(e)->row > 0) {
+    if (vm_node(e)->kind != N_VAR) {
         vm_fail_at(line, col, "'&' pega o endereço de uma variável: &nome");
     }
     int n = new_typed(N_ADDR, pointer_to(vm_node(e)->type, line, col), line, col);
