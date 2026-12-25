@@ -13,7 +13,7 @@
 
 /* What the files of the worktree's workspace share. */
 
-typedef enum { PROMPT_NONE, PROMPT_NEW_FILE, PROMPT_NEW_DIR, PROMPT_MOVE, PROMPT_FIND, PROMPT_DELETE } PromptKind;
+typedef enum { PROMPT_NONE, PROMPT_NEW_FILE, PROMPT_NEW_DIR, PROMPT_MOVE, PROMPT_FIND, PROMPT_DELETE, PROMPT_RESET_BOT } PromptKind;
 
 typedef struct {
     PromptKind kind;

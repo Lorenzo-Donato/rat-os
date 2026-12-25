@@ -405,7 +405,7 @@ static void knows_basic_c(void)
                                 "        if (look(my_x() + 1, my_y()) == CRUMBS) { gather(EAST); } else { move(EAST); }\n"
                                 "    } else if (look(my_x() - 1, my_y()) == NEST) { drop(WEST); } else { move(WEST); }\n}\n") == OUTCOME_WON);
     /* the first open field: the TODO of the starter is one if, with the functions it brings */
-    CHECK(play_field("migalhas", edited("migalhas", "    // 1. Migalhas do lado? Pegue.\n",
+    CHECK(play_field("migalhas", edited("migalhas", "    // TODO: com a carga cheia, isto é, quando\n",
                                         "    if (my_cargo() == cargo_max()) {\n        int n = neighbor(NEST);\n"
                                         "        if (n >= 0) { drop(n); return; }\n        int h = step_toward(nest_x(), nest_y());\n"
                                         "        if (h >= 0) { move(h); }\n        return;\n    }\n")) == OUTCOME_WON);
@@ -485,8 +485,81 @@ static void test_asking(void)
     CHECK(ladder_seen(s) == HINT_OFF);
 }
 
+static bool task_done(const ProgramCase *c, StrId id)
+{
+    CoachTask tasks[COACH_TASKS];
+    int count = coach_program_tasks(c, tasks);
+    for (int i = 0; i < count; i++) {
+        if (strcmp(tasks[i].text, tr(id)) == 0) return tasks[i].done;
+    }
+    CHECK(false);
+    return false;
+}
+
+static void test_program_evidence(void)
+{
+    static MissionReport report;
+    ProgramCase c = {.mission = mission_at(mission_find("acordar")), .report = &report};
+    mission_check(c.mission, c.mission->starter, &report);
+    CHECK(task_done(&c, S_MN_T_BUILD) && !task_done(&c, S_MN_T_OUTPUT) && report.demonstrated);
+    mission_check(c.mission, "int main(void){printf(\"Terminal restaurado: 4 ratos.\\n\"); return 0;}", &report);
+    CHECK(report.status == MISSION_MISSING_CONCEPT && task_done(&c, S_MN_T_OUTPUT) && !report.demonstrated);
+    c.mission = mission_at(mission_find("soma_v"));
+    mission_check(c.mission, c.mission->starter, &report);
+    CHECK(task_done(&c, S_MN_T_ARRAY) && !task_done(&c, S_MN_T_OUTPUT));
+    c.mission = mission_at(mission_find("ronda"));
+    mission_check(c.mission, "int main(", &report);
+    CHECK(!task_done(&c, S_MN_T_BUILD) && !task_done(&c, S_MN_T_FIRST));
+    mission_check(c.mission, "int main(void){printf(\"Soma: 10\\n\"); return 0;}", &report);
+    CHECK(task_done(&c, S_MN_T_FIRST) && !task_done(&c, S_MN_T_EMPTY) && !task_done(&c, S_MN_T_OUTPUT));
+    mission_check(c.mission, "int main(void){printf(\"Soma: %d\\n\",ler()?10:0); return 0;}", &report);
+    CHECK(task_done(&c, S_MN_T_EMPTY) && !task_done(&c, S_MN_T_OUTPUT));
+    c.report = NULL;
+    CHECK(!task_done(&c, S_MN_T_EMPTY) && !task_done(&c, S_MN_T_BUILD));
+}
+
+static void test_memory_evidence(void)
+{
+    static MissionReport report;
+    Finding found[COACH_FINDINGS];
+    Lang before = i18n_lang();
+    for (int lang = 0; lang < LANG_COUNT; lang++) {
+        i18n_set_lang((Lang)lang);
+        for (int i = 0; i < MEMORIES_EXERCISES; i++) {
+            const MemoryExercise *e = memories_at(i);
+            const char *source = memories_starter(i, (Lang)lang);
+            ProgramCase c = {.mission = &e->mission, .exercise = e, .report = &report};
+            if (e->mode == MEM_PREDICT) {
+                c.verdict = memories_predict(e, source, "-98765", &report);
+                CHECK(c.verdict == VERDICT_OTHER_GUESS && coach_program_findings(&c, found) == 1);
+                CHECK(strcmp(found[0].what, tr(S_MN_F_PREDICT)) == 0 && found[0].how[0]);
+                char answer[VM_OUTPUT_BYTES];
+                memories_answer(e, &report, answer, sizeof answer);
+                c.verdict = memories_predict(e, source, answer, &report);
+                CHECK(c.verdict == VERDICT_DONE && coach_program_findings(&c, found) == 1);
+                CHECK(found[0].kind == FOUND_GOOD && task_done(&c, S_MN_T_PREDICT));
+            } else if (e->mode == MEM_OPTIMIZE || e->mode == MEM_LEARN) {
+                c.verdict = memories_check(e, source, &report);
+                CHECK(coach_program_findings(&c, found) == 1 && found[0].kind == FOUND_FACT);
+                if (e->mode == MEM_OPTIMIZE) {
+                    char expected[240];
+                    snprintf(expected, sizeof expected, tr(e->max_steps ? S_MR_EXPENSIVE_STEPS : S_MR_EXPENSIVE_TEXT),
+                             memories_cost(e, &report), memories_limit(e));
+                    CHECK(strcmp(found[0].what, expected) == 0 && found[0].effect[0] && found[0].how[0]);
+                    CHECK(task_done(&c, S_MN_T_OUTPUT));
+                } else {
+                    CHECK(!task_done(&c, S_MN_T_WALK) && strcmp(found[0].how, tr(S_MR_WALK_TEXT)) == 0);
+                }
+            }
+        }
+    }
+    i18n_set_lang(before);
+}
+
 void test_mentor(void)
 {
+    test_program_evidence();
+    test_memory_evidence();
     wt_init(&files);
     test_ladders();
     test_pieces();

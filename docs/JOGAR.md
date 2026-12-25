@@ -226,6 +226,7 @@ A rival tem as mesmas palavras, a mesma tarefa, e também escreve a cada rodada;
 | C, ao preparar a batalha | bancada |
 | Z, F10, V | no mapa: zoom, mapa inteiro e troca de visão |
 | Ctrl+R | roda os testes de `tests/` |
+| Ctrl+Shift+R | em F2, restaura só o `bot.c` inicial do campo, capítulo ou batalha. S confirma e Esc cancela. Os outros arquivos e a partida permanecem. F5 compila. Use `log` e `restore N` no terminal para recuperar o projeto anterior |
 | Ctrl+B | marca uma parada na linha |
 | F3 | RatMonitor: tropas, inventário, economia, tático, custo por função, eventos, ações perdidas com motivo e linha, e ranking dos ratos |
 

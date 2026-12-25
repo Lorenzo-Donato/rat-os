@@ -384,7 +384,7 @@ const Mission index_missions[INDEX_MISSIONS] = {
                       "    return 1 + altura(root->esq);\n"
                       "}\n",
         .function = "altura", FILES(arvore_files),
-        .make = arvore_make, .expect = arvore_expect, .par = 200,
+        .empty_case = 2, .make = arvore_make, .expect = arvore_expect, .par = 200,
     },
     {
         .id = "triagem", .act = 7, .concept = CONCEPT_STRUCTURES,

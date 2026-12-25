@@ -204,7 +204,7 @@ const Mission basic_missions[BASIC_MISSIONS] = {
                       "    printf(\"Soma: %d\\n\", sum);\n"
                       "    return 0;\n"
                       "}\n",
-        .make = ronda_make, .expect = ronda_expect, .par = 45,
+        .empty_case = 2, .make = ronda_make, .expect = ronda_expect, .par = 45,
     },
     {
         .id = "alarme", .act = 2, .concept = CONCEPT_LOOPS,

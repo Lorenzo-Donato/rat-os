@@ -323,6 +323,6 @@ const Mission passing_missions[PASSING_MISSIONS] = {
                       "    n++;\n"
                       "}\n",
         FILES(cresce_files),
-        .make = cresce_make, .expect = cresce_expect, .need = NEED_HEAP, .par = 330,
+        .empty_case = 3, .make = cresce_make, .expect = cresce_expect, .need = NEED_HEAP, .par = 330,
     },
 };

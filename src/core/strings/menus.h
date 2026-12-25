@@ -108,8 +108,8 @@
     X(S_CARD_MODULE, "Módulo: %s.", "Module: %s.") \
     X(S_ED_BLOCK, "bloco", "block") \
     X(S_ED_SUGGEST_HELP, "Tab aceita  ↑↓ escolhem", "Tab accepts  ↑↓ choose") \
-    X(S_AR_HELP_CODE, "Ctrl+P roda  F7 turno  F5 compilar  F6 erro  F8 seguir  Ctrl+B parada  Ctrl+T arquivos  F10 foco", \
-                      "Ctrl+P runs  F7 turn  F5 build  F6 error  F8 next  Ctrl+B breakpoint  Ctrl+T files  F10 focus") \
+    X(S_AR_HELP_CODE, "Ctrl+P roda  F7 turno  F5 compilar  Ctrl+Shift+R restaurar bot.c  Ctrl+T arquivos  F10 foco", \
+                      "Ctrl+P runs  F7 turn  F5 build  Ctrl+Shift+R restore bot.c  Ctrl+T files  F10 focus") \
     X(S_TT_CONTINUE, "Continuar: %s", "Continue: %s") \
     X(S_TT_NEW, "Novo jogo", "New game") \
     X(S_TT_LOAD, "Carregar jogo", "Load game") \

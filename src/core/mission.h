@@ -74,6 +74,7 @@ typedef struct {
      * expect wrote, is another of them. NULL: there is only one. */
     bool (*accepts)(const MissionInput *in, const char *got);
     MissionNeed need;
+    int empty_case;        /* one-based fixed input with zero items, or 0 if not applicable */
     bool drawing;          /* the spaces of the output are part of the answer */
     bool shows_exit;       /* what main returned is a last line of the output, as a terminal would show */
     int par;               /* RatVM steps of a good program, per case */
@@ -95,6 +96,8 @@ typedef struct {
     VmResult vm;            /* the failing run, or the first one */
     MissionInput input;     /* what that run read */
     int cases;              /* inputs tried */
+    int correct_outputs;    /* before leak and technique checks, excluding the trace replay */
+    bool demonstrated;      /* evidence of the requested technique, even on a failed case */
     int steps;              /* average per case, when passed */
     int peak_heap_bytes;    /* maximum over the cases actually run */
     int heap_requests;      /* the most in one case: malloc, calloc and realloc calls */

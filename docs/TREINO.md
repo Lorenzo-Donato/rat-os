@@ -4,6 +4,12 @@
 
 No RatStudio, abra Ctrl+E antes de rodar. Preveja o resultado, pressione F5 e compare com a saída. F7 mostra a memória e PgUp/PgDn percorrem a execução. Em caso de redeclaração, ▸ indica a primeira declaração e ✗ a repetição. Para mudar um valor existente, use `x = 2;` sem repetir o tipo.
 
+Em F12, a lista da RatStudio separa compilação, técnica, primeiro caso e saída completa. Em Ronda, Cresce e Árvore, há também uma entrada sem itens. A RatVM para no primeiro erro, então uma caixa aberta pode indicar um caso ainda não executado. A sugestão de vetor local verifica a declaração e não condiciona a aprovação. Depois de editar, use F5 para renovar as evidências.
+
+Em Rat Memories, abra F12 e vá a **O que aconteceu**. Se a saída estiver correta mas o custo exceder o orçamento, compare a média de passos ou o pior número de pedidos ao heap com o limite. Nas previsões, procure a grandeza pedida. Nas inspeções, avance com PgDn até concluir.
+
+No Setor 7, verifique a carga no TODO antes de coletar. Um `return` depois de `gather` encerra aquele turno. Se já tiver um projeto antigo, ele continua intacto e você pode mover sua decisão de retorno para antes da coleta.
+
 Na Arena, observe uma ação por vez com F7. Em F1, D percorre conceito, estratégia, estrutura de dados, pseudocódigo e parte do código. PgUp, PgDn e a roda percorrem dicas longas. No avançado ficam conceito e estrutura de dados. No purista fica só ela. F12 mostra, em qualquer módulo, as tarefas, o porquê das contas e o que a última execução mostrou. Shift+R repete a partida com seu código. R substitui o projeto inteiro da missão, inclusive arquivos auxiliares. Para recuperar a versão anterior, saia para o terminal e use `log` e `restore N` no mesmo campo. O histórico é limitado a 20 versões e depende da gravação do perfil para sobreviver à saída. No ensaio, R reinicia só a simulação.
 
 | Oficina | O que observar | Experimento |

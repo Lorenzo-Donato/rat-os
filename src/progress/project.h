@@ -33,6 +33,9 @@ bool project_save(Project *p);
 /* Restore a campaign project. Returns the recovery version, 0 if unchanged, -1 on error. */
 int project_restart_field(Project *p, int field);
 
+/* Restore only bot.c, keeping auxiliary files and the previous version. */
+int project_reset_bot(Project *p, int field);
+
 /* Its versions, read from beside it on first use. */
 Versions *project_history(Project *p);
 bool project_save_history(Project *p);

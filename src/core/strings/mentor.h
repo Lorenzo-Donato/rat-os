@@ -91,6 +91,15 @@
     X(S_MN_T_FIX, "Corrija %s:%d: %s (%d vezes).", "Fix %s:%d: %s (%d times).") \
     X(S_MN_T_WAYS, "Outros jeitos de vencer: monumento, conhecimento, economia ou território.", "Other ways to win: monument, knowledge, economy or territory.") \
     X(S_MN_T_REPERTOIRE, "Use mais recursos da colônia. Repertório: %d.", "Use more of what the colony can do. Repertoire: %d.") \
+    X(S_MN_T_FIRST, "Acerte a saída do primeiro caso.", "Get the first case output right.") \
+    X(S_MN_T_EMPTY, "Acerte a saída para a sequência vazia (n = 0).", "Get the output right for the empty sequence (n = 0).") \
+    X(S_MN_T_ARRAY, "Declare um vetor local para guardar os valores.", "Declare a local array to store the values.") \
+    X(S_MN_F_OVER, "A saída está certa. Para concluir, reduza o custo até o limite.", "The output is correct. To finish, bring the cost down to the limit.") \
+    X(S_MN_F_LOOPS, "Revise o custo dos laços. Qual busca percorre os mesmos dados a cada chamada?", "Review loop complexity. Which search scans the same data on every call?") \
+    X(S_MN_F_ALLOC, "Revise a capacidade dos blocos. No F4, procure pedidos repetidos e veja onde pode reutilizar espaço.", "Review block capacity. In F4, look for repeated requests and opportunities to reuse space.") \
+    X(S_MN_F_PREDICT, "A previsão não bate com a execução. Confira o que a pergunta mede antes de tentar de novo.", "Your prediction differs from the run. Check what the question measures before trying again.") \
+    X(S_MN_F_INSPECT, "A inspeção da memória ainda não chegou ao fim.", "The memory inspection is still incomplete.") \
+    X(S_MN_F_PREDICT_OK, "Sua previsão bate com a execução da RatVM.", "Your prediction matches the RatVM run.") \
     X(S_MN_T_OUTPUT, "O resultado precisa estar certo em todos os casos.", "The result must be right in every case.") \
     X(S_MN_T_CONCEPT, "Use o que a missão treina: %s.", "Use what the mission trains: %s.") \
     X(S_MN_T_BRIEF, "Entenda o pedido: diga em voz alta o que entra e o que sai.", "Understand the request: say aloud what goes in and what comes out.") \
@@ -98,7 +107,6 @@
     X(S_MN_T_PAR, "Resolva com até %d passos por caso.", "Solve it within %d steps per case.") \
     X(S_MN_T_OTHER, "Resolva de outro jeito. Soluções diferentes até agora: %d.", "Solve it another way. Different solutions so far: %d.") \
     X(S_MN_T_LEAK, "Devolva toda a memória que pediu.", "Give back all the memory you asked for.") \
-    X(S_MN_T_LIMIT, "Fique dentro do limite: %d.", "Stay within the limit: %d.") \
     X(S_MN_T_PREDICT, "Responda antes de rodar.", "Answer before running.") \
     X(S_MN_T_WALK, "Rode e ande pela memória até o último passo.", "Run it and walk through memory to the last step.") \
     X(S_MN_F_NOTHING, "Nada para analisar ainda. Rode o programa e volte: eu só falo do que aconteceu de verdade.", \
