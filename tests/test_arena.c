@@ -433,8 +433,7 @@ static const char *const return_home =
     "            move(h);\n"
     "            return;\n"
     "        }\n"
-    "    }\n"
-    "    // 1. Migalhas do lado? Pegue.\n";
+    "    }\n";
 
 static const char *const detour =
     "/* Um passo até (tx, ty); quando o caminho reto falha, contorna\n"
@@ -516,8 +515,17 @@ static void test_determinism(void)
     CHECK(h1 == h2 && arena_hash(&a1) == arena_hash(&a2));
     CHECK(a1.colony[SIDE_COLONY].stored == 0 && a1.outcome == OUTCOME_LOST_TIME);
 
-    char *fixed = replace_once(arena_starter_bot, "    // 1. Migalhas do lado? Pegue.\n", return_home);
+    /* Replace only the TODO line, leaving the entire collection branch intact. */
+    char *english = replace_once(arena_starter_bot_en, "    // TODO: when cheeks are full, that is when\n", return_home);
+    CHECK(english != NULL);
+    if (english != NULL) {
+        play(english, ARENA_DEFAULT_SEED, 160, &a2);
+        CHECK(a2.outcome == OUTCOME_WON && a2.colony[SIDE_COLONY].stored >= 12);
+        free(english);
+    }
+    char *fixed = replace_once(arena_starter_bot, "    // TODO: com a carga cheia, isto é, quando\n", return_home);
     CHECK(fixed != NULL);
+    if (fixed == NULL) return;
     uint32_t s1 = play(fixed, ARENA_DEFAULT_SEED, 200, &a1);
     uint32_t s2 = play(fixed, ARENA_DEFAULT_SEED, 200, &a2);
     CHECK(s1 == s2);

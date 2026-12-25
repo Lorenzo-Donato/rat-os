@@ -405,7 +405,7 @@ static void knows_basic_c(void)
                                 "        if (look(my_x() + 1, my_y()) == CRUMBS) { gather(EAST); } else { move(EAST); }\n"
                                 "    } else if (look(my_x() - 1, my_y()) == NEST) { drop(WEST); } else { move(WEST); }\n}\n") == OUTCOME_WON);
     /* the first open field: the TODO of the starter is one if, with the functions it brings */
-    CHECK(play_field("migalhas", edited("migalhas", "    // 1. Migalhas do lado? Pegue.\n",
+    CHECK(play_field("migalhas", edited("migalhas", "    // TODO: com a carga cheia, isto é, quando\n",
                                         "    if (my_cargo() == cargo_max()) {\n        int n = neighbor(NEST);\n"
                                         "        if (n >= 0) { drop(n); return; }\n        int h = step_toward(nest_x(), nest_y());\n"
                                         "        if (h >= 0) { move(h); }\n        return;\n    }\n")) == OUTCOME_WON);
