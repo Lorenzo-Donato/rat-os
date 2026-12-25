@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 
-enum { MULTIBOOT = 0x2BADB002, HAS_MEMORY = 1, HAS_COMMAND = 4, HAS_MAP = 64 };
+enum { MULTIBOOT = 0x2BADB002, HAS_MEMORY = 1, HAS_COMMAND = 4, HAS_MAP = 64, HAS_LOADER = 512 };
 
 /* @pt O começo do que o Multiboot deixa na memória para o kernel. */
 /* @en The beginning of what Multiboot leaves in memory for the kernel. */
@@ -17,6 +17,9 @@ typedef struct {
     uint32_t symbols[4];
     uint32_t map_bytes;
     uint32_t map;
+    uint32_t drives[2];
+    uint32_t config;
+    const char *loader;
 } BootInfo;
 
 /* @pt Um item do mapa. size não conta a si mesmo. */

@@ -89,6 +89,11 @@ static void greet(const BootInfo *info, bool listening)
         say_number(info->upper_kib, 10);
         say("\n", WHITE);
     }
+    if ((info->flags & HAS_LOADER) != 0) {
+        say(SAY_LOADER, WHITE);
+        say(info->loader, AMBER);
+        say("\n", WHITE);
+    }
     say(SAY_PAGES, WHITE);
     say_number((uint32_t)memory_start(info), 10);
     say("\n", WHITE);

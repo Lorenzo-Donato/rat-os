@@ -100,7 +100,7 @@ A linha do alto da mesa diz onde R-07 sugere continuar, e `rota` mostra a ordem 
 
 ### A trilha, na RatStudio e na Arena
 
-Missões da RatStudio e campos da Arena formam uma sequência só, de 142 etapas. Cada etapa apresenta uma ideia nova: aprende-se na oficina (com a Lousa Viva do R-07 em `Ctrl+E`) e usa-se logo depois comandando um rato. F8 segue para a próxima, e F6 (na RatStudio) ou C (na Arena) mostra a trilha inteira. Nada fica trancado.
+Missões da RatStudio e campos da Arena formam uma sequência só, de 144 etapas. Cada etapa apresenta uma ideia nova: aprende-se na oficina (com a Lousa Viva do R-07 em `Ctrl+E`) e usa-se logo depois comandando um rato. F8 segue para a próxima, e F6 (na RatStudio) ou C (na Arena) mostra a trilha inteira. Nada fica trancado.
 
 Os parâmetros e os textos voltam em vários atos, cada vez um passo adiante: a cópia (3), o texto que acaba em `'\0'` (4), por valor e por endereço, `char *`, `int **` e `char **` (5), textos e vetores que crescem no heap (6), `argc` e `argv` (7). O campo Os bilhetes do guia usa um `char **` como roteiro de um rato.
 
@@ -110,7 +110,7 @@ Os atos 7, 8 e 9 preparam para as batalhas. No 7, cada estrutura aparece numa mi
 
 ![O relatório depois de uma solução correta](img/explica.jpg)
 
-Na mesa, digite `estudio`. São 118 missões, nesta ordem geral:
+Na mesa, digite `estudio`. São 120 missões, nesta ordem geral:
 
 | Assunto | O que aparece |
 | --- | --- |
@@ -233,7 +233,7 @@ São cinco modalidades: aprender, prever, consertar, construir e otimizar. O mó
 
 ## RatKernel
 
-Termine as duas primeiras missões do ato 11 e digite `kernel` na mesa. Cada missão seguinte acrescenta algo que se vê: números, rolagem, pânico, relógio, teclado, memória, tarefas, comandos, paginação. O jogo monta uma pasta com um kernel de 32 bits que usa as suas funções e copia o comando que o compila e o inicia no QEMU. Esse passo é seu, no terminal do computador, com clang, lld e QEMU instalados. O que instalar em cada sistema e as próximas etapas estão em [RatKernel](KERNEL.md).
+Termine as duas primeiras missões do ato 11 e digite `kernel` na mesa. Cada missão seguinte acrescenta algo que se vê: números, rolagem, pânico, relógio, teclado, memória, tarefas, comandos, paginação, disco. O jogo monta uma pasta com um kernel de 32 bits que usa as suas funções e copia o comando que o compila e o inicia no QEMU. Esse passo é seu, no terminal do computador, com clang, lld e QEMU instalados. O que instalar em cada sistema e as próximas etapas estão em [RatKernel](KERNEL.md).
 
 ## Academia, História, Catálogo e treino da API
 

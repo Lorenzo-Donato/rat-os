@@ -2,7 +2,7 @@
 #define MESSAGES_H
 
 /* A tela da VGA não conhece UTF-8: aqui só entram letras sem acento. */
-#define SAY_TITLE "RatKernel 0.7\n"
+#define SAY_TITLE "RatKernel 0.8\n"
 #define SAY_OWNER "Este texto passou pelo seu codigo.\n\n"
 #define SAY_SCREEN "Tela de texto em 0x"
 #define SAY_MEMORY "Memoria alta (KiB): "
@@ -37,5 +37,11 @@
 #define CMD_FILL "enche"
 #define CMD_PHYSICAL "fisico"
 #define CMD_NULL "nulo"
+#define SAY_LOADER "Carregado por: "
+#define SAY_READING "RatLoader: lendo o kernel do disco..."
+#define SAY_NO_DISK "O disco nao respondeu."
+#define SAY_NOT_ELF "O que esta no disco nao e um programa ELF."
+#define SAY_NOT_LOADED "carrega ainda nao carrega nada."
+#define CMD_DISK "disco"
 
 #endif

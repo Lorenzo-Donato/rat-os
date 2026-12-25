@@ -60,7 +60,7 @@ key Enter
 wait 4
 expect [ok] celula.c escreve.c
 expect [!!] numero.c
-expect Peças que faltam: 18
+expect Peças que faltam: 20
 expect Kernel montado em:
 type estudio
 key Enter
@@ -346,6 +346,42 @@ type uint32_t pagina = nova(); return pagina != 0 && mapeia(diretorio, endereco,
 key F5
 wait 10
 expect Casos certos: 48
+key F8
+wait 4
+expect missao-pedido.c
+key F5
+wait 10
+expect No papel
+key Ctrl+A
+type #include "disco.h"
+key Enter
+type void pedido(Pedido *p, uint32_t setor, int quantos)
+key Enter
+type { p->quantos = quantos; p->baixo = setor & 0xFF; p->meio = setor >> 8 & 0xFF; p->alto = setor >> 16 & 0xFF;
+key Enter
+type p->unidade = MODO_LBA | (setor >> 24 & 0x0F); p->ordem = LER; }
+key F5
+wait 10
+expect Casos certos: 48
+key F8
+wait 4
+expect missao-carrega.c
+key F5
+wait 10
+expect No papel
+key Ctrl+A
+type #include "disco.h"
+key Enter
+type int carrega(const char *arquivo, const Segmento *s, int n, char *memoria)
+key Enter
+type { int prontos = 0; for (int i = 0; i < n; i++, s++)
+key Enter
+type { if (s->tipo != CARREGAR) continue; prontos++; for (uint32_t k = 0; k < s->na_memoria; k++)
+key Enter
+type memoria[s->endereco + k] = k < s->no_arquivo ? arquivo[s->inicio + k] : 0; } return prontos; }
+key F5
+wait 10
+expect Casos certos: 48
 key Ctrl+E
 wait 4
 expect Fim da trilha
@@ -357,8 +393,9 @@ wait 4
 expect [ok] celula.c escreve.c numero.c rola.c
 expect relogio.c tecla.c
 expect kfree.c prepara.c proxima.c
-expect executa.c mapeia.c traduz.c
-expect falta.c
+expect separa.c executa.c mapeia.c
+expect traduz.c falta.c
+expect pedido.c carrega.c
 expect Kernel montado em:
 expect ratkernel-1
 expect LEIAME.md
