@@ -185,6 +185,9 @@ M indica missão da RatStudio e C indica campo da Arena. Os números sugerem eta
 | 137 | M | edita | 42, 130 | Uma linha que se corrige. Onde fica o 0 depois de apagar? |
 | 138 | M | separa | 42, 65, 137 | Cortar a linha sem copiar nada. Quem marca o fim de cada palavra? |
 | 139 | M | executa | 89, 138 | Um nome digitado chama uma função. Por que == não compara textos? |
+| 140 | M | mapeia | 123, 132 | Diretório, tabela e página. De onde vem a primeira tabela? |
+| 141 | M | traduz | 140 | O caminho que o processador faz sozinho. Quais bits do item são endereço? |
+| 142 | M | falta | 133, 140 | Dar a página só quando alguém a toca. Quando a falta é mesmo um erro? |
 
 Pontos a observar no playtest incluem a passagem de vetor para matriz de vizinhança, o reingresso no fim da fila, a recursão na árvore e a comparação de complexidade. Para uma matriz, leia primeiro a linha, depois a coluna. As filas de fila e busca avançam em um vetor com espaço suficiente. Numa fila circular, o índice seguinte volta a zero ao atingir a capacidade e é preciso distinguir cheio de vazio. O heap de prioridade mantém um extremo na raiz. O heap de alocação guarda os blocos pedidos ao programa. Para estudar custo, repita o mesmo algoritmo com entradas ordenadas, invertidas e repetidas. Dobrar a entrada de um laço linear tende a dobrar seu trabalho. Dois laços completos aninhados tendem a quadruplicá-lo. O contador da VM mede uma execução específica.
 

@@ -11,11 +11,18 @@ static const char *const missions[KERNEL_PARTS] = {
     "paginas", "quadro", "kmalloc", "kfree",
     "prepara", "proxima",
     "edita", "separa", "executa",
+    "mapeia", "traduz", "falta",
 };
 
 /* The headers the parts share with the kernel. */
-enum { CONTRACTS = 5 };
-static const char *const contracts[CONTRACTS] = {"video.h", "aparelhos.h", "memoria.h", "tarefas.h", "comandos.h"};
+enum { CONTRACTS = 6 };
+static const char *const contracts[CONTRACTS] = {"video.h", "aparelhos.h", "memoria.h", "tarefas.h", "comandos.h", "paginacao.h"};
+
+/* What the kernel lends to the parts, for them to link without it. */
+static const char stand_in[] = "#include \"paginacao.h\"\n"
+                               "uint32_t nova(void) { return 0; }\n"
+                               "uint32_t *abre(uint32_t item) { return 0; }\n"
+                               "int main(void) { return 0; }\n";
 
 int kernel_part_mission(int part)
 {
@@ -67,7 +74,7 @@ bool kernel_parts_link(const char *const sources[KERNEL_PARTS], VmDiag *diag)
         kernel_part_file(i, names[i], sizeof names[i]);
         files[count++] = (VmFile){names[i], sources[i] != NULL ? sources[i] : mission_at(kernel_part_mission(i))->starter};
     }
-    files[count++] = (VmFile){"kernel.c", "int main(void) { return 0; }\n"};
+    files[count++] = (VmFile){"kernel.c", stand_in};
     if (vm_compile(files, count, &host, &result) != 0) {
         return true;
     }

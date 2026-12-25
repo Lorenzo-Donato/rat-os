@@ -21,7 +21,7 @@ extern const Trial advanced_trials[ADVANCED_TRIALS];
 #define POINTING_TRIALS 11
 extern const Trial pointing_trials[POINTING_TRIALS];
 /* The player's part of the RatKernel. */
-#define KERNEL_TRIALS 17
+#define KERNEL_TRIALS 20
 extern const Trial kernel_trials[KERNEL_TRIALS];
 
 #endif

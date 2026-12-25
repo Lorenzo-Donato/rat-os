@@ -59,10 +59,12 @@ stop:
 
 .section .rodata
 .align 8
+/* @pt O bit "usado" já vem aceso: esta página vai virar só de leitura. */
+/* @en The "accessed" bit is already lit: this page will become read-only. */
 segments:
     .quad 0
-    .quad 0x00CF9A000000FFFF
-    .quad 0x00CF92000000FFFF
+    .quad 0x00CF9B000000FFFF
+    .quad 0x00CF93000000FFFF
 segments_where:
     .word segments_where - segments - 1
     .long segments

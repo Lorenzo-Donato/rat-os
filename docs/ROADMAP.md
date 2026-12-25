@@ -1,6 +1,6 @@
 # RatOS: roadmap
 
-A revisão para o beta valida as 139 etapas (incluindo as 9 pontes pedagógicas intermediárias), a Lousa Viva dos Ratinhos, a recuperação de projetos e o diagnóstico de turnos com [tarefas de playtest](TREINO.md). Consulte a [validação local](VALIDACAO.md) e o [balanço de partidas](VALIDACAO-ARENA.md). As fases futuras abaixo continuam fora deste ciclo.
+A revisão para o beta valida as 142 etapas (incluindo as 9 pontes pedagógicas intermediárias), a Lousa Viva dos Ratinhos, a recuperação de projetos e o diagnóstico de turnos com [tarefas de playtest](TREINO.md). Consulte a [validação local](VALIDACAO.md) e o [balanço de partidas](VALIDACAO-ARENA.md). As fases futuras abaixo continuam fora deste ciclo.
 
 As fases do projeto e o que falta em cada uma. A lista por prioridade está em [Pendências](PENDENCIAS.md). O subconjunto de C da RatVM está em [C17.md](C17.md), e a validação automatizada, em [VALIDACAO.md](VALIDACAO.md).
 
@@ -88,6 +88,7 @@ O jogador leva o próprio C até um kernel que inicia no QEMU. O desenho, a fron
 - [x] Etapa 5, tarefas: missões `prepara` e `proxima`; o relógio troca de tarefa 100 vezes por segundo, e três ratos correm no canto da tela, cada um com a sua pilha
 - [x] Etapa 6, shell: missões `edita`, `separa` e `executa`; o kernel conversa por comandos (`ajuda`, `eco`, `notas`), e o jogador acrescenta os dele em `commands.c`
 - [x] A pasta acompanha o jogo: o comando `kernel` atualiza os arquivos que o jogador não mudou e deixa os outros como estão
+- [x] Paginação: missões `mapeia`, `traduz` e `falta`; o endereço 0 deixa de existir, o código vira só de leitura, e o heap tem 1 MiB de endereços que ganham memória quando alguém os toca
 - [ ] Etapa 7, bootloader: o setor de boot que hoje o QEMU dispensa
 - [ ] Decidir se o jogo pode chamar o compilador e o QEMU sozinho. Hoje ele só monta a pasta, porque o código do jogador nunca vai a um compilador por conta do jogo
 - [x] Uma peça de cada vez: o kernel liga com `celula` e `escreve`, e cada missão seguinte muda algo que se vê; a CI inicia no QEMU o kernel com cada número de peças
@@ -109,7 +110,7 @@ O jogador leva o próprio C até um kernel que inicia no QEMU. O desenho, a fron
 
 ## Trilha pedagógica e batalha interativa: checklist
 
-- [x] Uma trilha de 139 etapas que alterna missões e campos da Arena, com pontes intermediárias suaves para tipos, vetores, matrizes 2D, ponteiros, heap dinâmico e BFS na grade
+- [x] Uma trilha de 142 etapas que alterna missões e campos da Arena, com pontes intermediárias suaves para tipos, vetores, matrizes 2D, ponteiros, heap dinâmico e BFS na grade
 - [x] 7 campos curtos antes do setor 7, cada um com a solução ensinada verificada por teste
 - [x] Ensaio com as setas, que escreve a chamada em C de cada tecla
 - [x] Turno animado na ordem das regras: mordidas, passos, carga

@@ -2,7 +2,7 @@
 #define MESSAGES_H
 
 /* The VGA screen does not know UTF-8: only plain letters go here. */
-#define SAY_TITLE "RatKernel 0.6\n"
+#define SAY_TITLE "RatKernel 0.7\n"
 #define SAY_OWNER "This text went through your code.\n\n"
 #define SAY_SCREEN "Text screen at 0x"
 #define SAY_MEMORY "Upper memory (KiB): "
@@ -29,5 +29,13 @@
 #define CMD_KEEP "keep"
 #define CMD_NOTES "notes"
 #define CMD_PANIC "panic"
+#define SAY_TOUCHED ", touching 0x"
+#define SAY_PAGING "Pages mapped: "
+#define SAY_USED "Pages in use: "
+#define SAY_NO_PAGE "That address has no page.\n"
+#define SAY_AT_ZERO "At address 0 there is 0x"
+#define CMD_FILL "fill"
+#define CMD_PHYSICAL "physical"
+#define CMD_NULL "null"
 
 #endif

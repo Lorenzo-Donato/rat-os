@@ -14,6 +14,15 @@ int memory_start(const BootInfo *info);
 /* @pt Uma página inteira, ou 0. */
 /* @en A whole page, or 0. */
 void *memory_page(void);
+int memory_pages_used(void);
+
+/* @pt O endereço logo depois da última página que o kernel empresta. */
+/* @en The address right after the last page the kernel lends. */
+uint32_t memory_end(void);
+
+/* @pt O heap passa a ser este pedaço. Com start 0, não há heap. */
+/* @en The heap becomes this stretch. With start 0, there is no heap. */
+void memory_heap_start(void *start, int bytes);
 
 /* @pt O heap do kernel; take devolve 0 quando não cabe. */
 /* @en The kernel's heap; take returns 0 when it does not fit. */

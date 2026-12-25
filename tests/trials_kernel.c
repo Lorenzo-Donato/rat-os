@@ -161,4 +161,36 @@ const Trial kernel_trials[KERNEL_TRIALS] = {
      "        while (palavras[0][k] != 0 && palavras[0][k] == tabela[i].nome[k]) { k++; }\n"
      "        if (palavras[0][k] == 0) { tabela[i].roda(n, palavras); return true; }\n    }\n    return false;\n}\n",
      "4, 1, 2"},
+    {"mapeia",
+     {MAP_ANSWER,
+      "#include \"paginacao.h\"\nstatic bool liga(uint32_t *item) {\n    if (*item & PRESENTE) { return true; }\n"
+      "    *item = nova();\n    if (*item) { *item += PRESENTE + ESCRITA; }\n    return *item != 0;\n}\n"
+      "bool mapeia(uint32_t *diretorio, uint32_t endereco, uint32_t fisico, int opcoes) {\n"
+      "    uint32_t pagina = endereco / 4096;\n    if (!liga(diretorio + pagina / ITENS)) { return false; }\n"
+      "    abre(diretorio[pagina / ITENS])[pagina % ITENS] = fisico + opcoes + PRESENTE;\n    return true;\n}\n"},
+     "#include \"paginacao.h\"\nbool mapeia(uint32_t *diretorio, uint32_t endereco, uint32_t fisico, int opcoes) {\n"
+     "    uint32_t *item = &diretorio[endereco >> 22];\n    if ((*item & PRESENTE) == 0) {\n        uint32_t t = nova();\n"
+     "        if (t == 0) { return false; }\n        *item = t | ESCRITA | PRESENTE;\n    }\n"
+     "    abre(*item)[endereco >> 12 & 1023] = fisico | opcoes;\n    return true;\n}\n",
+     "1, 4096, 4096, 2"},
+    {"traduz",
+     {TRANSLATE_ANSWER,
+      "#include \"paginacao.h\"\nuint32_t traduz(uint32_t *diretorio, uint32_t endereco) {\n    uint32_t pagina = endereco / 4096;\n"
+      "    uint32_t item = diretorio[pagina / ITENS];\n    if (item & PRESENTE) { item = abre(item)[pagina % ITENS]; }\n"
+      "    return item & PRESENTE ? item / 4096 * 4096 + endereco % 4096 : SEM_PAGINA;\n}\n"},
+     "#include \"paginacao.h\"\nuint32_t traduz(uint32_t *diretorio, uint32_t endereco) {\n"
+     "    uint32_t item = diretorio[endereco >> 22];\n    if ((item & PRESENTE) == 0) { return SEM_PAGINA; }\n"
+     "    item = abre(item)[endereco >> 12 & 1023];\n    if ((item & PRESENTE) == 0) { return SEM_PAGINA; }\n"
+     "    return item & 0xFFFFF000;\n}\n",
+     "4660, 1, 4096, 36867"},
+    {"falta",
+     {FAULT_ANSWER,
+      "#include \"paginacao.h\"\nbool falta(uint32_t *diretorio, uint32_t endereco, int erro) {\n"
+      "    if (erro & PRESENTE) { return false; }\n    if (endereco - HEAP_INICIO >= HEAP_FIM - HEAP_INICIO) { return false; }\n"
+      "    uint32_t pagina = nova();\n    if (pagina == 0) { return false; }\n"
+      "    return mapeia(diretorio, endereco & 0xFFFFF000, pagina, ESCRITA);\n}\n"},
+     "#include \"paginacao.h\"\nbool falta(uint32_t *diretorio, uint32_t endereco, int erro) {\n"
+     "    if ((erro & PRESENTE) != 0) { return false; }\n    uint32_t pagina = nova();\n"
+     "    return pagina != 0 && mapeia(diretorio, endereco, pagina, ESCRITA);\n}\n",
+     "0, 0, 1"},
 };
