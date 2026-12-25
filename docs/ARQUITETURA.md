@@ -225,7 +225,7 @@ flowchart LR
     ci --> outras[Saves em ARM de 32 bits e s390x]
     ci --> san[ASan e UBSan]
     ci --> pacote[package.yml: pacotes, instalador e smoke test]
-    tag[Tag vX.Y.Z] --> release[release.yml: confere a versão]
+    tag[Tag vX.Y.Z ou vX.Y.Z-beta.N] --> release[release.yml: confere a versão]
     release --> pacote2[package.yml] --> gh[GitHub Releases]
 ```
 

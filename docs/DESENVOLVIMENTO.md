@@ -119,11 +119,11 @@ O `ci.yml` roda a cada push na `main` e a cada PR. Ele chama o `package.yml`, qu
 
 ## Publicar uma versão
 
-1. Aumente a versão no `CMakeLists.txt` e faça o commit.
-2. Crie e envie a tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+1. Aumente a versão no `CMakeLists.txt` e faça o commit. Um beta usa a versão que ele antecede.
+2. Crie e envie a tag: `git tag vX.Y.Z && git push origin vX.Y.Z`. A de um beta é `vX.Y.Z-beta.N`, e a de um candidato, `vX.Y.Z-rc.N`.
 3. O `release.yml` recusa a tag se ela não bater com o `CMakeLists.txt`. Se bater, gera os quatro arquivos e o `SHA256SUMS.txt` e os publica no GitHub Releases, com notas automáticas.
 
-Uma tag de beta, como `v0.1.0-beta.2`, tem um sufixo que a versão do CMake não aceita, e o `release.yml` a recusa. Os betas foram publicados à mão, com os pacotes que a CI gerou para o commit da versão.
+Uma tag com sufixo sai marcada como pré-lançamento, e o sufixo entra no nome dos arquivos. Dentro do jogo aparece só `X.Y.Z`. Os betas 1 e 2 foram publicados à mão, porque a conferência ainda não aceitava o sufixo.
 
 ## Ferramentas
 
