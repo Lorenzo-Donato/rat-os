@@ -23,7 +23,7 @@ typedef struct {
     int hosted[VM_MAX_FILES];        /* system headers a freestanding program does not have */
     int count;
     /* Reset together on compilation, including after a diagnostic longjmp. */
-    struct { int expr, unary, stmt, record; } depth;
+    struct { int expr, unary, stmt, record, unrun; } depth; /* unrun: inside a sizeof */
     jmp_buf escape;
     VmDiag diag;
     VmErrorKind phase; /* what a failure now means */

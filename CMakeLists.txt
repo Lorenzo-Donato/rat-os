@@ -110,6 +110,7 @@ add_library(ratos_core STATIC
   src/vm/expr_constants.c
   src/vm/types.c
   src/vm/decl.c
+  src/vm/init.c
   src/vm/print.c
   src/vm/lib.c
   src/vm/threads.c

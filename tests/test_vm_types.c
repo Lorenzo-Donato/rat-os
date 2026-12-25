@@ -52,12 +52,52 @@ static bool warns(const char *src, const char *says)
     return false;
 }
 
+/* size_t has no sign, and sizeof takes any expression without running it.
+ * tests/c/sizeof.c compares the values with a C compiler. */
+static void test_sizes(void)
+{
+    CHECK(prints("int main(void) { printf(\"%d %d %d\", sizeof(int) > -1, strlen(\"abc\") > -1, sizeof(int) - 5 < 0); return 0; }", "0 0 0"));
+    CHECK(prints("int main(void) { printf(\"%zu %zu\", sizeof(1 + 2), sizeof(1 ? (char)1 : (char)2)); return 0; }", "4 4"));
+    CHECK(prints("_Static_assert(sizeof(int) > -1 == 0, \"no sign\");\nint main(void) { return 0; }", ""));
+    CHECK(refuses("int main(void) { return sizeof(1 + 2; }", "esperado ')'"));
+    CHECK(refuses("int main(void) { return sizeof(int[]); }", "precisa do tamanho"));
+    CHECK(refuses("int main(void) { return sizeof(void); }", "não tem tamanho"));
+    /* a name inside it is used, but not read */
+    CHECK(!warns("int main(void) { int x; return sizeof(x + 1); }", "x"));
+    CHECK(warns("int main(void) { int x; int n = sizeof x; return n + x; }", "inicializada"));
+    CHECK(prints("int never(void);\nint main(void) { printf(\"%zu\", sizeof(never() + 1)); return 0; }", "4"));
+    CHECK(refuses("int never(void);\nint main(void) { int n = sizeof(never()); return n + never(); }", "referência indefinida"));
+}
+
+/* tests/c/inicializadores.c compares the ones C accepts. */
+static void test_initializers(void)
+{
+    CHECK(prints("int main(void) { int a[4] = {[2] = 3, 4}, m[2][2] = {1, 2, 3, 4}; printf(\"%d %d %d\", a[0], a[3], m[1][0]); return 0; }", "0 4 3"));
+    CHECK(refuses("int main(void) { int a[4] = {[4] = 1}; return a[0]; }", "vão de 0 a 3"));
+    CHECK(refuses("int main(void) { int a[4] = {[-1] = 1}; return a[0]; }", "vão de 0 a 3"));
+    CHECK(refuses("int main(void) { int n = 1; int a[4] = {[n] = 1}; return a[0]; }", "precisa ser uma constante"));
+    CHECK(refuses("int main(void) { int a[4] = {[1] 2}; return a[0]; }", "esperado '='"));
+    CHECK(refuses("int main(void) { int a[4] = {.x = 2}; return a[0]; }", "esperado '['"));
+    CHECK(refuses("int main(void) { int a[4] = {[3] = 2, 1}; return a[0]; }", "4 elemento(s), e aqui"));
+    CHECK(refuses("int main(void) { int m[2][2] = {1, 2, 3, 4, 5}; return m[0][0]; }", "2 linha(s), e aqui"));
+    CHECK(refuses("int main(void) { int a[2] = 1; return a[0]; }", "esperado '{'"));
+    CHECK(refuses("int main(void) { int a[] = {[2000000000] = 1}; return a[0]; }", "não tem a posição"));
+    CHECK(refuses("int main(void) { int a[4] = {[0 ... 3] = 1}; return a[0]; }", "extensão do GCC"));
+    CHECK(refuses("struct P { int x; int y; };\nint main(void) { struct P p = (struct P){1, 2}; return p.x; }", "literais compostos"));
+    CHECK(refuses("union U { int a; char b; };\nint main(void) { union U u = {.a = 1, .b = 2}; return u.a; }", "apenas um campo"));
+    CHECK(refuses("struct P { int x; int y; };\nstruct Q { int z; };\nint main(void) { struct Q q = {1}; struct P p[1] = {q}; return p[0].x; }", "tipos incompatíveis"));
+}
+
 static void test_texts(void)
 {
     /* the classic: no room for the \0 */
     CHECK(faults("int main(void) {\n char s[4] = {'r', 'a', 't', 'o'};\n return strlen(s); }", FAULT_OUT_OF_BOUNDS, 3, "'s' tem 4"));
     CHECK(faults("int main(void) {\n char s[4];\n strcpy(s, \"rato\");\n return 0; }", FAULT_OUT_OF_BOUNDS, 3, "'s' tem 4"));
-    CHECK(refuses("int main(void) { char s[4] = \"rato\"; return 0; }", "precisa de 5"));
+    CHECK(refuses("int main(void) { char s[3] = \"rato\"; return 0; }", "precisa de 5"));
+    /* C lets only the \0 out: the letters fit, and it is no text */
+    CHECK(warns("int main(void) { char s[4] = \"rato\"; return s[3]; }", "sem o \\0"));
+    CHECK(!warns("int main(void) { char s[5] = \"rato\"; return s[4]; }", "sem o \\0"));
+    CHECK(faults("int main(void) {\n char s[4] = \"rato\";\n return strlen(s); }", FAULT_OUT_OF_BOUNDS, 3, "'s' tem 4"));
     CHECK(faults("int main(void) {\n char *s = \"rato\";\n s[0] = 'R';\n return 0; }", FAULT_READ_ONLY, 3, "não pode ser mudado"));
     CHECK(faults("int main(void) {\n char *s = malloc(4);\n strcpy(s, \"rato\");\n return 0; }", FAULT_OUT_OF_BOUNDS, 3, "linha 2 tem 4"));
     CHECK(faults("int main(void) {\n char s[8];\n s[0] = 'a';\n return strlen(s); }", FAULT_UNWRITTEN, 4, "'s[1]'"));
@@ -307,6 +347,8 @@ static void test_files(void)
 
 void test_vm_types(void)
 {
+    test_sizes();
+    test_initializers();
     test_texts();
     CHECK(prints("int f(int a){return a*2;} int apply(int (*op)(int),int v){return op(v);}"
                  "int twice(int (*op)(int),int v){return apply(op,apply(op,v));}"

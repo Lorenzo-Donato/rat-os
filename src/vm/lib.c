@@ -8,14 +8,14 @@
 enum { LIB_STRLEN, LIB_STRCMP, LIB_STRNCMP, LIB_STRCPY, LIB_STRCAT, LIB_STRCHR, LIB_MEMSET, LIB_MEMCPY, LIB_ATOI, LIB_ABS, LIB_COUNT };
 
 static const LibFunc functions[LIB_COUNT] = {
-    [LIB_STRLEN] = {"strlen", T_INT, 1, {T_CHAR_PTR}},
+    [LIB_STRLEN] = {"strlen", T_SIZE, 1, {T_CHAR_PTR}},
     [LIB_STRCMP] = {"strcmp", T_INT, 2, {T_CHAR_PTR, T_CHAR_PTR}},
-    [LIB_STRNCMP] = {"strncmp", T_INT, 3, {T_CHAR_PTR, T_CHAR_PTR, T_INT}},
+    [LIB_STRNCMP] = {"strncmp", T_INT, 3, {T_CHAR_PTR, T_CHAR_PTR, T_SIZE}},
     [LIB_STRCPY] = {"strcpy", T_CHAR_PTR, 2, {T_CHAR_PTR, T_CHAR_PTR}},
     [LIB_STRCAT] = {"strcat", T_CHAR_PTR, 2, {T_CHAR_PTR, T_CHAR_PTR}},
     [LIB_STRCHR] = {"strchr", T_CHAR_PTR, 2, {T_CHAR_PTR, T_INT}},
-    [LIB_MEMSET] = {"memset", T_VOID_PTR, 3, {T_VOID_PTR, T_INT, T_INT}},
-    [LIB_MEMCPY] = {"memcpy", T_VOID_PTR, 3, {T_VOID_PTR, T_VOID_PTR, T_INT}},
+    [LIB_MEMSET] = {"memset", T_VOID_PTR, 3, {T_VOID_PTR, T_INT, T_SIZE}},
+    [LIB_MEMCPY] = {"memcpy", T_VOID_PTR, 3, {T_VOID_PTR, T_VOID_PTR, T_SIZE}},
     [LIB_ATOI] = {"atoi", T_INT, 1, {T_CHAR_PTR}},
     [LIB_ABS] = {"abs", T_INT, 1, {T_INT}},
 };
@@ -143,7 +143,7 @@ int lib_specifier(const char *s)
         i++;
     }
     if (s[i] == 'l' && s[i + 1] && strchr("fFeEgG", s[i + 1])) return i + 2;
-    if (s[i] == 'h' || s[i] == 'l')
+    if (s[i] && strchr("hlz", s[i]))
         return s[i + 1] && strchr("diuoxX", s[i + 1]) ? i + 2 : 0;
     if (s[i] == '.' && s[i + 1] >= '0' && s[i + 1] <= '9') {
         i += 2;
@@ -161,7 +161,7 @@ const char *lib_format(const char *spec, int length, int32_t value, const Node *
     char letter = spec[length - 1];
     /* Pass only the VM's promoted 32-bit integer to the host formatter. */
     char modifier = length > 1 ? spec[length - 2] : 0;
-    if (modifier == 'l' || modifier == 'h') {
+    if (modifier == 'l' || modifier == 'h' || modifier == 'z') {
         snprintf(format, sizeof format, "%%%.*s%c", length - 2, spec, letter);
         if (modifier == 'h') value = letter == 'i' || letter == 'd' ? (int16_t)value : (uint16_t)value;
     } else {

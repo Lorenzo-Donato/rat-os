@@ -81,6 +81,13 @@ int new_number(int32_t value, int line, int col)
     return n;
 }
 
+int new_size(int32_t bytes, int line, int col)
+{
+    int n = new_number(bytes, line, col);
+    vm_node(n)->type = T_SIZE;
+    return n;
+}
+
 /* What an address points to. The whole of an array row is, as in C, the
  * address of its first element. */
 int new_load(int address, int line, int col)
@@ -239,6 +246,12 @@ static int parse_step(int place, bool old, int line, int col)
     return new_set(old ? place : parse_unary(), op, one, old, line, col);
 }
 
+int parse_postfix(int e, int line, int col)
+{
+    e = parse_index(e);
+    return tok_is("++") || tok_is("--") ? parse_step(e, true, line, col) : e;
+}
+
 int parse_unary(void)
 {
     if (++vm_src.depth.unary > 96)
@@ -296,16 +309,13 @@ static int parse_unary_inner(void)
         tok_expect("(");
         int alignment = type_alignment(parse_type());
         tok_expect(")");
-        int n = new_number(alignment, line, col);
-        vm_node(n)->type = T_UINT;
-        return n;
+        return new_size(alignment, line, col);
     }
     if (tok_word("sizeof")) {
         vm_next_token();
         return parse_sizeof(line, col);
     }
-    int e = parse_index(parse_primary());
-    return tok_is("++") || tok_is("--") ? parse_step(e, true, line, col) : e;
+    return parse_postfix(parse_primary(), line, col);
 }
 
 /* --- binary operators --------------------------------------------------------- */

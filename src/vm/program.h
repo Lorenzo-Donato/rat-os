@@ -28,6 +28,7 @@ enum {
     T_LONG = BASE_LONG * 4, T_ULONG = BASE_ULONG * 4,
     T_FLOAT = BASE_FLOAT * 4, T_DOUBLE = BASE_DOUBLE * 4,
     T_UCHAR = BASE_UCHAR * 4,
+    T_SIZE = T_UINT, /* size_t */
     VM_MAX_STARS = 2,
 };
 

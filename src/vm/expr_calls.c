@@ -45,7 +45,7 @@ static void check_argc(const char *name, int expected, int argc, int line, int c
 void use_function(int f, int line, int col)
 {
     FuncEntry *fn = &vm_prog.funcs[f];
-    if (!fn->used) {
+    if (!fn->used && vm_src.depth.unrun == 0) { /* sizeof(f()) calls nothing */
         fn->used = true;
         fn->use_file = vm_tok.file;
         fn->use_line = line;

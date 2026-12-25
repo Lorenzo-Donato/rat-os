@@ -12,7 +12,7 @@ static int variable_address(const VarEntry *v, int line, int col)
     int n = new_typed(v->address != 0 ? N_STATIC : N_ADDR, pointer_to(v->type, line, col), line, col);
     vm_node(n)->slot = v->slot;
     vm_node(n)->value = v->address;
-    if (v->address != 0 && !vm_prog.globals[v->global].used) {
+    if (v->address != 0 && !vm_prog.globals[v->global].used && vm_src.depth.unrun == 0) {
         VmGlobal *g = &vm_prog.globals[v->global];
         g->used = true;
         g->use_file = vm_tok.file;
@@ -52,15 +52,16 @@ static int variable_value(VarEntry *v, int line, int col)
     if (tok_is("(") && (!vm_is_callback(v->type) || v->length > 0)) {
         vm_fail_at(line, col, "'%s' é uma variável, não uma função", v->name);
     }
-    bool target = tok_is("="); /* "x = 1" used as a value: x gets one, it is not read */
-    if (!v->assigned && !target) {
+    const bool unrun = vm_src.depth.unrun > 0; /* sizeof x: neither read nor changed, but used */
+    const bool target = tok_is("=");           /* "x = 1" used as a value: x gets one, it is not read */
+    if (!v->assigned && !target && !unrun) {
         parse_warn(line, col, "'%s' pode não ter sido inicializada", v->name);
     }
     if (v->constant && assigns()) {
         vm_fail_at(line, col, "'%s' é const: só recebe valor na declaração", v->name);
     }
-    v->assigned = true; /* warn once per variable */
-    v->read = v->read || !target;
+    v->assigned = v->assigned || !unrun; /* warn once per variable */
+    v->read = v->read || !target || unrun;
     return variable_node(v, line, col);
 }
 
@@ -89,7 +90,7 @@ static int parse_offsetof(int line, int col)
     if (f == NULL) {
         vm_fail_at(vm_tok.line, vm_tok.col, "'%s' não tem um campo '%s'", type_name(t), tok_desc());
     }
-    const int n = new_number(f->offset, line, col);
+    const int n = new_size(f->offset, line, col);
     vm_next_token();
     tok_expect(")");
     return n;
@@ -136,6 +137,9 @@ static int parse_cast(int line, int col)
 {
     VmType want = parse_type();
     tok_expect(")");
+    if (tok_is("{")) {
+        vm_fail_at(line, col, "a RatVM não tem literais compostos, como (%s){...}: declare uma variável com esses valores", type_name(want));
+    }
     int e = parse_unary();
     need_value(e);
     VmType got = vm_node(e)->type;
@@ -259,6 +263,9 @@ static int parse_member(int base, int line, int col)
     bool arrow = tok_is("->");
     VmType t = vm_node(base)->type;
     vm_next_token();
+    if (tok_is(".")) {
+        vm_fail_at(line, col, "intervalos como [0 ... 3] são uma extensão do GCC, e não C17: escreva cada posição");
+    }
     if (vm_tok.kind != TK_IDENT) {
         vm_fail_at(vm_tok.line, vm_tok.col, "esperado o nome do campo antes de '%s'", tok_desc());
     }
@@ -296,15 +303,34 @@ int parse_index(int base)
     }
 }
 
+/* "sizeof(int)", "sizeof(int[4])", "sizeof(int (*)(int))"; the '(' is read. */
+static int32_t sizeof_type(int line, int col)
+{
+    VmType t = parse_type();
+    Callback call = {.sized = false};
+    int length = 1;
+    int row = 0;
+    if (tok_accept("(")) {
+        parse_callback(t, false, &call);
+        t = call.type;
+        length = call.sized ? call.length : 1;
+    } else if (tok_is("[")) {
+        parse_dimensions(&length, &row);
+    }
+    tok_expect(")");
+    if (t == T_VOID) {
+        vm_fail_at(line, col, "'void' não tem tamanho");
+    }
+    if (length == 0) {
+        vm_fail_at(line, col, "sizeof de um vetor precisa do tamanho dele: sizeof(int[8])");
+    }
+    return type_bytes(t) * length * (row > 0 ? row : 1);
+}
+
 /* The size in bytes of an expression. An array counts whole; a parameter
  * written as int v[] is a pointer, so it counts 4. */
-static int32_t sizeof_operand(void)
+static int32_t sizeof_value(int e)
 {
-    VarEntry *v = vm_tok.kind == TK_IDENT ? sym_var(vm_tok.text) : NULL;
-    if (v != NULL) {
-        v->assigned = true; /* only its type matters */
-    }
-    int e = parse_unary();
     if (vm_node(e)->whole > 0) {
         return vm_node(e)->whole;
     }
@@ -314,23 +340,27 @@ static int32_t sizeof_operand(void)
     return type_bytes(vm_node(e)->type);
 }
 
+/* The operand is never run: only its type matters. After a '(' that opens
+ * no type comes any expression, and "sizeof(v)[0]" is sizeof((v)[0]). */
 int parse_sizeof(int line, int col)
 {
-    int32_t size;
-    bool opened = tok_accept("(");
+    const bool opened = tok_accept("(");
     if (opened && at_type()) {
-        VmType t = parse_type();
-        if (t == T_VOID) {
-            vm_fail_at(line, col, "'void' não tem tamanho");
-        }
-        size = type_bytes(t);
-    } else {
-        size = sizeof_operand();
+        return new_size(sizeof_type(line, col), line, col);
     }
+    vm_src.depth.unrun++;
+    int e;
     if (opened) {
+        const int inner_line = vm_tok.line;
+        const int inner_col = vm_tok.col;
+        e = parse_expr();
         tok_expect(")");
+        e = parse_postfix(e, inner_line, inner_col);
+    } else {
+        e = parse_unary();
     }
-    return new_number(size, line, col);
+    vm_src.depth.unrun--;
+    return new_size(sizeof_value(e), line, col);
 }
 
 /* "&x", "&v[i]", "&p->x". */

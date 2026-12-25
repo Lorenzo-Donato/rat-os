@@ -12,6 +12,8 @@ void need_value(int node);
 void need_int(int node, int line, int col, const char *op);
 int new_typed(NodeKind kind, VmType type, int line, int col);
 int new_number(int32_t value, int line, int col);
+int new_size(int32_t bytes, int line, int col); /* a size_t */
+int parse_postfix(int e, int line, int col);   /* [i], .x, ->x, (...), ++ and -- after e */
 int new_offset(BinOp op, int pointer, int count, int line, int col);
 int new_field(int struct_address, VmType record, const char *name, int line, int col);
 int parse_primary(void);
