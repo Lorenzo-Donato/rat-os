@@ -27,13 +27,15 @@ No 12 × 12 são os três terrenos com as sementes 1 a 24; no 32 × 32, campo co
 
 **Ajuste testado e descartado:** no 12 × 12, a rival gastar os bytes em operários a partir do turno 100 e ocupar setores a partir do 124. Das 17 variantes medidas nas sementes de ajuste, foi a que mais ajudou a rival sem levar claramente mais partidas ao limite. Em 720 partidas novas (sementes 201 a 224), as vitórias do inicial só caíram de 42,2% para 39,4%, o limite ficou em 36,9%, e soluções de capítulos da história passaram a perder.
 
-**Vantagem de bytes para a rival, medida e não aplicada** (Avançado, 12 × 12, sementes 201 a 212 para o inicial e 201 a 204 para os outros). É o espelho dos 8 bytes que o jogador ganha no Iniciante:
+**Vantagem de bytes para a rival, medida e não aplicada** (Avançado, 12 × 12, três terrenos). É o espelho dos 8 bytes que o jogador ganha no Iniciante. As mesmas partidas nas três linhas: sementes 1 a 24 e 201 a 212 para o inicial, 1 a 8 e 201 a 204 para os outros.
 
-| Bytes a mais | Inicial vence (360) | No limite | Sábia vence (120) | Construtora vence (120) |
+| Bytes a mais | Inicial vence (1.080) | No limite | Sábia vence (360) | Construtora vence (360) |
 | ---: | ---: | ---: | ---: | ---: |
-| 0 | 43,1% | 40,6% | 54,2% | 66,7% |
-| 8 | 35,8% | 33,1% | 53,3% | 57,5% |
-| 16 | 24,7% | 30,3% | 36,7% | 41,7% |
+| 0 | 38,5% | 35,0% | 59,2% | 59,7% |
+| 8 | 34,3% | 31,8% | 55,0% | 51,7% |
+| 16 | 25,6% | 27,6% | 40,0% | 43,9% |
+
+O inicial muda bastante com as sementes: sem bytes a mais, vence 36,2% nas 1 a 24 e 43,1% nas 201 a 212. O Purista não foi medido com bytes a mais.
 
 São bots contra bots. O programa inicial não representa uma pessoa.
 
