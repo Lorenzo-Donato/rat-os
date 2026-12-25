@@ -132,6 +132,7 @@ play 66-r07-porque.txt r07-porque-80 --scene studio --mission ronda --grid 80x30
 play 66-r07-porque.txt r07-porque-144 --scene studio --mission ronda --grid 144x48
 play 67-agora.txt agora --scene studio --mission acordar
 play 67-agora.txt agora-144 --scene studio --mission acordar --grid 144x48
+play 69-capitulo-3.txt capitulo-3 --scene desk
 language=en
 play 65-ingles-r07.txt ingles-r07 --scene arena --field entrega
 play 68-ingles-agora.txt ingles-agora --scene desk

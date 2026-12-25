@@ -3,6 +3,8 @@
 #include <string.h>
 
 #include "app/keys.h"
+#include "arena/run_files.h"
+#include "battle/difficulty.h"
 #include "scenes/arena/code.h"
 #include "scenes/arena/code_parts.h"
 #include "scenes/arena/ui.h"
@@ -133,28 +135,48 @@ static void delete_selected(ArenaSession *s)
     session_say(s, "%s: %s", path, e == WT_OK ? "ok" : wt_error_text(e));
 }
 
-static void reset_bot(ArenaSession *s)
+/* The file as the game gave it, in the language of now. */
+static bool given_file(const ArenaSession *s, const char *path, char *out, size_t size)
 {
+    return desk_run(s) ? run_file_given(&s->match.arena, level_rules(level_now())->code, path, i18n_lang(), out, size)
+                       : project_given(s->field, path, out, size);
+}
+
+/* The text is another: what was marked on the old one no longer holds. */
+static void forget_marks(ArenaSession *s, const char *path)
+{
+    int lines[BREAKS_MAX];
+    const int count = breaks_in(&s->breaks, path, lines);
+    for (int i = 0; i < count; i++) {
+        breaks_toggle(&s->breaks, path, lines[i]);
+    }
+    code_view.unchecked = true;
+    code_view.idle = 0.0;
+    code_view.show_action = false;
+    s->mistake[0] = 0;
+}
+
+static void restore_file(ArenaSession *s, const char *path)
+{
+    static char given[WT_FILE_MAX + 1];
+    if (!given_file(s, path, given, sizeof given)) {
+        session_say(s, tr(S_AR_FILE_YOURS), path);
+        return;
+    }
     if (!session_save(s, true)) return;
-    int version = project_reset_bot(s->project, s->field);
+    const int version = project_put_back(s->project, path, given);
     if (version < 0) {
         session_say(s, "%s", tr(S_AR_RESET_FAIL));
         return;
     }
     if (version > 0) {
         tabs_reload(&s->tabs, &s->project->wt);
-        int lines[BREAKS_MAX];
-        int count = breaks_in(&s->breaks, "bot.c", lines);
-        for (int i = 0; i < count; i++) breaks_toggle(&s->breaks, "bot.c", lines[i]);
-        code_view.unchecked = true;
-        code_view.idle = 0.0;
-        code_view.show_action = false;
-        s->mistake[0] = 0;
+        forget_marks(s, path);
         if (s->desk.tried) desk_rehearsal_end(s);
     }
-    code_open_task(s, "bot.c");
-    if (version > 0) session_say(s, tr(S_AR_BOT_RESTORED), version);
-    else session_say(s, "%s", tr(S_AR_BOT_UNCHANGED));
+    code_open_task(s, path);
+    if (version > 0) session_say(s, tr(S_AR_FILE_RESTORED), path, version);
+    else session_say(s, tr(S_AR_FILE_UNCHANGED), path);
 }
 
 /* Only an explicit yes may replace or delete a file. */
@@ -167,7 +189,7 @@ static void confirm_file_input(ArenaSession *s)
     PromptKind kind = code_prompt.kind;
     code_prompt.kind = PROMPT_NONE;
     if (ch == 's' || ch == 'S' || ch == 'y' || ch == 'Y') {
-        if (kind == PROMPT_RESET_BOT) reset_bot(s);
+        if (kind == PROMPT_RESTORE) restore_file(s, code_prompt.text);
         else delete_selected(s);
     }
 }
@@ -178,7 +200,7 @@ void code_prompt_input(ArenaSession *s)
         code_prompt.kind = PROMPT_NONE;
         return;
     }
-    if (code_prompt.kind == PROMPT_DELETE || code_prompt.kind == PROMPT_RESET_BOT) {
+    if (code_prompt.kind == PROMPT_DELETE || code_prompt.kind == PROMPT_RESTORE) {
         confirm_file_input(s);
         return;
     }
@@ -221,8 +243,8 @@ void code_prompt_draw(const ArenaSession *s, Grid *g)
     }
     const Style *st = arena_styles();
     char line[160];
-    if (code_prompt.kind == PROMPT_RESET_BOT) {
-        snprintf(line, sizeof line, "%s", tr(S_AR_CONFIRM_BOT));
+    if (code_prompt.kind == PROMPT_RESTORE) {
+        snprintf(line, sizeof line, tr(S_AR_CONFIRM_FILE), code_prompt.text);
     } else if (code_prompt.kind == PROMPT_DELETE) {
         const WtNode *n = code_selected(&s->project->wt);
         snprintf(line, sizeof line, tr(S_AR_CONFIRM_DELETE), n != NULL ? n->path : "");
@@ -232,7 +254,7 @@ void code_prompt_draw(const ArenaSession *s, Grid *g)
     int y = g->rows - 2;
     grid_hline(g, 0, y, g->cols, ' ', st[ST_SEL]);
     int n = grid_print_n(g, 1, y, line, g->cols - 3, st[ST_SEL]);
-    if (code_prompt.kind != PROMPT_DELETE && code_prompt.kind != PROMPT_RESET_BOT) {
+    if (code_prompt.kind != PROMPT_DELETE && code_prompt.kind != PROMPT_RESTORE) {
         grid_put(g, 1 + n, y, 0x2588, style_of(PAL_BG, PAL_SIGNAL, ATTR_BLINK));
     }
 }

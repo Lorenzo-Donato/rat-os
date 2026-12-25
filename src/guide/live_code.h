@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#include "arena/trace.h"
 #include "core/i18n.h"
 #include "core/mission.h"
 
@@ -21,15 +22,27 @@ typedef struct {
     const VmDiag *mistake;           /* what it said, or NULL */
     const VmFacts *facts;            /* what it is made of, or NULL */
     Proof proof;                     /* how this very text did, when it ran */
+    const RunTrace *trace;           /* the turns played with it, or NULL */
+    int file;                        /* of the trace */
 } LiveCode;
 
-typedef enum { TODO_OPEN, TODO_WRITTEN, TODO_FAILED, TODO_DONE, TODO_STATES } TodoState;
+typedef enum {
+    TODO_OPEN,
+    TODO_WRITTEN,    /* and not tried yet */
+    TODO_SKIPPED,    /* turns were played, and none went through it */
+    TODO_PARTLY,     /* it ran, but not every line of it */
+    TODO_RAN,
+    TODO_FAILED,
+    TODO_DONE,
+    TODO_STATES
+} TodoState;
 
 typedef struct {
     int line;        /* from 1, in the player's text */
     TodoState state;
     bool marked;     /* a TODO or a step of the starter; else where the function begins */
     bool step;       /* "1. ...": one of the steps, in order */
+    int idle;        /* the first line written there that never ran, or 0 */
     char text[240];  /* what the comment says, without the slashes; or "" */
 } Todo;
 

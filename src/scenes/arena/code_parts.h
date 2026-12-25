@@ -14,7 +14,7 @@
 
 /* What the files of the worktree's workspace share. */
 
-typedef enum { PROMPT_NONE, PROMPT_NEW_FILE, PROMPT_NEW_DIR, PROMPT_MOVE, PROMPT_FIND, PROMPT_DELETE, PROMPT_RESET_BOT } PromptKind;
+typedef enum { PROMPT_NONE, PROMPT_NEW_FILE, PROMPT_NEW_DIR, PROMPT_MOVE, PROMPT_FIND, PROMPT_DELETE, PROMPT_RESTORE } PromptKind;
 
 typedef struct {
     PromptKind kind;
@@ -45,6 +45,9 @@ extern CodeView code_view;
 
 /* bot.c as it is in the editor, for R-07. False when there is none. The
  * text lasts until the next call. */
+/* Adds which of its lines ran, if this very text was played. */
+void session_traced(const ArenaSession *s, const char *path, bool stale, LiveCode *out);
+
 bool arena_live(const ArenaSession *s, LiveCode *out);
 const WtNode *code_selected(const Worktree *wt);
 bool code_in_tree(ArenaSession *s);

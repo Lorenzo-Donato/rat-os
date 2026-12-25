@@ -27,6 +27,12 @@
 
 const char *const player_dir = "ratos_test_saves";
 
+static int reset_file(Project *p, int field, const char *path)
+{
+    static char given[WT_FILE_MAX + 1];
+    return project_given(field, path, given, sizeof given) ? project_put_back(p, path, given) : -1;
+}
+
 static void write_in(const char *name, const char *text)
 {
     char path[200];
@@ -59,8 +65,8 @@ void test_field_reset(void)
     file_remove_all("test-reset.hist");
     CHECK(wt_write(&p.wt, "extra.c", "keep me") == WT_OK);
     CHECK(wt_write(&p.wt, "bot.c", "latest edit") == WT_OK);
-    CHECK(project_reset_bot(&p, 0) == 2);
-    CHECK(project_reset_bot(&p, 0) == 0);
+    CHECK(reset_file(&p, 0, "bot.c") == 2);
+    CHECK(reset_file(&p, 0, "bot.c") == 0);
     CHECK(wt_load(&recovered, p.path));
     CHECK(strcmp(wt_read(&recovered, "bot.c"), field_starter(0)) == 0);
     CHECK(strcmp(wt_read(&recovered, "extra.c"), "keep me") == 0);
@@ -69,14 +75,17 @@ void test_field_reset(void)
     v = history_find(project_history(&p), 2);
     CHECK(v && history_read(v, &recovered));
     CHECK(strcmp(wt_read(&recovered, "bot.c"), "latest edit") == 0);
-    CHECK(project_reset_bot(&p, field_battle()) > 0);
-    CHECK(project_reset_bot(&p, field_run()) > 0);
+    CHECK(reset_file(&p, field_battle(), "bot.c") > 0);
+    CHECK(reset_file(&p, field_run(), "bot.c") > 0);
     CHECK(strcmp(wt_read(&p.wt, "extra.c"), "keep me") == 0);
+    CHECK(wt_write(&p.wt, "lib.c", "broken") == WT_OK);
+    CHECK(reset_file(&p, field_battle(), "lib.c") > 0 && strcmp(wt_read(&p.wt, "lib.c"), "broken") != 0);
+    CHECK(reset_file(&p, field_battle(), "extra.c") < 0 && strcmp(wt_read(&p.wt, "extra.c"), "keep me") == 0);
     file_remove_all(p.path);
     file_remove_all("test-reset.hist");
     snprintf(p.path, sizeof p.path, "test-reset.wt/missing.wt");
     CHECK(wt_write(&p.wt, "bot.c", "keep this") == WT_OK);
-    CHECK(project_reset_bot(&p, 0) < 0);
+    CHECK(reset_file(&p, 0, "bot.c") < 0);
     CHECK(project_restart_field(&p, 0) < 0);
     CHECK(strcmp(wt_read(&p.wt, "bot.c"), "keep this") == 0);
     history_free(&p.history);

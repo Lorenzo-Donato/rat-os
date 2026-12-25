@@ -22,9 +22,11 @@ typedef enum { DUTY_REQUIRED, DUTY_ADVISED, DUTY_OPTIONAL, DUTY_COUNT } Duty;
 typedef struct {
     Duty duty;
     bool done;
+    bool first;          /* the step to take before the goal itself is worth telling */
     char text[320];
     /* the rest is told of the task to do now; each may be "" */
     char where[200];     /* file, line and code */
+    char how[320];       /* the way to do it, in words */
     char seen[400];      /* how things stand, from the code and the last run */
     char why[200];       /* the reason for it, or what it practices */
     char check[300];     /* how the player will know it worked */
@@ -90,13 +92,13 @@ typedef struct {
 int coach_drill_tasks(const DrillCase *c, CoachTask out[COACH_TASKS]);
 int coach_drill_findings(const DrillResult *result, Finding out[COACH_FINDINGS]); /* NULL before the first */
 
-/* The first required task not done yet, or the first suggestion; NULL when
- * nothing is left. */
+/* The first step not done yet, or else the first required task, or the
+ * first suggestion; NULL when nothing is left. */
 const CoachTask *coach_next(const CoachTask *tasks, int count);
 
 /* What to do now, line by line: the task and, under it, whatever is known
  * of it. A panel beside the code shows these, each kind in its color. */
-typedef enum { NOW_TASK, NOW_SEEN, NOW_WHERE, NOW_CHECK, NOW_WHY, NOW_LINES } NowKind;
+typedef enum { NOW_TASK, NOW_HOW, NOW_SEEN, NOW_WHERE, NOW_CHECK, NOW_WHY, NOW_LINES } NowKind;
 
 typedef struct {
     NowKind kind;

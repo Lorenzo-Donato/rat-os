@@ -162,21 +162,26 @@ void coach_match_unplayed(const Arena *a, CoachTask *t)
     }
 }
 
-void coach_battle_seen(const Arena *a, CoachTask *t)
+void coach_battle_score(const Arena *a, char *out, size_t size)
 {
     char line[80];
-    if (t == NULL || t->done) {
-        return;
-    }
     const Colony *home = &a->colony[SIDE_COLONY];
     const int lead = arena_score(a, SIDE_COLONY) - arena_score(a, SIDE_RIVAL);
-    snprintf(t->seen, sizeof t->seen, tr(S_NW_COLONY), arena_population(a, SIDE_COLONY), home->stored, a->turn, a->max_turns);
+    snprintf(out, size, tr(S_NW_COLONY), arena_population(a, SIDE_COLONY), home->stored, a->turn, a->max_turns);
     if (lead == 0) {
         snprintf(line, sizeof line, "%s", tr(S_NW_LEVEL));
     } else {
         snprintf(line, sizeof line, tr(lead > 0 ? S_NW_AHEAD : S_NW_BEHIND), abs(lead));
     }
-    text_append(t->seen, sizeof t->seen, line);
+    text_append(out, size, line);
+}
+
+void coach_battle_seen(const Arena *a, CoachTask *t)
+{
+    if (t == NULL || t->done) {
+        return;
+    }
+    coach_battle_score(a, t->seen, sizeof t->seen);
     coach_reason(t, S_NW_BATTLE_WHY, S_NW_BATTLE_CHECK);
     snprintf(t->check, sizeof t->check, tr(S_NW_BATTLE_CHECK), a->max_turns);
 }

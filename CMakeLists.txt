@@ -363,6 +363,7 @@ add_library(ratos_core STATIC
     src/arena/feedback.c
   src/arena/rewind.c
   src/arena/chronicle.c
+  src/arena/trace.c
   src/arena/waste.c
   src/arena/ledger.c
   src/arena/reactions.c
@@ -394,6 +395,7 @@ add_library(ratos_core STATIC
   src/guide/activity.c
   src/guide/ladder.c
   src/guide/live_code.c
+  src/guide/call_site.c
   src/guide/coach_steps.c
   src/guide/coach_match.c
   src/guide/now_fields.c

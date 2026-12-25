@@ -88,7 +88,6 @@
     X(S_MN_T_HIT, "Revise %s:%d: %s não ajuda nesta rodada.", "Review %s:%d: %s does not help in this round.") \
     X(S_MN_T_RECRUIT, "Há lugar e bytes para mais um operário.", "There is room and bytes for one more worker.") \
     X(S_MN_T_DEBT, "A manutenção não foi paga: os ratos pensam menos. Guarde bytes.", "Upkeep was not paid: the rats think less. Save some bytes.") \
-    X(S_MN_T_FIX, "Corrija %s:%d: %s (%d vezes).", "Fix %s:%d: %s (%d times).") \
     X(S_MN_T_WAYS, "Outros jeitos de vencer: monumento, conhecimento, economia ou território.", "Other ways to win: monument, knowledge, economy or territory.") \
     X(S_MN_T_REPERTOIRE, "Use mais recursos da colônia. Repertório: %d.", "Use more of what the colony can do. Repertoire: %d.") \
     X(S_MN_T_FIRST, "Acerte a saída do primeiro caso.", "Get the first case output right.") \

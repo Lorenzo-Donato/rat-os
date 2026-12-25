@@ -2,7 +2,7 @@
 
 void todo_notes(EditorView *ev, const LiveCode *live)
 {
-    static const PaletteIndex colors[TODO_STATES] = {PAL_AMBER, PAL_NOTE, PAL_FAULT, PAL_SIGNAL};
+    static const PaletteIndex colors[TODO_STATES] = {PAL_AMBER, PAL_NOTE, PAL_AMBER, PAL_NOTE, PAL_SIGNAL, PAL_FAULT, PAL_SIGNAL};
     Todo todos[TODO_MOST];
     const int count = live != NULL ? live_todos(live, todos) : 0;
     ev->note_count = 0;
@@ -14,7 +14,7 @@ void todo_notes(EditorView *ev, const LiveCode *live)
 PaletteIndex now_color(NowKind kind)
 {
     static const PaletteIndex colors[NOW_LINES] = {
-        [NOW_TASK] = PAL_SIGNAL, [NOW_WHERE] = PAL_NOTE, [NOW_SEEN] = PAL_PHOSPHOR, [NOW_WHY] = PAL_DIM, [NOW_CHECK] = PAL_AMBER,
+        [NOW_TASK] = PAL_SIGNAL, [NOW_HOW] = PAL_SIGNAL, [NOW_WHERE] = PAL_NOTE, [NOW_SEEN] = PAL_PHOSPHOR, [NOW_WHY] = PAL_DIM, [NOW_CHECK] = PAL_AMBER,
     };
     return colors[kind];
 }

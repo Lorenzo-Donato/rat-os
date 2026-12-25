@@ -1,0 +1,62 @@
+# A battle of the story: the TODO is told as run while the match goes on,
+# what loses turns comes with what to do, and any file given can be put back.
+type historia
+key Enter
+wait 5
+key U
+wait 2
+key Down
+key Down
+key Enter
+wait 5
+expect AGORA: Complete o TODO: recrute WORKER
+key F2
+wait 5
+expect A Primeira Colônia
+expect ‹ falta
+expect AGORA: Complete o TODO
+key Down
+key End
+key Enter
+type if (population() < population_max() && stored() >= price(WORKER)) {
+key Enter
+type recruit(WORKER);
+wait 60
+key Ctrl+Home
+wait 2
+expect ‹ testar
+expect AGORA: Teste o que você
+key F7
+wait 5
+key Down
+wait 2
+expect ‹ rodou
+absent Teste o que você
+# two rounds later the rats are out of breath: what it is, and what to do
+key F1
+type ++++
+key Space
+wait 300
+key Space
+wait 200
+key F12
+wait 3
+expect Falta: Pare de perder turnos com "Sem fôlego"
+expect Como: Compare breath()
+expect Situação: fôlego agora: r1
+expect No bot.c, ela é chamada nas linhas 19, 24
+key F12
+# lib.c came with the chapter, and goes back to what it was
+key F2
+key Ctrl+T
+key Down
+key Enter
+wait 2
+key Ctrl+Home
+type //meu
+key Ctrl+Shift+R
+expect Restaurar só lib.c
+type s
+wait 2
+expect lib.c restaurado
+absent //meu

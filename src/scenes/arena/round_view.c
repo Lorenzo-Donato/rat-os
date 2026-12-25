@@ -1,11 +1,13 @@
 #include "scenes/arena/round_view.h"
 
 #include <stdio.h>
+#include <string.h>
 
 #include "arena/round_words.h"
 #include "battle/difficulty.h"
 #include "core/i18n.h"
 #include "guide/ladder.h"
+#include "scenes/arena/side_panels.h"
 #include "scenes/arena/ui.h"
 
 bool round_is_new(const ArenaSession *s)
@@ -102,6 +104,16 @@ static void draw_spells(const Arena *a, Grid *g, int x, int y, int w)
     }
 }
 
+/* What to do besides, when it is not the round itself. */
+static void draw_step(const Arena *a, Grid *g, int x, int y, int w, int rows)
+{
+    char text[900];
+    battle_advice(text, sizeof text);
+    if (rows > 1 && strstr(text, round_name(a->now)) == NULL) {
+        grid_print_wrapped(g, x, y, w, rows, text, arena_styles()[ST_TEXT]);
+    }
+}
+
 void round_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
 {
     const Style *st = arena_styles();
@@ -124,6 +136,7 @@ void round_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h)
     }
     const int keys = grid_print_wrapped(NULL, 0, 0, w - 4, 2, tr(S_RD_WHAT_NOW), st[ST_DIM]);
     row += round_idea_draw(s, g, x + 2, row, w - 4, bottom - 1 - keys - row);
+    draw_step(a, g, x + 2, row, w - 4, bottom - 1 - keys - row);
     draw_spells(a, g, x + 2, bottom - 1 - keys, w - 4);
     grid_print_wrapped(g, x + 2, bottom - keys, w - 4, keys, tr(S_RD_WHAT_NOW), st[ST_DIM]);
 }
