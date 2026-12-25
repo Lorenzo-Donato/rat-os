@@ -1,0 +1,10 @@
+# The reasons of R-07 show whole, at any width: no question and no line of
+# code is cut at the edge of its pane.
+key F12
+key Tab
+key Tab
+expect PERGUNTAS
+expect Quantas voltas um laço dá?
+expect 0 1 2 3 4 5    6 voltas
+key Esc
+absent PERGUNTAS

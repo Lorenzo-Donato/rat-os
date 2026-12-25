@@ -44,6 +44,24 @@ static bool drawable(const char *s)
     return s[0] != 0;
 }
 
+/* The characters of the widest line that does not wrap: code and drawings. */
+static int widest_code(const char *s)
+{
+    int most = 0;
+    while (*s != 0) {
+        const size_t len = strcspn(s, "\n");
+        int cells = 0;
+        for (size_t i = 0; i < len; i++) {
+            cells += ((unsigned char)s[i] & 0xC0) != 0x80;
+        }
+        if (strncmp(s, "  ", 2) == 0 && cells > most) {
+            most = cells;
+        }
+        s += len + (s[len] == '\n');
+    }
+    return most;
+}
+
 /* Five hints, each one with something of its own to say. */
 static void check_ladder(Subject s, const char *name)
 {
@@ -95,6 +113,8 @@ static void test_ladders(void)
         for (int i = 0; i < whys_count(); i++) {
             CHECK(drawable(whys_at(i)->question[lang]) && drawable(whys_at(i)->body[lang]));
             CHECK(whys_find(whys_at(i)->id) == i);
+            CHECK(strlen(whys_at(i)->question[lang]) <= WHYS_COLS);
+            CHECK(widest_code(whys_at(i)->body[lang]) <= WHYS_COLS);
         }
     }
     i18n_set_lang(before);

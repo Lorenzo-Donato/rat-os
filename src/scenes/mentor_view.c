@@ -24,6 +24,7 @@ typedef struct {
     MentorTab tab;
     MentorBrief brief;
     int scroll;
+    int rows;               /* of the page on the screen, for PgUp and PgDn */
     int subject;            /* of the hints */
     HintLevel hint;
     int whys[WHYS_MOST];
@@ -32,6 +33,10 @@ typedef struct {
     int practice;           /* a mission, or -1 */
     char text[PAGE_BYTES];
 } MentorView;
+
+typedef struct {
+    int x, y, w, h;
+} Pane;
 
 static MentorView view;
 
@@ -379,7 +384,7 @@ void mentor_input(App *app)
     } else {
         read_input();
     }
-    view.scroll += reading_delta(app->grid.rows - BODY - 3);
+    view.scroll += reading_delta(view.rows - 1);
     key_discard_text();
 }
 
@@ -440,28 +445,42 @@ static void draw_questions(Grid *g, int w, int h)
     grid_unclip(g);
 }
 
+/* The questions and where the answer goes: beside them, if its drawings fit
+ * there, or else below them, across the whole screen. */
+static Pane draw_why_panes(Grid *g, int h)
+{
+    static Split beside, below;
+    const int side = g->cols * 2 / 5;
+    if (g->cols - side - 4 >= WHYS_COLS) {
+        const SplitRow row = split_columns(&beside, 0, g->cols, 0, 2, (SplitPane[]){{side, 24}, {0, 40}});
+        draw_questions(g, row.size[0], h);
+        split_show(g, &row, BODY - 1, BODY + h - 2);
+        return (Pane){row.at[1], BODY - 1, row.size[1], h};
+    }
+    const SplitRow row = split_lines(&below, BODY - 1, h, 0, 2, (SplitPane[]){{h / 3, 4}, {0, 6}});
+    draw_questions(g, g->cols, row.size[0]);
+    split_show(g, &row, 0, g->cols - 1);
+    return (Pane){0, row.at[1], g->cols, row.size[1]};
+}
+
 void mentor_draw(App *app)
 {
-    static Split split;
     Grid *g = &app->grid;
     const Style bar = style_of(PAL_PHOSPHOR, PAL_CIRCUIT, ATTR_NONE);
     const int h = g->rows - BODY;
-    int x = 0, w = g->cols;
+    Pane page = {0, BODY - 1, g->cols, h};
     grid_clear(g, ink(PAL_PHOSPHOR));
     grid_hline(g, 0, 0, g->cols, ' ', bar);
     draw_title(g, bar);
     draw_tabs(g);
     draw_speech(g, app->settings.reduce_motion, app->time);
     if (view.tab == MENTOR_WHY) {
-        const SplitRow columns = split_columns(&split, 0, g->cols, 0, 2, (SplitPane[]){{g->cols * 2 / 5, 24}, {0, 40}});
-        draw_questions(g, columns.size[0], h);
-        x = columns.at[1];
-        w = columns.size[1];
-        split_show(g, &columns, BODY - 1, BODY + h - 2);
+        page = draw_why_panes(g, h);
     }
-    grid_pane(g, x, BODY - 1, w, h, "", BOX_SINGLE, ink(PAL_PHOSPHOR));
+    grid_pane(g, page.x, page.y, page.w, page.h, "", BOX_SINGLE, ink(PAL_PHOSPHOR));
     write_page();
-    page_view_draw(g, x + 2, BODY, w - 4, h - 2, view.text, &view.scroll);
+    view.rows = page.h - 2;
+    page_view_draw(g, page.x + 2, page.y + 1, page.w - 4, page.h - 2, view.text, &view.scroll);
     grid_unclip(g);
     grid_hline(g, 0, g->rows - 1, g->cols, ' ', bar);
     grid_print_n(g, 1, g->rows - 1, tr(view.tab == MENTOR_HINT ? S_MN_HELP_HINT : view.tab == MENTOR_WHY ? S_MN_HELP_WHY : S_MN_HELP),

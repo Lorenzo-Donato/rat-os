@@ -41,6 +41,9 @@ else()
     GIT_SHALLOW TRUE
   )
   FetchContent_MakeAvailable(raylib)
+  # raylib saves a screenshot000.png in the current folder at each F12, which
+  # here is the key of R-07.
+  target_compile_definitions(raylib PRIVATE SUPPORT_SCREEN_CAPTURE=0)
   # It is linked into the game: "cmake --install" must not add its headers
   # and library to the player's system.
   set_property(DIRECTORY "${raylib_SOURCE_DIR}" PROPERTY EXCLUDE_FROM_ALL ON)

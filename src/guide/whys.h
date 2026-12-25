@@ -20,6 +20,7 @@ typedef struct {
 } WhyNote;
 
 #define WHYS_MOST 64
+#define WHYS_COLS 76 /* no question and no line of code or drawing is wider: they do not wrap */
 
 int whys_count(void);
 const WhyNote *whys_at(int i);
