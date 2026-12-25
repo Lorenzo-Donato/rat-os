@@ -38,6 +38,16 @@ int32_t vm_converted(int idx, VmType type)
 
 /* --- expressions -------------------------------------------------------------- */
 
+/* The low 32 bits of a sum, a difference or a product, with a warning when
+ * a signed one does not fit. */
+static int32_t narrowed(int64_t wide, const Node *n, bool uns)
+{
+    if (!uns && (wide < INT32_MIN || wide > INT32_MAX)) {
+        vm_warn_overflow(n);
+    }
+    return vm_wrap32(wide);
+}
+
 static int32_t arithmetic(BinOp op, int64_t x, int64_t y, const Node *n, bool uns)
 {
     /* Wrapping add/sub/mul already operate on the same low 32 bits.
@@ -47,27 +57,9 @@ static int32_t arithmetic(BinOp op, int64_t x, int64_t y, const Node *n, bool un
         if (op != OP_SHR) y = (uint32_t)y;
     }
     switch (op) {
-    case OP_ADD: {
-        int64_t wide = x + y;
-        if (!uns && (wide < INT32_MIN || wide > INT32_MAX)) {
-            vm_warn_overflow(n);
-        }
-        return vm_wrap32(wide);
-    }
-    case OP_SUB: {
-        int64_t wide = x - y;
-        if (!uns && (wide < INT32_MIN || wide > INT32_MAX)) {
-            vm_warn_overflow(n);
-        }
-        return vm_wrap32(wide);
-    }
-    case OP_MUL: {
-        int64_t wide = x * y;
-        if (!uns && (wide < INT32_MIN || wide > INT32_MAX)) {
-            vm_warn_overflow(n);
-        }
-        return vm_wrap32(wide);
-    }
+    case OP_ADD: return narrowed(x + y, n, uns);
+    case OP_SUB: return narrowed(x - y, n, uns);
+    case OP_MUL: return narrowed(x * y, n, uns);
     case OP_DIV:
     case OP_MOD:
         if (y == 0) {

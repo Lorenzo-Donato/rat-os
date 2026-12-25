@@ -29,7 +29,46 @@ const StoryChapter *story_at(int i)
 typedef struct {
     StoryProgress parsed;
     bool future_version;
+    bool saw_state;     /* the line without which it is no record */
 } StoryParseCtx;
+
+static bool story_parse_version(StoryParseCtx *ctx, int version)
+{
+    if (version > STORY_FORMAT) ctx->future_version = true;
+    return version >= 1 && version <= STORY_FORMAT;
+}
+
+static bool story_parse_state(StoryParseCtx *ctx, int unlocked, int selected)
+{
+    if (unlocked < 0 || unlocked >= STORY_CHAPTERS || selected < 0 || selected >= STORY_CHAPTERS) return false;
+    ctx->parsed.unlocked = unlocked;
+    ctx->parsed.selected = selected;
+    ctx->saw_state = true;
+    return true;
+}
+
+static bool story_parse_chapter(StoryParseCtx *ctx, int chapter, int wins, int turns, int lead)
+{
+    if (chapter < 0 || chapter >= STORY_CHAPTERS || wins < 0 || wins > 1000000 || turns < 0 || turns > 1000000) return false;
+    ctx->parsed.rec[chapter].wins = wins;
+    ctx->parsed.rec[chapter].best_turns = turns;
+    ctx->parsed.rec[chapter].best_lead = lead;
+    return true;
+}
+
+static bool story_parse_line(StoryParseCtx *ctx, const char *line)
+{
+    int v[4] = {0};
+    if (line[0] == 0 || line[0] == '#' || strncmp(line, "end ", 4) == 0) {
+        return true; /* blank, comment or sealed trailer */
+    }
+    if (sscanf(line, "version %d", &v[0]) == 1) return story_parse_version(ctx, v[0]);
+    if (sscanf(line, "story %d %d", &v[0], &v[1]) == 2) return story_parse_state(ctx, v[0], v[1]);
+    if (sscanf(line, "cap %d %d %d %d", &v[0], &v[1], &v[2], &v[3]) == 4) {
+        return story_parse_chapter(ctx, v[0], v[1], v[2], v[3]);
+    }
+    return false;
+}
 
 static bool story_parse_record(void *ctx_ptr, char *text)
 {
@@ -37,39 +76,18 @@ static bool story_parse_record(void *ctx_ptr, char *text)
     memset(&ctx->parsed, 0, sizeof ctx->parsed);
     ctx->parsed.active = -1;
     ctx->parsed.pending_epilogue = -1;
-    bool saw_story = false;
+    ctx->saw_state = false;
 
     for (char *line = text; *line; ) {
         char *nl = strchr(line, '\n');
         if (nl) *nl = 0;
         size_t len = strlen(line);
         if (len > 0 && line[len - 1] == '\r') line[len - 1] = 0;
-
-        int ver = 0, u = 0, sel = 0, idx = 0, w = 0, bt = 0, bl = 0;
-        if (line[0] == 0 || line[0] == '#' || strncmp(line, "end ", 4) == 0) {
-            /* skip blank, comment or sealed trailer */
-        } else if (sscanf(line, "version %d", &ver) == 1) {
-            if (ver < 1 || ver > STORY_FORMAT) {
-                if (ver > STORY_FORMAT) ctx->future_version = true;
-                return false;
-            }
-        } else if (sscanf(line, "story %d %d", &u, &sel) == 2) {
-            if (u < 0 || u >= STORY_CHAPTERS || sel < 0 || sel >= STORY_CHAPTERS) return false;
-            ctx->parsed.unlocked = u;
-            ctx->parsed.selected = sel;
-            saw_story = true;
-        } else if (sscanf(line, "cap %d %d %d %d", &idx, &w, &bt, &bl) == 4) {
-            if (idx < 0 || idx >= STORY_CHAPTERS || w < 0 || w > 1000000 || bt < 0 || bt > 1000000) return false;
-            ctx->parsed.rec[idx].wins = w;
-            ctx->parsed.rec[idx].best_turns = bt;
-            ctx->parsed.rec[idx].best_lead = bl;
-        } else {
-            return false;
-        }
+        if (!story_parse_line(ctx, line)) return false;
         if (!nl) break;
         line = nl + 1;
     }
-    if (!saw_story) return false;
+    if (!ctx->saw_state) return false;
     ctx->parsed.cleared = 0;
     for (int i = 0; i < STORY_CHAPTERS; i++) {
         if (ctx->parsed.rec[i].wins > 0) ctx->parsed.cleared++;
