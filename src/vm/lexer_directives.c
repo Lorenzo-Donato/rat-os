@@ -362,6 +362,28 @@ static void skip_inactive(void)
     }
 }
 
+static void fail_open_condition(void)
+{
+    vm_fail_in(lex_file, lex_conditions[lex_condition_depth - 1].line, lex_conditions[lex_condition_depth - 1].col,
+               "#if sem o #endif");
+}
+
+static void skip_block_comment(void)
+{
+    int line = lex_line;
+    int col = lex_col;
+    lex_take();
+    lex_take();
+    while (lex_peek() != '*' || lex_src[lex_pos + 1] != '/') {
+        if (lex_peek() == 0) {
+            vm_fail_in(lex_file, line, col, "comentário /* sem fechamento");
+        }
+        lex_take();
+    }
+    lex_take();
+    lex_take();
+}
+
 void lex_skip_space(bool directives)
 {
     for (;;) {
@@ -373,13 +395,11 @@ void lex_skip_space(bool directives)
             lex_take();
         } else if (c == 0 && lex_depth > 0) {
             if (lex_condition_depth > 0 && lex_conditions[lex_condition_depth - 1].depth >= lex_depth) {
-                vm_fail_in(lex_file, lex_conditions[lex_condition_depth - 1].line, lex_conditions[lex_condition_depth - 1].col,
-                           "#if sem o #endif");
+                fail_open_condition();
             }
             lex_pop();
         } else if (c == 0 && lex_condition_depth > 0) {
-            vm_fail_in(lex_file, lex_conditions[lex_condition_depth - 1].line, lex_conditions[lex_condition_depth - 1].col,
-                       "#if sem o #endif");
+            fail_open_condition();
         } else if (c == '#' && directives && !lex_argument_depth) {
             preprocessor_line();
         } else if (c == '/' && lex_src[lex_pos + 1] == '/') {
@@ -387,21 +407,7 @@ void lex_skip_space(bool directives)
                 lex_take();
             }
         } else if (c == '/' && lex_src[lex_pos + 1] == '*') {
-            int line = lex_line;
-            int col = lex_col;
-            lex_take();
-            lex_take();
-            for (;;) {
-                if (lex_peek() == 0) {
-                    vm_fail_in(lex_file, line, col, "comentário /* sem fechamento");
-                }
-                if (lex_peek() == '*' && lex_src[lex_pos + 1] == '/') {
-                    lex_take();
-                    lex_take();
-                    break;
-                }
-                lex_take();
-            }
+            skip_block_comment();
         } else {
             return;
         }

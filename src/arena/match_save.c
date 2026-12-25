@@ -160,9 +160,9 @@ static bool within(int x, int max)
     return x >= 0 && x <= max;
 }
 
-static bool read_start(const char **p, MatchStart *start, int *turns, int *rules)
+/* The map: a field of the campaign by its name, or "battle". */
+static bool read_map(const char **p, MatchStart *start)
 {
-    int v[12];
     const char tag[] = "RatOS-replay 1\nmap ";
     if (strncmp(*p, tag, sizeof tag - 1)) return false;
     *p += sizeof tag - 1;
@@ -177,6 +177,12 @@ static bool read_start(const char **p, MatchStart *start, int *turns, int *rules
         if (field < 0 || field >= field_count()) return false;
         start->scenario = field_at(field)->scenario;
     }
+    return true;
+}
+
+static bool read_setup(const char **p, MatchStart *start, int *turns, int *rules)
+{
+    int v[11];
     if (!row(p, "", v, 11, (1u << 0) | (1u << 7)) ||
         !within(v[1], ARENA_MAX_W) || (!start->scenario && !v[1]) ||
         !within(v[2], TERRAIN_COUNT - 1) || !within(v[3], PACE_COUNT - 1) ||
@@ -196,25 +202,36 @@ static bool read_start(const char **p, MatchStart *start, int *turns, int *rules
     b->classic = (uint8_t)(v[8] < 5 ? v[8] : 0);
     b->lesson = (uint8_t)v[9];
     *turns = v[10];
+    return true;
+}
+
+static bool read_players(const char **p, MatchStart *start)
+{
+    int v[8];
     if (!row(p, "players", v, 8, 0) || v[0] < -1 || v[0] >= rival_count() ||
         !within(v[1], rival_count())) return false;
     for (int i = 2; i < 8; i++) if (!within(v[i], 1000)) return false;
     start->rival = v[0];
     start->ally = v[1];
     start->slips = (RivalSlips){v[2], v[3], v[4], v[5], v[6], v[7]};
+    return true;
+}
+
+static bool read_start(const char **p, MatchStart *start, int *turns, int *rules)
+{
+    if (!read_map(p, start) || !read_setup(p, start, turns, rules) || !read_players(p, start)) return false;
     for (int i = 0; i < COLONIES; i++) {
+        int v[4];
         if (!row(p, "start", v, 4, 0) || v[0] != i || !within(v[1], 1000000) ||
             !within(v[2], (1 << TECH_COUNT) - 1) || !within(v[3], 1)) return false;
-        b->start[i] = (HeadStart){v[1], (unsigned)v[2], v[3] != 0};
+        start->setup.start[i] = (HeadStart){v[1], (unsigned)v[2], v[3] != 0};
     }
     return true;
 }
 
-static bool read_turn(const char **p, TurnInput *in, int k)
+static bool read_orders(const char **p, TurnInput *in)
 {
     int v[12];
-    if (!row(p, "turn", v, 2, 0) || v[0] != k || !within(v[1], 1000)) return false;
-    in->stumbled = v[1];
     for (int c = 0; c < COLONIES; c++) {
         if (!row(p, "order", v, 12, 0) || v[0] != c || !within(v[1], CARD_BYTES) ||
             !within(v[6], THRIFT_MUCH) || !within(v[9], 1) || !within(v[10], 1000000) ||
@@ -226,6 +243,12 @@ static bool read_turn(const char **p, TurnInput *in, int k)
         in->pick[c] = (uint8_t)v[1];
         in->orders[c] = (ColonyOrder){v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9] != 0, v[10], v[11]};
     }
+    return true;
+}
+
+static bool read_units(const char **p, TurnInput *in)
+{
+    int v[9];
     int previous = -1;
     while (!strncmp(*p, "unit ", 5)) {
         if (!row(p, "unit", v, 9, 0) || v[0] <= previous || !within(v[0], ARENA_MAX_UNITS - 1) ||
@@ -239,6 +262,14 @@ static bool read_turn(const char **p, TurnInput *in, int k)
         in->steps[i] = (uint16_t)v[8];
     }
     return true;
+}
+
+static bool read_turn(const char **p, TurnInput *in, int k)
+{
+    int v[2];
+    if (!row(p, "turn", v, 2, 0) || v[0] != k || !within(v[1], 1000)) return false;
+    in->stumbled = v[1];
+    return read_orders(p, in) && read_units(p, in);
 }
 
 static bool replay(Match *m, const char **p, MatchTurnFn each, void *ctx)
@@ -263,6 +294,57 @@ bool match_import(Match *m, const char *text)
     return text && replay(m, &text, NULL, NULL) && !*text;
 }
 
+/* Faults can write memory during replay. Omitted cells must be zero. */
+static void clear_memory(Arena *a)
+{
+    for (int i = 0; i < a->unit_count; i++)
+        memset(a->units[i].memory, 0, sizeof a->units[i].memory);
+    for (int i = 0; i < COLONIES; i++) {
+        Colony *c = &a->colony[i];
+        memset(c->shared, 0, sizeof c->shared);
+        memset(c->grabbed, 0, sizeof c->grabbed);
+        c->held = 0;
+    }
+}
+
+static bool read_rats(Arena *a, const char **p)
+{
+    int v[3];
+    int prev = -1;
+    while (!strncmp(*p, "rat ", 4)) {
+        if (!row(p, "rat", v, 3, 0) || !within(v[0], a->unit_count - 1) ||
+            !within(v[1], ARENA_MEMORY_MAX - 1)) return false;
+        int index = v[0] * ARENA_MEMORY_MAX + v[1];
+        if (index <= prev) return false;
+        prev = index;
+        a->units[v[0]].memory[v[1]] = v[2];
+    }
+    return true;
+}
+
+static bool read_boards(Arena *a, const char **p)
+{
+    int v[4];
+    int prev = -1;
+    int end[COLONIES] = {0};
+    while (!strncmp(*p, "board ", 6)) {
+        if (!row(p, "board", v, 4, 0) || !within(v[0], COLONIES - 1) ||
+            !within(v[1], ARENA_SHARED_MAX - 1) || !within(v[3], ARENA_SHARED_MAX - v[1])) return false;
+        int index = v[0] * ARENA_SHARED_MAX + v[1];
+        if (index <= prev) return false;
+        prev = index;
+        Colony *c = &a->colony[v[0]];
+        if (v[3]) {
+            if (v[1] < ARENA_SHARED || v[1] < end[v[0]]) return false;
+            c->held += v[3];
+            end[v[0]] = v[1] + v[3];
+        }
+        c->shared[v[1]] = v[2];
+        c->grabbed[v[1]] = (uint16_t)v[3];
+    }
+    return true;
+}
+
 static bool read_memory(Match *m, const char **p)
 {
     int v[4];
@@ -281,41 +363,8 @@ static bool read_memory(Match *m, const char **p)
     state_line(&m->arena, state, sizeof state);
     if (strncmp(*p, state, strlen(state))) return false;
     *p += strlen(state);
-    /* Faults can write memory during replay. Omitted cells must be zero. */
-    for (int i = 0; i < m->arena.unit_count; i++)
-        memset(m->arena.units[i].memory, 0, sizeof m->arena.units[i].memory);
-    for (int i = 0; i < COLONIES; i++) {
-        Colony *c = &m->arena.colony[i];
-        memset(c->shared, 0, sizeof c->shared);
-        memset(c->grabbed, 0, sizeof c->grabbed);
-        c->held = 0;
-    }
-    int prev = -1;
-    while (!strncmp(*p, "rat ", 4)) {
-        if (!row(p, "rat", v, 3, 0) || !within(v[0], m->arena.unit_count - 1) ||
-            !within(v[1], ARENA_MEMORY_MAX - 1)) return false;
-        int index = v[0] * ARENA_MEMORY_MAX + v[1];
-        if (index <= prev) return false;
-        prev = index;
-        m->arena.units[v[0]].memory[v[1]] = v[2];
-    }
-    prev = -1;
-    int end[COLONIES] = {0};
-    while (!strncmp(*p, "board ", 6)) {
-        if (!row(p, "board", v, 4, 0) || !within(v[0], COLONIES - 1) ||
-            !within(v[1], ARENA_SHARED_MAX - 1) || !within(v[3], ARENA_SHARED_MAX - v[1])) return false;
-        int index = v[0] * ARENA_SHARED_MAX + v[1];
-        if (index <= prev) return false;
-        prev = index;
-        if (v[3]) {
-            if (v[1] < ARENA_SHARED || v[1] < end[v[0]]) return false;
-            m->arena.colony[v[0]].held += v[3];
-            end[v[0]] = v[1] + v[3];
-        }
-        m->arena.colony[v[0]].shared[v[1]] = v[2];
-        m->arena.colony[v[0]].grabbed[v[1]] = (uint16_t)v[3];
-    }
-    return true;
+    clear_memory(&m->arena);
+    return read_rats(&m->arena, p) && read_boards(&m->arena, p);
 }
 
 bool match_load(Match *m, const char *text, MatchTurnFn each, void *ctx)
