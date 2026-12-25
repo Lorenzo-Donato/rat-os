@@ -171,6 +171,25 @@ static bool write_and_rotate(const char *path, const char *text)
     return true;
 }
 
+/* The disk already has this text, whole and in its final place. */
+static bool already_there(const char *path, const char *text)
+{
+    FILE *f = fopen(path, "rb");
+    if (f == NULL) {
+        return false;
+    }
+    char part[4096];
+    size_t n;
+    bool same = true;
+    while (same && (n = fread(part, 1, sizeof part, f)) > 0) {
+        same = strnlen(text, n) == n && memcmp(part, text, n) == 0;
+        text += same ? n : 0;
+    }
+    same = same && !ferror(f) && *text == 0;
+    fclose(f);
+    return same;
+}
+
 static FileWork work;
 
 FileWork file_work(void)
@@ -187,6 +206,12 @@ static double wall_seconds(void)
 
 bool file_write(const char *path, const char *text)
 {
+    /* Scenes save when the player leaves them, changed or not. The second
+     * save is still made, because it is the one that leaves a .bak. */
+    char bak[PATH_MAX_BYTES];
+    if (beside(path, ".bak", bak, sizeof bak) && file_exists(bak) && already_there(path, text)) {
+        return true;
+    }
     const double begin = wall_seconds();
     const bool ok = write_and_rotate(path, text);
     work.seconds += wall_seconds() - begin;
