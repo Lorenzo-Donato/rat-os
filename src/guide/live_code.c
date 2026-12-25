@@ -172,6 +172,12 @@ bool live_uses(const char *text, const char *word)
 
 /* --- the places to write ----------------------------------------------------------------- */
 
+/* Turns were played with this very text. */
+static bool was_played(const LiveCode *c)
+{
+    return c->trace != NULL && c->trace->turns > 0;
+}
+
 static TodoState state_of(const LiveCode *c, bool changed)
 {
     if (c->proof == PROOF_PASSED) {
@@ -262,15 +268,70 @@ typedef struct {
     int now_count, first_count;
 } Pair;
 
-/* True if what is around the TODO is no longer what the game wrote. */
-static bool answered(const Pair *p, Mark mark, int first_at, int now_at)
+/* A TODO's surroundings in each text. */
+typedef struct {
+    Region first, now;
+} Around;
+
+static Around around_of(const Pair *p, Mark mark, int first_at, int now_at)
 {
     const Region was = region_of(p->first_lines, p->first_count, first_at, mark);
     const int before = was.before < 0 ? -1 : find_line(p->now_lines, p->now_count, now_at - 1, -1, p->first_lines[was.before]);
     const int after = was.after >= p->first_count ? p->now_count
                                                   : find_line(p->now_lines, p->now_count, now_at + 1, 1, p->first_lines[was.after]);
-    return !same_code(start_of(p->first_lines, p->first_count, was.before, p->first), start_of(p->first_lines, p->first_count, was.after, p->first),
-                      start_of(p->now_lines, p->now_count, before, p->now), start_of(p->now_lines, p->now_count, after, p->now));
+    return (Around){was, {before, after}};
+}
+
+/* True if it is no longer what the game wrote. */
+static bool answered(const Pair *p, const Around *r)
+{
+    return !same_code(start_of(p->first_lines, p->first_count, r->first.before, p->first), start_of(p->first_lines, p->first_count, r->first.after, p->first),
+                      start_of(p->now_lines, p->now_count, r->now.before, p->now), start_of(p->now_lines, p->now_count, r->now.after, p->now));
+}
+
+/* --- what ran of it --- */
+
+static char last_of(Line l)
+{
+    return l.length > 0 ? l.at[l.length - 1] : 0;
+}
+
+/* A statement that begins and ends on its line, so that the trace has it. */
+static bool is_statement(const Line *lines, int i)
+{
+    const char before = i > 0 ? last_of(lines[i - 1]) : 0;
+    const bool begins_here = before == 0 || strchr(";{})", before) != NULL || is_comment(lines[i - 1]);
+    return begins_here && last_of(lines[i]) == ';' && !is_comment(lines[i]) && memchr(lines[i].at, '(', (size_t)lines[i].length) != NULL;
+}
+
+/* The player wrote the line: the first text had none like it there. */
+static bool is_new(const Pair *p, Region was, int i)
+{
+    const Line l = p->now_lines[i];
+    for (int k = was.before + 1; k < was.after; k++) {
+        if (same_line(p->first_lines[k], l)) {
+            return false;
+        }
+    }
+    return l.length > 1 && !is_comment(l);
+}
+
+static void read_trace(const LiveCode *c, const Pair *p, const Around *r, Todo *t)
+{
+    bool any = false;
+    int idle = 0;
+    for (int i = r->now.before + 1; i < r->now.after && i < p->now_count; i++) {
+        if (!is_new(p, r->first, i)) {
+            continue;
+        }
+        if (trace_ran(c->trace, c->file, i + 1)) {
+            any = true;
+        } else if (idle == 0 && is_statement(p->now_lines, i)) {
+            idle = i + 1;
+        }
+    }
+    t->state = !any ? TODO_SKIPPED : idle > 0 ? TODO_PARTLY : TODO_RAN;
+    t->idle = idle;
 }
 
 /* Whoever writes everything under the last step has written the others. */
@@ -299,7 +360,11 @@ static int marked_todos(const LiveCode *c, const char *starter, Mark mark, Todo 
             continue; /* no TODO here, or the player took it away */
         }
         Todo *t = &out[count++];
-        *t = (Todo){.line = at + 1, .marked = true, .step = mark == MARK_STEP, .state = state_of(c, answered(&p, mark, i, at))};
+        const Around around = around_of(&p, mark, i, at);
+        *t = (Todo){.line = at + 1, .marked = true, .step = mark == MARK_STEP, .state = state_of(c, answered(&p, &around))};
+        if (t->state == TODO_WRITTEN && was_played(c)) {
+            read_trace(c, &p, &around, t);
+        }
         read_comment(p.now_lines, p.now_count, at, mark, t->text, sizeof t->text);
         from = at + 1;
     }
@@ -339,6 +404,9 @@ static int function_todo(const LiveCode *c, Todo *out)
         return 0;
     }
     *out = (Todo){.line = 1, .state = state_of(c, !live_untouched(c))};
+    if (out->state == TODO_WRITTEN && was_played(c)) {
+        out->state = TODO_RAN;
+    }
     for (const char *p = c->text; p < at; p++) {
         out->line += *p == '\n';
     }
@@ -391,7 +459,7 @@ const Todo *live_open(const Todo *todos, int count)
 
 const char *todo_state_name(TodoState state, bool brief)
 {
-    static const StrId names[TODO_STATES] = {S_NW_OPEN, S_NW_WRITTEN, S_NW_FAILED, S_NW_DONE};
-    static const StrId shorter[TODO_STATES] = {S_NW_OPEN_SHORT, S_NW_WRITTEN_SHORT, S_NW_FAILED_SHORT, S_NW_DONE};
+    static const StrId names[TODO_STATES] = {S_NW_OPEN, S_NW_WRITTEN, S_NW_SKIPPED, S_NW_PARTLY, S_NW_RAN, S_NW_FAILED, S_NW_DONE};
+    static const StrId shorter[TODO_STATES] = {S_NW_OPEN_SHORT, S_NW_WRITTEN_SHORT, S_NW_SKIPPED_SHORT, S_NW_PARTLY_SHORT, S_NW_RAN, S_NW_FAILED_SHORT, S_NW_DONE};
     return tr(brief ? shorter[state] : names[state]);
 }

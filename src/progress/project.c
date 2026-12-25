@@ -107,17 +107,20 @@ bool project_save_history(Project *p)
 
 /* Rebuild the candidate from the recovery snapshot so an I/O failure
  * cannot replace even part of the current worktree. */
-static int replace_bot(Project *p, const char *starter)
+int project_put_back(Project *p, const char *path, const char *starter)
 {
-    const char *current = wt_read(&p->wt, "bot.c");
+    const char *current = wt_read(&p->wt, path);
+    if (!p->loaded) return -1;
     if (current && strcmp(current, starter) == 0) return 0;
+    char message[WT_PATH_BYTES + 60];
+    snprintf(message, sizeof message, tr(S_AR_BEFORE_FILE), path);
     Versions *h = project_history(p);
-    if (history_add(h, &p->wt, tr(S_AR_BEFORE_BOT), (long long)time(NULL)) < 0 ||
+    if (history_add(h, &p->wt, message, (long long)time(NULL)) < 0 ||
         !project_save_history(p)) return -1;
     const Version *v = history_find(h, 0);
     Worktree candidate;
     wt_init(&candidate);
-    if (!v || !history_read(v, &candidate) || wt_write(&candidate, "bot.c", starter) != WT_OK ||
+    if (!v || !history_read(v, &candidate) || wt_write(&candidate, path, starter) != WT_OK ||
         (p->path[0] && !wt_save(&candidate, p->path))) {
         wt_free(&candidate);
         return -1;
@@ -127,18 +130,18 @@ static int replace_bot(Project *p, const char *starter)
     return v->number;
 }
 
-int project_reset_bot(Project *p, int field)
+bool project_given(int field, const char *path, char *out, size_t size)
 {
-    int chap = story_active();
-    if (!p->loaded || (chap < 0 && (field < 0 || field >= field_total()))) return -1;
+    const int chap = story_active();
+    if (chap < 0 && (field < 0 || field >= field_total())) return false;
     Worktree initial;
     wt_init(&initial);
     if (chap >= 0) story_starter_project(chap, &initial);
     else field_starter_project(field, &initial);
-    const char *starter = wt_read(&initial, "bot.c");
-    int result = starter ? replace_bot(p, starter) : -1;
+    const char *starter = wt_read(&initial, path);
+    if (starter) snprintf(out, size, "%s", starter);
     wt_free(&initial);
-    return result;
+    return starter != NULL;
 }
 
 int project_restart_field(Project *p, int field)

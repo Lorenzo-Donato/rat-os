@@ -1,32 +1,32 @@
 #include "arena/waste.h"
 #include "core/i18n.h"
 
-/* What to ask oneself about a lost turn. A question, never the answer:
- * the line is the player's. */
+/* What to ask oneself about a lost turn, and what to do about it in
+ * words: the line is the player's. */
 typedef struct {
-    StrId question;
+    StrId question, advice;
     const char *words;
 } Lesson;
 
-static const Lesson cell = {S_WQ_CELL, "look  toward"};
-static const Lesson target = {S_WQ_TARGET, "look  unit_at  building_at"};
-static const Lesson load = {S_WQ_LOAD, "my_cargo  cargo_max  my_load"};
-static const Lesson tired = {S_WQ_TIRED, "breath  breath_max  stay"};
-static const Lesson means = {S_WQ_MEANS, "affordable  cost  stock  count"};
-static const Lesson trade = {S_WQ_TRADE, "my_kind"};
-static const Lesson stunned = {S_WQ_STUNNED, "heat  steps_left"};
-static const Lesson pattern = {S_WQ_PATTERN, "formed"};
-static const Lesson charge = {S_WQ_CHARGE, "charge  spell_price"};
-static const Lesson spell = {S_WQ_SPELL, "spell"};
-static const Lesson resting = {S_WQ_RESTING, "stay  breath  unit_at"};
-static const Lesson working = {S_WQ_WORKING, "share  shared  my_id"};
-static const Lesson queue = {S_WQ_QUEUE, "share  shared  my_id"};
-static const Lesson race = {S_WQ_RACE, "share  shared  steps_left"};
-static const Lesson foe = {S_WQ_FOE, "unit_at  enemy_x  enemy_y"};
-static const Lesson back = {S_WQ_BACK, "remember  recall"};
-static const Lesson empty = {S_WQ_EMPTY, "left_at  crumbs  share"};
-static const Lesson idle = {S_WQ_IDLE, "stay"};
-static const Lesson fault = {S_WQ_FAULT, "printf  steps_left"};
+static const Lesson cell = {S_WQ_CELL, S_WA_CELL, "look  toward"};
+static const Lesson target = {S_WQ_TARGET, S_WA_TARGET, "look  unit_at  building_at"};
+static const Lesson load = {S_WQ_LOAD, S_WA_LOAD, "my_cargo  cargo_max  my_load"};
+static const Lesson tired = {S_WQ_TIRED, S_WA_TIRED, "breath  breath_max  stay"};
+static const Lesson means = {S_WQ_MEANS, S_WA_MEANS, "affordable  cost  stock  count"};
+static const Lesson trade = {S_WQ_TRADE, S_WA_TRADE, "my_kind"};
+static const Lesson stunned = {S_WQ_STUNNED, S_WA_STUNNED, "heat  steps_left"};
+static const Lesson pattern = {S_WQ_PATTERN, S_WA_PATTERN, "formed"};
+static const Lesson charge = {S_WQ_CHARGE, S_WA_CHARGE, "charge  spell_price"};
+static const Lesson spell = {S_WQ_SPELL, S_WA_SPELL, "spell"};
+static const Lesson resting = {S_WQ_RESTING, S_WA_RESTING, "stay  breath  unit_at"};
+static const Lesson working = {S_WQ_WORKING, S_WA_WORKING, "share  shared  my_id"};
+static const Lesson queue = {S_WQ_QUEUE, S_WA_QUEUE, "share  shared  my_id"};
+static const Lesson race = {S_WQ_RACE, S_WA_RACE, "share  shared  steps_left"};
+static const Lesson foe = {S_WQ_FOE, S_WA_FOE, "unit_at  enemy_x  enemy_y"};
+static const Lesson back = {S_WQ_BACK, S_WA_BACK, "remember  recall"};
+static const Lesson empty = {S_WQ_EMPTY, S_WA_EMPTY, "left_at  crumbs  share"};
+static const Lesson idle = {S_WQ_IDLE, S_WA_IDLE, "stay"};
+static const Lesson fault = {S_WQ_FAULT, S_WA_FAULT, "printf  steps_left"};
 
 typedef struct {
     StrId name;
@@ -106,6 +106,11 @@ const char *waste_name(int cause)
 const char *waste_question(int cause)
 {
     return tr(text_of(cause).lesson->question);
+}
+
+const char *waste_advice(int cause)
+{
+    return tr(text_of(cause).lesson->advice);
 }
 
 const char *waste_words(int cause)

@@ -69,6 +69,18 @@ absent //rascunho
 key Ctrl+Shift+R
 type s
 expect bot.c já está no estado inicial
+# a file of the player's own has no first version
+key Ctrl+T
+key N
+type meu.c
+key Enter
+key Ctrl+Shift+R
+expect Restaurar só meu.c
+type s
+expect meu.c é seu
+key Ctrl+T
+key Home
+key Enter
 expect TODO
 absent move(SOUTH);
 key F1

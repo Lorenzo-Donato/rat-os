@@ -8,6 +8,7 @@
 #include "arena/scenarios.h"
 #include "core/catalog.h"
 #include "core/i18n.h"
+#include "guide/call_site.h"
 #include "guide/coach.h"
 #include "guide/live_code.h"
 #include "guide/now_fields.h"
@@ -222,6 +223,72 @@ static void test_match_follows(void)
     wt_free(&files);
 }
 
+/* --- a match shows whether what was written had its turn ------------------------------------ */
+
+static const char ORDERS[] = "void on_colony_turn(void) {\n    // TODO: recrute\n}\n\nvoid on_turn_started(void) {\n    stay();\n}\n";
+
+/* The TODO after three turns with this program. */
+static Todo todo_after(const char *code)
+{
+    static BotProgram bot;
+    static RunTrace trace;
+    LiveCode live = {.text = code, .starter = {ORDERS, ORDERS}, .checked = true, .trace = &trace};
+    Worktree files;
+    wt_init(&files);
+    CHECK(wt_write(&files, "bot.c", code) == WT_OK && bot_build(&bot, &files));
+    CHECK(bot_source(&bot, "bot.c", &live.file) != NULL);
+    match_restart(&match, &(MatchStart){.setup = story_at(2)->setup, .seed = 10}, 1);
+    memset(&trace, 0, sizeof trace);
+    CHECK(strcmp(code, ORDERS) == 0 || first_todo(&live).state == TODO_WRITTEN);
+    for (int i = 0; i < 3; i++) {
+        match_play_turn(&match, &(Programs){.colony = &bot});
+        trace_note(&trace, &match, &bot);
+    }
+    const Todo todo = first_todo(&live);
+    coach_match_tasks(&(MatchCase){.match = &match, .live = &live, .files = &files, .chapter = 2}, tasks);
+    bot_free(&bot);
+    wt_free(&files);
+    return todo;
+}
+
+static void test_trace(void)
+{
+    static const char HEAD[] = "void on_colony_turn(void) {\n    // TODO: recrute\n";
+    static const char TAIL[] = "}\n\nvoid on_turn_started(void) {\n    stay();\n}\n";
+    char code[400];
+    CHECK(todo_after(ORDERS).state == TODO_OPEN);
+    snprintf(code, sizeof code, "%s    if (stored() >= price(WORKER)) {\n        recruit(WORKER);\n    }\n%s", HEAD, TAIL);
+    CHECK(todo_after(code).state == TODO_RAN);
+    snprintf(code, sizeof code, "%s    if (stored() > 9999) {\n        recruit(WORKER);\n    }\n%s", HEAD, TAIL);
+    const Todo todo = todo_after(code);
+    CHECK(todo.state == TODO_PARTLY && todo.idle == 4);
+    CHECK(strstr(coach_next(tasks, COACH_TASKS)->text, "4") != NULL && coach_next(tasks, COACH_TASKS)->how[0] != 0);
+    snprintf(code, sizeof code, "%s    return;\n    recruit(WORKER);\n%s", HEAD, TAIL);
+    CHECK(todo_after(code).state != TODO_WRITTEN);
+}
+
+/* A refusal inside a ready-made file is told where bot.c asked for it. */
+static void test_call_site(void)
+{
+    CallSite from;
+    Worktree files;
+    wt_init(&files);
+    CHECK(wt_write(&files, "lib.c", "static void step(int d) {\n    move(d);\n}\n\nvoid walk(int x) {\n    step(x);\n}\n") == WT_OK);
+    CHECK(wt_write(&files, "bot.c", "// walk(0)\nvoid on_turn_started(void) {\n    walk(1);\n    walk(2);\n}\n") == WT_OK);
+    CHECK(call_site_of(&files, "lib.c", 2, &from) && strcmp(from.function, "walk") == 0);
+    CHECK(from.count == 2 && from.lines[0] == 3 && from.lines[1] == 4);
+    CHECK(!call_site_of(&files, "bot.c", 3, &from) && !call_site_of(&files, "outro.c", 1, &from));
+    wt_free(&files);
+}
+
+/* Every cause of a lost turn has something to do about it. */
+static void check_advice(void)
+{
+    for (int cause = REFUSE_NONE + 1; cause < WASTE_CAUSES; cause++) {
+        CHECK(drawable(waste_advice(cause)));
+    }
+}
+
 void test_now(void)
 {
     const Lang before = i18n_lang();
@@ -229,9 +296,12 @@ void test_now(void)
         i18n_set_lang((Lang)lang);
         check_programs();
         check_places();
+        check_advice();
     }
     i18n_set_lang(before);
     test_todo_states();
     test_program_follows();
     test_match_follows();
+    test_trace();
+    test_call_site();
 }

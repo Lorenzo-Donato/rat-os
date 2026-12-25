@@ -273,7 +273,7 @@ static void say(char *out, size_t size)
         snprintf(out, size, "%s", tr(S_MN_SAYS_FOUND));
     } else if (b->task_count == 0) {
         snprintf(out, size, "%s", tr(b->subject_count > 0 ? S_MN_LOST : S_MN_SAYS_FREE));
-    } else if (next == NULL || next->duty != DUTY_REQUIRED) {
+    } else if (next == NULL || (next->duty != DUTY_REQUIRED && !next->first)) {
         snprintf(out, size, "%s", tr(S_MN_DONE));
     } else {
         snprintf(out, size, tr(S_MN_NEXT), next->text);

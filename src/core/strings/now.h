@@ -4,6 +4,49 @@
 /* What to do now, read from the player's text and from the last run. */
 #define RATOS_STRINGS_NOW(X) \
     X(S_NW_TITLE, "AGORA", "NOW") \
+    X(S_NW_HOW, "Como: %s", "How: %s") \
+    X(S_NW_SKIPPED, "‹ ainda não rodou", "‹ has not run yet") \
+    X(S_NW_PARTLY, "‹ rodou em parte", "‹ ran in part") \
+    X(S_NW_RAN, "‹ rodou", "‹ it ran") \
+    X(S_NW_SKIPPED_SHORT, "‹ não rodou", "‹ not run") \
+    X(S_NW_PARTLY_SHORT, "‹ em parte", "‹ in part") \
+    X(S_NW_TRY, "Teste o que você escreveu.", "Try what you wrote.") \
+    X(S_NW_TRY_HOW, "F5 compila; depois, Ctrl+P roda e F7 anda um turno.", "F5 builds; then Ctrl+P runs, and F7 plays one turn.") \
+    X(S_NW_TRY_SEEN, "nenhum turno foi jogado com este código.", "no turn was played with this code.") \
+    X(S_NW_TRY_CHECK, "a marca ao lado do TODO mudar para ‹ rodou.", "the label beside the TODO changes to ‹ it ran.") \
+    X(S_NW_MISSED, "Descubra por que o que você escreveu ainda não rodou.", "Find out why what you wrote has not run yet.") \
+    X(S_NW_MISSED_HOW, "Confira se esse trecho está numa função que o jogo chama e se nenhum return acontece antes dele.", "Check that it is in a function the game calls, and that no return comes before it.") \
+    X(S_NW_MISSED_SEEN, "os turnos passaram, e nenhuma linha dali foi executada.", "turns went by, and no line of it was reached.") \
+    X(S_NW_IDLE, "Descubra por que a linha %d ainda não rodou.", "Find out why line %d has not run yet.") \
+    X(S_NW_IDLE_HOW, "Mostre com printf() os valores da condição que vem antes e veja no F3 qual deles falta.", "Show the values of the condition before it with printf(), and see in F3 which one falls short.") \
+    X(S_NW_IDLE_SEEN, "o resto rodou, mas a condição antes dessa linha ainda não foi verdadeira.", "the rest ran, but the condition before that line was never true yet.") \
+    X(S_NW_LOSING, "Pare de perder turnos com \"%s\": foram %d, nos últimos %d turnos.", "Stop losing turns to \"%s\": %d of them, in the last %d turns.") \
+    X(S_NW_LOSING_CHECK, "esse número parar de subir nos próximos turnos.", "that number stops growing over the next turns.") \
+    X(S_NW_LOSING_WHY, "um rato que perde o turno não colhe nem entrega.", "a rat that loses its turn neither gathers nor delivers.") \
+    X(S_NW_CALLED, "quem pede é %s(), que parou em %s:%d. No bot.c, ela é chamada nas linhas", "it comes from %s(), which stopped at %s:%d. In bot.c, it is called on lines") \
+    X(S_NW_BREATHS, "fôlego agora:", "breath now:") \
+    X(S_NW_VALUES, "na última vez, %s.", "the last time, %s.") \
+    X(S_NW_DEBT_HOW, "Entregue mais bytes antes de recrutar ou construir: a manutenção é cobrada a cada poucos turnos.", "Deliver more bytes before recruiting or building: upkeep is charged every few turns.") \
+    X(S_NW_RECRUIT_HOW, "Em on_colony_turn(), peça recruit() quando houver vaga e bytes para o preço.", "In on_colony_turn(), ask for recruit() when there is room, and bytes for the price.") \
+    X(S_WA_CELL, "Antes de andar, olhe a casa com look(). Se não for chão livre, escolha outra direção.", "Look at the cell with look() before walking. If it is not free floor, choose another direction.") \
+    X(S_WA_TARGET, "Olhe de novo o alvo no mesmo turno em que vai agir, e só peça se ele ainda estiver ao lado.", "Look at the target again in the turn you act, and only ask if it is still beside the rat.") \
+    X(S_WA_LOAD, "Pergunte pela carga antes: my_cargo() e cargo_max() dizem se ainda cabe algo ou se há o que entregar.", "Ask about the load first: my_cargo() and cargo_max() tell if there is room, or something to deliver.") \
+    X(S_WA_TIRED, "Compare breath() com o que a ação gasta. Se faltar, peça stay(): um turno parado devolve 4. Andar gasta 1, ou 2 com carga pesada.", "Compare breath() with what the action takes. If it is short, ask for stay(): a turn at rest gives back 4. Walking takes 1, or 2 with a heavy load.") \
+    X(S_WA_MEANS, "Confira o que falta antes de pedir: preço, estoque, vaga ou obra. Só faça o pedido quando a condição valer.", "Check what is missing before asking: price, stock, room or building. Only ask when the condition holds.") \
+    X(S_WA_TRADE, "Pergunte my_kind() antes e dê a cada classe só o que ela sabe fazer.", "Ask my_kind() first, and give each class only what it can do.") \
+    X(S_WA_STUNNED, "Veja no F3 o turno anterior desse rato: ali está o erro, o excesso de passos ou a armadilha que o parou.", "See the turn before of that rat in F3: there is the error, the excess of steps or the trap that stopped it.") \
+    X(S_WA_PATTERN, "Só lance o feitiço quando os ratos já estiverem na formação que ele pede: formed() confere.", "Only cast the spell when the rats already stand in its formation: formed() checks it.") \
+    X(S_WA_CHARGE, "Compare charge() com spell_price() e espere juntar a carga antes de lançar.", "Compare charge() with spell_price(), and wait for the charge before casting.") \
+    X(S_WA_SPELL, "Pergunte spell() antes: enquanto esse feitiço durar, dê outra tarefa ao rato.", "Ask spell() first: while that spell lasts, give the rat another job.") \
+    X(S_WA_RESTING, "Faça o rato descansar fora do caminho dos outros, ou contorne quem está parado.", "Have the rat rest out of the way of the others, or go around the one that stands still.") \
+    X(S_WA_WORKING, "Divida os alvos: com share() e shared(), cada rato avisa qual escolheu, e o próximo escolhe outro.", "Split the targets: with share() and shared() each rat tells which one it chose, and the next takes another.") \
+    X(S_WA_QUEUE, "Mande os ratos por caminhos ou para alvos diferentes; my_id() ajuda a separar uns dos outros.", "Send the rats by different ways or to different targets; my_id() helps to tell them apart.") \
+    X(S_WA_RACE, "Combine quem passa primeiro: o rato avisa com share() a casa que vai ocupar, e o outro espera ou desvia.", "Agree on who goes first: a rat tells with share() the cell it will take, and the other waits or goes around.") \
+    X(S_WA_FOE, "Decida antes de andar: com um inimigo ao lado, ataque, contorne ou recue.", "Decide before walking: with an enemy beside it, attack, go around or fall back.") \
+    X(S_WA_BACK, "Guarde o destino ou a última direção com remember() e só troque quando chegar ou ficar sem caminho.", "Keep the goal or the last direction with remember(), and only change it on arrival or with no way on.") \
+    X(S_WA_EMPTY, "Confira quanto resta no depósito e mande só os ratos que cabem ali.", "Check how much is left in the deposit, and send only as many rats as it is enough for.") \
+    X(S_WA_IDLE, "Faça todo caminho do código terminar em uma ação. Se nada servir, peça stay().", "Make every way through the code end in an action. If none fits, ask for stay().") \
+    X(S_WA_FAULT, "Mostre com printf() os valores usados nessa linha e veja no F3 qual deles não era o esperado.", "Show the values of that line with printf(), and see in F3 which one was not what you expected.") \
     X(S_NW_WHERE, "Onde: %s", "Where: %s") \
     X(S_NW_SEEN, "Situação: %s", "Situation: %s") \
     X(S_NW_REASON, "Por quê: %s", "Why: %s") \

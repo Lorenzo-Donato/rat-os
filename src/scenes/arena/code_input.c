@@ -124,7 +124,7 @@ void code_input(ArenaSession *s, App *app)
     } else if (key_ctrl() && IsKeyPressed(KEY_S)) {
         session_save(s, false);
     } else if (key_ctrl() && IsKeyPressed(KEY_R)) {
-        if (key_shift()) code_prompt_start(PROMPT_RESET_BOT, "");
+        if (key_shift()) code_prompt_start(PROMPT_RESTORE, tabs_current(&s->tabs) != NULL ? tabs_current(&s->tabs)->path : "bot.c");
         else code_run_tests(s, app);
     } else if (code_in_tree(s)) {
         code_view.tree_focus = true;

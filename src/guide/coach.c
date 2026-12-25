@@ -46,6 +46,14 @@ void coach_where(CoachTask *t, const char *file, int line, const char *code)
     }
 }
 
+void coach_say(CoachTask *t, StrId how, StrId seen)
+{
+    if (t != NULL) {
+        snprintf(t->how, sizeof t->how, "%s", tr(how));
+        snprintf(t->seen, sizeof t->seen, "%s", tr(seen));
+    }
+}
+
 /* --- the text being written ------------------------------------------------------------ */
 
 /* The first sentence of a TODO, and no more than a few lines of a narrow
@@ -98,6 +106,52 @@ void coach_todo(TaskList *l, const LiveCode *live, const char *file, bool writte
                                                  : coach_task(l, DUTY_REQUIRED, written || open == NULL, tr(format), what);
     coach_reason(task, field ? S_NW_FIELD_WHY : S_NW_WRITE_WHY, field ? S_NW_FIELD_CHECK : S_NW_RUN_CHECK);
     place_todo(task, live, file, t);
+    if (task != NULL) {
+        task->first = true;
+    }
+}
+
+/* The first TODO of that state, or NULL. */
+static const Todo *todo_in(const Todo *todos, int count, TodoState state)
+{
+    for (int i = 0; i < count; i++) {
+        if (todos[i].state == state) {
+            return &todos[i];
+        }
+    }
+    return NULL;
+}
+
+void coach_tried(TaskList *l, const LiveCode *live, const char *file)
+{
+    enum { ENOUGH_TURNS = 3 }; /* before a line may be missed */
+    Todo todos[TODO_MOST];
+    if (live == NULL || live->mistake != NULL) {
+        return;
+    }
+    const int count = live_todos(live, todos);
+    const int turns = live->trace != NULL ? live->trace->turns : 0;
+    const Todo *fresh = todo_in(todos, count, TODO_WRITTEN);
+    const Todo *skipped = turns >= ENOUGH_TURNS ? todo_in(todos, count, TODO_SKIPPED) : NULL;
+    const Todo *partly = turns >= ENOUGH_TURNS ? todo_in(todos, count, TODO_PARTLY) : NULL;
+    CoachTask *t = NULL;
+    if (fresh != NULL) {
+        t = coach_task(l, DUTY_ADVISED, false, "%s", tr(S_NW_TRY));
+        coach_say(t, S_NW_TRY_HOW, S_NW_TRY_SEEN);
+        coach_where(t, file, fresh->line, live->text);
+    } else if (skipped != NULL) {
+        t = coach_task(l, DUTY_ADVISED, false, "%s", tr(S_NW_MISSED));
+        coach_say(t, S_NW_MISSED_HOW, S_NW_MISSED_SEEN);
+        coach_where(t, file, skipped->line, live->text);
+    } else if (partly != NULL) {
+        t = coach_task(l, DUTY_ADVISED, false, tr(S_NW_IDLE), partly->idle);
+        coach_say(t, S_NW_IDLE_HOW, S_NW_IDLE_SEEN);
+        coach_where(t, file, partly->idle, live->text);
+    }
+    if (t != NULL) {
+        t->first = true;
+        snprintf(t->check, sizeof t->check, "%s", tr(S_NW_TRY_CHECK));
+    }
 }
 
 void coach_mistake(TaskList *l, const LiveCode *live, const char *file)
@@ -111,6 +165,9 @@ void coach_mistake(TaskList *l, const LiveCode *live, const char *file)
                                 : coach_task(l, DUTY_REQUIRED, false, tr(S_NW_FIX), d->line, d->msg);
     coach_reason(t, S_NW_FIX_WHY, file != NULL ? S_NW_FIX_ARENA_CHECK : S_NW_FIX_CHECK);
     coach_where(t, NULL, here ? d->line : 0, live->text);
+    if (t != NULL) {
+        t->first = true;
+    }
 }
 
 Finding *coach_found(FindingList *l, FoundKind kind, const char *fmt, ...)
@@ -139,6 +196,11 @@ void coach_explain(Finding *f, const char *effect, const char *how, const char *
 
 const CoachTask *coach_next(const CoachTask *tasks, int count)
 {
+    for (int i = 0; i < count; i++) {
+        if (tasks[i].first && !tasks[i].done) {
+            return &tasks[i];
+        }
+    }
     for (int duty = DUTY_REQUIRED; duty <= DUTY_ADVISED; duty++) {
         for (int i = 0; i < count; i++) {
             if ((int)tasks[i].duty == duty && !tasks[i].done) {
@@ -201,7 +263,8 @@ int coach_now(const CoachTask *tasks, int count, NowLine out[NOW_LINES])
         return 1;
     }
     snprintf(out[0].text, sizeof out[0].text, "%s", t->text);
-    int n = now_line(out, 1, NOW_SEEN, S_NW_SEEN, t->seen);
+    int n = now_line(out, 1, NOW_HOW, S_NW_HOW, t->how);
+    n = now_line(out, n, NOW_SEEN, S_NW_SEEN, t->seen);
     n = now_line(out, n, NOW_WHERE, S_NW_WHERE, t->where);
     n = now_line(out, n, NOW_CHECK, S_NW_CHECK, t->check);
     return now_line(out, n, NOW_WHY, S_NW_REASON, t->why);

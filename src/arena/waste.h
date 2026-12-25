@@ -139,6 +139,7 @@ int waste_versions(const Waste *w, WasteVersion *out, int max);
  * the API that answer. */
 const char *waste_name(int cause);
 const char *waste_question(int cause);
+const char *waste_advice(int cause);   /* what to do about it */
 const char *waste_words(int cause);
 
 /* The line in a text where a site's code is now, the nearest to where it

@@ -8,12 +8,18 @@
 #include "arena/run.h"
 #include "arena/run_code.h"
 #include "core/i18n.h"
+#include "core/text.h"
+#include "guide/call_site.h"
 #include "guide/coach_parts.h"
 #include "guide/ladder.h"
 #include "guide/now_fields.h"
 #include "story/story.h"
 
-#define WORTH_FIXING 3 /* the same mistake from the same line */
+enum {
+    WORTH_FIXING = 3, /* the same mistake from the same line */
+    URGENT = 6,
+    RECENT = 30       /* turns: what was mended must leave the list */
+};
 
 static int lost_turns(const Arena *a)
 {
@@ -143,9 +149,14 @@ static void round_tasks(const MatchCase *c, TaskList *l)
         return;
     }
     ladder_text((Subject){SUBJECT_ROUND, a->now}, HINT_STRATEGY, advice, sizeof advice);
-    coach_task(l, DUTY_ADVISED, false, tr(S_MN_T_ROUND), round_name(a->now), arena_round_left(a), advice);
+    CoachTask *round = coach_task(l, DUTY_ADVISED, false, tr(S_MN_T_ROUND), round_name(a->now), arena_round_left(a), advice);
+    if (round != NULL) {
+        coach_battle_score(a, round->seen, sizeof round->seen);
+        round->first = true;
+    }
     RoundHit hit;
     if (c->files != NULL && round_hit(c->files, a, &hit)) {
+        coach_where(round, hit.path, hit.line, wt_read(c->files, hit.path));
         coach_task(l, DUTY_ADVISED, false, tr(S_MN_T_HIT), hit.path, hit.line, hit.word);
     }
     const int next = arena_forecast(a, SIDE_COLONY);
@@ -154,18 +165,31 @@ static void round_tasks(const MatchCase *c, TaskList *l)
     }
 }
 
-static void colony_tasks(const Arena *a, TaskList *l)
+static void colony_step(const Arena *a, CoachTask *t, StrId how, StrId why, StrId check)
 {
+    if (t == NULL) {
+        return;
+    }
+    t->first = true;
+    coach_say(t, how, how);
+    coach_battle_score(a, t->seen, sizeof t->seen);
+    coach_reason(t, why, check);
+}
+
+static void colony_tasks(const MatchCase *c, TaskList *l)
+{
+    const Arena *a = &c->match->arena;
+    const bool recruits = c->live != NULL && c->live->text != NULL && live_uses(c->live->text, "recruit");
     const Colony *home = &a->colony[SIDE_COLONY];
     if (a->outcome != OUTCOME_RUNNING) {
         return;
     }
     if (home->debt > 0) {
-        coach_reason(coach_task(l, DUTY_ADVISED, false, "%s", tr(S_MN_T_DEBT)), S_NW_DEBT_WHY, S_NW_DEBT_CHECK);
+        colony_step(a, coach_task(l, DUTY_ADVISED, false, "%s", tr(S_MN_T_DEBT)), S_NW_DEBT_HOW, S_NW_DEBT_WHY, S_NW_DEBT_CHECK);
     }
-    if (arena_population(a, SIDE_COLONY) < arena_population_max(a, SIDE_COLONY) &&
+    if (!recruits && arena_population(a, SIDE_COLONY) < arena_population_max(a, SIDE_COLONY) &&
         home->stored >= arena_price(a, SIDE_COLONY, UNIT_WORKER)) {
-        coach_reason(coach_task(l, DUTY_ADVISED, false, "%s", tr(S_MN_T_RECRUIT)), S_NW_RECRUIT_WHY, S_NW_RECRUIT_CHECK);
+        colony_step(a, coach_task(l, DUTY_ADVISED, false, "%s", tr(S_MN_T_RECRUIT)), S_NW_RECRUIT_HOW, S_NW_RECRUIT_WHY, S_NW_RECRUIT_CHECK);
     }
 }
 
@@ -180,15 +204,74 @@ static void battle_extras(const Arena *a, TaskList *l)
 
 /* --- what the match showed --------------------------------------------------------- */
 
+/* The line that lost the turns; if it came ready with the game, the ones
+ * of bot.c that asked for it. */
+static void tell_site(const MatchCase *c, const WasteSite *site, CoachTask *t)
+{
+    CallSite from;
+    if (c->files == NULL || !call_site_of(c->files, site->path, site->line, &from)) {
+        coach_where(t, site->path, site->line, site->code[0] != 0 && c->files != NULL ? wt_read(c->files, site->path) : NULL);
+        return;
+    }
+    char line[60];
+    snprintf(t->where, sizeof t->where, tr(S_NW_CALLED), from.function, site->path, site->line);
+    for (int i = 0; i < from.count; i++) {
+        snprintf(line, sizeof line, "%s%d", i > 0 ? ", " : " ", from.lines[i]);
+        text_append(t->where, sizeof t->where, line);
+    }
+    text_append(t->where, sizeof t->where, ".");
+}
+
+static void tell_breath(const Arena *a, char *out, size_t size)
+{
+    char rat[40];
+    snprintf(out, size, "%s", tr(S_NW_BREATHS));
+    for (int i = 0; i < a->unit_count; i++) {
+        const Unit *u = &a->units[i];
+        if (u->alive && u->side == SIDE_COLONY) {
+            snprintf(rat, sizeof rat, " r%d %d/%d", u->id, u->breath, arena_breath_max(u));
+            text_append(out, size, rat);
+        }
+    }
+    text_append(out, size, ".");
+}
+
+/* From when what is lost still says something of the program of now. */
+static int recent_from(const Waste *w)
+{
+    WasteVersion now = {.from = 1};
+    waste_versions(w, &now, 1);
+    const int recent = w->last - RECENT + 1;
+    return now.from > recent ? now.from : recent > 1 ? recent : 1;
+}
+
 static void fix_worst(const MatchCase *c, TaskList *l)
 {
     static WasteRow rows[WASTE_SITES];
-    if (c->waste == NULL || waste_rows(c->waste, 1, c->waste->last, rows) == 0) {
+    if (c->waste == NULL || c->waste->last < 1) {
+        return;
+    }
+    const int from = recent_from(c->waste);
+    if (waste_rows(c->waste, from, c->waste->last, rows) == 0) {
         return;
     }
     const WasteSite *site = &c->waste->sites[rows[0].site];
-    if (rows[0].count >= WORTH_FIXING && site->path[0] != 0) {
-        coach_task(l, DUTY_ADVISED, false, tr(S_MN_T_FIX), site->path, site->line, waste_name(site->cause), rows[0].count);
+    if (rows[0].count < WORTH_FIXING || site->path[0] == 0) {
+        return;
+    }
+    CoachTask *t = coach_task(l, DUTY_ADVISED, false, tr(S_NW_LOSING), waste_name(site->cause), rows[0].count, c->waste->last - from + 1);
+    if (t == NULL) {
+        return;
+    }
+    t->first = rows[0].count >= URGENT && c->match->arena.outcome == OUTCOME_RUNNING;
+    snprintf(t->how, sizeof t->how, "%s", waste_advice(site->cause));
+    snprintf(t->check, sizeof t->check, "%s", tr(S_NW_LOSING_CHECK));
+    snprintf(t->why, sizeof t->why, "%s", tr(S_NW_LOSING_WHY));
+    tell_site(c, site, t);
+    if (site->cause == REFUSE_TIRED) {
+        tell_breath(&c->match->arena, t->seen, sizeof t->seen);
+    } else if (site->seen[0] != 0) {
+        snprintf(t->seen, sizeof t->seen, tr(S_NW_VALUES), site->seen);
     }
 }
 
@@ -215,12 +298,13 @@ int coach_match_tasks(const MatchCase *c, CoachTask out[COACH_TASKS])
     const Arena *a = &c->match->arena;
     coach_mistake(&l, c->live, "bot.c");
     writing_task(c, &l);
+    coach_tried(&l, c->live, "bot.c");
     if (a->goal_kind == GOAL_RIVAL) {
         battle_goal(c, &l);
         run_tasks(c, &l);
         fix_worst(c, &l);
+        colony_tasks(c, &l);
         round_tasks(c, &l);
-        colony_tasks(a, &l);
         battle_extras(a, &l);
     } else {
         field_steps(c, &l);

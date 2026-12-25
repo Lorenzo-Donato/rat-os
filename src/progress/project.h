@@ -33,8 +33,13 @@ bool project_save(Project *p);
 /* Restore a campaign project. Returns the recovery version, 0 if unchanged, -1 on error. */
 int project_restart_field(Project *p, int field);
 
-/* Restore only bot.c, keeping auxiliary files and the previous version. */
-int project_reset_bot(Project *p, int field);
+/* A file as the field, chapter or battle gave it. False if it gave none
+ * by that name: the file is the player's. */
+bool project_given(int field, const char *path, char *out, size_t size);
+
+/* Puts one file back to that text, keeping the others and the previous
+ * version. Returns like project_restart_field. */
+int project_put_back(Project *p, const char *path, const char *starter);
 
 /* Its versions, read from beside it on first use. */
 Versions *project_history(Project *p);

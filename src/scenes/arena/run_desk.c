@@ -6,6 +6,7 @@
 #include "arena/run_files.h"
 #include "battle/difficulty.h"
 #include "core/i18n.h"
+#include "scenes/arena/code_parts.h"
 #include "scenes/arena/run_keep.h"
 #include "scenes/arena/session.h"
 #include "scenes/arena/waste_view.h"
@@ -61,6 +62,7 @@ bool desk_file_live(const ArenaSession *s, const char *file, LiveCode *out)
         }
         out->starter[lang] = given[lang];
     }
+    session_traced(s, file, session_stale(s), out);
     if (strcmp(file, RUN_TASK_FILE) == 0 && a->colony[SIDE_COLONY].run.solved > 0) {
         out->proof = PROOF_PASSED;
     }

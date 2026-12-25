@@ -95,6 +95,7 @@ void session_play_turn(ArenaSession *s, App *app)
     s->bot.history = NULL;
     chronicle_note(&s->story, &s->match);
     waste_note(&s->waste, &s->match, &s->bot);
+    trace_note(&s->trace, &s->match, &s->bot);
     ledger_note(&s->ledger, &s->match);
     reactions_note(&s->told, &s->match);
     tutorial_event(&app->tutorial, (t & STOP_REFUSED) != 0 ? TE_REFUSED : TE_NEVER);

@@ -9,6 +9,7 @@
 #include "arena/match.h"
 #include "arena/reactions.h"
 #include "arena/rewind.h"
+#include "arena/trace.h"
 #include "arena/waste.h"
 #include "battle/battles.h"
 #include "guide/ladder.h"
@@ -70,6 +71,7 @@ struct ArenaSession {
     Rewind rewind;        /* what looking back needs */
     Chronicle story;      /* the battle in numbers, turn by turn */
     Waste waste;          /* the turns its rats lost, and where in the code */
+    RunTrace trace;       /* which lines of its program ran since the last build */
     Reactions told;       /* what the game told its program, heard or not */
     Ledger ledger;        /* its economy by turn, and its rats one by one */
     int retakes;          /* rounds taken up again in this battle */

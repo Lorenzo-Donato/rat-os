@@ -6,6 +6,9 @@
 /* What the Arena shows beside the board. */
 
 /* The battle: both colonies in a few lines. */
+/* The next step in this battle, and how, or "". */
+void battle_advice(char *out, size_t size);
+
 void battle_state_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int h);
 
 /* The same in a narrow window. */

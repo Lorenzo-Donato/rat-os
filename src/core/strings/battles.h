@@ -11,10 +11,11 @@
                      "Path blocked. F3 shows who got in the way. Try another target or wait.") \
     X(S_AR_MISSED, "Tempo esgotado (%d/%d). D alterna a dica. F2 edita e F7 testa um turno.", \
                    "Time up (%d/%d). D toggles the hint. F2 edits and F7 tests one turn.") \
-    X(S_AR_CONFIRM_BOT, "Restaurar só bot.c e guardar a versão atual? S confirma, Esc cancela", "Restore only bot.c and keep a backup? Y confirms, Esc cancels") \
-    X(S_AR_BEFORE_BOT, "Antes de restaurar bot.c", "Before restoring bot.c") \
-    X(S_AR_BOT_RESTORED, "bot.c restaurado. F5 compila. Para recuperar, use restore %d no terminal.", "bot.c restored. F5 builds. To recover, use restore %d in the terminal.") \
-    X(S_AR_BOT_UNCHANGED, "bot.c já está no estado inicial.", "bot.c already matches the starter.") \
+    X(S_AR_CONFIRM_FILE, "Restaurar só %s e guardar a versão atual? S confirma, Esc cancela", "Restore only %s and keep a backup? Y confirms, Esc cancels") \
+    X(S_AR_BEFORE_FILE, "Antes de restaurar %s", "Before restoring %s") \
+    X(S_AR_FILE_RESTORED, "%s restaurado. F5 compila. Para recuperar, use restore %d no terminal.", "%s restored. F5 builds. To recover, use restore %d in the terminal.") \
+    X(S_AR_FILE_UNCHANGED, "%s já está no estado inicial.", "%s already matches the starter.") \
+    X(S_AR_FILE_YOURS, "%s é seu: não veio com o projeto e não tem versão inicial.", "%s is yours: it did not come with the project and has no first version.") \
     X(S_AR_BEFORE_RESET, "Antes de restaurar a missão", "Before mission reset") \
     X(S_AR_RESET_FAIL, "Falha ao salvar. Missão mantida.", "Save failed. Mission kept.") \
     X(S_AR_RESET_DONE, "Código inicial restaurado. F2 abre bot.c.", "Starter restored. F2 opens bot.c.") \

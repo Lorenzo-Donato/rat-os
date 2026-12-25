@@ -34,6 +34,13 @@ static const VmDiag *mistake_now(const ArenaSession *s, bool stale)
     return !s->bot.ok && !stale ? &s->bot.result.diag : NULL;
 }
 
+void session_traced(const ArenaSession *s, const char *path, bool stale, LiveCode *out)
+{
+    if (!stale && s->trace.revision == s->bot.revision && bot_source(&s->bot, path, &out->file) != NULL) {
+        out->trace = &s->trace;
+    }
+}
+
 bool arena_live(const ArenaSession *s, LiveCode *out)
 {
     static char text[WT_FILE_MAX + 1];
@@ -55,8 +62,11 @@ bool arena_live(const ArenaSession *s, LiveCode *out)
         out->starter[LANG_PT] = *f->starter;
         out->starter[LANG_EN] = f->starter_en != NULL ? *f->starter_en : NULL;
     }
-    if (outcome != OUTCOME_RUNNING && !stale) {
-        out->proof = outcome == OUTCOME_WON ? PROOF_PASSED : PROOF_FAILED;
+    session_traced(s, "bot.c", stale, out);
+    if (outcome == OUTCOME_WON && !stale) {
+        out->proof = PROOF_PASSED;
+    } else if (outcome != OUTCOME_RUNNING && !stale && !session_battle(s)) {
+        out->proof = PROOF_FAILED; /* a battle is lost for many reasons */
     }
     return true;
 }

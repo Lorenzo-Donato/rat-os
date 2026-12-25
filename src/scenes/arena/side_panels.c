@@ -6,6 +6,7 @@
 #include "arena/fields.h"
 #include "arena/bot.h"
 #include "arena/word_help.h"
+#include "core/text.h"
 #include "core/i18n.h"
 #include "story/story.h"
 #include "guide/ladder.h"
@@ -301,17 +302,20 @@ void battle_small_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int 
     grid_print_wrapped(g, x + 2, y + 6, w - 3, h - 7, line, st[ST_DIM]);
 }
 
-/* The first thing R-07 would suggest in this battle now, or "". */
-static void battle_advice(char *out, size_t size)
+void battle_advice(char *out, size_t size)
 {
     static MentorBrief brief; /* large */
     memset(&brief, 0, sizeof brief);
     arena_brief(&brief);
+    const CoachTask *t = coach_next(brief.tasks, brief.task_count);
+    const char *more = t == NULL ? "" : t->how[0] != 0 ? t->how : t->seen;
     out[0] = 0;
-    for (int i = 0; i < brief.task_count && out[0] == 0; i++) {
-        if (brief.tasks[i].duty == DUTY_ADVISED && !brief.tasks[i].done) {
-            snprintf(out, size, "%s: %s", tr(S_NW_TITLE), brief.tasks[i].text);
-        }
+    if (t != NULL) {
+        text_append(out, size, tr(S_NW_TITLE));
+        text_append(out, size, ": ");
+        text_append(out, size, t->text);
+        text_append(out, size, " ");
+        text_append(out, size, more);
     }
 }
 
@@ -346,7 +350,7 @@ void battle_state_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int 
         }
     }
     if (h > 8) {
-        char advice[400];
+        char advice[900];
         battle_advice(advice, sizeof advice);
         grid_print_wrapped(g, x + 2, y + 7, w - 4, h - 8, advice, st[ST_TEXT]);
     }
