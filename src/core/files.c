@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <time.h>
 
 #ifdef _WIN32
 #  include <direct.h>
@@ -91,17 +92,9 @@ static bool replace_file(const char *from, const char *to)
 #endif
 }
 
-bool file_write(const char *path, const char *text)
+/* The whole text in its own file, on the disk; nothing left if it fails. */
+static bool write_stage(const char *stage, const char *text)
 {
-    char tmp[PATH_MAX_BYTES];
-    char bak[PATH_MAX_BYTES];
-    char retry[PATH_MAX_BYTES];
-    if (!beside(path, ".tmp", tmp, sizeof tmp) || !beside(path, ".bak", bak, sizeof bak)) {
-        return false;
-    }
-    /* A sealed .tmp may be the only surviving generation. Never truncate it. */
-    if (!beside(path, ".new", retry, sizeof retry)) return false;
-    const char *stage = file_exists(tmp) ? retry : tmp;
     FILE *f = io_fault("open") ? NULL : fopen(stage, "wb");
     if (f == NULL) {
         return false;
@@ -119,6 +112,44 @@ bool file_write(const char *path, const char *text)
         return false;
     }
     (void)io_fault("written");
+    return true;
+}
+
+/* The committed file becomes the backup. */
+static bool rotate(const char *path, const char *bak)
+{
+    if (!sync_parent(path) || io_fault("rotate") || !replace_file(path, bak) || !sync_parent(path)) {
+        return false;
+    }
+    (void)io_fault("rotated");
+    return true;
+}
+
+static bool publish(const char *stage, const char *path, const char *bak)
+{
+    if (io_fault("publish") || !replace_file(stage, path)) {
+        /* Readers can still use .bak. Never discard it for a failed rollback. */
+        if (!file_exists(bak)) remove(stage);
+        return false;
+    }
+    (void)io_fault("published");
+    return sync_parent(path);
+}
+
+static bool write_and_rotate(const char *path, const char *text)
+{
+    char tmp[PATH_MAX_BYTES];
+    char bak[PATH_MAX_BYTES];
+    char retry[PATH_MAX_BYTES];
+    if (!beside(path, ".tmp", tmp, sizeof tmp) || !beside(path, ".bak", bak, sizeof bak) ||
+        !beside(path, ".new", retry, sizeof retry)) {
+        return false;
+    }
+    /* A sealed .tmp may be the only surviving generation. Never truncate it. */
+    const char *stage = file_exists(tmp) ? retry : tmp;
+    if (!write_stage(stage, text)) {
+        return false;
+    }
     if (file_exists(path)) {
         /* If both committed files were damaged, keep a complete sealed
          * candidate visible to readers throughout the rotation. */
@@ -129,23 +160,63 @@ bool file_write(const char *path, const char *text)
             }
             stage = tmp;
         }
-        if (!sync_parent(path)) return false;
-        if (io_fault("rotate") || !replace_file(path, bak)) {
+        if (!rotate(path, bak)) {
             return false;
         }
-        if (!sync_parent(path)) return false;
-        (void)io_fault("rotated");
     }
-    if (io_fault("publish") || !replace_file(stage, path)) {
-        /* Readers can still use .bak. Never discard it for a failed rollback. */
-        if (!file_exists(bak)) remove(stage);
+    if (!publish(stage, path, bak)) {
         return false;
     }
-    (void)io_fault("published");
-    if (!sync_parent(path)) return false;
-    if (stage == retry) remove(tmp);
-    else remove(retry);
+    remove(stage == retry ? tmp : retry);
     return true;
+}
+
+/* The disk already has this text, whole and in its final place. */
+static bool already_there(const char *path, const char *text)
+{
+    FILE *f = fopen(path, "rb");
+    if (f == NULL) {
+        return false;
+    }
+    char part[4096];
+    size_t n;
+    bool same = true;
+    while (same && (n = fread(part, 1, sizeof part, f)) > 0) {
+        same = strnlen(text, n) == n && memcmp(part, text, n) == 0;
+        text += same ? n : 0;
+    }
+    same = same && !ferror(f) && *text == 0;
+    fclose(f);
+    return same;
+}
+
+static FileWork work;
+
+FileWork file_work(void)
+{
+    return work;
+}
+
+static double wall_seconds(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec + (double)t.tv_nsec / 1e9;
+}
+
+bool file_write(const char *path, const char *text)
+{
+    /* Scenes save when the player leaves them, changed or not. The second
+     * save is still made, because it is the one that leaves a .bak. */
+    char bak[PATH_MAX_BYTES];
+    if (beside(path, ".bak", bak, sizeof bak) && file_exists(bak) && already_there(path, text)) {
+        return true;
+    }
+    const double begin = wall_seconds();
+    const bool ok = write_and_rotate(path, text);
+    work.seconds += wall_seconds() - begin;
+    work.writes++;
+    return ok;
 }
 
 bool file_read(const char *path, char *out, size_t size)

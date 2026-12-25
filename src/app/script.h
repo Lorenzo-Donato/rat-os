@@ -27,6 +27,7 @@
 bool script_load(const char *path);
 bool script_running(void);   /* a script was loaded and has not ended */
 bool script_failed(void);
+const char *script_line(void);   /* the one being played */
 
 /* Before the scene's update: presses the keys of this frame, and says
  * where the mouse is. */

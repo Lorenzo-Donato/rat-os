@@ -117,7 +117,9 @@ def main():
         tenth = max(1, len(player.times) // 10)
         lines.append(f"round_s: first={statistics.mean(player.times[:tenth]):.1f} "
                      f"last={statistics.mean(player.times[-tenth:]):.1f} max={max(player.times):.1f}")
-    lines.append((args.report / "game.log").read_text(errors="replace").strip().splitlines()[-1])
+    told = (args.report / "game.log").read_text(errors="replace").strip().splitlines()
+    totals = next((i for i, line in enumerate(told) if line.startswith("frames=")), len(told) - 1)
+    lines += told[totals:]
     if game.returncode == 0:  # what was saved opens in a new process
         again = subprocess.run([command[0], *options, "--script", ROUNDS / "conferir.txt", "--no-audio",
                                 "--reduce-motion"], capture_output=True, text=True)

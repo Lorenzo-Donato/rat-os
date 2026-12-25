@@ -13,6 +13,7 @@
 #include "app/display.h"
 #include "app/icon_data.h"
 #include "app/keys.h"
+#include "app/pace.h"
 #include "app/record.h"
 #include "app/script.h"
 #include "app/startup.h"
@@ -297,26 +298,19 @@ static void run(App *app, Display *display, SavedPrefs *saved)
     bool scripted = start->script != NULL;
     bool fixed_clock = start->frames > 0 || scripted;
     const bool measure = scripted && start->soak;
-    int frames = 0;
-    double total = 0, peak = 0, builds = 0, steps = 0;
-    int build_count = 0, step_count = 0;
+    pace_start(measure);
     prefs_format(&(Preferences){app->settings, i18n_lang()}, saved->written);
     enter_scene(app, start->scene);
     for (int frame = 0; !app->quit; frame++) {
         double dt = fixed_clock ? 1.0 / 60.0 : fmin((double)GetFrameTime(), MAX_FRAME_SECONDS);
-        const double begin = measure ? GetTime() : 0;
+        pace_frame_begin();
         app->pointer = scripted ? script_press(&app->grid) : display_pointer(&app->grid, display);
-        const bool build = measure && IsKeyPressed(KEY_F5);
-        const bool step = measure && IsKeyPressed(KEY_F7);
         update(app, dt);
         startup_keep(app, saved, dt);
-        if (build || step) {
-            const double elapsed = GetTime() - begin;
-            if (build) { builds += elapsed; build_count++; }
-            if (step) { steps += elapsed; step_count++; }
-        }
+        pace_done(PACE_UPDATE);
         display_layout(app, display);
         draw(app);
+        pace_done(PACE_GRID);
         script_check(&app->grid);
         bool last = scripted ? !script_running() : fixed_clock && frame + 1 >= start->frames;
         if (measure || worth_drawing(scripted, last, frame)) {
@@ -327,20 +321,11 @@ static void run(App *app, Display *display, SavedPrefs *saved)
         if (last && start->dump_grid != NULL && !grid_dump(&app->grid, start->dump_grid)) {
             fprintf(stderr, "RatOS: could not write %s\n", start->dump_grid);
         }
-        if (measure) {
-            const double elapsed = GetTime() - begin;
-            total += elapsed;
-            peak = fmax(peak, elapsed);
-            frames++;
-        }
+        pace_done(PACE_PICTURE);
+        pace_frame_end((int)app->scene);
         app->quit = app->quit || last;
     }
-    if (measure && frames) {
-        printf("frames=%d mean_ms=%.3f max_ms=%.3f F5_updates=%d F5_ms=%.3f F7_updates=%d F7_ms=%.3f crt=%d audio=%d music=%d\n",
-               frames, total * 1000 / frames, peak * 1000, build_count, build_count ? builds * 1000 / build_count : 0,
-               step_count, step_count ? steps * 1000 / step_count : 0, display->crt.ready,
-               app->beeper.ready, app->soundtrack.ready);
-    }
+    pace_report(display->crt.ready, app->beeper.ready, app->soundtrack.ready);
     leave_scene(app);
 }
 
