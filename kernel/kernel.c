@@ -16,6 +16,8 @@
 #include "memory.h"
 #include "messages.h"
 #include "multiboot.h"
+#include "paginacao.h"
+#include "paging.h"
 #include "panic.h"
 #include "rats.h"
 #include "serial.h"
@@ -52,6 +54,27 @@ static void show_bits(int count)
     }
 }
 
+/* @pt Com falta, o heap mora num lugar só dele e cresce sozinho. Antes disso, */
+/* @pt é uma página qualquer. Sem a tabela de interrupções, uma falta de página */
+/* @pt não teria quem a atendesse. */
+/* @en With falta, the heap lives in a place of its own and grows by itself. */
+/* @en Before that, it is a page like any other. With no interrupt table, a */
+/* @en page fault would have no one to answer it. */
+static void start_heap(bool listening)
+{
+    int pages = listening ? paging_start() : 0;
+    if (pages > 0) {
+        say(SAY_PAGING, WHITE);
+        say_number((uint32_t)pages, 10);
+        say("\n", WHITE);
+    }
+    if (paging_grows()) {
+        memory_heap_start((void *)HEAP_INICIO, (int)(HEAP_FIM - HEAP_INICIO));
+    } else {
+        memory_heap_start(memory_page(), PAGINA);
+    }
+}
+
 static void greet(const BootInfo *info, bool listening)
 {
     say("\n  (\\_/)\n  (o.o)  ", GREEN);
@@ -69,6 +92,7 @@ static void greet(const BootInfo *info, bool listening)
     say(SAY_PAGES, WHITE);
     say_number((uint32_t)memory_start(info), 10);
     say("\n", WHITE);
+    start_heap(listening);
     say(listening ? SAY_TYPE : SAY_SLEEP, GREEN);
 }
 

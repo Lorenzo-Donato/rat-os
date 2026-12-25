@@ -123,5 +123,7 @@ extern const Mission kmemory_missions[KMEMORY_MISSIONS];
 extern const Mission ktask_missions[KTASK_MISSIONS];
 #define KSHELL_MISSIONS 3
 extern const Mission kshell_missions[KSHELL_MISSIONS];
+#define KPAGING_MISSIONS 3
+extern const Mission kpaging_missions[KPAGING_MISSIONS];
 
 #endif

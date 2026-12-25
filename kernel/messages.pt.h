@@ -2,7 +2,7 @@
 #define MESSAGES_H
 
 /* A tela da VGA não conhece UTF-8: aqui só entram letras sem acento. */
-#define SAY_TITLE "RatKernel 0.6\n"
+#define SAY_TITLE "RatKernel 0.7\n"
 #define SAY_OWNER "Este texto passou pelo seu codigo.\n\n"
 #define SAY_SCREEN "Tela de texto em 0x"
 #define SAY_MEMORY "Memoria alta (KiB): "
@@ -29,5 +29,13 @@
 #define CMD_KEEP "guarda"
 #define CMD_NOTES "notas"
 #define CMD_PANIC "panico"
+#define SAY_TOUCHED ", tocando 0x"
+#define SAY_PAGING "Paginas mapeadas: "
+#define SAY_USED "Paginas em uso: "
+#define SAY_NO_PAGE "Esse endereco nao tem pagina.\n"
+#define SAY_AT_ZERO "No endereco 0 ha 0x"
+#define CMD_FILL "enche"
+#define CMD_PHYSICAL "fisico"
+#define CMD_NULL "nulo"
 
 #endif

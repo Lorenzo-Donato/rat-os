@@ -2,6 +2,7 @@
 #define INTERRUPTS_H
 
 #include <stdbool.h>
+#include <stdint.h>
 
 /* @pt As linhas por onde os aparelhos chamam o processador. */
 /* @en The lines on which devices call the processor. */
@@ -22,5 +23,11 @@ void interrupts_on(int line, void (*handler)(void));
 /* @en At each tick of the clock, change gets the interrupted stack and returns */
 /* @en the one to go back with: the same, or that of another task. */
 void interrupts_change(const void *(*change)(const void *stack));
+
+/* @pt Quando falta uma página, fix tenta resolver. true: o processador repete */
+/* @pt a instrução; false: pânico. */
+/* @en When a page is missing, fix tries to solve it. true: the processor */
+/* @en repeats the instruction; false: panic. */
+void interrupts_fault(bool (*fix)(uint32_t error));
 
 #endif

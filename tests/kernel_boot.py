@@ -9,7 +9,8 @@ and sends it over the serial port, so what is compared here is what those
 functions left in the memory of the screen: once after a whole start, which
 scrolls, and once after a panic. Then it types on the keyboard, looks at the
 clock twice, fills and empties the heap,
-watches the rats, talks to the shell and runs an instruction that does not exist. At last, the kernel
+watches the rats, talks to the shell, tries the
+paging and runs an instruction that does not exist. At last, the kernel
 starts with only the first parts, and then with one more at a time. Without the tools it needs, it
 exits with 77 (skipped); with --require, it fails.
 """
@@ -27,9 +28,9 @@ import time
 WINDOWS = os.name == "nt"
 # Regular expressions, each for a line of the screen.
 WANTED = {
-    "pt": [r"\(o\.o\)  RatKernel 0\.6$", "^bit 31: 0x80000000 = 2147483648$", "passou pelo seu codigo", "Tela de texto em 0xB8000$", r"Memoria alta \(KiB\): \d{4,}$", r"Paginas livres: \d{4,}$",
+    "pt": [r"\(o\.o\)  RatKernel 0\.7$", "^bit 31: 0x80000000 = 2147483648$", "passou pelo seu codigo", "Tela de texto em 0xB8000$", r"Memoria alta \(KiB\): \d{4,}$", r"Paginas livres: \d{4,}$", r"Paginas mapeadas: \d{4}$",
            "Digite: cada tecla"],
-    "en": [r"\(o\.o\)  RatKernel 0\.6$", "^bit 31: 0x80000000 = 2147483648$", "went through your code", "Text screen at 0xB8000$", r"Upper memory \(KiB\): \d{4,}$", r"Free pages: \d{4,}$",
+    "en": [r"\(o\.o\)  RatKernel 0\.7$", "^bit 31: 0x80000000 = 2147483648$", "went through your code", "Text screen at 0xB8000$", r"Upper memory \(KiB\): \d{4,}$", r"Free pages: \d{4,}$", r"Pages mapped: \d{4}$",
            "Type: each key"],
 }
 # How to keep a note, a talk with the shell, what it leaves on the screen, and
@@ -41,6 +42,11 @@ SHELL = {
     "en": ("keep ", "clear\nabx<c\n  echo hi  rat\nkeep two rats\nnotes\n",
            ["rat> abc", "I do not know: abc", "rat>   echo hi  rat", "hi rat", "rat> keep two rats", "Kept at 0x", "rat> notes",
             "two rats", "rat>"], "panic\n", "A panic was asked for in the shell."),
+}
+# What to type about paging, and what the panic of address 0 says.
+PAGING = {
+    "pt": ("limpa\nguarda oi\nfisico b8000\nfisico c0000008\nfisico d0000000\nenche\nnotas\n", "nulo\n", ", tocando 0x0"),
+    "en": ("clear\nkeep oi\nphysical b8000\nphysical c0000008\nphysical d0000000\nfill\nnotes\n", "null\n", ", touching 0x0"),
 }
 SCROLLED_AWAY = "^bit 0:"
 EXCEPTION = {"pt": "Excecao 6 em 0x", "en": "Exception 6 at 0x"}
@@ -239,6 +245,30 @@ def check_shell(folder, lang):
             fail("the panic of the shell is wrong:\n" + "\n".join(rows))
 
 
+def check_paging(folder, lang):
+    """The heap grows as it is touched, in addresses of its own; address 0 panics."""
+    talk, null, touched = PAGING[lang]
+    with Machine(folder) as machine:
+        machine.boot()
+        type_keys(machine, talk)
+        time.sleep(0.5)
+        rows = [row[:60].rstrip() for row in machine.screen()]
+        text = "\n".join(rows)
+        used = [int(n) for n in re.findall(r"(?:Paginas em uso|Pages in use): (\d+)", text)]
+        if not re.search(r"0xC0000008, bytes (?:livres|free): 1048\d{3}", text):
+            fail("the heap should be at 0xC0000000, with 1 MiB:\n" + text)
+        if "0xB8000" not in rows or not any(re.fullmatch(r"0x1[0-9A-F]{4}8", row) for row in rows):
+            fail("traduz should know where the screen and the heap are:\n" + text)
+        if not re.search("nao tem pagina|has no page", text) or rows.count("oi") != 1:
+            fail("an address with no page, or the note, went wrong:\n" + text)
+        if len(used) != 2 or not 20 <= used[1] - used[0] <= 26:
+            fail(f"filling 100 KiB should take some 25 pages: {used}\n" + text)
+        type_keys(machine, null)
+        rows = machine.screen()
+        if not rows[0].rstrip().endswith(touched) or " 14 " not in rows[0]:
+            fail("touching address 0 should be a panic:\n" + "\n".join(rows))
+
+
 def check_fault(folder, lang):
     """An exception of the processor becomes a panic that says where."""
     screen = boot(folder, "-append", "fault")
@@ -252,6 +282,7 @@ GROWS = [
     (2, r"^  \(o\.o\)  RatKernel", None),
     (4, "^bit 31: ", None),
     (6, "Digite: cada tecla", "O processador dorme"),
+    (18, r"^Paginas mapeadas: \d{4}$", None),
     (9, r"^Paginas livres: \d{4,}$", r"^Paginas livres: [0?]$"),
 ]
 
@@ -291,8 +322,14 @@ def check_growth(root, export, path, first, total):
             if parts >= 14:
                 type_keys(machine, "ra<oi\n")
                 rows = [row[:60].rstrip() for row in machine.screen()]
-                if {14: "raoi", 15: "roi"}.get(parts, "rato> roi") not in rows or ("Nao conheco: roi" in rows) != (parts == 16):
+                if {14: "raoi", 15: "roi"}.get(parts, "rato> roi") not in rows or ("Nao conheco: roi" in rows) != (parts >= 16):
                     fail(f"with {parts} parts, the line typed is wrong:\n" + "\n".join(rows))
+            if parts >= 17:
+                type_keys(machine, "fisico b8000\nenche\nnulo\n")
+                rows = [row.rstrip() for row in machine.screen()]
+                stopped = rows[0].endswith(PAGING["pt"][2])
+                if stopped != (parts >= 18) or (not stopped and "Sem memoria para guardar." not in rows):
+                    fail(f"with {parts} parts, paging is wrong:\n" + "\n".join(rows))
         panic = boot(folder, "-append", "panic")
         if not panic[0].startswith(REASON["pt"]) or (panic[1:2] == [""]) or len(panic) != 26:
             fail(f"with {parts} parts, the panic is wrong:\n" + "\n".join(panic))
@@ -322,11 +359,12 @@ def main():
                 check_heap(folder, SHELL[lang][0])
                 check_tasks(folder, SHELL[lang][0])
                 check_shell(folder, lang)
+                check_paging(folder, lang)
             tools = "clang" if clang and i % len(paths) == 0 else "gcc"
             print(f"ok   {lang}, {tools}: {'started in QEMU' if starts else 'built'}")
         if starts:
-            check_growth(root, export, paths[0], 2, 17)
-            print("ok   from 2 to 16 parts: started in QEMU")
+            check_growth(root, export, paths[0], 2, 20)
+            print("ok   from 2 to 19 parts: started in QEMU")
 
 
 if __name__ == "__main__":

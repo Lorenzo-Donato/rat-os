@@ -17,6 +17,7 @@ static uint8_t taken[POOL / 8];
 static uint32_t pool_start;
 static int pool_pages;
 static Cabecalho *heap;
+static int heap_bytes;
 
 /* @pt O mapa vem em 64 bits; o kernel só alcança 4 GiB. */
 /* @en The map comes in 64 bits; the kernel only reaches 4 GiB. */
@@ -55,10 +56,6 @@ int memory_start(const BootInfo *info)
 {
     int count = read_map(info);
     find_pool(count);
-    heap = memory_page();
-    if (heap != 0) {
-        *heap = (Cabecalho){PAGINA - (int)sizeof *heap, 1};
-    }
     return paginas(regions, count);
 }
 
@@ -68,9 +65,32 @@ void *memory_page(void)
     return i < 0 ? 0 : (void *)(pool_start + (uint32_t)i * PAGINA);
 }
 
+int memory_pages_used(void)
+{
+    int used = 0;
+    for (int i = 0; i < pool_pages; i++) {
+        used += taken[i / 8] >> i % 8 & 1;
+    }
+    return used;
+}
+
+uint32_t memory_end(void)
+{
+    return pool_start + (uint32_t)pool_pages * PAGINA;
+}
+
+void memory_heap_start(void *start, int bytes)
+{
+    heap = start;
+    heap_bytes = bytes;
+    if (heap != 0) {
+        *heap = (Cabecalho){bytes - (int)sizeof *heap, 1};
+    }
+}
+
 static char *heap_end(void)
 {
-    return (char *)heap + PAGINA;
+    return (char *)heap + heap_bytes;
 }
 
 bool memory_heap(void)

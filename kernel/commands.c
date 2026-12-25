@@ -5,9 +5,12 @@
 #include "commands.h"
 
 #include "console.h"
+#include "cpu.h"
 #include "memory.h"
 #include "messages.h"
 #include "notes.h"
+#include "paginacao.h"
+#include "paging.h"
 #include "panic.h"
 
 static void help(int n, char **words)
@@ -42,6 +45,68 @@ static void memory(int n, char **words)
     (void)words;
     say(SAY_BYTES, WHITE);
     say_number((uint32_t)memory_left(), 10);
+    say("\n", WHITE);
+    say(SAY_USED, WHITE);
+    say_number((uint32_t)memory_pages_used(), 10);
+    say("\n", WHITE);
+}
+
+/* @pt Pede 100 KiB, grava em todos e devolve. O heap só tinha uma página. */
+/* @en Asks for 100 KiB, writes to them all and gives back. The heap only had a */
+/* @en page. */
+static void fill(int n, char **words)
+{
+    enum { BYTES = 100 * 1024 };
+    volatile char *block = memory_take(BYTES);
+    if (block == 0) {
+        say(SAY_NO_ROOM, AMBER);
+        return;
+    }
+    memory(n, words);
+    for (int i = 0; i < BYTES; i++) {
+        block[i] = 1;
+    }
+    memory(n, words);
+    memory_give((void *)block);
+}
+
+/* @pt As duas caixas de A a F servem; o que não é algarismo acaba o número. */
+/* @en Both cases of A to F will do; what is not a digit ends the number. */
+static uint32_t read_hex(const char *text)
+{
+    uint32_t value = 0;
+    for (;; text++) {
+        char c = *text >= 'a' ? (char)(*text - 'a' + 'A') : *text;
+        if (c >= '0' && c <= '9') {
+            value = value * 16 + (uint32_t)(c - '0');
+        } else if (c >= 'A' && c <= 'F') {
+            value = value * 16 + (uint32_t)(c - 'A' + 10);
+        } else {
+            return value;
+        }
+    }
+}
+
+static void physical(int n, char **words)
+{
+    uint32_t found = paging_physical(n > 1 ? read_hex(words[1]) : 0);
+    if (found == SEM_PAGINA) {
+        say(SAY_NO_PAGE, AMBER);
+        return;
+    }
+    say("0x", WHITE);
+    say_number(found, 16);
+    say("\n", WHITE);
+}
+
+/* @pt Lê o endereço 0. Só a paginação percebe que isso é um erro. */
+/* @en Reads address 0. Only paging notices that this is a mistake. */
+static void null(int n, char **words)
+{
+    (void)n;
+    (void)words;
+    say(SAY_AT_ZERO, WHITE);
+    say_number(cpu_peek(0), 16);
     say("\n", WHITE);
 }
 
@@ -82,5 +147,6 @@ static void stop(int n, char **words)
 const Comando commands[] = {
     {CMD_HELP, help},   {CMD_ECHO, echo}, {CMD_CLEAR, clear}, {CMD_MEMORY, memory},
     {CMD_KEEP, keep},   {CMD_NOTES, notes}, {CMD_PANIC, stop},
+    {CMD_FILL, fill},   {CMD_PHYSICAL, physical}, {CMD_NULL, null},
 };
 const int commands_count = sizeof commands / sizeof commands[0];
