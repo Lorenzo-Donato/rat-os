@@ -6,6 +6,10 @@ RatOS é um jogo para aprender C dentro de um sistema operacional fictício, ant
 
 Não é preciso saber programar para começar. O jogo está em português e inglês, para Windows e Linux.
 
+**[Baixar no itch.io](https://loredonato.itch.io/ratos)** (beta grátis, pague quanto quiser) · [Ver o trailer](https://youtu.be/ma44abgGbJQ)
+
+**English:** command a colony of rats by writing real C. No compiler needed, and no programming experience either. [Get the free beta](https://loredonato.itch.io/ratos) or [watch the trailer](https://youtu.be/iLqys_vLtxc).
+
 ![R-07 ensinando na RatStudio](docs/img/tutorial.jpg)
 ![Uma batalha de colônias, com a linha que decidiu o passo do rato](docs/img/batalha.jpg)
 
@@ -26,7 +30,7 @@ Nada fica trancado. R-07, o rato que ensina, sugere uma ordem (`rota`), e você 
 
 ## Baixar e instalar
 
-Baixe o arquivo do seu sistema na página de [Releases](../../releases). O jogo já traz tudo: não é preciso instalar compilador nem biblioteca.
+Baixe o arquivo do seu sistema no [itch.io](https://loredonato.itch.io/ratos) ou na página de [Releases](../../releases). O jogo já traz tudo: não é preciso instalar compilador nem biblioteca.
 
 | Sistema | Arquivo | Como abrir |
 | --- | --- | --- |
