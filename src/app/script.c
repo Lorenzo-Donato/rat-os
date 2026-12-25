@@ -59,6 +59,11 @@ bool script_failed(void)
     return script.failed;
 }
 
+const char *script_line(void)
+{
+    return script.line;
+}
+
 static void fail(const Grid *grid, const char *why)
 {
     fprintf(stderr, "script line %d: %s: %s\n", script.number, why, script.line);

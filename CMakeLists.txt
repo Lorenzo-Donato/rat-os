@@ -435,6 +435,7 @@ if(RATOS_BUILD_GAME)
     src/app/settings.c
     src/app/window.c
     src/app/script.c
+    src/app/pace.c
     src/app/record.c
     src/term/render.c
     src/fx/crt.c
@@ -708,6 +709,7 @@ if(RATOS_BUILD_TESTS)
     add_test(NAME kernel_boot COMMAND ${Python3_EXECUTABLE} -B
              ${CMAKE_SOURCE_DIR}/tests/kernel_boot.py $<TARGET_FILE:kernel_export>)
     set_tests_properties(kernel_boot PROPERTIES SKIP_RETURN_CODE 77)
+    add_test(NAME ci_version COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_SOURCE_DIR}/tests/test_ci_version.py)
     # Layers, cycles, borders and complexity; and that the check catches them.
     add_test(NAME architecture COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_SOURCE_DIR}/tools/archcheck.py)
     add_test(NAME architecture_rules COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_SOURCE_DIR}/tests/test_archcheck.py)
