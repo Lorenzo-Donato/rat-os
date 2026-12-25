@@ -5,6 +5,7 @@
 
 #include "app/keys.h"
 #include "scenes/memories/state.h"
+#include "scenes/mentor_view.h"
 #include "scenes/page_view.h"
 #include "scenes/snapshot_view.h"
 #include "term/split.h"
@@ -95,7 +96,7 @@ static bool commands(App *app)
         return false;
     }
     if (key_f(6)) {
-        v->hint = !v->hint;
+        v->hint = mentor_more((Subject){ACTIVITY_EXERCISE, v->exercise}, v->hint);
         v->tab = TAB_EDITOR;
         v->focus = false;
         v->mission_scroll = 0;

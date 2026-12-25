@@ -84,15 +84,22 @@ static void draw_example(Grid *g)
     }
 }
 
-static void draw_bars(Grid *g)
+/* The line under the title: the way back from a step aside, or the keys. */
+static void draw_keys(Grid *g, bool aside)
+{
+    const StrId keys = aside ? S_MN_RETURN : studio_state.view == VIEW_MEMORY ? S_STUDIO_DEBUG : S_STUDIO_CLEAR;
+    grid_print_n(g, 1, 1, tr(keys), g->cols - 2, style_of(aside ? PAL_AMBER : PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
+}
+
+static void draw_bars(Grid *g, bool aside)
 {
     Style bar = style_of(PAL_SIGNAL, PAL_CIRCUIT, ATTR_NONE);
     Style bar_dim = style_of(PAL_PHOSPHOR, PAL_CIRCUIT, ATTR_NONE);
     grid_hline(g, 0, 0, g->cols, ' ', bar);
     grid_print(g, 1, 0, tr(S_WIN_STUDIO), bar);
-    grid_print(g, g->cols - 11, 0, tr(S_KEY_HANDBOOK), bar_dim);
+    grid_print(g, g->cols - 20, 0, tr(S_MN_KEY), bar_dim);
     if (studio_state.unsaved) {
-        grid_print(g, g->cols - 25, 0, tr(S_UNSAVED), style_of(PAL_FAULT, PAL_BG, ATTR_NONE));
+        grid_print(g, g->cols - 34, 0, tr(S_UNSAVED), style_of(PAL_FAULT, PAL_BG, ATTR_NONE));
     }
     if (studio_state.view != VIEW_CAMPAIGN) {
         char points[144];
@@ -101,8 +108,7 @@ static void draw_bars(Grid *g)
             n += snprintf(points + n, sizeof points - (size_t)n, " %d", studio_state.lines[i]);
         }
         grid_print_n(g, 14, 0, points, g->cols - 40, bar_dim);
-        grid_print_n(g, 1, 1, tr(studio_state.view == VIEW_MEMORY ? S_STUDIO_DEBUG : S_STUDIO_CLEAR), g->cols - 2,
-                     style_of(PAL_PHOSPHOR, PAL_BG, ATTR_NONE));
+        draw_keys(g, aside);
         if (studio_state.has_report && !studio_state.edited && studio_state.report.status == MISSION_PASSED) {
             char text[192];
             if (studio_state.catalog_idx >= 0) {
@@ -160,5 +166,5 @@ void studio_draw(App *app)
         const SplitRow columns = studio_columns(g);
         split_show(g, &columns, STUDIO_Y, STUDIO_Y + studio_height(g) - 1);
     }
-    draw_bars(g);
+    draw_bars(g, app->back.on);
 }

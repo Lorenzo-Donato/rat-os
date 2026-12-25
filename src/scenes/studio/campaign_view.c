@@ -1,22 +1,12 @@
 #include <stdio.h>
 
+#include "core/teaching.h"
 #include "guide/trail.h"
 #include "scenes/studio/views.h"
 
 static Style ink(PaletteIndex color)
 {
     return style_of(color, PAL_BG, ATTR_NONE);
-}
-
-StrId concept_name(Concept c)
-{
-    static const StrId ids[CONCEPT_COUNT] = {
-        S_CONCEPT_VARIABLES, S_CONCEPT_CONDITIONS, S_CONCEPT_LOOPS, S_CONCEPT_FUNCTIONS,
-        S_CONCEPT_ARRAYS, S_CONCEPT_POINTERS, S_CONCEPT_HEAP, S_CONCEPT_STRUCTURES,
-        S_CONCEPT_ALGORITHMS, S_CONCEPT_THREADS, S_CONCEPT_BITS, S_CONCEPT_CALLBACKS,
-        S_CONCEPT_DATA,
-    };
-    return ids[c];
 }
 
 /* The list scrolls to keep the selected stage near the middle. */

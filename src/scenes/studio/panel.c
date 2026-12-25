@@ -4,6 +4,7 @@
 #include "battle/difficulty.h"
 #include "core/catalog.h"
 #include "core/teaching.h"
+#include "guide/ladder.h"
 #include "guide/trail.h"
 #include "scenes/studio/pen.h"
 #include "scenes/studio/views.h"
@@ -119,8 +120,8 @@ static void draw_feedback(Pen *pen, const Mission *m, const MissionReport *rep)
     }
 }
 
-/* Help that grows: a question, then what is happening, then the
- * mission's hint. A mistake R-07 recognizes gets words of its own.
+/* Help that grows: a question, then what is happening or the strategy,
+ * then the steps. The rest of the ladder waits in F12. A mistake R-07 recognizes gets words of its own.
  * Returns true when the hint had to take the footer's rows. */
 static bool draw_help(Pen *pen, const PanelData *d)
 {
@@ -128,13 +129,15 @@ static bool draw_help(Pen *pen, const PanelData *d)
         [MISTAKE_SYNTAX] = S_ASK_SYNTAX, [MISTAKE_LOGIC] = S_ASK_LOGIC,     [MISTAKE_FORMAT] = S_ASK_FORMAT,
         [MISTAKE_MEMORY] = S_ASK_MEMORY, [MISTAKE_ENDLESS] = S_ASK_ENDLESS, [MISTAKE_RUNTIME] = S_ASK_RUNTIME,
     };
-    char line[500];
+    char text[LADDER_TEXT];
+    char line[LADDER_TEXT + 40];
     Lang lang = i18n_lang();
     HelpLevel level = level_help(level_now(), brain_help(d->brain, d->mission));
     const Slip *slip = d->report != NULL ? d->report->slip : NULL;
     Mistake kind = d->report != NULL ? mission_mistake(d->report) : MISTAKE_NONE;
     if (level == HELP_HINT || (level == HELP_TELL && slip == NULL)) {
-        snprintf(line, sizeof line, tr(S_STUDIO_HINT), mission_at(d->mission)->hint[lang]);
+        ladder_text((Subject){ACTIVITY_MISSION, d->mission}, level == HELP_HINT ? HINT_PSEUDOCODE : HINT_STRATEGY, text, sizeof text);
+        snprintf(line, sizeof line, tr(S_STUDIO_HINT), text);
     } else if (level == HELP_TELL) {
         snprintf(line, sizeof line, "%s", slip->tell[lang]);
     } else if (level == HELP_QUESTION && kind != MISTAKE_NONE && kind != MISTAKE_GOAL) {
@@ -205,40 +208,64 @@ static void draw_footer(Grid *g, const PanelData *d)
     grid_print_n(g, panel_x(g) + 2, y + 3, line, tw, pen_ink(PAL_SIGNAL));
 }
 
+/* Only the hints asked for, in F12. */
+static void draw_problem_hint(Pen *pen, const PanelData *d)
+{
+    const Subject problem = {ACTIVITY_PROBLEM, d->catalog_idx};
+    const HintLevel seen = ladder_seen(problem);
+    char text[LADDER_TEXT], heading[80];
+    if (d->report != NULL && d->report->status == MISSION_PASSED) {
+        return;
+    }
+    if (seen == HINT_OFF) {
+        pen_text(pen, 2, tr(S_MN_ASK), PAL_DIM);
+        return;
+    }
+    ladder_text(problem, seen, text, sizeof text);
+    snprintf(heading, sizeof heading, tr(S_CAT_HINT_HDR), (int)seen, (int)HINT_PARTIAL, ladder_name(seen));
+    pen_section(pen, heading, text, PAL_NOTE);
+}
+
+static void draw_problem(Pen *pen, const PanelData *d)
+{
+    Grid *g = pen->g;
+    const Lang lang = i18n_lang();
+    char line[400];
+    const CatalogProblem *cp = catalog_at(d->catalog_idx);
+    const Mission *m = &cp->mission;
+    grid_window(g, panel_x(g), STUDIO_Y, studio_panel_w(g), studio_height(g), tr(S_CAT_ACH_WIN), BOX_SINGLE, pen_ink(PAL_AMBER));
+    pen_text(pen, 1, m->title[lang], PAL_SIGNAL);
+    snprintf(line, sizeof line, "%s \xc2\xb7 %s \xc2\xb7 Par %d",
+             catalog_diff_name(cp->diff, lang), cp->complexity, m->par);
+    pen_text(pen, 1, line, PAL_AMBER);
+    catalog_format_tags(cp->tags, lang, line, sizeof line);
+    pen_text(pen, 1, line, PAL_NOTE);
+    pen_text(pen, 9, m->brief[lang], PAL_PHOSPHOR);
+    pen_text(pen, 2, cp->example[lang], PAL_DIM);
+    if (d->report != NULL) {
+        if (d->old_report) {
+            pen_text(pen, 1, tr(S_STUDIO_OLD_REPORT), PAL_DIM);
+        } else {
+            pen->y++;
+        }
+        draw_feedback(pen, m, d->report);
+        draw_warnings(pen, &d->report->vm);
+    }
+    draw_problem_hint(pen, d);
+    if (d->report != NULL && d->report->vm.output[0] != 0) {
+        pen_text(pen, 1, tr(S_WIN_OUTPUT), PAL_DIM);
+        raw_lines(pen, 4, d->report->vm.output, pen_ink(PAL_SIGNAL));
+    }
+    draw_footer(g, d);
+}
+
 void panel_draw(Grid *g, const PanelData *d)
 {
     Lang lang = i18n_lang();
     char line[400];
     Pen pen = {g, STUDIO_Y + 1, last_row(g)};
     if (d->catalog_idx >= 0) {
-        const CatalogProblem *cp = catalog_at(d->catalog_idx);
-        const Mission *m = &cp->mission;
-        grid_window(g, panel_x(g), STUDIO_Y, studio_panel_w(g), studio_height(g), tr(S_CAT_ACH_WIN), BOX_SINGLE, pen_ink(PAL_AMBER));
-        pen_text(&pen, 1, m->title[lang], PAL_SIGNAL);
-        snprintf(line, sizeof line, "%s \xc2\xb7 %s \xc2\xb7 Par %d",
-                 catalog_diff_name(cp->diff, lang), cp->complexity, m->par);
-        pen_text(&pen, 1, line, PAL_AMBER);
-        catalog_format_tags(cp->tags, lang, line, sizeof line);
-        pen_text(&pen, 1, line, PAL_NOTE);
-        pen_text(&pen, 9, m->brief[lang], PAL_PHOSPHOR);
-        pen_text(&pen, 2, cp->example[lang], PAL_DIM);
-        if (d->report != NULL) {
-            if (d->old_report) {
-                pen_text(&pen, 1, tr(S_STUDIO_OLD_REPORT), PAL_DIM);
-            } else {
-                pen.y++;
-            }
-            draw_feedback(&pen, m, d->report);
-            draw_warnings(&pen, &d->report->vm);
-        }
-        if (d->report == NULL || d->report->status != MISSION_PASSED) {
-            pen_section(&pen, tr(S_CAT_HINT_HDR), m->hint[lang], PAL_NOTE);
-        }
-        if (d->report != NULL && d->report->vm.output[0] != 0) {
-            pen_text(&pen, 1, tr(S_WIN_OUTPUT), PAL_DIM);
-            raw_lines(&pen, 4, d->report->vm.output, pen_ink(PAL_SIGNAL));
-        }
-        draw_footer(g, d);
+        draw_problem(&pen, d);
         return;
     }
     const Mission *m = mission_at(d->mission);

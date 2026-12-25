@@ -90,7 +90,7 @@ const char cap04_bot_en[] =
 const char cap05_bot_en[] =
     "// Chapter 5: Breadth-First Search (Full BFS)\n"
     "// Commands: map_width(), map_height(), look(x, y)\n"
-    "// Only the shortest path reaches (9, 6) within 22 turns!\n"
+    "// (9, 6) is 19 steps from here, and the limit is 22 turns.\n"
     "int DX[4] = {0, 1, 0, -1};\n"
     "int DY[4] = {-1, 0, 1, 0};\n"
     "int queue[160];\n"

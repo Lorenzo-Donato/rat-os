@@ -51,6 +51,7 @@ const HandbookPage handbook_tool_pages[HANDBOOK_TOOL_PAGES] = {
     {"teclas", {"Teclas rápidas", "Quick keys"},
      {"# Em qualquer tela\n"
       "  F9            este manual\n"
+      "  F12           R-07: tarefas, dicas e o porquê (ou Ctrl+M)\n"
       "  ESC           volta\n"
       "  F11           tela cheia (ou Alt+Enter)\n"
       "  Ctrl+Q        no tutorial, volta à tela inicial\n"
@@ -96,6 +97,7 @@ const HandbookPage handbook_tool_pages[HANDBOOK_TOOL_PAGES] = {
       "  D             percorre as dicas no F1 conforme a dificuldade\n  Ctrl+J        exporta uma partida encerrada no F1\n  Ctrl+I        abre o replay em F1 fora da run. Esc volta.\n  R             restaura o projeto da missão\n  Shift+R       repete com seu código",
       "# On any screen\n"
       "  F9            this handbook\n"
+      "  F12           R-07: tasks, hints and reasons (or Ctrl+M)\n"
       "  ESC           back\n"
       "  F11           fullscreen (or Alt+Enter)\n"
       "  Ctrl+Q        in the tutorial, back to the title\n"

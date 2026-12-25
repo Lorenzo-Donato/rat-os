@@ -409,9 +409,9 @@ def check_training():
             continue
         if any(not ref.isdecimal() or not 0 < int(ref) < int(number) for ref in refs.split(", ")):
             fail(f"docs/TREINO.md: pré-requisito inválido em {name}")
-    panel = read("src/scenes/arena/side_panels.c").split("} hints[] = {")[-1].split("};", 1)[0]
-    if sorted(re.findall(r'^    \{"(\w+)",', panel, re.M)) != sorted(name for kind, name in steps if kind == "FIELD"):
-        fail("side_panels.c: confira a cobertura das dicas de estratégia e algoritmo")
+    ladder = read("src/guide/ladder_fields.c")
+    if sorted(re.findall(r'^    \{\.id = "(\w+)"', ladder, re.M)) != sorted(name for kind, name in steps if kind == "FIELD"):
+        fail("ladder_fields.c: cada campo da trilha precisa das suas cinco dicas")
 
 
 def main():

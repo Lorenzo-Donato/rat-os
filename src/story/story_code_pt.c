@@ -92,7 +92,7 @@ const char cap04_bot[] =
 const char cap05_bot[] =
     "// Capítulo 5: O Mapa em Largura (BFS completo)\n"
     "// Comandos: map_width(), map_height(), look(x, y)\n"
-    "// Só o menor caminho chega em (9, 6) dentro de 22 turnos!\n"
+    "// (9, 6) fica a 19 passos daqui, e o limite é de 22 turnos.\n"
     "int DX[4] = {0, 1, 0, -1};\n"
     "int DY[4] = {-1, 0, 1, 0};\n"
     "int fila[160];\n"

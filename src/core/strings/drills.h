@@ -28,8 +28,8 @@
     X(S_DR_L_TRAP, "armadilha", "trap") \
     X(S_DR_LIST_HELP, "↑↓ escolher  PgUp/PgDn grupo  Enter praticar  N próximo por fazer  Esc voltar", \
                       "↑↓ choose  PgUp/PgDn group  Enter practice  N next to do  Esc back") \
-    X(S_DR_HELP, "F5 conferir PgUp/PgDn situação F7 antes/depois F6 dica F8 próximo ^R recomeçar Esc lista", \
-                 "F5 check PgUp/PgDn situation F7 before/after F6 hint F8 next ^R start over Esc list") \
+    X(S_DR_HELP, "F5 conferir PgUp/PgDn situação F7 antes/depois F6 dica F8 próximo F12 R-07 Esc lista", \
+                 "F5 check PgUp/PgDn situation F7 before/after F6 hint F8 next F12 R-07 Esc list") \
     X(S_DR_READY, "Leia a tarefa, escreva o programa e aperte F5 para conferir. Shift+PgDn rola o texto ao lado.", \
                   "Read the task, write the program and press F5 to check it. Shift+PgDn scrolls the text beside it.") \
     X(S_DR_PASSED, "● Certo nas %d situações! F8 vai para o próximo.", \

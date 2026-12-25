@@ -32,6 +32,8 @@ typedef struct {
 
     /* the program */
     EditorView ed;
+    DrillResult result;    /* of the last check, while nothing changed since */
+    bool has_result;
     bool dirty;            /* changed since it was opened */
     bool unchecked, unsaved;
     double idle;           /* seconds without typing */

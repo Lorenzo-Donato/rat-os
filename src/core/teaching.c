@@ -217,3 +217,14 @@ const char *teaching_other(const Teaching *t, const Mission *m, const MissionRep
     }
     return t->other[lang];
 }
+
+StrId concept_name(Concept c)
+{
+    static const StrId ids[CONCEPT_COUNT] = {
+        S_CONCEPT_VARIABLES, S_CONCEPT_CONDITIONS, S_CONCEPT_LOOPS, S_CONCEPT_FUNCTIONS,
+        S_CONCEPT_ARRAYS, S_CONCEPT_POINTERS, S_CONCEPT_HEAP, S_CONCEPT_STRUCTURES,
+        S_CONCEPT_ALGORITHMS, S_CONCEPT_THREADS, S_CONCEPT_BITS, S_CONCEPT_CALLBACKS,
+        S_CONCEPT_DATA,
+    };
+    return ids[c];
+}

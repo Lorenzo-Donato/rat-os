@@ -10,6 +10,7 @@
 #include "raylib.h"
 #include "rlgl.h"
 #include "scenes/handbook_view.h"
+#include "scenes/mentor_view.h"
 #include "scenes/scenes.h"
 #include "term/font.h"
 #include "term/render.h"
@@ -97,7 +98,7 @@ static void save_screenshot(const char *path)
 /* Something to read is on the screen. */
 static bool reading(const App *app)
 {
-    return handbook_is_open() || app->scene == SCENE_STUDIO || (app->scene == SCENE_ARENA && arena_shows_text());
+    return handbook_is_open() || mentor_is_open() || app->scene == SCENE_STUDIO || (app->scene == SCENE_ARENA && arena_shows_text());
 }
 
 /* The CRT as it is now: it softens over code, and comes back, in a

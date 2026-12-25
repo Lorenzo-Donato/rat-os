@@ -195,7 +195,6 @@
     X(S_HB_MASTERED, "Consolidado", "Consolidated") \
     X(S_HB_DONE, " · atividades feitas: %d", " · activities done: %d") \
     X(S_HB_CURRENT, " · assunto atual", " · current topic") \
-    X(S_HB_HINT, "Dica desta missão: %s", "Hint for this mission: %s") \
     X(S_AR_TITLE, "RATS: ARENA", "RATS: ARENA") \
     X(S_AR_WS_OPS, "F1 Operações", "F1 Operations") \
     X(S_AR_WS_CODE, "F2 Worktree", "F2 Worktree") \

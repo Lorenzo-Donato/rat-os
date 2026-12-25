@@ -8,9 +8,8 @@
  * the player already met; the full one shows them all, and Tab changes
  * between them. From the Arena it always opens full. */
 
-/* page is a handbook id. note, if not NULL, is shown on top: it must
- * outlive the visit. */
-void handbook_open(const App *app, const char *page, const char *note);
+/* page is a handbook id. */
+void handbook_open(const App *app, const char *page);
 bool handbook_is_open(void);
 void handbook_input(App *app);
 void handbook_draw(App *app);

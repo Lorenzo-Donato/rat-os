@@ -5,6 +5,7 @@
 #include "arena/round_words.h"
 #include "battle/difficulty.h"
 #include "core/i18n.h"
+#include "guide/ladder.h"
 #include "scenes/arena/ui.h"
 
 bool round_is_new(const ArenaSession *s)
@@ -63,8 +64,6 @@ static int steps_per_rat(const Match *m)
 /* An idea of code for the round, and what thinking costs. */
 int round_idea_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int rows)
 {
-    static const StrId ideas[ROUND_KINDS] = {S_RI_CALM, S_RI_CAVE_IN, S_RI_OPENING, S_RI_FEAST, S_RI_DROUGHT,
-                                             S_RI_BLACKOUT, S_RI_JAMMING, S_RI_COLD, S_RI_SWARM, S_RI_SALE};
     const Style *st = arena_styles();
     const Arena *a = &s->match.arena;
     const int steps = steps_per_rat(&s->match);
@@ -73,7 +72,10 @@ int round_idea_draw(const ArenaSession *s, Grid *g, int x, int y, int w, int row
         return 0;
     }
     if (level_rules(level_now())->structure) {
-        used += grid_print_wrapped(g, x, y, w, rows, tr(ideas[a->now]), st[ST_TEXT]);
+        char idea[LADDER_TEXT], line[LADDER_TEXT + 20];
+        ladder_text((Subject){SUBJECT_ROUND, (int)a->now}, HINT_STRATEGY, idea, sizeof idea);
+        snprintf(line, sizeof line, tr(S_MN_IDEA), idea);
+        used += grid_print_wrapped(g, x, y, w, rows, line, st[ST_TEXT]);
     }
     if (steps > 0 && used < rows) {
         char line[200];

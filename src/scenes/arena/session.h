@@ -11,6 +11,7 @@
 #include "arena/rewind.h"
 #include "arena/waste.h"
 #include "battle/battles.h"
+#include "guide/ladder.h"
 #include "progress/project.h"
 #include "arena/breaks.h"
 #include "scenes/arena/run_desk.h"
@@ -62,7 +63,7 @@ struct ArenaSession {
     Breaks breaks;
     int stop_step;        /* of the rat followed, where a breakpoint stopped; or 0 */
     int rat;              /* the one being followed, an index in the units */
-    FieldHint hint_level;
+    HintLevel hint_level;
     bool replaying;       /* match shows replay_turn; present is the real one */
     int replay_turn;
     Match present;
@@ -131,6 +132,9 @@ bool session_start_battle(ArenaSession *s);
 /* Runs and free battles have a project each: opens the one that the setup
  * asks for now. False if the open one could not be saved. */
 bool session_follow_setup(ArenaSession *s);
+
+/* What the hints are about: the chapter of the story, or the field. */
+Subject session_subject(const ArenaSession *s);
 
 /* True in the middle of a run. */
 bool session_under_way(const ArenaSession *s);

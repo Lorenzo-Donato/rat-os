@@ -64,15 +64,26 @@ static void show(View view)
 
 /* The keys that are not the editor's. Returns false if the scene or the
  * view changed and the frame is over. */
+/* One step back: out of the focus, or to where the player came from. True
+ * if the mission stays on the screen. */
+static bool step_back(App *app)
+{
+    if (studio_state.focus) {
+        studio_state.focus = false;
+        return true;
+    }
+    if (app->back.on) {
+        studio_go_back(app);
+    } else {
+        app->next_scene = studio_state.catalog_idx >= 0 ? SCENE_CATALOG : SCENE_DESK;
+    }
+    return false;
+}
+
 static bool command_input(App *app)
 {
     if (IsKeyPressed(KEY_ESCAPE) && !editor_view_escape(&studio_state.ed)) {
-        if (studio_state.focus) {
-            studio_state.focus = false;
-            return true;
-        }
-        app->next_scene = studio_state.catalog_idx >= 0 ? SCENE_CATALOG : SCENE_DESK;
-        return false;
+        return step_back(app);
     }
     if (key_focus()) {
         studio_state.focus = !studio_state.focus;

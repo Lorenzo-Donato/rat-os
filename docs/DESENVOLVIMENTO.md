@@ -82,10 +82,10 @@ O conteúdo são tabelas em C, com os textos em português e inglês lado a lado
 
 | Para acrescentar | Mexa em |
 | --- | --- |
-| Uma missão | `src/core/campaign_*.c` e `teaching_*.c` do assunto, `src/guide/trail.c`, `src/guide/topics.c` e a matriz de [TREINO.md](TREINO.md) |
-| Um campo da Arena | `src/arena/field_*.c`, `src/guide/trail.c`, `src/guide/topics.c`, as dicas em `src/scenes/arena/side_panels.c` e a matriz de [TREINO.md](TREINO.md) |
-| Um problema do Catálogo | `src/core/catalog_*.c`, `src/guide/topics.c` e [CATALOGO.md](CATALOGO.md), que diz o que pode ser trazido de outros lugares |
-| Um exercício do Rat Memories | a tabela do capítulo e as contagens; o passo a passo está em [MEMORIAS.md](MEMORIAS.md#onde-fica-no-código) |
+| Uma missão | `src/core/campaign_*.c` e `teaching_*.c` do assunto, as cinco dicas em `src/guide/ladder_*.c`, `src/guide/trail.c`, `src/guide/topics.c` e a matriz de [TREINO.md](TREINO.md) |
+| Um campo da Arena | `src/arena/field_*.c`, `src/guide/trail.c`, `src/guide/topics.c`, as cinco dicas em `src/guide/ladder_fields.c` e a matriz de [TREINO.md](TREINO.md) |
+| Um problema do Catálogo | `src/core/catalog_*.c`, `src/guide/ladder_problems.c`, `src/guide/topics.c` e [CATALOGO.md](CATALOGO.md), que diz o que pode ser trazido de outros lugares |
+| Um exercício do Rat Memories | a tabela do capítulo, `src/guide/ladder_memories.c` e as contagens; o passo a passo está em [MEMORIAS.md](MEMORIAS.md#onde-fica-no-código) |
 | Uma palavra da API da Arena | `src/arena/words_*.c` e o `bot_api_*.c` do assunto |
 | Uma peça do RatKernel | os quatro lugares descritos em [KERNEL.md](KERNEL.md#o-código) |
 | Uma faixa da RAT-FM | [AUDIO-PIPELINE.md](AUDIO-PIPELINE.md) e [AUDIO-PROVENANCE.md](AUDIO-PROVENANCE.md) |

@@ -5,6 +5,7 @@
 
 #include "app/app.h"
 #include "core/i18n.h"
+#include "guide/ladder.h"
 #include "memories/judge.h"
 #include "memories/ledger.h"
 #include "memories/native.h"
@@ -50,7 +51,7 @@ typedef struct {
     HeapEvent events[LEDGER_MAX];
     int event_count;
     int step;
-    bool hint;
+    HintLevel hint;
     int mission_scroll;
     char guess[MEMORIES_GUESS_BYTES];
     char answered[MEMORIES_GUESS_BYTES]; /* the guess the report is about */

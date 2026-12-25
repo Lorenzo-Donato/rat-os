@@ -54,6 +54,15 @@ typedef struct {
     int studio_step;         /* run the mission and show this step; -1 does not run */
 } StartOptions;
 
+/* From a practice mission ESC goes back to the activity that sent the
+ * player there. */
+typedef struct {
+    bool on;
+    SceneId scene;
+    int problem;         /* of the catalog, when it was open in RatStudio; or -1 */
+    int mission;         /* the one open before */
+} WayBack;
+
 typedef struct {
     Grid grid;
     GridPointer pointer;
@@ -70,6 +79,7 @@ typedef struct {
     double notice_until;   /* when it goes away */
     char music_toast[96];  /* RAT-FM now-playing toast */
     double music_toast_until;
+    WayBack back;
     bool confirm_exit;     /* ESC confirmation dialog active */
     SceneId confirm_target;
     int confirm_sel;       /* 0 = Yes (go back), 1 = No (stay) */

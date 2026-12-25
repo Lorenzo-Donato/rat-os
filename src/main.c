@@ -28,6 +28,7 @@
 #include "scenes/game.h"
 #include "scenes/handbook_view.h"
 #include "scenes/leave_box.h"
+#include "scenes/mentor_view.h"
 #include "scenes/notice.h"
 #include "scenes/scenes.h"
 #include "scenes/next_step.h"
@@ -70,6 +71,7 @@ static void enter_scene(App *app, SceneId scene)
 {
     app->scene = scene;
     app->next_scene = scene;
+    app->back.on = app->back.on && scene == SCENE_STUDIO;
     scenes[scene].enter(app);
     if (scene == SCENE_ARENA) {
         tutorial_event(&app->tutorial, TE_ENTER_ARENA);
@@ -145,8 +147,8 @@ static void open_handbook(App *app)
         [SCENE_MEMORIES] = "heap",
         [SCENE_API] = "guia-arena",
     };
-    const char *lesson = app->scene == SCENE_MEMORIES ? knowledge_page_now(ACTIVITY_EXERCISE) : NULL;
-    handbook_open(app, lesson != NULL ? lesson : page[app->scene], app->scene == SCENE_STUDIO ? studio_hint() : NULL);
+    const char *lesson = mentor_page(app);
+    handbook_open(app, lesson != NULL ? lesson : page[app->scene]);
     tutorial_event(&app->tutorial, TE_HANDBOOK);
 }
 
@@ -212,6 +214,46 @@ static void show_cursor(SplitHold hold)
     }
 }
 
+/* What covers the scene has the keys: the question before leaving, the
+ * Handbook and R-07, and the keys that open them. */
+static bool overlay_input(App *app)
+{
+    if (app->confirm_exit) {
+        leave_box_input(app);
+    } else if (handbook_is_open()) {
+        handbook_input(app);
+    } else if (mentor_is_open()) {
+        mentor_input(app);
+    } else if (key_mentor() && playing(app)) {
+        mentor_open(app, MENTOR_TASKS);
+    } else if (key_f(9) && app->scene != SCENE_BOOT) {
+        open_handbook(app);
+    } else {
+        return false;
+    }
+    return true;
+}
+
+static void update_scene(App *app, double dt)
+{
+    const SceneId before = app->scene;
+    const bool returning = app->back.on; /* a step aside, not a way out */
+    const bool esc_hit = IsKeyPressed(KEY_ESCAPE);
+    scenes[app->scene].update(app, dt);
+    if (app->tutorial.on && app->tutorial.track == TRACK_CLASSIC && app->next_scene == SCENE_DESK) {
+        app->next_scene = app->scene; /* the classic tour has no desk: leave it? */
+        app->tutorial.leaving = true;
+    } else if (esc_hit && app->next_scene != before && !returning && app->start.script == NULL &&
+               before != SCENE_BOOT && before != SCENE_TITLE && !app->tutorial.leaving) {
+        /* Ask the player to confirm before backing out of a scene via ESC. */
+        app->confirm_exit = true;
+        app->confirm_target = app->next_scene;
+        app->confirm_sel = 0;
+        app->next_scene = before;
+        beeper_play(&app->beeper, BEEP_KEY);
+    }
+}
+
 static void update(App *app, double dt)
 {
     app->time += dt;
@@ -235,28 +277,8 @@ static void update(App *app, double dt)
     if (playing(app)) {
         saves_info()->seconds += dt;
     }
-    if (app->confirm_exit) {
-        leave_box_input(app);
-    } else if (handbook_is_open()) {
-        handbook_input(app);
-    } else if (key_f(9) && app->scene != SCENE_BOOT) {
-        open_handbook(app);
-    } else if (!tutorial_input(app, dt)) {
-        SceneId before = app->scene;
-        bool esc_hit = IsKeyPressed(KEY_ESCAPE);
-        scenes[app->scene].update(app, dt);
-        if (app->tutorial.on && app->tutorial.track == TRACK_CLASSIC && app->next_scene == SCENE_DESK) {
-            app->next_scene = app->scene; /* the classic tour has no desk: leave it? */
-            app->tutorial.leaving = true;
-        } else if (esc_hit && app->next_scene != before && app->start.script == NULL &&
-                   before != SCENE_BOOT && before != SCENE_TITLE && !app->tutorial.leaving) {
-            /* Ask the player to confirm before backing out of a scene via ESC. */
-            app->confirm_exit = true;
-            app->confirm_target = app->next_scene;
-            app->confirm_sel = 0;
-            app->next_scene = before;
-            beeper_play(&app->beeper, BEEP_KEY);
-        }
+    if (!overlay_input(app) && !tutorial_input(app, dt)) {
+        update_scene(app, dt);
     }
     if (app->next_scene != app->scene) {
         app->confirm_exit = false;
@@ -275,6 +297,8 @@ static void draw(App *app)
     split_begin();
     if (handbook_is_open()) {
         handbook_draw(app);
+    } else if (mentor_is_open()) {
+        mentor_draw(app);
     } else {
         scenes[app->scene].draw(app);
         tutorial_draw(app);

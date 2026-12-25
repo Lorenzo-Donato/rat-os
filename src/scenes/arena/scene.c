@@ -483,9 +483,9 @@ static void draw_top_bar(Grid *g)
         grid_print(g, x, 0, " ", tab);
         x += 2;
     }
-    grid_print(g, g->cols - 11, 0, tr(S_KEY_HANDBOOK), st[ST_BAR_DIM]);
+    grid_print(g, g->cols - 20, 0, tr(S_MN_KEY), st[ST_BAR_DIM]);
     if (arena_session.unsaved) {
-        grid_print(g, g->cols - 25, 0, tr(S_UNSAVED), st[ST_FAULT]);
+        grid_print(g, g->cols - 34, 0, tr(S_UNSAVED), st[ST_FAULT]);
     }
 }
 

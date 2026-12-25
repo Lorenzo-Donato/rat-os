@@ -151,16 +151,16 @@ const StoryChapter story_chapters[STORY_CHAPTERS] = {
         .concept = {"BFS completo", "full BFS pathfinding"},
         .briefing = {
             "Keith: Agora o verdadeiro salto: Busca em Largura (BFS). A mão na parede dá voltas demais "
-            "aqui. Implemente a fila e o vetor de primeiro passo para achar a rota ótima.",
+            "aqui. Complete a fila e o vetor de primeiro passo para achar a rota ótima.",
             "Keith: Now the real leap: Breadth-First Search (BFS). Wall-following wastes too many turns "
             "here. Complete the queue and first-step table to find the shortest path."
         },
-        .objective = {"Chegue a >< (9, 6) em no máximo 22 turnos usando BFS.",
-                      "Reach >< (9, 6) in at most 22 turns using BFS."},
+        .objective = {"Chegue a >< (9, 6) em até 22 turnos. Qualquer caminho curto vale; a busca em largura é a recomendação.",
+                      "Reach >< (9, 6) within 22 turns. Any short path will do; breadth-first search is the recommendation."},
         .commands = {"fila[fim++] = v;  primeiro[v] = (c == origem) ? d + 1 : primeiro[c];",
-                     "queue[tail++] = v;  first[v] = (c == origin) ? d + 1 : first[c];"},
+                     "queue[tail++] = next;  first_dir[next] = (cur == start) ? d + 1 : first_dir[cur];"},
         .hint = {"Dentro do for: primeiro[v] = (c == origem) ? d + 1 : primeiro[c]; fila[fim++] = v;",
-                 "Inside the for: first[v] = (c == origin) ? d + 1 : first[c]; queue[tail++] = v;"},
+                 "Inside the for: first_dir[next] = (cur == start) ? d + 1 : first_dir[cur]; queue[tail++] = next;"},
         .is_battle = false, .scenario = &cap05_sc, .seed = 7, .starter = cap05_bot, .starter_en = cap05_bot_en,
     },
     {
@@ -248,8 +248,8 @@ const StoryChapter story_chapters[STORY_CHAPTERS] = {
         .objective = {"Vença o Oráculo no confronto final (32x32).", "Defeat the Oracle in the final showdown (32x32)."},
         .commands = {"Síntese completa: economia, rotas/BFS, pesquisa, obras, armadilhas e rodadas",
                      "Full synthesis: economy, BFS/routing, research, buildings, traps and rounds"},
-        .hint = {"Combine fazendas, LAB+pesquisas, oficina com BAG/BOOTS, soldados e defesa. Os papéis do cap. 8 e o mural do cap. 9 servem aqui.",
-                 "Combine farms, LAB+research, workshop with BAG/BOOTS, soldiers and defense. The roles of ch. 8 and the board of ch. 9 help here."},
+        .hint = {"Comece por aqui, em on_colony_turn(): if (population() < population_max() && stored() >= price(WORKER)) recruit(WORKER); e em on_turn_started(): if (my_id() % 3 == 0) { /* este rato constrói */ } else { /* este colhe */ }",
+                 "Start here, in on_colony_turn(): if (population() < population_max() && stored() >= price(WORKER)) recruit(WORKER); and in on_turn_started(): if (my_id() % 3 == 0) { /* this rat builds */ } else { /* this one gathers */ }"},
         .is_battle = true,
         .setup = {.size = 32, .terrain = TERRAIN_PLAIN, .pace = PACE_NORMAL,
                   .start = {{24, T_BIT(TECH_MAP) | T_BIT(TECH_CHEEKS) | T_BIT(TECH_TEETH) | T_BIT(TECH_CLOCK), false}, {0, 0, false}}},

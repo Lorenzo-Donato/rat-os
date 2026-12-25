@@ -20,6 +20,7 @@ Um ADR (*Architecture Decision Record*) registra uma decisão que é cara de mud
 | [0014](0014-camadas-de-teste.md) | Testes em camadas, da VM ao pacote | qualidade | Aceito |
 | [0015](0015-dependencias-entre-modulos.md) | Dependências entre os módulos | estrutura | Aceito |
 | [0016](0016-limite-de-complexidade.md) | Funções novas têm até 15 caminhos | qualidade | Aceito |
+| [0017](0017-ajuda-pedida-e-com-evidencia.md) | A ajuda é pedida, em cinco níveis, e só afirma o que aconteceu | ensino | Aceito |
 
 ## Como ler estes registros
 

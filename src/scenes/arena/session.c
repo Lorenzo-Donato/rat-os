@@ -85,6 +85,12 @@ void session_say(ArenaSession *s, const char *fmt, ...)
     va_end(ap);
 }
 
+Subject session_subject(const ArenaSession *s)
+{
+    const int chapter = story_active();
+    return chapter >= 0 ? (Subject){ACTIVITY_CHAPTER, chapter} : (Subject){ACTIVITY_FIELD, s->field};
+}
+
 bool session_battle(const ArenaSession *s)
 {
     int chap = story_active();

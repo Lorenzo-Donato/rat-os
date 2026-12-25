@@ -206,17 +206,18 @@ void test_prefs(void)
 
 void test_hints(void)
 {
-    /* D goes around: objective, the mission's hint, the API words */
-    FieldHint hint = HINT_OFF;
-    for (int i = 1; i <= HINT_CODE; ++i) {
-        hint = hint_next(hint, LEVEL_BEGINNER, false);
+    /* from the idea to part of the code, one at a time, and around */
+    HintLevel hint = HINT_OFF;
+    for (int i = 1; i <= HINT_PARTIAL; ++i) {
+        hint = hint_next(hint, LEVEL_BEGINNER);
         CHECK((int)hint == i);
-        CHECK(hint_next(hint, LEVEL_BEGINNER, true) == HINT_OFF);
+        CHECK((int)hint_before(hint, LEVEL_BEGINNER) == i - 1);
     }
-    CHECK(hint_next(hint, LEVEL_INTERMEDIATE, false) == HINT_OFF);
-    CHECK(hint_next(HINT_CONCEPT, LEVEL_ADVANCED, false) == HINT_API);
-    CHECK(hint_next(HINT_OFF, LEVEL_PURIST, false) == HINT_API);
-    CHECK(hint_next(HINT_API, LEVEL_PURIST, false) == HINT_OFF);
+    CHECK(hint_next(hint, LEVEL_INTERMEDIATE) == HINT_OFF);
+    CHECK(hint_next(HINT_CONCEPT, LEVEL_ADVANCED) == HINT_STRUCTURE);
+    CHECK(hint_before(HINT_STRUCTURE, LEVEL_ADVANCED) == HINT_CONCEPT);
+    CHECK(hint_next(HINT_OFF, LEVEL_PURIST) == HINT_STRUCTURE);
+    CHECK(hint_next(HINT_STRUCTURE, LEVEL_PURIST) == HINT_OFF);
     CHECK(level_rules(LEVEL_BEGINNER)->hints && !level_rules(LEVEL_PURIST)->hints);
 }
 

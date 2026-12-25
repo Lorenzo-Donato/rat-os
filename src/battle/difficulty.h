@@ -42,8 +42,15 @@ void level_set(Level l);            /* kept when the save is written */
 /* What R-07 says at this level, given what it would say. */
 HelpLevel level_help(Level l, HelpLevel help);
 
-typedef enum { HINT_OFF, HINT_CONCEPT, HINT_STRATEGY, HINT_API, HINT_ALGORITHM, HINT_CODE } FieldHint;
-FieldHint hint_next(FieldHint current, Level level, bool competitive);
+/* The five hints every activity has, from the idea to part of the code.
+ * The texts are in guide/ladder.h. */
+typedef enum { HINT_OFF, HINT_CONCEPT, HINT_STRATEGY, HINT_STRUCTURE, HINT_PSEUDOCODE, HINT_PARTIAL } HintLevel;
+
+/* The one after current at this level, or HINT_OFF after the last. The
+ * advanced level goes from the idea to the structure and stops; the
+ * purist one has only the structure. */
+HintLevel hint_next(HintLevel current, Level level);
+HintLevel hint_before(HintLevel current, Level level);
 
 /* The player's side of a battle at this level. */
 void level_setup(Level l, BattleSetup *setup);

@@ -4,6 +4,7 @@
 #include "app/keys.h"
 #include "core/catalog.h"
 #include "core/i18n.h"
+#include "scenes/mentor_view.h"
 #include "scenes/scenes.h"
 #include "term/split.h"
 
@@ -13,7 +14,7 @@
 
 static Split cat_split;
 static bool show_achievements;
-static bool show_hint;
+static HintLevel show_hint; /* of the ladder */
 
 static Style ink(PaletteIndex color)
 {
@@ -54,7 +55,7 @@ void catalog_enter(App *app)
 {
     (void)app;
     catalog_set_active(-1);
-    show_hint = false;
+    show_hint = HINT_OFF;
 }
 
 /* Back to the first of a new list. */
@@ -63,13 +64,13 @@ static void refilter(CatalogProgress *p, int diff, int tag)
     p->filter_diff = diff;
     p->filter_tag = tag;
     p->selected = 0;
-    show_hint = false;
+    show_hint = HINT_OFF;
 }
 
 static void select_problem(CatalogProgress *p, int at)
 {
     p->selected = at;
-    show_hint = false;
+    show_hint = HINT_OFF;
 }
 
 /* What a key asks of the screen itself. False if it is none of these. */
@@ -87,7 +88,7 @@ static bool view_keys(CatalogProgress *p)
     } else if (IsKeyPressed(KEY_R)) {
         refilter(p, -1, -1);
     } else if (IsKeyPressed(KEY_H)) {
-        show_hint = !show_hint;
+        show_hint = mentor_more((Subject){ACTIVITY_PROBLEM, catalog_shown()}, show_hint);
     } else {
         return false;
     }
@@ -110,6 +111,14 @@ static void open_problem(App *app, int problem)
 {
     beeper_play(&app->beeper, BEEP_TICK);
     studio_open_catalog(app, problem);
+}
+
+int catalog_shown(void)
+{
+    int list[CATALOG_PROBLEMS];
+    const CatalogProgress *p = catalog_progress();
+    const int count = build_filtered(p, list);
+    return p->selected >= 0 && p->selected < count ? list[p->selected] : -1;
 }
 
 /* The first row that keeps the selected one in the middle. */
@@ -318,8 +327,11 @@ static void draw_problem(Grid *g, const CatalogProgress *p, int idx, int right_x
 
     const int cta_y = g->rows - 3;
     if (show_hint && ry + 1 < cta_y) {
-        grid_print_n(g, rx, ry++, tr(S_CAT_HINT_HDR), rw, ink(PAL_AMBER));
-        grid_print_wrapped(g, rx, ry, rw, cta_y - ry, cp->mission.hint[lang], ink(PAL_NOTE));
+        char hint[LADDER_TEXT], heading[80];
+        ladder_text((Subject){ACTIVITY_PROBLEM, idx}, show_hint, hint, sizeof hint);
+        snprintf(heading, sizeof heading, tr(S_CAT_HINT_HDR), (int)show_hint, (int)HINT_PARTIAL, ladder_name(show_hint));
+        grid_print_n(g, rx, ry++, heading, rw, ink(PAL_AMBER));
+        grid_print_wrapped(g, rx, ry, rw, cta_y - ry, hint, ink(PAL_NOTE));
     }
 
     Style cta = style_of(PAL_BG, PAL_AMBER, ATTR_NONE);

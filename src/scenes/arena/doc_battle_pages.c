@@ -282,14 +282,14 @@ const DocPage doc_battle_pages[DOC_BATTLE_PAGES] = {
       "# Uma ação por rato\n"
       "Se o rato pede move e drop no mesmo turno, só o primeiro pedido vale. Use return após agir. Se d vale -1, a busca pode ter falhado. Em F3 confira d antes de drop(d). Se d veio de route, verifique se há mapa, comunicação e caminho disponível.\n"
       "# Do caminho reto à fila\n"
-      "Uma parede pode exigir um passo para longe do alvo. Em vez de escolher só a casa mais próxima, comece a fila com a origem A. Se A leva a B e C, a fila fica [B C]. Se B leva a D, fica [C D]. Marque cada casa ao entrar. Essa busca em largura (BFS) testa as distâncias em ordem.\n"
+      "Leia esta parte quando chegar à missão labirinto: antes dela, dar a volta na parede basta. Uma parede pode exigir um passo para longe do alvo. Em vez de escolher só a casa mais próxima, comece a fila com a origem A. Se A leva a B e C, a fila fica [B C]. Se B leva a D, fica [C D]. Marque cada casa ao entrar. Essa busca em largura (BFS) testa as distâncias em ordem.\n"
       "# Ato 8\n"
       "Torre inimiga → attack → build até terminar → repair até 100% → reinforce. Desarme com disarm antes de pisar. Use set_trap em chão livre. Entregue com drop antes de recruit. Confira round_left. Digite aqui para buscar a API.",
       "In F1, D toggles a hint. Shift+R retries. R restores the mission starter and keeps your version in history. Use log and restore in the terminal.\n"
       "# One action per rat\n"
       "If a rat requests move and drop on one turn, only the first request counts. Use return after acting. If d is -1, a search may have failed. Check d in F3 before drop(d). If d came from route, check map research, communications and path availability.\n"
       "# From straight paths to queues\n"
-      "A wall may force a step away from the goal. Instead of picking only the nearest tile, start the queue at A. If A leads to B and C, the queue becomes [B C]. If B leads to D, it becomes [C D]. Mark tiles when queued. This breadth-first search (BFS) checks distances in order.\n"
+      "Read this part when you get to the mission labirinto: before it, going around the wall is enough. A wall may force a step away from the goal. Instead of picking only the nearest tile, start the queue at A. If A leads to B and C, the queue becomes [B C]. If B leads to D, it becomes [C D]. Mark tiles when queued. This breadth-first search (BFS) checks distances in order.\n"
       "# Act 8\n"
       "Enemy tower → attack → build until complete → repair to 100% → reinforce. Use disarm before stepping. Use set_trap on free floor. Use drop before recruit. Check round_left. Type here to search the API."}},
     /* The body of this one is made from the API itself: see catalog_body. */

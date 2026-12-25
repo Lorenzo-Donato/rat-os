@@ -1,18 +1,25 @@
 expect A rodada vira
 key D
-expect o evento muda o mapa
+expect 1/5 Conceito
+expect respondem -1
 key D
-expect Cada rodada muda uma regra
+expect 2/5
+expect o que o rato guardou
+absent respondem -1
 key D
 expect Funções deste exercício
 expect PgUp/PgDn
 key PgDn
-absent Funções deste exercício
+key PgDn
+absent 3/5
 key PgUp
-expect Funções deste exercício
+key PgUp
+expect 3/5
 key D
-expect Compare event() com os nomes
+expect 4/5 Pseudocódigo
+expect lugar guardado
 key D
+expect 5/5
 expect nest_y()
 key D
 expect Leve 6 bytes
