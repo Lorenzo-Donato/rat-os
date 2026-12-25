@@ -55,7 +55,7 @@ A simulação cobre interrupções de processo por arquivo. Ela não desliga o c
 | `architecture_rules` | CTest, quando há Python | `tests/test_archcheck.py`: cada regra de arquitetura pega um exemplo que a quebra |
 | `generated` | CTest, Linux e Windows | programas C17 gerados em sementes fixas, rodados na RatVM |
 | `differential` | CTest, só Linux | os 31 programas de `tests/c` na RatVM e no compilador do sistema, com `-fsanitize=address,undefined` e `-fwrapv`, comparando saída e retorno |
-| `kernel_boot` | CTest com QEMU e um compilador; na CI, obrigatório no Linux e no Windows | monta o RatKernel como o jogo faz, compila com clang e com gcc, inicia no QEMU e confere o que as funções do jogador deixaram na tela. No Windows, usa o `build.ps1` com o LLVM e também o deixa iniciar o QEMU sozinho, como o jogador faria |
+| `kernel_boot` | CTest com QEMU e um compilador; na CI, obrigatório no Linux e no Windows | monta o RatKernel como o jogo faz, compila com clang, com o GCC do sistema e, na CI Linux, também com o GCC 14, inicia no QEMU e confere o que as funções do jogador deixaram na tela. No Windows, usa o `build.ps1` com o LLVM e também o deixa iniciar o QEMU sozinho, como o jogador faria |
 | `sanitizers` | CI Linux | `unit` e `generated` compilados com ASan + UBSan (`-fno-sanitize-recover`), com detecção de vazamento e pilha no erro |
 | `docs` | CTest, quando há Python | este conjunto de documentos: links, âncoras, contagens que o código determina e a referência da RatVM |
 | série variável do gerador | CI Linux | `vm_generated` com a semente derivada do número da execução, mais `generated_diff.py` contra GCC e Clang |
