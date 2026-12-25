@@ -90,4 +90,6 @@ O [índice da documentação](docs/README.md) lista o resto. O jogo está em bet
 
 ## Licenças
 
-O jogo usa [raylib](https://github.com/raysan5/raylib) (zlib/libpng), a fonte Terminus, de Dimitar Toshkov Zhekov (SIL Open Font License 1.1), e, no laboratório nativo, [jemalloc](https://github.com/jemalloc/jemalloc) (BSD de 2 cláusulas). Os textos vão na pasta `licenses/` dos pacotes. O código do RatOS ainda não tem uma licença própria definida.
+O RatOS é de Lorenzo Donato e tem [licença própria](https://github.com/Lorenzo-Donato/rat-os/blob/main/LICENSE.txt), em português e inglês. Você pode jogar, gravar vídeos, usar o jogo em aulas, estudar o código e compilá-lo para uso próprio. O código que você escreve no jogo é seu. Redistribuir ou vender o RatOS, ou usar partes dele em outro produto, exige autorização. O código está à vista, mas não é um projeto de código aberto.
+
+O jogo usa [raylib](https://github.com/raysan5/raylib) (zlib/libpng), a fonte Terminus, de Dimitar Toshkov Zhekov (SIL Open Font License 1.1), e, no laboratório nativo, [jemalloc](https://github.com/jemalloc/jemalloc) (BSD de 2 cláusulas). Os textos vão na pasta `licenses/` dos pacotes.

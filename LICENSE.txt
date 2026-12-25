@@ -1,0 +1,255 @@
+LICENÇA DO RATOS
+Versão 1.0, 25 de dezembro de 2026
+
+Copyright (c) 2026 Lorenzo Donato. Todos os direitos reservados, salvo o
+que esta licença permite.
+
+(English version below. The Portuguese text prevails.)
+
+RESUMO, sem valor de contrato: jogue, grave vídeos, ensine com o jogo e
+faça o que quiser com o código que você escreveu. Não redistribua nem venda
+o jogo ou o código dele.
+
+
+1. O QUE ESTA LICENÇA COBRE
+
+"RatOS" é o jogo, os programas que vão com ele (ratvm e memlab), o código
+fonte, os textos, as missões, a arte, a música, os sons e a documentação.
+"Titular" é Lorenzo Donato.
+
+Ela não cobre os componentes de terceiros, que seguem as licenças deles
+(seção 6), nem o código que você escreve (seção 3).
+
+Ela vale para as versões que trazem este arquivo e também para as versões
+beta anteriores, que saíram sem licença própria. O RatOS é licenciado, não
+vendido: comprar uma cópia, ou pagar o que quiser por ela, dá os direitos
+desta licença, e não a propriedade do jogo.
+
+
+2. O QUE VOCÊ PODE FAZER
+
+Sem pedir autorização e sem pagar além do preço da sua cópia, se houver,
+você pode:
+
+a) instalar e jogar o RatOS nos seus computadores e guardar cópias de
+   segurança para uso próprio;
+b) gravar, transmitir e publicar vídeos, imagens, análises e textos sobre o
+   jogo, com a música e os sons que tocam nele, inclusive com anúncios,
+   doações ou patrocínio;
+c) usar o RatOS em aulas, cursos, oficinas e clubes, inclusive pagos, desde
+   que cada pessoa obtenha a cópia dela em uma página oficial ou use um
+   computador da escola ou do organizador;
+d) ler o código fonte publicado pelo Titular, compilá-lo e modificá-lo para
+   uso próprio, para estudar ou para preparar uma contribuição (seção 5);
+e) citar trechos curtos do código e dos textos para ensinar, comentar ou
+   relatar um problema, dizendo que são do RatOS, de Lorenzo Donato.
+
+
+3. O CÓDIGO QUE VOCÊ ESCREVE É SEU
+
+O Titular não tem direito nenhum sobre os programas, as soluções, os bots e
+os projetos que você escreve no RatOS. Você pode publicar, vender e
+licenciar esse código como quiser, inclusive as soluções das missões.
+
+Se ele nasceu de um código inicial ou de um exemplo do jogo, você pode usar
+e distribuir esses trechos como parte do seu código, sem pedir autorização.
+
+A pasta do RatKernel que o jogo cria mistura as suas peças com arquivos do
+RatOS. As suas peças são suas. A pasta inteira, com as mudanças que você
+fizer, pode ser publicada e compartilhada de graça, desde que diga que
+parte dela vem do RatOS, de Lorenzo Donato, e que essa parte segue esta
+licença.
+
+
+4. O QUE VOCÊ NÃO PODE FAZER
+
+Sem autorização escrita do Titular, e fora do que as seções 2, 3 e 5
+permitem, você não pode:
+
+a) redistribuir, hospedar, vender, alugar ou sublicenciar o RatOS, inteiro
+   ou em parte, com ou sem mudanças, de graça ou não;
+b) publicar versões modificadas do RatOS ou usar o código, os textos, as
+   missões, a arte, a música ou os sons dele em outro jogo, curso ou produto;
+c) distribuir a música ou os sons separados do jogo, fora dos vídeos e das
+   transmissões da seção 2;
+d) usar o nome RatOS, o ícone ou a arte de um jeito que faça parecer que o
+   seu produto é oficial ou tem o apoio do Titular;
+e) retirar os avisos de direito autoral e de licença.
+
+Compartilhe o link da página oficial em vez do arquivo.
+
+
+5. CÓDIGO PUBLICADO E CONTRIBUIÇÕES
+
+Publicar o código fonte não torna o RatOS um software de código aberto. No
+GitHub, os Termos de Serviço do site permitem ver o repositório e fazer
+forks dentro dele. Esta licença não retira essa permissão nem a amplia.
+
+Se você enviar uma contribuição, como um pull request, ela continua sua. Ao
+enviá-la, você declara que pode fazer isso e autoriza o Titular, sem
+pagamento, sem prazo, em qualquer país e sem volta, a usar, modificar,
+distribuir, vender e licenciar essa contribuição como parte do RatOS, sob
+esta licença ou outra.
+
+
+6. COMPONENTES DE TERCEIROS
+
+O RatOS usa raylib, jemalloc, a fonte Terminus e outros componentes. Cada
+um segue a própria licença, e nada aqui limita os direitos que ela dá a
+você. Os textos estão na pasta "licenses" dos pacotes e, no repositório, em
+packaging/THIRD-PARTY.txt, assets/fonts/OFL.txt e
+third_party/jemalloc/COPYING.
+
+
+7. SEM GARANTIA
+
+Na medida em que a lei permite, o RatOS é entregue como está, sem garantia
+de que não tenha erros ou sirva a um fim específico, e o Titular não
+responde por danos que venham do uso dele. Nada aqui retira direitos que a
+lei dá ao consumidor.
+
+
+8. FIM DA LICENÇA E REGRAS GERAIS
+
+Se você descumprir esta licença, os direitos dela terminam caso você não
+corrija o problema em 30 dias depois de um aviso do Titular. O código que
+você escreveu continua seu.
+
+Uma versão futura do RatOS pode sair com outra licença. A cópia que você já
+tem continua com a licença que veio com ela.
+
+Se uma parte desta licença não valer, o resto continua valendo. Aplica-se a
+lei brasileira, sem retirar a proteção que a lei do país onde você mora dá
+ao consumidor.
+
+Para pedir autorização, fale com o Titular: https://github.com/Lorenzo-Donato
+
+
+===========================================================================
+
+
+RATOS LICENSE
+Version 1.0, December 25, 2026
+
+Copyright (c) 2026 Lorenzo Donato. All rights reserved, except as this
+license permits.
+
+This is a translation. If the two texts differ, the Portuguese one prevails.
+
+SUMMARY, not part of the terms: play it, make videos, teach with it, and do
+whatever you like with the code you wrote. Do not redistribute or sell the
+game or its code.
+
+
+1. WHAT THIS LICENSE COVERS
+
+"RatOS" is the game, the programs that come with it (ratvm and memlab), the
+source code, texts, missions, art, music, sounds and documentation. The
+"Owner" is Lorenzo Donato.
+
+It does not cover third-party components, which follow their own licenses
+(section 6), or the code you write (section 3).
+
+It applies to the versions that include this file and also to the earlier
+beta versions, which came out without a license of their own. RatOS is
+licensed, not sold: buying a copy, or paying what you want for it, gives you
+the rights in this license, not ownership of the game.
+
+
+2. WHAT YOU MAY DO
+
+Without asking and without paying more than the price of your copy, if any,
+you may:
+
+a) install and play RatOS on your computers and keep backup copies for your
+   own use;
+b) record, stream and publish videos, images, reviews and texts about the
+   game, with the music and sounds that play in it, including with ads,
+   donations or sponsorship;
+c) use RatOS in classes, courses, workshops and clubs, including paid ones,
+   as long as each person gets their own copy from an official page or uses
+   a computer that belongs to the school or organizer;
+d) read the source code published by the Owner, and build and modify it for
+   your own use, to study it or to prepare a contribution (section 5);
+e) quote short excerpts of the code and texts to teach, comment or report a
+   problem, saying they are from RatOS, by Lorenzo Donato.
+
+
+3. THE CODE YOU WRITE IS YOURS
+
+The Owner has no rights over the programs, solutions, bots and projects you
+write in RatOS. You may publish, sell and license that code as you like,
+including solutions to the missions.
+
+If it grew from starter code or an example in the game, you may use and
+distribute those parts as part of your code, without asking.
+
+The RatKernel folder that the game creates mixes your pieces with RatOS
+files. Your pieces are yours. The whole folder, with any changes you make,
+may be published and shared free of charge, as long as it says that part of
+it comes from RatOS, by Lorenzo Donato, and that this part follows this
+license.
+
+
+4. WHAT YOU MAY NOT DO
+
+Without written permission from the Owner, and beyond what sections 2, 3 and
+5 allow, you may not:
+
+a) redistribute, host, sell, rent or sublicense RatOS, in whole or in part,
+   changed or not, free of charge or not;
+b) publish modified versions of RatOS, or use its code, texts, missions,
+   art, music or sounds in another game, course or product;
+c) distribute the music or sounds apart from the game, other than in the
+   videos and streams of section 2;
+d) use the RatOS name, icon or art in a way that suggests your product is
+   official or endorsed by the Owner;
+e) remove copyright and license notices.
+
+Share the link to the official page instead of the file.
+
+
+5. PUBLISHED CODE AND CONTRIBUTIONS
+
+Publishing the source code does not make RatOS open source software. On
+GitHub, the site's Terms of Service allow viewing the repository and forking
+it within the site. This license neither removes nor extends that
+permission.
+
+If you send a contribution, such as a pull request, it remains yours. By
+sending it, you state that you are entitled to do so and you allow the
+Owner, free of charge, with no time limit, in any country and irrevocably,
+to use, modify, distribute, sell and license that contribution as part of
+RatOS, under this license or another.
+
+
+6. THIRD-PARTY COMPONENTS
+
+RatOS uses raylib, jemalloc, the Terminus font and other components. Each
+follows its own license, and nothing here limits the rights it gives you.
+The texts are in the "licenses" folder of the packages and, in the
+repository, in packaging/THIRD-PARTY.txt, assets/fonts/OFL.txt and
+third_party/jemalloc/COPYING.
+
+
+7. NO WARRANTY
+
+To the extent the law allows, RatOS is provided as is, with no warranty that
+it is free of errors or fit for a particular purpose, and the Owner is not
+liable for damages arising from its use. Nothing here removes rights that
+the law gives consumers.
+
+
+8. TERMINATION AND GENERAL TERMS
+
+If you breach this license, its rights end unless you fix the problem within
+30 days of a notice from the Owner. The code you wrote remains yours.
+
+A future version of RatOS may come out under another license. The copy you
+already have keeps the license it came with.
+
+If part of this license is not valid, the rest still applies. Brazilian law
+governs it, without removing the consumer protection given by the law of the
+country where you live.
+
+To ask for permission, contact the Owner: https://github.com/Lorenzo-Donato
