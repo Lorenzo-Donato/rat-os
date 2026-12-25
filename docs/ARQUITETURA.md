@@ -225,6 +225,7 @@ Uma peça que ainda não existe é coberta por uma função `weak` de `kernel/sp
 flowchart LR
     pr[Push na main ou PR] --> ci[ci.yml]
     ci --> linux[Linux: testes, roteiros, queda do processo, QEMU]
+    ci --> kernel[Windows: RatKernel no QEMU]
     ci --> windows[Windows: testes e roteiros]
     ci --> headless[Sem janela e sem rede]
     ci --> outras[Saves em ARM de 32 bits e s390x]
