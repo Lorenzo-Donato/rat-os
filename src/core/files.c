@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <time.h>
 
 #ifdef _WIN32
 #  include <direct.h>
@@ -91,7 +92,7 @@ static bool replace_file(const char *from, const char *to)
 #endif
 }
 
-bool file_write(const char *path, const char *text)
+static bool write_and_rotate(const char *path, const char *text)
 {
     char tmp[PATH_MAX_BYTES];
     char bak[PATH_MAX_BYTES];
@@ -146,6 +147,29 @@ bool file_write(const char *path, const char *text)
     if (stage == retry) remove(tmp);
     else remove(retry);
     return true;
+}
+
+static FileWork work;
+
+FileWork file_work(void)
+{
+    return work;
+}
+
+static double wall_seconds(void)
+{
+    struct timespec t;
+    timespec_get(&t, TIME_UTC);
+    return (double)t.tv_sec + (double)t.tv_nsec / 1e9;
+}
+
+bool file_write(const char *path, const char *text)
+{
+    const double begin = wall_seconds();
+    const bool ok = write_and_rotate(path, text);
+    work.seconds += wall_seconds() - begin;
+    work.writes++;
+    return ok;
 }
 
 bool file_read(const char *path, char *out, size_t size)

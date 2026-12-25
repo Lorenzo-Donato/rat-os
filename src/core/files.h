@@ -13,6 +13,13 @@ bool file_make_dir(const char *path);   /* true if it is there afterwards */
  * .tmp survives. A failed final sync can leave the new file visible. */
 bool file_write(const char *path, const char *text);
 
+/* The writes since the program began, and how long the disk took. */
+typedef struct {
+    int writes;
+    double seconds;
+} FileWork;
+FileWork file_work(void);
+
 /* Reads the whole file, NUL-terminated. False if missing or too big. */
 bool file_read(const char *path, char *out, size_t size);
 

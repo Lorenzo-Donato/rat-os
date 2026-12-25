@@ -429,6 +429,7 @@ if(RATOS_BUILD_GAME)
     src/app/settings.c
     src/app/window.c
     src/app/script.c
+    src/app/pace.c
     src/app/record.c
     src/term/render.c
     src/fx/crt.c
