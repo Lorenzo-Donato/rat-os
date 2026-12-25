@@ -154,6 +154,20 @@ static void test_folder(void)
     clean();
     kernel_write(folder, less, LANG_PT, &built);
     CHECK(built.state == KERNEL_WRITTEN && !file_exists(path));
+    /* the last approved part kept in the folder still counts in the link check */
+    const char *const helper = "int auxiliar(void) { return 2; }\n" CELL_ANSWER;
+    const char *const third = "int auxiliar(void) { return 1; }\n" NUMBER_ANSWER;
+    const char *const older[KERNEL_PARTS] = {CELL_ANSWER, WRITE_ANSWER, third};
+    kernel_write(folder, older, LANG_PT, &built);
+    CHECK(built.state == KERNEL_WRITTEN);
+    const char *const kept_clash[KERNEL_PARTS] = {helper, WRITE_ANSWER};
+    kernel_write(folder, kept_clash, LANG_PT, &built);
+    CHECK(built.state == KERNEL_CLASH && strstr(built.diag.msg, "auxiliar") != NULL);
+    path_of("celula.c", path, sizeof path);
+    CHECK(file_read(path, text, sizeof text) && strcmp(text, CELL_ANSWER) == 0);
+    path_of("numero.c", path, sizeof path);
+    CHECK(file_read(path, text, sizeof text) && strcmp(text, third) == 0);
+    clean();
     kernel_write("ratos_no_such/folder", answers, LANG_PT, &built);
     CHECK(built.state == KERNEL_NOT_WRITTEN);
     clean();

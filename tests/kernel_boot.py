@@ -395,6 +395,25 @@ def check_growth(root, export, path, first, total):
             fail(f"with {parts} parts, the panic is wrong:\n" + "\n".join(panic))
 
 
+def check_guarded(folder, export, path):
+    """A defensive null check in carrega() still boots from the disk."""
+    if subprocess.run([export, folder, "pt"]).returncode != 0:
+        fail("kernel_export failed for the guarded carrega")
+    carrega = os.path.join(folder, "carrega.c")
+    with open(carrega, encoding="utf-8") as source:
+        text = source.read()
+    entry = "    int prontos = 0;\n"
+    if entry not in text:
+        fail("carrega.c is not shaped as expected")
+    guard = "    if (!memoria) { return 0; }\n"
+    with open(carrega, "w", encoding="utf-8") as out:
+        out.write(text.replace(entry, guard + entry, 1))
+    build(folder, path)
+    screen = boot(folder, kernel=False)
+    if not any("Carregado por: RatLoader" in row for row in screen):
+        fail("a null check in carrega() stopped the boot from the disk:\n" + "\n".join(screen))
+
+
 def main():
     export = os.path.abspath(sys.argv[1])
     clang = WINDOWS or (shutil.which("clang") and shutil.which("ld.lld"))
@@ -433,6 +452,8 @@ def main():
         if starts:
             check_growth(root, export, tools[0][1], 2, 22)
             print("ok   from 2 to 21 parts: started in QEMU")
+            check_guarded(os.path.join(root, "guarded"), export, tools[0][1])
+            print("ok   carrega with a null guard: started in QEMU from the disk")
 
 
 if __name__ == "__main__":

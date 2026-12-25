@@ -38,6 +38,27 @@ static bool write_parts(const char *folder, const char *const sources[KERNEL_PAR
     return true;
 }
 
+/* The set the linker will see: a new source replaces its part, and a part
+ * without one keeps the last approved file already in the folder. */
+static void effective_parts(const char *folder, const char *const sources[KERNEL_PARTS],
+                            const char *effective[KERNEL_PARTS])
+{
+    static char kept[KERNEL_PARTS][KERNEL_SOURCE_BYTES];
+    for (int i = 0; i < KERNEL_PARTS; i++) {
+        char name[KERNEL_NAME_BYTES];
+        char path[800];
+        effective[i] = sources[i];
+        if (sources[i] != NULL) {
+            continue;
+        }
+        kernel_part_file(i, name, sizeof name);
+        snprintf(path, sizeof path, "%s/%s", folder, name);
+        if (file_read(path, kept[i], sizeof kept[i])) {
+            effective[i] = kept[i];
+        }
+    }
+}
+
 static bool write_ready_files(const char *folder, Lang lang, KernelBuild *out)
 {
     static char text[KERNEL_FILE_BYTES];
@@ -68,9 +89,15 @@ static bool write_ready_files(const char *folder, Lang lang, KernelBuild *out)
 
 void kernel_write(const char *folder, const char *const sources[KERNEL_PARTS], Lang lang, KernelBuild *out)
 {
+    const char *effective[KERNEL_PARTS];
     out->kept = 0;
     out->kept_name[0] = 0;
     snprintf(out->folder, sizeof out->folder, "%s", folder);
+    effective_parts(folder, sources, effective);
+    if (!kernel_parts_link(effective, &out->diag)) {
+        out->state = KERNEL_CLASH;
+        return;
+    }
     bool ok = file_make_dir(folder) && write_parts(folder, sources) && write_ready_files(folder, lang, out);
     out->state = ok ? KERNEL_WRITTEN : KERNEL_NOT_WRITTEN;
 }
@@ -101,8 +128,6 @@ void kernel_build(Lang lang, KernelBuild *out)
     }
     if (!starts) {
         out->state = KERNEL_PARTS_OPEN;
-    } else if (!kernel_parts_link(sources, &out->diag)) {
-        out->state = KERNEL_CLASH;
     } else {
         kernel_write(folder, sources, lang, out);
     }
