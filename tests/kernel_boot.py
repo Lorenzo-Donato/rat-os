@@ -10,7 +10,7 @@ functions left in the memory of the screen: once after a whole start, which
 scrolls, and once after a panic. Then it types on the keyboard, looks at the
 clock twice, fills and empties the heap,
 watches the rats, talks to the shell, tries the
-paging and runs an instruction that does not exist. At last, the kernel
+paging, starts from the disk and runs an instruction that does not exist. At last, the kernel
 starts with only the first parts, and then with one more at a time. Without the tools it needs, it
 exits with 77 (skipped); with --require, it fails.
 """
@@ -28,9 +28,9 @@ import time
 WINDOWS = os.name == "nt"
 # Regular expressions, each for a line of the screen.
 WANTED = {
-    "pt": [r"\(o\.o\)  RatKernel 0\.7$", "^bit 31: 0x80000000 = 2147483648$", "passou pelo seu codigo", "Tela de texto em 0xB8000$", r"Memoria alta \(KiB\): \d{4,}$", r"Paginas livres: \d{4,}$", r"Paginas mapeadas: \d{4}$",
+    "pt": [r"\(o\.o\)  RatKernel 0\.8$", "^bit 31: 0x80000000 = 2147483648$", "passou pelo seu codigo", "Tela de texto em 0xB8000$", r"Memoria alta \(KiB\): \d{4,}$", r"Paginas livres: \d{4,}$", r"Paginas mapeadas: \d{4}$",
            "Digite: cada tecla"],
-    "en": [r"\(o\.o\)  RatKernel 0\.7$", "^bit 31: 0x80000000 = 2147483648$", "went through your code", "Text screen at 0xB8000$", r"Upper memory \(KiB\): \d{4,}$", r"Free pages: \d{4,}$", r"Pages mapped: \d{4}$",
+    "en": [r"\(o\.o\)  RatKernel 0\.8$", "^bit 31: 0x80000000 = 2147483648$", "went through your code", "Text screen at 0xB8000$", r"Upper memory \(KiB\): \d{4,}$", r"Free pages: \d{4,}$", r"Pages mapped: \d{4}$",
            "Type: each key"],
 }
 # How to keep a note, a talk with the shell, what it leaves on the screen, and
@@ -48,6 +48,8 @@ PAGING = {
     "pt": ("limpa\nguarda oi\nfisico b8000\nfisico c0000008\nfisico d0000000\nenche\nnotas\n", "nulo\n", ", tocando 0x0"),
     "en": ("clear\nkeep oi\nphysical b8000\nphysical c0000008\nphysical d0000000\nfill\nnotes\n", "null\n", ", touching 0x0"),
 }
+# What the kernel says of who loaded it, and how to see the boot sector.
+DISK = {"pt": ("Carregado por: ", "limpa\ndisco 0\n"), "en": ("Loaded by: ", "clear\ndisk 0\n")}
 SCROLLED_AWAY = "^bit 0:"
 EXCEPTION = {"pt": "Excecao 6 em 0x", "en": "Exception 6 at 0x"}
 REASON = {"pt": "Panico pedido em -append.", "en": "A panic was asked for in -append."}
@@ -66,19 +68,21 @@ def build(folder, path):
     command = (["powershell", "-ExecutionPolicy", "Bypass", "-File", "build.ps1", "-BuildOnly"] if WINDOWS
                else ["sh", "build.sh", "--build-only"])
     done = subprocess.run(command, cwd=folder, env=dict(os.environ, PATH=path), capture_output=True, text=True)
-    if done.returncode != 0 or not os.path.exists(os.path.join(folder, "ratkernel.elf")):
+    if done.returncode != 0 or not os.path.exists(os.path.join(folder, "ratkernel.img")):
         fail(f"the build failed:\n{done.stdout}{done.stderr}")
     if "warning" in done.stdout + done.stderr:
         fail(f"the build has warnings:\n{done.stdout}{done.stderr}")
 
 
 class Machine:
-    """The kernel running in QEMU: its serial port, and its monitor."""
+    """The kernel running in QEMU: its serial port, and its monitor. With kernel,
+    QEMU loads it; without, the machine starts from the disk."""
 
-    def __init__(self, folder, *options):
+    def __init__(self, folder, *options, kernel=True):
         self.monitor_path = os.path.join(folder, "qmp")
         self.qemu = subprocess.Popen(
-            ["qemu-system-i386", "-kernel", "ratkernel.elf", "-serial", "stdio", "-display", "none", "-no-reboot",
+            ["qemu-system-i386", *(["-kernel", "ratkernel.elf"] if kernel else []),
+             "-drive", "file=ratkernel.img,format=raw,if=ide", "-serial", "stdio", "-display", "none", "-no-reboot",
              "-qmp", f"unix:{self.monitor_path},server=on,wait=off", *options],
             cwd=folder, stdout=subprocess.PIPE, stdin=subprocess.DEVNULL)
         self.alarm = threading.Timer(60, self.qemu.kill)
@@ -127,8 +131,8 @@ class Machine:
         return [text[i:i + 80] for i in range(0, 2000, 80)]
 
 
-def boot(folder, *options):
-    with Machine(folder, *options) as machine:
+def boot(folder, *options, kernel=True):
+    with Machine(folder, *options, kernel=kernel) as machine:
         return machine.boot()
 
 
@@ -269,6 +273,25 @@ def check_paging(folder, lang):
             fail("touching address 0 should be a panic:\n" + "\n".join(rows))
 
 
+def check_disk(folder, lang):
+    """The machine starts from the disk, with no help, and has the same memory."""
+    says, talk = DISK[lang]
+    by_qemu = boot(folder)
+    with Machine(folder, kernel=False) as machine:
+        by_disk = machine.boot()
+        if says + "RatLoader" not in by_disk or says + "qemu" not in by_qemu:
+            fail("who loaded the kernel is wrong:\n" + "\n".join(by_disk))
+        if [row for row in by_disk if says not in row] != [row for row in by_qemu if says not in row]:
+            fail("started from the disk, the screen is another:\n" + "\n".join(by_disk))
+        type_keys(machine, talk)
+        with open(os.path.join(folder, "ratkernel.img"), "rb") as image:
+            sector = image.read(512)
+        rows = "\n".join(machine.screen())
+        for part in (sector[:16], sector[-16:]):
+            if " ".join(f"{byte:02X}" for byte in part) not in rows:
+                fail("the boot sector should be on the screen:\n" + rows)
+
+
 def check_fault(folder, lang):
     """An exception of the processor becomes a panic that says where."""
     screen = boot(folder, "-append", "fault")
@@ -330,6 +353,12 @@ def check_growth(root, export, path, first, total):
                 stopped = rows[0].endswith(PAGING["pt"][2])
                 if stopped != (parts >= 18) or (not stopped and "Sem memoria para guardar." not in rows):
                     fail(f"with {parts} parts, paging is wrong:\n" + "\n".join(rows))
+        if parts == 20:
+            with Machine(folder) as machine:
+                machine.boot()
+                type_keys(machine, "disco 0\n")
+                if not any(row.startswith("O disco nao respondeu.") for row in machine.screen()):
+                    fail("without pedido, the disk should not answer")
         panic = boot(folder, "-append", "panic")
         if not panic[0].startswith(REASON["pt"]) or (panic[1:2] == [""]) or len(panic) != 26:
             fail(f"with {parts} parts, the panic is wrong:\n" + "\n".join(panic))
@@ -360,11 +389,12 @@ def main():
                 check_tasks(folder, SHELL[lang][0])
                 check_shell(folder, lang)
                 check_paging(folder, lang)
+                check_disk(folder, lang)
             tools = "clang" if clang and i % len(paths) == 0 else "gcc"
             print(f"ok   {lang}, {tools}: {'started in QEMU' if starts else 'built'}")
         if starts:
-            check_growth(root, export, paths[0], 2, 20)
-            print("ok   from 2 to 19 parts: started in QEMU")
+            check_growth(root, export, paths[0], 2, 22)
+            print("ok   from 2 to 21 parts: started in QEMU")
 
 
 if __name__ == "__main__":

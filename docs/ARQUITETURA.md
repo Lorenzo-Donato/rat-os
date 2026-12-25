@@ -211,9 +211,9 @@ Cada save é uma pasta, `saves/1` a `saves/6`, com um arquivo por assunto. Um ar
 flowchart LR
     missoes[Missões do ato 11] -->|julgadas| ratvm[RatVM]
     ratvm -->|peças aceitas| build[src/kernel: monta a pasta]
-    prontos[kernel/: boot, console, interrupções, memória e tarefas] -->|embutidos por embed.cmake| build
+    prontos[kernel/: boot, console, interrupções, memória, tarefas e disco] -->|embutidos por embed.cmake| build
     build --> pasta[(ratkernel-N)]
-    pasta -->|build.sh ou build.ps1, pelo jogador| elf[Kernel de 32 bits]
+    pasta -->|build.sh ou build.ps1, pelo jogador| elf[Kernel de 32 bits e imagem de disco]
     elf --> qemu[QEMU]
 ```
 

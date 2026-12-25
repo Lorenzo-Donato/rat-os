@@ -20,4 +20,11 @@ static inline uint8_t port_read(uint16_t port)
     return value;
 }
 
+/* @pt Lê count números de 16 bits de uma vez, para a memória. */
+/* @en Reads count 16-bit numbers at once, into memory. */
+static inline void port_read_words(uint16_t port, void *to, uint32_t count)
+{
+    __asm__ volatile("rep insw" : "+D"(to), "+c"(count) : "d"(port) : "memory");
+}
+
 #endif
