@@ -51,17 +51,16 @@ Registro de 20/12. Validação local em Windows e Ubuntu x86-64. O roteiro 18-ru
 - [x] save.ini em texto com versão, verificação de integridade e migração na gravação. match 5 grava campos em texto com checksum, reproduz as decisões e restaura as memórias. As versões 1 a 4 são lidas campo a campo (`match_old.c`), sem depender da ABI. Migração ao gravar novamente. `old_saves` lê arquivos do formato antigo em x86-64 e, na CI, em ARM de 32 bits e s390x (big-endian) emulados.
 - [x] Ctrl+J exporta a partida finalizada em F1. Ctrl+I abre o replay selado do perfil fora de runs e ensaios. O roteiro 15 verifica navegação e volta à partida original.
 - [x] Debugger e profiler: watchpoints por linha e por região de memória (marcada com Shift+W no monitor, limpa com Shift+X), memória marcada, mural, e o profiler conta chamadas e alocações de heap por função, com filtros por alocação e por custo.
-- [~] A RatVM aceita short, long de 32 bits, float e double finitos, argumentos e retornos de struct e union por valor, `goto`, callbacks tipados como parâmetros, macros variádicas e continuação de diretivas. Faltam `long long`, o operador vírgula e tabelas de ponteiros para função. Limites em docs/C17.md.
+- [~] A RatVM aceita short, long de 32 bits, float e double finitos, argumentos e retornos de struct e union por valor, `goto`, ponteiros para função em variáveis, vetores, campos e parâmetros, macros variádicas e continuação de diretivas. Faltam `long long` e o operador vírgula fora do `for`. Limites em [C17.md](C17.md).
 - [x] F7 preserva os 200 primeiros passos e até 56 amostras recentes, uma a cada 16 passos. Teste de laço longo verifica ordem, início e proximidade do fim.
 - [x] Bancada para runs inteiras: a última run terminada é repetida em outros mapas com o código, as tarefas e os módulos de cada rodada, contra a run anterior ou contra o código da rodada 1 (`run_script.c`, `test_bench`, roteiro 45).
-- [ ] Mouse no editor.
 - [x] Exercícios sobre os eventos de mudança do mapa: o campo `rodadas` ensina `event()` numa rodada de interferência, em que as buscas calam e o ninho e o depósito têm de ser guardados; `test_trail` confere que o programa inicial perde e a solução vence.
 - [ ] Decidir com gente jogando: equipamento no valor final da colônia.
 
 ## P3 / fora de escopo agora
 
 - [ ] Multiplayer e torneios assíncronos.
-- [~] RatKernel / sistema operacional educacional: inicia no QEMU com 22 funções do jogador, pelo próprio bootloader, rola a tela, para com uma mensagem de pânico, atende o relógio e o teclado, reparte a própria memória, com paginação, reveza tarefas e atende comandos num shell. As próximas estão no [roadmap](ROADMAP.md#f6-ratkernel-checklist).
+- [~] RatKernel / sistema operacional educacional: inicia no QEMU com 22 funções do jogador, pelo próprio bootloader, rola a tela, para com uma mensagem de pânico, atende o relógio e o teclado, reparte a própria memória, com paginação, reveza tarefas e atende comandos num shell. As etapas planejadas estão prontas. O que falta decidir e testar com jogadores está no [roadmap](ROADMAP.md#f6-ratkernel-checklist).
 - [ ] Integração com *The Rats in the (seg)Fault*.
 - [ ] Survival, Resource Wars e Optimization Trials.
 
