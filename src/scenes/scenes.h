@@ -24,12 +24,12 @@ void studio_draw(App *app);
 void studio_open_mission(App *app, int mission);   /* goes there */
 void studio_open_trail(App *app, int stage);       /* the list, on a stage */
 void studio_open_catalog(App *app, int problem);   /* opens a Catalog CP challenge */
+void studio_practice(App *app, int mission);       /* the same, and ESC comes back here */
 void arena_open_field(App *app, int field);
 void arena_open_battle(App *app); /* the colony battles, at their setup */
 void arena_open_practice(App *app); /* independent free practice sandbox */
 void arena_open_story(App *app, int chapter); /* Story Mode chapter in Arena */
 void arena_open_file(App *app, const char *path);  /* in the editor, with the project as it is */
-const char *studio_hint(void);  /* of the open mission, or NULL if it is done */
 
 bool arena_shows_text(void);      /* code or documentation, rather than the field */
 bool arena_in_battle(void);       /* the open match is a colony battle, not a field */
@@ -55,6 +55,7 @@ void guide_open_route(App *app);  /* the order suggested across the modules */
 void catalog_enter(App *app);
 void catalog_update(App *app, double dt);
 void catalog_draw(App *app);
+int catalog_shown(void);                          /* the problem selected, or -1 */
 
 void memories_enter(App *app);
 void memories_leave(App *app);  /* saves the code and the progress */

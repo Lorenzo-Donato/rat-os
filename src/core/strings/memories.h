@@ -91,10 +91,10 @@
     X(S_MR_EVENTS, "O que mudou no heap (%d)", "What changed in the heap (%d)") \
     X(S_MR_VARIABLES, "Variáveis neste passo", "Variables at this step") \
     X(S_MR_CALLS, "Pilha: %s", "Stack: %s") \
-    X(S_MR_HELP_EDITOR, "F5 roda  F6 dica  F8 próximo  Ctrl+R recomeça  PgUp/PgDn missão  F10 foco  ESC arquivo", \
-                        "F5 run  F6 hint  F8 next  Ctrl+R start over  PgUp/PgDn mission  F10 focus  ESC archive") \
-    X(S_MR_HELP_PREDICT, "Digite a resposta  Enter confere  F6 dica  F8 próximo  ↑↓ código  ESC arquivo", \
-                         "Type the answer  Enter checks  F6 hint  F8 next  ↑↓ code  ESC archive") \
+    X(S_MR_HELP_EDITOR, "F5 roda  F6 dica  F12 R-07  F8 próximo  Ctrl+R recomeça  PgDn missão  F10 foco  ESC arquivo", \
+                        "F5 run  F6 hint  F12 R-07  F8 next  Ctrl+R start over  PgDn mission  F10 focus  ESC archive") \
+    X(S_MR_HELP_PREDICT, "Digite a resposta  Enter confere  F6 dica  F12 R-07  F8 próximo  ↑↓ código  ESC arquivo", \
+                         "Type the answer  Enter checks  F6 hint  F12 R-07  F8 next  ↑↓ code  ESC archive") \
     X(S_MR_HELP_STEPS, "PgUp/PgDn passo  Ctrl+J próxima mudança  Ctrl+Shift+J anterior  F5 roda  ESC editor", \
                        "PgUp/PgDn step  Ctrl+J next change  Ctrl+Shift+J previous  F5 run  ESC editor") \
     X(S_MR_HELP_THEORY, "PgUp/PgDn ou ↑↓ rolam  F2 volta ao código  ESC editor", "PgUp/PgDn or ↑↓ scroll  F2 back to the code  ESC editor") \

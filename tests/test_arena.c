@@ -468,8 +468,9 @@ static const char *const detour =
     "void on_turn_started(void) {";
 
 /* The first sector is a progression: the starter as given stores
- * nothing; finishing its TODO stores the open deposits but not the goal;
- * walking around walls (one of many ways) wins. Same seed, same match. */
+ * nothing; finishing its TODO wins with the deposits in the open, with no
+ * algorithm the trail has not taught yet; walking around walls (one of
+ * many ways) wins too. Same seed, same match. */
 static uint64_t revision_of(const Worktree *wt)
 {
     static BotProgram p;
@@ -520,7 +521,12 @@ static void test_determinism(void)
     uint32_t s1 = play(fixed, ARENA_DEFAULT_SEED, 200, &a1);
     uint32_t s2 = play(fixed, ARENA_DEFAULT_SEED, 200, &a2);
     CHECK(s1 == s2);
-    CHECK(a1.colony[SIDE_COLONY].stored >= 9 && a1.colony[SIDE_COLONY].stored < a1.goal && a1.outcome == OUTCOME_LOST_TIME);
+    const int todo = a1.turn;
+    CHECK(a1.outcome == OUTCOME_WON && a1.colony[SIDE_COLONY].stored >= a1.goal);
+    for (uint32_t seed = 1; seed <= 24; seed++) { /* in any match, and not by luck */
+        play(fixed, seed, 200, &a1);
+        CHECK(a1.outcome == OUTCOME_WON);
+    }
 
     char *renamed = replace_once(fixed, "int step_toward(int tx, int ty) {", "int straight(int tx, int ty) {");
     char *smart = renamed != NULL ? replace_once(renamed, "void on_turn_started(void) {", detour) : NULL;
@@ -528,7 +534,7 @@ static void test_determinism(void)
     if (smart != NULL) {
         play(smart, ARENA_DEFAULT_SEED, 200, &a1);
         CHECK(a1.outcome == OUTCOME_WON);
-        printf("  arena: starter 0, TODO done %d, detour wins on turn %d\n", a2.colony[SIDE_COLONY].stored, a1.turn);
+        printf("  arena: starter 0, TODO done wins on turn %d, detour on turn %d\n", todo, a1.turn);
     }
     free(smart);
     free(renamed);

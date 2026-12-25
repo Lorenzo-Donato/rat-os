@@ -250,7 +250,7 @@ src/
 ├── story/              Modo História: capítulos, falas e o código da equipe
 ├── progress/           domínio por conceito, progresso, projeto da Arena e a lista de arquivos de um save
 ├── battle/             em torno das batalhas: conquista, liga, bancada, partidas, roteiro da run e dificuldade
-├── guide/              manual, Academia, trilha, rota e o que o jogador já viu e praticou
+├── guide/              manual, Academia, trilha, rota, dicas, porquês, tarefas e diagnósticos do R-07
 ├── kernel/             monta a pasta do RatKernel
 ├── shell/              comandos de arquivos da mesa
 ├── memlab/             programa à parte, que mede alocadores reais

@@ -42,7 +42,7 @@ Baixe o arquivo do seu sistema na página de [Releases](../../releases). O jogo 
 1. Na tela inicial, escolha **Tutorial**. São uns cinco minutos, e nada do que se faz ali mexe nos saves.
 2. Crie um **Novo jogo**. Você chega à mesa, que é um terminal.
 3. Digite `estudio` para abrir a primeira missão. Escreva o programa e aperte **F5** para rodar.
-4. Travou? **Ctrl+E** explica a missão, e **F9** abre o manual em qualquer tela.
+4. Travou? **Ctrl+E** explica a missão, **F12** chama R-07, com tarefas, dicas em cinco níveis e o porquê de cada conta, e **F9** abre o manual em qualquer tela.
 5. De volta à mesa, `dica` diz qual é o próximo passo, e `ajuda` lista os comandos.
 
 ## Controles essenciais
@@ -54,6 +54,7 @@ Baixe o arquivo do seu sistema na página de [Releases](../../releases). O jogo 
 | F7 | mostra a memória (RatStudio) ou anda um turno (Arena) |
 | F8 | próxima etapa da trilha |
 | F9 | Manual do Operador |
+| F12 | R-07: tarefas, dicas, o porquê e o que aconteceu |
 | F11 ou Alt+Enter | tela cheia |
 | ESC | volta uma tela |
 

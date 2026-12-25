@@ -16,7 +16,6 @@ typedef struct {
     bool open;
     int page;
     int scroll;
-    const char *note;     /* shown on the page it came with */
     int first;
     char query[32];
     bool full;            /* every page, or only what was already presented */
@@ -80,10 +79,9 @@ static void show(int page)
     view.scroll = 0;
 }
 
-void handbook_open(const App *app, const char *page, const char *note)
+void handbook_open(const App *app, const char *page)
 {
     view.open = true;
-    view.note = note;
     view.query[0] = 0;
     /* the Arena is free: nobody has to study first to look something up in it */
     view.visit_only = app->scene == SCENE_ARENA || app->scene == SCENE_API;
@@ -320,11 +318,6 @@ void handbook_draw(App *app)
     grid_clear(g, ink(PAL_PHOSPHOR));
     draw_list(g, left);
     grid_window(g, left, TOP, columns.size[1], (g->rows - 2), p->title[lang], BOX_SINGLE, ink(PAL_PHOSPHOR));
-    if (view.note != NULL && view.page == view.first) {
-        char note[512];
-        snprintf(note, sizeof note, tr(S_HB_HINT), view.note);
-        y += grid_print_wrapped(g, x, y, w, 5, note, ink(PAL_AMBER)) + 1;
-    }
     y += draw_state(g, x, y, w);
     page_view_draw(g, x, y, w, TOP + (g->rows - 2) - 1 - y, p->body[lang], &view.scroll);
     split_show(g, &columns, TOP, g->rows - 2);

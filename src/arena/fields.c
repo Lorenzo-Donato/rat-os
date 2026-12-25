@@ -62,10 +62,10 @@ static const ArenaField fields[] = {
       "Every text ends in '\\0'. If notes[b][i] is '\\0', go to the next: if (notes[b][i] == '\\0') { b++; i = 0; }"},
      &map_bilhete, &code_bilhete, true, &code_bilhete_en},
     {{"Setor 7", "Sector 7"},
-     {"A prova final: 3 ratos, paredes, insetos e névoa. Guarde 15 bytes em 160 turnos.",
-      "The final exam: 3 rats, walls, bugs and fog. Store 15 bytes in 160 turns."},
-     {"O TODO rende 12. Os outros depósitos ficam atrás de paredes: o rato precisa lembrar de um desvio.",
-      "The TODO yields 12. The other deposits are behind walls: the rat has to remember a detour."},
+     {"A prova final: 3 ratos, paredes, insetos e névoa. Guarde 12 bytes em 160 turnos.",
+      "The final exam: 3 rats, walls, bugs and fog. Store 12 bytes in 160 turns."},
+     {"Dentro do TODO: if (my_cargo() == cargo_max()) { int n = neighbor(NEST); if (n >= 0) { drop(n); } else { /* um passo até nest_x(), nest_y() */ } return; }",
+      "Inside the TODO: if (my_cargo() == cargo_max()) { int n = neighbor(NEST); if (n >= 0) { drop(n); } else { /* one step to nest_x(), nest_y() */ } return; }"},
      &scenario_migalhas, &arena_starter_bot, false, &arena_starter_bot_en},
 };
 #define OWN_FIELDS ((int)(sizeof fields / sizeof fields[0]))

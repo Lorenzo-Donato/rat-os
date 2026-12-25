@@ -124,7 +124,11 @@ play 59-rota-veterano.txt rota-veterano --scene desk
 play 60-textos.txt textos --scene studio --mission seta
 play 61-bilhetes.txt bilhetes --scene arena --field bilhete
 play 62-semiautomatico.txt semiautomatico --scene arena --field migalhas
+play 63-r07.txt r07 --scene arena --field entrega
+play 63-r07.txt r07-compacto --scene arena --field entrega --grid 80x30
+play 64-r07-modulos.txt r07-modulos --scene desk
 language=en
+play 65-ingles-r07.txt ingles-r07 --scene arena --field entrega
 play 39-ingles.txt ingles --scene desk
 play 45-ingles-memorias.txt ingles-memorias --scene desk
 play 46-ingles-arena.txt ingles-arena --scene arena --field curva

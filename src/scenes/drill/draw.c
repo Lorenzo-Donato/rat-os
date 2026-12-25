@@ -113,9 +113,9 @@ static void draw_title(Grid *g)
     snprintf(line, sizeof line, tr(S_DR_COUNT), drill_solved_count(), drill_count());
     grid_print(g, 18, 0, line, dim);
     if (drill_desk.unsaved) {
-        grid_print(g, g->cols - 25, 0, tr(S_UNSAVED), style_of(PAL_FAULT, PAL_BG, ATTR_NONE));
+        grid_print(g, g->cols - 34, 0, tr(S_UNSAVED), style_of(PAL_FAULT, PAL_BG, ATTR_NONE));
     }
-    grid_print(g, g->cols - 11, 0, tr(S_KEY_HANDBOOK), dim);
+    grid_print(g, g->cols - 20, 0, tr(S_MN_KEY), dim);
 }
 
 /* The answer of F5, or the mistake under the typing. */

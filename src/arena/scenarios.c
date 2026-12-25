@@ -6,7 +6,9 @@
 
 /* Sector 7, crumb store. Three deposits lie in the open near the nest,
  * where a straight walk reaches them; the other three sit behind walls
- * that a straight walk does not get around, and the goal needs them. */
+ * that a straight walk does not get around. The goal is what the first
+ * three hold: going around walls is taught later on the trail, and here
+ * nobody has to. */
 static const char *const migalhas_rows[] = {
     "############",
     "#N.r.......#",
@@ -28,7 +30,7 @@ const ArenaScenario scenario_migalhas = {
     .rows = migalhas_rows,
     .deposit_amount = 4,     /* 6 deposits, 24 bytes */
     .goal_kind = GOAL_STORE,
-    .goal = 15,
+    .goal = 12,
     .max_turns = 160,
     .bug_first_turn = 45,
     .bug_every = 30,

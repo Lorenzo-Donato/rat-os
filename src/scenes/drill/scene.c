@@ -131,7 +131,7 @@ static void open_program(int drill)
     set_text(saved ? source : starter);
     find_place();
     drill_desk.practicing = true;
-    drill_desk.dirty = drill_desk.unsaved = false;
+    drill_desk.dirty = drill_desk.unsaved = drill_desk.has_result = false;
     drill_desk.unchecked = true;
     drill_desk.idle = 0.0;
     desk_say(PAL_AMBER, tr(S_DR_READY));
@@ -156,7 +156,7 @@ static void start_over(void)
     if (buffer_insert_text(&drill_desk.ed.buf, starter)) {
         find_place();
         drill_desk.dirty = drill_desk.unchecked = true;
-        drill_desk.after = false;
+        drill_desk.after = drill_desk.has_result = false;
         drill_desk.ed.error = 0;
         desk_say(PAL_AMBER, tr(S_DR_RESET));
     }
@@ -209,18 +209,18 @@ static void tell_failure(App *app, const DrillResult *r)
 
 static void check_program(App *app)
 {
-    static DrillResult result;
     if (!take_source()) {
         return;
     }
     save_program();
     drill_desk.unchecked = false;
     drill_desk.ed.error = 0;
-    drill_check(desk_drill(), source, &result);
-    if (result.verdict == DRILL_PASSED) {
+    drill_check(desk_drill(), source, &drill_desk.result);
+    drill_desk.has_result = true;
+    if (drill_desk.result.verdict == DRILL_PASSED) {
         tell_pass(app);
     } else {
-        tell_failure(app, &result);
+        tell_failure(app, &drill_desk.result);
     }
 }
 
@@ -312,7 +312,7 @@ static void practice_input(App *app, double dt)
     }
     if (editor_view_input(&drill_desk.ed, app) != 0) {
         drill_desk.dirty = drill_desk.unchecked = true;
-        drill_desk.after = false;
+        drill_desk.after = drill_desk.has_result = false;
         drill_desk.ed.error = 0;
         drill_desk.idle = 0.0;
     }

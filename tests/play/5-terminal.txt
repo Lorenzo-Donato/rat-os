@@ -11,8 +11,10 @@ absent Em qualquer tela
 key PgDn
 wait 4
 expect restaura o projeto da missão
+key PgDn
 expect repete com seu código
 absent Em qualquer tela
+key Alt+Left
 key Alt+Left
 key Alt+Left
 wait 4

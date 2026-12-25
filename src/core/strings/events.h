@@ -67,7 +67,7 @@
     X(S_RD_SMALL, "%s · vira em %d", "%s · turns in %d") \
     X(S_RD_LINE, "Rodada %d: %s · vira em %d · carga %d", "Round %d: %s · turns in %d · charge %d") \
     X(S_RD_LINE_STILL, "Sem rodadas · carga %d", "No rounds · charge %d") \
-    X(S_RD_TOLD, "Rodada %d: %s. Hora de reler o seu código: F2.", "Round %d: %s. Time to reread your code: F2.") \
+    X(S_RD_TOLD, "Rodada %d: %s. F12 traz as tarefas novas; F2 abre o código.", "Round %d: %s. F12 has the new tasks; F2 opens the code.") \
     X(S_RD_TOLD_HIT, "Rodada %d: %s. O seu código sente: %s, em %s:%d. F6 leva até lá.", \
                      "Round %d: %s. Your code feels it: %s, at %s:%d. F6 goes there.") \
     X(S_RD_NO_ADVICE, "Um purista lê o mapa.", "A purist reads the map.") \
@@ -79,26 +79,6 @@
                      "F2 rewrites the code · F4 lists events and spells · Space goes on") \
     X(S_RD_THOUGHT, "Pensar: %d passos por rato. Abaixo de %d, 1 de carga a cada 8 turnos; abaixo de %d, 2.", \
                     "Thinking: %d steps per rat. Under %d, 1 charge every 8 turns; under %d, 2.") \
-    X(S_RI_CALM, "Ideia: uma fila de ordens no mural. Quem estiver livre tira a próxima.", \
-                 "Idea: a queue of orders on the board. Whoever is free takes the next.") \
-    X(S_RI_CAVE_IN, "Ideia: uma fila faz a busca em largura, que acha o caminho novo em volta das paredes.", \
-                    "Idea: a queue does breadth-first search, which finds the new way around the walls.") \
-    X(S_RI_OPENING, "Ideia: o caminho guardado pode não ser mais o menor. Refaça a busca, com uma fila.", \
-                    "Idea: the path you kept may not be the shortest now. Search again, with a queue.") \
-    X(S_RI_FEAST, "Ideia: um heap entrega sempre o depósito mais perto, sem ordenar todos.", \
-                  "Idea: a heap always hands over the nearest deposit, without sorting them all.") \
-    X(S_RI_DROUGHT, "Ideia: uma lista no mural com os depósitos que ainda têm bytes; tire os que acabam.", \
-                    "Idea: a list on the board of the deposits that still have bytes; take out the empty ones.") \
-    X(S_RI_BLACKOUT, "Ideia: uma tabela no mural. Perguntar a ela custa pouco; varrer o mapa não cabe no turno.", \
-                     "Idea: a hash table on the board. Asking it is cheap; scanning the map does not fit in the turn.") \
-    X(S_RI_JAMMING, "Ideia: route() é uma busca com fila. Sem ela, escreva a sua.", \
-                    "Idea: route() is a search with a queue. Without it, write your own.") \
-    X(S_RI_COLD, "Ideia: Strategy. Uma função para cada plano, e um só lugar que escolhe pelo event().", \
-                 "Idea: Strategy. One function for each plan, and one place that chooses by event().") \
-    X(S_RI_SWARM, "Ideia: Observer. on_enemy_detected escreve o alarme no mural, e os outros leem.", \
-                  "Idea: Observer. on_enemy_detected writes the alarm on the board, and the others read it.") \
-    X(S_RI_SALE, "Ideia: se as obras estão numa fila de ordens, ponha a da feira na frente.", \
-                 "Idea: if the works are in a queue of orders, put the one on sale first.") \
     X(S_RP_REPERTOIRE, "Repertório", "Repertoire") \
     X(S_RP_TIP_REPERTOIRE, "A rival tentou mais coisas diferentes: cada novidade vale ponto e carga.", \
                            "The rival tried more different things: each new one gives a point and charge.") \

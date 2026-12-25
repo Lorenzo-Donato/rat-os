@@ -55,6 +55,12 @@ static inline bool key_focus(void)
     return key_ctrl() ? IsKeyPressed(KEY_ZERO) : IsKeyPressed(KEY_F10);
 }
 
+/* R-07 over the screen: F12, or Ctrl+M where F keys do something else. */
+static inline bool key_mentor(void)
+{
+    return IsKeyPressed(KEY_F12) || (key_ctrl() && IsKeyPressed(KEY_M));
+}
+
 /* Runs the mission or builds the project. */
 static inline bool key_run(void)
 {

@@ -123,17 +123,17 @@ void memories_draw_bars(Grid *g, int chapter, StrId help)
     char line[120];
     grid_hline(g, 0, 0, g->cols, ' ', bar);
     grid_print(g, 1, 0, tr(S_MR_TITLE), bar);
-    grid_print(g, g->cols - 11, 0, tr(S_KEY_HANDBOOK), dim);
+    grid_print(g, g->cols - 20, 0, tr(S_MN_KEY), dim);
     if (chapter >= 0) {
         snprintf(line, sizeof line, "MEM://%02d", memories_chapter(chapter)->number);
-        grid_print(g, g->cols - 22, 0, line, style_of(PAL_AMBER, PAL_CIRCUIT, ATTR_NONE));
+        grid_print(g, g->cols - 31, 0, line, style_of(PAL_AMBER, PAL_CIRCUIT, ATTR_NONE));
         chapter_title(chapter, line, sizeof line);
     } else {
         snprintf(line, sizeof line, "%s", tr(S_MR_MOTTO));
     }
     grid_print(g, 1, 1, line, memories_ink(PAL_AMBER));
     if (memories_view.unsaved && memories_view.place == PLACE_EXERCISE) {
-        grid_print(g, g->cols - 40, 0, tr(S_UNSAVED), style_of(PAL_FAULT, PAL_BG, ATTR_NONE));
+        grid_print(g, g->cols - 49, 0, tr(S_UNSAVED), style_of(PAL_FAULT, PAL_BG, ATTR_NONE));
     }
     grid_hline(g, 0, g->rows - 1, g->cols, ' ', dim);
     grid_print_n(g, 1, g->rows - 1, tr(help), g->cols - 2, dim);

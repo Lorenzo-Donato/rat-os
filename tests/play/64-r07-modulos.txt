@@ -1,0 +1,65 @@
+# R-07 goes along in every module.
+key F12
+expect Nenhuma atividade aberta nesta tela.
+key Tab
+key Tab
+expect PERGUNTAS
+key Esc
+type catalogo
+key Enter
+wait 5
+key F12
+expect R-07 EXPLICA · Soma de Dois
+key Tab
+key D
+expect 1/5 Conceito
+key Ctrl+O
+wait 5
+expect RATSTUDIO
+key Esc
+wait 5
+expect CATÁLOGO
+key Esc
+wait 5
+type memorias
+key Enter
+wait 3
+key F12
+expect R-07 EXPLICA · O tamanho das coisas
+key Esc
+key Enter
+wait 3
+key F12
+expect Obrigatório para vencer
+key Tab
+key D
+expect 1/5 Conceito
+key Esc
+key Esc
+key Esc
+wait 5
+type treino-api
+key Enter
+wait 5
+key Enter
+wait 2
+key F12
+expect Acerte as
+key Tab
+key D
+expect 1/5 Conceito
+key Esc
+expect api-my_x.c
+key Esc
+key Esc
+wait 5
+type historia
+key Enter
+wait 5
+key F12
+expect Despertar no Setor 7
+key Tab
+key D
+expect 1/5 Conceito
+key Esc
+expect TRANSMISSÃO

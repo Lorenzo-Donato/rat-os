@@ -69,7 +69,7 @@
     X(S_ST_BRIEFING, "TRANSMISSÃO", "TRANSMISSION") \
     X(S_ST_OBJECTIVE, "OBJETIVO", "OBJECTIVE") \
     X(S_ST_COMMANDS, "COMANDOS DO CAPÍTULO", "CHAPTER COMMANDS") \
-    X(S_ST_HINT, "DICA TÁTICA", "TACTICAL TIP") \
+    X(S_ST_HINT, "IDEIA DO CAPÍTULO (F12: mais ajuda)", "IDEA OF THE CHAPTER (F12: more help)") \
     X(S_ST_LOCKED, "Capítulo bloqueado. Vença o capítulo anterior para liberar (ou pressione U para liberar tudo).", \
                    "Chapter locked. Win the previous chapter to unlock (or press U to unlock all).") \
     X(S_ST_UNLOCKED_ALL, "Todos os capítulos da história foram liberados para treino.", \
@@ -77,8 +77,8 @@
     X(S_ST_PROGRESS, "%d de %d capítulos concluídos", "%d of %d chapters cleared") \
     X(S_ST_RECORD, "Concluído %dx · melhor: %d turnos", "Cleared %dx · best: %d turns") \
     X(S_ST_RECORD_BATTLE, "Concluído %dx · melhor saldo: %+d pts", "Cleared %dx · best lead: %+d pts") \
-    X(S_ST_HELP, "↑↓ escolher  Enter jogar  C cutscene  G guia  U liberar  Esc voltar", \
-                 "↑↓ choose  Enter play  C cutscene  G guide  U unlock  Esc back") \
+    X(S_ST_HELP, "↑↓ escolher  Enter jogar  C cutscene  G guia  U liberar  F12 R-07  Esc voltar", \
+                 "↑↓ choose  Enter play  C cutscene  G guide  U unlock  F12 R-07  Esc back") \
     X(S_ST_WON_NEXT, "Capítulo concluído! F8 avança para: %s (Esc volta ao Modo História).", \
                      "Chapter cleared! F8 advances to: %s (Esc returns to Story Mode).") \
     X(S_ST_WON_ALL, "Campanha concluída! O Setor 7 está salvo. Esc volta ao Modo História.", \
@@ -162,15 +162,15 @@
     X(S_CAT_ACH_NOTE, "Modo competitivo puro: focado em algoritmos e conquistas.", \
                       "Pure competitive mode: focused on algorithms & achievements.") \
     X(S_CAT_EXAMPLE, "EXEMPLO:", "EXAMPLE:") \
-    X(S_CAT_HINT_HDR, "DICA ALGORÍTMICA:", "ALGORITHMIC HINT:") \
+    X(S_CAT_HINT_HDR, "DICA %d/%d: %s", "HINT %d/%d: %s") \
     X(S_CAT_SOLVED, "● Resolvido! Melhor: %d passos (par: %d)", \
                     "● Solved! Best: %d steps (par: %d)") \
     X(S_CAT_SOLVED_PAR, "♦ Resolvido dentro do par! Melhor: %d passos (par: %d)", \
                         "♦ Solved under par! Best: %d steps (par: %d)") \
     X(S_CAT_OPEN_CTA, "▸ Enter: abrir no RatStudio e programar em C", \
                       "▸ Enter: open in RatStudio and code in C") \
-    X(S_CAT_HELP, "↑↓ escolher  Enter abrir  D dificuldade  T tag  A conquistas  H dica  Esc voltar", \
-                  "↑↓ choose  Enter open  D difficulty  T tag  A achievements  H hint  Esc back") \
+    X(S_CAT_HELP, "↑↓ escolher  Enter abrir  D dificuldade  T tag  A conquistas  H dica  F12 R-07  Esc volta", \
+                  "↑↓ choose  Enter open  D difficulty  T tag  A achievements  H hint  F12 R-07  Esc back") \
     X(S_CAT_AC_BANNER, "AC! %d/%d casos · %d passos (par %d) · Conquistas: %d/%d", \
                        "AC! %d/%d cases · %d steps (par %d) · Achievements: %d/%d") \
     X(S_CAT_ACH_NEW, "♦ NOVA CONQUISTA DESBLOQUEADA: %s!", \

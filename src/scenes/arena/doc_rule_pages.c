@@ -122,7 +122,7 @@ const DocPage doc_rule_pages[DOC_RULE_PAGES] = {
       "- Contornar: quando o passo reto falha, escolher uma direção de desvio e mantê-la por alguns turnos (memória!).\n"
       "- Seguir a parede com uma mão, como num labirinto.\n"
       "- Explorar e lembrar por onde já passou.\n"
-      "- Mais tarde, com arrays: busca em largura (BFS) a partir do alvo, que acha o caminho mais curto.\n"
+      "- Opcional, para quando você já usa vetores: a busca em largura (BFS), que acha o caminho mais curto. A trilha ensina isso em labirinto e no campo busca; para vencer, qualquer uma das ideias acima serve.\n"
       "\n"
       "Teste uma ideia, compare no F3 com a partida anterior, e fique com a que guarda mais bytes em menos turnos.",
       "The example walks along x first, then y. With a wall in between it stops, goes back, stops again. The problem has several ways out, and none is the only right one:\n"
@@ -130,7 +130,7 @@ const DocPage doc_rule_pages[DOC_RULE_PAGES] = {
       "- Go around: when the straight step fails, pick a detour direction and keep it for a few turns (memory!).\n"
       "- Follow the wall with one hand, as in a maze.\n"
       "- Explore and remember where it has been.\n"
-      "- Later, with arrays: breadth-first search (BFS) from the target, which finds the shortest path.\n"
+      "- Optional, once you already use arrays: breadth-first search (BFS), which finds the shortest path. The trail teaches it in labirinto and on the field busca; to win, any of the ideas above will do.\n"
       "\n"
       "Try an idea, compare it in F3 with the previous match, and keep whichever stores more bytes in fewer turns."}},
     {{"Run: programar na partida", "Runs: code as you play"},

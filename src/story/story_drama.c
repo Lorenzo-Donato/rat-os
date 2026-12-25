@@ -97,8 +97,8 @@ static const StoryDrama dramas[STORY_CHAPTERS] = {
                       "GENERATORS ARE BACK! Feel that monitor hum? Wait... the south wiring sensors just tripped."}},
         .win_next = {"F8 abre o Cap. 2 (Combate & Patrulha) ou Esc mostra a cutscene de vitória!",
                      "F8 opens Ch. 2 (Combat & Patrol) or Esc plays the victory cutscene!"},
-        .fail_next = {"Próximo passo: aperte F2, olhe o else de my_cargo() == cargo_max() e troque move(EAST) por drop(WEST) quando look(my_x()-1, my_y()) == NEST, senão move(WEST). Depois F5 e Espaço!",
-                      "Next step: press F2, check the else branch when cargo is full, call drop(WEST) if look(my_x()-1, my_y()) == NEST, else move(WEST). Then F5 and Space!"},
+        .fail_next = {"O tempo acabou antes dos 6 bytes. O que o rato faz quando a bochecha enche? Siga com F7 a partir daí. F12 mostra onde foram os turnos.",
+                      "Time ran out before the 6 bytes. What does the rat do once its cheeks are full? Follow it with F7 from there. F12 shows where the turns went."},
     },
     /* Cap 2 */
     {
@@ -118,8 +118,8 @@ static const StoryDrama dramas[STORY_CHAPTERS] = {
                       "Wiring secure. Yet those bugs did not come alone — we picked up transmissions from another colony past the east wall."}},
         .win_next = {"F8 avança para o Cap. 3 (Sua 1ª Batalha de Colônias!) ou Esc para o epílogo.",
                      "F8 advances to Ch. 3 (Your 1st Colony Battle!) or Esc for the epilogue."},
-        .fail_next = {"Próximo passo: no F2, adicione um laço for (int d = 0; d < 4; d++) no topo de on_turn_started() chamando attack(d) se unit_at(my_x()+dx(d), my_y()+dy(d)) == ENEMY. Compile com F5!",
-                      "Next step: in F2, add a for (int d = 0; d < 4; d++) loop at the top of on_turn_started() calling attack(d) when unit_at(...) == ENEMY. Build with F5!"},
+        .fail_next = {"Faltaram insetos. O rato olhou os quatro lados antes de andar? Quem anda não morde no mesmo turno. F12 mostra o que aconteceu e tem dicas.",
+                      "Some bugs were left. Did the rat look at all four sides before walking? Whoever walks does not bite on the same turn. F12 shows what happened and has hints."},
     },
     /* Cap 3 */
     {
@@ -139,8 +139,8 @@ static const StoryDrama dramas[STORY_CHAPTERS] = {
                       "We won our first colony clash! Inside their logs we found a corrupted map of the Tape Maze... and a name: Ada-9."}},
         .win_next = {"F8 abre o Cap. 4 (Labirinto & Memória) ou Esc exibe o epílogo da história!",
                      "F8 opens Ch. 4 (Maze & Memory) or Esc plays the story epilogue!"},
-        .fail_next = {"Próximo passo: abra F2 e preencha on_colony_turn() com recruit(WORKER) quando population() < population_max() && stored() >= price(WORKER). Cheque F3 se sobrou byte parado!",
-                      "Next step: open F2 and fill on_colony_turn() with recruit(WORKER) when population() < population_max() && stored() >= price(WORKER). Check F3 for idle bytes!"},
+        .fail_next = {"A Distraída terminou na frente. Quantos ratos você tinha no fim, e quantos bytes parados? F3 mostra os dois; F12 aponta o que pesou mais.",
+                      "Scatterbrain ended ahead. How many rats did you have at the end, and how many idle bytes? F3 shows both; F12 points at what weighed most."},
     },
     /* Cap 4 */
     {
@@ -158,31 +158,31 @@ static const StoryDrama dramas[STORY_CHAPTERS] = {
         .epilogue = {"Keith", {"KEITH // PORTA DO SUBSOLO ABERTA", "KEITH // SUBLEVEL DOOR OPEN"}, STORY_MOOD_TRIUMPH, 3,
                      {"Você atravessou a fita! Mas adiante o subsolo tem ilhas e becos fechados — a regra da mão direita não basta mais. É hora de BFS real.",
                       "You crossed the tape! Ahead, the sublevel has islands and dead ends — wall-following won't cut it anymore. Time for real BFS."}},
-        .win_next = {"F8 abre o Cap. 5: O GRANDE MARCO — Implementando BFS completa em C!",
-                     "F8 opens Ch. 5: THE BIG MILESTONE — Implementing Full BFS in C!"},
-        .fail_next = {"Próximo passo: no F2, guarde a direção em remember(0, dir) e teste na ordem (dir+1)%4, dir, (dir+3)%4, (dir+2)%4 verificando look(...) != WALL. Teste passo a passo com F7!",
-                      "Next step: in F2, save heading via remember(0, dir) and try (dir+1)%4, dir, (dir+3)%4, (dir+2)%4 checking look(...) != WALL. Step through with F7!"},
+        .win_next = {"F8 abre o Cap. 5: O GRANDE MARCO — a busca em largura, com a fila quase pronta!",
+                     "F8 opens Ch. 5: THE BIG MILESTONE — breadth-first search, with the queue almost ready!"},
+        .fail_next = {"O rato não chegou à marca. Ele repetiu o mesmo trecho? Siga com F7 e anote qual direção ele tenta primeiro. F12 explica a conta (d + 1) % 4.",
+                      "The rat did not reach the mark. Did it repeat the same stretch? Follow it with F7 and note which direction it tries first. F12 explains the sum (d + 1) % 4."},
     },
     /* Cap 5 */
     {
         .intro = {
             {"Keith", {"KEITH // ARQUIVO PROFUNDO · ATO II", "KEITH // DEEP ARCHIVE · ACT II"}, STORY_MOOD_ALERT, 4,
-             {"Este é o divisor de águas de todo engenheiro do Setor 7. O corredor tem ciclos, atalhos e um limite apertado de turnos.",
-              "This is the rite of passage for every Sector 7 engineer. The corridor has loops, shortcuts and a tight turn limit."}},
+             {"Este é o divisor de águas de todo engenheiro do Setor 7. O corredor tem ciclos, atalhos e um limite apertado de turnos. A busca é o jeito que serve a qualquer mapa, mas o que conta aqui é chegar.",
+              "This is the rite of passage for every Sector 7 engineer. The corridor has loops, shortcuts and a tight turn limit. The search is the way that works on any map, but what counts here is getting there."}},
             {"R-07", {"R-07 // FILA BFS", "R-07 // BFS QUEUE"}, STORY_MOOD_CALM, 4,
-             {"A Busca em Largura (BFS) expande em ondas de distância 1, 2, 3... usando dois vetores qx[], qy[], head/tail e uma matriz vis[][].",
-              "Breadth-First Search (BFS) expands in waves of distance 1, 2, 3... using two arrays qx[], qy[], head/tail and a vis[][] grid."}},
+             {"A Busca em Largura (BFS) expande em ondas de distância 1, 2, 3... com dois vetores: a fila de casas por visitar e o primeiro passo até cada uma.",
+              "Breadth-First Search (BFS) expands in waves of distance 1, 2, 3... with two arrays: the queue of cells to visit and the first step to each one."}},
             {"Keith", {"KEITH // TRUQUE DO PRIMEIRO PASSO", "KEITH // FIRST-STEP TRICK"}, STORY_MOOD_CALM, 4,
-             {"Guarde first_dir[y][x] para cada célula descoberta! Assim que a onda encostar no alvo (target_x, target_y), você já sabe na hora qual direção dar o 1º passo!",
-              "Store first_dir[y][x] for every discovered cell! The instant the wave touches (target_x, target_y), you immediately know which direction to step first!"}},
+             {"Guarde o primeiro passo de cada casa descoberta no vetor primeiro! Quando a onda encostar no alvo, você já sabe para que lado andar agora. F12 explica a conta, sem pressa.",
+              "Keep the first step of every discovered cell in the array first_dir! When the wave touches the target, you already know which way to walk now. F12 explains the sum, with no hurry."}},
         },
         .epilogue = {"R-07", {"R-07 // CAMINHO ÓTIMO DESBLOQUEADO!", "R-07 // OPTIMAL PATH UNLOCKED!"}, STORY_MOOD_TRIUMPH, 4,
-                     {"SQUEAK!! VOCÊ ESCREVEU UMA BFS REAL EM C DO ZERO! Agora nenhum labirinto do RatOS te segura. E olha... a Colônia Coletora está cercando nossas fazendas.",
-                      "SQUEAK!! YOU WROTE A REAL BFS IN C FROM SCRATCH! No maze in RatOS can stop you now. And look... the Gatherer Colony is closing in on our farms."}},
-        .win_next = {"BFS dominada! F8 inicia o Cap. 6 (Economia & Fazendas vs Coletora) ou Esc para o epílogo.",
-                     "BFS mastered! F8 launches Ch. 6 (Economy & Farms vs Gatherer) or Esc for the epilogue."},
-        .fail_next = {"Próximo passo: no F2, complete o laço while (head < tail) da BFS: desenfileire (cx,cy), teste os 4 vizinhos dentro do mapa sem WALL e não visitados, marque vis[ny][nx]=1 e propague first_dir!",
-                      "Next step: in F2, complete the BFS while (head < tail) loop: pop (cx,cy), check 4 in-bounds non-WALL unvisited neighbors, set vis[ny][nx]=1 and propagate first_dir!"},
+                     {"SQUEAK!! VOCÊ CHEGOU DENTRO DO LIMITE! Se foi com a busca em largura, ela serve a qualquer labirinto do RatOS. Se foi com uma rota anotada, a busca é o próximo desafio. E olha... a Colônia Coletora está cercando nossas fazendas.",
+                      "SQUEAK!! YOU GOT THERE WITHIN THE LIMIT! If it was with the breadth-first search, it works on any maze in RatOS. If it was with a written route, the search is the next challenge. And look... the Gatherer Colony is closing in on our farms."}},
+        .win_next = {"Subsolo vencido! F8 inicia o Cap. 6 (Economia & Fazendas vs Coletora) ou Esc para o epílogo.",
+                     "Sublevel cleared! F8 launches Ch. 6 (Economy & Farms vs Gatherer) or Esc for the epilogue."},
+        .fail_next = {"O rato não chegou em 22 turnos. Veja com F7 se ele parou ou se deu voltas. Qualquer caminho de até 22 passos vale; F12 ajuda a contar e a completar a busca.",
+                      "The rat did not arrive within 22 turns. See with F7 whether it stopped or went around. Any path of up to 22 steps will do; F12 helps to count it and to finish the search."},
     },
     /* Cap 6 */
     {
@@ -202,8 +202,8 @@ static const StoryDrama dramas[STORY_CHAPTERS] = {
                       "Our farms are humming! Yet the acoustic sensors just picked something up in the ruins: many feet, running, all of them toward us."}},
         .win_next = {"Economia dominada! F8 abre o Cap. 7 (O Enxame nas Ruínas) ou Esc para a cutscene.",
                      "Economy mastered! F8 opens Ch. 7 (The Swarm in the Ruins) or Esc for the cutscene."},
-        .fail_next = {"Próximo passo: no F2, confira se perto() escreve em *x e *y com nearest_x(what) e nearest_y(what). Se os ratos já andam, veja se obra(FARM) saiu do comentário. F3 > Economia compara a produção.",
-                      "Next step: in F2, check that near() writes into *x and *y with nearest_x(what) and nearest_y(what). If the rats already walk, see if works(FARM) left the comment. F3 > Economy compares output."},
+        .fail_next = {"A Coletora terminou na frente. Os ratos chegaram a andar? Se sim, houve fazenda? F3 > Economia compara a produção, e F12 mostra o que faltou.",
+                      "Gatherer ended ahead. Did the rats walk at all? If so, was there a farm? F3 > Economy compares output, and F12 shows what was missing."},
     },
     /* Cap 7 */
     {
@@ -223,8 +223,8 @@ static const StoryDrama dramas[STORY_CHAPTERS] = {
                       "Flawless defense! The gate to Act III is open. On the other side there are caves, and the wires stretched between the walls are not ours."}},
         .win_next = {"Ato II concluído! F8 abre o ATO III: Cap. 8 (As Cavernas da Aranha)!",
                      "Act II complete! F8 opens ACT III: Ch. 8 (The Caves of the Spider)!"},
-        .fail_next = {"Próximo passo: no F2, confira se publica() guarda os três campos do alarme e se os ratos de my_id() par chamam obra(FARM), obra(BARRACKS) e obra(TOWER). F3 mostra em que turno o ninho começou a cair!",
-                      "Next step: in F2, check that post() keeps the three fields of the alarm and that rats with an even my_id() call works(FARM), works(BARRACKS) and works(TOWER). F3 shows which turn the nest first took hits!"},
+        .fail_next = {"A defesa não bastou. Em que turno o ninho começou a cair, e quem sabia do ataque? H volta a esse turno; F12 mostra perdas e o próximo passo.",
+                      "The defense was not enough. On which turn did the nest first take hits, and who knew of the attack? H goes back to that turn; F12 shows the losses and the next step."},
     },
     /* Cap 8 */
     {
@@ -244,8 +244,8 @@ static const StoryDrama dramas[STORY_CHAPTERS] = {
                       "The Spider pulled her wires back! Only two sectors left to the Core, yet the main PSU entered thermal instability. The rounds are live!"}},
         .win_next = {"Aranha vencida! F8 abre o Cap. 9 (Rodadas Dinâmicas & Adaptação).",
                      "Spider beaten! F8 opens Ch. 9 (Dynamic Rounds & Adaptation)."},
-        .fail_next = {"Próximo passo: no F2, confira se on_turn_started() termina com papel(); e se escolhe() devolve guarda para SOLDIER e obreiro para um rato em cada três. Sem a chamada, ninguém trabalha!",
-                      "Next step: in F2, check that on_turn_started() ends with role(); and that choose() returns guard for a SOLDIER and builder for one rat in three. Without the call, nobody works!"},
+        .fail_next = {"A equipe perdeu. Cada rato fez o papel dele? Siga um soldado e um operário com Tab e veja no F2 a última linha de cada um. F12 mostra quem ficou parado.",
+                      "The team lost. Did each rat play its role? Follow a soldier and a worker with Tab and see in F2 the last line of each. F12 shows who stood idle."},
     },
     /* Cap 9 */
     {
@@ -265,8 +265,8 @@ static const StoryDrama dramas[STORY_CHAPTERS] = {
                       "Impressive, Sector 7 operator. You survived the Swarm, the Spider and the storms. Step into the Core: let us see if your code outthinks the Oracle."}},
         .win_next = {"Pronto para a grande final! F8 abre o Cap. 10: O Núcleo do Oráculo!",
                      "Ready for the grand finale! F8 opens Ch. 10: The Oracle's Core!"},
-        .fail_next = {"Próximo passo: no F2, confira junta(): return x | (y << 8); e lugar_y(): return p >> 8; Se os ratos vão todos para a borda de cima, y ainda está valendo 0.",
-                      "Next step: in F2, check pack(): return x | (y << 8); and place_y(): return p >> 8; If all the rats go to the top edge, y is still 0."},
+        .fail_next = {"A interferência venceu. O lugar que os ratos leem é o mesmo que foi escrito? Confira um par (x, y) no papel, em bits. F12 explica a conta.",
+                      "The jamming won. Is the place the rats read the same one that was written? Check one (x, y) pair on paper, in bits. F12 explains the sum."},
     },
     /* Cap 10 */
     {
@@ -286,8 +286,8 @@ static const StoryDrama dramas[STORY_CHAPTERS] = {
                       "WE DID IT!! Ada-9 unlocked the main bus and the entire Sector 7 network is glowing again! Now Free Arena, the League and the Competitive Catalog are all yours, engineer!"}},
         .win_next = {"CAMPANHA CONCLUÍDA! Pressione Esc para ver o epílogo final do Setor 7!",
                      "CAMPAIGN COMPLETE! Press Esc to watch Sector 7's final epilogue!"},
-        .fail_next = {"Próximo passo: abra F3 > Relatório & Economia para ver como o Oráculo venceu (Conhecimento? Economia?). Ajuste no F2 (pressione cedo com soldados ou corra para sua própria condição de vitória)!",
-                      "Next step: open F3 > Report & Economy to see how Oracle won (Knowledge? Economy?). Tweak in F2 (pressure early with soldiers or race to your own victory condition)!"},
+        .fail_next = {"O Oráculo venceu. F3 > Relatório diz de que jeito e em que turno ele passou à frente. Mude uma coisa só e jogue de novo; F12 compara as duas partidas.",
+                      "Oracle won. F3 > Report tells how, and on which turn it took the lead. Change one thing only and play again; F12 compares both matches."},
     },
 };
 

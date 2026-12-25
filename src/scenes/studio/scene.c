@@ -75,16 +75,6 @@ void studio_enter(App *app)
     }
 }
 
-const char *studio_hint(void)
-{
-    if (!studio_state.ready) return NULL;
-    if (studio_state.catalog_idx >= 0) {
-        return catalog_at(studio_state.catalog_idx)->mission.hint[i18n_lang()];
-    }
-    bool open = progress()->missions[studio_state.mission].passes == 0;
-    return open && level_rules(level_now())->hints ? mission_at(studio_state.mission)->hint[i18n_lang()] : NULL;
-}
-
 /* Only writes down what to open: the scene may not exist yet. */
 void studio_open_mission(App *app, int mission)
 {
@@ -95,6 +85,27 @@ void studio_open_mission(App *app, int mission)
         progress()->last = mission;
     }
     app->next_scene = SCENE_STUDIO;
+}
+
+void studio_practice(App *app, int mission)
+{
+    const WayBack back = app->back.on ? app->back
+        : (WayBack){.on = true, .scene = app->scene, .mission = progress()->last,
+                    .problem = app->scene == SCENE_STUDIO ? catalog_active() : -1};
+    studio_open_mission(app, mission);
+    app->back = back;
+}
+
+void studio_go_back(App *app)
+{
+    const WayBack back = app->back;
+    app->back.on = false;
+    studio_switch_mission(back.mission); /* the trail stays where it was */
+    if (back.problem >= 0) {
+        studio_open_catalog(app, back.problem);
+    } else {
+        app->next_scene = back.scene;
+    }
 }
 
 void studio_open_trail(App *app, int stage)

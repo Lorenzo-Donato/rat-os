@@ -389,6 +389,28 @@ add_library(ratos_core STATIC
   src/guide/handbook_run.c src/guide/handbook_colony.c
   src/guide/handbook_memories.c
   src/guide/activity.c
+  src/guide/ladder.c
+  src/guide/ladder_basics.c
+  src/guide/ladder_memory.c
+  src/guide/ladder_structs.c
+  src/guide/ladder_patterns.c
+  src/guide/ladder_kernel.c
+  src/guide/ladder_fields.c
+  src/guide/ladder_chapters.c
+  src/guide/ladder_problems.c
+  src/guide/ladder_memories.c
+  src/guide/ladder_rounds.c
+  src/guide/ladder_tasks.c
+  src/guide/ladder_drills.c
+  src/guide/whys.c
+  src/guide/whys_map.c
+  src/guide/whys_code.c
+  src/guide/whys_memory.c
+  src/guide/coach.c
+  src/guide/coach_tasks.c
+  src/guide/coach_findings.c
+  src/guide/coach_program.c
+  src/guide/tier.c
   src/guide/topics.c
   src/guide/knowledge.c
   src/guide/trail.c
@@ -481,6 +503,11 @@ if(RATOS_BUILD_GAME)
     src/scenes/page_view.c
     src/scenes/snapshot_view.c
     src/scenes/handbook_view.c
+    src/scenes/mentor_view.c
+    src/scenes/studio/brief.c
+    src/scenes/arena/brief.c
+    src/scenes/memories/brief.c
+    src/scenes/drill/brief.c
     src/scenes/tutorial_view.c
     src/scenes/game.c
     src/scenes/title/scene.c
@@ -638,6 +665,7 @@ if(RATOS_BUILD_TESTS)
     tests/test_academy.c
     tests/test_modes.c
     tests/test_trail.c
+    tests/test_mentor.c
     tests/test_battle.c
     tests/test_battle_works.c
     tests/test_rivals.c

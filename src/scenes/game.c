@@ -8,6 +8,7 @@
 #include "battle/matches.h"
 #include "battle/conquest.h"
 #include "guide/knowledge.h"
+#include "guide/ladder.h"
 #include "progress/progress.h"
 #include "progress/project.h"
 #include "core/saves.h"
@@ -34,11 +35,13 @@ static void forget_all(void)
     memories_forget();
     drill_forget();
     knowledge_forget();
+    ladder_forget();
 }
 
 void game_begin(App *app)
 {
     forget_all();
+    app->back.on = false;
     app->tutorial.on = false;
     app->next_scene = SCENE_DESK;
 }

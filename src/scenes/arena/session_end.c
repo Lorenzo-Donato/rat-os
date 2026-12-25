@@ -98,7 +98,6 @@ static void finish_chapter(ArenaSession *s, int chapter, int lead)
         story_record_win(story_progress(), chapter, s->match.arena.turn, lead);
         session_say(s, "%s", drama->win_next[i18n_lang()]);
     } else {
-        s->hint_level = HINT_CONCEPT;
         session_say(s, "%s", drama->fail_next[i18n_lang()]);
     }
 }
@@ -168,6 +167,16 @@ static void finish_battle(ArenaSession *s, App *app)
     }
 }
 
+/* After a loss the idea of the activity shows by itself, and only the idea:
+ * how to do it waits for the player to ask. */
+static void offer_idea(ArenaSession *s)
+{
+    if (!s->hint_level && level_rules(level_now())->hints && !s->match.arena.run) {
+        s->hint_level = HINT_CONCEPT;
+        ladder_see(session_subject(s), HINT_CONCEPT);
+    }
+}
+
 void session_finish_match(ArenaSession *s, App *app)
 {
     if (session_battle(s)) {
@@ -180,10 +189,8 @@ void session_finish_match(ArenaSession *s, App *app)
     tutorial_event(&app->tutorial, won ? TE_FIELD_WON : TE_FIELD_LOST);
     int chap = story_active();
     if (!won) {
-        if (!s->hint_level && level_rules(level_now())->hints && !s->match.arena.run)
-            s->hint_level = HINT_CONCEPT;
+        offer_idea(s);
         if (chap >= 0) {
-            s->hint_level = HINT_CONCEPT;
             session_say(s, "%s", story_drama_at(chap)->fail_next[i18n_lang()]);
             return;
         }

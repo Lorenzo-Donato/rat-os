@@ -9,7 +9,7 @@ Depois da partida, Ctrl+J em F1 exporta o registro para replay.txt na pasta do s
 
 A trilha tem 144 etapas. No ato 8, depois de planos, entram `forte`, `vigia`, `folego`, `remessa` e `rodadas`. Os campos usam as regras de colônia com objetivos locais. A simulação e o replay usam a mesma carga de cenário. O histórico e os saves identificam cada campo pelo nome estável. O subconjunto de C da RatVM está em [C17.md](C17.md), e a validação automatizada, em [VALIDACAO.md](VALIDACAO.md).
 
-Em F1, D percorre conceito, estratégia, API, algoritmo e implementação nos campos de treino. No avançado ficam conceito e API. No purista fica apenas a API. Batalhas e runs bloqueiam essas dicas. F4 pesquisa nomes e explicações da API sem distinguir maiúsculas e acentos. As setas escolhem um resultado e Esc limpa a pesquisa. O [guia de treino](TREINO.md) lista objetivos e experimentos.
+Em F1, D percorre cinco dicas nos campos de treino: conceito, estratégia, estrutura de dados (com as funções da API que ajudam), pseudocódigo e parte do código. No avançado ficam conceito e estrutura. No purista fica apenas a estrutura. Em batalhas e runs, D abre R-07 (F12) com as dicas da rodada e da tarefa. As tarefas de F12 acompanham a partida e separam o obrigatório, o sugerido e o opcional. F4 pesquisa nomes e explicações da API sem distinguir maiúsculas e acentos. As setas escolhem um resultado e Esc limpa a pesquisa. O [guia de treino](TREINO.md) lista objetivos e experimentos.
 
 ## Em uma frase
 
@@ -75,7 +75,7 @@ Depois vieram a v2 (vetores, ponteiros e heap) e a v3 (`char`, textos, structs, 
 1. Avance com F7. Abra F3 e a aba 1. Escolha o rato com ↑ e ↓. V percorre as visualizações, entre elas o resumo dos últimos 12 turnos observados. Compare origem, destino pedido e ação. Um padrão de posições repetidas pode ser uma patrulha útil. O resumo não aumenta a contagem de perdas.
 2. Pressione L para abrir ou fechar o histórico. Use ← e → por acesso, PgUp e PgDn por página ou a roda para percorrer os registros. C abre a linha quando a revisão compilada ainda corresponde ao editor. O histórico junta leituras e escritas locais do rato e acessos ao mural pelo programa do jogador, inclusive os de outros ratos. Uma escrita mostra o valor anterior e o novo.
 3. O limite de 256 acessos vale para o conjunto, antes de filtrar por rato. Quando a lista enche, os mais antigos saem e aparece um aviso. Os dados ficam na memória da sessão. Um replay não recupera essa lista. Para investigar uma recusa, compare o pedido com a aba Perdas quando disponível.
-4. Em F1, D percorre as dicas do treino. PgUp, PgDn e a roda percorrem o texto da dica aberta. O modo avançado permite conceito e API. O purista permite a API. Partidas competitivas ficam sem as dicas do exercício.
+4. Em F1, D percorre as dicas do treino. PgUp, PgDn e a roda percorrem o texto da dica aberta. O modo avançado mostra conceito e estrutura. O purista mostra só ela. Em partidas competitivas, D abre as dicas da rodada em F12.
 
 ### Campos, ensaio e turno animado
 
@@ -235,8 +235,10 @@ O mapa foi desenhado e verificado por simulação, e o teste `test_determinism` 
 | Programa | Resultado com a seed 7 |
 | --- | --- |
 | O exemplo como vem | 0 bytes. Com a carga cheia, os ratos insistem em `gather` e a ação é recusada (o log diz a linha 55). |
-| Exemplo + o TODO (voltar ao ninho e `drop`) | 12 de 15. Os depósitos a céu aberto acabam, e os outros ficam atrás de paredes que o passo reto não contorna. |
-| + um desvio com memória (uma de várias saídas) | vence no turno 46 |
+| Exemplo + o TODO (voltar ao ninho e `drop`) | vence com 12 bytes no turno 31, só com os depósitos a céu aberto, em qualquer das 24 seeds testadas |
+| + um desvio com memória (uma de várias saídas) | vence no turno 32 |
+
+Até a beta 4 a meta era 15 bytes, e o último byte exigia contornar paredes: isso só é ensinado depois, em `desvio`, `fio` e `busca`. A meta agora é o que a trilha já ensinou, e contornar paredes é uma escolha.
 
 Os problemas aparecem na ordem planejada: carga cheia (condicionais, funções), ratos disputando célula e depósito (prioridade, coordenação), paredes (estado, memória, heurística de desvio e, com vetores, BFS), custo de varrer o mapa a cada turno (o F3 mostra cerca de 900 passos por rato; lembrar um alvo custa quase nada) e insetos a partir do turno 45 (eventos).
 

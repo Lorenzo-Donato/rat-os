@@ -1,0 +1,62 @@
+# R-07 on F12: tasks, five hints, the reasons and what happened. Then a step
+# aside to a mission that trains the idea, and back to the same match.
+expect F12 R-07
+key F12
+expect R-07 EXPLICA · Bochecha cheia · introdução
+expect Obrigatório para vencer
+expect Tab muda de página
+expect Sugestões, se quiser
+expect Desafios opcionais
+expect [ ] Guarde
+expect Manual sobre isto
+key Tab
+expect São cinco dicas
+expect D mais ajuda
+key D
+expect 1/5 Conceito
+key D
+expect 2/5 Estratégia
+key A
+expect 1/5 Conceito
+key D
+key D
+key D
+expect 4/5 Pseudocódigo
+key Tab
+expect PERGUNTAS
+expect escolhe a pergunta
+expect Por que my_x() + 1 é a casa da direi
+key Tab
+expect O que aconteceu
+expect Nada para analisar ainda
+key Esc
+absent R-07 EXPLICA
+# the program as it comes does not deliver: what was seen, and where
+key Space
+key Space
+key Space
+key F2
+key Ctrl+Home
+type // minha linha
+key Enter
+key F1
+expect turno 3
+key F12
+expect [x] Faça um rato sair do lugar.
+key Ctrl+O
+wait 5
+expect RATSTUDIO
+expect Prática. Esc volta
+key Esc
+wait 5
+expect RATS: ARENA
+expect turno 3
+key F2
+expect // minha linha
+# from the handbook, back to the same place
+key F12
+key F9
+wait 2
+expect MANUAL
+key Esc
+expect // minha linha

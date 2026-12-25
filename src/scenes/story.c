@@ -4,6 +4,7 @@
 #include "app/keys.h"
 #include "core/i18n.h"
 #include "guide/guide.h"
+#include "guide/ladder.h"
 #include "scenes/scenes.h"
 #include "story/story.h"
 #include "term/split.h"
@@ -371,7 +372,9 @@ static void draw_briefing(Grid *g, const StoryProgress *p, int right_x, int righ
 
     if (ry + 3 < win_h) {
         grid_print(g, rx, ry++, tr(S_ST_HINT), ink(PAL_DIM));
-        grid_print_wrapped(g, rx, ry, rw, 4, sel->hint[lang], ink(PAL_DIM));
+        char idea[LADDER_TEXT];
+        ladder_text((Subject){ACTIVITY_CHAPTER, p->selected}, HINT_CONCEPT, idea, sizeof idea);
+        grid_print_wrapped(g, rx, ry, rw, win_h - ry, idea, ink(PAL_DIM));
     }
 }
 

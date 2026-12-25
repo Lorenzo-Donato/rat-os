@@ -43,6 +43,4 @@ void memory_view_draw(Grid *g, const PanelData *d);
 /* The trail and what RatBrain thinks. selected and open are stages. */
 void campaign_view_draw(Grid *g, const Brain *brain, int selected, int open);
 
-StrId concept_name(Concept c);
-
 #endif

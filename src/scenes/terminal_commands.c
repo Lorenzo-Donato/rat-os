@@ -169,7 +169,7 @@ static void run_radio(App *app, const char *arg)
 
 static void run_handbook(App *app)
 {
-    handbook_open(app, "terminal", NULL);
+    handbook_open(app, "terminal");
 }
 
 static void run_tutorial(App *app)

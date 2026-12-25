@@ -20,6 +20,7 @@
 #include "scenes/arena/setup.h"
 #include "scenes/arena/ui.h"
 #include "scenes/game.h"
+#include "scenes/mentor_view.h"
 #include "scenes/scenes.h"
 #include "story/story.h"
 #include "term/split.h"
@@ -145,6 +146,20 @@ static void ops_restart_field(ArenaSession *s, App *app)
     beeper_play(&app->beeper, BEEP_TICK);
 }
 
+/* In a lesson the hint shows in the objective's panel. A battle has no room
+ * there, and its hints change with the round: R-07's screen has them. */
+static void more_help(ArenaSession *s, App *app)
+{
+    s->play.state = PLAY_PAUSED;
+    if (session_battle(s)) {
+        mentor_open(app, MENTOR_HINT);
+        return;
+    }
+    s->hint_level = mentor_more(session_subject(s), s->hint_level);
+    ops_view.hint_scroll = 0;
+    ops_view.wide = false;
+}
+
 static void ops_turn_keys(ArenaSession *s, App *app)
 {
     if (letter(KEY_E)) {
@@ -175,11 +190,8 @@ static void ops_turn_keys(ArenaSession *s, App *app)
             beeper_play(&app->beeper, BEEP_FAULT);
         }
     }
-    if (letter(KEY_D) && !session_battle(s)) {
-        ops_view.hint_scroll = 0;
-        s->hint_level = hint_next(s->hint_level, level_now(), s->match.arena.run);
-        s->play.state = PLAY_PAUSED;
-        ops_view.wide = false;
+    if (letter(KEY_D)) {
+        more_help(s, app);
     }
     if (letter(KEY_R) && !desk_holds(s)) {
         if (session_battle(s) || s->by_hand || key_shift()) ops_restart_match(s, s->match.start.seed);

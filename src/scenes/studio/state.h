@@ -77,6 +77,7 @@ void studio_start_over(void);
 void studio_check_source(void);
 void studio_toggle_point(void);
 void studio_jump_point(int from, bool backward);
+void studio_go_back(App *app);   /* from a practice mission */
 void studio_run_mission(App *app);
 EditorBox studio_editor_box(const App *app);
 

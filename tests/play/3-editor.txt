@@ -70,7 +70,7 @@ expect total += ler();
 # the handbook finds without accents
 key F9
 expect Travou? Comece aqui
-expect Dica desta missão
+absent Dica desta missão
 type funcoes
 expect Tab mostra: C: funções
 key Tab

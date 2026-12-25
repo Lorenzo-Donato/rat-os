@@ -21,7 +21,13 @@ O jogo abre com o boot da máquina e termina na tela inicial: **Continuar**, **N
 
 - **Saves:** seis espaços, cada um com nome, missões, fazenda e tempo de jogo. O jogo salva sozinho; código da missão, campanha, fazenda e projeto da Arena ficam juntos no save. O progresso de versões antigas vira um save na primeira vez que o jogo abre.
 - **Tutorial:** um modo à parte, de uns cinco minutos, só com o essencial da RatStudio e da Arena. Cada passo espera você fazer de verdade, e R-07 reage ao erro que aconteceu. Nada do que se faz nele conta no jogo: nenhum save fica aberto. `Ctrl+H` esconde R-07; `Ctrl+Q` volta à tela inicial, e `ESC` pergunta antes. Dentro de um jogo, o comando `tutorial` salva e leva para lá.
-- **Manual (F9):** abre por cima de qualquer tela, com busca: teclas, C em exemplos curtos, o que cada erro quer dizer e o que fazer quando travar. A visão **guiada**, que é a padrão, mostra os assuntos já apresentados em qualquer módulo e o da atividade atual; **Tab** abre a referência **completa**. Nada fica trancado: a busca da visão guiada avisa o que existe na completa, e na Arena o manual abre sempre completo.
+- **Manual (F9):** abre por cima de qualquer tela, com busca: teclas, C em exemplos curtos, o que cada erro quer dizer e o que fazer quando travar. A visão **guiada**, que é a padrão, mostra os assuntos já apresentados em qualquer módulo e o da atividade atual; **Tab** abre a referência **completa**. Nada fica trancado: a busca da visão guiada avisa o que existe na completa, e na Arena o manual abre sempre completo. F9 abre na página do assunto da atividade.
+- **R-07 (F12):** abre por cima de qualquer atividade, com quatro páginas trocadas por **Tab**. O título diz quanto se espera de você: introdução, prática guiada, aplicação independente, otimização ou domínio avançado. Ler é opcional, e nada ali muda o seu código.
+  - **Tarefas:** o que é obrigatório, o que é sugestão e o que é desafio opcional, conforme o estado de agora. Numa batalha, a lista muda com a rodada.
+  - **Dica:** cinco níveis, um por vez, com **D** e **A**: conceito, estratégia, estrutura de dados, pseudocódigo e parte do código. A solução inteira nunca aparece ali.
+  - **Por quê?:** a razão e a conta por trás do código: por que `my_x() + 1` é a casa da direita, para que serve a largura, de onde vem `y * largura + x`. Quando o seu programa usa a ideia, R-07 mostra a linha.
+  - **O que aconteceu:** o que a última execução mostrou, com a linha, a consequência e o que investigar. Fato e palpite têm nomes diferentes.
+  - **Ctrl+O** abre uma missão da RatStudio que treina a ideia isolada. **ESC** volta para onde você estava, com o código e a partida como ficaram.
 
 ![Terminal, memória do setor 7 e o corredor de dados](img/desk.jpg)
 
@@ -37,7 +43,8 @@ O jogo abre com o boot da máquina e termina na tela inicial: **Continuar**, **N
 | F4 | alto contraste |
 | Ctrl+F1..F4 | o mesmo, em qualquer tela (na Arena, F1..F4 trocam o espaço de trabalho) |
 | F11 | tela cheia |
-| F9 | Manual do Operador |
+| F9 | Manual do Operador, na página da atividade |
+| F12 ou Ctrl+M | R-07: tarefas, dicas, o porquê e o que aconteceu |
 | ESC | volta uma tela; na mesa, vai para a tela inicial (o jogo só fecha em "Sair") |
 
 Os divisores entre painéis se arrastam com o mouse. Os cantos movem os dois eixos, o botão direito arrasta de qualquer ponto do painel, e dois cliques no divisor voltam ao tamanho original. Os tamanhos voltam ao padrão ao fechar o jogo.

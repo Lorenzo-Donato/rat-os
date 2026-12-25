@@ -111,8 +111,10 @@ const char *memories_mission_page(void)
     const MemoryExercise *e = memories_open_one();
     const Lang lang = i18n_lang();
     text[0] = 0;
-    if (v->hint) {
-        add_section(&p, S_MR_HINT, e->mission.hint[lang]);
+    if (v->hint != HINT_OFF) {
+        char hint[LADDER_TEXT];
+        ladder_text((Subject){ACTIVITY_EXERCISE, v->exercise}, v->hint, hint, sizeof hint);
+        add(&p, "# %s %d/%d: %s\n%s\n\n", tr(S_MR_HINT), (int)v->hint, (int)HINT_PARTIAL, ladder_name(v->hint), hint);
     }
     if (v->has_report && !v->edited) {
         add_result(&p, e);

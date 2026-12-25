@@ -32,6 +32,9 @@ typedef struct {
     bool loop;                      /* why talks about a loop */
 } Teaching;
 
+/* "ponteiros": what a concept is called. */
+StrId concept_name(Concept c);
+
 const Teaching *teaching_of(int mission);
 const Teaching *teaching_for(const Mission *m);
 

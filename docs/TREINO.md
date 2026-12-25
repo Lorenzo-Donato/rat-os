@@ -4,7 +4,7 @@
 
 No RatStudio, abra Ctrl+E antes de rodar. Preveja o resultado, pressione F5 e compare com a saída. F7 mostra a memória e PgUp/PgDn percorrem a execução. Em caso de redeclaração, ▸ indica a primeira declaração e ✗ a repetição. Para mudar um valor existente, use `x = 2;` sem repetir o tipo.
 
-Na Arena, observe uma ação por vez com F7. Em F1, D percorre conceito, estratégia, API, algoritmo e implementação. PgUp, PgDn e a roda percorrem dicas longas. No avançado ficam conceito e API. No purista fica a API. Shift+R repete a partida com seu código. R substitui o projeto inteiro da missão, inclusive arquivos auxiliares. Para recuperar a versão anterior, saia para o terminal e use `log` e `restore N` no mesmo campo. O histórico é limitado a 20 versões e depende da gravação do perfil para sobreviver à saída. No ensaio, R reinicia só a simulação.
+Na Arena, observe uma ação por vez com F7. Em F1, D percorre conceito, estratégia, estrutura de dados, pseudocódigo e parte do código. PgUp, PgDn e a roda percorrem dicas longas. No avançado ficam conceito e estrutura de dados. No purista fica só ela. F12 mostra, em qualquer módulo, as tarefas, o porquê das contas e o que a última execução mostrou. Shift+R repete a partida com seu código. R substitui o projeto inteiro da missão, inclusive arquivos auxiliares. Para recuperar a versão anterior, saia para o terminal e use `log` e `restore N` no mesmo campo. O histórico é limitado a 20 versões e depende da gravação do perfil para sobreviver à saída. No ensaio, R reinicia só a simulação.
 
 | Oficina | O que observar | Experimento |
 | --- | --- | --- |
@@ -104,7 +104,7 @@ M indica missão da RatStudio e C indica campo da Arena. Os números sugerem eta
 | 56 | M | batismo | 46, 50 | `char **nome` recebe um texto novo do heap. Quem libera o antigo, e quantos bytes pedir? |
 | 57 | M | cresce | 45, 52 | `int **` e `realloc`. Por que quem chamou precisa receber o endereço novo? |
 | 58 | M | generica | 39, 50 | `void *` e `memcpy`. Quem sabe o tamanho do que está ali? |
-| 59 | C | migalhas | 6, 48 | Integração. Como reagir quando um depósito acaba? |
+| 59 | C | migalhas | 6, 48 | Integração, só com o que veio antes. Como reagir quando um depósito acaba? |
 | 60 | C | desvio | 15, 37 | Orientação local. Qual parede acompanhar na curva? |
 | 61 | M | apelido | 8, 27 | Texto em vetor de char. Onde termina a sequência? |
 | 62 | M | recado | 61 | Texto percorrido até o 0. Onde começa uma palavra? |
@@ -214,7 +214,7 @@ Um bom ciclo é ler os valores no painel, prever o que o rato deve pedir, escrev
 
 In RatStudio, open Ctrl+E, predict the output and press F5. Use F7 and PgUp/PgDn to inspect memory. On redeclaration, ▸ marks the first declaration and ✗ marks the duplicate. Use `x = 2;` to update an existing variable.
 
-In Arena, press F7 for one turn. In F1, D cycles through the available hints. Use PgUp, PgDn or the wheel to scroll. Shift+R retries with your code. R replaces the entire mission project, including extra files. Use `log` and `restore N` in the same field's terminal to recover the previous version. History holds up to 20 versions and needs a saved profile to survive exit. During rehearsal, R only restarts the simulation.
+In Arena, press F7 for one turn. In F1, D cycles through the available hints. F12 shows tasks, hints, the reasons and what the last run did, in every module. Use PgUp, PgDn or the wheel to scroll. Shift+R retries with your code. R replaces the entire mission project, including extra files. Use `log` and `restore N` in the same field's terminal to recover the previous version. History holds up to 20 versions and needs a saved profile to survive exit. During rehearsal, R only restarts the simulation.
 
 | Drill | Observe | Try |
 | --- | --- | --- |

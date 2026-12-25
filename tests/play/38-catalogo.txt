@@ -57,6 +57,14 @@ expect em ordem.
 expect Saída: 4500
 key H
 wait 2
+expect DICA 1/5: Conceito
+absent d[j+1].
+key H
+key H
+key H
+key H
+wait 2
+expect DICA 5/5
 expect d[j+1].
 key Esc
 wait 3

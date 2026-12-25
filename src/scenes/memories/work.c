@@ -102,7 +102,8 @@ void memories_open(int exercise)
     v->exercise = v->selected = exercise;
     v->place = PLACE_EXERCISE;
     v->tab = TAB_EDITOR;
-    v->focus = v->hint = v->unsaved = false;
+    v->focus = v->unsaved = false;
+    v->hint = HINT_OFF;
     v->theory_scroll = 0;
     v->lang = i18n_lang();
     v->status[0] = 0;
