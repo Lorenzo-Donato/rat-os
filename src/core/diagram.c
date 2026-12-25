@@ -231,66 +231,171 @@ const char *diagram_caption(DiagramId id, int frame, Lang lang)
     return metas[id].captions[f][lang];
 }
 
+/* The missions of each diagram, by id. */
+static const char *const missions[DIAG_COUNT] = {
+    [DIAG_TYPES] = "tipos acordar racao carga termometro generica",
+    [DIAG_ARRAYS] = "soma_v inverter buscar ordenar ponteiro_v selecao esteira",
+    [DIAG_MATRIX] = "grade mapa_din transposta tela",
+    [DIAG_POINTERS] = "endereco extremos ficha turma",
+    [DIAG_PASSING] = "valor troca formas seta cresce",
+    [DIAG_TEXTS] = "tamanho grita depois nomes batismo apelido recado cracha chamada comando",
+    [DIAG_DYNAMIC] = "duplica zerado filtro lista intercala linhas pascal carta",
+    [DIAG_MEMORY_MAP] = "pilha arvore",
+    [DIAG_BFS] = "fila labirinto rede pesos estrela ilhas boot",
+    [DIAG_TRADEOFFS] = "mdc degraus bolha encaixe salto pivo gavetas baldes",
+    [DIAG_FUNCTIONS] = "saida area limita senha",
+    [DIAG_PATTERNS] = "escada piramide losango",
+    [DIAG_THREADS] = "turno metades cofre",
+    [DIAG_BITS] = "terminal portas habilidades frequencia colonia visitadas",
+    [DIAG_CALLBACKS] = "cada despacho maquina eventos cerebro oficio comparador",
+    [DIAG_DATA] = "colunas sistemas lotes",
+};
+
+/* Is the word one of the list, separated by spaces? */
+static bool listed(const char *words, const char *word)
+{
+    const size_t n = strlen(word);
+    for (const char *at = words; n > 0 && (at = strstr(at, word)) != NULL; at += n) {
+        if ((at == words || at[-1] == ' ') && (at[n] == ' ' || at[n] == 0)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 DiagramId diagram_for_mission(const char *id)
 {
-    if (id == NULL) return DIAG_NONE;
-    if (strcmp(id, "tipos") == 0 || strcmp(id, "acordar") == 0 || strcmp(id, "racao") == 0)
-        return DIAG_TYPES;
-    if (strcmp(id, "soma_v") == 0 || strcmp(id, "inverter") == 0 || strcmp(id, "buscar") == 0 ||
-        strcmp(id, "ordenar") == 0 || strcmp(id, "ponteiro_v") == 0 || strcmp(id, "selecao") == 0 ||
-        strcmp(id, "esteira") == 0)
-        return DIAG_ARRAYS;
-    if (strcmp(id, "grade") == 0 || strcmp(id, "mapa_din") == 0 || strcmp(id, "transposta") == 0 ||
-        strcmp(id, "tela") == 0)
-        return DIAG_MATRIX;
-    if (strcmp(id, "endereco") == 0 || strcmp(id, "extremos") == 0 ||
-        strcmp(id, "ficha") == 0 || strcmp(id, "turma") == 0)
-        return DIAG_POINTERS;
-    if (strcmp(id, "valor") == 0 || strcmp(id, "troca") == 0 || strcmp(id, "formas") == 0 ||
-        strcmp(id, "seta") == 0 || strcmp(id, "cresce") == 0)
-        return DIAG_PASSING;
-    if (strcmp(id, "tamanho") == 0 || strcmp(id, "grita") == 0 || strcmp(id, "depois") == 0 ||
-        strcmp(id, "nomes") == 0 || strcmp(id, "batismo") == 0 || strcmp(id, "apelido") == 0 ||
-        strcmp(id, "recado") == 0 || strcmp(id, "cracha") == 0 || strcmp(id, "chamada") == 0 ||
-        strcmp(id, "comando") == 0)
-        return DIAG_TEXTS;
-    if (strcmp(id, "duplica") == 0 || strcmp(id, "zerado") == 0 || strcmp(id, "filtro") == 0 ||
-        strcmp(id, "lista") == 0 || strcmp(id, "intercala") == 0 || strcmp(id, "linhas") == 0 ||
-        strcmp(id, "pascal") == 0)
-        return DIAG_DYNAMIC;
-    if (strcmp(id, "pilha") == 0 || strcmp(id, "arvore") == 0)
-        return DIAG_MEMORY_MAP;
-    if (strcmp(id, "fila") == 0 || strcmp(id, "labirinto") == 0 || strcmp(id, "rede") == 0 ||
-        strcmp(id, "pesos") == 0 || strcmp(id, "estrela") == 0 || strcmp(id, "ilhas") == 0 ||
-        strcmp(id, "boot") == 0)
-        return DIAG_BFS;
-    if (strcmp(id, "mdc") == 0 || strcmp(id, "degraus") == 0 || strcmp(id, "bolha") == 0 ||
-        strcmp(id, "encaixe") == 0 || strcmp(id, "salto") == 0 || strcmp(id, "pivo") == 0 ||
-        strcmp(id, "gavetas") == 0 || strcmp(id, "baldes") == 0)
-        return DIAG_TRADEOFFS;
-    if (strcmp(id, "saida") == 0 || strcmp(id, "area") == 0 || strcmp(id, "limita") == 0 || strcmp(id, "senha") == 0)
-        return DIAG_FUNCTIONS;
-    if (strcmp(id, "escada") == 0 || strcmp(id, "piramide") == 0 || strcmp(id, "losango") == 0)
-        return DIAG_PATTERNS;
-    if (strcmp(id, "turno") == 0 || strcmp(id, "metades") == 0 || strcmp(id, "cofre") == 0)
-        return DIAG_THREADS;
-    if (strcmp(id, "terminal") == 0 || strcmp(id, "portas") == 0 || strcmp(id, "habilidades") == 0 ||
-        strcmp(id, "frequencia") == 0 || strcmp(id, "colonia") == 0 || strcmp(id, "visitadas") == 0)
-        return DIAG_BITS;
-    if (strcmp(id, "cada") == 0 || strcmp(id, "despacho") == 0 || strcmp(id, "maquina") == 0 ||
-        strcmp(id, "eventos") == 0 || strcmp(id, "cerebro") == 0 || strcmp(id, "oficio") == 0 ||
-        strcmp(id, "comparador") == 0)
-        return DIAG_CALLBACKS;
-    if (strcmp(id, "colunas") == 0 || strcmp(id, "sistemas") == 0 || strcmp(id, "lotes") == 0)
-        return DIAG_DATA;
-    if (strcmp(id, "carta") == 0)
-        return DIAG_DYNAMIC;
-    if (strcmp(id, "carga") == 0 || strcmp(id, "termometro") == 0 || strcmp(id, "generica") == 0)
-        return DIAG_TYPES;
+    for (int d = 0; id != NULL && d < DIAG_COUNT; d++) {
+        if (missions[d] != NULL && listed(missions[d], id)) {
+            return (DiagramId)d;
+        }
+    }
     return DIAG_NONE;
 }
 
 /* --- Compact Whiteboard Renderer (fits RatStudio's 36x7 Ctrl+E panel) --------- */
+
+#define COMPACT_LINES 4
+#define BOTH(text) {text, text}
+
+typedef struct {
+    const char *text[LANG_COUNT];
+    PaletteIndex ink;
+} CompactLine;
+
+static const CompactLine compact[DIAG_COUNT][COMPACT_LINES] = {
+    [DIAG_TYPES] = {
+        {BOTH("char[1B] int[4B] double[8B]"), PAL_AMBER},
+        {BOTH("int:    7 / 2     = 3"), PAL_PHOSPHOR},
+        {BOTH("double: (double)7/2 = 3.5"), PAL_SIGNAL},
+        {BOTH("'A'==65  sizeof(int)==4"), PAL_DIM},
+    },
+    [DIAG_ARRAYS] = {
+        {BOTH("0x1000  0x1004  0x1008"), PAL_DIM},
+        {BOTH("[ 10 ]  [ 20 ]  [ 30 ]"), PAL_SIGNAL},
+        {BOTH(" v[0]    v[1]    v[2]"), PAL_AMBER},
+        {BOTH("v[i] == *(v + i) · +4B/int"), PAL_PHOSPHOR},
+    },
+    [DIAG_MATRIX] = {
+        {BOTH("m[y][x]  0  1  2   (W=3)"), PAL_AMBER},
+        {BOTH("  y=0   [4][1][7]"), PAL_PHOSPHOR},
+        {BOTH("  y=1   [2][9][3] <- y*W+x"), PAL_SIGNAL},
+        {{"viz: (y-1,x)(y+1,x)(y,x±1)", "nbr: (y-1,x)(y+1,x)(y,x±1)"}, PAL_DIM},
+    },
+    [DIAG_POINTERS] = {
+        {BOTH("0x1000         0x1004"), PAL_DIM},
+        {BOTH("[ 10 ] ◂────── [0x1000]"), PAL_SIGNAL},
+        {BOTH(" int x          int *p=&x"), PAL_AMBER},
+        {{"*p = 25 muda x lá em 0x1000", "*p = 25 updates x at 0x1000"}, PAL_PHOSPHOR},
+    },
+    [DIAG_MEMORY_MAP] = {
+        {{"0x1000 PILHA  (some no return)", "0x1000 STACK  (freed on ret)"}, PAL_PHOSPHOR},
+        {{"0x6000 GLOBAIS (programa todo)", "0x6000 GLOBAL (whole run)"}, PAL_DIM},
+        {BOTH("0x8000 HEAP   (malloc -> free)"), PAL_AMBER},
+        {{"F7 mostra cada caixa ao vivo!", "F7 shows every box live!"}, PAL_SIGNAL},
+    },
+    [DIAG_DYNAMIC] = {
+        {BOTH("malloc(n*4) -> [?][?][?][?]"), PAL_AMBER},
+        {BOTH("calloc(n,4) -> [0][0][0][0]"), PAL_SIGNAL},
+        {{"Sempre devolva com free(p)!", "Always pair with free(p)!"}, PAL_PHOSPHOR},
+        {{"Heap sobrevive ao return.", "Heap lives across return."}, PAL_DIM},
+    },
+    [DIAG_BFS] = {
+        {{"0 1 # .   Fila: (0,0)->(0,1)", "0 1 # .   Q: (0,0)->(0,1)"}, PAL_SIGNAL},
+        {BOTH("1 2 # .   dist[ny][nx]=d+1"), PAL_AMBER},
+        {{"2 3 4 ♦   1ª visita = menor!", "2 3 4 ♦   1st hit = shortest!"}, PAL_PHOSPHOR},
+        {BOTH("DX={0,1,0,-1} DY={-1,0,1,0}"), PAL_DIM},
+    },
+    [DIAG_RATVM_VS_GCC] = {
+        {{"RatVM: C17 sandbox + limites", "RatVM: C17 sandbox + bounds"}, PAL_SIGNAL},
+        {{"GCC  : binário nativo + SO", "GCC  : native binary + OS"}, PAL_AMBER},
+        {{"Não é 1:1, mas o C transfere!", "Not 1:1, yet C habits transfer"}, PAL_PHOSPHOR},
+        {BOTH("docs/C17.md"), PAL_DIM},
+    },
+    [DIAG_TRADEOFFS] = {
+        {{"Clareza <-> Passos <-> Memória", "Clarity <-> Steps <-> Memory"}, PAL_SIGNAL},
+        {{"Laço vs Rec · Pilha vs Heap", "Loop vs Rec · Stack vs Heap"}, PAL_AMBER},
+        {{"Vários caminhos funcionam!", "Many valid paths exist!"}, PAL_PHOSPHOR},
+        {{"Compare passos em F5 e F7.", "Compare steps in F5 & F7."}, PAL_DIM},
+    },
+    [DIAG_FUNCTIONS] = {
+        {{"sistema -> main() -> area(3,4)", "system  -> main() -> area(3,4)"}, PAL_AMBER},
+        {{"sistema <- 0      <- 12", "system  <- 0      <- 12"}, PAL_SIGNAL},
+        {{"return 0 = deu certo", "return 0 = it went well"}, PAL_PHOSPHOR},
+        {{"static = lembra na próxima vez", "static = remembers next time"}, PAL_DIM},
+    },
+    [DIAG_PATTERNS] = {
+        {{"  *    i=0  espaços 2  * 1", "  *    i=0  spaces 2   * 1"}, PAL_SIGNAL},
+        {{" ***   i=1  espaços 1  * 3", " ***   i=1  spaces 1   * 3"}, PAL_SIGNAL},
+        {{"*****  i=2  espaços 0  * 5", "*****  i=2  spaces 0   * 5"}, PAL_SIGNAL},
+        {BOTH("n=3         n-1-i      2*i+1"), PAL_AMBER},
+    },
+    [DIAG_THREADS] = {
+        {BOTH("main ──create───────join──"), PAL_SIGNAL},
+        {BOTH("          └─ thread ─┘"), PAL_AMBER},
+        {{"lock > uma por vez > unlock", "lock > one at a time > unlock"}, PAL_PHOSPHOR},
+        {{"sem ordem = corrida de dados", "no order = data race"}, PAL_FAULT},
+    },
+    [DIAG_BITS] = {
+        {{"rato |=  f   acende", "rat |=  f   lights"}, PAL_SIGNAL},
+        {{"rato &= ~f   apaga", "rat &= ~f   puts out"}, PAL_AMBER},
+        {{"rato ^=  f   inverte", "rat ^=  f   flips"}, PAL_PHOSPHOR},
+        {{"x >> 4 & 7   tira um campo", "x >> 4 & 7  takes a field out"}, PAL_DIM},
+    },
+    [DIAG_CALLBACKS] = {
+        {{"int (*f)(int) = dobra;", "int (*f)(int) = twice;"}, PAL_AMBER},
+        {{"f [ 0x100 ] ──> dobra(x)", "f [ 0x100 ] ──> twice(x)"}, PAL_SIGNAL},
+        {{"f(3)          chama a função", "f(3)         calls the function"}, PAL_PHOSPHOR},
+        {{"tabela[ordem](r)   escolhe", "table[order](r)     chooses"}, PAL_DIM},
+    },
+    [DIAG_DATA] = {
+        {{"AoS [id FOME x][id FOME x]..", "AoS [id HUNGER x][id HUNGER x]"}, PAL_AMBER},
+        {{"SoA id   [1][2][3][4]..", "SoA id     [1][2][3][4].."}, PAL_DIM},
+        {{"    fome [3][7][1][9]..", "    hunger [3][7][1][9].."}, PAL_SIGNAL},
+        {{"o rato i é a casa i de todas", "rat i is cell i of them all"}, PAL_PHOSPHOR},
+    },
+    [DIAG_PASSING] = {
+        {{"f(a)    int x    muda a cópia", "f(a)    int x    its own copy"}, PAL_AMBER},
+        {{"f(&a)   int *x   *x é o a", "f(&a)   int *x   *x is a"}, PAL_SIGNAL},
+        {{"f(&p)   int **x  *x é a seta p", "f(&p)   int **x  *x is arrow p"}, PAL_PHOSPHOR},
+        {{"todo parâmetro é uma cópia", "every parameter is a copy"}, PAL_DIM},
+    },
+    [DIAG_TEXTS] = {
+        {BOTH("[r][a][t][o][0]   0 = '\\0'"), PAL_SIGNAL},
+        {BOTH(" s     s + 2 ──> \"to\""), PAL_AMBER},
+        {{"nomes[1]     um texto: char *", "names[1]     a text: char *"}, PAL_PHOSPHOR},
+        {{"nomes[1][0]  uma letra: char", "names[1][0]  a letter: char"}, PAL_DIM},
+    },
+};
+
+/* The one board that moves: *p = 25 changes the box p points to. */
+static const char *compact_text(DiagramId id, int line, int frame, Lang lang)
+{
+    if (id == DIAG_POINTERS && line == 1 && frame == 2) {
+        return "[ 25 ] ◂────── [0x1000]";
+    }
+    return compact[id][line].text[lang];
+}
 
 void diagram_draw_compact(Grid *g, int x, int y, int w, int h,
                           DiagramId id, int frame, Lang lang)
@@ -301,122 +406,7 @@ void diagram_draw_compact(Grid *g, int x, int y, int w, int h,
 
     const char *hdr = lang == LANG_EN ? "R-07 Whiteboard" : "Lousa do R-07";
     pen_box(g, x, y, w, h, hdr, PAL_NOTE, x, y, w, h);
-
-    int ix = x + 2, iw = w - 4;
-    switch (id) {
-    case DIAG_TYPES:
-        pen_print(g, ix, y + 1, "char[1B] int[4B] double[8B]", diagram_ink(PAL_AMBER), x, y, w, h);
-        pen_print(g, ix, y + 2, "int:    7 / 2     = 3", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
-        pen_print(g, ix, y + 3, "double: (double)7/2 = 3.5", diagram_ink(PAL_SIGNAL), x, y, w, h);
-        pen_print(g, ix, y + 4, "'A'==65  sizeof(int)==4", diagram_ink(PAL_DIM), x, y, w, h);
-        break;
-    case DIAG_ARRAYS:
-        pen_print(g, ix, y + 1, "0x1000  0x1004  0x1008", diagram_ink(PAL_DIM), x, y, w, h);
-        pen_print(g, ix, y + 2, "[ 10 ]  [ 20 ]  [ 30 ]", diagram_ink(PAL_SIGNAL), x, y, w, h);
-        pen_print(g, ix, y + 3, " v[0]    v[1]    v[2]", diagram_ink(PAL_AMBER), x, y, w, h);
-        pen_print(g, ix, y + 4, "v[i] == *(v + i) · +4B/int", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
-        break;
-    case DIAG_MATRIX:
-        pen_print(g, ix, y + 1, "m[y][x]  0  1  2   (W=3)", diagram_ink(PAL_AMBER), x, y, w, h);
-        pen_print(g, ix, y + 2, "  y=0   [4][1][7]", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
-        pen_print(g, ix, y + 3, "  y=1   [2][9][3] <- y*W+x", diagram_ink(PAL_SIGNAL), x, y, w, h);
-        pen_print(g, ix, y + 4, lang == LANG_EN ? "nbr: (y-1,x)(y+1,x)(y,x±1)" : "viz: (y-1,x)(y+1,x)(y,x±1)",
-                      diagram_ink(PAL_DIM), x, y, w, h);
-        break;
-    case DIAG_POINTERS:
-        pen_print(g, ix, y + 1, "0x1000         0x1004", diagram_ink(PAL_DIM), x, y, w, h);
-        pen_print(g, ix, y + 2, f == 2 ? "[ 25 ] ◂────── [0x1000]" : "[ 10 ] ◂────── [0x1000]",
-                      diagram_ink(PAL_SIGNAL), x, y, w, h);
-        pen_print(g, ix, y + 3, " int x          int *p=&x", diagram_ink(PAL_AMBER), x, y, w, h);
-        pen_print(g, ix, y + 4, lang == LANG_EN ? "*p = 25 updates x at 0x1000" : "*p = 25 muda x lá em 0x1000",
-                      diagram_ink(PAL_PHOSPHOR), x, y, w, h);
-        break;
-    case DIAG_MEMORY_MAP:
-        pen_print(g, ix, y + 1, lang == LANG_EN ? "0x1000 STACK  (freed on ret)" : "0x1000 PILHA  (some no return)",
-                      diagram_ink(PAL_PHOSPHOR), x, y, w, h);
-        pen_print(g, ix, y + 2, lang == LANG_EN ? "0x6000 GLOBAL (whole run)" : "0x6000 GLOBAIS (programa todo)",
-                      diagram_ink(PAL_DIM), x, y, w, h);
-        pen_print(g, ix, y + 3, "0x8000 HEAP   (malloc -> free)", diagram_ink(PAL_AMBER), x, y, w, h);
-        pen_print(g, ix, y + 4, lang == LANG_EN ? "F7 shows every box live!" : "F7 mostra cada caixa ao vivo!",
-                      diagram_ink(PAL_SIGNAL), x, y, w, h);
-        break;
-    case DIAG_DYNAMIC:
-        pen_print(g, ix, y + 1, "malloc(n*4) -> [?][?][?][?]", diagram_ink(PAL_AMBER), x, y, w, h);
-        pen_print(g, ix, y + 2, "calloc(n,4) -> [0][0][0][0]", diagram_ink(PAL_SIGNAL), x, y, w, h);
-        pen_print(g, ix, y + 3, lang == LANG_EN ? "Always pair with free(p)!" : "Sempre devolva com free(p)!", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
-        pen_print(g, ix, y + 4, lang == LANG_EN ? "Heap lives across return." : "Heap sobrevive ao return.", diagram_ink(PAL_DIM), x, y, w, h);
-        break;
-    case DIAG_BFS:
-        pen_print(g, ix, y + 1, lang == LANG_EN ? "0 1 # .   Q: (0,0)->(0,1)" : "0 1 # .   Fila: (0,0)->(0,1)",
-                      diagram_ink(PAL_SIGNAL), x, y, w, h);
-        pen_print(g, ix, y + 2, "1 2 # .   dist[ny][nx]=d+1", diagram_ink(PAL_AMBER), x, y, w, h);
-        pen_print(g, ix, y + 3, lang == LANG_EN ? "2 3 4 ♦   1st hit = shortest!" : "2 3 4 ♦   1ª visita = menor!",
-                      diagram_ink(PAL_PHOSPHOR), x, y, w, h);
-        pen_print(g, ix, y + 4, "DX={0,1,0,-1} DY={-1,0,1,0}", diagram_ink(PAL_DIM), x, y, w, h);
-        break;
-    case DIAG_RATVM_VS_GCC:
-        pen_print(g, ix, y + 1, lang == LANG_EN ? "RatVM: C17 sandbox + bounds" : "RatVM: C17 sandbox + limites",
-                      diagram_ink(PAL_SIGNAL), x, y, w, h);
-        pen_print(g, ix, y + 2, lang == LANG_EN ? "GCC  : native binary + OS" : "GCC  : binário nativo + SO",
-                      diagram_ink(PAL_AMBER), x, y, w, h);
-        pen_print(g, ix, y + 3, lang == LANG_EN ? "Not 1:1, yet C habits transfer" : "Não é 1:1, mas o C transfere!", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
-        pen_print(g, ix, y + 4, "docs/C17.md", diagram_ink(PAL_DIM), x, y, w, h);
-        break;
-    case DIAG_TRADEOFFS:
-        pen_print(g, ix, y + 1, lang == LANG_EN ? "Clarity <-> Steps <-> Memory" : "Clareza <-> Passos <-> Memória", diagram_ink(PAL_SIGNAL), x, y, w, h);
-        pen_print(g, ix, y + 2, lang == LANG_EN ? "Loop vs Rec · Stack vs Heap" : "Laço vs Rec · Pilha vs Heap", diagram_ink(PAL_AMBER), x, y, w, h);
-        pen_print(g, ix, y + 3, lang == LANG_EN ? "Many valid paths exist!" : "Vários caminhos funcionam!", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
-        pen_print(g, ix, y + 4, lang == LANG_EN ? "Compare steps in F5 & F7." : "Compare passos em F5 e F7.", diagram_ink(PAL_DIM), x, y, w, h);
-        break;
-    case DIAG_FUNCTIONS:
-        pen_print(g, ix, y + 1, lang == LANG_EN ? "system  -> main() -> area(3,4)" : "sistema -> main() -> area(3,4)", diagram_ink(PAL_AMBER), x, y, w, h);
-        pen_print(g, ix, y + 2, lang == LANG_EN ? "system  <- 0      <- 12" : "sistema <- 0      <- 12", diagram_ink(PAL_SIGNAL), x, y, w, h);
-        pen_print(g, ix, y + 3, lang == LANG_EN ? "return 0 = it went well" : "return 0 = deu certo", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
-        pen_print(g, ix, y + 4, lang == LANG_EN ? "static = remembers next time" : "static = lembra na próxima vez", diagram_ink(PAL_DIM), x, y, w, h);
-        break;
-    case DIAG_PATTERNS:
-        pen_print(g, ix, y + 1, lang == LANG_EN ? "  *    i=0  spaces 2   * 1" : "  *    i=0  espaços 2  * 1", diagram_ink(PAL_SIGNAL), x, y, w, h);
-        pen_print(g, ix, y + 2, lang == LANG_EN ? " ***   i=1  spaces 1   * 3" : " ***   i=1  espaços 1  * 3", diagram_ink(PAL_SIGNAL), x, y, w, h);
-        pen_print(g, ix, y + 3, lang == LANG_EN ? "*****  i=2  spaces 0   * 5" : "*****  i=2  espaços 0  * 5", diagram_ink(PAL_SIGNAL), x, y, w, h);
-        pen_print(g, ix, y + 4, "n=3         n-1-i      2*i+1", diagram_ink(PAL_AMBER), x, y, w, h);
-        break;
-    case DIAG_THREADS:
-        pen_print(g, ix, y + 1, "main ──create───────join──", diagram_ink(PAL_SIGNAL), x, y, w, h);
-        pen_print(g, ix, y + 2, "          └─ thread ─┘", diagram_ink(PAL_AMBER), x, y, w, h);
-        pen_print(g, ix, y + 3, lang == LANG_EN ? "lock > one at a time > unlock" : "lock > uma por vez > unlock", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
-        pen_print(g, ix, y + 4, lang == LANG_EN ? "no order = data race" : "sem ordem = corrida de dados", diagram_ink(PAL_FAULT), x, y, w, h);
-        break;
-    case DIAG_BITS:
-        pen_print(g, ix, y + 1, lang == LANG_EN ? "rat |=  f   lights" : "rato |=  f   acende", diagram_ink(PAL_SIGNAL), x, y, w, h);
-        pen_print(g, ix, y + 2, lang == LANG_EN ? "rat &= ~f   puts out" : "rato &= ~f   apaga", diagram_ink(PAL_AMBER), x, y, w, h);
-        pen_print(g, ix, y + 3, lang == LANG_EN ? "rat ^=  f   flips" : "rato ^=  f   inverte", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
-        pen_print(g, ix, y + 4, lang == LANG_EN ? "x >> 4 & 7  takes a field out" : "x >> 4 & 7   tira um campo", diagram_ink(PAL_DIM), x, y, w, h);
-        break;
-    case DIAG_CALLBACKS:
-        pen_print(g, ix, y + 1, lang == LANG_EN ? "int (*f)(int) = twice;" : "int (*f)(int) = dobra;", diagram_ink(PAL_AMBER), x, y, w, h);
-        pen_print(g, ix, y + 2, lang == LANG_EN ? "f [ 0x100 ] ──> twice(x)" : "f [ 0x100 ] ──> dobra(x)", diagram_ink(PAL_SIGNAL), x, y, w, h);
-        pen_print(g, ix, y + 3, lang == LANG_EN ? "f(3)         calls the function" : "f(3)          chama a função", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
-        pen_print(g, ix, y + 4, lang == LANG_EN ? "table[order](r)     chooses" : "tabela[ordem](r)   escolhe", diagram_ink(PAL_DIM), x, y, w, h);
-        break;
-    case DIAG_DATA:
-        pen_print(g, ix, y + 1, lang == LANG_EN ? "AoS [id HUNGER x][id HUNGER x]" : "AoS [id FOME x][id FOME x]..", diagram_ink(PAL_AMBER), x, y, w, h);
-        pen_print(g, ix, y + 2, lang == LANG_EN ? "SoA id     [1][2][3][4].." : "SoA id   [1][2][3][4]..", diagram_ink(PAL_DIM), x, y, w, h);
-        pen_print(g, ix, y + 3, lang == LANG_EN ? "    hunger [3][7][1][9].." : "    fome [3][7][1][9]..", diagram_ink(PAL_SIGNAL), x, y, w, h);
-        pen_print(g, ix, y + 4, lang == LANG_EN ? "rat i is cell i of them all" : "o rato i é a casa i de todas", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
-        break;
-    case DIAG_PASSING:
-        pen_print(g, ix, y + 1, lang == LANG_EN ? "f(a)    int x    its own copy" : "f(a)    int x    muda a cópia", diagram_ink(PAL_AMBER), x, y, w, h);
-        pen_print(g, ix, y + 2, lang == LANG_EN ? "f(&a)   int *x   *x is a" : "f(&a)   int *x   *x é o a", diagram_ink(PAL_SIGNAL), x, y, w, h);
-        pen_print(g, ix, y + 3, lang == LANG_EN ? "f(&p)   int **x  *x is arrow p" : "f(&p)   int **x  *x é a seta p", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
-        pen_print(g, ix, y + 4, lang == LANG_EN ? "every parameter is a copy" : "todo parâmetro é uma cópia", diagram_ink(PAL_DIM), x, y, w, h);
-        break;
-    case DIAG_TEXTS:
-        pen_print(g, ix, y + 1, "[r][a][t][o][0]   0 = '\\0'", diagram_ink(PAL_SIGNAL), x, y, w, h);
-        pen_print(g, ix, y + 2, " s     s + 2 ──> \"to\"", diagram_ink(PAL_AMBER), x, y, w, h);
-        pen_print(g, ix, y + 3, lang == LANG_EN ? "names[1]     a text: char *" : "nomes[1]     um texto: char *", diagram_ink(PAL_PHOSPHOR), x, y, w, h);
-        pen_print(g, ix, y + 4, lang == LANG_EN ? "names[1][0]  a letter: char" : "nomes[1][0]  uma letra: char", diagram_ink(PAL_DIM), x, y, w, h);
-        break;
-    default: break;
+    for (int i = 0; i < COMPACT_LINES; i++) {
+        pen_print(g, x + 2, y + 1 + i, compact_text(id, i, f, lang), diagram_ink(compact[id][i].ink), x, y, w, h);
     }
-    (void)iw;
 }

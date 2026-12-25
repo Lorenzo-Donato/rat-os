@@ -53,41 +53,59 @@ static bool expect(const char *op)
 
 static bool expression(long long *v);
 
+static bool is_letter(char c)
+{
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
+}
+
+static bool is_digit(char c)
+{
+    return c >= '0' && c <= '9';
+}
+
+static long long read_number(void)
+{
+    char *end;
+    const unsigned long long n = strtoull(p, &end, 0);
+    p = end;
+    while (*p == 'u' || *p == 'U' || *p == 'l' || *p == 'L') {
+        p++;
+    }
+    return (long long)n;
+}
+
+/* From the opening quote, with something after it. */
+static long long read_character(void)
+{
+    int c = (unsigned char)p[1];
+    p += 2;
+    if (c == '\\' && *p != 0) {
+        c = *p++;
+        c = c == 'n' ? '\n' : c == 't' ? '\t' : c == 'r' ? '\r' : c == '0' ? 0 : c;
+    }
+    if (*p == '\'') {
+        p++;
+    }
+    return c;
+}
+
 static bool primary(long long *v)
 {
     skip();
     if (accept("(")) {
-        if (!expression(v)) {
-            return false;
-        }
-        return expect(")");
+        return expression(v) && expect(")");
     }
-    if (*p >= '0' && *p <= '9') {
-        char *end;
-        const unsigned long long n = strtoull(p, &end, 0);
-        p = end;
-        while (*p == 'u' || *p == 'U' || *p == 'l' || *p == 'L') {
-            p++;
-        }
-        *v = (long long)n;
+    if (is_digit(*p)) {
+        *v = read_number();
         return true;
     }
     if (*p == '\'' && p[1] != 0) {
-        int c = (unsigned char)p[1];
-        p += 2;
-        if (c == '\\' && *p != 0) {
-            c = *p++;
-            c = c == 'n' ? '\n' : c == 't' ? '\t' : c == 'r' ? '\r' : c == '0' ? 0 : c;
-        }
-        if (*p == '\'') {
-            p++;
-        }
-        *v = c;
+        *v = read_character();
         return true;
     }
-    if ((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') || *p == '_') {
+    if (is_letter(*p)) {
         /* one that the macros did not take: 0, as C says */
-        while ((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') || (*p >= '0' && *p <= '9') || *p == '_') {
+        while (is_letter(*p) || is_digit(*p)) {
             p++;
         }
         *v = 0;

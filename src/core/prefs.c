@@ -1,22 +1,20 @@
 #include "core/prefs.h"
 
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "core/files.h"
 
-static bool parse_bool(const char *v, bool *out)
+/* Leaves out alone when the value is neither. */
+static void parse_bool(const char *v, bool *out)
 {
     if (strcmp(v, "1") == 0 || strcmp(v, "true") == 0 || strcmp(v, "on") == 0) {
         *out = true;
-        return true;
-    }
-    if (strcmp(v, "0") == 0 || strcmp(v, "false") == 0 || strcmp(v, "off") == 0) {
+    } else if (strcmp(v, "0") == 0 || strcmp(v, "false") == 0 || strcmp(v, "off") == 0) {
         *out = false;
-        return true;
     }
-    return false;
 }
 
 /* Takes the whole value or nothing. */
@@ -50,6 +48,67 @@ bool prefs_save(const char *path, const Preferences *prefs)
     return file_write(path, text);
 }
 
+/* A line of the file that is on or off, or a number within limits. */
+typedef struct {
+    const char *key;
+    size_t at;          /* in Settings: a bool, or an int when it has limits */
+    int min, max;
+} Option;
+
+#define SWITCH(name) {#name, offsetof(Settings, name), 0, 0}
+#define LEVEL(name, min, max) {#name, offsetof(Settings, name), min, max}
+
+static const Option options[] = {
+    SWITCH(crt),
+    SWITCH(crt_rest),
+    SWITCH(reduce_motion),
+    SWITCH(high_contrast),
+    SWITCH(audio),
+    SWITCH(music),
+    SWITCH(ctrl_keys),
+    SWITCH(onboarded),
+    SWITCH(handbook_full),
+    LEVEL(volume, 0, VOLUME_STEPS),
+    LEVEL(music_volume, 0, VOLUME_STEPS),
+    LEVEL(sfx_volume, 0, VOLUME_STEPS),
+    LEVEL(music_mode, 0, MUSIC_MODES - 1),
+    LEVEL(music_intensity, 0, MUSIC_INTENSITIES - 1),
+    LEVEL(crt_level, 1, CRT_LEVELS),
+    LEVEL(window_scale, 0, WINDOW_SCALES),
+    LEVEL(term_level, 0, FAMILIARITY_LEVELS - 1),
+    LEVEL(editor_level, 0, FAMILIARITY_LEVELS - 1),
+    LEVEL(code_level, 0, FAMILIARITY_LEVELS - 1),
+};
+
+static void read_setting(const char *key, const char *value, Settings *s)
+{
+    for (size_t i = 0; i < sizeof options / sizeof options[0]; i++) {
+        const Option *o = &options[i];
+        void *field = (char *)s + o->at;
+        if (strcmp(key, o->key) != 0) {
+            continue;
+        }
+        if (o->max > 0) {
+            parse_level(value, o->min, o->max, field);
+        } else {
+            parse_bool(value, field);
+        }
+    }
+    if (strcmp(key, "code_level") == 0) {
+        /* files from before handbook_full; its own line comes after this one */
+        s->handbook_full = s->code_level == FAMILIARITY_LEVELS - 1;
+    }
+}
+
+static void read_language(const char *value, Lang *lang)
+{
+    if (strcmp(value, "en") == 0) {
+        *lang = LANG_EN;
+    } else if (strcmp(value, "pt") == 0) {
+        *lang = LANG_PT;
+    }
+}
+
 bool prefs_load(const char *path, Preferences *prefs)
 {
     char text[2048];
@@ -62,54 +121,10 @@ bool prefs_load(const char *path, Preferences *prefs)
             continue;
         }
         *eq = 0;
-        char *value = eq + 1;
-        bool b;
         if (strcmp(line, "lang") == 0) {
-            if (strcmp(value, "en") == 0) {
-                prefs->lang = LANG_EN;
-            } else if (strcmp(value, "pt") == 0) {
-                prefs->lang = LANG_PT;
-            }
-        } else if (strcmp(line, "crt") == 0 && parse_bool(value, &b)) {
-            prefs->settings.crt = b;
-        } else if (strcmp(line, "crt_rest") == 0 && parse_bool(value, &b)) {
-            prefs->settings.crt_rest = b;
-        } else if (strcmp(line, "reduce_motion") == 0 && parse_bool(value, &b)) {
-            prefs->settings.reduce_motion = b;
-        } else if (strcmp(line, "high_contrast") == 0 && parse_bool(value, &b)) {
-            prefs->settings.high_contrast = b;
-        } else if (strcmp(line, "audio") == 0 && parse_bool(value, &b)) {
-            prefs->settings.audio = b;
-        } else if (strcmp(line, "music") == 0 && parse_bool(value, &b)) {
-            prefs->settings.music = b;
-        } else if (strcmp(line, "volume") == 0) {
-            parse_level(value, 0, VOLUME_STEPS, &prefs->settings.volume);
-        } else if (strcmp(line, "music_volume") == 0) {
-            parse_level(value, 0, VOLUME_STEPS, &prefs->settings.music_volume);
-        } else if (strcmp(line, "sfx_volume") == 0) {
-            parse_level(value, 0, VOLUME_STEPS, &prefs->settings.sfx_volume);
-        } else if (strcmp(line, "music_mode") == 0) {
-            parse_level(value, 0, MUSIC_MODES - 1, &prefs->settings.music_mode);
-        } else if (strcmp(line, "music_intensity") == 0) {
-            parse_level(value, 0, MUSIC_INTENSITIES - 1, &prefs->settings.music_intensity);
-        } else if (strcmp(line, "ctrl_keys") == 0 && parse_bool(value, &b)) {
-            prefs->settings.ctrl_keys = b;
-        } else if (strcmp(line, "crt_level") == 0) {
-            parse_level(value, 1, CRT_LEVELS, &prefs->settings.crt_level);
-        } else if (strcmp(line, "window_scale") == 0) {
-            parse_level(value, 0, WINDOW_SCALES, &prefs->settings.window_scale);
-        } else if (strcmp(line, "onboarded") == 0 && parse_bool(value, &b)) {
-            prefs->settings.onboarded = b;
-        } else if (strcmp(line, "term_level") == 0) {
-            parse_level(value, 0, FAMILIARITY_LEVELS - 1, &prefs->settings.term_level);
-        } else if (strcmp(line, "editor_level") == 0) {
-            parse_level(value, 0, FAMILIARITY_LEVELS - 1, &prefs->settings.editor_level);
-        } else if (strcmp(line, "code_level") == 0) {
-            parse_level(value, 0, FAMILIARITY_LEVELS - 1, &prefs->settings.code_level);
-            /* files from before handbook_full; its own line comes after this one */
-            prefs->settings.handbook_full = prefs->settings.code_level == FAMILIARITY_LEVELS - 1;
-        } else if (strcmp(line, "handbook_full") == 0 && parse_bool(value, &b)) {
-            prefs->settings.handbook_full = b;
+            read_language(eq + 1, &prefs->lang);
+        } else {
+            read_setting(line, eq + 1, &prefs->settings);
         }
     }
     return true;

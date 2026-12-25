@@ -44,6 +44,54 @@ static void lay_out(const EditorView *ev, TextArea *a)
     }
 }
 
+/* Three rows a notch, never past the last screenful. */
+static void scroll(EditorView *ev, float wheel)
+{
+    const Buffer *b = &ev->buf;
+    int last = b->count - 1;
+    while (last > 0 && editor_rows_between(b, last - 1, b->count, ev->cols) <= ev->rows) last--;
+    ev->top += wheel < 0 ? 3 : -3;
+    ev->top = ev->top < 0 ? 0 : ev->top > last ? last : ev->top;
+    ev->scrolled = true;
+    ev->suggesting = false;
+}
+
+static int clamp(int value, int least, int most)
+{
+    return value < least ? least : value > most ? most : value;
+}
+
+/* The place in the text under a cell of the editor: past the last row, the
+ * end. False if no row is on the screen. */
+static bool text_at(const EditorView *ev, int x, int y, TextPos *at)
+{
+    const Buffer *b = &ev->buf;
+    TextArea a = {.cols = ev->cols, .rows = ev->rows};
+    lay_out(ev, &a);
+    if (a.used == 0) return false;
+    *at = (TextPos){b->count - 1, buffer_line_length(b, b->count - 1)};
+    if (y < a.used || a.used == a.rows) {
+        const Row *r = &a.row[clamp(y, 0, a.used - 1)];
+        at->row = r->line;
+        at->col = r->piece.start + clamp(x - r->piece.indent, 0, r->piece.length);
+    }
+    return true;
+}
+
+/* A click moves the cursor; a second one in the same place takes the word. */
+static void click(EditorView *ev, TextPos at, double now)
+{
+    const bool twice = ev->clicked && now - ev->click_time <= 0.35 && at.row == ev->click.row && at.col == ev->click.col;
+    buffer_move_to(&ev->buf, at, key_shift());
+    ev->click = at;
+    ev->click_time = now;
+    ev->clicked = !twice;
+    if (twice) {
+        buffer_select_word(&ev->buf);
+        ev->dragging = false;
+    }
+}
+
 /* Use the very same pieces as the renderer, including continuation indents.
  * Scrolling alone never moves the insertion point or loses a selection. */
 void editor_pointer_input(EditorView *ev, const App *app)
@@ -51,47 +99,21 @@ void editor_pointer_input(EditorView *ev, const App *app)
     const GridPointer p = app->pointer;
     const int x = p.x - ev->x, y = p.y - ev->y;
     const bool inside = x >= 0 && x < ev->cols && y >= 0 && y < ev->rows;
+    TextPos at;
     if (!p.down) ev->dragging = false;
     if (p.pressed) {
         ev->dragging = inside;
         if (!inside) ev->clicked = false;
     }
     if (!inside && !ev->dragging) return;
-    Buffer *b = &ev->buf;
-    if (p.wheel != 0) {
-        int last = b->count - 1;
-        while (last > 0 && editor_rows_between(b, last - 1, b->count, ev->cols) <= ev->rows) last--;
-        ev->top += p.wheel < 0 ? 3 : -3;
-        ev->top = ev->top < 0 ? 0 : ev->top > last ? last : ev->top;
-        ev->scrolled = true;
-        ev->suggesting = false;
-    }
-    if (!ev->dragging || ev->cols <= 0 || ev->rows <= 0) return;
-    TextArea a = {.cols = ev->cols, .rows = ev->rows};
-    lay_out(ev, &a);
-    if (a.used == 0) return;
-    TextPos at = {b->count - 1, buffer_line_length(b, b->count - 1)};
-    if (y < a.used || a.used == a.rows) {
-        const Row *r = &a.row[y < 0 ? 0 : y >= a.used ? a.used - 1 : y];
-        const int col = x - r->piece.indent;
-        at.row = r->line;
-        at.col = r->piece.start + (col < 0 ? 0 : col > r->piece.length ? r->piece.length : col);
-    }
+    if (p.wheel != 0) scroll(ev, p.wheel);
+    if (!ev->dragging || ev->cols <= 0 || ev->rows <= 0 || !text_at(ev, x, y, &at)) return;
     ev->suggesting = ev->scrolled = false;
     if (p.pressed) {
-        const bool twice = ev->clicked && app->time - ev->click_time <= 0.35 &&
-                           at.row == ev->click.row && at.col == ev->click.col;
-        buffer_move_to(b, at, key_shift());
-        ev->click = at;
-        ev->click_time = app->time;
-        ev->clicked = !twice;
-        if (twice) {
-            buffer_select_word(b);
-            ev->dragging = false;
-        }
-    } else if (at.row != b->row || at.col != b->col) {
+        click(ev, at, app->time);
+    } else if (at.row != ev->buf.row || at.col != ev->buf.col) {
         ev->clicked = false;
-        buffer_move_to(b, at, true);
+        buffer_move_to(&ev->buf, at, true);
     }
 }
 

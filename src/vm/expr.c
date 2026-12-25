@@ -339,46 +339,69 @@ static bool is_quoted(int node)
     return vm_node(node)->kind == N_STATIC && vm_node(node)->fmt[0] != 0;
 }
 
-static int new_binary(BinOp op, const char *text, int left, int right, int line, int col)
+static int binary_node(BinOp op, VmType type, int left, int right, int line, int col)
 {
-    need_value(left);
-    need_value(right);
-    bool pointers = vm_is_pointer(vm_node(left)->type) || vm_is_pointer(vm_node(right)->type);
-    if (vm_real(vm_node(left)->type) || vm_real(vm_node(right)->type)) {
-        if (!vm_arithmetic(vm_node(left)->type) || !vm_arithmetic(vm_node(right)->type) || op == OP_MOD || op >= OP_BAND)
-            vm_fail_at(line, col, "operação inválida entre '%s' e '%s'", type_name(vm_node(left)->type), type_name(vm_node(right)->type));
-        VmType type = op <= OP_DIV ? vm_common(op, vm_node(left)->type, vm_node(right)->type) : T_INT;
-        int n = new_typed(N_BIN, type, line, col);
-        vm_node(n)->op = op;
-        vm_node(n)->a = left;
-        vm_node(n)->b = right;
-        return n;
-    }
-    if (pointers && (op == OP_ADD || op == OP_SUB)) {
-        return pointer_arithmetic(op, left, right, line, col);
-    }
-    bool logic = op == OP_AND || op == OP_OR;
-    bool compares = op >= OP_LT && op <= OP_NE;
-    if (compares && (is_quoted(left) || is_quoted(right))) {
-        parse_warn(line, col, "'%s' compara endereços; para comparar textos, use strcmp", text);
-    }
-    const bool callbacks = vm_is_callback(vm_node(left)->type) || vm_is_callback(vm_node(right)->type);
-    if ((pointers && compares) || (callbacks && (op == OP_EQ || op == OP_NE))) {
-        if (!assignable(vm_node(left)->type, right) && !assignable(vm_node(right)->type, left)) {
-            vm_fail_at(line, col, "comparação entre '%s' e '%s'", type_name(vm_node(left)->type), type_name(vm_node(right)->type));
-        }
-    } else if (callbacks && !logic) {
-        vm_fail_at(line, col, "um ponteiro de função serve para chamar, guardar e comparar, não para contas");
-    } else if (!logic) {
-        need_int(left, line, col, text);
-        need_int(right, line, col, text);
-    }
-    VmType type = logic || compares ? T_INT : vm_common(op, vm_node(left)->type, vm_node(right)->type);
     int n = new_typed(N_BIN, type, line, col);
     vm_node(n)->op = op;
     vm_node(n)->a = left;
     vm_node(n)->b = right;
     return n;
+}
+
+static int real_arithmetic(BinOp op, int left, int right, int line, int col)
+{
+    const VmType a = vm_node(left)->type, b = vm_node(right)->type;
+    if (!vm_arithmetic(a) || !vm_arithmetic(b) || op == OP_MOD || op >= OP_BAND) {
+        vm_fail_at(line, col, "operação inválida entre '%s' e '%s'", type_name(a), type_name(b));
+    }
+    return binary_node(op, op <= OP_DIV ? vm_common(op, a, b) : T_INT, left, right, line, col);
+}
+
+static bool is_logic(BinOp op)
+{
+    return op == OP_AND || op == OP_OR;
+}
+
+static bool is_comparison(BinOp op)
+{
+    return op >= OP_LT && op <= OP_NE;
+}
+
+/* Fails unless these two values can be on the sides of op. */
+static void check_operands(BinOp op, const char *text, int left, int right, int line, int col)
+{
+    const VmType a = vm_node(left)->type, b = vm_node(right)->type;
+    const bool pointers = vm_is_pointer(a) || vm_is_pointer(b);
+    const bool callbacks = vm_is_callback(a) || vm_is_callback(b);
+    if ((pointers && is_comparison(op)) || (callbacks && (op == OP_EQ || op == OP_NE))) {
+        if (!assignable(a, right) && !assignable(b, left)) {
+            vm_fail_at(line, col, "comparação entre '%s' e '%s'", type_name(a), type_name(b));
+        }
+    } else if (callbacks && !is_logic(op)) {
+        vm_fail_at(line, col, "um ponteiro de função serve para chamar, guardar e comparar, não para contas");
+    } else if (!is_logic(op)) {
+        need_int(left, line, col, text);
+        need_int(right, line, col, text);
+    }
+}
+
+static int new_binary(BinOp op, const char *text, int left, int right, int line, int col)
+{
+    need_value(left);
+    need_value(right);
+    const VmType a = vm_node(left)->type, b = vm_node(right)->type;
+    if (vm_real(a) || vm_real(b)) {
+        return real_arithmetic(op, left, right, line, col);
+    }
+    if ((vm_is_pointer(a) || vm_is_pointer(b)) && (op == OP_ADD || op == OP_SUB)) {
+        return pointer_arithmetic(op, left, right, line, col);
+    }
+    if (is_comparison(op) && (is_quoted(left) || is_quoted(right))) {
+        parse_warn(line, col, "'%s' compara endereços; para comparar textos, use strcmp", text);
+    }
+    check_operands(op, text, left, right, line, col);
+    const VmType type = is_logic(op) || is_comparison(op) ? T_INT : vm_common(op, a, b);
+    return binary_node(op, type, left, right, line, col);
 }
 
 int parse_binary_level(int level)

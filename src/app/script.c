@@ -160,75 +160,122 @@ static void type_next(void)
     }
 }
 
+static void run_key(const char *arg, GridPointer *pointer)
+{
+    char names[64];
+    (void)pointer;
+    snprintf(names, sizeof names, "%s", arg);
+    press_combination(names);
+}
+
+static void run_type(const char *arg, GridPointer *pointer)
+{
+    (void)pointer;
+    script.typing = arg;
+    type_next();
+}
+
+static void run_mouse(const char *arg, GridPointer *pointer)
+{
+    char action[12], extra;
+    if (sscanf(arg, "%4d %4d %11s%c", &pointer->x, &pointer->y, action, &extra) != 3) {
+        fail(NULL, "invalid mouse input");
+    } else if (!strcmp(action, "down")) {
+        pointer->pressed = pointer->down = true;
+    } else if (!strcmp(action, "up")) {
+        pointer->down = false;
+    } else if (!strcmp(action, "grab")) {
+        pointer->right_pressed = pointer->right = true;
+    } else if (!strcmp(action, "drop")) {
+        pointer->right = false;
+    } else if (!strcmp(action, "scroll+")) {
+        pointer->wheel = 1;
+    } else if (!strcmp(action, "scroll-")) {
+        pointer->wheel = -1;
+    } else if (strcmp(action, "drag") || !(pointer->down || pointer->right)) {
+        fail(NULL, "invalid mouse action");
+    }
+}
+
+static void run_resize(const char *arg, GridPointer *pointer)
+{
+    int w, h;
+    char extra;
+    (void)pointer;
+    if (sscanf(arg, "%5dx%5d%c", &w, &h, &extra) != 2 || w < 640 || h < 480 || w > 7680 || h > 4320) {
+        fail(NULL, "invalid window size");
+        return;
+    }
+    SetWindowSize(w, h);
+}
+
+static void run_wait(const char *arg, GridPointer *pointer)
+{
+    (void)pointer;
+    script.wait = atoi(arg);
+}
+
+static void run_slow(const char *arg, GridPointer *pointer)
+{
+    (void)pointer;
+    script.pause = atoi(arg) - 1;
+}
+
+static void run_until(const char *arg, GridPointer *pointer)
+{
+    (void)arg;
+    (void)pointer;
+    script.patience = UNTIL_FRAMES;
+    script.since = GetTime();
+}
+
+/* The commands that act. The others, which only look at the screen, are
+ * for script_check. */
+static const struct {
+    const char *name;
+    void (*run)(const char *arg, GridPointer *pointer);
+} commands[] = {
+    {"key", run_key},       {"type", run_type}, {"mouse", run_mouse}, {"resize", run_resize},
+    {"wait", run_wait},     {"slow", run_slow}, {"until", run_until},
+};
+enum { COMMANDS = sizeof commands / sizeof commands[0] };
+
+/* Of the current line, or -1. */
+static int command_index(void)
+{
+    for (int i = 0; i < COMMANDS; i++) {
+        if (argument(commands[i].name) != NULL) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+/* True while the line before still has something to do. */
+static bool still_busy(void)
+{
+    if (script.held_count > 0) {
+        release_keys(); /* one frame up between two presses of the same key */
+    } else if (script.wait > 0) {
+        script.wait--;
+    } else if (script.typing != NULL && script.patience <= 0) {
+        type_next();
+    } else {
+        return script.patience > 0; /* script_check looks for the text */
+    }
+    return true;
+}
+
 static void press(GridPointer *pointer)
 {
     pointer->pressed = pointer->right_pressed = false;
     pointer->wheel = 0;
-    if (!script.active) {
+    if (!script.active || still_busy() || !next_line()) {
         return;
     }
-    if (script.held_count > 0) {
-        release_keys(); /* one frame up between two presses of the same key */
-        return;
-    }
-    if (script.wait > 0) {
-        script.wait--;
-        return;
-    }
-    if (script.patience > 0) {
-        return; /* script_check looks for the text */
-    }
-    if (script.typing != NULL) {
-        type_next();
-        return;
-    }
-    if (!next_line()) {
-        return;
-    }
-    const char *arg;
-    if ((arg = argument("key")) != NULL) {
-        char names[64];
-        size_t n = strlen(arg) < sizeof names ? strlen(arg) : sizeof names - 1;
-        memcpy(names, arg, n);
-        names[n] = 0;
-        press_combination(names);
-    } else if ((arg = argument("type")) != NULL) {
-        script.typing = arg;
-        type_next();
-    } else if ((arg = argument("mouse")) != NULL) {
-        char action[12], extra;
-        if (sscanf(arg, "%4d %4d %11s%c", &pointer->x, &pointer->y, action, &extra) != 3) {
-            fail(NULL, "invalid mouse input");
-        } else if (!strcmp(action, "down")) {
-            pointer->pressed = pointer->down = true;
-        } else if (!strcmp(action, "up")) {
-            pointer->down = false;
-        } else if (!strcmp(action, "grab")) {
-            pointer->right_pressed = pointer->right = true;
-        } else if (!strcmp(action, "drop")) {
-            pointer->right = false;
-        } else if (!strcmp(action, "scroll+")) {
-            pointer->wheel = 1;
-        } else if (!strcmp(action, "scroll-")) {
-            pointer->wheel = -1;
-        } else if (strcmp(action, "drag") || !(pointer->down || pointer->right)) {
-            fail(NULL, "invalid mouse action");
-        }
-    } else if ((arg = argument("resize")) != NULL) {
-        int w, h;
-        char extra;
-        if (sscanf(arg, "%5dx%5d%c", &w, &h, &extra) != 2 || w < 640 || h < 480 || w > 7680 || h > 4320) {
-            fail(NULL, "invalid window size");
-            return;
-        }
-        SetWindowSize(w, h);
-    } else if ((arg = argument("wait")) != NULL) {
-        script.wait = atoi(arg);
-    } else if ((arg = argument("slow")) != NULL) {
-        script.pause = atoi(arg) - 1;
-    } else if (argument("until") != NULL) {
-        script.patience = UNTIL_FRAMES;
-        script.since = GetTime();
+    const int command = command_index();
+    if (command >= 0) {
+        commands[command].run(argument(commands[command].name), pointer);
     }
 }
 
@@ -294,7 +341,21 @@ static bool in_portuguese(const Grid *grid)
     return false;
 }
 
-void script_check(const Grid *grid)
+static void check_until(const Grid *grid, const char *awaited)
+{
+    const bool there = on_screen(grid, awaited);
+    if (there) {
+        script.patience = 0;
+    } else if (script.patience > 1 || GetTime() - script.since >= UNTIL_SECONDS) {
+        script.patience--;
+    }
+    if (!there && script.patience == 0) {
+        fail(grid, "never came to the screen");
+    }
+}
+
+/* What must hold in every frame, whatever the line. */
+static void check_always(const Grid *grid)
 {
     if (script.active && !all_drawable(grid)) {
         fail(grid, "the font lacks a character of the screen");
@@ -302,36 +363,32 @@ void script_check(const Grid *grid)
     if (script.active && script.english && in_portuguese(grid)) {
         fail(grid, "Portuguese on a screen in English");
     }
-    bool busy = script.held_count > 0 || script.wait > 0 || script.typing != NULL;
-    if (!script.active || busy) {
-        return;
-    }
-    if (strcmp(script.line, "english") == 0) {
-        script.english = true;
-        return;
-    }
+}
+
+/* The commands that look at the screen. */
+static void check_line(const Grid *grid)
+{
     const char *awaited = argument("until");
-    if (awaited != NULL) {
-        bool there = on_screen(grid, awaited);
-        if (there) {
-            script.patience = 0;
-        } else if (script.patience > 1 || GetTime() - script.since >= UNTIL_SECONDS) {
-            script.patience--;
-        }
-        if (!there && script.patience == 0) {
-            fail(grid, "never came to the screen");
-        }
-        return;
-    }
     const char *wanted = argument("expect");
     const char *banned = argument("absent");
-    if (wanted != NULL && !on_screen(grid, wanted)) {
-        fail(grid, "not on the screen");
-    } else if (banned != NULL && on_screen(grid, banned)) {
-        fail(grid, "still on the screen");
-    } else if (wanted == NULL && banned == NULL && argument("key") == NULL && argument("type") == NULL &&
-               argument("wait") == NULL && argument("slow") == NULL && argument("resize") == NULL &&
-               argument("mouse") == NULL) {
+    if (strcmp(script.line, "english") == 0) {
+        script.english = true;
+    } else if (awaited != NULL) {
+        check_until(grid, awaited);
+    } else if (wanted != NULL) {
+        if (!on_screen(grid, wanted)) fail(grid, "not on the screen");
+    } else if (banned != NULL) {
+        if (on_screen(grid, banned)) fail(grid, "still on the screen");
+    } else if (command_index() < 0) {
         fail(NULL, "unknown command");
+    }
+}
+
+void script_check(const Grid *grid)
+{
+    check_always(grid);
+    const bool busy = script.held_count > 0 || script.wait > 0 || script.typing != NULL;
+    if (script.active && !busy) {
+        check_line(grid);
     }
 }
