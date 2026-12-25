@@ -156,7 +156,8 @@ A Arena é o treino: a sua colônia sozinha contra o mapa, uma ideia por campo. 
 
 - **Ensaio (E):** dirija o rato com as setas; cada tecla mostra a chamada em C que faria o mesmo. Não conta como vitória.
 - **Um turno de cada vez (F7):** compila se o texto mudou e anda um turno, sem sair do editor. O mapa fica ao lado do código.
-- **Sozinha (M até "autônomo", ou Ctrl+P em qualquer tela):** os turnos seguem sem mais nenhuma tecla. O painel Controle diz se a partida está `PAUSADO`, `PASSO A PASSO` ou `AUTÔNOMO`; Espaço ou Ctrl+P pausa (o atalho fica à vista no canto de baixo das quatro telas), e `+` e `-` no F1 mudam o ritmo sem mudar o resultado.
+- **Sozinha (M até "autônomo", ou Ctrl+P a partir do manual, em qualquer tela):** os turnos seguem sem mais nenhuma tecla. O painel Controle diz se a partida está `PAUSADO`, `PASSO A PASSO` ou `AUTÔNOMO`; Espaço ou Ctrl+P pausa (o atalho fica à vista no canto de baixo das quatro telas), e `+` e `-` no F1 mudam o ritmo sem mudar o resultado.
+- **Até algo acontecer (M até "semiauto"):** Ctrl+P e Espaço rodam até o próximo motivo de parada, e a mensagem diz qual foi e como continuar. As teclas 1 a 6 no F1 escolhem os motivos; nas batalhas, a virada da rodada também para. No modo manual, Ctrl+P muda para autônomo; no semiautomático, ele mantém o modo.
 - **Legenda (L em F1):** o que é cada símbolo e cada cor, ao lado do mapa.
 - **Cores iguais no mapa e no código:** `move` claro, `gather` e `drop` âmbar, `attack` vermelho. As linhas que rodaram ganham uma barra, e a que agiu, uma seta.
 - **Erros enquanto você escreve:** um instante depois de parar de digitar, a linha com erro é marcada.

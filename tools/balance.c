@@ -7,8 +7,9 @@
  *
  *   balance csv LEVEL SIZE TERRAIN MATCHES PLAYERS_DIR [COUNT [PACE [FIRST [FAULTS [SAMPLE]]]]]
  * Use soak instead of csv for a minimum duration in seconds instead of MATCHES.
- * SAMPLE is an example name (sabia) or rival:N for both seats of rival N.
- * Omit it for a round robin.
+ * SAMPLE is exemplo (the starter, untouched), an example name (sabia) or
+ * rival:N for both seats of rival N. Omit it for a round robin. In the home
+ * column the examples are -1 to -4, in order, and the starter is -5.
  * These are battles of the free mode; runs.c measures the runs. */
 
 #include <stdio.h>
@@ -20,7 +21,7 @@
 #include "arena/rivals.h"
 #include "battle/difficulty.h"
 
-enum { CRAFTED = 4, PLAYERS = 1 + CRAFTED + 10 };
+enum { CRAFTED = 4, PLAYERS = 1 + CRAFTED + 10, ROUND_ROBIN = -1 };
 
 static const char *const crafted[CRAFTED] = {"aprendiz", "construtora", "escultora", "sabia"};
 
@@ -250,15 +251,18 @@ static void csv_header(void)
 static void tournament(Level level, int size, Terrain terrain, int matches, Pace pace, int count, int first, bool faults, int sample, int focus)
 {
     static BotProgram foe;
+    const bool robin = sample == ROUND_ROBIN;
+    const int first_home = robin ? 0 : sample > 0 ? -sample : -(CRAFTED + 1);
+    const int end_home = robin ? count : first_home + 1;
     for (int r = 0; r < count; r++) {
         foe_of(r, &foe);
-        for (int p = sample ? -sample : 0; p < (sample ? 1 - sample : count); p++) {
+        for (int p = first_home; p < end_home; p++) {
             if (focus >= 0 && p != focus && r != focus) continue;
             for (int i = 0; i < matches; i++) {
                 MatchStart start = {.setup = {.size = size, .terrain = terrain, .pace = pace, .faults = faults},
                                     .seed = (uint32_t)(first + i), .rival = r, .slips = level_rules(level)->slips};
                 level_setup(level, &start.setup);
-                Outcome result = play(&players[sample ? sample : CRAFTED + 1 + p], &foe, &start);
+                Outcome result = play(&players[robin ? CRAFTED + 1 + p : sample], &foe, &start);
                 const Arena *a = &match.arena;
                 printf("%d,%d,%d,%d,%d,%u,%d,%d,%d,%d,%d,%d,%d,%d", (int)level, size, (int)terrain,
                        (int)pace, faults, start.seed, p, r, a->turn, a->max_turns,
@@ -300,12 +304,13 @@ int main(int argc, char **argv)
         if (csv) {
             Pace pace = argc > 8 ? (Pace)number(argv[8], 0, PACE_COUNT - 1) : PACE_NORMAL;
             int first = argc > 9 ? number(argv[9], 1, 1000000000) : 1;
-            int sample = 0, focus = -1;
+            int sample = ROUND_ROBIN, focus = -1;
             if (argc == 12 && !strncmp(argv[11], "rival:", 6)) {
                 focus = number(argv[11] + 6, 0, count - 1);
             } else if (argc == 12) {
                 for (int i = 0; i < CRAFTED; i++) if (!strcmp(argv[11], crafted[i])) sample = i + 1;
-                if (!sample) return 2;
+                if (!strcmp(argv[11], "exemplo")) sample = 0;
+                if (sample == ROUND_ROBIN) return 2;
             }
             bool faults = argc > 10 && number(argv[10], 0, 1);
             csv_header();

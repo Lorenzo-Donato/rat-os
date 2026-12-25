@@ -11,7 +11,7 @@ const DocPage doc_api_pages[DOC_API_PAGES] = {
       "5. Mordidas, movimentos, coleta e entregas acontecem ao mesmo tempo.\n"
       "6. O mundo muda e o F1 mostra as consequências; o F3 mostra o que cada rato decidiu.\n"
       "\n"
-      "Modos (tecla M): manual resolve um turno por Espaço; semiautomático roda até algo acontecer (mordida, inimigo, erro, fim); autônomo começa sozinho e vai até o fim. F7 anda sempre um turno só, e Ctrl+P roda ou pausa em qualquer tela. A seed fixa faz a mesma partida se repetir igual: mude o código, F5, Shift+R, e compare no F3.",
+      "Modos (tecla M): manual resolve um turno por Espaço; semiautomático roda até algo acontecer (mordida, inimigo, erro, fim); autônomo começa sozinho e vai até o fim. F7 anda sempre um turno só. Ctrl+P roda ou pausa em qualquer tela: no semiautomático, até o próximo motivo de parada; no manual, passa para autônomo. A seed fixa faz a mesma partida se repetir igual: mude o código, F5, Shift+R, e compare no F3.",
       "Every turn follows the same cycle:\n"
       "1. You look at the board (F1) and the events.\n"
       "2. You edit the program (F2) and build it (F5). F7 builds and plays a turn.\n"
@@ -20,7 +20,7 @@ const DocPage doc_api_pages[DOC_API_PAGES] = {
       "5. Bites, moves, gathering and deliveries happen at the same time.\n"
       "6. The world changes and F1 shows the consequences; F3 shows what each rat decided.\n"
       "\n"
-      "Modes (M key): manual resolves one turn per Space; semi-automatic runs until something happens (bite, enemy, error, end); autonomous starts by itself and runs to the end. F7 always plays a single turn, and Ctrl+P runs or pauses from any screen. The fixed seed makes the same match repeat exactly: change the code, F5, Shift+R, and compare in F3."}},
+      "Modes (M key): manual resolves one turn per Space; semi-automatic runs until something happens (bite, enemy, error, end); autonomous starts by itself and runs to the end. F7 always plays a single turn. Ctrl+P runs or pauses from any screen: in semi-automatic, to the next reason to stop; in manual, it changes to autonomous. The fixed seed makes the same match repeat exactly: change the code, F5, Shift+R, and compare in F3."}},
     {{"Ler o mundo", "Reading the world"},
      {"Consultas: não gastam ação, só passos da VM.\n"
       "  int my_id(void)   o número do rato; não muda\n"

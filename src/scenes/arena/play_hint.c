@@ -10,7 +10,11 @@ static StrId hint_text(const ArenaSession *s)
         return S_AR_KEYS_PAUSE;
     }
     const bool over = s->match.arena.outcome != OUTCOME_RUNNING && !s->replaying && !s->desk.tried;
-    return over ? S_AR_KEYS_AGAIN : S_AR_KEYS_RUN;
+    if (over) {
+        return S_AR_KEYS_AGAIN;
+    }
+    /* a replay has no reasons to stop */
+    return s->play.mode == MODE_SEMI && !s->replaying ? S_AR_KEYS_RUN_SEMI : S_AR_KEYS_RUN;
 }
 
 void play_hint_draw(const ArenaSession *s, Grid *g, int y)
