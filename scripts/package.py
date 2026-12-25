@@ -47,7 +47,8 @@ memlab
 
 README.md   about the game, in Portuguese
 docs/       player's guide, reference and architecture, in Portuguese
-licenses/   licenses of what is bundled
+licenses/   RatOS-LICENSE.txt, the license of the game (Portuguese and English),
+            and the licenses of what is bundled
 """
 
 

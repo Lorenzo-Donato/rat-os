@@ -9,7 +9,8 @@ This manifest documents the origin, synthesis method, tools, and commercial redi
 - **External copyrighted samples used:** None (0).
 - **YouTube/broadcast rips or third-party stems used:** None (0).
 - **External AI model weights or paid APIs required:** None (0).
-- **Commercial distribution status:** Fully cleared for commercial and open-source distribution under the RatOS repository license with zero attribution encumbrances or third-party royalties.
+- **Commercial distribution status:** Owned by the project, with no third-party royalties or attribution requirements. Players and creators follow the [RatOS license](https://github.com/Lorenzo-Donato/rat-os/blob/main/LICENSE.txt): videos and streams may include the audio, but it may not be distributed apart from the game.
+- **How to read the table:** "Commercial Use" and "Redistribution" say what the project itself may do with each asset. They grant nothing to others.
 
 ## Asset Provenance Table
 
