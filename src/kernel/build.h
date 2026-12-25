@@ -30,9 +30,11 @@ typedef struct {
 
 /* Writes into folder, which is made if missing. The player's parts replace
  * the ones there (the old ones stay as .bak), and a NULL one is left as
- * it is. A ready file the player changed belongs to the player now; one that
- * is as the game wrote it is brought up to date. Fills state, kept and
- * folder. */
+ * it is. Before writing, checks the effective set of parts: the new sources
+ * and the files already in folder that a NULL leaves behind. If they do not
+ * link, writes nothing and ends in KERNEL_CLASH with diag filled. A ready
+ * file the player changed belongs to the player now; one that is as the game
+ * wrote it is brought up to date. Fills state, kept and folder. */
 void kernel_write(const char *folder, const char *const sources[KERNEL_PARTS], Lang lang, KernelBuild *out);
 
 /* All of it, from the missions of the open save. */

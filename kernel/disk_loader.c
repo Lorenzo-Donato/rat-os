@@ -29,12 +29,18 @@ typedef struct {
     uint16_t segment_bytes;
     uint16_t segment_count;
 } Elf;
-enum { ELF = 0x464C457F, IMAGE = 0x7C00, MIB = 0x100000 };
+enum { ELF = 0x464C457F, IMAGE = 0x7C00, MIB = 0x100000, SEGMENTS = 16 };
 
 /* @pt O arquivo espera aqui, longe de onde o kernel vai morar. */
 /* @en The file waits here, far from where the kernel will live. */
 static char *const file = (char *)(4 * MIB);
 static uint16_t *const screen = (uint16_t *)0xB8000;
+
+/* @pt O carrega escreve em memoria + endereco. A base é MIB, não nula, e os
+ * @pt endereços dos segmentos viram deslocamentos a partir dela. */
+/* @en carrega writes to memoria + endereco. The base is MIB, not null, and
+ * @en the segment addresses become offsets from it. */
+static Segmento segments[SEGMENTS];
 
 /* @pt De disk.ld e de disk_boot.S. */
 /* @en From disk.ld and from disk_boot.S. */
@@ -98,7 +104,22 @@ _Noreturn void loader_main(void)
     if (elf->magic != ELF) {
         give_up(SAY_NOT_ELF);
     }
-    if (carrega(file, (const Segmento *)(file + elf->segments), elf->segment_count, (char *)0) == 0) {
+    if (elf->segment_count > SEGMENTS) {
+        give_up(SAY_NOT_LOADED);
+    }
+    const Segmento *from = (const Segmento *)(file + elf->segments);
+    for (int i = 0; i < elf->segment_count; i++) {
+        segments[i] = from[i];
+        if (segments[i].tipo != CARREGAR) {
+            continue;
+        }
+        if (segments[i].endereco < MIB || segments[i].fisico < MIB) {
+            give_up(SAY_NOT_LOADED);
+        }
+        segments[i].endereco -= MIB;
+        segments[i].fisico -= MIB;
+    }
+    if (carrega(file, segments, elf->segment_count, (char *)MIB) == 0) {
         give_up(SAY_NOT_LOADED);
     }
     jump(elf->entry);
