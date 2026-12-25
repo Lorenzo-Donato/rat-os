@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compiles the RatKernel the game writes and starts it in QEMU.
 
-usage: kernel_boot.py path/to/kernel_export [--require] [--build-only]
+usage: kernel_boot.py path/to/kernel_export [--require] [--build-only] [--gcc NAME]
 
 The folder comes from kernel_export, with a player's functions in it,
 and is compiled by its own build script. The kernel reads its screen back
@@ -14,7 +14,8 @@ paging, starts from the disk and runs an instruction that does not exist. At las
 starts with only the first parts, and then with one more at a time. On
 Windows, build.ps1 also starts QEMU by itself, as the player would. Without
 the tools it needs, it
-exits with 77 (skipped); with --require, it fails.
+exits with 77 (skipped); with --require, it fails. --gcc asks for one more
+round, with a GCC of that name: each version optimizes in its own way.
 """
 import json
 import os
@@ -150,11 +151,12 @@ def boot(folder, *options, kernel=True):
         return machine.boot()
 
 
-def without_clang(folder):
-    """A PATH where build.sh only finds gcc and ld."""
-    tools = os.path.join(folder, "bin")
+def only_gcc(folder, gcc):
+    """A PATH where build.sh finds that gcc and ld, and no clang."""
+    tools = os.path.join(folder, "bin-" + gcc)
     os.makedirs(tools)
-    for name in ("sh", "dirname", "gcc", "ld", "as"):
+    os.symlink(shutil.which(gcc), os.path.join(tools, "gcc"))
+    for name in ("sh", "dirname", "ld", "as"):
         os.symlink(shutil.which(name), os.path.join(tools, name))
     return tools
 
@@ -397,18 +399,24 @@ def main():
     export = os.path.abspath(sys.argv[1])
     clang = WINDOWS or (shutil.which("clang") and shutil.which("ld.lld"))
     gcc = not WINDOWS and shutil.which("gcc") and shutil.which("ld") and shutil.which("as")
+    extra = sys.argv[sys.argv.index("--gcc") + 1] if "--gcc" in sys.argv else None
+    if extra and not shutil.which(extra):
+        fail(f"there is no {extra} here")
     starts = "--build-only" not in sys.argv
     if (starts and not QEMU) or not (clang or gcc):
         print("kernel_boot: needs qemu-system-i386 and clang + lld or gcc + ld")
         sys.exit(1 if "--require" in sys.argv else 77)
     with tempfile.TemporaryDirectory() as root:
-        # Both languages, and both toolchains where there are two.
-        paths = [os.environ["PATH"]] + ([without_clang(root)] if clang and gcc else [])
-        for i, lang in enumerate(WANTED):
-            folder = os.path.join(root, lang)
+        # Every toolchain there is, and both languages.
+        gccs = [name for name in ("gcc" if gcc else None, extra) if name]
+        tools = ([("clang", os.environ["PATH"])] if clang else []) + [(name, only_gcc(root, name)) for name in gccs]
+        rounds = [(lang, *tools[i % len(tools)]) for i, lang in enumerate(WANTED)]
+        rounds += [("pt", *tool) for tool in tools[len(WANTED):]]
+        for lang, tool, path in rounds:
+            folder = os.path.join(root, f"{lang}-{tool}")
             if subprocess.run([export, folder, lang]).returncode != 0:
                 fail("kernel_export failed")
-            build(folder, paths[i % len(paths)])
+            build(folder, path)
             if starts:
                 check_screen(folder, lang)
                 check_panic(folder, lang)
@@ -421,10 +429,9 @@ def main():
                 check_disk(folder, lang)
                 if WINDOWS:
                     check_script(folder, lang)
-            tools = "clang" if clang and i % len(paths) == 0 else "gcc"
-            print(f"ok   {lang}, {tools}: {'started in QEMU' if starts else 'built'}")
+            print(f"ok   {lang}, {tool}: {'started in QEMU' if starts else 'built'}")
         if starts:
-            check_growth(root, export, paths[0], 2, 22)
+            check_growth(root, export, tools[0][1], 2, 22)
             print("ok   from 2 to 21 parts: started in QEMU")
 
 
