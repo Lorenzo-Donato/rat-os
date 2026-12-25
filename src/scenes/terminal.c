@@ -5,9 +5,9 @@
 
 #include "app/keys.h"
 #include "core/i18n.h"
-#include "core/progress.h"
-#include "core/project.h"
 #include "core/saves.h"
+#include "progress/progress.h"
+#include "progress/project.h"
 #include "scenes/terminal_parts.h"
 #include "shell/line.h"
 #include "shell/shell.h"

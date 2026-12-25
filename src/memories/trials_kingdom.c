@@ -2,7 +2,7 @@
 #include <string.h>
 #include <stdio.h>
 
-#include "core/campaign_parts.h"
+#include "core/cases.h"
 #include "core/code_text.h"
 #include "memories/trials.h"
 

@@ -1,7 +1,7 @@
 #ifndef RATOS_MEMORIES_TRIALS_H
 #define RATOS_MEMORIES_TRIALS_H
 
-#include "core/campaign_parts.h"
+#include "core/cases.h"
 
 /* What tries the exercises whose trials are apart: the cases, the answers and,
  * for those that ask for functions, the files compiled with the player's.

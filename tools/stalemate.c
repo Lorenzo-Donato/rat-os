@@ -12,7 +12,7 @@
 
 #include "arena/match.h"
 #include "arena/rivals.h"
-#include "core/difficulty.h"
+#include "battle/difficulty.h"
 
 enum { PROFILES = 10, CONFIGS = 24, SIZE = 12, FIRST_SEED = 4101 };
 

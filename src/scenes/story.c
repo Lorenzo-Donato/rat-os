@@ -2,10 +2,10 @@
 #include <string.h>
 
 #include "app/keys.h"
-#include "core/guide.h"
 #include "core/i18n.h"
-#include "core/story.h"
+#include "guide/guide.h"
 #include "scenes/scenes.h"
+#include "story/story.h"
 #include "term/split.h"
 #include "term/utf8.h"
 

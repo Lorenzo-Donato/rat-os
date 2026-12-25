@@ -9,11 +9,12 @@
 #include "arena/match.h"
 #include "arena/profile.h"
 #include "arena/scenarios.h"
-#include "core/battles.h"
+#include "battle/battles.h"
 #include "core/files.h"
 #include "core/history.h"
 #include "core/line_diff.h"
 #include "core/saves.h"
+#include "progress/save_files.h"
 #include "shell/shell.h"
 
 #define SCRATCH "test-versions"
@@ -252,7 +253,7 @@ static void write_bot(const char *text)
 static void test_shell_versions(void)
 {
     project_forget();
-    CHECK(file_make_dir(SCRATCH) && saves_init(SCRATCH, "x") && saves_create(0, "a", 1));
+    CHECK(file_make_dir(SCRATCH) && saves_init(SCRATCH, "x", save_file_name) && saves_create(0, "a", 1));
     write_bot("um\ndois\n");
     CHECK(strstr(run("log"), "commit") != NULL);
     CHECK(strstr(run("commit   chega no ninho"), "1") != NULL);
@@ -287,7 +288,7 @@ static void test_shell_versions(void)
     CHECK(saves_delete(0)); /* the versions and the visitor go with it */
     CHECK(remove_dir(SCRATCH "/trocas") == 0 && remove_dir(SCRATCH "/saves/1") == 0); /* empty */
     saves_close();
-    saves_init(NULL, "");
+    saves_init(NULL, "", save_file_name);
 }
 
 void test_versions(void)

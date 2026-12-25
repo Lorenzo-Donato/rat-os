@@ -1,7 +1,7 @@
 /* Chapter 05, Zero State: calloc. */
 #include <stdio.h>
 
-#include "core/campaign_parts.h"
+#include "core/cases.h"
 #include "memories/exercises.h"
 
 /* k sectors, n rats, and the sector each one lives in. */

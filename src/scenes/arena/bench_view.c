@@ -4,8 +4,8 @@
 #include <stdlib.h>
 
 #include "app/keys.h"
-#include "core/bench.h"
-#include "core/conquest.h"
+#include "battle/bench.h"
+#include "battle/conquest.h"
 #include "core/i18n.h"
 #include "scenes/arena/ui.h"
 #include "term/split.h"

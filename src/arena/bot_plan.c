@@ -5,6 +5,7 @@
 #include "arena/bot_api.h"
 #include "arena/bot_parts.h"
 #include "arena/rules.h"
+#include "core/text.h"
 
 /* The events of the last turn that concern this rat, in order. */
 static void deliver_events(BotProgram *p, const Arena *a, int index, const ArenaLog *last, BotReport *rep)
@@ -112,7 +113,7 @@ static void sort_pieces(BotProgram *p, const Arena *a, Side side, ColonyOrder *o
     vm_call_with_array(p->program, bot_callback_names[CB_CRAFT], after, n, bot_budget(a, side), &bot_run);
     vm_record_lines(NULL);
     bot_note_trail(mind, &bot_run);
-    bot_append(mind->output, sizeof mind->output, bot_run.output);
+    text_append(mind->output, sizeof mind->output, bot_run.output);
     mind->craft_steps = bot_run.steps;
     mind->craft_failed = !bot_run.ok;
     if (!bot_run.ok) {

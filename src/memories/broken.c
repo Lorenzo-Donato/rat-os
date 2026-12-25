@@ -1,7 +1,7 @@
 /* Chapter 09, Broken Memories: buffer overflow and use after free. */
 #include <stdio.h>
 
-#include "core/campaign_parts.h"
+#include "core/cases.h"
 #include "memories/exercises.h"
 #include "memories/trials.h"
 

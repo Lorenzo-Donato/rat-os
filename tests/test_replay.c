@@ -9,9 +9,9 @@
 #include "arena/rules.h"
 #include "arena/scenarios.h"
 #include "core/i18n.h"
-#include "core/battles.h"
+#include "battle/battles.h"
 #include "core/history.h"
-#include "core/project.h"
+#include "progress/project.h"
 
 /* Looking back: any turn comes out as it was, with the code that ran,
  * and the match may go on from there. */

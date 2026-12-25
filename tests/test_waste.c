@@ -8,7 +8,7 @@
 #include "arena/rules.h"
 #include "arena/run_code.h"
 #include "arena/waste.h"
-#include "core/difficulty.h"
+#include "battle/difficulty.h"
 #include "core/i18n.h"
 
 /* Lost actions: every one the rules count has a cause and a place, and

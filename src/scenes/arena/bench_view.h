@@ -5,7 +5,7 @@
 #include "scenes/arena/session.h"
 #include "term/grid.h"
 
-/* The bench, over the whole battle screen: see core/bench.h. In
+/* The bench, over the whole battle screen: see battle/bench.h. In
  * free mode it compares programs; for a run or the conquest, the last run. */
 
 /* True while it is open: then the keys are its own. start is set when the

@@ -5,15 +5,15 @@
 
 #include "arena/drills.h"
 #include "core/catalog.h"
-#include "core/guide.h"
 #include "core/i18n.h"
-#include "core/progress.h"
-#include "core/route.h"
 #include "core/saves.h"
-#include "core/story.h"
-#include "core/trail.h"
+#include "guide/guide.h"
+#include "guide/route.h"
+#include "guide/trail.h"
+#include "progress/progress.h"
 #include "scenes/guide_parts.h"
 #include "scenes/scenes.h"
+#include "story/story.h"
 
 static bool knows_c(const App *app)
 {

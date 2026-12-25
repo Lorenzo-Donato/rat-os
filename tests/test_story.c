@@ -6,8 +6,8 @@
 #include "arena/bot.h"
 #include "arena/match.h"
 #include "arena/rivals.h"
-#include "core/story.h"
 #include "core/worktree.h"
+#include "story/story.h"
 #include "term/font.h"
 #include "term/utf8.h"
 

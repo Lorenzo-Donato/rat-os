@@ -2,7 +2,7 @@
 #include <string.h>
 
 #include "arena/rules.h"
-#include "core/handbook.h"
+#include "guide/handbook.h"
 #include "test.h"
 #include "battle_tests.h"
 

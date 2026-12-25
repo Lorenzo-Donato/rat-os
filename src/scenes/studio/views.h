@@ -1,9 +1,9 @@
 #ifndef RATOS_STUDIO_VIEWS_H
 #define RATOS_STUDIO_VIEWS_H
 
-#include "core/brain.h"
 #include "core/farm.h"
 #include "core/mission.h"
+#include "progress/brain.h"
 #include "scenes/snapshot_view.h"
 #include "term/grid.h"
 #include "term/split.h"

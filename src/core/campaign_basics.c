@@ -85,23 +85,6 @@ static void alarme_expect(const MissionInput *in, char *out, size_t size)
     snprintf(out, size, "Alarmes: %d\n", count);
 }
 
-void maior_make(int i, uint32_t *rng, MissionInput *in)
-{
-    static const Fixed cases[] = {{4, {3, 2, 9, 4}}, {3, {2, -7, -3}}, {2, {1, -5}}};
-    if (!FIXED(cases, i, in)) {
-        case_list(in, rng, case_pick(rng, 1, 20), -99, i % 2 == 0 ? 99 : -1);
-    }
-}
-
-int largest(const int32_t *v, int n)
-{
-    int max = v[0];
-    for (int i = 1; i < n; i++) {
-        max = v[i] > max ? v[i] : max;
-    }
-    return max;
-}
-
 static void maior_expect(const MissionInput *in, char *out, size_t size)
 {
     snprintf(out, size, "Maior: %d\n", largest(in->v + 1, in->count - 1));

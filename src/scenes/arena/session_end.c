@@ -3,18 +3,18 @@
 #include <time.h>
 
 #include "arena/rivals.h"
-#include "core/battles.h"
-#include "core/conquest.h"
-#include "core/difficulty.h"
+#include "battle/battles.h"
+#include "battle/conquest.h"
+#include "battle/difficulty.h"
+#include "battle/matches.h"
+#include "battle/run_script.h"
 #include "core/i18n.h"
-#include "core/matches.h"
-#include "core/progress.h"
-#include "core/run_script.h"
-#include "core/story.h"
-#include "core/trail.h"
+#include "guide/trail.h"
+#include "progress/progress.h"
 #include "scenes/arena/run_keep.h"
 #include "scenes/arena/session.h"
 #include "scenes/arena/session_parts.h"
+#include "story/story.h"
 
 /* --- turns -------------------------------------------------------------------------- */
 

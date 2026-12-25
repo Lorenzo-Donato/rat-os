@@ -6,7 +6,7 @@
 #include <string.h>
 #include "arena/match_save.h"
 #include "arena/rivals.h"
-#include "core/bench.h"
+#include "battle/bench.h"
 
 /* Create an old native-layout save to exercise migration. */
 #define HEAD "match 4 %zu %zu %zu %d %08x %d %d\n"

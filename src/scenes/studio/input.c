@@ -4,7 +4,7 @@
 
 #include "app/keys.h"
 #include "arena/breaks.h"
-#include "core/trail.h"
+#include "guide/trail.h"
 #include "scenes/editor_view.h"
 #include "scenes/game.h"
 #include "scenes/scenes.h"

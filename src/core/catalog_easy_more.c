@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "core/campaign_parts.h"
+#include "core/cases.h"
 #include "core/catalog.h"
 #include "core/catalog_parts.h"
 

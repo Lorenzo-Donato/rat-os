@@ -10,7 +10,7 @@
 #include "arena/scenarios.h"
 #include "core/code_text.h"
 #include "core/starters.h"
-#include "core/trail.h"
+#include "guide/trail.h"
 #include "memories/memories.h"
 #include "term/font.h"
 #include "term/utf8.h"

@@ -1,7 +1,7 @@
 /* Chapter 04, Memory for Rent: malloc. */
 #include <stdio.h>
 
-#include "core/campaign_parts.h"
+#include "core/cases.h"
 #include "memories/exercises.h"
 
 /* --- quatro ------------------------------------------------------------------- */

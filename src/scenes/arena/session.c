@@ -7,14 +7,14 @@
 
 #include "arena/fields.h"
 #include "arena/scenarios.h"
-#include "core/battles.h"
-#include "core/bench.h"
-#include "core/conquest.h"
+#include "battle/battles.h"
+#include "battle/bench.h"
+#include "battle/conquest.h"
+#include "battle/matches.h"
 #include "core/i18n.h"
-#include "core/matches.h"
-#include "core/progress.h"
-#include "core/story.h"
+#include "progress/progress.h"
 #include "scenes/arena/run_keep.h"
+#include "story/story.h"
 
 #define STOP_USUAL (STOP_DAMAGE | STOP_ENEMY | STOP_ERROR)
 /* in a battle there are enemies all the time: it flows, and waits for

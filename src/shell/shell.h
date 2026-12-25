@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#include "core/project.h"
+#include "progress/project.h"
 
 /* The desk's file commands: ls, cd, pwd, tree, cat, mkdir, touch, rm
  * [-r], mv, edit and build, over the Arena's project mounted at

@@ -2,8 +2,8 @@
 #include <stdio.h>
 
 #include "app/keys.h"
-#include "core/difficulty.h"
-#include "core/guide.h"
+#include "battle/difficulty.h"
+#include "guide/guide.h"
 #include "core/i18n.h"
 #include "scenes/guide_parts.h"
 #include "scenes/scenes.h"

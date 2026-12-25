@@ -171,12 +171,12 @@ add_library(ratos_core STATIC
   src/core/radio_deck.c
   src/core/radio_voices.c
   src/core/radio_queue.c
-  src/core/story.c
-  src/core/story_drama.c
-  src/core/story_code_pt.c
-  src/core/story_code_en.c
-  src/core/story_team.c
-  src/core/story_chapters.c
+  src/story/story.c
+  src/story/story_drama.c
+  src/story/story_code_pt.c
+  src/story/story_code_en.c
+  src/story/story_team.c
+  src/story/story_chapters.c
   src/core/catalog.c
   src/core/catalog_easy.c
   src/core/catalog_easy_more.c
@@ -222,14 +222,15 @@ add_library(ratos_core STATIC
   src/core/diagram_functions.c
   src/core/diagram_advanced.c
   src/core/diagram_pointing.c
-  src/core/battles.c
+  src/battle/battles.c
   src/core/wrap.c
   src/core/starters.c
+  src/core/text.c
   src/core/campaign.c
   src/core/campaign_basics.c
   src/core/campaign_functions.c
   src/core/campaign_pointers.c
-  src/core/campaign_parts.c
+  src/core/cases.c
   src/core/campaign_bridges.c
   src/core/campaign_memory_bridges.c
   src/core/campaign_structures.c
@@ -264,7 +265,7 @@ add_library(ratos_core STATIC
   src/core/kernel_paging.c
   src/core/campaign_kboot.c
   src/core/kernel_boot.c
-  src/core/brain.c
+  src/progress/brain.c
   src/core/farm.c
   src/core/worktree.c
   src/arena/arena.c
@@ -363,34 +364,35 @@ add_library(ratos_core STATIC
   src/arena/reactions.c
   src/arena/waste_text.c
   src/arena/scenarios.c
-  src/core/project.c
+  src/progress/project.c
+  src/progress/save_files.c
   src/core/files.c
   src/core/process.c
   src/core/saves.c
   src/core/tutorial.c
-  src/core/guide.c
-  src/core/guide_cards_start.c
-  src/core/guide_cards_tools.c
-  src/core/guide_cards_play.c
-  src/core/guide_profile.c
-  src/core/handbook.c
-  src/core/handbook_tools.c
-  src/core/handbook_basics.c
-  src/core/handbook_memory.c
-  src/core/handbook_advanced.c
-  src/core/handbook_arena.c
-  src/core/handbook_guides.c
-  src/core/handbook_battle.c
-  src/core/handbook_patterns.c
-  src/core/handbook_kernel.c
-  src/core/handbook_run.c src/core/handbook_colony.c
-  src/core/handbook_memories.c
-  src/core/activity.c
-  src/core/topics.c
-  src/core/knowledge.c
-  src/core/trail.c
-  src/core/route.c
-  src/core/progress.c
+  src/guide/guide.c
+  src/guide/guide_cards_start.c
+  src/guide/guide_cards_tools.c
+  src/guide/guide_cards_play.c
+  src/guide/guide_profile.c
+  src/guide/handbook.c
+  src/guide/handbook_tools.c
+  src/guide/handbook_basics.c
+  src/guide/handbook_memory.c
+  src/guide/handbook_advanced.c
+  src/guide/handbook_arena.c
+  src/guide/handbook_guides.c
+  src/guide/handbook_battle.c
+  src/guide/handbook_patterns.c
+  src/guide/handbook_kernel.c
+  src/guide/handbook_run.c src/guide/handbook_colony.c
+  src/guide/handbook_memories.c
+  src/guide/activity.c
+  src/guide/topics.c
+  src/guide/knowledge.c
+  src/guide/trail.c
+  src/guide/route.c
+  src/progress/progress.c
   src/arena/fields.c
   src/arena/field_basics.c
   src/arena/field_basics_en.c
@@ -408,12 +410,12 @@ add_library(ratos_core STATIC
   src/shell/shell_guess.c
   src/shell/versions.c
   src/core/history.c
-  src/core/conquest.c
-  src/core/difficulty.c
-  src/core/bench.c
-  src/core/run_script.c
-  src/core/matches.c
-  src/core/league.c
+  src/battle/conquest.c
+  src/battle/difficulty.c
+  src/battle/bench.c
+  src/battle/run_script.c
+  src/battle/matches.c
+  src/battle/league.c
   src/core/line_diff.c
 )
 target_include_directories(ratos_core PUBLIC src)

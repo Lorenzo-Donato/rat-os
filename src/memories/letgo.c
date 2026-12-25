@@ -1,7 +1,7 @@
 /* Chapter 07, Letting Go: free and the life of a block. */
 #include <stdio.h>
 
-#include "core/campaign_parts.h"
+#include "core/cases.h"
 #include "memories/exercises.h"
 #include "memories/trials.h"
 

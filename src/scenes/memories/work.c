@@ -3,8 +3,8 @@
 #include <string.h>
 
 #include "core/files.h"
-#include "core/knowledge.h"
 #include "core/saves.h"
+#include "guide/knowledge.h"
 #include "scenes/memories/state.h"
 #include "scenes/snapshot_view.h"
 

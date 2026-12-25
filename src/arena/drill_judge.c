@@ -8,6 +8,7 @@
 #include "arena/bot_parts.h"
 #include "arena/drills.h"
 #include "arena/word_help.h"
+#include "core/text.h"
 
 /* One turn as a program played it. */
 typedef struct {
@@ -299,9 +300,9 @@ bool drill_builds(const char *source, VmDiag *mistake)
 static void gather_output(const DrillWorld *w, const Played *t, char *out, size_t size)
 {
     out[0] = 0;
-    bot_append(out, size, t->mind.output);
+    text_append(out, size, t->mind.output);
     for (int i = 0; i < w->arena.unit_count; i++) {
-        bot_append(out, size, t->reports[i].output);
+        text_append(out, size, t->reports[i].output);
     }
 }
 
@@ -322,7 +323,7 @@ static void add_question(char *code, size_t size, const char *expression)
 {
     char line[256];
     snprintf(line, sizeof line, "    printf(\"%s = %%d\\n\", %s);\n", expression, expression);
-    bot_append(code, size, line);
+    text_append(code, size, line);
 }
 
 /* Asked by the first rat of the colony. */
@@ -336,7 +337,7 @@ void drill_facts(const Drill *d, const DrillWorld *w, char *out, size_t size)
         for (int f = 0; f < bot_host.func_count; f++) {
             const VmHostFunc *fn = &bot_host.funcs[f];
             if (strcmp(fn->name, word) == 0 && fn->argc == 0 && !fn->returns_void) {
-                bot_append(word, sizeof word, "()");
+                text_append(word, sizeof word, "()");
                 add_question(code, sizeof code, word);
                 break;
             }
@@ -348,7 +349,7 @@ void drill_facts(const Drill *d, const DrillWorld *w, char *out, size_t size)
         add_question(code, sizeof code, word);
         p += n + (p[n] != 0);
     }
-    bot_append(code, sizeof code, "}\n");
+    text_append(code, sizeof code, "}\n");
     out[0] = 0;
     if (!build(&probe, code)) {
         snprintf(out, size, "%s", probe.result.diag.msg);

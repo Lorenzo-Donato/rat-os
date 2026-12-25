@@ -1,17 +1,18 @@
 /* What the player met, shared by the modules, and the pages it reveals. */
 #include <string.h>
 
-#include "core/activity.h"
 #include "core/catalog.h"
 #include "core/files.h"
-#include "core/handbook.h"
-#include "core/knowledge.h"
-#include "core/progress.h"
 #include "core/saves.h"
-#include "core/story.h"
-#include "core/topics.h"
+#include "guide/activity.h"
+#include "guide/handbook.h"
+#include "guide/knowledge.h"
+#include "guide/topics.h"
 #include "memories/progress.h"
 #include "player_tests.h"
+#include "progress/progress.h"
+#include "progress/save_files.h"
+#include "story/story.h"
 #include "test.h"
 
 static void forget(void)
@@ -123,7 +124,7 @@ static void test_states(void)
 static void test_record(void)
 {
     char path[SAVE_PATH_BYTES], text[4096];
-    CHECK(file_make_dir(player_dir) && saves_init(player_dir, "Antigo"));
+    CHECK(file_make_dir(player_dir) && saves_init(player_dir, "Antigo", save_file_name));
     saves_delete(0);
     CHECK(saves_create(0, "Manual", 1000));
     forget();

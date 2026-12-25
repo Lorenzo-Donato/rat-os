@@ -2,20 +2,21 @@
 #include <string.h>
 
 #include "arena/fields.h"
-#include "core/battles.h"
-#include "core/brain.h"
-#include "core/conquest.h"
+#include "battle/battles.h"
+#include "progress/brain.h"
+#include "battle/conquest.h"
 #include "core/farm.h"
 #include "core/files.h"
 #include "core/history.h"
-#include "core/matches.h"
+#include "battle/matches.h"
 #include "core/mission.h"
 #include "core/prefs.h"
-#include "core/progress.h"
-#include "core/project.h"
+#include "progress/progress.h"
+#include "progress/project.h"
 #include "core/saves.h"
 #include "test.h"
 #include "player_tests.h"
+#include "progress/save_files.h"
 
 #ifdef _WIN32
 #include <direct.h>
@@ -177,7 +178,7 @@ void test_saves(void)
     char path[700];
     char text[200];
     CHECK(file_make_dir(player_dir));
-    CHECK(saves_init(player_dir, "Antigo"));
+    CHECK(saves_init(player_dir, "Antigo", save_file_name));
     for (int i = 0; i < SAVE_SLOTS; i++) {
         saves_delete(i); /* left by a run that was interrupted */
     }
@@ -203,7 +204,7 @@ void test_saves(void)
     CHECK(rename("ratos_test_saves/saves/offline", "ratos_test_saves/saves/1") == 0);
 
     /* everything comes back from the disk */
-    CHECK(saves_init(player_dir, "Antigo"));
+    CHECK(saves_init(player_dir, "Antigo", save_file_name));
     const SaveInfo *a = saves_slot(0);
     CHECK(a->used && strcmp(a->name, "Ana = 1") == 0 && a->created == 100 && a->played_at == 200);
     CHECK((int)a->seconds == 125);
@@ -215,30 +216,30 @@ void test_saves(void)
     CHECK(save_file_path("save.ini", path, sizeof path) && file_read_record(path, text, sizeof text));
     CHECK(strstr(text, "#sealed\n# RatOS save\nformat=2\n") == text);
     CHECK(file_write(path, "name=Ana = 1\ncreated=100\nseconds=125\n"));
-    CHECK(saves_init(player_dir, "Antigo") && saves_open(0, 501));
+    CHECK(saves_init(player_dir, "Antigo", save_file_name) && saves_open(0, 501));
     CHECK(file_read_record(path, text, sizeof text) && strstr(text, "format=2\nname=Ana = 1\n"));
     CHECK(saves_write(502));
 
     /* Intact checksum, wrong payload: recover the previous profile. */
     CHECK(file_write_record(path, "unrelated\n"));
-    CHECK(saves_init(player_dir, "Antigo") && strcmp(saves_slot(0)->name, "Ana = 1") == 0);
+    CHECK(saves_init(player_dir, "Antigo", save_file_name) && strcmp(saves_slot(0)->name, "Ana = 1") == 0);
     /* a damaged or missing save.ini does not free the slot */
     CHECK(saves_slot_path(0, "save.ini", path, sizeof path) && remove(path) == 0);
-    CHECK(saves_init(player_dir, "Antigo") && strcmp(saves_slot(0)->name, "Ana = 1") == 0); /* from the .bak */
+    CHECK(saves_init(player_dir, "Antigo", save_file_name) && strcmp(saves_slot(0)->name, "Ana = 1") == 0); /* from the .bak */
     file_remove_all(path);
-    CHECK(saves_init(player_dir, "Antigo") && saves_slot(0)->used && strcmp(saves_slot(0)->name, "Save 1") == 0);
+    CHECK(saves_init(player_dir, "Antigo", save_file_name) && saves_slot(0)->used && strcmp(saves_slot(0)->name, "Save 1") == 0);
     write_in("saves/1/save.ini", "name\nseconds=-5\ntutorial=99999999999\n=\nlixo");
-    CHECK(saves_init(player_dir, "Antigo") && saves_slot(0)->used);
+    CHECK(saves_init(player_dir, "Antigo", save_file_name) && saves_slot(0)->used);
     CHECK(saves_slot(0)->seconds >= 0);
 
     /* files from before the saves become one, and only once */
     write_in("missao1.c", "int antigo;");
     write_in("fazenda.dat", "units=5\n");
-    CHECK(saves_init(player_dir, "Antigo"));
+    CHECK(saves_init(player_dir, "Antigo", save_file_name));
     CHECK(strcmp(saves_slot(2)->name, "Antigo") == 0);
     CHECK(saves_slot_path(2, "missao1.c", path, sizeof path) && file_read(path, text, sizeof text));
     CHECK(strcmp(text, "int antigo;") == 0);
-    CHECK(saves_init(player_dir, "Antigo") && !saves_slot(3)->used);
+    CHECK(saves_init(player_dir, "Antigo", save_file_name) && !saves_slot(3)->used);
 
     /* deleting clears the slot and closes the game if it was open */
     CHECK(saves_open(2, 550));
@@ -259,7 +260,7 @@ void test_saves(void)
     CHECK(saves_delete(0) && saves_delete(1));
 
     /* without a folder the game goes on in memory */
-    CHECK(!saves_init(NULL, "x") && !saves_enabled() && !saves_create(0, "x", 1) && !saves_write(1));
+    CHECK(!saves_init(NULL, "x", save_file_name) && !saves_enabled() && !saves_create(0, "x", 1) && !saves_write(1));
     saves_info()->seconds = 3.0;
     CHECK(saves_info()->seconds > 2.0);
 }
@@ -271,7 +272,7 @@ void test_save_integrity(void)
     char raw[1024];
     char future_raw[1024];
     CHECK(file_make_dir(box));
-    CHECK(saves_init(box, "Antigo"));
+    CHECK(saves_init(box, "Antigo", save_file_name));
     for (int i = 0; i < SAVE_SLOTS; i++) {
         saves_delete(i);
     }
@@ -283,7 +284,7 @@ void test_save_integrity(void)
     CHECK(saves_slot_path(0, "save.ini", path, sizeof path));
     CHECK(file_write_record(path, "# RatOS save\nformat=99\nname=Futuro\ncreated=1000\nplayed_at=5000\nfuture_field=abc\n"));
     CHECK(file_read(path, future_raw, sizeof future_raw));
-    CHECK(saves_init(box, "Antigo"));
+    CHECK(saves_init(box, "Antigo", save_file_name));
     const SaveInfo *s0 = saves_slot(0);
     CHECK(s0->used && s0->incompatible && s0->format == 99 && strcmp(s0->name, "Futuro") == 0);
     CHECK(saves_latest() == -1 && saves_free_slot() == 1);
@@ -457,5 +458,5 @@ void test_save_integrity(void)
     snprintf(wt_path, sizeof wt_path, "%s/trocas", box);
     remove_dir(wt_path);
     remove_dir(box);
-    saves_init(NULL, "x");
+    saves_init(NULL, "x", save_file_name);
 }

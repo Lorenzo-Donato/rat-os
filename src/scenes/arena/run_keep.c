@@ -5,7 +5,7 @@
 #include <string.h>
 
 #include "arena/match_save.h"
-#include "core/conquest.h"
+#include "battle/conquest.h"
 #include "core/files.h"
 #include "core/saves.h"
 

@@ -1,10 +1,10 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "battle/difficulty.h"
 #include "core/catalog.h"
-#include "core/difficulty.h"
 #include "core/teaching.h"
-#include "core/trail.h"
+#include "guide/trail.h"
 #include "scenes/studio/pen.h"
 #include "scenes/studio/views.h"
 #include "term/utf8.h"

@@ -1,4 +1,4 @@
-#include "core/battles.h"
+#include "battle/battles.h"
 #include "scenes/arena/setup.h"
 
 #include <stdio.h>
@@ -7,8 +7,8 @@
 
 #include "app/keys.h"
 #include "arena/rivals.h"
-#include "core/conquest.h"
-#include "core/difficulty.h"
+#include "battle/conquest.h"
+#include "battle/difficulty.h"
 #include "core/i18n.h"
 #include "core/saves.h"
 #include "scenes/arena/bench_view.h"

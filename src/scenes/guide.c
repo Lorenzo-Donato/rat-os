@@ -1,8 +1,8 @@
 #include <stdio.h>
 
-#include "core/guide.h"
 #include "core/i18n.h"
 #include "core/saves.h"
+#include "guide/guide.h"
 #include "scenes/guide_parts.h"
 #include "scenes/scenes.h"
 #include "term/split.h"

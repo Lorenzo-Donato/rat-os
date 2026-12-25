@@ -42,7 +42,7 @@ O código que o jogador escreve só é executado pela RatVM. O `memlab` mede car
 
 ## Módulos e dependências
 
-As setas são os `#include` entre as pastas de `src/`. Os tracejados são ciclos que existem hoje e estão registrados como dívida no [ADR 0015](adr/0015-dependencias-entre-modulos.md).
+As setas são os `#include` entre as pastas de `src/`. Elas descem: só `app` e `scenes` ainda se conhecem dos dois lados, uma dívida registrada no [ADR 0015](adr/0015-dependencias-entre-modulos.md). Para o desenho caber, ele omite as setas para `core`, que todos usam, e as de `scenes`, que conhece todos os módulos abaixo dela.
 
 ```mermaid
 flowchart TD
@@ -56,24 +56,28 @@ flowchart TD
     subgraph semjanela[Sem janela: biblioteca ratos_core]
         shell[shell: arquivos da mesa]
         kernel[kernel: monta a pasta]
+        guide[guide: manual, trilha e rota]
+        battle[battle: em torno das batalhas]
+        progress[progress: o que o jogador já fez]
+        story[story: Modo História]
         memories[memories: Rat Memories]
         arena[arena: simulação e API]
-        core[core: conteúdo, saves, progresso]
+        core[core: base, saves, missões e Catálogo]
         term[term: grade, fonte, paleta]
         vm[vm: RatVM]
     end
-    main --> scenes & app
-    scenes --> shell & kernel & memories & arena & core & term & vm
+    main --> scenes & app & guide
+    scenes --> shell & guide & kernel
     scenes <-.-> app
-    app --> fx & render & core
-    fx --> core
+    app --> fx & render
+    app -->|só save_files.h| progress
     render --> term
-    shell --> arena & core & term
-    kernel --> core & vm
-    arena <-.-> core
-    memories <-.-> core
-    arena --> vm
-    memories --> vm
+    shell --> battle
+    guide --> battle
+    battle --> progress
+    progress --> story & memories
+    story --> arena
+    arena & memories & kernel & fx --> core
     core --> term & vm
     vm -->|só i18n.h| core
 ```
@@ -82,6 +86,7 @@ flowchart TD
 | --- | --- |
 | A raylib só aparece em `main.c`, `app/`, `fx/`, `scenes/` e `term/render.*` | `ratos_core` compila sem ela, e a CI faz isso sem rede; teste `architecture` |
 | O núcleo não inclui `app/`, `fx/` nem `scenes/` | teste `architecture` |
+| `core/` não conhece `arena/`, `memories/` nem os módulos acima deles | teste `architecture` |
 | `vm/` só conhece `core/i18n.h` | teste `architecture` |
 | `memlab/` só conhece `memories/native_names.h` | é um executável separado, sem ligação com `ratos_core`; teste `architecture` |
 | Uma função nova tem no máximo 15 caminhos | teste `architecture` ([ADR 0016](adr/0016-limite-de-complexidade.md)) |
@@ -241,6 +246,10 @@ src/
 ├── vm/                 RatVM: léxico, análise, execução, memória, API do hospedeiro e mensagens
 ├── arena/              simulação, API dos ratos, campos, batalhas, runs, rivais e replay
 ├── memories/           Rat Memories: exercícios, avaliador, sandbox e o cliente do memlab
+├── story/              Modo História: capítulos, falas e o código da equipe
+├── progress/           domínio por conceito, progresso, projeto da Arena e a lista de arquivos de um save
+├── battle/             em torno das batalhas: conquista, liga, bancada, partidas, roteiro da run e dificuldade
+├── guide/              manual, Academia, trilha, rota e o que o jogador já viu e praticou
 ├── kernel/             monta a pasta do RatKernel
 ├── shell/              comandos de arquivos da mesa
 ├── memlab/             programa à parte, que mede alocadores reais
@@ -249,15 +258,11 @@ src/
     ├── files, saves, prefs         gravação segura, os seis saves e as preferências
     ├── process                     inicia e lê outro programa do jogo
     ├── buffer*, complete, highlight  o texto do editor
-    ├── worktree, project, history  o projeto da Arena, seus arquivos virtuais e versões
+    ├── worktree, history           arquivos virtuais e suas versões
     ├── campaign*, mission, diff    as missões e como são conferidas
+    ├── cases                       as entradas de teste que missões, Catálogo e Rat Memories sorteiam
     ├── teaching*, diagram*         o que R-07 ensina, os enganos comuns e a Lousa Viva
-    ├── trail, route                a ordem das etapas e a ordem entre os módulos
-    ├── activity, topics, knowledge  o que o jogador já viu e praticou
-    ├── brain, progress, farm       domínio por conceito, progresso e a fazenda
-    ├── handbook*, guide*, tutorial  manual, Academia e tutorial
-    ├── story*, catalog*            Modo História e Catálogo
-    ├── battles, conquest, league, bench, matches, run_script, difficulty  em torno das batalhas
+    ├── catalog*, farm, tutorial    Catálogo, a fazenda e o tutorial
     └── radio*                      a síntese da RAT-FM
 kernel/                 os fontes do RatKernel, que o jogo leva embutidos
 cmake/                  embed.cmake, que embute arquivos no executável

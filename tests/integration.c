@@ -10,20 +10,21 @@
 #include "arena/match_save.h"
 #include "arena/rivals.h"
 #include "arena/waste.h"
-#include "core/battles.h"
+#include "battle/battles.h"
+#include "battle/conquest.h"
+#include "battle/matches.h"
 #include "core/catalog.h"
-#include "core/conquest.h"
 #include "core/files.h"
-#include "core/knowledge.h"
-#include "core/matches.h"
-#include "core/progress.h"
-#include "core/project.h"
 #include "core/saves.h"
-#include "core/story.h"
-#include "core/trail.h"
+#include "guide/knowledge.h"
+#include "guide/trail.h"
 #include "memories/memories.h"
 #include "memories/progress.h"
+#include "progress/progress.h"
+#include "progress/project.h"
+#include "progress/save_files.h"
 #include "shell/shell.h"
+#include "story/story.h"
 #include "test.h"
 #include "trials.h"
 
@@ -58,14 +59,14 @@ static void reopen(int slot)
     saves_write(2000);
     saves_close();
     forget_all();
-    CHECK(saves_init(FOLDER, "Antigo") && saves_open(slot, 3000));
+    CHECK(saves_init(FOLDER, "Antigo", save_file_name) && saves_open(slot, 3000));
 }
 
 static void start_over(void)
 {
     saves_close();
     forget_all();
-    CHECK(file_make_dir(FOLDER) && saves_init(FOLDER, "Antigo"));
+    CHECK(file_make_dir(FOLDER) && saves_init(FOLDER, "Antigo", save_file_name));
     for (int i = 0; i < SAVE_SLOTS; i++) {
         saves_delete(i);
     }

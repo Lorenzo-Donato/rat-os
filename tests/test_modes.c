@@ -5,7 +5,8 @@
 #include "core/files.h"
 #include "core/mission.h"
 #include "core/saves.h"
-#include "core/story.h"
+#include "progress/save_files.h"
+#include "story/story.h"
 #include "test.h"
 #include "player_tests.h"
 #include "vm/vm.h"
@@ -152,7 +153,7 @@ void test_new_modes_persistence(void)
     char raw[4096];
 
     CHECK(file_make_dir(player_dir));
-    CHECK(saves_init(player_dir, "Antigo"));
+    CHECK(saves_init(player_dir, "Antigo", save_file_name));
     for (int i = 0; i < SAVE_SLOTS; i++) {
         saves_delete(i);
     }

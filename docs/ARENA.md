@@ -183,7 +183,7 @@ Nenhuma ação é de graça, e cada coisa que se ganha tira outra. Tudo isto só
 
 #### Dificuldade
 
-Iniciante, intermediário, avançado e purista (`core/difficulty.c`) valem para a Arena e para a RatStudio e ficam no save. O programa da rival é o mesmo em todas; muda quantas ordens saem erradas (25%, 5%, 2%, 0) quantas vezes o código novo dela não compila na virada da rodada, e quantos turnos ela leva para perceber a virada (10, 6, 3, 0). Muda também quantas retomadas de rodada valem por batalha (3, 1, 0, 0). Os erros são sorteados da seed e gravados no replay. No iniciante, o jogador também começa com 8 bytes a mais e vê o próximo evento sem radar, e a vitória não vale recorde. Na RatStudio muda a ajuda: da dica um degrau mais cedo até só o contraexemplo.
+Iniciante, intermediário, avançado e purista (`src/battle/difficulty.c`) valem para a Arena e para a RatStudio e ficam no save. O programa da rival é o mesmo em todas; muda quantas ordens saem erradas (25%, 5%, 2%, 0) quantas vezes o código novo dela não compila na virada da rodada, e quantos turnos ela leva para perceber a virada (10, 6, 3, 0). Muda também quantas retomadas de rodada valem por batalha (3, 1, 0, 0). Os erros são sorteados da seed e gravados no replay. No iniciante, o jogador também começa com 8 bytes a mais e vê o próximo evento sem radar, e a vitória não vale recorde. Na RatStudio muda a ajuda: da dica um degrau mais cedo até só o contraexemplo.
 
 #### Equilíbrio medido
 
