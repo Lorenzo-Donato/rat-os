@@ -2,7 +2,7 @@
 
 Rodada de estabilização de 23/12/2026, sobre a `main` em `9575834`, no ramo `claude/project-thread-70mrbh` ([PR 100](https://github.com/Lorenzo-Donato/rat-os/pull/100)). O binário informa `0.1.0`. Essa rodada não trouxe modo, campanha, mecânica ou regra nova, e o formato dos saves é o mesmo.
 
-Depois dela, no mesmo dia, entraram por pedido do autor os painéis que se puxam (PR 102), a reta final da Arena 12 × 12 (PR 103), a correção do modo autônomo (PR 104), o Rat Memories (PRs 105 e 107) e o treino da API (PR 106). **A versão do beta é a `main` em `e153c5f`, com tudo isso.** O que foi conferido nela está em [Versão do beta](#versão-do-beta). O resto da rodada mediu versões anteriores.
+Depois dela, no mesmo dia, entraram por pedido do autor os painéis que se puxam (PR 102), a reta final da Arena 12 × 12 (PR 103), a correção do modo autônomo (PR 104), o Rat Memories (PRs 105 e 107) e o treino da API (PR 106). **A versão do beta 1 é a `main` em `e153c5f`, com tudo isso.** A versão atual é o [beta 3](#versão-atual-beta-3). O que foi conferido nela está em [Versão do beta](#versão-do-beta). O resto da rodada mediu versões anteriores.
 
 **[PARCIAL] Pronto para um beta fechado pequeno, com ressalvas.** Compilação, pacotes, recuperação de saves e uma sessão longa em um só processo passaram nas máquinas de teste, e o jogo também passou em um PC comum com Windows 11. A sessão longa passou no Linux e no Windows. Faltam a escuta da RAT-FM por uma pessoa e os playtests. Nada neste relatório vem de jogadores.
 
@@ -61,6 +61,22 @@ SHA-256 dos pacotes ([execução 51417510712](https://github.com/Lorenzo-Donato/
 | Quadros | média de 16,7 ms, pico de 226 ms | média de 37,1 ms, pico de 112 ms |
 
 No PC, nenhuma suspensão foi registrada durante a sessão. A causa da subida de 415 para 433 identificadores não foi investigada. O número ficou estável na segunda hora.
+
+## Versão atual: beta 3
+
+`v0.1.0-beta.3`, de 25/12/2026, no commit `5929ee0`, com os PRs até o 137. É a que os jogadores baixam. As seções seguintes medem versões anteriores.
+
+| O que | Resultado | Onde |
+| --- | --- | --- |
+| CTest e sanitizadores | sem falhas | CI |
+| Roteiros com janela | 72/72 no Windows. Na primeira execução, o `57-kernel` parou porque o caminho comprido da pasta temporária quebrou em duas linhas; com outra pasta, todos passaram | PC e CI |
+| Processo encerrado à força | 22/22 | local |
+| Saves do beta 2 | abertos na versão nova, no Linux e no Windows | local e PC |
+| Instalador por cima do beta 2, em modo silencioso | atualizou, abriu, jogou e saiu sem deixar arquivo | PC |
+| Um só processo por 2.089 s no Linux, com CRT e RAT-FM no volume zero | 16 voltas, saída 0, save reaberto, RSS entre 194 e 213 MB, 11 threads e 19 descritores constantes | local |
+| Arquivos publicados | somas conferidas; zip do Windows e `.tar.gz` do Linux abertos e jogados | PC e local |
+
+O GitHub monta os pacotes de novo a partir da tag. Os testes de instalador e de roteiros no PC usaram os da CI do mesmo commit. As sessões de duas horas não foram repetidas nesta versão.
 
 ## Quadros lentos no Windows
 
@@ -201,7 +217,7 @@ Os detalhes de cada comando estão em [VALIDACAO.md](docs/VALIDACAO.md).
 
 - **[PENDENTE]** Sessão de seis horas, para descartar um vazamento muito lento.
 - **[PENDENTE]** Windows com escala de tela diferente de 100% e o aviso do SmartScreen em um instalador baixado pelo navegador, que não tem assinatura.
-- **[PENDENTE]** Instalador do Windows com as telas do assistente, para todos os usuários e por cima de uma versão anterior. Só o modo silencioso foi testado.
+- **[PENDENTE]** Instalador do Windows com as telas do assistente e para todos os usuários. Só o modo silencioso foi testado.
 - **[PARCIAL]** Picos isolados por quadro no PC com Windows. Uma causa foi achada e reduzida no PR 137; o que sobra está em [Quadros lentos no Windows](#quadros-lentos-no-windows).
 - **[PENDENTE]** Linux com placa de vídeo e som físicos. Nesta rodada, o desenho foi por software e o som foi para uma saída nula, então a memória de vídeo e o tempo real por quadro não foram medidos.
 - **[PENDENTE]** Sistema recém-instalado, sem ferramentas de desenvolvimento.
