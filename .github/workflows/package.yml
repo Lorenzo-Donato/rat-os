@@ -140,16 +140,18 @@ jobs:
         run: cmake --build build -j
       - name: Unit and differential tests
         run: ctest --test-dir build --output-on-failure
+      - name: Software OpenGL, for a runner without a graphics card
+        run: sh scripts/ci_mac_gl.sh gl ./build/ratos
       - name: Play the game (title, tutorial, saves, editor)
         env:
           TMPDIR: /tmp # the default is long, and paths wrap on the game's screen
-        run: ./tests/play.sh ./build/ratos
+        run: ./tests/play.sh gl/ratos
       - name: Stage, sign and build the disk image
         run: |
           python3 scripts/package.py stage --platform macos --build-dir build --out dist/stage --version "${{ steps.v.outputs.name }}"
           sh packaging/macos/make-dmg.sh dist/stage "${{ steps.v.outputs.name }}" dist/out
       - name: Smoke test the disk image
-        run: sh scripts/ci_mac_smoke.sh dist/out "${{ steps.v.outputs.cmake }}"
+        run: sh scripts/ci_mac_smoke.sh dist/out "${{ steps.v.outputs.cmake }}" gl/gl.dylib
       - uses: actions/upload-artifact@v4
         with:
           name: dist-macos
@@ -179,8 +181,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: tests-macos
+      - name: Software OpenGL, for a runner without a graphics card
+        run: sh scripts/ci_mac_gl.sh gl ./build/ratos
       - name: Smoke test the disk image
-        run: sh scripts/ci_mac_smoke.sh dist/out "${{ steps.v.outputs.cmake }}"
+        run: sh scripts/ci_mac_smoke.sh dist/out "${{ steps.v.outputs.cmake }}" gl/gl.dylib
       - name: Unit tests
         run: |
           tar -xzf mac-tests.tar.gz
@@ -188,7 +192,7 @@ jobs:
       - name: Play the game (title, tutorial, saves, editor)
         env:
           TMPDIR: /tmp
-        run: ./tests/play.sh ./build/ratos
+        run: ./tests/play.sh gl/ratos
 
   checksums:
     needs: [linux, windows, macos, macos-intel]

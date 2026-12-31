@@ -8,7 +8,7 @@ Aqui o código sai do jogo e vai para um compilador e uma máquina virtual do se
 
 - **Windows**: instale com `winget install LLVM.LLVM` e `winget install SoftwareFreedomConservancy.QEMU`. Nesta pasta, rode `powershell -ExecutionPolicy Bypass -File build.ps1`.
 - **Ubuntu e Debian**: `sudo apt install clang lld qemu-system-x86`, depois `sh build.sh`.
-- **macOS**: `brew install llvm lld qemu`, depois `sh build.sh`.
+- **macOS**: `brew install lld qemu`, depois `sh build.sh`.
 
 A janela do QEMU mostra a tela do kernel. Clique nela e digite; Ctrl+Alt+G solta o mouse. No terminal aparece uma cópia, que o kernel leu de volta e mandou pela porta serial.
 

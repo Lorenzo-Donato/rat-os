@@ -54,7 +54,7 @@ Os divisores entre painéis se arrastam com o mouse. Os cantos movem os dois eix
 
 ### Teclados em que F1 a F12 mudam brilho e volume
 
-Todo atalho tem um par: **Ctrl+1 a Ctrl+9 valem por F1 a F9**, **Ctrl+Enter** roda, **Alt+← e Alt+→** valem por PgUp e PgDn, e **Alt+Enter** é tela cheia. Em Configurações, "Teclas mostradas" troca os textos do jogo de `F5` para `^5` (Ctrl+5).
+Todo atalho tem um par: **Ctrl+1 a Ctrl+9 valem por F1 a F9**, **Ctrl+Enter** roda, **Alt+← e Alt+→** valem por PgUp e PgDn, e **Alt+Enter** é tela cheia. Em Configurações, "Teclas mostradas" troca os textos do jogo de `F5` para `^5` (Ctrl+5). No Mac, **Command** faz o mesmo que Ctrl, Alt é a tecla **Option**, e o jogo já começa mostrando `^5`, porque ali as teclas F pedem Fn.
 
 ### No editor (RatStudio e Arena)
 
@@ -263,11 +263,12 @@ A rádio do jogo toca sozinha, com 10 faixas originais de Atmospheric e Liquid D
 | Sistema | Pasta |
 | --- | --- |
 | Windows | `%APPDATA%\RatOS` |
+| macOS | `~/Library/Application Support/RatOS` |
 | Linux | `$XDG_CONFIG_HOME/ratos` (normalmente `~/.config/ratos`) |
 
-Atualizar, reinstalar ou desinstalar **não apaga** essa pasta. Para começar do zero, apague-a você mesmo. Para guardar tudo ao lado do jogo, num pendrive, crie um arquivo vazio `portable.txt` junto do executável: o jogo passa a usar a pasta `data` ali. `--data PASTA` escolhe outra pasta numa execução.
+Atualizar, reinstalar ou desinstalar **não apaga** essa pasta. Para começar do zero, apague-a você mesmo. Para guardar tudo ao lado do jogo, num pendrive (no Windows e no Linux), crie um arquivo vazio `portable.txt` junto do executável: o jogo passa a usar a pasta `data` ali. `--data PASTA` escolhe outra pasta numa execução.
 
-Junto do jogo vêm dois programas de linha de comando:
+Junto do jogo vêm dois programas de linha de comando (no Mac, em `/Applications/RatOS.app/Contents/MacOS`):
 
 - `ratvm arquivo.c` roda um arquivo C na mesma máquina virtual, sem abrir a janela.
 - `memlab` serve ao laboratório nativo do Rat Memories. Ele só roda cargas próprias, nunca o seu código.

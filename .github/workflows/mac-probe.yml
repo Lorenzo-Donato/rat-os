@@ -12,28 +12,28 @@ jobs:
       - uses: actions/checkout@v4
       - name: Version
         id: v
-        run: python3 scripts/ci_version.py "${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+        run: python3 scripts/ci_version.py "" >> "$GITHUB_OUTPUT"
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DRATOS_WERROR=ON "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
       - name: Build
         run: cmake --build build -j
+      - name: Software OpenGL, for a runner without a graphics card
+        run: sh scripts/ci_mac_gl.sh gl ./build/ratos
       - name: Pictures
         run: |
-          ./build/ratos --no-audio --no-save --scene title --frames 30 --screenshot title.png
-          ./build/ratos --no-audio --no-save --scene studio --frames 60 --screenshot studio.png
+          ./gl/ratos --no-audio --no-save --scene title --frames 30 --screenshot title.png
+          ./gl/ratos --no-audio --no-save --scene studio --frames 60 --screenshot studio.png
           for f in title studio; do sips -s format jpeg -s formatOptions 50 $f.png --out $f.jpg >/dev/null; echo "@@@ $f"; base64 -b 200 -i $f.jpg; echo "@@@ end"; done
-      - name: Unit and differential tests
-        run: ctest --test-dir build --output-on-failure
       - name: Play the game (title, tutorial, saves, editor)
         env:
           TMPDIR: /tmp # the default is long, and paths wrap on the game's screen
-        run: ./tests/play.sh ./build/ratos
+        run: ./tests/play.sh gl/ratos
       - name: Stage, sign and build the disk image
         run: |
           python3 scripts/package.py stage --platform macos --build-dir build --out dist/stage --version "${{ steps.v.outputs.name }}"
           sh packaging/macos/make-dmg.sh dist/stage "${{ steps.v.outputs.name }}" dist/out
       - name: Smoke test the disk image
-        run: sh scripts/ci_mac_smoke.sh dist/out "${{ steps.v.outputs.cmake }}"
+        run: sh scripts/ci_mac_smoke.sh dist/out "${{ steps.v.outputs.cmake }}" gl/gl.dylib
       - uses: actions/upload-artifact@v4
         with:
           name: dist-macos
@@ -46,6 +46,37 @@ jobs:
           name: tests-macos
           path: mac-tests.tar.gz
           if-no-files-found: error
+
+      - name: Unit and differential tests
+        run: ctest --test-dir build --output-on-failure
+  macos-intel:
+    # The same files, on an Intel Mac.
+    needs: macos
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version
+        id: v
+        run: python3 scripts/ci_version.py "" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-macos
+          path: dist/out
+      - uses: actions/download-artifact@v4
+        with:
+          name: tests-macos
+      - name: Software OpenGL, for a runner without a graphics card
+        run: sh scripts/ci_mac_gl.sh gl ./build/ratos
+      - name: Smoke test the disk image
+        run: sh scripts/ci_mac_smoke.sh dist/out "${{ steps.v.outputs.cmake }}" gl/gl.dylib
+      - name: Unit tests
+        run: |
+          tar -xzf mac-tests.tar.gz
+          for t in ratos_tests ratos_integration vm_generated; do ./build/$t; done
+      - name: Play the game (title, tutorial, saves, editor)
+        env:
+          TMPDIR: /tmp
+        run: ./tests/play.sh gl/ratos
 
   kernel:
     runs-on: macos-15

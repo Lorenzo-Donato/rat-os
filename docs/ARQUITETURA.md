@@ -227,6 +227,7 @@ flowchart LR
     ci --> linux[Linux: testes, roteiros, queda do processo, QEMU]
     ci --> kernel[Windows: RatKernel no QEMU]
     ci --> windows[Windows: testes e roteiros]
+    ci --> mac[macOS: RatKernel no QEMU]
     ci --> headless[Sem janela e sem rede]
     ci --> outras[Saves em ARM de 32 bits e s390x]
     ci --> san[ASan e UBSan]
@@ -269,6 +270,6 @@ kernel/                 os fontes do RatKernel, que o jogo leva embutidos
 cmake/                  embed.cmake, que embute arquivos no executável
 tests/                  testes unitários; tests/play, roteiros com teclas reais
 tools/, scripts/        medições, conferências e empacotamento
-packaging/              instalador do Windows, AppImage e avisos de terceiros
+packaging/              instalador do Windows, app do macOS, AppImage e avisos de terceiros
 third_party/jemalloc/   como o jemalloc do laboratório nativo é compilado
 ```

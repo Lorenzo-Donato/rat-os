@@ -44,6 +44,7 @@ def main():
     ap.add_argument("--gui", action="store_true")
     ap.add_argument("--appimage")
     ap.add_argument("--version")
+    ap.add_argument("--insert", help="on the Mac, a library to load into the game's window (ci_mac_gl.sh)")
     a = ap.parse_args()
     game = os.path.abspath(a.dir)
     exe = ".exe" if WIN else ""
@@ -105,6 +106,8 @@ def main():
             script = os.path.join(ROOT, "tests", "play", "1-primeiro-dia.txt")
             cmd = [a.appimage, "--appimage-extract-and-run"] if a.appimage else [ratos]
             cmd += ["--no-audio", "--reduce-motion", "--lang", "pt", "--script", script]
+            if a.insert:
+                env["DYLD_INSERT_LIBRARIES"] = a.insert
             r = run(cmd, env, elsewhere, timeout=300)
             check(r.returncode == 0, f"game plays a key script from another directory (exit {r.returncode})")
             if r.returncode != 0:

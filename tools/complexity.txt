@@ -27,7 +27,6 @@
 22 src/app/settings.c parse_start
 22 src/arena/word_card.c word_card
 22 src/core/worktree.c wt_resolve
-22 src/scenes/arena/ops_input.c ops_input
 22 src/scenes/studio/input.c command_input
 22 src/vm/lexer_directives.c expand_condition
 22 src/vm/lexer_directives.c lex_skip_space
@@ -83,6 +82,7 @@
 17 src/core/radio_queue.c radio_pick_next
 17 src/progress/project.c project_restart_field
 17 src/scenes/arena/monitor.c choose
+17 src/scenes/arena/ops_input.c ops_input
 17 src/scenes/arena/ops_input.c ops_look_keys
 17 src/scenes/arena/ops_panels.c ops_draw_control
 17 src/scenes/arena/report.c table_draw
@@ -100,7 +100,6 @@
 16 src/battle/matches.c matches_lesson
 16 src/core/diagram_advanced.c draw_full_callbacks
 16 src/core/kernel_devices.c device_keys
-16 src/main.c handle_global_keys
 16 src/scenes/arena/picture.c mark_threats
 16 src/scenes/editor_view.c editor_view_input
 16 src/scenes/memories/archive.c archive_input

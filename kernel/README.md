@@ -8,7 +8,7 @@ Here your code leaves the game and goes to a compiler and a virtual machine on y
 
 - **Windows**: install with `winget install LLVM.LLVM` and `winget install SoftwareFreedomConservancy.QEMU`. In this folder, run `powershell -ExecutionPolicy Bypass -File build.ps1`.
 - **Ubuntu and Debian**: `sudo apt install clang lld qemu-system-x86`, then `sh build.sh`.
-- **macOS**: `brew install llvm lld qemu`, then `sh build.sh`.
+- **macOS**: `brew install lld qemu`, then `sh build.sh`.
 
 The QEMU window shows the kernel's screen. Click on it and type; Ctrl+Alt+G lets the mouse go. The terminal shows a copy, which the kernel read back and sent through the serial port.
 
