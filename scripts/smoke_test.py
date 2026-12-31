@@ -4,6 +4,9 @@ folder, or an extracted AppImage). Standard library only.
 
   smoke_test.py --dir PATH/RatOS [--gui] [--appimage FILE]
 
+On the Mac, PATH/RatOS is the disk image, mounted or copied: the programs
+are inside RatOS.app.
+
 Always checks: the layout, and that code written by a player compiles and
 runs on the bundled RatVM, is stopped when it never ends, gets a diagnosis
 when it is wrong and cannot reach the host. Everything runs from a
@@ -21,6 +24,7 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SMOKE = os.path.join(ROOT, "tests", "smoke")
 WIN = os.name == "nt"
+MAC = sys.platform == "darwin"
 failures = []
 
 
@@ -43,9 +47,10 @@ def main():
     a = ap.parse_args()
     game = os.path.abspath(a.dir)
     exe = ".exe" if WIN else ""
-    ratos, ratvm, memlab = (os.path.join(game, n + exe) for n in ("ratos", "ratvm", "memlab"))
+    programs = "RatOS.app/Contents/MacOS/" if MAC else ""
+    ratos, ratvm, memlab = (os.path.join(game, programs + n + exe) for n in ("ratos", "ratvm", "memlab"))
 
-    for rel in ("ratos" + exe, "ratvm" + exe, "memlab" + exe, "README.txt", "README.md", "BETA_READINESS.md", "docs/JOGAR.md", "docs/ARENA.md", "docs/ROADMAP.md",
+    for rel in (programs + "ratos" + exe, programs + "ratvm" + exe, programs + "memlab" + exe, "README.txt", "README.md", "BETA_READINESS.md", "docs/JOGAR.md", "docs/ARENA.md", "docs/ROADMAP.md",
                 "docs/README.md", "licenses/RatOS-LICENSE.txt", "licenses/FONT-OFL.txt", "licenses/JEMALLOC-COPYING.txt", "ratos.png"):
         check(os.path.exists(os.path.join(game, rel)), f"packaged: {rel}")
 
@@ -56,6 +61,8 @@ def main():
             env["USERPROFILE"] = home
         else:
             env["HOME"] = home
+            if MAC:
+                os.mkdir(os.path.join(home, "Library"))  # every user has one
             env.pop("XDG_CONFIG_HOME", None)
 
         # --- the player's code, on the bundled VM, from another directory ---
@@ -104,10 +111,12 @@ def main():
                 print(r.stderr.decode(errors="replace")[-2000:])
             if WIN:
                 data = os.path.join(home, "RatOS")
+            elif MAC:
+                data = os.path.join(home, "Library", "Application Support", "RatOS")
             else:
                 data = os.path.join(home, ".config", "ratos")
             check(os.path.isdir(data) and os.listdir(data), f"saves/settings live in {data}")
-            check(not os.path.exists(os.path.join(game, "data")), "nothing written beside the game")
+            check(not os.path.exists(os.path.join(game, programs, "data")), "nothing written beside the game")
 
     if failures:
         print(f"\n{len(failures)} smoke check(s) failed")

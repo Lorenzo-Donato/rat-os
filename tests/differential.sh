@@ -8,8 +8,12 @@ work=$(mktemp -d) || exit 1
 trap 'rm -rf "$work"' EXIT
 failed=0; count=0
 for f in "$folder"/*.c; do
-    count=$((count + 1))
     name=$(basename "$f" .c)
+    # Apple's C library has no threads.h.
+    if grep -q '^#include <threads.h>' "$f" && ! echo '#include <threads.h>' | "$cc" -E - >/dev/null 2>&1; then
+        echo "skip $name: this compiler has no threads.h"; continue
+    fi
+    count=$((count + 1))
     if ! "$cc" -std=c17 -w -fsanitize=address,undefined -fwrapv "$f" -o "$work/$name"; then
         echo "FAIL $name: the C compiler refuses it"; failed=1; continue
     fi

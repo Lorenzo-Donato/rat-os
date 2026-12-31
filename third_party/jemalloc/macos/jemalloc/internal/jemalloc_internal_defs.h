@@ -1,0 +1,61 @@
+/* What "configure" finds out about macOS, on Apple Silicon and on Intel. See ../../../README.md. */
+#ifndef JEMALLOC_INTERNAL_DEFS_H_
+#define JEMALLOC_INTERNAL_DEFS_H_
+#define JEMALLOC_PREFIX "je_"
+#define JEMALLOC_CPREFIX "JE_"
+#define JEMALLOC_PRIVATE_NAMESPACE noje_
+#ifdef __aarch64__
+#define CPU_SPINWAIT __asm__ volatile("isb")
+#define LG_PAGE 14
+#else
+#define CPU_SPINWAIT __asm__ volatile("pause")
+#define LG_PAGE 12
+#define JEMALLOC_HAVE_RDTSCP
+#endif
+#define HAVE_CPU_SPINWAIT 1
+#define LG_VADDR 48
+#define JEMALLOC_C11_ATOMICS
+#define JEMALLOC_GCC_ATOMIC_ATOMICS
+#define JEMALLOC_GCC_U8_ATOMIC_ATOMICS
+#define JEMALLOC_GCC_SYNC_ATOMICS
+#define JEMALLOC_GCC_U8_SYNC_ATOMICS
+#define JEMALLOC_HAVE_BUILTIN_CLZ
+#define JEMALLOC_OS_UNFAIR_LOCK
+#define JEMALLOC_HAVE_ISSETUGID
+#define JEMALLOC_HAVE_PTHREAD_ATFORK
+#define JEMALLOC_HAVE_PTHREAD_GETNAME_NP
+#define JEMALLOC_HAVE_MACH_ABSOLUTE_TIME
+#define JEMALLOC_HAVE_CLOCK_REALTIME
+#define JEMALLOC_HAVE_CLOCK_GETTIME_NSEC_NP
+#define JEMALLOC_TLS_MODEL __attribute__((tls_model("initial-exec")))
+#define JEMALLOC_STATS
+#define JEMALLOC_FILL
+#define LG_HUGEPAGE 21
+#define JEMALLOC_MAPS_COALESCE
+#define JEMALLOC_RETAIN
+#define JEMALLOC_INTERNAL_UNREACHABLE __builtin_unreachable
+#define JEMALLOC_INTERNAL_FFSLL __builtin_ffsll
+#define JEMALLOC_INTERNAL_FFSL __builtin_ffsl
+#define JEMALLOC_INTERNAL_FFS __builtin_ffs
+#define JEMALLOC_INTERNAL_POPCOUNTL __builtin_popcountl
+#define JEMALLOC_INTERNAL_POPCOUNT __builtin_popcount
+#define JEMALLOC_CACHE_OBLIVIOUS
+#define JEMALLOC_HAVE_MADVISE
+#define JEMALLOC_PURGE_MADVISE_FREE
+#define JEMALLOC_PURGE_MADVISE_DONTNEED
+#define JEMALLOC_HAVE_MPROTECT
+#define JEMALLOC_HAVE_MALLOC_SIZE
+#define JEMALLOC_HAS_RESTRICT
+#define LG_SIZEOF_INT 2
+#define LG_SIZEOF_LONG 3
+#define LG_SIZEOF_LONG_LONG 3
+#define LG_SIZEOF_INTMAX_T 3
+#define JEMALLOC_HAVE_PTHREAD
+#define JEMALLOC_HAVE_DLSYM
+#define JEMALLOC_EXPORT
+#define JEMALLOC_CONFIG_MALLOC_CONF ""
+#define JEMALLOC_HAVE_VM_MAKE_TAG
+#define JEMALLOC_HAVE_ASM_VOLATILE
+#define JEMALLOC_HAVE_INT128
+#include "jemalloc/internal/jemalloc_internal_overrides.h"
+#endif

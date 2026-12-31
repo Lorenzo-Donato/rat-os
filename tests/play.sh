@@ -62,7 +62,7 @@ for kind in header payload; do
     file="$data/$trial/saves/1/run.dat"
     cp "$file" "$file.bak" || exit 1
     if [ "$kind" = header ]; then
-        sed -i '1s/^#/!/' "$file"
+        sed -i.old '1s/^#/!/' "$file" # the Mac's sed wants a suffix
     else
         "$python" - "$file" <<'PY' || exit 1
 import sys

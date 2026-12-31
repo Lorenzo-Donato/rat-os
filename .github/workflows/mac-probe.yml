@@ -5,18 +5,52 @@ on:
 permissions:
   contents: read
 jobs:
-  jemalloc:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15, macos-15-intel]
-    runs-on: ${{ matrix.os }}
+  macos:
+    # One app for both kinds of Mac, built and played on Apple Silicon.
+    runs-on: macos-15
     steps:
-      - run: |
-          curl -fsSL -o j.tar.bz2 https://github.com/jemalloc/jemalloc/releases/download/5.4.0/jemalloc-5.4.0.tar.bz2
-          echo "200776fac271093e7c2f21edd6d62657ecd2be578d9328633f2a86bfa6ef4f1d  j.tar.bz2" | shasum -a 256 -c
-          tar xjf j.tar.bz2 && cd jemalloc-5.4.0
-          CFLAGS="-mmacosx-version-min=11.0" ./configure --with-jemalloc-prefix=je_ --without-private-namespace --with-lg-vaddr=48 --disable-cxx --without-export --disable-zone-allocator > log 2>&1 || { tail -50 log; exit 1; }
-          mkdir ../out
-          cp include/jemalloc/jemalloc.h include/jemalloc/internal/jemalloc_preamble.h include/jemalloc/internal/jemalloc_internal_defs.h ../out/
-          for f in ../out/*.h; do echo "@@@ $f"; grep -v '^/\* #undef' "$f"; done
+      - uses: actions/checkout@v4
+      - name: Version
+        id: v
+        run: python3 scripts/ci_version.py "${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DRATOS_WERROR=ON "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
+      - name: Build
+        run: cmake --build build -j
+      - name: Pictures
+        run: |
+          ./build/ratos --no-audio --no-save --scene title --frames 30 --screenshot title.png
+          ./build/ratos --no-audio --no-save --scene studio --frames 60 --screenshot studio.png
+          for f in title studio; do sips -s format jpeg -s formatOptions 50 $f.png --out $f.jpg >/dev/null; echo "@@@ $f"; base64 -b 200 -i $f.jpg; echo "@@@ end"; done
+      - name: Unit and differential tests
+        run: ctest --test-dir build --output-on-failure
+      - name: Play the game (title, tutorial, saves, editor)
+        env:
+          TMPDIR: /tmp # the default is long, and paths wrap on the game's screen
+        run: ./tests/play.sh ./build/ratos
+      - name: Stage, sign and build the disk image
+        run: |
+          python3 scripts/package.py stage --platform macos --build-dir build --out dist/stage --version "${{ steps.v.outputs.name }}"
+          sh packaging/macos/make-dmg.sh dist/stage "${{ steps.v.outputs.name }}" dist/out
+      - name: Smoke test the disk image
+        run: sh scripts/ci_mac_smoke.sh dist/out "${{ steps.v.outputs.cmake }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-macos
+          path: dist/out/*
+          if-no-files-found: error
+      - name: The tests, for the Intel runner
+        run: tar -czf mac-tests.tar.gz build/ratos build/memlab build/ratos_tests build/ratos_integration build/vm_generated
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tests-macos
+          path: mac-tests.tar.gz
+          if-no-files-found: error
+
+  kernel:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install qemu lld
+      - run: cmake -S . -B build -DRATOS_BUILD_GAME=OFF && cmake --build build -j --target kernel_export
+      - run: python3 -B tests/kernel_boot.py build/kernel_export --require

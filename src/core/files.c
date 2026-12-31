@@ -1,5 +1,6 @@
 #ifndef _WIN32
 #  define _POSIX_C_SOURCE 200809L
+#  define _DARWIN_C_SOURCE /* F_FULLFSYNC */
 #endif
 #include "core/files.h"
 
@@ -57,6 +58,10 @@ static bool sync_file(FILE *f)
     if (fflush(f) != 0 || io_fault("sync")) return false;
 #ifdef _WIN32
     return _commit(_fileno(f)) == 0;
+#elif defined(__APPLE__)
+    /* There, fsync leaves the data in the cache of the disk. Not every
+     * file system has the stronger one. */
+    return fcntl(fileno(f), F_FULLFSYNC) == 0 || fsync(fileno(f)) == 0;
 #else
     return fsync(fileno(f)) == 0;
 #endif

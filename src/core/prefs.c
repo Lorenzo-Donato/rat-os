@@ -148,6 +148,22 @@ bool data_file_path(const char *name, char *buf, size_t size)
         return false;
     }
     snprintf(buf, size, "%s\\%s", dir, name);
+#elif defined(__APPLE__)
+    const char *home = getenv("HOME");
+    if (home == NULL || home[0] == 0) {
+        return false;
+    }
+    /* ~/Library is always there; Application Support may not be yet. */
+    char dir[512];
+    snprintf(dir, sizeof dir, "%s/Library/Application Support", home);
+    if (!file_make_dir(dir)) {
+        return false;
+    }
+    snprintf(dir, sizeof dir, "%s/Library/Application Support/RatOS", home);
+    if (!file_make_dir(dir)) {
+        return false;
+    }
+    snprintf(buf, size, "%s/%s", dir, name);
 #else
     const char *xdg = getenv("XDG_CONFIG_HOME");
     const char *home = getenv("HOME");

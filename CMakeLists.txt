@@ -1,4 +1,8 @@
 cmake_minimum_required(VERSION 3.20)
+# The oldest macOS that runs the packages. The compiler checks each call
+# against it; ignored elsewhere.
+set(CMAKE_OSX_DEPLOYMENT_TARGET 11.0 CACHE STRING "Oldest macOS supported")
+
 project(RatOS VERSION 0.1.0 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 17)
@@ -610,8 +614,8 @@ add_executable(memlab src/memlab/main.c src/memlab/loads.c src/memlab/allocators
 target_include_directories(memlab PRIVATE src)
 ratos_warnings(memlab)
 string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" processor)
-if(RATOS_JEMALLOC AND CMAKE_SIZEOF_VOID_P EQUAL 8 AND processor MATCHES "^(x86_64|amd64)$" AND
-   CMAKE_SYSTEM_NAME MATCHES "^(Linux|Windows)$")
+if(RATOS_JEMALLOC AND CMAKE_SIZEOF_VOID_P EQUAL 8 AND
+   (APPLE OR (processor MATCHES "^(x86_64|amd64)$" AND CMAKE_SYSTEM_NAME MATCHES "^(Linux|Windows)$")))
   add_subdirectory(third_party/jemalloc)
   target_link_libraries(memlab PRIVATE ratos_jemalloc)
   target_compile_definitions(memlab PRIVATE RATOS_JEMALLOC)

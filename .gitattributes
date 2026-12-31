@@ -5,3 +5,4 @@ kernel/* text eol=lf
 *.desktop text eol=lf
 *.iss text eol=crlf
 *.ico binary
+*.icns binary
