@@ -19,8 +19,4 @@ jobs:
           CFLAGS="-mmacosx-version-min=11.0" ./configure --with-jemalloc-prefix=je_ --without-private-namespace --with-lg-vaddr=48 --disable-cxx --without-export --disable-zone-allocator > log 2>&1 || { tail -50 log; exit 1; }
           mkdir ../out
           cp include/jemalloc/jemalloc.h include/jemalloc/internal/jemalloc_preamble.h include/jemalloc/internal/jemalloc_internal_defs.h ../out/
-          sw_vers; uname -m; xcodebuild -version; clang --version
-      - uses: actions/upload-artifact@v4
-        with:
-          name: je-${{ matrix.os }}
-          path: out
+          for f in ../out/*.h; do echo "@@@ $f"; grep -v '^/\* #undef' "$f"; done
