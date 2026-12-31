@@ -15,6 +15,14 @@ cmake --build build -j
 ./build/ratos
 ```
 
+**macOS** (Xcode Command Line Tools e CMake, com `brew install cmake`):
+
+```sh
+cmake -S . -B build
+cmake --build build -j
+./build/ratos
+```
+
 **Windows** (Visual Studio 2022 com "Desenvolvimento para desktop com C++"):
 
 ```bat
@@ -94,7 +102,7 @@ O `id` de uma missão, campo, problema ou exercício dá nome ao arquivo do save
 
 ## Empacotar
 
-`scripts/build-local.sh` (Linux) e `scripts/build-local.ps1` (Windows) compilam, testam, empacotam, rodam o smoke test e gravam tudo em `dist/out`, com `SHA256SUMS.txt`. Precisam de Python 3. O instalador exige o [Inno Setup 6](https://jrsoftware.org/isdl.php); sem ele, o script avisa e segue. O AppImage exige `curl`, ou `APPIMAGETOOL=` com o caminho da ferramenta.
+`scripts/build-local.sh` (Linux e macOS) e `scripts/build-local.ps1` (Windows) compilam, testam, empacotam, rodam o smoke test e gravam tudo em `dist/out`, com `SHA256SUMS.txt`. Precisam de Python 3. O instalador exige o [Inno Setup 6](https://jrsoftware.org/isdl.php); sem ele, o script avisa e segue. O AppImage exige `curl`, ou `APPIMAGETOOL=` com o caminho da ferramenta.
 
 ```sh
 scripts/build-local.sh [--skip-tests] [--no-appimage]
@@ -107,21 +115,22 @@ powershell -File scripts\build-local.ps1 [-SkipTests] [-NoInstaller]
 | pasta portátil, `.zip`, `.tar.gz` e somas | `scripts/package.py` |
 | instalador do Windows | `packaging/windows/ratos.iss` e `ratos.rc.in` (ícone e versão do `.exe`) |
 | AppImage, `.desktop` e menu | `packaging/linux/` |
+| `RatOS.app` e imagem de disco | `packaging/macos/`. O app serve para Apple Silicon e Intel, e a versão mais antiga do macOS está em `CMAKE_OSX_DEPLOYMENT_TARGET`. A assinatura é local (ad hoc): sem um certificado da Apple em `SIGN_IDENTITY`, o macOS pede confirmação na primeira vez |
 | ícones | `tools/make_icons.py` gera `assets/icons/*` e `src/app/icon_data.h`; as saídas são versionadas |
 | smoke test dos pacotes | `scripts/smoke_test.py`, com os programas de `tests/smoke/` |
 | `cmake --install build --prefix DIR` | instala `ratos`, `ratvm`, `memlab`, documentação e licenças |
 
-Para conferir um download, use `sha256sum -c SHA256SUMS.txt --ignore-missing` no Linux ou `Get-FileHash arquivo -Algorithm SHA256` no Windows.
+Para conferir um download, use `sha256sum -c SHA256SUMS.txt --ignore-missing` no Linux, `shasum -a 256 arquivo` no macOS ou `Get-FileHash arquivo -Algorithm SHA256` no Windows.
 
 ## Integração contínua
 
-O `ci.yml` roda a cada push na `main` e a cada PR. Ele chama o `package.yml`, que gera os mesmos arquivos de uma publicação e testa cada um: o smoke test compila e roda código de jogador a partir de outro diretório, e o instalador do Windows é instalado, testado e desinstalado, conferindo que `%APPDATA%\RatOS` sobrevive. O diagrama está em [Arquitetura](ARQUITETURA.md#integração-contínua-e-publicação).
+O `ci.yml` roda a cada push na `main` e a cada PR. Ele chama o `package.yml`, que gera os mesmos arquivos de uma publicação e testa cada um: o smoke test compila e roda código de jogador a partir de outro diretório, e o instalador do Windows é instalado, testado e desinstalado, conferindo que `%APPDATA%\RatOS` sobrevive. O app do Mac é compilado e jogado em um Apple Silicon, e o mesmo arquivo é jogado de novo em um Intel. O diagrama está em [Arquitetura](ARQUITETURA.md#integração-contínua-e-publicação).
 
 ## Publicar uma versão
 
 1. Aumente a versão no `CMakeLists.txt` e faça o commit. Um beta usa a versão que ele antecede.
 2. Crie e envie a tag: `git tag vX.Y.Z && git push origin vX.Y.Z`. A de um beta é `vX.Y.Z-beta.N`, e a de um candidato, `vX.Y.Z-rc.N`.
-3. O `release.yml` recusa a tag se ela não bater com o `CMakeLists.txt`. Se bater, gera os quatro arquivos e o `SHA256SUMS.txt` e os publica no GitHub Releases, com notas automáticas.
+3. O `release.yml` recusa a tag se ela não bater com o `CMakeLists.txt`. Se bater, gera os cinco arquivos e o `SHA256SUMS.txt` e os publica no GitHub Releases, com notas automáticas.
 
 Uma tag com sufixo sai marcada como pré-lançamento, e o sufixo entra no nome dos arquivos. Dentro do jogo aparece só `X.Y.Z`. Os betas 1 e 2 foram publicados à mão, porque a conferência ainda não aceitava o sufixo.
 

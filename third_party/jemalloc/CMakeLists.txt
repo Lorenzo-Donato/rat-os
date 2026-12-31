@@ -86,6 +86,8 @@ add_library(ratos_jemalloc STATIC ${names})
 
 if(WIN32)
   set(headers ${CMAKE_CURRENT_SOURCE_DIR}/windows)
+elseif(APPLE)
+  set(headers ${CMAKE_CURRENT_SOURCE_DIR}/macos)
 else()
   set(headers ${CMAKE_CURRENT_SOURCE_DIR}/linux)
 endif()

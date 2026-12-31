@@ -83,7 +83,7 @@ O tempo é o de um pedido com a sua devolução, na volta do meio de nove, e inc
 
 **O código do jogador não chega ali.** Quem mede é o `memlab`, um programa à parte que fica ao lado do jogo. Ele só conhece as seis cargas, escritas em `src/memlab`: não lê arquivos do jogador nem entrada. Cada medida é um processo novo, que o jogo encerra se passar de um minuto. O que o jogador escreve continua a rodar só na RatVM.
 
-O jemalloc entra nos pacotes de Windows e Linux x86-64. Em outros sistemas, ou numa compilação sem rede (`-DRATOS_BUILD_GAME=OFF`) ou com `-DRATOS_JEMALLOC=OFF`, o laboratório avisa que ele não foi incluído. Detalhes em `third_party/jemalloc/README.md`.
+O jemalloc entra nos pacotes de Windows, de Linux x86-64 e de macOS. Em outros sistemas, ou numa compilação sem rede (`-DRATOS_BUILD_GAME=OFF`) ou com `-DRATOS_JEMALLOC=OFF`, o laboratório avisa que ele não foi incluído. Detalhes em `third_party/jemalloc/README.md`.
 
 ## O que a RatVM mede, e o que ela não é
 

@@ -36,7 +36,7 @@ Com Python disponível, rode `ctest --test-dir build -C Release -R save_faults -
 
 O teste cria arquivos em pastas temporárias e lê cada resultado em outro processo. Injeta falta de espaço na abertura, escrita parcial, sincronização, fechamento, rotação e publicação. Também interrompe o processo depois da escrita parcial, da sincronização do temporário, da rotação e da publicação. No Linux, `/dev/full` provoca um erro real de escrita sem consumir o espaço do usuário.
 
-O leitor prefere o principal, depois o backup e por último um temporário íntegro. Antes de publicar, o escritor sincroniza os dados com `_commit` no Windows e `fsync` no Linux. As trocas usam `MoveFileEx` com escrita direta no Windows e `rename` com sincronização do diretório no Linux. Se o temporário já existe, a tentativa usa `.new` para preservar o conteúdo anterior durante a escrita. Se o arquivo já tem o mesmo texto e já existe um `.bak`, nada é gravado.
+O leitor prefere o principal, depois o backup e por último um temporário íntegro. Antes de publicar, o escritor sincroniza os dados com `_commit` no Windows, `fsync` no Linux e `F_BARRIERFSYNC` no macOS. As trocas usam `MoveFileEx` com escrita direta no Windows e `rename` com sincronização do diretório no Linux. Se o temporário já existe, a tentativa usa `.new` para preservar o conteúdo anterior durante a escrita. Se o arquivo já tem o mesmo texto e já existe um `.bak`, nada é gravado.
 
 Os 54 cenários passaram em NTFS, ext4 e tmpfs. Eles cobrem a primeira gravação, um save normal, apenas backup, apenas temporário, principal corrompido com backup e esse último caso com temporário incompleto. Em cada cenário, o teste compara o conteúdo recuperado e verifica se é possível gravar novamente.
 
@@ -49,22 +49,22 @@ A simulação cobre interrupções de processo por arquivo. Ela não desliga o c
 | Camada | Onde | O que cobre |
 | --- | --- | --- |
 | `save_faults` | CTest com Python | Falhas de gravação, retomada em processo novo e nova tentativa |
-| `unit` | CTest, Linux e Windows | a suíte unitária: RatVM, memória, tipos, Arena, batalhas, run, replay, worktree, saves, missões, trilha, editor, manual, ferramentas |
-| `integration` | CTest, Linux e Windows | `tests/integration.c`: jornadas por vários módulos e pelo disco, sem janela. Resolver uma missão, lutar com o projeto do terminal, deixar uma partida no meio, fechar, reabrir e conferir; dois saves que não se misturam; e a Arena igual para quem nunca abriu a campanha e para quem terminou tudo |
+| `unit` | CTest, Linux, Windows e macOS | a suíte unitária: RatVM, memória, tipos, Arena, batalhas, run, replay, worktree, saves, missões, trilha, editor, manual, ferramentas |
+| `integration` | CTest, Linux, Windows e macOS | `tests/integration.c`: jornadas por vários módulos e pelo disco, sem janela. Resolver uma missão, lutar com o projeto do terminal, deixar uma partida no meio, fechar, reabrir e conferir; dois saves que não se misturam; e a Arena igual para quem nunca abriu a campanha e para quem terminou tudo |
 | `architecture` | CTest, quando há Python | `tools/archcheck.py`: camadas, ciclos, fronteiras e complexidade ([abaixo](#arquitetura)) |
 | `architecture_rules` | CTest, quando há Python | `tests/test_archcheck.py`: cada regra de arquitetura pega um exemplo que a quebra |
-| `generated` | CTest, Linux e Windows | programas C17 gerados em sementes fixas, rodados na RatVM |
-| `differential` | CTest, só Linux | os 33 programas de `tests/c` na RatVM e no compilador do sistema, com `-fsanitize=address,undefined` e `-fwrapv`, comparando saída e retorno |
-| `kernel_boot` | CTest com QEMU e um compilador; na CI, obrigatório no Linux e no Windows | monta o RatKernel como o jogo faz, compila com clang, com o GCC do sistema e, na CI Linux, também com o GCC 14, inicia no QEMU e confere o que as funções do jogador deixaram na tela. No Windows, usa o `build.ps1` com o LLVM e também o deixa iniciar o QEMU sozinho, como o jogador faria |
+| `generated` | CTest, Linux, Windows e macOS | programas C17 gerados em sementes fixas, rodados na RatVM |
+| `differential` | CTest, Linux e macOS (lá sem `threads.c`: a biblioteca da Apple não tem `threads.h`) | os 33 programas de `tests/c` na RatVM e no compilador do sistema, com `-fsanitize=address,undefined` e `-fwrapv`, comparando saída e retorno |
+| `kernel_boot` | CTest com QEMU e um compilador; na CI, obrigatório no Linux, no Windows e no macOS | monta o RatKernel como o jogo faz, compila com clang, com o GCC do sistema e, na CI Linux, também com o GCC 14, inicia no QEMU e confere o que as funções do jogador deixaram na tela. No Windows, usa o `build.ps1` com o LLVM e também o deixa iniciar o QEMU sozinho, como o jogador faria |
 | `sanitizers` | CI Linux | `unit` e `generated` compilados com ASan + UBSan (`-fno-sanitize-recover`), com detecção de vazamento e pilha no erro |
 | `docs` | CTest, quando há Python | este conjunto de documentos: links, âncoras, contagens que o código determina e a referência da RatVM |
 | série variável do gerador | CI Linux | `vm_generated` com a semente derivada do número da execução, mais `generated_diff.py` contra GCC e Clang |
 | balanceamento | CI Linux | `tests/test_balance.py`, os oito testes das ferramentas de equilíbrio |
-| roteiros de jogo | CI Linux, sob xvfb, e CI Windows, com OpenGL por software | os 73 roteiros de `tests/play`, com entradas roteirizadas; os sete em inglês falham se uma tela mostrar português |
+| roteiros de jogo | CI Linux, sob xvfb, CI Windows, com OpenGL por software, e CI macOS, em Apple Silicon e em Intel | os 73 roteiros de `tests/play`, com entradas roteirizadas; os sete em inglês falham se uma tela mostrar português |
 | sem janela | CI Linux, sem rede | configuração com `-DRATOS_BUILD_GAME=OFF`, compilação e CTest completo sem raylib |
 | queda do processo | CI Linux, sob xvfb | `tests/crash_recovery.py`: `SIGKILL` depois de cada tipo de progresso e em momentos aleatórios, com a retomada em processo novo |
 | capturas | CI Linux, sob xvfb | 14 capturas de tela do boot à Arena, em PT e EN |
-| pacotes | `package.yml` | zip, tar.gz, AppImage, `.exe` e instalador; smoke test de cada um; instalação e desinstalação |
+| pacotes | `package.yml` | zip, tar.gz, AppImage, `.exe`, instalador e `.dmg`; smoke test de cada um; instalação e desinstalação |
 
 O `package.yml` roda a partir de cada push e PR. O smoke test dos pacotes executa código de jogador a partir de outro diretório: um programa correto, um laço infinito barrado pelo limite de passos, um erro de sintaxe diagnosticado e `system()` recusada. No Linux a janela do jogo é testada de forma obrigatória sob xvfb; no Windows os runners não têm GPU, então a CI põe o OpenGL por software do Mesa ao lado de uma cópia do jogo (`scripts/ci_mesa.sh`, com `GALLIUM_DRIVER=llvmpipe`). Esses arquivos não entram nos pacotes. O instalador do Windows é instalado, testado com a janela e desinstalado, conferindo que `%APPDATA%\RatOS` sobrevive; os artefatos levam `SHA256SUMS.txt`.
 
@@ -105,7 +105,8 @@ Na medição de referência, 480 partidas de 32 × 32 reuniram 122377 turnos em 
 
 - **Linux:** build Release, CTest, roteiros de jogo, pacote portátil `.tar.gz`, AppImage, smoke test dos dois (com a janela como passo obrigatório sob xvfb) e somas de verificação.
 - **Windows:** build Release, CTest, zip portátil, instalador Inno Setup, smoke test dos dois com a janela, instalação, execução e desinstalação, conferindo que os saves em `%APPDATA%\RatOS` ficam.
-- **Somas:** o trabalho de checksums confere `SHA256SUMS.txt` contra os quatro arquivos.
+- **macOS:** build Release único para Apple Silicon e Intel, CTest, roteiros, `.dmg` com assinatura local e smoke test do app copiado de dentro dele, com a janela. O mesmo arquivo, a suíte unitária e os roteiros rodam depois em um Mac Intel. Falta testar o aviso do Gatekeeper em um download feito pelo navegador, telas Retina, som e teclado de verdade.
+- **Somas:** o trabalho de checksums confere `SHA256SUMS.txt` contra os cinco arquivos.
 
 A validação de pacote cobre a árvore do runner, não uma máquina limpa de verdade nem cada versão de Windows ou de Linux suportada.
 

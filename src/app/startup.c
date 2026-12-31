@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "app/app.h"
+#include "app/keys.h"
 #include "app/record.h"
 #include "app/script.h"
 #include "app/startup.h"
@@ -56,6 +57,8 @@ static bool data_dir(int argc, char **argv, char *out, size_t size)
 bool startup_configure(App *app, SavedPrefs *saved, int argc, char **argv)
 {
     app->settings = settings_default();
+    /* On a Mac's keyboard the F keys need Fn. The scripts read "F5" on the screen. */
+    app->settings.ctrl_keys = KEYS_MAC && !startup_flag(argc, argv, "--script");
     app->start.studio_step = -1;
     app->start.tutorial = -1;
     saved->prefs = (Preferences){app->settings, LANG_PT};

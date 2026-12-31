@@ -62,7 +62,7 @@ static void edit_search(void)
     while ((ch = key_char()) != 0) {
         char piece[5];
         size_t n = utf8_encode((uint32_t)ch, piece);
-        if (ch >= 32 && !key_ctrl() && !key_alt() && len + n < sizeof docs.query) {
+        if (ch >= 32 && key_typing() && len + n < sizeof docs.query) {
             memcpy(docs.query + len, piece, n + 1);
             len += n;
             docs.selected = 0;

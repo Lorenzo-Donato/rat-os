@@ -144,6 +144,20 @@ jobs:
       - name: Start the RatKernel in QEMU
         run: python -B tests/kernel_boot.py build/Release/kernel_export.exe --require
 
+  macos-kernel:
+    # The same on a Mac, with Apple's clang and Homebrew's lld and QEMU.
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install QEMU and lld
+        run: brew install qemu lld
+      - name: Build
+        run: |
+          cmake -S . -B build -DRATOS_BUILD_GAME=OFF
+          cmake --build build -j --target kernel_export
+      - name: Start the RatKernel in QEMU
+        run: python3 -B tests/kernel_boot.py build/kernel_export --require
+
   windows:
     runs-on: windows-latest
     steps:

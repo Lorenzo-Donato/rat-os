@@ -156,7 +156,7 @@ def only_gcc(folder, gcc):
     tools = os.path.join(folder, "bin-" + gcc)
     os.makedirs(tools)
     os.symlink(shutil.which(gcc), os.path.join(tools, "gcc"))
-    for name in ("sh", "dirname", "ld", "as"):
+    for name in ("sh", "dirname", "ld", "as", "uname"):
         os.symlink(shutil.which(name), os.path.join(tools, name))
     return tools
 
@@ -417,7 +417,7 @@ def check_guarded(folder, export, path):
 def main():
     export = os.path.abspath(sys.argv[1])
     clang = WINDOWS or (shutil.which("clang") and shutil.which("ld.lld"))
-    gcc = not WINDOWS and shutil.which("gcc") and shutil.which("ld") and shutil.which("as")
+    gcc = not WINDOWS and sys.platform != "darwin" and shutil.which("gcc") and shutil.which("ld") and shutil.which("as")
     extra = sys.argv[sys.argv.index("--gcc") + 1] if "--gcc" in sys.argv else None
     if extra and not shutil.which(extra):
         fail(f"there is no {extra} here")

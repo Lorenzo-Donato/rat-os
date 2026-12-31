@@ -86,6 +86,9 @@ bool os_together(void (*work)(int index), int n)
 #include <unistd.h>
 #ifdef __linux__
 #  include <malloc.h>
+#elif defined(__APPLE__)
+#  include <mach/mach.h>
+#  include <malloc/malloc.h>
 #endif
 
 double os_seconds(void)
@@ -95,6 +98,15 @@ double os_seconds(void)
     return (double)t.tv_sec + (double)t.tv_nsec / 1e9;
 }
 
+#ifdef __APPLE__
+size_t os_resident(void)
+{
+    mach_task_basic_info_data_t info;
+    mach_msg_type_number_t count = MACH_TASK_BASIC_INFO_COUNT;
+    const kern_return_t got = task_info(mach_task_self(), MACH_TASK_BASIC_INFO, (task_info_t)&info, &count);
+    return got == KERN_SUCCESS ? (size_t)info.resident_size : 0;
+}
+#else
 /* The second number of statm: resident pages. Only Linux has it. */
 size_t os_resident(void)
 {
@@ -109,6 +121,7 @@ size_t os_resident(void)
     fclose(f);
     return (size_t)pages * (size_t)sysconf(_SC_PAGESIZE);
 }
+#endif
 
 void *os_pages(size_t bytes)
 {
@@ -125,6 +138,8 @@ size_t os_usable(void *p)
 {
 #ifdef __linux__
     return malloc_usable_size(p);
+#elif defined(__APPLE__)
+    return malloc_size(p);
 #else
     (void)p;
     return 0;

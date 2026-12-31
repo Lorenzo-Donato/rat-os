@@ -15,6 +15,11 @@ FLAGS="-std=c17 -Wall -Wextra -O2 -march=i686 -mno-sse -mno-mmx -ffreestanding -
 if command -v clang >/dev/null && command -v ld.lld >/dev/null; then
     cc="clang --target=i386-unknown-none-elf"
     link="ld.lld"
+elif [ "$(uname)" = Darwin ]; then
+    # @pt No Mac, gcc e ld são os da Apple, que não fazem um kernel ELF.
+    # @en On a Mac, gcc and ld are Apple's, which do not make an ELF kernel.
+    echo "RatKernel: brew install lld qemu" >&2
+    exit 1
 elif command -v gcc >/dev/null && command -v ld >/dev/null; then
     cc="gcc -m32"
     link="ld"

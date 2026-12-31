@@ -152,7 +152,7 @@ static bool edit_query(App *app)
     while ((ch = key_char()) != 0) {
         char piece[8];
         size_t n = utf8_encode((uint32_t)ch, piece);
-        if (ch >= 32 && !key_ctrl() && !key_alt() && len + n < sizeof view.query) {
+        if (ch >= 32 && key_typing() && len + n < sizeof view.query) {
             memcpy(view.query + len, piece, n);
             len += n;
             view.query[len] = 0;

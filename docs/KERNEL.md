@@ -12,7 +12,7 @@ O destino da trilha: o jogador inicia no QEMU um kernel que usa o código dele. 
 | --- | --- | --- |
 | Windows | `winget install LLVM.LLVM` e `winget install SoftwareFreedomConservancy.QEMU` | `powershell -ExecutionPolicy Bypass -File build.ps1` |
 | Ubuntu e Debian | `sudo apt install clang lld qemu-system-x86` | `sh build.sh` |
-| macOS | `brew install llvm lld qemu` | `sh build.sh` |
+| macOS | `brew install lld qemu` | `sh build.sh` |
 
 No Linux, `build.sh` também aceita gcc e ld no lugar de clang e lld.
 

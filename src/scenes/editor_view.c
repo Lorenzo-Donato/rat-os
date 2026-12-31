@@ -197,10 +197,11 @@ static void move_cursor(Buffer *b)
 
 static bool type_text(Buffer *b, App *app)
 {
+    const bool shortcut = modifiers() == (ALT | SHIFT) && IsKeyPressed(KEY_F); /* a Mac types it too */
     bool typed = false;
     int ch;
     while ((ch = key_char()) != 0) {
-        if (!key_ctrl() && !key_alt() && ch >= 32 && buffer_type(b, (uint32_t)ch)) {
+        if (!shortcut && key_typing() && ch >= 32 && buffer_type(b, (uint32_t)ch)) {
             beeper_play(&app->beeper, BEEP_KEY);
             typed = true;
         }

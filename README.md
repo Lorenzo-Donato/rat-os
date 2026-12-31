@@ -4,11 +4,11 @@
 
 RatOS é um jogo para aprender C dentro de um sistema operacional fictício, antigo e meio quebrado, mantido de pé por uma colônia de ratos. Você é o operador da máquina: escreve programas em C de verdade para restaurar subsistemas, investigar falhas de memória e comandar a colônia.
 
-Não é preciso saber programar para começar. O jogo está em português e inglês, para Windows e Linux.
+Não é preciso saber programar para começar. O jogo está em português e inglês, para Windows, macOS e Linux.
 
-**[Baixar no itch.io](https://loredonato.itch.io/ratos)** (beta grátis, pague quanto quiser) · [Ver o trailer](https://youtu.be/ma44abgGbJQ)
+**[Baixar no itch.io](https://loredonato.itch.io/ratos)** (grátis, pague quanto quiser) · [Ver o trailer](https://youtu.be/ma44abgGbJQ)
 
-**English:** command a colony of rats by writing real C. No compiler needed, and no programming experience either. [Get the free beta](https://loredonato.itch.io/ratos) or [watch the trailer](https://youtu.be/iLqys_vLtxc).
+**English:** command a colony of rats by writing real C. No compiler needed, and no programming experience either. [Get it for free, on Windows, macOS and Linux,](https://loredonato.itch.io/ratos) or [watch the trailer](https://youtu.be/iLqys_vLtxc).
 
 ![R-07 ensinando na RatStudio](docs/img/tutorial.jpg)
 ![Uma batalha de colônias, com a linha que decidiu o passo do rato](docs/img/batalha.jpg)
@@ -36,10 +36,14 @@ Baixe o arquivo do seu sistema no [itch.io](https://loredonato.itch.io/ratos) ou
 | --- | --- | --- |
 | Windows 10 ou 11 | `...-windows-x64-setup.exe` | Execute o instalador. Ele não pede administrador |
 | Windows, sem instalar | `...-windows-x64-portable.zip` | Extraia e abra `ratos.exe` |
+| macOS 11 ou mais novo, Apple Silicon e Intel | `...-macos-universal.dmg` | Abra e arraste o RatOS para Aplicativos |
 | Linux x86-64 | `...-linux-x86_64.AppImage` | `chmod +x` no arquivo e execute |
 | Linux, sem instalar | `...-linux-x64-portable.tar.gz` | Extraia e rode `./ratos` |
 
-É preciso ter OpenGL 3.3 e, no Linux, glibc 2.35 ou mais nova (Ubuntu 22.04 em diante). Os arquivos não têm assinatura digital, então o SmartScreen do Windows pode mostrar um aviso na primeira vez.
+É preciso ter OpenGL 3.3 e, no Linux, glibc 2.35 ou mais nova (Ubuntu 22.04 em diante). Os arquivos não têm certificado pago, então o sistema pode mostrar um aviso na primeira vez:
+
+- **Windows:** no SmartScreen, clique em **Mais informações** e em **Executar assim mesmo**.
+- **macOS:** abra o RatOS uma vez e feche o aviso. Em **Ajustes do Sistema > Privacidade e Segurança**, aperte **Abrir Mesmo Assim** ([ajuda da Apple](https://support.apple.com/102445)). No macOS 14 ou mais antigo, basta clicar com o botão direito no app e escolher **Abrir**.
 
 ## Primeiros passos
 
@@ -62,12 +66,12 @@ Baixe o arquivo do seu sistema no [itch.io](https://loredonato.itch.io/ratos) ou
 | F11 ou Alt+Enter | tela cheia |
 | ESC | volta uma tela |
 
-Se as teclas F do seu teclado mudam brilho e volume, use **Ctrl+1 a Ctrl+9** no lugar de F1 a F9. Idioma, efeito CRT, contraste, movimento e som ficam em **Configurações**. A lista completa de teclas e comandos está no [guia do jogador](docs/JOGAR.md).
+Se as teclas F do seu teclado mudam brilho e volume, use **Ctrl+1 a Ctrl+9** no lugar de F1 a F9. No Mac, **Command** faz o mesmo que Ctrl. Idioma, efeito CRT, contraste, movimento e som ficam em **Configurações**. A lista completa de teclas e comandos está no [guia do jogador](docs/JOGAR.md).
 
 ## O seu código e os seus dados
 
 - **O código roda dentro do jogo.** A RatVM, uma máquina virtual própria, interpreta um subconjunto de C17. Ela não acessa seus arquivos nem a rede, e um laço infinito para sozinho. No terminal do jogo, `gcc` e `make` são atalhos dessa máquina, e não o compilador do seu computador. Veja [o que ela aceita e no que difere do GCC](docs/C17.md).
-- **O progresso é salvo sozinho** em `%APPDATA%\RatOS`, no Windows, ou `~/.config/ratos`, no Linux. Atualizar ou desinstalar não apaga essa pasta.
+- **O progresso é salvo sozinho** em `%APPDATA%\RatOS`, no Windows, em `~/Library/Application Support/RatOS`, no macOS, ou em `~/.config/ratos`, no Linux. Atualizar ou desinstalar não apaga essa pasta.
 
 ## Compilar a partir do código
 
@@ -79,7 +83,7 @@ cmake --build build --config Release
 ctest --test-dir build -C Release
 ```
 
-O executável é `build/ratos` no Linux e `build\Release\ratos.exe` no Windows. Os pacotes que o Linux precisa, a compilação sem janela, as opções de linha de comando e a publicação de versões estão em [Desenvolvimento](docs/DESENVOLVIMENTO.md).
+O executável é `build/ratos` no Linux e no macOS e `build\Release\ratos.exe` no Windows. Os pacotes que o Linux precisa, a compilação sem janela, as opções de linha de comando e a publicação de versões estão em [Desenvolvimento](docs/DESENVOLVIMENTO.md).
 
 ## Documentação
 
@@ -90,7 +94,7 @@ O executável é `build/ratos` no Linux e `build\Release\ratos.exe` no Windows. 
 | Contribuir | [Desenvolvimento](docs/DESENVOLVIMENTO.md) e [validação automatizada](docs/VALIDACAO.md) |
 | Saber o estado do projeto | [Prontidão para o beta](BETA_READINESS.md) e [roadmap](docs/ROADMAP.md) |
 
-O [índice da documentação](docs/README.md) lista o resto. O jogo está em beta: conte o que encontrou em [Issues](https://github.com/Lorenzo-Donato/rat-os/issues), uma página pública.
+O [índice da documentação](docs/README.md) lista o resto. O jogo ainda está crescendo: conte o que encontrou em [Issues](https://github.com/Lorenzo-Donato/rat-os/issues), uma página pública.
 
 ## Licenças
 

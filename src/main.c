@@ -97,6 +97,26 @@ static bool display_key(const App *app, int n)
     return with_ctrl || (!taken && key_f(n));
 }
 
+/* Alt+N, P and M: the radio. With Option, a Mac also types a symbol. */
+static void radio_keys(App *app)
+{
+    const bool next = IsKeyPressed(KEY_N);
+    const bool prev = IsKeyPressed(KEY_P);
+    const bool mode = IsKeyPressed(KEY_M);
+    if (!key_alt() || !(next || prev || mode)) {
+        return;
+    }
+    if (next) soundtrack_next(&app->soundtrack);
+    if (prev) soundtrack_prev(&app->soundtrack);
+    if (mode) {
+        app->settings.music_mode = (app->settings.music_mode + 1) % MUSIC_MODES;
+        snprintf(app->notice, sizeof app->notice, tr(S_RADIO_MODE_SET),
+                 radio_mode_name((RadioMode)app->settings.music_mode, i18n_lang()));
+        app->notice_until = app->time + 2.0;
+    }
+    key_discard_text();
+}
+
 static void handle_global_keys(App *app)
 {
     if (display_key(app, 1)) {
@@ -116,18 +136,7 @@ static void handle_global_keys(App *app)
         app->settings.high_contrast = !app->settings.high_contrast;
         notice_say(app, S_OPT_CONTRAST, app->settings.high_contrast);
     }
-    if (key_alt() && IsKeyPressed(KEY_N)) {
-        soundtrack_next(&app->soundtrack);
-    }
-    if (key_alt() && IsKeyPressed(KEY_P)) {
-        soundtrack_prev(&app->soundtrack);
-    }
-    if (key_alt() && IsKeyPressed(KEY_M)) {
-        app->settings.music_mode = (app->settings.music_mode + 1) % MUSIC_MODES;
-        snprintf(app->notice, sizeof app->notice, tr(S_RADIO_MODE_SET),
-                 radio_mode_name((RadioMode)app->settings.music_mode, i18n_lang()));
-        app->notice_until = app->time + 2.0;
-    }
+    radio_keys(app);
     if (IsKeyPressed(KEY_F11) || (key_alt() && IsKeyPressed(KEY_ENTER))) {
         ToggleBorderlessWindowed();
     }
@@ -324,6 +333,7 @@ static void run(App *app, Display *display, SavedPrefs *saved)
     const bool measure = scripted && start->soak;
     pace_start(measure);
     prefs_format(&(Preferences){app->settings, i18n_lang()}, saved->written);
+    i18n_show_ctrl_keys(app->settings.ctrl_keys); /* the first scene already names keys */
     enter_scene(app, start->scene);
     for (int frame = 0; !app->quit; frame++) {
         double dt = fixed_clock ? 1.0 / 60.0 : fmin((double)GetFrameTime(), MAX_FRAME_SECONDS);

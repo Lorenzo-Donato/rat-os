@@ -8,7 +8,15 @@
 /* Small keyboard questions every scene asks the same way. Nothing here
  * depends on F keys or on PgUp/PgDn alone: on many laptops they need Fn
  * or change the brightness, so Ctrl+1..9 stand for F1..F9, Ctrl+Enter
- * for F5, and Alt+arrows for the page keys. */
+ * for F5, and Alt+arrows for the page keys.
+ *
+ * On a Mac, Command does what Ctrl does (Ctrl works too), and Alt is
+ * Option, which many layouts also need to type { [ or ~. */
+#ifdef __APPLE__
+#  define KEYS_MAC true
+#else
+#  define KEYS_MAC false
+#endif
 
 /* AltGr is a letter key: Windows reports it as Ctrl+Alt, and a player
  * typing { or / with it must not trigger a shortcut. */
@@ -17,9 +25,15 @@ static inline bool key_altgr(void)
     return IsKeyDown(KEY_RIGHT_ALT);
 }
 
+static inline bool key_command(void)
+{
+    return KEYS_MAC && (IsKeyDown(KEY_LEFT_SUPER) || IsKeyDown(KEY_RIGHT_SUPER));
+}
+
 static inline bool key_ctrl(void)
 {
-    return !key_altgr() && (IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL));
+    return key_command() ||
+           (!key_altgr() && (IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL)));
 }
 
 static inline bool key_shift(void)
@@ -30,6 +44,12 @@ static inline bool key_shift(void)
 static inline bool key_alt(void)
 {
     return !key_altgr() && IsKeyDown(KEY_LEFT_ALT);
+}
+
+/* A character that arrives now is text, and not half of a shortcut. */
+static inline bool key_typing(void)
+{
+    return !key_ctrl() && (KEYS_MAC || !key_alt());
 }
 
 /* Pressed now, or repeating while held. */
