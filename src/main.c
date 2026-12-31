@@ -333,6 +333,7 @@ static void run(App *app, Display *display, SavedPrefs *saved)
     const bool measure = scripted && start->soak;
     pace_start(measure);
     prefs_format(&(Preferences){app->settings, i18n_lang()}, saved->written);
+    i18n_show_ctrl_keys(app->settings.ctrl_keys); /* the first scene already names keys */
     enter_scene(app, start->scene);
     for (int frame = 0; !app->quit; frame++) {
         double dt = fixed_clock ? 1.0 / 60.0 : fmin((double)GetFrameTime(), MAX_FRAME_SECONDS);
