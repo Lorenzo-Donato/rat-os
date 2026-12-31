@@ -1,6 +1,6 @@
 #ifndef _WIN32
 #  define _POSIX_C_SOURCE 200809L
-#  define _DARWIN_C_SOURCE /* F_FULLFSYNC */
+#  define _DARWIN_C_SOURCE /* F_BARRIERFSYNC */
 #endif
 #include "core/files.h"
 
@@ -59,9 +59,10 @@ static bool sync_file(FILE *f)
 #ifdef _WIN32
     return _commit(_fileno(f)) == 0;
 #elif defined(__APPLE__)
-    /* There, fsync leaves the data in the cache of the disk. Not every
-     * file system has the stronger one. */
-    return fcntl(fileno(f), F_FULLFSYNC) == 0 || fsync(fileno(f)) == 0;
+    /* There, fsync alone lets the disk reorder what it was given. The barrier
+     * puts this data before the rename that follows, without the long wait
+     * of F_FULLFSYNC. Not every file system has it. */
+    return fcntl(fileno(f), F_BARRIERFSYNC) == 0 || fsync(fileno(f)) == 0;
 #else
     return fsync(fileno(f)) == 0;
 #endif
