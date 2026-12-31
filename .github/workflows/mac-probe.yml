@@ -66,12 +66,13 @@ jobs:
         with:
           name: tests-macos
       - name: Software OpenGL, for a runner without a graphics card
-        run: sh scripts/ci_mac_gl.sh gl ./build/ratos
+        run: |
+          tar -xzf mac-tests.tar.gz
+          sh scripts/ci_mac_gl.sh gl ./build/ratos
       - name: Smoke test the disk image
         run: sh scripts/ci_mac_smoke.sh dist/out "${{ steps.v.outputs.cmake }}" gl/gl.dylib
       - name: Unit tests
         run: |
-          tar -xzf mac-tests.tar.gz
           for t in ratos_tests ratos_integration vm_generated; do ./build/$t; done
       - name: Play the game (title, tutorial, saves, editor)
         env:
