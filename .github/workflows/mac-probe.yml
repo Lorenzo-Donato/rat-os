@@ -1,0 +1,26 @@
+name: Mac probe
+on:
+  push:
+    branches: [claude/project-thread-7u73un]
+permissions:
+  contents: read
+jobs:
+  jemalloc:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - run: |
+          curl -fsSL -o j.tar.bz2 https://github.com/jemalloc/jemalloc/releases/download/5.4.0/jemalloc-5.4.0.tar.bz2
+          echo "200776fac271093e7c2f21edd6d62657ecd2be578d9328633f2a86bfa6ef4f1d  j.tar.bz2" | shasum -a 256 -c
+          tar xjf j.tar.bz2 && cd jemalloc-5.4.0
+          CFLAGS="-mmacosx-version-min=11.0" ./configure --with-jemalloc-prefix=je_ --without-private-namespace --with-lg-vaddr=48 --disable-cxx --without-export --disable-zone-allocator > log 2>&1 || { tail -50 log; exit 1; }
+          mkdir ../out
+          cp include/jemalloc/jemalloc.h include/jemalloc/internal/jemalloc_preamble.h include/jemalloc/internal/jemalloc_internal_defs.h ../out/
+          sw_vers; uname -m; xcodebuild -version; clang --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: je-${{ matrix.os }}
+          path: out
